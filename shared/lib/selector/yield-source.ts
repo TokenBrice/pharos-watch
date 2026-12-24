@@ -177,15 +177,6 @@ export interface YieldSourceResolution {
   exclusion: ExclusionRecord | null;
 }
 
-export function selectYieldSource(row: MergedRow, input: SelectorInput): RecommendedSource | null {
-  return selectYieldSourceRail(row, input)?.source ?? null;
-}
-
-function selectYieldSourceRail(row: MergedRow, input: SelectorInput): SelectedYieldSourceRail | null {
-  const resolved = resolveYieldSourceRail(row, input);
-  return resolved.exclusion == null ? resolved.rail : null;
-}
-
 /** Filter source gates before venue preference; retain the leading failed rail for exclusion evidence. */
 export function resolveYieldSourceRail(row: MergedRow, input: SelectorInput): YieldSourceResolution {
   const pool = row.yieldSources?.length ? row.yieldSources : fallbackYieldSources(row);

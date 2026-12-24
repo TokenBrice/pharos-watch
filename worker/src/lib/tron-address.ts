@@ -20,7 +20,7 @@ function hexToBytes(hex: string): Uint8Array {
   return Uint8Array.from(normalized.match(/.{1,2}/g)?.map((pair) => Number.parseInt(pair, 16)) ?? []);
 }
 
-function encodeBase58(bytes: Uint8Array): string {
+export function encodeBase58(bytes: Uint8Array): string {
   let value = BIGINT_ZERO;
   for (const byte of bytes) {
     value = (value << BIGINT_BYTE_SHIFT) | BigInt(byte);
@@ -38,9 +38,8 @@ function encodeBase58(bytes: Uint8Array): string {
     encoded = "1" + encoded;
   }
 
-  return encoded || "1";
+  return encoded;
 }
-
 
 function normalizeTronHexAddress(address: string): string | null {
   const normalized = address.trim().toLowerCase();

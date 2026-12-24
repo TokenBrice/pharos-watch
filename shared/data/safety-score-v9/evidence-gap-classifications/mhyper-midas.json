@@ -1,0 +1,168 @@
+{
+  "entries": [
+    {
+      "_order": 1134,
+      "id": "campaign-Lane08Midas-475627c762bb57a1",
+      "assetId": "mhyper-midas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane08Midas)",
+      "sourcesRefs": [
+        "source:6b822628057ebb0abf75d32d",
+        "source:10b3ea993f0f4612b1eab850"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a298108a0bf8cb31d9cbd34d",
+        "surface:c23d3da4c729ff04428bcb0a"
+      ],
+      "rationale": "Current successfully retrieved mHYPER API provides protocol NAV/equity aggregates, not complete economically valued reserve composition. The anonymous CEX balances, omitted main_positions and unclosed signed hedge/custody/liability inventory prevent current whole-asset reserve admission; the July 20 composition date is unchanged. This is a scoped researched non-disclosure, not a numeric composition or an inference from a failed fetch."
+    },
+    {
+      "_order": 1353,
+      "id": "campaign-L09MRe7YIELD-V9G-d2c1a37900145ba3",
+      "assetId": "mhyper-midas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:mhyper-midas:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "reviewedAt": "2026-10-10T23:34:18Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L09MRe7YIELD)",
+      "sourcesRefs": [
+        "source:3528fdbbddd5c32ce480c305",
+        "source:dcd8d84856768bb18ae581b8"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:59d3d779981c11058ca5c99c",
+        "surface:7949e092fccf43dc7afdf674"
+      ],
+      "rationale": "The exact mHYPER standard issuer route has a 15% settlement-day gate and conditional six-business-day normal window. Published terms do not quantify currently funded standard-route capacity, queue depth or an enforceable payout allocation at the scoring notional. Portfolio TVL, daily limits and instant-capacity indications cannot substitute for that datum. This disposition leaves numeric capacity unknown and creates no favorable credit."
+    },
+    {
+      "_order": 1449,
+      "id": "campaign-P7MidasFusdSettlement-mhyper-midas-settlement-c",
+      "assetId": "mhyper-midas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:mhyper-midas:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-11T11:54:25Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (P7MidasFusdSettlement)",
+      "sourcesRefs": [
+        "source:133bc15eb34fc4bd5aee584b",
+        "source:419046af839286343b65b4dd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:59d3d779981c11058ca5c99c",
+        "surface:7949e092fccf43dc7afdf674"
+      ],
+      "rationale": "The normal one-Business-Day realisation plus five-Business-Day payment stages, Berlin 23:59 CET/CEST cutoff and Frankfurt/relevant-bank definition are curated. The issuer terms condition processing on a 15% aggregate per-settlement-day gate and allow market-disruption valuation/payment postponements and subordinated payment restrictions; they publish no unconditional exact same-notional completion bound through those gates. Conditional terms are not credited by settlement admission; the remaining datum is researched issuer non-disclosure, not uncurated Business Days."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1153,
+      "id": "source:6b822628057ebb0abf75d32d",
+      "value": {
+        "url": "https://api-prod.midas.app/api/transparency?token=mHYPER",
+        "observedAt": "2026-10-09T10:36:52Z",
+        "datumAsOf": "2026-10-09T10:06:22Z",
+        "location": "reports keys and assets_by_protocol",
+        "excerpt": "cex_1; cex_2; cex_3; assets_by_protocol; assets_by_wallet",
+        "assertion": "Publisher updatedAt 2026-10-09T10:06:22.767Z reports protocol totals but no main_positions or named CEX inventory."
+      }
+    },
+    {
+      "_order": 1154,
+      "id": "source:10b3ea993f0f4612b1eab850",
+      "value": {
+        "url": "https://docs.midas.app/llms-full.txt",
+        "observedAt": "2026-10-09T10:36:52Z",
+        "datumAsOf": null,
+        "location": "Asset Transparency and Risk Monitoring",
+        "excerpt": "The portfolio composition and exposures are periodically published in our transparency section.",
+        "assertion": "Successful review of current documentation and exact-product API does not provide the complete reserve instrument/hedge/custody and all-liability census required by this scope."
+      }
+    },
+    {
+      "_order": 1543,
+      "id": "source:3528fdbbddd5c32ce480c305",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FMgKVyFHWPLrKpyKjdQqL%2F20260714_mHYPER_FT_signed_final.pdf?alt=media",
+        "observedAt": "2026-10-10T23:34:18Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Part A section 3, Subscription, Redemption",
+        "excerpt": "Redemption Gates: 15% of the aggregate number of outstanding mTokens per settlement day; Holdback Percentage: up to 50%",
+        "assertion": "The standard-route gate and distinct instant-route holdback disclose constraints, not current funded standard-route capacity."
+      }
+    },
+    {
+      "_order": 1544,
+      "id": "source:dcd8d84856768bb18ae581b8",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FkVT2uAi2AipgeMIyZAJe%2FMidas%20Software%20GmbH%20Base%20Prospectus%202026.pdf?alt=media",
+        "observedAt": "2026-10-10T23:34:18Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Condition 8.3(c) and definition Instant Redemption Capacity",
+        "excerpt": "Instant Redemption Capacity ... first-come, first-served ... subject to availability",
+        "assertion": "Instant indicative capacity and standard queued redemption are separate; no funded standard same-notional capacity is stated."
+      }
+    },
+    {
+      "_order": 1709,
+      "id": "source:133bc15eb34fc4bd5aee584b",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FMgKVyFHWPLrKpyKjdQqL%2F20260714_mHYPER_FT_signed_final.pdf?alt=media",
+        "observedAt": "2026-10-11T11:54:25Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Part A General Product Terms and section 3, pp.3,6",
+        "excerpt": "Order Cut-Off Time: 23:59 CET/CEST; Realisation Period: 1 Business Day; Redemption Gates: 15% of the aggregate number of outstanding mTokens per settlement day",
+        "assertion": "These are the exact USDC-output standard route’s normal timing and gates, not a guarantee that any requested notional clears in the normal six-Business-Day window."
+      }
+    },
+    {
+      "_order": 1710,
+      "id": "source:419046af839286343b65b4dd",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FkVT2uAi2AipgeMIyZAJe%2FMidas%20Software%20GmbH%20Base%20Prospectus%202026.pdf?alt=media",
+        "observedAt": "2026-10-11T11:54:25Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Definitions p.43; conditions 8.1, 8.3(c), 12.2-12.5 and 14, pp.61-62,65-69",
+        "excerpt": "the redemption shall be settled no later than five (5) Business Days following expiry of the period specified in the applicable Final Terms (the “Realisation Period”).",
+        "assertion": "Business Day excludes Saturday/Sunday and requires relevant commercial banks and/or Frankfurt banks open. Redemption gates and market-disruption postponements/fallback valuations can delay the start or payment; condition 12.4 pays five Business Days after postponed/fallback valuation and condition 14 restricts subordinated payments. No unconditional initial-request-to-completion maximum is disclosed."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2657,
+      "id": "surface:a298108a0bf8cb31d9cbd34d",
+      "value": "https://api-prod.midas.app/api/transparency?token=mHYPER"
+    },
+    {
+      "_order": 2811,
+      "id": "surface:59d3d779981c11058ca5c99c",
+      "value": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FMgKVyFHWPLrKpyKjdQqL%2F20260714_mHYPER_FT_signed_final.pdf?alt=media"
+    }
+  ]
+}

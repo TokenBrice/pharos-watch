@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { buildLiveHomepageHeroSnapshot } from "@shared/lib/homepage-hero-snapshot";
@@ -30,10 +31,10 @@ const pegBody = (summary: Record<string, unknown> = {}) => ({
   methodology: method,
 });
 function response(body: unknown, updatedAt: number | null = now, warning?: string) {
-  return new Response(JSON.stringify(body), { headers: {
-    "Content-Type": "application/json", ...(updatedAt === null ? {} : { "X-Data-Updated-At": String(updatedAt) }),
+  return jsonResponse(body, 200, {
+    ...(updatedAt === null ? {} : { "X-Data-Updated-At": String(updatedAt) }),
     ...(warning ? { Warning: warning } : {}),
-  } });
+  });
 }
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(now * 1000);

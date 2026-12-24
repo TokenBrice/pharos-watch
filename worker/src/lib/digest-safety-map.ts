@@ -8,13 +8,15 @@ import {
   type DigestSafetyMapSummary,
   type DigestSafetyMapTierSummary,
 } from "@shared/types/digest-safety-map-contract";
+import { fetchWithRetry } from "./fetch-retry";
 import { throwIfAborted } from "./abort";
-import { cancelResponseBodyQuietly, readResponseTextBoundedWithSignal, readResponseTextWithinLimitWithSignal } from "./response-body";
+import { cancelResponseBodyQuietly, readResponseBytesWithinLimitWithSignal, readResponseTextBoundedWithSignal, readResponseTextWithinLimitWithSignal } from "./response-body";
 
 const MANIFEST_URL = `${SITE_ORIGIN}/safety-scores/map.json`;
 const IMAGE_PATH = "/safety-scores/map.png";
 const SAFETY_MAP_PHASE_TIMEOUT_MS = 8_000;
 const MANIFEST_MAX_BYTES = 16_384;
+const DIGEST_MAP_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const UTC_DAY_SEC = 86_400;
 const MANIFEST_DATE_PROBE_TIMEOUT_MS = 3_000;
 
@@ -32,9 +34,10 @@ export interface DigestSafetyMapCaptions {
   telegramAppendixHtml: string;
 }
 
-function formatMapDateLabel(date: string): string {
+export function digestMapTweetHook(date: string, freshness: "current" | "carried-forward"): string {
+  if (freshness === "current") return "";
   const parsedMs = parseUtcDateMs(date);
-  return parsedMs === null ? date : MAP_DATE_FORMATTER.format(new Date(parsedMs));
+  return parsedMs === null ? "" : `Map: ${MAP_DATE_FORMATTER.format(new Date(parsedMs))}`;
 }
 
 export type DigestSafetyMapResolution =
@@ -66,7 +69,7 @@ function formatUsdCompact(value: number): string {
 export function buildDigestSafetyMapCaptions(
   summary: DigestSafetyMapSummary | undefined,
   freshness: "current" | "carried-forward",
-  ageDays: number,
+  _ageDays?: number,
 ): DigestSafetyMapCaptions | null {
   if (!summary || summary.totalMcapUsd <= 0) return null;
   const byTier = new Map(summary.tiers.map((tier) => [tier.tier, tier]));
@@ -82,21 +85,40 @@ export function buildDigestSafetyMapCaptions(
   const mappedSupply = formatUsdCompact(summary.totalMcapUsd);
   // Carried maps name the UTC day they depict so a delayed publication is
   // never presented as today's.
-  const mapDateLabel = freshness === "current" ? null : formatMapDateLabel(summary.date);
-  const mapReference = mapDateLabel ? `the ${mapDateLabel} map` : "the map";
-  const mapHeading = mapDateLabel ? `${mapDateLabel} map` : "Today’s map";
-  // `ageDays` is part of the pinned caption interface so callers cannot lose
-  // the freshness metadata while composing channel payloads.
-  void ageDays;
   return {
-    tweetHook: `See ${mapReference}.`,
-    telegramAppendixHtml: [
-      `<b>${mapHeading}</b>`,
-      `Graded supply: ${mappedSupply} across ${summary.gradedCount} coins (incl. variants; tokenized funds are not graded)`,
-      `A tier: ${aTier.count} coins · ${aSharePct}%`,
-      `C/D/F tiers: ${outerCount} coins · ${outerSharePct}%`,
-    ].join("\n"),
+    tweetHook: digestMapTweetHook(summary.date, freshness),
+    telegramAppendixHtml: `<b>Safety Score map · ${summary.date}</b>\n`
+      + `${mappedSupply} graded across ${summary.gradedCount} coins · A: ${aTier.count} (${aSharePct}%) · C/D/F: ${outerCount} (${outerSharePct}%)`,
   };
+}
+
+/** Consume or cancel the whole bounded download before either channel uploads. */
+export async function fetchDigestMapPng(imageUrl: string, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
+  throwIfAborted(signal);
+  const timeout = AbortSignal.timeout(10_000);
+  const imageSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const imageResponse = await fetchWithRetry(imageUrl, { signal: imageSignal }, 0, { retryMode: "network-only", throwOnFinalNetworkError: true });
+  if (!imageResponse) throw new Error("Safety map image download failed");
+  if (imageResponse.status !== 200) {
+    await cancelResponseBodyQuietly(imageResponse);
+    throw new Error(`Safety map image HTTP ${imageResponse.status}`);
+  }
+  const contentType = imageResponse.headers.get("Content-Type")?.toLowerCase() ?? "";
+  if (contentType.split(";")[0].trim() !== "image/png") {
+    await cancelResponseBodyQuietly(imageResponse);
+    throw new Error(`Safety map image has unsupported content type: ${contentType || "missing"}`);
+  }
+  const declaredLength = Number(imageResponse.headers.get("Content-Length"));
+  if (Number.isFinite(declaredLength) && declaredLength > DIGEST_MAP_IMAGE_MAX_BYTES) {
+    await cancelResponseBodyQuietly(imageResponse);
+    throw new Error(`Safety map image exceeds ${DIGEST_MAP_IMAGE_MAX_BYTES} bytes`);
+  }
+  const imageBytes = await readResponseBytesWithinLimitWithSignal(imageResponse, DIGEST_MAP_IMAGE_MAX_BYTES, imageSignal);
+  if (imageBytes.byteLength === 0 || imageBytes.byteLength > DIGEST_MAP_IMAGE_MAX_BYTES) {
+    throw new Error(`Safety map image size is invalid: ${imageBytes.byteLength}`);
+  }
+
+  return imageBytes;
 }
 
 export async function resolveDigestSafetyMap(

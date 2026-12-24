@@ -1,3 +1,4 @@
+import { etagMatches } from "@shared/lib/http-response";
 import { bufferReadableStream } from "@shared/lib/bounded-stream";
 import {
   SOCIAL_PREVIEW_ASSET_CACHE_CONTROL,
@@ -27,14 +28,6 @@ export async function onRequest({ request, env, next, waitUntil }: Context): Pro
   if (request.method !== "GET" && request.method !== "HEAD") return fail(405);
   const identity = socialPreviewAssetIdentity(new URL(request.url).pathname);
   if (!identity) return fail(404);
-  const matchesIfNoneMatch = (etag: string | null): boolean => {
-    if (!etag) return false;
-    const target = etag.replace(/^W\//, "");
-    return Boolean(request.headers.get("if-none-match")?.split(",").some((value) => {
-      const candidate = value.trim();
-      return candidate === "*" || candidate.replace(/^W\//, "") === target;
-    }));
-  };
   const canonicalUrl = new URL(`/og/v2/${identity.filename}`, request.url).toString();
   const cacheKey = new Request(canonicalUrl, { method: "GET" });
   const edgeCache = (globalThis as { caches?: { default?: EdgeCache } }).caches?.default;
@@ -44,7 +37,7 @@ export async function onRequest({ request, env, next, waitUntil }: Context): Pro
       if (cached && cached.status === 200) {
         const cachedEtag = cached.headers.get("etag");
         if (cachedEtag) {
-          if (matchesIfNoneMatch(cachedEtag)) {
+          if (etagMatches(request.headers.get("If-None-Match"), cachedEtag)) {
             await cached.body?.cancel();
             return new Response(null, { status: 304, headers: cached.headers });
           }
@@ -93,7 +86,7 @@ export async function onRequest({ request, env, next, waitUntil }: Context): Pro
       ETag: etag,
       "X-Content-Type-Options": "nosniff",
     };
-    const notModified = matchesIfNoneMatch(etag);
+    const notModified = etagMatches(request.headers.get("If-None-Match"), etag);
     if (edgeCache) {
       try {
         const store = Promise.resolve(edgeCache.put(cacheKey, new Response(bytes, { status: 200, headers }))).catch(() => {});

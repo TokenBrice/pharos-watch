@@ -15,6 +15,10 @@ it.each([[1_794_603_600, 0], [1_794_430_800, 1]])("holds sub-severe EUR readings
 });
 
 describe("extractDepegEvents peak corroboration", () => {
+  it("rejects a partial timestamp", () => {
+    expect(parseSupplyData([{ date: "1704067200oops", totalCirculatingUSD: { peggedUSD: 10 } }])).toEqual([]);
+  });
+
   it("blocks an older supply from carrying across a rejected USD checkpoint", () => {
     const day = 86_400;
     const quotes = points([1, 1.02, 1.03, 1]).map((point) => ({ ...point, timestamp: point.timestamp + 5 * day }));

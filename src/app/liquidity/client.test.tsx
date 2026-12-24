@@ -41,11 +41,7 @@ vi.mock("@/components/table-export-menu", async (importOriginal) => {
   };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("next/link", async () => {
-  // The mock factory is hoisted, so the shared Link helper cannot be a static import.
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 const renderClient = () => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}><LiquidityClient /></QueryClientProvider>);
 

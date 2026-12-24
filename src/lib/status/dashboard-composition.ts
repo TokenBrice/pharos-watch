@@ -33,6 +33,7 @@ import type {
 
 function buildDashboardNotices({
   evidence,
+  hasRetainedProbes,
   statusError,
   healthError,
   probesError,
@@ -48,6 +49,7 @@ function buildDashboardNotices({
   scheduledSlotEventMarkerQueryFailed,
 }: {
   evidence: DashboardEvidence;
+  hasRetainedProbes: boolean;
   statusError: Error | null;
   healthError: Error | null;
   probesError: Error | null;
@@ -92,7 +94,6 @@ function buildDashboardNotices({
     });
   }
   if (probesError) {
-    const hasRetainedProbes = !evidence.missingLabels.includes("Browser probes");
     notices.push({
       id: "probe-error",
       title: hasRetainedProbes ? "Browser probe refresh failed" : "Browser probe loop unavailable",
@@ -358,6 +359,7 @@ export function buildStatusDashboardData({ data, healthData, probes, probeLabel 
   const decision = buildDashboardDecision({ data, healthData, evidence, issueGroups, recommendedActions });
   const overallTone = decision.systemState === "unknown" ? getStatusTone(data.overallStatus) : getStatusTone(decision.systemState);
   const notices = buildDashboardNotices({
+    hasRetainedProbes: !evidence.missingLabels.includes(probeLabel),
     evidence, statusError, healthError, probesError, historyError, requestSourceError, publicHealthNeedsCallout,
     healthDiffersFromStatus, healthData, status: data.overallStatus, timestamp: data.timestamp,
     publicationHealth: data.publicationHealth,

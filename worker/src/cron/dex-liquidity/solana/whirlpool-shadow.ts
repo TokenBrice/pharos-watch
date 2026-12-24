@@ -11,7 +11,7 @@ import { buildNativeDexExecutionTarget } from "../../measured-execution/inventor
 import { buildNativeDexGenerationId, captureNativeDexPublisherFence, publishNativeDexGeneration, pruneNativeDexGenerations } from "../../measured-execution/native-generation-store";
 import { loadTrackedStablecoinMaps } from "../orchestrator-phases/lookups";
 import { readDexSourcePaginationState, writeDexSourcePaginationState } from "../source-pagination-state";
-import { decodeWhirlpool, fetchWhirlpoolSnapshot, ORCA_WHIRLPOOL_PROGRAM_ID, quoteWhirlpoolExactIn } from "./whirlpool-quote";
+import { decodeWhirlpool, fetchWhirlpoolSnapshot, ORCA_WHIRLPOOL_PROGRAM_ID, quoteWhirlpoolExactIn } from "../../../lib/solana-whirlpool/whirlpool-quote";
 import { decodeRaydiumPool, fetchRaydiumSnapshot, RAYDIUM_CLMM_PROGRAM_ID, quoteRaydiumExactIn } from "./raydium-clmm-quote";
 
 const MAX_POOLS = 4;

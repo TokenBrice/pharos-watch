@@ -68,7 +68,7 @@ const MINT_BAND_TONES: Record<MintAuthorityScoreFilterValue, PillarStripTone> = 
   nr: "neutral",
 };
 
-function scoreTone(score: number | null): PillarStripTone {
+export function scoreTone(score: number | null): PillarStripTone {
   if (score === null) return "neutral";
   const range = gradeRange(scoreToGrade(score));
   if (range === "F") return "critical";
@@ -106,7 +106,9 @@ function controlComponentTone(component: ControlBreakdownComponent): PillarStrip
  * The Control pillar is a `minimum-binding-component` score: `binding: true`
  * marks membership in the eligible set, and the evaluated score is the minimum
  * over eligible non-null scores, before pillar adjustments. So:
- * - eligible components at that minimum are `limiting` (ties included);
+ * - eligible components at that minimum are `limiting` (ties included), unless
+ *   a parent `dependency-limit` adjustment lowered published Control below the
+ *   local minimum;
  * - other eligible components are `eligible`;
  * - `binding: false` components are `diagnostic`, even at the minimum;
  * - `score: null` components are `excluded`;
@@ -122,6 +124,7 @@ export function resolveControlComponentRoles(card: ControlRolesCard): ControlCom
   const minimum = eligibleScores.length === 0 ? null : Math.min(...eligibleScores);
   const published = card.pillars.control.score;
   const baseline = minimum ?? breakdown.evaluatedScore;
+  const parentLimited = breakdown.adjustments.some((adjustment) => adjustment.kind === "dependency-limit");
   return {
     minimum,
     evaluatedScore: breakdown.evaluatedScore,
@@ -133,7 +136,7 @@ export function resolveControlComponentRoles(card: ControlRolesCard): ControlCom
         ? "excluded"
         : !component.binding
           ? "diagnostic"
-          : component.score === minimum
+          : !parentLimited && component.score === minimum
             ? "limiting"
             : "eligible";
       return {

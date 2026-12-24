@@ -7,7 +7,6 @@ import { PUBLIC_API_ARTIFACT_ENDPOINTS } from "../lib/public-api-artifact-catalo
 import { readFileSync } from "node:fs";
 import {
   assertMonotonicPolicyVersion,
-  extractPolicyBlock,
   validatePolicy,
 } from "../maintenance/generate-editorial-style.ts";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -70,6 +69,15 @@ describe("API reference endpoint narratives", () => {
       expect(route?.description).toBe(endpoint.description);
       expect(rendered).toContain(endpoint.description.split(/(?<=[.!?])\s/, 1)[0]);
       expect(endpoint.description).not.toMatch(/\]\((?:\.\/|#)/);
+    }
+  });
+
+  it("marks the legacy history route and the five retiring mintBurn fields in published OpenAPI", () => {
+    const spec = JSON.parse(readFileSync(resolve(ROOT, "public/openapi.json"), "utf8"));
+    expect(spec.paths["/api/safety-score-history"].get.deprecated).toBe(true);
+    const fields = spec.components.schemas.HealthResponse.properties.mintBurn.properties;
+    for (const name of ["latestEventTs", "latestHourlyTs", "freshnessAgeSec", "majorStaleCount", "staleMajorSymbols"]) {
+      expect(fields[name]).toHaveProperty("deprecated", true);
     }
   });
 
@@ -163,7 +171,8 @@ type MutablePolicy = Record<string, unknown> & {
 
 function readPolicy(): ReturnType<typeof validatePolicy> {
   const markdown = readFileSync(resolve(process.cwd(), "docs/editorial-style.md"), "utf8");
-  return validatePolicy(extractPolicyBlock(markdown));
+  expect(markdown).toContain("shared/data/editorial-policy.json");
+  return validatePolicy(readFileSync(resolve(process.cwd(), "shared/data/editorial-policy.json"), "utf8"));
 }
 
 function clonePolicy(policy: ReturnType<typeof validatePolicy>): MutablePolicy {
@@ -200,7 +209,6 @@ describe("editorial policy generator", () => {
     next.rules.push(added);
     const validated = validatePolicy(JSON.stringify(next));
     expect(() => assertMonotonicPolicyVersion(current, validated)).toThrow(
-      // eslint-disable-next-line security/detect-non-literal-regexp -- interpolates the committed policy version into an escaped literal template.
       new RegExp(`must set introducedIn to policy version ${next.version.replace(".", "\\.")}`),
     );
 

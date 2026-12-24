@@ -1,10 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sleepWithSignal, throwIfAborted, yieldToEventLoop } from "../abort";
+import { rethrowIfAborted, sleepWithSignal, throwIfAborted, yieldToEventLoop } from "../abort";
 
 describe("abort helpers", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("preserves the original abort exception and prioritizes the signal reason", async () => {
+    const abort = new DOMException("cancelled", "AbortError");
+    const signal = AbortSignal.abort(new Error("deadline"));
+    await expect(async () => rethrowIfAborted(abort)).rejects.toBe(abort);
+    await expect(async () => rethrowIfAborted(abort, signal)).rejects.toBe(signal.reason);
   });
 
   it("throws only when the signal is aborted", () => {

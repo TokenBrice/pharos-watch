@@ -1,0 +1,654 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 595,
+      "reviewId": "h20susdat-usdo-openeden-4e03560fff89eb80cd1d-20261011",
+      "assetId": "usdo-openeden",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x302e52aff9815b9d1682473dbfb9c74f9b750aa8",
+        "controlIds": [
+          "usdo-bsc-ccip-pool",
+          "usdo-ccip-common-pool-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:41:05Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H20sUSDat)",
+      "windowStartSec": 1740051718,
+      "windowEndSec": 1791715265,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ee43ef7d363a93d269188214",
+        "surface:52593b8ca07bb1b80608becc",
+        "surface:ea034dd8fff39547bcd5e88a"
+      ],
+      "sourcesRefs": [
+        "source:19a661454858354673b33015",
+        "source:624e3c19e505a919ca0b36c9",
+        "source:5300c7849474eb6171b74bed",
+        "source:ba23c33cd3dbf7f393e5548b",
+        "source:bef1abc14a47acefc195d9d8",
+        "source:e2eb9f9a3d04820f340f4dde",
+        "source:f7f4ffb632e1398e11e7c457",
+        "source:49dfee94bfe06dbe9557af5c",
+        "source:9b008913c227051293f5c2ef",
+        "source:477e15cdf182bbdcee01cd7e",
+        "source:299c87c598d565697be1a58b",
+        "source:4a0b1e51934958e28c62ee59",
+        "source:09f1964cae2f45fb860662fa",
+        "source:a3b35a31dc17aa5e729290b6"
+      ]
+    },
+    {
+      "_order": 644,
+      "reviewId": "nr-usdo-eth-ccip-control-20261021",
+      "assetId": "usdo-openeden",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe",
+        "controlIds": [
+          "usdo-ccip-common-pool-owner",
+          "usdo-ethereum-ccip-pool"
+        ]
+      },
+      "reviewedAt": "2026-10-21T15:17:00Z",
+      "reviewer": "NR-USDO 2026-10-21 exact-control incident review",
+      "windowStartSec": 1743494639,
+      "windowEndSec": 1792595411,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1f1e1f470b7c019f9762a909",
+        "surface:02a4412d621dfe2629ae53e6",
+        "surface:029961db23cc816eee9dbdb5",
+        "surface:b0597cdf7d362459c3408f7e",
+        "surface:9bd9da28fd4345f0ed7af96c",
+        "surface:7b853b9c2bf3d186c0dbd70a",
+        "surface:3788648fe0153c2cb8e130c0"
+      ],
+      "sourcesRefs": [
+        "source:730039ae917d1ee59c49bbba",
+        "source:da7f16f2ff3f501f4cb01501",
+        "source:3ed6d1d05bd3f0d836dbf197",
+        "source:a9b87826f0fe0498a37b1884",
+        "source:c67973fef6f70f9ff6b9b97b",
+        "source:9da73449c1940c7a8b65c0ca",
+        "source:98717c5310e7c9aa73afecfa",
+        "source:fc35bbfb7ade12ab6863555d",
+        "source:8a40f4fe548803296e380d49",
+        "source:a3b35a31dc17aa5e729290b6"
+      ]
+    },
+    {
+      "_order": 645,
+      "reviewId": "nr-usdo-base-ccip-control-20261021",
+      "assetId": "usdo-openeden",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0",
+        "controlIds": [
+          "usdo-base-ccip-pool",
+          "usdo-ccip-common-pool-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-21T15:17:00Z",
+      "reviewer": "NR-USDO 2026-10-21 exact-control incident review",
+      "windowStartSec": 1743500495,
+      "windowEndSec": 1792595425,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8867fdf6083aa868680598fd",
+        "surface:02a4412d621dfe2629ae53e6",
+        "surface:029961db23cc816eee9dbdb5",
+        "surface:b0597cdf7d362459c3408f7e",
+        "surface:9bd9da28fd4345f0ed7af96c",
+        "surface:7b853b9c2bf3d186c0dbd70a",
+        "surface:3788648fe0153c2cb8e130c0"
+      ],
+      "sourcesRefs": [
+        "source:ee513f56149effccf1c41a6d",
+        "source:06eaa0b56224443d3ed729d7",
+        "source:805edfb05c5ad3b9766459cd",
+        "source:a9b87826f0fe0498a37b1884",
+        "source:c67973fef6f70f9ff6b9b97b",
+        "source:9da73449c1940c7a8b65c0ca",
+        "source:98717c5310e7c9aa73afecfa",
+        "source:fc35bbfb7ade12ab6863555d",
+        "source:8a40f4fe548803296e380d49",
+        "source:a3b35a31dc17aa5e729290b6"
+      ]
+    },
+    {
+      "_order": 732,
+      "reviewId": "inc2-usdo-openeden-kaia-20261123",
+      "assetId": "usdo-openeden",
+      "scope": {
+        "kind": "control",
+        "routeId": "klaytn:0x87e617c7484ade79fcd90db58beb82b057facb48",
+        "controlIds": [
+          "usdo-kaia-ccip-pool",
+          "usdo-kaia-ccip-pool-owner"
+        ]
+      },
+      "reviewedAt": "2026-11-23T23:45:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-2 negative incident review",
+      "windowStartSec": 1757910217,
+      "windowEndSec": 1795476162,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:473a889f357e7dba76e0c8d1",
+        "surface:8437155c0a2a06cc0b85c484",
+        "surface:cdbfeed86942df0053e1a9bc",
+        "surface:21533f37e6085ddd963d3868",
+        "surface:92162ed14b9c266423b9f323",
+        "surface:d1ad9bf456727d5dfc6d9f24"
+      ],
+      "sourcesRefs": [
+        "source:94b9c0913f092ad47a76fcc7",
+        "source:22c2093918ad78ba1dca9444",
+        "source:347bb9bf52bfd3972494fe77",
+        "source:9134c6938377306742da7292",
+        "source:8d46e5f0b318637a27e72c05",
+        "source:12d096fce66b3caafe672a34"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3306,
+      "id": "source:19a661454858354673b33015",
+      "value": {
+        "label": "Pinned exact BSC USDO creation receipt",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T10:32:25.129Z",
+        "location": "eth_getTransactionReceipt, block 46823401",
+        "excerpt": "Transaction 0xe1cd931dad57820e6b6141a19cd69f58abb1f3ac445814cb646543c730c0f034; status 0x1; contractAddress 0x302e52aff9815b9d1682473dbfb9c74f9b750aa8. Canonical block/hash 46823401/0xe8da4236befcbf5bc375a2cfa198a12f78034f6628e29d4f2421c7c3ecf6f316, timestamp 2025-02-20T11:41:58.000Z. Receipt/header hashes and block pins agree; actual creation, not unpinned metadata."
+      }
+    },
+    {
+      "_order": 3307,
+      "id": "source:624e3c19e505a919ca0b36c9",
+      "value": {
+        "label": "Exact BSC token activity API",
+        "url": "https://api.binplorer.com/getTokenHistory/0x302e52aff9815b9d1682473dbfb9c74f9b750aa8",
+        "observedAt": "2026-10-11T10:31:33.503Z",
+        "location": "Returned ten token operations",
+        "excerpt": "Bounded token activity includes exact USDO burns/transfers involving exact CCIP pool 0x500d4882938020e939a5666c1b4200873da7efd3; most recent returned timestamp 1791186416. This is displayed token activity, not current liveness, admin-event absence or a lifetime census."
+      }
+    },
+    {
+      "_order": 3308,
+      "id": "source:5300c7849474eb6171b74bed",
+      "value": {
+        "label": "Complete DefiLlama hacks payload search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:35:42.003Z",
+        "location": "All fields of 1299 returned records",
+        "excerpt": "Case-insensitive full-text search of all returned records: OpenEden=0, USDO=0, cUSDO=0, Chainlink=0, CCIP=0; BNB=25, BSC=260, Binance=34 are broad-chain leads, not exact OpenEden deployment findings. Tracker omission is not proof of absence."
+      }
+    },
+    {
+      "_order": 3309,
+      "id": "source:ba23c33cd3dbf7f393e5548b",
+      "value": {
+        "label": "Pinned exact token/pool emergency state and bounded event surface",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:39:59.186Z",
+        "location": "Recent exact block state and 50000-block event windows; individual original clocks retained in H20sUSDat-usdo-bsc-*.json",
+        "excerpt": "Pinned block 127003000/hash 0x9324f219df8e9eb2d4203974ea98f7d9c4186268fdb2fcfae3d38977d3c06e2e, timestamp 2026-10-11T10:22:57.000Z. Token implementation 0x4fec3fe2ad9d8a3616b622ef703b26f411e146a2; paused=false; exact pool isBanned=false; pool getToken matches exact token; allowlist disabled. Pool supports selectors 5009297550715157269 and 15971525489660198786; RMN proxy 0x9e09697842194f77d315e0907f1bda77922e8f84 returns global and both selector curses=false. Both selectors have enabled inbound capacity 10500000000000000000000000 / outbound capacity 10000000000000000000000000, rate 1160000000000000000000 raw units. Verified-ABI token/pool emergency/ban/upgrade/role/chain/router/ownership/rate-limit/allowlist topics and separate ConfigChanged(tuple) query over 126953001–127003000 inclusive (50000 blocks) returned no matches in 100 chunks per query. Helper marks empty-result-not-proof-of-absence; bounded successful event surface plus creation/current state/disclosure research, never a lifetime absence or uninterrupted-operation claim."
+      }
+    },
+    {
+      "_order": 3310,
+      "id": "source:bef1abc14a47acefc195d9d8",
+      "value": {
+        "label": "CCIP rate-limit emergency semantics",
+        "url": "https://docs.chain.link/ccip/evm/concepts/cross-chain-token/rate-limits/emergency-actions",
+        "observedAt": "2026-10-11T10:38:10.701Z",
+        "location": "Emergency-actions documentation",
+        "excerpt": "CCIP containment can restrict/remove lanes through rate-limit configurations; token paused=false alone does not certify an operational lane. Exact current selectors, curses and enabled non-minimal buckets were read separately."
+      }
+    },
+    {
+      "_order": 3311,
+      "id": "source:e2eb9f9a3d04820f340f4dde",
+      "value": {
+        "label": "CCIP provider security disclosures",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T10:35:42.059Z",
+        "location": "Security advisories panel",
+        "excerpt": "Retrieved provider repository security page says there aren't any published security advisories. Bounded disclosed surface only, not a security-design/lifetime-absence certificate."
+      }
+    },
+    {
+      "_order": 3312,
+      "id": "source:f7f4ffb632e1398e11e7c457",
+      "value": {
+        "label": "Issuer exact BNB Chain USDO roster",
+        "url": "https://raw.githubusercontent.com/OpenEdenHQ/openeden.usdoexpress.audit/main/deployed-addresses.md",
+        "observedAt": "2026-10-11T10:35:41.956Z",
+        "location": "BNB Chain / Mainnet chainId 56",
+        "excerpt": "Issuer lists USDO proxy 0x302e52AFf9815B9D1682473DBFB9C74F9B750AA8 on BNB Chain; identity matched by chain and contract role."
+      }
+    },
+    {
+      "_order": 3313,
+      "id": "source:49dfee94bfe06dbe9557af5c",
+      "value": {
+        "label": "Rekt bounded index and targeted search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:35:42.223Z",
+        "location": "Returned current index plus exact issuer/rail search",
+        "excerpt": "Current returned index searched for OpenEden/USDO/cUSDO/CCIP and BSC/BNB bridge adverse events; targeted site search surfaced Tapioca USDO, a different issuer/control. This is bounded research, not archive-complete absence."
+      }
+    },
+    {
+      "_order": 3314,
+      "id": "source:9b008913c227051293f5c2ef",
+      "value": {
+        "label": "USDO ticker-collision lead",
+        "url": "https://rekt.news/tapioca-dao-rekt",
+        "observedAt": "2026-10-11T10:38:10.701Z",
+        "location": "Tapioca DAO article, October 21 2024",
+        "excerpt": "Article identifies Tapioca DAO on Arbitrum and its USDO administrative-key compromise; it does not identify OpenEden or this later-created BSC USDO/CCIP control. Not fanned to the reviewed control."
+      }
+    },
+    {
+      "_order": 3315,
+      "id": "source:477e15cdf182bbdcee01cd7e",
+      "value": {
+        "label": "Exact BSC USDO proxy source and birth",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x302e52aff9815b9d1682473dbfb9c74f9b750aa8?fields=abi,proxyResolution,deployment",
+        "observedAt": "2026-10-11T10:31:33.328Z",
+        "location": "Sourcify chain 56 contract metadata",
+        "excerpt": "Proxy resolves to 0x4FEC3fe2Ad9D8a3616b622ef703B26F411e146A2. Deployment transaction 0xe1cd931dad57820e6b6141a19cd69f58abb1f3ac445814cb646543c730c0f034, block 46823401; implementation independently pinned at recent block 127003000. Match status is not represented as exact_match."
+      }
+    },
+    {
+      "_order": 3316,
+      "id": "source:299c87c598d565697be1a58b",
+      "value": {
+        "label": "Current BSC USDO implementation ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x4FEC3fe2Ad9D8a3616b622ef703B26F411e146A2?fields=abi,metadata,sources,deployment,proxyResolution",
+        "observedAt": "2026-10-11T10:31:33.395Z",
+        "location": "contracts/tokens/USDO.sol",
+        "excerpt": "Exact-chain implementation ABI exposes paused(), isBanned(address), Paused/Unpaused, AccountBanned/AccountUnbanned and upgrade/role events. Current implementation binding and actual pause/pool ban state were pinned; no other-chain ABI substituted."
+      }
+    },
+    {
+      "_order": 3317,
+      "id": "source:4a0b1e51934958e28c62ee59",
+      "value": {
+        "label": "Exact CCIP pool ABI and RMN interface",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x500d4882938020e939a5666c1b4200873da7efd3?fields=abi,metadata,sources,deployment,proxyResolution",
+        "observedAt": "2026-10-11T10:31:33.395Z",
+        "location": "contracts/USDOBurnMintTokenPool.sol and IRMN.sol",
+        "excerpt": "Verified exact-chain pool source identifies USDO BurnMintTokenPool 1.5.1, rate-limit and chain/configuration/allowlist/router/ownership events and getSupportedChains/getRmnProxy. Included IRMN interface defines isCursed() and isCursed(bytes16(uint128(chainSelector))); actual successful scoped calls match that interface. Pool has no token-style paused/frozen getter."
+      }
+    },
+    {
+      "_order": 3318,
+      "id": "source:09f1964cae2f45fb860662fa",
+      "value": {
+        "label": "OpenEden current bounded announcement feed",
+        "url": "https://t.me/s/openeden",
+        "observedAt": "2026-10-11T10:39:22.507Z",
+        "location": "Current returned Telegram posts",
+        "excerpt": "Returned issuer posts searched for USDO, cUSDO, CCIP, BNB/BSC, bridge, incident, exploit, hack and pause. BNB-chain TBILL/HYBOND announcements are distinct products; no exact BSC USDO token/pool adverse disclosure found in this bounded feed, not a complete archive."
+      }
+    },
+    {
+      "_order": 3319,
+      "id": "source:a3b35a31dc17aa5e729290b6",
+      "value": {
+        "label": "OpenEden DNS incident disposition",
+        "url": "https://t.me/s/openeden?before=400",
+        "observedAt": "2026-10-11T10:35:41.956Z",
+        "location": "Returned February 2026 announcement archive",
+        "excerpt": "Issuer says February 16 DNS compromise was remediated within 24 hours and no smart contracts, internal systems or reserve assets were affected. This resolves that infrastructure lead only; it is not a token-control lifetime assurance."
+      }
+    },
+    {
+      "_order": 3666,
+      "id": "source:730039ae917d1ee59c49bbba",
+      "value": {
+        "label": "Pinned exact Ethereum USDO token/pool emergency state and route configuration",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-10-21T15:10:12Z",
+        "location": "Ethereum block 26241781 (hash 0xe07983fdf6658a2d32b3549dcebbf35fd1bd6356d0559da3724a0e1db891a8ae, 2026-10-21T15:10:11Z); eth_call on token 0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe and pool 0x500d4882938020e939a5666c1b4200873da7efd3",
+        "excerpt": "token paused()=false; pool owner()=0x5eaff7af80488033bc845709806d5fae5291eb88; pool getToken()=0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe; pool typeAndVersion=USDO BurnMintTokenPool 1.5.1; pool getRmnProxy()=0x411de17f12d1a34ecc7f45f49844626267c75e81; RMN global isCursed()=false; per-selector isCursed=false for 15971525489660198786, 11344663589394136015 and 9813823125703490621; token hasRole(MINTER_ROLE,pool)=true and hasRole(BURNER_ROLE,pool)=true."
+      }
+    },
+    {
+      "_order": 3667,
+      "id": "source:da7f16f2ff3f501f4cb01501",
+      "value": {
+        "label": "Pinned Ethereum USDO token and CCIP pool creation receipts",
+        "url": "https://etherscan.io/tx/0x321ed505ebd66a17889843a991d444bdec5bea86bb4fc65a2c5ccc3e0fb0c1cd",
+        "observedAt": "2026-10-21T15:10:45Z",
+        "location": "eth_getTransactionReceipt and block headers for token tx 0xe6378ea0f0accff32700536f0854b7e94981218dff91fed72aead1524f1ab9a4 and pool tx 0x321ed505ebd66a17889843a991d444bdec5bea86bb4fc65a2c5ccc3e0fb0c1cd",
+        "excerpt": "Token deployed block 20833910, block hash 0x478bc19565141e7dfd042a229bbc1840e596e5e0854de1eb8f8f9a37ae7d1f48, 2024-09-26T09:31:59Z, status 1, contract 0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe. Pool deployed block 22172739, block hash 0xbd8039b82cb4cfaae7d491ec38633be9bccd3381e3560c993deda677620c25d9, 2025-04-01T08:03:59Z, status 1, contract 0x500d4882938020e939a5666c1b4200873da7efd3. Actual creation receipts, not unpinned metadata."
+      }
+    },
+    {
+      "_order": 3668,
+      "id": "source:3ed6d1d05bd3f0d836dbf197",
+      "value": {
+        "label": "Bounded 50,000-block Ethereum exact-address management-event and mint/burn scan",
+        "url": "https://rpc.mevblocker.io",
+        "observedAt": "2026-10-21T15:12:30Z",
+        "location": "eth_getLogs blocks 26191782-26241781 for 0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe and 0x500d4882938020e939a5666c1b4200873da7efd3; topics Paused/Unpaused/OwnershipTransferred/RoleGranted/RoleRevoked/Upgraded plus Transfer(0x0,*) and Transfer(*,0x0)",
+        "excerpt": "0 Paused, Unpaused, OwnershipTransferred, RoleGranted, RoleRevoked or Upgraded events in the window. 0 mints and 2 burns on the token. This is a bounded recent event surface, not a lifetime completeness claim; creation receipts and current emergency state are pinned separately."
+      }
+    },
+    {
+      "_order": 3669,
+      "id": "source:ee513f56149effccf1c41a6d",
+      "value": {
+        "label": "Pinned exact Base USDO token/pool emergency state and route configuration",
+        "url": "https://base-rpc.publicnode.com",
+        "observedAt": "2026-10-21T15:10:26Z",
+        "location": "Base block 52903039 (hash 0x3cb7dbd805f949fd014303368a1022bb4b898f23beae567b07b076632510b110, 2026-10-21T15:10:25Z); eth_call on token 0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0 and pool 0x500d4882938020e939a5666c1b4200873da7efd3",
+        "excerpt": "token paused()=false; pool owner()=0x5eaff7af80488033bc845709806d5fae5291eb88; pool getToken()=0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0; pool typeAndVersion=USDO BurnMintTokenPool 1.5.1; pool getRmnProxy()=0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8; RMN global isCursed()=false; per-selector isCursed=false for 5009297550715157269 and 11344663589394136015; token hasRole(MINTER_ROLE,pool)=true and hasRole(BURNER_ROLE,pool)=true."
+      }
+    },
+    {
+      "_order": 3670,
+      "id": "source:06eaa0b56224443d3ed729d7",
+      "value": {
+        "label": "Pinned Base USDO token and CCIP pool creation receipts",
+        "url": "https://basescan.org/tx/0xe90ec8d38ee9be73d2aefa2cb92f63581b69b49c04bd9244d569bf5bb665417a",
+        "observedAt": "2026-10-21T15:11:05Z",
+        "location": "eth_getTransactionReceipt and block headers for token tx 0x9bc32033700bb0054203b39411b7cddd67ed8eaa0c3579bb06b4f17f6be7d8a0 and pool tx 0xe90ec8d38ee9be73d2aefa2cb92f63581b69b49c04bd9244d569bf5bb665417a",
+        "excerpt": "Token deployed block 25154101, block hash 0x2d5251e98476c758fa502f85a3ee9d8efa1475b1be1790093ff7083b3fca46c4, 2025-01-17T07:05:49Z, status 1, contract 0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0. Pool deployed block 28355574, block hash 0x4b26f4777cfae5ed0694371fcd22c2b7b7d6335af60f594ce53c9bbd76bc120e, 2025-04-01T09:41:35Z, status 1, contract 0x500d4882938020e939a5666c1b4200873da7efd3."
+      }
+    },
+    {
+      "_order": 3671,
+      "id": "source:805edfb05c5ad3b9766459cd",
+      "value": {
+        "label": "Bounded 50,000-block Base exact-address management-event and mint/burn scan",
+        "url": "https://base.gateway.tenderly.co",
+        "observedAt": "2026-10-21T15:13:00Z",
+        "location": "eth_getLogs blocks 52853040-52903039 in 1,000-block windows for 0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0 and 0x500d4882938020e939a5666c1b4200873da7efd3; topics Paused/Unpaused/OwnershipTransferred/RoleGranted/RoleRevoked/Upgraded plus Transfer(0x0,*) and Transfer(*,0x0)",
+        "excerpt": "0 Paused, Unpaused, OwnershipTransferred, RoleGranted, RoleRevoked or Upgraded events in the window. 0 mints and 0 burns. Every 1,000-block window returned successfully; this is a bounded recent event surface, not a lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 3672,
+      "id": "source:a9b87826f0fe0498a37b1884",
+      "value": {
+        "label": "Chainlink CCIP published security advisories",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-21T15:11:30Z",
+        "location": "Repository security advisories panel",
+        "excerpt": "Page states: There aren't any published security advisories. Bounded disclosed surface only, not a lifetime-absence certificate."
+      }
+    },
+    {
+      "_order": 3673,
+      "id": "source:c67973fef6f70f9ff6b9b97b",
+      "value": {
+        "label": "OpenEden current announcement feed",
+        "url": "https://t.me/s/openeden",
+        "observedAt": "2026-10-21T15:11:30Z",
+        "location": "Current returned Telegram posts and links",
+        "excerpt": "Current returned issuer posts searched for USDO, cUSDO, CCIP, bridge, incident, exploit, hack and pause. No exact USDO/CCIP token or pool adverse disclosure found. February 2026 DNS compromise remains a separate website-only disposition; this is a bounded feed, not a complete archive."
+      }
+    },
+    {
+      "_order": 3674,
+      "id": "source:9da73449c1940c7a8b65c0ca",
+      "value": {
+        "label": "OpenEden current news index",
+        "url": "https://openeden.com/news/",
+        "observedAt": "2026-10-21T15:11:30Z",
+        "location": "Current returned news index (128,369 bytes)",
+        "excerpt": "Current returned index searched; 17 USDO mentions and zero hack, exploit, incident or pause terms. No adverse USDO/CCIP disclosure found."
+      }
+    },
+    {
+      "_order": 3675,
+      "id": "source:98717c5310e7c9aa73afecfa",
+      "value": {
+        "label": "Complete DefiLlama hacks payload search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-21T15:11:30Z",
+        "location": "All fields of 1,313 returned records",
+        "excerpt": "Case-insensitive full-text search: OpenEden=0, USDO=0, cUSDO=0, Chainlink=0, CCIP=0. Broad chain records are not exact-control findings; tracker omission is not proof of absence."
+      }
+    },
+    {
+      "_order": 3676,
+      "id": "source:fc35bbfb7ade12ab6863555d",
+      "value": {
+        "label": "Rekt current RSS title and content search",
+        "url": "https://rekt.news/rss/feed.xml",
+        "observedAt": "2026-10-21T15:11:30Z",
+        "location": "Current returned RSS feed",
+        "excerpt": "OpenEden=0, USDO=0, cUSDO=0, CCIP=0, incident=0, pause=0. Two general exploit mentions do not name this issuer or control. Bounded current feed, not archive-complete absence."
+      }
+    },
+    {
+      "_order": 3677,
+      "id": "source:8a40f4fe548803296e380d49",
+      "value": {
+        "label": "April 2026 KelpDAO exploit attribution",
+        "url": "https://www.coindesk.com/business/2026/09/28/chainlink-updates-its-crypto-bridge-tech-months-after-a-usd292-million-hack-shook-the-industry",
+        "observedAt": "2026-10-21T15:11:30Z",
+        "location": "Search result title and summary",
+        "excerpt": "Reports a USD292 million bridge exploit on a LayerZero-powered route and Chainlink CCIP adoption afterwards. It names neither OpenEden nor a USDO token/pool control; not fanned to this control."
+      }
+    },
+    {
+      "_order": 4034,
+      "id": "source:94b9c0913f092ad47a76fcc7",
+      "value": {
+        "label": "Complete DefiLlama hacks search (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Full JSON array (1,375 hack records)",
+        "excerpt": "Zero OpenEden/USDO or Chainlink CCIP rail-compromise entries across all 1,375 records."
+      }
+    },
+    {
+      "_order": 4035,
+      "id": "source:347bb9bf52bfd3972494fe77",
+      "value": {
+        "label": "OpenEden current news index",
+        "url": "https://openeden.com/news/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "OpenEden news page",
+        "excerpt": "No USDO or Kaia CCIP security incident, unauthorized mint, or active pause disclosed."
+      }
+    },
+    {
+      "_order": 4036,
+      "id": "source:9134c6938377306742da7292",
+      "value": {
+        "label": "Pinned Kaia USDO token and CCIP pool creation, emergency state, RMN status, and 50k-block log scans",
+        "url": "https://public-en.node.kaia.io",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "Kaia blocks 195845317, 207485953, 233271770 and logs [233221771, 233271770]",
+        "excerpt": "Kaia USDO token created at block 195845317 (2025-09-15T04:23:37Z) and CCIP pool at 207485953 (2026-01-29T07:52:46Z); at finalized block 233271770 (hash 0x7ab6a4dc...) token paused()=false, totalSupply=106.548073 USDO, pool owner 3-of-4 Safe 0x19902b45..., RMN.isCursed()=false, Ethereum selector 5009297550715157269 supported, and 0 admin logs across 50,000 blocks on both token and pool."
+      }
+    },
+    {
+      "_order": 4037,
+      "id": "source:8d46e5f0b318637a27e72c05",
+      "value": {
+        "label": "Rekt leaderboard incident screen (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published leaderboard HTML",
+        "excerpt": "Zero OpenEden/USDO or Chainlink CCIP entries on the published rekt.news leaderboard."
+      }
+    },
+    {
+      "_order": 4038,
+      "id": "source:12d096fce66b3caafe672a34",
+      "value": {
+        "label": "OpenEden public Telegram announcements",
+        "url": "https://t.me/s/openeden",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Public Telegram channel feed",
+        "excerpt": "No USDO, Kaia, or CCIP security incident, exploit, or pause disclosed in retrieved channel posts."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1605,
+      "id": "surface:ee43ef7d363a93d269188214",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://t.me/s/openeden",
+        "finding": "Current returned issuer feed and February DNS-disposition archive searched for exact USDO/CCIP/BSC and adverse events; no exact BSC control incident found. Disclosed resolved DNS takeover excludes contracts/internal systems/reserves; differently scoped Base LP-oracle/pause/restriction leads are not fanned to BSC. Bounded feeds, not lifetime archive."
+      }
+    },
+    {
+      "_order": 1606,
+      "id": "surface:52593b8ca07bb1b80608becc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1299 returned records searched full-text across all fields for issuer/asset/rail/chain terms; exact issuer/rail zero hits. Rekt current index/targeted search and retrieved Tapioca USDO collision evaluated, and CCIP provider security disclosures retrieved. Broad chain records/ticker collisions are not exact-control findings; omissions are not absence proof."
+      }
+    },
+    {
+      "_order": 1607,
+      "id": "surface:ea034dd8fff39547bcd5e88a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned block 127003000/hash 0x9324f219df8e9eb2d4203974ea98f7d9c4186268fdb2fcfae3d38977d3c06e2e, timestamp 2026-10-11T10:22:57.000Z. Token implementation 0x4fec3fe2ad9d8a3616b622ef703b26f411e146a2; paused=false; exact pool isBanned=false; pool getToken matches exact token; allowlist disabled. Pool supports selectors 5009297550715157269 and 15971525489660198786; RMN proxy 0x9e09697842194f77d315e0907f1bda77922e8f84 returns global and both selector curses=false. Both selectors have enabled inbound capacity 10500000000000000000000000 / outbound capacity 10000000000000000000000000, rate 1160000000000000000000 raw units. Verified-ABI token/pool emergency/ban/upgrade/role/chain/router/ownership/rate-limit/allowlist topics and separate ConfigChanged(tuple) query over 126953001–127003000 inclusive (50000 blocks) returned no matches in 100 chunks per query. Helper marks empty-result-not-proof-of-absence; bounded successful event surface plus creation/current state/disclosure research, never a lifetime absence or uninterrupted-operation claim."
+      }
+    },
+    {
+      "_order": 1769,
+      "id": "surface:02a4412d621dfe2629ae53e6",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://t.me/s/openeden",
+        "finding": "Current returned OpenEden announcement feed searched for USDO/CCIP/bridge/incident/exploit/hack/pause; no exact USDO token or pool adverse disclosure. February DNS disposition is website-only and separately retained. Bounded feed, not archive-complete."
+      }
+    },
+    {
+      "_order": 1770,
+      "id": "surface:029961db23cc816eee9dbdb5",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://openeden.com/news/",
+        "finding": "Current news index searched; no hack, exploit, incident or pause disclosure naming USDO or its CCIP pools."
+      }
+    },
+    {
+      "_order": 1771,
+      "id": "surface:1f1e1f470b7c019f9762a909",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "finding": "Pinned block 26241781/hash 0xe07983fdf6658a2d32b3549dcebbf35fd1bd6356d0559da3724a0e1db891a8ae at 2026-10-21T15:10:11Z: token not paused, pool owner unchanged, getToken matches, RMN global and all selector curses false, exact pool holds MINTER/BURNER roles. Recent 50,000 blocks show zero pause/ownership/role/upgrade events; two burns, zero mints."
+      }
+    },
+    {
+      "_order": 1772,
+      "id": "surface:8867fdf6083aa868680598fd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-rpc.publicnode.com",
+        "finding": "Pinned block 52903039/hash 0x3cb7dbd805f949fd014303368a1022bb4b898f23beae567b07b076632510b110 at 2026-10-21T15:10:25Z: token not paused, pool owner unchanged, getToken matches, RMN global and both selector curses false, exact pool holds MINTER/BURNER roles. Recent 50,000 blocks show zero pause/ownership/role/upgrade events and zero mints/burns."
+      }
+    },
+    {
+      "_order": 1773,
+      "id": "surface:b0597cdf7d362459c3408f7e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,313 returned hack records searched full-text; zero OpenEden/USDO/cUSDO/Chainlink/CCIP hits. Tracker omission is not absence proof."
+      }
+    },
+    {
+      "_order": 1774,
+      "id": "surface:9bd9da28fd4345f0ed7af96c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/rss/feed.xml",
+        "finding": "Current RSS searched; zero OpenEden/USDO/cUSDO/CCIP/incident/pause hits; no exact-control article."
+      }
+    },
+    {
+      "_order": 1775,
+      "id": "surface:7b853b9c2bf3d186c0dbd70a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.coindesk.com/business/2026/09/28/chainlink-updates-its-crypto-bridge-tech-months-after-a-usd292-million-hack-shook-the-industry",
+        "finding": "Targeted search surfaced the April 2026 KelpDAO USD292 million exploit on a LayerZero-powered route, not Chainlink CCIP or an OpenEden USDO control; not fanned."
+      }
+    },
+    {
+      "_order": 1776,
+      "id": "surface:3788648fe0153c2cb8e130c0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP repository shows no published security advisories. Bounded disclosed surface."
+      }
+    },
+    {
+      "_order": 2070,
+      "id": "surface:473a889f357e7dba76e0c8d1",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://t.me/s/openeden",
+        "finding": "OpenEden public Telegram channel and openeden.com/news fetched on 2026-11-23 and searched for USDO, Kaia, CCIP, pause, hack, exploit, freeze, or bridge incidents. Zero adverse control incidents, unauthorized mints, or ongoing Kaia CCIP pauses disclosed; public feeds are not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2071,
+      "id": "surface:8437155c0a2a06cc0b85c484",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://openeden.com/news/",
+        "finding": "OpenEden current news index fetched on 2026-11-23 returned no USDO or Kaia CCIP bridge compromise, halt, or unresolved control incident disclosures."
+      }
+    },
+    {
+      "_order": 2072,
+      "id": "surface:cdbfeed86942df0053e1a9bc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records) fetched on 2026-11-23 searched for OpenEden, USDO, Kaia, Klaytn, Chainlink CCIP, and exact contract addresses. Zero OpenEden/USDO or Chainlink CCIP rail-compromise matches."
+      }
+    },
+    {
+      "_order": 2073,
+      "id": "surface:21533f37e6085ddd963d3868",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard fetched on 2026-11-23 searched for OpenEden, USDO, and Chainlink CCIP. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2074,
+      "id": "surface:92162ed14b9c266423b9f323",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP GitHub security advisories page fetched on 2026-11-23 returned zero published CCIP advisories or RMN curse disclosures affecting USDO on Kaia."
+      }
+    },
+    {
+      "_order": 2075,
+      "id": "surface:d1ad9bf456727d5dfc6d9f24",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://kaiascan.io/address/0x05f8b8bc8026ce0b75c36abb0e96b6bacccfb018",
+        "finding": "Kaia USDO token 0x87e617c7484ade79fcd90db58beb82b057facb48 creation pinned at Kaia block 195845317 (2025-09-15T04:23:37Z, hash 0xfa8f9c9d71c87a50f665563e82c03ac40c57abac7aa8252fb2ed21269e9d3482); CCIP BurnMintTokenPool 0x05f8b8bc8026ce0b75c36abb0e96b6bacccfb018 creation pinned at Kaia block 207485953 (2026-01-29T07:52:46Z, hash 0x37a94e4c3cbb367c973c750425c3f31a59f1ec51b413bb8b879cb6c1eb7f73b6). Bounded 50,000-block eth_getLogs over [233221771, 233271770] on both token and CCIP pool via https://public-en.node.kaia.io returned 0 admin/pause/ownership/chain-config/rate-limit matches (bounded empty result, not proof of lifetime absence). Pinned finalized Kaia block 233271770 (2026-11-23T23:22:42Z, hash 0x7ab6a4dca084b75bf72daf225346d4708c7720696be916ab9737e79d7eb6d50f): token paused()=false, totalSupply()=106.548073 USDO, pool getToken()=0x87e617..., owner()=0x19902b456e57224aecbe9ad8827cff50a05b73ae (3-of-4 Safe), getRmnProxy()=0x0a8b976cc612586b9b0c8e3a6690a599391b9f00, RMN.isCursed()=false, getSupportedChains()=[5009297550715157269] (Ethereum)."
+      }
+    }
+  ]
+}

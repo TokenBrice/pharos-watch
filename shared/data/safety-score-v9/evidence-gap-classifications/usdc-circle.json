@@ -1,0 +1,52 @@
+{
+  "entries": [
+    {
+      "_order": 274,
+      "id": "uw-usdc-circle-eb842dec09f88eee",
+      "assetId": "usdc-circle",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:b842f343c9aa3c612f5caafc",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:32:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (PilotRwa)",
+      "sourcesRefs": [
+        "source:a2a1332bf5fcd117a53ef129"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:db3f5f630485c6d6724b6451",
+        "surface:52bf7fb0bb34e1aec5c4eb71",
+        "surface:2343ac08e9bc64b6c860befd",
+        "surface:7aa99ec5cf847895f11da29b"
+      ],
+      "rationale": "The exact missing datum is maturityDaysMax for Cash at Regulated Financial Institutions (net settlement adjustments). The current signed report and transparency archive identify bank cash and settlement adjustments, and the legal terms explain segregated USD-denominated reserves. None supplies account contracts or a maximum term applying to every claim in this scoped bank-deposit slice. Published Treasury maturity dates and overnight repo maturities cannot be transferred to bank claims; holder redemption at par is not deposit maturity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 323,
+      "id": "source:a2a1332bf5fcd117a53ef129",
+      "value": {
+        "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20August%2026.pdf",
+        "observedAt": "2026-10-03T22:32:38Z",
+        "datumAsOf": "2026-08-31",
+        "location": "USDC Reserve Report pp.2-5, reserve criteria and bank balances",
+        "excerpt": "Segregated Accounts are unencumbered accounts held on behalf of USDC holders that are segregated from other accounts of Circle, including general corporate funds.",
+        "assertion": "Treasury maturity dates and overnight repo term are disclosed separately; bank cash and net settlement adjustments have no stated maximum contractual term."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 800,
+      "id": "surface:7aa99ec5cf847895f11da29b",
+      "value": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20August%2026.pdf"
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "entries": [
+    {
+      "_order": 171,
+      "id": "uw-armusdcs-wintermute-fd4b0f9d1757eda6",
+      "assetId": "armusdcs-wintermute",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d1dc0fbeea75a8293d53a4d9",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:53:44Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R18)",
+      "sourcesRefs": [
+        "source:cb35dd697ca7f6a39a048219"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:74f56fff9f914b2907ce8825",
+        "surface:ae2a0869ef8eecb29901b426",
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:0373b204194bd6583daf66de",
+        "surface:458b6b99b3ff39fbe3c44ef3"
+      ],
+      "rationale": "The liquidityHorizon of the entire deployed Wintermute USDC lending sleeve is not published as a calendar maximum. Full issuer docs, exact product page, risk/architecture disclosures, Morpho legal terms and V2 exit rules disclose utilization-dependent withdrawals and in-kind claims. The issuer July 3 response offers only circa $500k RFQ liquidity for wmtUSDC, not a whole-sleeve bound; no maximum is stated."
+    },
+    {
+      "_order": 172,
+      "id": "uw-armusdcs-wintermute-6eecf2679f07144b",
+      "assetId": "armusdcs-wintermute",
+      "scope": {
+        "componentKey": "economic-control:oracle:backstop",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:oracle:backstop",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:53:44Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R18)",
+      "sourcesRefs": [
+        "source:0b53656316d8ac21aea3b9e4",
+        "source:450201268de4e69968ea3a48"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:74f56fff9f914b2907ce8825",
+        "surface:ae2a0869ef8eecb29901b426",
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:0373b204194bd6583daf66de",
+        "surface:458b6b99b3ff39fbe3c44ef3"
+      ],
+      "rationale": "Exact-market funded backstop capital, coverage, trigger and binding loss-absorption obligations are not disclosed for the vault borrower branches. Complete issuer docs/product disclosures, the issuer-authored RFC and follow-up, Morpho legal/risk and exit docs were reviewed. Curator execution and discounted-debt buyer incentives are disclosed, but are not committed insurance. This classifies missing funded protection terms, not proof that all rescue is impossible."
+    },
+    {
+      "_order": 1013,
+      "id": "uw-armusdcs-wintermute-d07d53e76cb1b29f",
+      "assetId": "armusdcs-wintermute",
+      "scope": {
+        "componentKey": "control:mint-meta:armusdcs-wintermute:1354863b1407957d5793",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T10:44:24Z",
+      "reviewer": "Batch64 primary-source control review",
+      "sourcesRefs": [
+        "source:5cdb8e020377f0ad7893468f",
+        "source:2a92d4e0119755e14abc7327",
+        "source:aacf45dfd14a6bab32e96fa7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ae2a0869ef8eecb29901b426",
+        "surface:74f56fff9f914b2907ce8825",
+        "surface:a5358e2ae32e2bf7afe7c771",
+        "surface:d5407c108748c84e280fefd3",
+        "surface:656e6ec73a02f55c68ac9477",
+        "surface:0253ae83069ececcaded7121",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:63923716961b72173a204a3a"
+      ],
+      "rationale": "keyCustody, independent beneficial human signers and signing policy of ethereum:0xb83a77677c51aaf6c45b0b64199eae6938559e5e (Select owner 4-of-7 Safe) remain unpublished. Exact issuer topology and provider-role separation disclose nearby controls but no custody model or approval/independence attestation for these signers. Fordefi branding and depositor noncustody cannot fill that binding. Keep typed question; signer addresses/threshold do not reveal offchain signing policy. Current getOwners/getThreshold, modules and guard/fallback census at Ethereum block 26197390 confirms seven owners; threshold remains four. No disclosed exact-controller MPC/HSM custody or human-independence attestation was found in current product, architecture and legal terms."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 212,
+      "id": "source:cb35dd697ca7f6a39a048219",
+      "value": {
+        "url": "https://armitage.wintermute.com/docs/llms-full.txt",
+        "observedAt": "2026-10-03T23:53:44Z",
+        "datumAsOf": null,
+        "location": "About Armitage / Permissionless exit",
+        "excerpt": "Depositors can withdraw at any time, subject to available liquidity in the underlying markets.",
+        "assertion": "Conditional availability is disclosed, without a maximum realization period for the complete deployed USDC lending sleeve."
+      }
+    },
+    {
+      "_order": 213,
+      "id": "source:0b53656316d8ac21aea3b9e4",
+      "value": {
+        "url": "https://forum.summer.fi/t/rfc-onboard-wintermute-usdc-select-morpho-v2-vault-to-usdc-higher-risk-fleet/850",
+        "observedAt": "2026-10-03T23:53:44Z",
+        "datumAsOf": "2026-07-03",
+        "location": "Post 5 by Armitage / Liquidations",
+        "excerpt": "This incentive creates the backstop rather than any specific liquidator identity on this market.",
+        "assertion": "Issuer describes speculative third-party debt buyers, not a funded loss-absorption commitment, provider capital or coverage terms."
+      }
+    },
+    {
+      "_order": 214,
+      "id": "source:450201268de4e69968ea3a48",
+      "value": {
+        "url": "https://armitage.wintermute.com/docs/llms-full.txt",
+        "observedAt": "2026-10-03T23:53:44Z",
+        "datumAsOf": null,
+        "location": "Risks & Monitoring / Bad debt risks",
+        "excerpt": "In a bad-debt event,\ndepositors face partial or full loss of funds depending on the bad-debt\namount and the vault's allocation to the affected market.",
+        "assertion": "Issuer discloses depositor bad-debt losses; no exact-market funded insurance or binding rescue terms are provided."
+      }
+    },
+    {
+      "_order": 1063,
+      "id": "source:5cdb8e020377f0ad7893468f",
+      "value": {
+        "url": "https://armitage.wintermute.com/docs/vaults/select",
+        "observedAt": "2026-10-15T10:44:24Z",
+        "datumAsOf": null,
+        "location": "Deployment details",
+        "excerpt": "Safe Multisig 4/7",
+        "assertion": "Exact owner and 4-of-7 topology are disclosed and independently pinned; human separation, signing-key custody and approval policy are not."
+      }
+    },
+    {
+      "_order": 1064,
+      "id": "source:2a92d4e0119755e14abc7327",
+      "value": {
+        "url": "https://armitage.wintermute.com/docs/vault-infrastructure",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Role-based access control",
+        "excerpt": "which lets us split responsibilities across different wallet infrastructure providers",
+        "assertion": "General role separation does not name a custody arrangement for the Select owner Safe signers."
+      }
+    },
+    {
+      "_order": 1065,
+      "id": "source:aacf45dfd14a6bab32e96fa7",
+      "value": {
+        "url": "https://armitage.wintermute.com/terms-of-use",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": "2026-05-19",
+        "location": "4.4 No Custody",
+        "excerpt": "you are solely responsible for the custody and disposition of your vault shares.",
+        "assertion": "Depositor noncustody is not a custody attestation for the administrator signer keys."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 526,
+      "id": "surface:ae2a0869ef8eecb29901b426",
+      "value": "https://armitage.wintermute.com/vaults/ethereum/usdc-select"
+    },
+    {
+      "_order": 527,
+      "id": "surface:0373b204194bd6583daf66de",
+      "value": "https://forum.summer.fi/t/rfc-onboard-wintermute-usdc-select-morpho-v2-vault-to-usdc-higher-risk-fleet/850"
+    },
+    {
+      "_order": 2581,
+      "id": "surface:a5358e2ae32e2bf7afe7c771",
+      "value": "https://armitage.wintermute.com/docs/vaults/select"
+    }
+  ]
+}

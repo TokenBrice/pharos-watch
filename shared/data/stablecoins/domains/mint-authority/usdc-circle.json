@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USDC is issuer-minted by Circle. Ethereum's MinterAdmin, token owner, proxy admin and implementation were rechecked at block 26095807 on 2026-10-01; native X Layer's equivalent paths were rechecked at block 72068661. The recorded addresses are unchanged. These observations establish current addressed paths, not exhaustive minter coverage, exact deployed-source equivalence, or off-chain key custody.",
+    "summary": "USDC is issuer-minted by Circle. On Ethereum, Circle's cross-chain contracts are also minters with capped allowances: the CCTP TokenMinter (0xc4922d64a24675e16e1586e3e3aa56c06fabe907), TokenMinterV2 (0xfd78ee919681417d192449715b2594ab58f5d002) and the Gateway Minter (0x2222222d7164433c4c09b0b0d809a9b52c04c205). Ethereum's MinterAdmin, token owner, proxy admin and implementation were rechecked at block 26095807 on 2026-10-01; native X Layer's equivalent paths were rechecked at block 72068661. The recorded addresses are unchanged. These observations establish current addressed paths, not exhaustive minter coverage, exact deployed-source equivalence, or off-chain key custody.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -214,6 +214,33 @@
           }
         ],
         "evidence": "At X Layer block 71772542, admin() and the org.zeppelinos.proxy.admin slot of native proxy 0xb6ceceab302e2e4948951ee7843fc24e92933061 returned this address with no deployed code; implementation() and the implementation slot returned 0x908cb63cded85ee69525e2f95f7f38da25ae0245. Read-only upgradeTo(currentImplementation) succeeded from this admin and reverted from an unauthorized caller. This establishes the observed upgrade permission, not all arbitrary implementation replacements, deployment-wide delay, exact implementation-source equivalence, or off-chain key custody. No signer count or organizational assignment is proven. The aggregate upgradeability block remains scoped to Ethereum because its single controlRef cannot truthfully describe these independently controlled deployments; this deployment-scoped row records the native X Layer upgrade path."
+      },
+      {
+        "chain": "solana",
+        "address": "BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG",
+        "deploymentRefs": [
+          "solana:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        ],
+        "label": "Solana USDC mint-authority multisig",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "directMintAbility": "direct",
+        "threshold": 2,
+        "signerCount": 4,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484762951,
+        "sources": [
+          {
+            "label": "Circle USDC mainnet contract addresses",
+            "url": "https://developers.circle.com/stablecoins/usdc-contract-addresses"
+          },
+          {
+            "label": "Solana public mainnet RPC",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "At Solana slot 484762951 the native USDC mint returned this address as mintAuthority. It is an SPL Token multisig with numRequiredSigners = 2 and numValidSigners = 4: 42XHrxUX5skic589HER817BWiJ5xvhJurrFVKjYCPwnb, BwdZnHHaC7Ho7xAAirLqWVLa9m7iWMkUN7PiZknActzy, Cf4s35LcAf9YC7wpdXTSxFg3i3GrvSYMavCVVefw3jd, and HvhFE75zWkXvL7gAyjvatQcNrPA99ttFEz78kAgPF31v. The separate freeze authority 7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar is also a 2-of-4 multisig: Af4XfMtaHRR68pfHFoDGVP7nKmywrAuDQWjhHpbbtFjM, 8xZVZQV3yb1kqzwX5Zdte4yuFncWcEn6A1GjjF7oL1M5, FAAQopHzHu7WG4QAij7w9QVjAp33dQDfK73AGhKhpbFk, and 5nbc9tTyc2Kw9rynSfB4mhGMhRtbAE8juucm4TEkzDy5. All eight signers are System Program accounts without data. Off-chain key custody was not established."
       }
     ],
     "economicCapSemantics": "unbounded",

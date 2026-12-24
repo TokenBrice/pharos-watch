@@ -8,11 +8,10 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "node --import tsx ../scripts/ci/guard-worker-deploy.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node ../node_modules/typescript-7/bin/tsc --noEmit"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261209.1",
-    "typescript": "~5.9.0",
     "wrangler": "4.173.1"
   },
   "dependencies": {

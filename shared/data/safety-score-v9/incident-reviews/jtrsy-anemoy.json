@@ -1,0 +1,862 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 355,
+      "reviewId": "i09usdaib-jtrsy-anemoy-3d4ef41402e9f3073f3f-20261011",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x8c213ee79581ff4984583c6a801e5263418c4b86",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:39:55Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I09USDaib)",
+      "windowStartSec": 1731439462,
+      "windowEndSec": 1791700795,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:88526a10c83924fd5efe3877",
+        "surface:7fc97ecb444dd77a7a883bb6",
+        "surface:adabb2566122a245c3fbe962",
+        "surface:6ea22a090f45b6a40f165970",
+        "surface:d083e97bfc005add59588956",
+        "surface:dda6c282d5d8c5c706df96df",
+        "surface:72bef7fdaec22aad744714eb",
+        "surface:568dc3d353311cf5b8e1d77d",
+        "surface:5936a4e6bea21dabbbc4c649"
+      ],
+      "sourcesRefs": [
+        "source:268350b57af8d78faaec9b2f",
+        "source:1af58ef174fdb20a570e86fe",
+        "source:42889d5c30b10b099458d7dc",
+        "source:f23bda8bd04285891eb4b2bc",
+        "source:bb3eabe3525635ac360619e4",
+        "source:2914460c2b4d53fa95ccf353",
+        "source:6df07f13e47ae46a8392bb34",
+        "source:7f6e79f16e3926cfb04b3e01",
+        "source:a9fd15e881d37c7a461a7507",
+        "source:2d2b0344ac32fd0264fcee83",
+        "source:5e10b050fb8d8e1e10a418f4"
+      ]
+    },
+    {
+      "_order": 356,
+      "reviewId": "i09usdaib-jtrsy-anemoy-9bc7e0661f9f403b9236-20261011",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x8c213ee79581ff4984583c6a801e5263418c4b86",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:39:55Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I09USDaib)",
+      "windowStartSec": 1722878685,
+      "windowEndSec": 1791700795,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:88526a10c83924fd5efe3877",
+        "surface:7fc97ecb444dd77a7a883bb6",
+        "surface:adabb2566122a245c3fbe962",
+        "surface:6ea22a090f45b6a40f165970",
+        "surface:d083e97bfc005add59588956",
+        "surface:dda6c282d5d8c5c706df96df",
+        "surface:341bbf95cadda46290d0b36f",
+        "surface:d235123ae34d087b89881c75",
+        "surface:53fc282d284b7a02a5a68913"
+      ],
+      "sourcesRefs": [
+        "source:368695787f71dfa4daa12ca0",
+        "source:1af58ef174fdb20a570e86fe",
+        "source:e4dcd9cb67ec4e13b33e0156",
+        "source:2914460c2b4d53fa95ccf353",
+        "source:b23ed5934f1480a30a3d7421",
+        "source:14b659f6766f6e108ce5bee7",
+        "source:6df07f13e47ae46a8392bb34",
+        "source:7f6e79f16e3926cfb04b3e01",
+        "source:a9fd15e881d37c7a461a7507",
+        "source:2d2b0344ac32fd0264fcee83",
+        "source:5e10b050fb8d8e1e10a418f4"
+      ]
+    },
+    {
+      "_order": 357,
+      "reviewId": "i09usdaib-jtrsy-anemoy-c73849ed935767eca410-20261011",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:39:55Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I09USDaib)",
+      "windowStartSec": 1758222212,
+      "windowEndSec": 1791700795,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:88526a10c83924fd5efe3877",
+        "surface:7fc97ecb444dd77a7a883bb6",
+        "surface:adabb2566122a245c3fbe962",
+        "surface:6ea22a090f45b6a40f165970",
+        "surface:d083e97bfc005add59588956",
+        "surface:dda6c282d5d8c5c706df96df",
+        "surface:e03ffda0ed0fb59e47cde5db",
+        "surface:62cd27117e85633e62dbd885",
+        "surface:80f3a117fbb9b567e2e265c2"
+      ],
+      "sourcesRefs": [
+        "source:1af58ef174fdb20a570e86fe",
+        "source:2914460c2b4d53fa95ccf353",
+        "source:6df07f13e47ae46a8392bb34",
+        "source:68a31c5f95c449baf17f7c79",
+        "source:f511758b296be76618c3d028",
+        "source:a6ff11127a9af5a12a21ddf7",
+        "source:7f6e79f16e3926cfb04b3e01",
+        "source:a9fd15e881d37c7a461a7507",
+        "source:2d2b0344ac32fd0264fcee83",
+        "source:726f957a8ca20ec5efb00b5d",
+        "source:5e10b050fb8d8e1e10a418f4"
+      ]
+    },
+    {
+      "_order": 578,
+      "reviewId": "h14jtrsy-jtrsy-anemoy-b2fa6daa015719ecbc62-20261011",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:41:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H14JTRSY)",
+      "windowStartSec": 1761144460,
+      "windowEndSec": 1791715302,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ca318158b022f086d5aa240f",
+        "surface:c3222138c1ffbf892892b46a",
+        "surface:079d2bc6657fd69de14b1cc9",
+        "surface:73dc931daa4c2ade1c8cae8a",
+        "surface:1cb7f22260ed6514e6dedc2c"
+      ],
+      "sourcesRefs": [
+        "source:132c049ab023bacacd8e82f7",
+        "source:7231868fa1448598cbc4b8b5",
+        "source:647cf6d58353b1f9a3c9d924",
+        "source:1268a9c95a24eaf94cb50efa",
+        "source:54bf7dea5e9dbf8460ec2e17",
+        "source:88bd5ad1627cb753332547c2"
+      ]
+    },
+    {
+      "_order": 758,
+      "reviewId": "inc4-jtrsy-anemoy-pharos-20261124",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "pharos:0xc18e6f730896971a79d748e8dea61067a9bc6040",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1774877417,
+      "windowEndSec": 1795479444,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c975c576affa6759d3f6ee01",
+        "surface:550f17f1dba3f098680dabc2",
+        "surface:2dce0d4f4bd70dc1b3e0e4db",
+        "surface:bf7fb7d6237b4a12e42ddd54",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:8d43fb043416b35c5be76c30"
+      ],
+      "sourcesRefs": [
+        "source:3d52f7dd73094885a5b0f203",
+        "source:22c2093918ad78ba1dca9444",
+        "source:8efbc44f5ead044f9d3c9f59",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:6f25d2457ca45c0b8f507ce0",
+        "source:1c7e53c8d5d67fcf7f9496e8",
+        "source:eaddcf01a1b9667c853f9f4f"
+      ]
+    },
+    {
+      "_order": 759,
+      "reviewId": "inc4-jtrsy-anemoy-avalanche-20261124",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1753213437,
+      "windowEndSec": 1795479202,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c975c576affa6759d3f6ee01",
+        "surface:550f17f1dba3f098680dabc2",
+        "surface:2dce0d4f4bd70dc1b3e0e4db",
+        "surface:bf7fb7d6237b4a12e42ddd54",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:326d3c02d66fef021a9214c5"
+      ],
+      "sourcesRefs": [
+        "source:3d52f7dd73094885a5b0f203",
+        "source:37d3b0c7af3c55be7d777afa",
+        "source:22c2093918ad78ba1dca9444",
+        "source:8efbc44f5ead044f9d3c9f59",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:6f25d2457ca45c0b8f507ce0",
+        "source:1c7e53c8d5d67fcf7f9496e8"
+      ]
+    },
+    {
+      "_order": 760,
+      "reviewId": "inc4-jtrsy-anemoy-xlayer-20261124",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "xlayer:0xc18e6f730896971a79d748e8dea61067a9bc6040",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1786695896,
+      "windowEndSec": 1795477689,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c975c576affa6759d3f6ee01",
+        "surface:550f17f1dba3f098680dabc2",
+        "surface:2dce0d4f4bd70dc1b3e0e4db",
+        "surface:bf7fb7d6237b4a12e42ddd54",
+        "surface:c6f784bebee3e2f093835a09",
+        "surface:b51d67ef9cc586ed5257dd5a"
+      ],
+      "sourcesRefs": [
+        "source:3d52f7dd73094885a5b0f203",
+        "source:22c2093918ad78ba1dca9444",
+        "source:8efbc44f5ead044f9d3c9f59",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:1c7e53c8d5d67fcf7f9496e8",
+        "source:b8b29a234712547880dffba5"
+      ]
+    },
+    {
+      "_order": 761,
+      "reviewId": "inc4-jtrsy-anemoy-solana-20261124",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj",
+        "controlId": "jtrsy-solana-token-authority"
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1763712889,
+      "windowEndSec": 1795478723,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c975c576affa6759d3f6ee01",
+        "surface:550f17f1dba3f098680dabc2",
+        "surface:2dce0d4f4bd70dc1b3e0e4db",
+        "surface:384df41656ce63c68c751e20"
+      ],
+      "sourcesRefs": [
+        "source:3d52f7dd73094885a5b0f203",
+        "source:8efbc44f5ead044f9d3c9f59",
+        "source:1c7e53c8d5d67fcf7f9496e8",
+        "source:fec2dc24a5a8a514bc46f0dd"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1755,
+      "id": "source:268350b57af8d78faaec9b2f",
+      "value": {
+        "label": "Exact pinned current emergency control state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:36:59.329Z",
+        "location": "Block513741625; hash0x53e454dbe796d16070f9e84e47fbbbbb5de06a63b4f69ca3964c282c0de766b5; timestamp2026-10-11T06:32:22.000Z; paused calldata0x5c975abb; outgoing calldata0x4bedcf4100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000; hook calldata0x7f5a7c7b",
+        "excerpt": "Exact local Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused()=false; Gateway0x19a524d03aa94ecee41a80341537bcfcb47d3172 isOutgoingBlocked(1,0)=false; exact token hook()=0x21cdcc686fecd9fb0d3ee300e555c06497b55ecc at numbered block513741625, hash0x53e454dbe796d16070f9e84e47fbbbbb5de06a63b4f69ca3964c282c0de766b5, timestamp2026-10-11T06:32:22.000Z. This is the Guardian global outgoing-block getter (GLOBAL_POOL=0), not an invented inventory of all keyed pool/message states. Pinned helper artifact I09USDaib-jtrsy-arbitrum-emergency.json."
+      }
+    },
+    {
+      "_order": 1756,
+      "id": "source:1af58ef174fdb20a570e86fe",
+      "value": {
+        "label": "Full DefiLlama incident search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:28:13.972Z",
+        "location": "Preserved I09USDaib-trackers.json,1299 full JSON rows; target issuer/asset/rail/chain terms",
+        "excerpt": "No Anemoy/JTRSY/Centrifuge matching row; related rail/chain leads not attributed by association."
+      }
+    },
+    {
+      "_order": 1757,
+      "id": "source:42889d5c30b10b099458d7dc",
+      "value": {
+        "label": "Inherited exact first deployment activity",
+        "url": "https://arbiscan.io/tx/0x4a2869b6595f9097ac7318122a035ebf7ff62549687752e9e5ec05166280ca94",
+        "observedAt": "2026-10-11T05:58:06Z",
+        "location": "Predecessor creation observation block273790735; cache source provenance retained, not newly refetched",
+        "excerpt": "2024-11-12T19:24:22Z"
+      }
+    },
+    {
+      "_order": 1758,
+      "id": "source:f23bda8bd04285891eb4b2bc",
+      "value": {
+        "label": "Exact bounded explorer token/Gateway/Root/Guardian review",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x8c213ee79581ff4984583c6a801e5263418c4b86/logs",
+        "observedAt": "2026-10-11T06:39:55Z",
+        "location": "Read-only scout retained detailed four-address surface findings; see centrifuge-v3--I09USDaib.md; inherited scout observation reviewed at the actual parent review time, not an invented live HTTP request time.",
+        "excerpt": "Exact token latest50 entries end at block482121642 (2026-07-09); include June4 Deny/Rely ward administration and March9 hook setter. Gateway latest50 entries include ExecuteMessage(1,...) through513634570 (October10). Root displayed Unpause at428502913 (February4), no Pause in displayed50; Guardian shows safe update. No FailMessage/BlockOutgoing/UnderpaidBatch in displayed Gateway page."
+      }
+    },
+    {
+      "_order": 1759,
+      "id": "source:bb3eabe3525635ac360619e4",
+      "value": {
+        "label": "Verified exact token authorization semantics",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x8c213ee79581ff4984583c6a801e5263418c4b86",
+        "observedAt": "2026-10-11T06:37:39.836Z",
+        "location": "Verified Auth.sol inherited in exact deployed Tranche contract; retained control-source artifact",
+        "excerpt": "function deny(address user) sets wards[user] = 0; emit Deny(user);"
+      }
+    },
+    {
+      "_order": 1760,
+      "id": "source:2914460c2b4d53fa95ccf353",
+      "value": {
+        "label": "Verified Root unpause semantics",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x7ed48c31f2fdc40d37407cbabf0870b2b688368f",
+        "observedAt": "2026-10-11T06:37:40.248Z",
+        "location": "Verified Root source unpause(), shared verified Root interface on Arbitrum/Base/Plume",
+        "excerpt": "function unpause() external auth { paused = false; emit Unpause(); }"
+      }
+    },
+    {
+      "_order": 1761,
+      "id": "source:6df07f13e47ae46a8392bb34",
+      "value": {
+        "label": "Provider security overview",
+        "url": "https://docs.centrifuge.io/developer/security/",
+        "observedAt": "2026-10-11T06:38:09.256Z",
+        "location": "Current primary Centrifuge security overview",
+        "excerpt": "Live on mainnet since2019 with zero exploits, across more than$3.5B in tokenized assets."
+      }
+    },
+    {
+      "_order": 1762,
+      "id": "source:7f6e79f16e3926cfb04b3e01",
+      "value": {
+        "label": "Axelar Secret primary scope exclusion",
+        "url": "https://forum.scrt.network/t/security-incident-axelar-secret-ibc-bridge-exploit-june-10-2026/7995",
+        "observedAt": "2026-10-11T01:49:57Z",
+        "location": "Inherited shared axelar-ibc--I05DAI.md primary June19 issuer disclosure",
+        "excerpt": "No other Axelar integrations impacted; core Axelar protocol unaffected."
+      }
+    },
+    {
+      "_order": 1763,
+      "id": "source:a9fd15e881d37c7a461a7507",
+      "value": {
+        "label": "LayerZero exact Kelp exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T05:56:51.483Z",
+        "location": "May20 report conclusion",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 1764,
+      "id": "source:2d2b0344ac32fd0264fcee83",
+      "value": {
+        "label": "Bounded Rekt review",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:56:43.941Z",
+        "location": "Current index and inherited exact JTRSY/Anemoy/Centrifuge searches",
+        "excerpt": "No exact JTRSY incident report identified."
+      }
+    },
+    {
+      "_order": 1765,
+      "id": "source:5e10b050fb8d8e1e10a418f4",
+      "value": {
+        "label": "Issuer Anemoy announcements",
+        "url": "https://www.anemoy.io/news",
+        "observedAt": "2026-10-11T06:38:05.855Z",
+        "location": "Current retrieved news metadata/index plus preserved exact issuer fund and continuity surfaces",
+        "excerpt": "Explore the latest news from Anemoy, including fund launches, product updates, and institutional partnerships."
+      }
+    },
+    {
+      "_order": 1766,
+      "id": "source:368695787f71dfa4daa12ca0",
+      "value": {
+        "label": "Exact pinned current emergency control state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:37:00.427Z",
+        "location": "Block52455496; hash0x231ca19eb928e5433085e67689e7bed585b4cd1f2ae547df055a34064cee1ac6; timestamp2026-10-11T06:32:19.000Z; paused calldata0x5c975abb; outgoing calldata0x4bedcf4100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000; hook calldata0x7f5a7c7b",
+        "excerpt": "Exact local Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused()=false; Gateway0x19a524d03aa94ecee41a80341537bcfcb47d3172 isOutgoingBlocked(1,0)=false; exact token hook()=0x21cdcc686fecd9fb0d3ee300e555c06497b55ecc at numbered block52455496, hash0x231ca19eb928e5433085e67689e7bed585b4cd1f2ae547df055a34064cee1ac6, timestamp2026-10-11T06:32:19.000Z. This is the Guardian global outgoing-block getter (GLOBAL_POOL=0), not an invented inventory of all keyed pool/message states. Pinned helper artifact I09USDaib-jtrsy-base-emergency.json."
+      }
+    },
+    {
+      "_order": 1767,
+      "id": "source:e4dcd9cb67ec4e13b33e0156",
+      "value": {
+        "label": "Exact bounded explorer token/Gateway/Root/Guardian review",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x8c213ee79581ff4984583c6a801e5263418c4b86/logs",
+        "observedAt": "2026-10-11T06:39:55Z",
+        "location": "Read-only scout retained detailed four-address surface findings; see centrifuge-v3--I09USDaib.md; inherited scout observation reviewed at the actual parent review time, not an invented live HTTP request time.",
+        "excerpt": "Exact token latest50 entries include September21 mint at51613091, June4 Deny/Rely ward administration and March9 hook setter. Gateway latest50 entries include ExecuteMessage(1,...) through52439745 (October10). Root displayed Unpause at41705152 (February4), no Pause in displayed50; Guardian shows safe update. No FailMessage/BlockOutgoing/UnderpaidBatch in displayed Gateway page."
+      }
+    },
+    {
+      "_order": 1768,
+      "id": "source:b23ed5934f1480a30a3d7421",
+      "value": {
+        "label": "Verified exact token authorization semantics",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8c213ee79581ff4984583c6a801e5263418c4b86",
+        "observedAt": "2026-10-11T06:37:24.040Z",
+        "location": "Verified Auth.sol inherited in exact deployed Tranche contract; retained control-source artifact",
+        "excerpt": "function deny(address user) sets wards[user] = 0; emit Deny(user);"
+      }
+    },
+    {
+      "_order": 1769,
+      "id": "source:14b659f6766f6e108ce5bee7",
+      "value": {
+        "label": "Inherited exact first deployment activity",
+        "url": "https://basescan.org/tx/0x106de2e88b551b07a395dedfa5a2e98ccbccf8cb8805dd3e64a0e15b8451bea8",
+        "observedAt": "2026-10-11T05:58:06Z",
+        "location": "Predecessor creation observation block18044669; cache source provenance retained, not newly refetched",
+        "excerpt": "2024-08-05T17:24:45Z"
+      }
+    },
+    {
+      "_order": 1770,
+      "id": "source:68a31c5f95c449baf17f7c79",
+      "value": {
+        "label": "Exact bounded explorer token/Gateway/Root/Guardian review",
+        "url": "https://explorer.plume.org/api/v2/addresses/0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b/logs",
+        "observedAt": "2026-10-11T06:39:55Z",
+        "location": "Read-only scout retained detailed four-address surface findings; see centrifuge-v3--I09USDaib.md; inherited scout observation reviewed at the actual parent review time, not an invented live HTTP request time.",
+        "excerpt": "Exact token latest50 entries include July27 transfer at83695448, February3 Deny/Rely ward administration and hook setters. Gateway latest50 entries include ExecuteMessage(1,...) through98376524 (October9). Root displayed Unpause at49513157 (February4), no Pause in displayed50; Guardian shows safe update. No FailMessage/BlockOutgoing/UnderpaidBatch in displayed Gateway page."
+      }
+    },
+    {
+      "_order": 1771,
+      "id": "source:f511758b296be76618c3d028",
+      "value": {
+        "label": "Verified exact token authorization semantics",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b",
+        "observedAt": "2026-10-11T06:37:40.097Z",
+        "location": "Verified Auth.sol inherited in exact deployed Tranche contract; retained control-source artifact",
+        "excerpt": "function deny(address user) sets wards[user] = 0; emit Deny(user);"
+      }
+    },
+    {
+      "_order": 1772,
+      "id": "source:a6ff11127a9af5a12a21ddf7",
+      "value": {
+        "label": "Inherited exact first deployment activity",
+        "url": "https://explorer.plume.org/api/v2/transactions/0xd96272438602141372a2b1e343a2af31d548529f45672fdc7aecdcc3c551a1e8",
+        "observedAt": "2026-10-11T05:58:06Z",
+        "location": "Predecessor creation observation block28912530; cache source provenance retained, not newly refetched",
+        "excerpt": "2025-09-18T19:03:32Z"
+      }
+    },
+    {
+      "_order": 1773,
+      "id": "source:726f957a8ca20ec5efb00b5d",
+      "value": {
+        "label": "Exact pinned current emergency control state",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-10-11T06:37:01.723Z",
+        "location": "Block98718952; hash0x02063ee729d468c100b69de4926e49559d493bcf37acb949785de2cd66394055; timestamp2026-10-11T06:32:23.000Z; paused calldata0x5c975abb; outgoing calldata0x4bedcf4100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000; hook calldata0x7f5a7c7b",
+        "excerpt": "Exact local Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused()=false; Gateway0x19a524d03aa94ecee41a80341537bcfcb47d3172 isOutgoingBlocked(1,0)=false; exact token hook()=0x21cdcc686fecd9fb0d3ee300e555c06497b55ecc at numbered block98718952, hash0x02063ee729d468c100b69de4926e49559d493bcf37acb949785de2cd66394055, timestamp2026-10-11T06:32:23.000Z. This is the Guardian global outgoing-block getter (GLOBAL_POOL=0), not an invented inventory of all keyed pool/message states. Pinned helper artifact I09USDaib-jtrsy-plume-emergency.json."
+      }
+    },
+    {
+      "_order": 3178,
+      "id": "source:7231868fa1448598cbc4b8b5",
+      "value": {
+        "label": "Pinned exact JTRSY BSC state, recent logs and creation receipt",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:31:38.262Z",
+        "location": "H14JTRSY creation receipt and retained J15USDSC numbered pin/log artifacts",
+        "excerpt": "Exact BSC token 0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b, Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab, Gateway 0x19a524d03aa94ecee41a80341537bcfcb47d3172 and Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f: retained two helper artifacts cover contiguous 126927845..126977844 (50000 blocks), with zero matches for verified-ABI Pause/Unpause/BlockOutgoing/FailMessage/Deny/Rely/File control topics. First artifact had a transport error after seven successful chunks; the separate remainder supplies all other chunks. This is a bounded recent event observation, never lifetime absence. Root paused()=false and Gateway isOutgoingBlocked(1,0)=false at BSC 126977844, hash 0x8dd038df50da9ae3c117ef379aba6a7481db60f0017d7f59dfe37c484e7c13ca, timestamp 2026-10-11T07:14:16Z. Creation receipt now recovered at 65524894/hash 0x9ca76b54f598ac53b9d2fbe552a34a540324ec071e4cff93a21db2b1e540878a/2025-10-22T14:47:40Z: transaction 0x36f8c68f1d0e09539edd1622b06bce8695b42fca3ec8f97c3228bbc5877b1108 status 0x1; contractAddress null because factory transaction, exact token logs and Sourcify deployment witness bind its creation. No Avalanche/Monad Retry lead is inherited by this BSC control."
+      }
+    },
+    {
+      "_order": 3179,
+      "id": "source:647cf6d58353b1f9a3c9d924",
+      "value": {
+        "label": "Centrifuge provider security disclosures",
+        "url": "https://docs.centrifuge.io/developer/security/",
+        "observedAt": "2026-10-11T10:36:27.771488+00:00",
+        "location": "Security highlights",
+        "excerpt": "Provider self-reports zero mainnet exploits since 2019, audited hub/spoke/messaging and emergency governance. Not proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 3181,
+      "id": "source:54bf7dea5e9dbf8460ec2e17",
+      "value": {
+        "label": "Verified exact JTRSY BSC deployment",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b?fields=deployment,abi",
+        "observedAt": "2026-10-11T10:38:19.697767+00:00",
+        "location": "Sourcify chain56 deployment/ABI",
+        "excerpt": "Exact token creation transaction 0x36f8c68f1d0e09539edd1622b06bce8695b42fca3ec8f97c3228bbc5877b1108 at block65524894. Auth Deny concerns wards, not holder freeze; no token global paused getter."
+      }
+    },
+    {
+      "_order": 3182,
+      "id": "source:88bd5ad1627cb753332547c2",
+      "value": {
+        "label": "Anemoy issuer announcements",
+        "url": "https://www.anemoy.io/news",
+        "observedAt": "2026-10-11T10:36:27.771318+00:00",
+        "location": "Current news listing",
+        "excerpt": "Searched JTRSY, BNB/BSC, bridge and incident context; no exact BSC control disclosure discovered."
+      }
+    },
+    {
+      "_order": 4189,
+      "id": "source:3d52f7dd73094885a5b0f203",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero Anemoy, Centrifuge, JTRSY, or Chainlink CCIP rail-compromise matches across all 1,375 records; KelpDAO (2026-04-18) excluded per lane."
+      }
+    },
+    {
+      "_order": 4190,
+      "id": "source:8efbc44f5ead044f9d3c9f59",
+      "value": {
+        "label": "Centrifuge Governance Forum latest topics index",
+        "url": "https://gov.centrifuge.io/latest.json",
+        "observedAt": "2026-11-23T23:58:35Z",
+        "location": "Discourse latest.json topic index",
+        "excerpt": "Zero JTRSY, Anemoy, Centrifuge V3 Spoke, MultiAdapter, LayerZero, CCIP, or Solana token security incident or bridge pause disclosed."
+      }
+    },
+    {
+      "_order": 4191,
+      "id": "source:6f25d2457ca45c0b8f507ce0",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels (Pharos, Avalanche, Monad)",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:35:00Z",
+        "location": "pharos.dvns, avalanche.dvns, and monad.dvns directories",
+        "excerpt": "Maps Centrifuge V3 LayerZero adapter DVNs on Pharos, Avalanche, and Monad: LayerZero Labs, Canary, Deutsche Telekom, Nansen, P2P, and Twinstake."
+      }
+    },
+    {
+      "_order": 4192,
+      "id": "source:1c7e53c8d5d67fcf7f9496e8",
+      "value": {
+        "label": "Rekt leaderboard incident screen (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero Anemoy, Centrifuge, or JTRSY entries across 333 published leaderboard entries; KelpDAO excluded per lane."
+      }
+    },
+    {
+      "_order": 4193,
+      "id": "source:eaddcf01a1b9667c853f9f4f",
+      "value": {
+        "label": "Pinned Pharos JTRSY creation, Spoke/MultiAdapter state, 3-bracket KelpDAO DVN reads, and provider-max 1k-block log scan",
+        "url": "https://rpc.pharos.xyz",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Pharos blocks 4673004, 4745439, 5406225, 7674826, 23878667 and logs [23877668, 23878667]",
+        "excerpt": "Pharos JTRSY created blk 4673004 (2026-03-30T13:30:17Z, hash 0x3e0a5adc...); Centrifuge V3 LZ adapter 0xd517bc7b... 3 KelpDAO brackets prove 2-of-2 [LZ Labs + Canary] on Apr 1 & Apr 18, hardened to 2-of-2 [Canary + Deutsche Telekom] + 2-of-3 optional [Nansen, P2P, Twinstake] by May 19 (LZ Labs removed); at blk 23878667 wards(Spoke)=1, totalSupply=1,998,408.73 JTRSY, 0 admin logs across provider-maximum 1,000-block span on both token and Spoke."
+      }
+    },
+    {
+      "_order": 4195,
+      "id": "source:37d3b0c7af3c55be7d777afa",
+      "value": {
+        "label": "Pinned Avalanche JTRSY creation, Spoke/Gateway state, 3-bracket KelpDAO DVN reads, and 50k-block log scans",
+        "url": "https://avax-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Avalanche blocks 65905795, 79748122, 83255329, 85831852, 101210200 and logs [101160201, 101210200]",
+        "excerpt": "Avalanche JTRSY 0xa5d46525... created blk 65905795 (2025-07-22T19:43:57Z, hash 0x677e95a8...); Centrifuge V3 LZ adapter 0xd517bc7b... 3 KelpDAO brackets prove 2-of-2 [LZ Labs + Canary] on Mar 7 & Apr 18, hardened to 2-of-2 [Deutsche Telekom + Canary] + 2-of-3 optional [Twinstake, Nansen, P2P] by May 19 (LZ Labs removed); at finalized blk 101210200 wards(Spoke)=1, totalSupply=1.0 JTRSY, 0 admin logs across 50,000 blocks on both token and Spoke."
+      }
+    },
+    {
+      "_order": 4196,
+      "id": "source:b8b29a234712547880dffba5",
+      "value": {
+        "label": "Pinned X Layer JTRSY creation (post-KelpDAO), Spoke/Gateway state, and provider-max 100-block log scans",
+        "url": "https://rpc.xlayer.tech",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "X Layer blocks 67926860, 76708653 and logs [76708554, 76708653]",
+        "excerpt": "X Layer JTRSY 0xc18e6f73... created blk 67926860 (hash 0x645edbf6..., 2026-08-14T08:24:56Z, post-KelpDAO); at finalized blk 76708653 (hash 0x1c69f3ff..., 2026-11-23T23:48:09Z) wards(Spoke)=1, gateway=0x19a524d0..., MultiAdapter=0x35c837f0..., totalSupply=0, 0 admin logs across provider-maximum 100-block span on both token and Spoke."
+      }
+    },
+    {
+      "_order": 4200,
+      "id": "source:fec2dc24a5a8a514bc46f0dd",
+      "value": {
+        "label": "Pinned Solana finalized state and complete lifetime signature history for JTRSY mint and authority",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Solana finalized slot 473137102 (2026-11-24T00:05:23Z); mint lifetime 9 sigs (slots 381506488..462868190)",
+        "excerpt": "JTRSY Token-2022 mint JTRu97Z4... complete lifetime history is 9 clean transactions (all err=null) from creation slot 381506488 (2025-11-21T08:14:49Z) to slot 462868190 (2026-10-29T11:42:32Z); authority BUo4FKP1... complete lifetime is 36 transactions (starting 2026-06-01); permanentDelegate and defaultAccountState extensions intact."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 903,
+      "id": "surface:88526a10c83924fd5efe3877",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/news",
+        "finding": "Reviewed inherited issuer fund, business-continuity and news surfaces and newly retrieved current news metadata/index; no exact JTRSY incident disclosure in named retrieved surfaces."
+      }
+    },
+    {
+      "_order": 904,
+      "id": "surface:7fc97ecb444dd77a7a883bb6",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.centrifuge.io/developer/security/",
+        "finding": "Current provider security overview says live since2019 with zero exploits across more than$3.5B tokenized assets. This general primary statement is corroborative, not a replacement for exact-control explorer/state checks."
+      }
+    },
+    {
+      "_order": 905,
+      "id": "surface:adabb2566122a245c3fbe962",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Preserved1299 full serialized-row tracker search includes Anemoy/JTRSY/Centrifuge, Wormhole/Axelar/LayerZero and all packet chains; no target issuer/token incident identified. Rail/chain matches were separately dispositioned."
+      }
+    },
+    {
+      "_order": 906,
+      "id": "surface:6ea22a090f45b6a40f165970",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Inherited exact site:rekt.news JTRSY and Anemoy/Centrifuge searches plus newly retrieved index found no exact target report; bounded search, not a complete incident history."
+      }
+    },
+    {
+      "_order": 907,
+      "id": "surface:d083e97bfc005add59588956",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Inherited primary legacy Centrifuge disclosures bind 2022 migration, 2023 CFG/wCFG freeze and CP126/CP131 lost bridge transaction recoveries to other tokens/control paths, not JTRSY. Wormhole2022 wETH event precedes all these exact deployments; no retrospective attribution. LayerZero May20 Kelp report excludes other OApps. Secret June19 primary report explicitly says no other Axelar integrations were impacted. No generic rail fanout or blanket lifetime certificate."
+      }
+    },
+    {
+      "_order": 908,
+      "id": "surface:dda6c282d5d8c5c706df96df",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.scrt.network/t/security-incident-axelar-secret-ibc-bridge-exploit-june-10-2026/7995",
+        "finding": "Inherited I05DAI primary Secret report scopes the June10 exploit to its exact counterfeit-channel ICS20 contract and says no other Axelar integrations impacted; no JTRSY attribution."
+      }
+    },
+    {
+      "_order": 909,
+      "id": "surface:72bef7fdaec22aad744714eb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x8c213ee79581ff4984583c6a801e5263418c4b86/logs",
+        "finding": "Exact token latest50 entries end at block482121642 (2026-07-09); include June4 Deny/Rely ward administration and March9 hook setter. Gateway latest50 entries include ExecuteMessage(1,...) through513634570 (October10). Root displayed Unpause at428502913 (February4), no Pause in displayed50; Guardian shows safe update. No FailMessage/BlockOutgoing/UnderpaidBatch in displayed Gateway page. Bounded page, not a lifetime census. Exact verified token Auth.sol deny(address) sets wards[user]=0 and emits Deny; it revokes contract authorization, not holder blacklist/freeze. Rely/Deny clusters and hook setters do not establish a mint-control/supply-integrity incident. Root unpause() unconditionally sets paused=false and emits Unpause, even if already unpaused; an Unpause alone does not prove an adverse Pause. No adverse Pause was observed in the bounded displayed Root page; current numbered-block state is false."
+      }
+    },
+    {
+      "_order": 910,
+      "id": "surface:568dc3d353311cf5b8e1d77d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x19a524d03aa94ecee41a80341537bcfcb47d3172/logs",
+        "finding": "Exact token latest50 entries end at block482121642 (2026-07-09); include June4 Deny/Rely ward administration and March9 hook setter. Gateway latest50 entries include ExecuteMessage(1,...) through513634570 (October10). Root displayed Unpause at428502913 (February4), no Pause in displayed50; Guardian shows safe update. No FailMessage/BlockOutgoing/UnderpaidBatch in displayed Gateway page."
+      }
+    },
+    {
+      "_order": 911,
+      "id": "surface:5936a4e6bea21dabbbc4c649",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "Exact local Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused()=false; Gateway0x19a524d03aa94ecee41a80341537bcfcb47d3172 isOutgoingBlocked(1,0)=false; exact token hook()=0x21cdcc686fecd9fb0d3ee300e555c06497b55ecc at numbered block513741625, hash0x53e454dbe796d16070f9e84e47fbbbbb5de06a63b4f69ca3964c282c0de766b5, timestamp2026-10-11T06:32:22.000Z. This is the Guardian global outgoing-block getter (GLOBAL_POOL=0), not an invented inventory of all keyed pool/message states. Pinned helper artifact I09USDaib-jtrsy-arbitrum-emergency.json."
+      }
+    },
+    {
+      "_order": 912,
+      "id": "surface:341bbf95cadda46290d0b36f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x8c213ee79581ff4984583c6a801e5263418c4b86/logs",
+        "finding": "Exact token latest50 entries include September21 mint at51613091, June4 Deny/Rely ward administration and March9 hook setter. Gateway latest50 entries include ExecuteMessage(1,...) through52439745 (October10). Root displayed Unpause at41705152 (February4), no Pause in displayed50; Guardian shows safe update. No FailMessage/BlockOutgoing/UnderpaidBatch in displayed Gateway page. Bounded page, not a lifetime census. Exact verified token Auth.sol deny(address) sets wards[user]=0 and emits Deny; it revokes contract authorization, not holder blacklist/freeze. Rely/Deny clusters and hook setters do not establish a mint-control/supply-integrity incident. Root unpause() unconditionally sets paused=false and emits Unpause, even if already unpaused; an Unpause alone does not prove an adverse Pause. No adverse Pause was observed in the bounded displayed Root page; current numbered-block state is false."
+      }
+    },
+    {
+      "_order": 913,
+      "id": "surface:d235123ae34d087b89881c75",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x19a524d03aa94ecee41a80341537bcfcb47d3172/logs",
+        "finding": "Exact token latest50 entries include September21 mint at51613091, June4 Deny/Rely ward administration and March9 hook setter. Gateway latest50 entries include ExecuteMessage(1,...) through52439745 (October10). Root displayed Unpause at41705152 (February4), no Pause in displayed50; Guardian shows safe update. No FailMessage/BlockOutgoing/UnderpaidBatch in displayed Gateway page."
+      }
+    },
+    {
+      "_order": 914,
+      "id": "surface:53fc282d284b7a02a5a68913",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "Exact local Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused()=false; Gateway0x19a524d03aa94ecee41a80341537bcfcb47d3172 isOutgoingBlocked(1,0)=false; exact token hook()=0x21cdcc686fecd9fb0d3ee300e555c06497b55ecc at numbered block52455496, hash0x231ca19eb928e5433085e67689e7bed585b4cd1f2ae547df055a34064cee1ac6, timestamp2026-10-11T06:32:19.000Z. This is the Guardian global outgoing-block getter (GLOBAL_POOL=0), not an invented inventory of all keyed pool/message states. Pinned helper artifact I09USDaib-jtrsy-base-emergency.json."
+      }
+    },
+    {
+      "_order": 915,
+      "id": "surface:e03ffda0ed0fb59e47cde5db",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b/logs",
+        "finding": "Exact token latest50 entries include July27 transfer at83695448, February3 Deny/Rely ward administration and hook setters. Gateway latest50 entries include ExecuteMessage(1,...) through98376524 (October9). Root displayed Unpause at49513157 (February4), no Pause in displayed50; Guardian shows safe update. No FailMessage/BlockOutgoing/UnderpaidBatch in displayed Gateway page. Bounded page, not a lifetime census. Exact verified token Auth.sol deny(address) sets wards[user]=0 and emits Deny; it revokes contract authorization, not holder blacklist/freeze. Rely/Deny clusters and hook setters do not establish a mint-control/supply-integrity incident. Root unpause() unconditionally sets paused=false and emits Unpause, even if already unpaused; an Unpause alone does not prove an adverse Pause. No adverse Pause was observed in the bounded displayed Root page; current numbered-block state is false."
+      }
+    },
+    {
+      "_order": 916,
+      "id": "surface:62cd27117e85633e62dbd885",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x19a524d03aa94ecee41a80341537bcfcb47d3172/logs",
+        "finding": "Exact token latest50 entries include July27 transfer at83695448, February3 Deny/Rely ward administration and hook setters. Gateway latest50 entries include ExecuteMessage(1,...) through98376524 (October9). Root displayed Unpause at49513157 (February4), no Pause in displayed50; Guardian shows safe update. No FailMessage/BlockOutgoing/UnderpaidBatch in displayed Gateway page."
+      }
+    },
+    {
+      "_order": 917,
+      "id": "surface:80f3a117fbb9b567e2e265c2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.plume.org",
+        "finding": "Exact local Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused()=false; Gateway0x19a524d03aa94ecee41a80341537bcfcb47d3172 isOutgoingBlocked(1,0)=false; exact token hook()=0x21cdcc686fecd9fb0d3ee300e555c06497b55ecc at numbered block98718952, hash0x02063ee729d468c100b69de4926e49559d493bcf37acb949785de2cd66394055, timestamp2026-10-11T06:32:23.000Z. This is the Guardian global outgoing-block getter (GLOBAL_POOL=0), not an invented inventory of all keyed pool/message states. Pinned helper artifact I09USDaib-jtrsy-plume-emergency.json."
+      }
+    },
+    {
+      "_order": 1545,
+      "id": "surface:ca318158b022f086d5aa240f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/news",
+        "finding": "Issuer current news listing and JTRSY/BNB/Centrifuge context searched; no exact BSC control incident disclosed on this bounded surface."
+      }
+    },
+    {
+      "_order": 1548,
+      "id": "surface:73dc931daa4c2ade1c8cae8a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://docs.centrifuge.io/developer/security/",
+        "finding": "Provider security page self-reports zero mainnet exploits since 2019 and names emergency governance; this is context, not independent assurance or a certificate of every Gateway message outcome."
+      }
+    },
+    {
+      "_order": 1549,
+      "id": "surface:1cb7f22260ed6514e6dedc2c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact BSC token 0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b, Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab, Gateway 0x19a524d03aa94ecee41a80341537bcfcb47d3172 and Root 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f: retained two helper artifacts cover contiguous 126927845..126977844 (50000 blocks), with zero matches for verified-ABI Pause/Unpause/BlockOutgoing/FailMessage/Deny/Rely/File control topics. First artifact had a transport error after seven successful chunks; the separate remainder supplies all other chunks. This is a bounded recent event observation, never lifetime absence. Root paused()=false and Gateway isOutgoingBlocked(1,0)=false at BSC 126977844, hash 0x8dd038df50da9ae3c117ef379aba6a7481db60f0017d7f59dfe37c484e7c13ca, timestamp 2026-10-11T07:14:16Z. Creation receipt now recovered at 65524894/hash 0x9ca76b54f598ac53b9d2fbe552a34a540324ec071e4cff93a21db2b1e540878a/2025-10-22T14:47:40Z: transaction 0x36f8c68f1d0e09539edd1622b06bce8695b42fca3ec8f97c3228bbc5877b1108 status 0x1; contractAddress null because factory transaction, exact token logs and Sourcify deployment witness bind its creation. No Avalanche/Monad Retry lead is inherited by this BSC control."
+      }
+    },
+    {
+      "_order": 2181,
+      "id": "surface:c975c576affa6759d3f6ee01",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.centrifuge.io/latest.json",
+        "finding": "Centrifuge Governance Forum (gov.centrifuge.io/latest.json) fetched on 2026-11-23 and searched for JTRSY, Anemoy, Spoke, MultiAdapter, LayerZero, CCIP, Pharos, Arc, Avalanche, X Layer, Monad, Solana, pause, exploit, or bridge incidents. Zero control compromises or active pauses disclosed; public forum index is not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2182,
+      "id": "surface:550f17f1dba3f098680dabc2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for Anemoy, Centrifuge, JTRSY, LayerZero, Chainlink CCIP, and exact deployment addresses. Zero Anemoy/Centrifuge/JTRSY matches; KelpDAO (2026-04-18) excluded per lane by pinned DVN reads or post-exposure deployment."
+      }
+    },
+    {
+      "_order": 2183,
+      "id": "surface:2dce0d4f4bd70dc1b3e0e4db",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Anemoy, Centrifuge, and JTRSY. Zero matches; KelpDAO excluded per lane."
+      }
+    },
+    {
+      "_order": 2184,
+      "id": "surface:bf7fb7d6237b4a12e42ddd54",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP GitHub security advisories queried on 2026-11-23 returned [] (zero published CCIP advisories affecting Centrifuge V3 CCIP adapters)."
+      }
+    },
+    {
+      "_order": 2185,
+      "id": "surface:8d43fb043416b35c5be76c30",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.pharos.xyz",
+        "finding": "Pharos JTRSY 0xc18e6f730896971a79d748e8dea61067a9bc6040 creation pinned at Pharos block 4673004 (2026-03-30T13:30:17Z, hash 0x3e0a5adcb64049719616be2996389723fd18b430236f508a69487470f8a9824a). Official Pharos RPC (https://rpc.pharos.xyz) caps eth_getLogs at 1,000 blocks per query; bounded provider-maximum 1,000-block scan over [23877668, 23878667] returned 0 admin/pause/ward/upgrade matches on both JTRSY token and Spoke 0xec3582fc... (bounded empty result, not lifetime proof). Pinned block 23878667 (2026-11-24T00:17:24Z, hash 0xfd40191c...): wards(Spoke)=1, gateway=0x19a524d0..., MultiAdapter=0x35c837f0..., totalSupply=1,998,408.731533 JTRSY. Three KelpDAO bracket reads on Pharos EndpointV2 0x6f475642... / ReceiveUln302 0xe1844c5d... for LZ adapter 0xd517bc7b... confirm 2-of-2 [LayerZero Labs + Canary] at blocks 4745439 (2026-04-01T12:00:00Z) and 5406225 (2026-04-18T12:00:03Z, hash 0x68309ef4...), hardened to 2-of-2 [Canary + Deutsche Telekom] + 2-of-3 optional [Nansen, P2P, Twinstake] by block 7674826 (2026-05-19T12:00:03Z, hash 0x4fde5184...)."
+      }
+    },
+    {
+      "_order": 2186,
+      "id": "surface:c6f784bebee3e2f093835a09",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs KelpDAO incident report (exposure 2026-03-06 to 2026-05-20) reviewed; this JTRSY deployment was created strictly after 2026-05-20, excluding exposure during the KelpDAO window."
+      }
+    },
+    {
+      "_order": 2188,
+      "id": "surface:326d3c02d66fef021a9214c5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowtrace.io/address/0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b/events",
+        "finding": "Avalanche JTRSY 0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b creation pinned at Avalanche block 65905795 (2025-07-22T19:43:57Z, hash 0x677e95a8...). Bounded 50,000-block eth_getLogs over [101160201, 101210200] via Alchemy Avalanche RPC returned 0 admin/pause/ward/upgrade matches on both token and Spoke 0xec3582fc... (bounded empty result, not lifetime proof). Pinned finalized block 101210200 (2026-11-24T00:13:22Z, hash 0xfd942eb0...): wards(Spoke)=1, gateway=0x19a524d0..., MultiAdapter=0x35c837f0..., totalSupply=1.0 JTRSY. Three KelpDAO bracket reads on Avalanche EndpointV2 0x1a440760... / ReceiveUln302 0xbf3521d3... for LZ adapter 0xd517bc7b... confirm 2-of-2 [LayerZero Labs + Canary] at blocks 79748122 (2026-03-07T00:00:00Z, hash 0x43c4dc0a...) and 83255329 (2026-04-18T12:00:00Z, hash 0x7a7502ea...), hardened to 2-of-2 [Deutsche Telekom + Canary] + 2-of-3 optional [Twinstake, Nansen, P2P] by block 85831852 (2026-05-19T12:00:00Z, hash 0x5375ab93...)."
+      }
+    },
+    {
+      "_order": 2189,
+      "id": "surface:b51d67ef9cc586ed5257dd5a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://www.oklink.com/xlayer/address/0xc18e6f730896971a79d748e8dea61067a9bc6040",
+        "finding": "X Layer JTRSY 0xc18e6f730896971a79d748e8dea61067a9bc6040 creation pinned at X Layer block 67926860 (2026-08-14T08:24:56Z, hash 0x645edbf68c19cb21c89d0c5869f8915c7ff111801edd206af3683f12b8292eea, strictly after KelpDAO exposure). Public X Layer RPC (https://rpc.xlayer.tech) caps eth_getLogs at 100 blocks per query; bounded provider-maximum 100-block scan over [76708554, 76708653] returned 0 admin/pause/ward/upgrade matches on both token and Spoke 0xec3582fc... (bounded empty result, not lifetime proof). Pinned finalized block 76708653 (2026-11-23T23:48:09Z, hash 0x1c69f3ff...): wards(Spoke)=1, gateway=0x19a524d0..., MultiAdapter=0x35c837f0..., totalSupply=0."
+      }
+    },
+    {
+      "_order": 2191,
+      "id": "surface:384df41656ce63c68c751e20",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned finalized Solana RPC reads at slot 473137102 (2026-11-24T00:05:23Z): Token-2022 mint JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj complete lifetime getSignaturesForAddress returned exactly 9 transactions (all err=null) spanning creation slot 381506488 (2025-11-21T08:14:49Z, sig 4PgaN8Zf...) through slot 462868190 (2026-10-29T11:42:32Z, sig 4NxH2EDZ...); authority BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4 complete lifetime returned 36 transactions starting slot 423581704 (2026-06-01T11:20:01Z). Non-LayerZero Solana deployment with no disclosed incident or unauthorized mint."
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { crawlCoinGeckoPoolsStage } from "./crawl-coingecko-pools";
+import type { CgPoolValuer } from "./coingecko-pool-value";
 import { crawlGeckoTerminalPoolsStage } from "./crawl-geckoterminal-pools";
 import {
   createDexScreenerDiscoveryRunState,
@@ -16,8 +17,6 @@ import { crawlHorizonPoolsStage } from "./crawl-horizon-pools";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import { crawlSorobanPoolsStage } from "./crawl-soroban-pools";
 import { crawlTezosPoolsStage } from "./crawl-tezos-pools";
-import { crawlIconBalancedPoolsStage } from "./crawl-icon-balanced-pools";
-import { crawlKavaSwapPoolsStage } from "./crawl-kava-swap-pools";
 import { crawlCosmosPoolsStage } from "./crawl-cosmos-pools";
 import { crawlSundaeSwapPoolsStage, type SundaeSwapAdaUsdLoader } from "./crawl-sundaeswap-pools";
 import { createCrawlStageContext } from "./staged-pool";
@@ -88,6 +87,7 @@ export async function crawlCoin(
   loadMarketPrices?: () => Promise<DexValuationPrices | undefined>,
   loadAdaUsdReference?: SundaeSwapAdaUsdLoader,
   curveCensusCache?: CurveCensusRunCache,
+  valuePools?: CgPoolValuer,
 ): Promise<CrawlResult> {
   const dexScreenerRunState = sharedDexScreenerRunState ?? createDexScreenerDiscoveryRunState();
   const finalizeOwnRun = async (result: CrawlResult): Promise<CrawlResult> => {
@@ -116,7 +116,7 @@ export async function crawlCoin(
     unresolvedChains?: string[];
   };
   const providerLeaves: Record<DexDiscoveryCrawlerLeafId, () => Promise<ProviderStageResult>> = {
-    coingecko: () => crawlCoinGeckoPoolsStage({ db, coinTargets, cgApiKey, context }),
+    coingecko: () => crawlCoinGeckoPoolsStage({ db, coinTargets, cgApiKey, context, valuePools }),
     geckoterminal: () => crawlGeckoTerminalPoolsStage({
       coinTargets,
       // Only a completed CoinGecko pool query may suppress GeckoTerminal.
@@ -129,15 +129,13 @@ export async function crawlCoin(
       context,
       runState: dexScreenerRunState,
     }),
-    curve: () => crawlCurvePoolsStage({ coinTargets, context, censusCache: curveCensusCache }),
+    curve: () => crawlCurvePoolsStage({ db, coinTargets, context, censusCache: curveCensusCache }),
     horizon: async () => crawlHorizonPoolsStage({
-      coinTargets, context,
+      db, coinTargets, context,
       trackedStablecoinPrices: coinTargets.some((target) => target.chain === "stellar") ? await loadMarketPrices?.() : undefined,
     }),
     aquarius: () => crawlSorobanPoolsStage({ coinTargets, context }),
     tezos: () => crawlTezosPoolsStage({ coinTargets, context }),
-    "icon-balanced": () => crawlIconBalancedPoolsStage({ coinTargets, context }),
-    "kava-swap": () => crawlKavaSwapPoolsStage({ coinTargets, context }),
     cosmos: () => crawlCosmosPoolsStage({ coinTargets, context }),
     sundaeswap: () => crawlSundaeSwapPoolsStage({ db, coinTargets, context, loadAdaUsdReference }),
   };

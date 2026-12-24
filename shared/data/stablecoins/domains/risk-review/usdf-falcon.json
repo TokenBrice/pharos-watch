@@ -65,7 +65,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Ethereum is the only proven native USDf issuance route and remains in Mint Authority. Chainlink CCIP uses an Ethereum Lock/Release escrow pool plus BSC, Base, XDC, and Solana Burn/Mint representations; their local mint/burn roles, pool administration, peer configuration, rate limits, shared EVM 4-of-6 Safe, separate Solana 4-of-6 Squads v4 vault owner, and Solana pool program MCMS upgrade timelock are Bridge Risk, with normal supply movement dependent on external CCIP validation and conserved lock/burn accounting.",
+    "summary": "Ethereum is the only proven native USDf issuance route and remains in Mint Authority. Chainlink CCIP uses an Ethereum Lock/Release escrow pool plus BSC, Base, XDC, and Solana Burn/Mint representations; their local mint/burn roles, pool administration, peer configuration, rate limits, shared EVM 4-of-6 Safe, separate Solana 4-of-6 Squads v4 vault owner, and Solana pool program MCMS upgrade timelock are Bridge Risk, with normal supply movement dependent on external CCIP validation and conserved lock/burn accounting. USDf also reaches XRPL EVM through the Axelar Interchain Token Service, which locks USDf in Ethereum token manager 0x468c1eB1d9c8116E93ad9eBe7Fb26Fe43E9B2Fd7 and issues a matching representation on XRPL EVM; no flow limit is set on the Ethereum side.",
     "reviewedAt": "2026-08-29",
     "reviewer": "Codex Safety Score V9 bridge review; Safe-state re-review 2026-08-29",
     "confidence": "verified",

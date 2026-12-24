@@ -330,6 +330,9 @@ describe("API key lifecycle idempotency", () => {
   it("redacts create and rotate replay storage while replaying ordinary lifecycle mutations", async () => {
     const { sqlite, db } = fixtures.open();
 
+    expect((await handleApiKeysRoute({
+      db, trustedAdmin: true, request: mutationRequest("/api/api-keys", "create-intent", { name: "Ops Key", plan: "commercial" }),
+    })).status).toBe(500);
     const firstCreate = await handleApiKeysRoute({
       db,
       trustedAdmin: true,
@@ -398,6 +401,9 @@ describe("API key lifecycle idempotency", () => {
     expect(replayDeactivate.headers.get("X-Idempotent-Replay")).toBe("true");
 
     const rotatePath = `/api/api-keys/${keyId}/rotate`;
+    expect((await handleApiKeyRotateRoute({
+      db, trustedAdmin: true, apiKeyId: keyId, request: mutationRequest(rotatePath, "rotate-intent"),
+    })).status).toBe(500);
     const firstRotate = await handleApiKeyRotateRoute({
       db,
       apiKeyId: keyId,

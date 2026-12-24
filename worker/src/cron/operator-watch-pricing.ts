@@ -106,10 +106,10 @@ async function fxEvidenceConditions(db: D1Database, now: number): Promise<Operat
     if (typeof generation !== "number" || !Number.isSafeInteger(generation) || generation <= 0 ||
         generation > now || generation !== event?.generation) continue;
     conditions.push({
-      section: "fx-rates", id: `${type}:${generation}`, active: true,
+      section: "fx-rates", id: `${type}:${generation}`, active: true, entryOnly: true,
       label: type === "fx-reference-regression"
-        ? `T1 FX reference regression for ${event.pegKey} in generation ${generation} (rollback decision for both Workers)`
-        : `Confirmed FX regime change for ${event.pegKey} in generation ${generation}`,
+        ? `T1 FX reference regression for ${event.pegKey} (rollback decision for both Workers)`
+        : `Confirmed FX regime change for ${event.pegKey}`,
     });
   }
   const coverage = await loadFxAdmissionCoverage(db, now).catch(() => null);

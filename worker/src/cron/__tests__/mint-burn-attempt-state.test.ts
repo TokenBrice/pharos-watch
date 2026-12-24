@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC } from "../../lib/mint-burn-pipeline/constants";
 import {
@@ -33,11 +33,7 @@ function breakdown(order: readonly string[], attempted: ReadonlySet<string>) {
 }
 
 function cachedRow(cacheKey: string, value: string, updatedAt: number) {
-  return {
-    match: "SELECT value, updated_at FROM cache WHERE key = ?",
-    matchBinds: [cacheKey],
-    rows: [{ key: cacheKey, value, updated_at: updatedAt }],
-  };
+  return matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [{ key: cacheKey, value, updated_at: updatedAt }], { matchBinds: [cacheKey] });
 }
 
 function stateWrite(db: MockD1Database, cacheKey: string) {

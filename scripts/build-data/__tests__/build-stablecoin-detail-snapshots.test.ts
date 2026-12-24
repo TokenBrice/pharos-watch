@@ -19,6 +19,7 @@ import {
   buildStablecoinDetailSnapshots,
   type SnapshotInputs,
   checkSnapshots,
+  DETAIL_SNAPSHOT_OUTPUT_DIR,
   DETAIL_SNAPSHOT_STALE_REFRESH_LIMIT,
   DETAIL_SNAPSHOT_TARGET_BYTES,
   DETAIL_SNAPSHOT_UI_STALE_AFTER_MS as UI_STALE_MS,
@@ -132,6 +133,7 @@ const emptyHistory = (id: string) => ({
 
 describe("stablecoin detail snapshot generator", () => {
   it("bootstraps checkable empty envelopes without credentials or network and reconciles catalog membership", async () => {
+    expect(DETAIL_SNAPSHOT_OUTPUT_DIR).toBe(join(process.cwd(), "data/generated/stablecoin-detail-snapshots"));
     const fetch = vi.fn(() => { throw new Error("Network forbidden during bootstrap"); });
     const loadEnv = vi.spyOn(process, "loadEnvFile").mockImplementation(() => { throw new Error("No credential loading"); });
     vi.stubGlobal("fetch", fetch);
@@ -466,7 +468,7 @@ describe("stablecoin detail snapshot generator", () => {
     vi.stubEnv("PHAROS_DETAIL_SNAPSHOT_SOURCE", "per-coin");
     const sourceClock = 1_799_999_900;
     const day = 86_400;
-    const detail = { price: 1, priceSource: "coingecko",
+    const detail = { price: 1, priceSource: "coingecko", tokensSource: "defillama",
       currentSupplyObservedAt: sourceClock, currentCirculatingUSD: { peggedUSD: 200 }, currentCirculatingNative: 200, tokens: [[33, 50], [30, 80], [10, 100], [7, 140], [3, 160]].map(([days, supply]) => ({
         date: sourceClock - days * day, totalCirculatingUSD: { peggedUSD: supply }, totalCirculating: { peggedUSD: supply },
       })) };

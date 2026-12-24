@@ -236,4 +236,22 @@ describe("reviewed address-price target overrides", () => {
       providerChainMap: { "iota-evm": "iota-evm" },
     })).toEqual([]);
   });
+
+  it("preserves Base58 case for Solana mints and fails non-empty all-invalid batches", async () => {
+    const solTarget = makeTarget({
+      stablecoinId: "usdc-circle", symbol: "USDC", chain: "solana", providerChainId: "solana",
+      address: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    });
+    mockFetch([{
+      match: "onchain/networks/solana/tokens/multi",
+      body: coingeckoResponse("EpjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "1.014", "200000"),
+    }]);
+    const caseMismatch = await runCoingeckoOnchainAddressProvider([solTarget], "cg", undefined, 1_800_000_000, Date.now() + 5_000);
+    expect(caseMismatch.quotes).toEqual([]);
+
+    mockFetch([{ match: "onchain/networks/solana/tokens/multi", body: { data: [null, {}] } }]);
+    const allInvalid = await runCoingeckoOnchainAddressProvider([solTarget], "cg", undefined, 1_800_000_000, Date.now() + 5_000);
+    expect(allInvalid.successfulRequests).toBe(0);
+    expect(allInvalid.diagnostics[0]).toMatchObject({ success: false, errorClass: "invalid-shape" });
+  });
 });

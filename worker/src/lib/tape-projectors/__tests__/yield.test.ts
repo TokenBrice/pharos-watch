@@ -175,6 +175,9 @@ describe("yield.warning_emitted projector", () => {
       VALUES ('usdt-tether', ?, ?, 1, 5, 'defillama', ?)`);
     insert.run("a-source", SEC - 1, '["loser"]');
     insert.run("z-source", SEC - 1, '["existing"]');
+    expect(await projectYieldWarningEmitted(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC - 1 });
+    expect(readEvents(sqlite)[0]?.payload).toMatchObject({ sourceKey: "z-source", newSignals: ["existing"] });
+    sqlite.exec("DELETE FROM tape_events");
     insert.run("a-source", SEC + 900, '["existing","new-signal"]');
 
     await projectYieldWarningEmitted(db, { since: SEC - 1 });
@@ -310,11 +313,13 @@ describe("yield PYS null-baseline continuity", () => {
       (generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
        selected_data_source, selected_apy_30d, selected_score, selected_reason, alternatives_json, created_at)
       VALUES (?, 'usdt-tether', 'aave-v3:test', 'high', 'defillama', 5, ?, 'best', '[]', ?)`);
-    insert.run("generation-1", 80, SEC);
     insert.run("generation-2", 95, SEC);
+    insert.run("generation-1", 80, SEC);
     insert.run("generation-3", null, SEC);
     insert.run("generation-4", null, SEC + 900);
     insert.run("generation-5", 50, SEC + 1800);
+    expect(await projectYieldPysDropped(db)).toMatchObject({ projected: 1 });
+    sqlite.exec("DELETE FROM tape_events");
     expect(await projectYieldPysDropped(db, { since: SEC + 900 })).toMatchObject({ projected: 1 });
     const event = sqlite.prepare("SELECT severity, payload_json FROM tape_events").get();
     expect(event).toEqual({
@@ -404,6 +409,7 @@ describe("yield warning unavailable evidence", () => {
   });
 
   it.each([
+    { prefix: ["[]", ...Array<string>(11).fill("{")], name: "eleven corrupt samples after a usable baseline" },
     { prefix: ["{"], name: "malformed JSON" },
     { prefix: ["{}", '[""]', "{"], name: "multiple unavailable observations" },
   ])("holds the first valid same-coin warning after $name across every split and batch", async ({ prefix }) => {

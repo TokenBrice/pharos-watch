@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { FlowRunLine } from "@/components/mint-burn/flow-run-line";
@@ -62,13 +63,13 @@ describe("FlowRunLine", () => {
 
     expect(screen.getByText("not in score").previousElementSibling?.textContent).toBe("1");
     expect(screen.getAllByRole("row")).toHaveLength(1 + coins.length);
-    expect(screen.getByText("No 24h mint or burn")).toBeTruthy();
+    expectText("No 24h mint or burn");
   });
 
   it("draws no rule and says so when the gauge is not rated", () => {
     const { container } = render(<FlowRunLine model={buildRunLineModel(gauge({ score: null, band: null }), [])} />);
 
-    expect(screen.getByText("Gauge not rated")).toBeTruthy();
+    expectText("Gauge not rated");
     expect(container.querySelector("line[stroke-width='3']")).toBeNull();
     expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/not rated/);
   });
@@ -92,7 +93,7 @@ describe("FlowRunLine", () => {
     expect(ticks.every((line) => Number(line.getAttribute("y1")) - Number(line.getAttribute("y2")) > 36)).toBe(true);
     // The unavailable-weight coin stays counted and tabulated.
     expect(model.stubs.map((stub) => stub.id)).toContain("coin-c");
-    expect(screen.getByText("Weight unavailable")).toBeTruthy();
+    expectText("Weight unavailable");
   });
 
   it("stacks coincident -100 edge labels in 2D without dropping them below their tick tops", () => {
@@ -152,25 +153,25 @@ describe("FlowWeekReceipt", () => {
       />,
     );
 
-    expect(screen.getByText("Minted 7d")).toBeTruthy();
-    expect(screen.getByText("$10.00M")).toBeTruthy();
-    expect(screen.getByText("Burned 7d")).toBeTruthy();
-    expect(screen.getByText("$3.00M")).toBeTruthy();
-    expect(screen.getByText("+$35.00M")).toBeTruthy();
+    expectText("Minted 7d");
+    expectText("$10.00M");
+    expectText("Burned 7d");
+    expectText("$3.00M");
+    expectText("+$35.00M");
     expect(container.textContent).not.toMatch(/Printed|Shredded|Minted 24h|Burned 24h|Net 24h/);
     // Leaders share the fold's 7-day window.
-    expect(screen.getByText("Top net minter, 7d")).toBeTruthy();
-    expect(screen.getByText("USDC +$40.00M")).toBeTruthy();
-    expect(screen.getByText("USDT -$5.00M")).toBeTruthy();
-    expect(screen.getByText("Coverage metadata unavailable")).toBeTruthy();
-    expect(screen.getByText(/not market-wide supply creation or redemption/)).toBeTruthy();
+    expectText("Top net minter, 7d");
+    expectText("USDC +$40.00M");
+    expectText("USDT -$5.00M");
+    expectText("Coverage metadata unavailable");
+    expectText(/not market-wide supply creation or redemption/);
     expect(container.textContent).toContain("Hourly volume scope: Tron. Net and leaders: Configured issuance chains.");
   });
 
   it("prints Unavailable, not None, for absent leaders when no 7d net is displayable", () => {
     render(<FlowWeekReceipt coins={[makeMintBurnFlowCoin({ netFlow7dUsd: null })]} weeklyHourly={[]} scopeLabel="Configured issuance chains" />);
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThanOrEqual(2);
-    expect(screen.queryByText("None")).toBeNull();
+    expectNoText("None");
   });
 
   it("keeps None for an observed absence of leaders", () => {
@@ -182,6 +183,6 @@ describe("FlowWeekReceipt", () => {
     render(<FlowWeekReceipt coins={[makeMintBurnFlowCoin()]} weeklyHourly={[]} scopeLabel="Configured issuance chains" />);
 
     expect(screen.getAllByText("NR")).toHaveLength(2);
-    expect(screen.queryByText("$0.00")).toBeNull();
+    expectNoText("$0.00");
   });
 });

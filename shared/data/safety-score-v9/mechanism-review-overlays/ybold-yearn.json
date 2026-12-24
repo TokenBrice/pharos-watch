@@ -1,0 +1,69 @@
+{
+  "overlays": [
+    {
+      "_order": 246,
+      "assetId": "ybold-yearn",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-28",
+      "sources": [
+        {
+          "label": "Yearn yBOLD documentation (ERC-4626 vault over BOLD allocated across Liquity V2 Stability Pools)",
+          "url": "https://docs.yearn.fi/getting-started/products/yvaults/yBold"
+        },
+        {
+          "label": "Yearn yBOLD repository (Strategy verifies BOLD as the asset and deposits it into Liquity Stability Pools)",
+          "url": "https://github.com/yearn/yBOLD"
+        },
+        {
+          "label": "Sherlock yBOLD audit repository (ERC-4626 BOLD allocation across three Stability Pool strategies)",
+          "url": "https://github.com/sherlock-audit/2025-05-yearn-ybold"
+        },
+        {
+          "label": "Liquity V2 technical documentation (parent Stability Pool and liquidation mechanics)",
+          "url": "https://docs.liquity.org/v2-documentation/technical-docs-and-audits"
+        }
+      ],
+      "notes": "Reviewed 2026-07-28. Yearn documents yBOLD as an ERC-4626 vault whose asset is already-issued BOLD and whose strategies allocate that BOLD across Liquity V2 Stability Pools. The implementation verifies each Stability Pool's boldToken() equals the vault asset and accounts for the compounded BOLD deposits; the Sherlock audit intake independently describes the same three-strategy ERC-4626 allocation. yBOLD therefore originates no borrower debt, operates no collateral-ratio vaults, and executes no liquidations of its own. Wrapper-level collateralization and liquidation-capacity ratios, plus the corresponding two mechanism components, are structurally not applicable. The parent BOLD system's current ratios and liquidation mechanics remain on variantOf bold-liquity and are reviewed separately rather than copied onto this wrapper. yBOLD deposits do participate in the parent Stability Pools, so the inherited backstop and branch-isolation assessments remain adequate. Parent-system bad debt can reduce wrapper principal with no disclosed wrapper-level recapitalization, keeping shutdown and bad-debt handling limited. Yearn documents redemption to BOLD without a withdrawal fee or waiting period, and the parent system provides BOLD-to-collateral redemption, supporting adequate structural redemption. NOT ESTABLISHED: a pinned-block reconciliation of the live strategy allocation, the complete privileged-rights lifecycle, withdrawal behavior under Stability Pool stress, or any wrapper-level insurance or recapitalization facility.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "yBOLD is an ERC-4626 allocator of already-issued BOLD across Liquity V2 Stability Pools; it originates no borrower debt and has no collateralized vault system of its own, so a wrapper-level collateralization ratio is structurally undefined.",
+          "sourceUrl": "https://github.com/yearn/yBOLD"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "yBOLD has no debt of its own to offset; its BOLD deposits are themselves liquidation capital supplied to the parent system, so a wrapper-level liquidation-capacity ratio is structurally not applicable.",
+          "sourceUrl": "https://docs.yearn.fi/getting-started/products/yvaults/yBold"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "not-applicable",
+          "rationale": "The wrapper accepts BOLD and allocates it to Stability Pools; it has no borrower collateral positions or collateral-ratio thresholds.",
+          "sourceUrl": "https://github.com/yearn/yBOLD"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "Liquidation execution belongs to the parent Liquity V2 BOLD system; yBOLD only supplies BOLD to its Stability Pools.",
+          "sourceUrl": "https://docs.yearn.fi/getting-started/products/yvaults/yBold"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

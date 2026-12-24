@@ -1,0 +1,55 @@
+{
+  "overlays": [
+    {
+      "_order": 369,
+      "assetId": "oned-gennius",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Coinbase ONED custody and conversion, rechecked 2026-10-15",
+          "url": "https://help.coinbase.com/en/coinbase/getting-started/crypto-education/cb-custom-stablecoins"
+        },
+        {
+          "label": "ONED dashboard, refreshed 2026-10-15 10:43 AM, timezone unspecified",
+          "url": "https://www.coinbase.com/en-in/oned/proof-of-reserves"
+        },
+        {
+          "label": "Native ONED holder terms incorporating Coinbase terms, rechecked 2026-10-15",
+          "url": "https://oned.global/end-user-terms-and-conditions"
+        },
+        {
+          "label": "Gennius platform terms, effective May 2026, rechecked 2026-10-15",
+          "url": "https://tc.oned.global/#/oned"
+        },
+        {
+          "label": "Verified current ONED implementation, beacon identity re-pinned 2026-10-15",
+          "url": "https://basescan.org/address/0x57ab1e54fca80105a93a735b59f850f8420b5e2c#code"
+        },
+        {
+          "label": "Base reserve and liability reads at block 52635892, 2026-10-15T10:45:31Z",
+          "url": "https://api-base-mainnet-archive.n.dwellir.com"
+        },
+        {
+          "label": "Coinbase Individual User Agreement, July 22 2026, Appendix 4 section 13 and incorporated section 2.7",
+          "url": "https://www.coinbase.com/legal/user_agreement/united_states"
+        }
+      ],
+      "notes": "All three components re-reviewed 2026-10-15 without changing the assessed qualities. Native ONED terms incorporate and give precedence to Coinbase terms. Appendix 4 sections 13.1.1-13.1.3 establish transferable reserve ownership and retained holder title. Incorporated section 2.7.1 excludes Coinbase creditor claims and prohibits unauthorized lending and hypothecation, subject to stated legal, instruction and applicable Secured USDC exceptions; section 2.7.4 permits shared addresses with separate ledgers. This supports limited claimAndSegregation, not statutory bankruptcy-remoteness assurance. Section 13.3.3 retains pro-rata shortfall treatment. At Base block 52635892 (2026-10-15T10:45:31Z), all four current dashboard reserve wallets summed to 10773105.083138 USDC against exact ONED totalSupply 10773105.01. The dashboard displayed 10773105.08 USDC and 10773105.01 ONED at 10/15/2026 10:43 AM, timezone unspecified. This reproduced snapshot supports limited assuranceAndReconciliation, not independent financial assurance or a complete recurring liability reconciliation process. No token-specific custodian-failure, replacement or reserve-recovery continuity arrangement is published by the reviewed terms. CustodyContinuity remains unavailable; Coinbase conversion can be delayed, paused or refused and liquidity is not backstopped. Circle assurance is not ONED-specific.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Coinbase custody identity, itemized wallets and contractual reserve ownership/non-rehypothecation safeguards are disclosed. Current ONED, Gennius and Coinbase terms do not publish the token-specific custodian failure/replacement and reserve-recovery continuity arrangement.",
+          "sourceUrl": "https://www.coinbase.com/legal/user_agreement/united_states"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

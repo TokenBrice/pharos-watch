@@ -1,0 +1,383 @@
+{
+  "entries": [
+    {
+      "_order": 655,
+      "id": "uw-reusd-re-protocol-f88abb858b5d6f9e",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:4dfb91e8806b59cd54dfd4fa",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:483fc9bac3dc91883678b569"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c326c159357ff7da99bb5c66",
+        "surface:bb94ccc8b1ff4a3ccf042635",
+        "surface:181af8ce32061f676c39251f",
+        "surface:aaa7cbb28145ac325068374f",
+        "surface:e726db243ca04a093ee9d96f",
+        "surface:f5f549c0869970b688f0552b"
+      ],
+      "rationale": "maturityDaysMax for the whole off-chain insurance/reinsurance-capital slice is not disclosed. The PPM permits non-fixed final dates and new instruments; descriptions of individual note programmes or actuarial release lags cannot establish a portfolio-wide maximum."
+    },
+    {
+      "_order": 656,
+      "id": "uw-reusd-re-protocol-a99286583673ac5e",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:938d5e325c906aba67b3dc42"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c63564b35ee1bcd752750196",
+        "surface:181af8ce32061f676c39251f",
+        "surface:c326c159357ff7da99bb5c66",
+        "surface:bb94ccc8b1ff4a3ccf042635",
+        "surface:387e657b598bdf18ab549952",
+        "surface:8bd27d2c8a074f3b334d48d6",
+        "surface:ed771834c2bf9d73f3457a4f"
+      ],
+      "rationale": "The exact issuance-to-backing reconciliation for reUSD is undisclosed. Daily bank-balance checking, historical TNF agreed-upon procedures (not token-backing assurance), NAV calculation and pooled metrics do not reconcile current token liabilities, tranche attribution and the complete reserve denominator."
+    },
+    {
+      "_order": 657,
+      "id": "uw-reusd-re-protocol-e7d19b95ca7d819f",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:reusd-re-protocol:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:016870fa1c32ebbbc05c0140"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c63564b35ee1bcd752750196",
+        "surface:bb94ccc8b1ff4a3ccf042635",
+        "surface:c326c159357ff7da99bb5c66",
+        "surface:210edf043b4deba95c93f559",
+        "surface:0e761d7dd87d1f5163ba9e71",
+        "surface:e726db243ca04a093ee9d96f"
+      ],
+      "rationale": "The exact complete current queue-redemption cost is undisclosed in the reviewed public documents. Earlier starting-at 6 bps metadata is a floor, not an all-in current fee; current docs defer to a fee schedule and binding offering terms allow adjustments."
+    },
+    {
+      "_order": 658,
+      "id": "uw-reusd-re-protocol-2dd91b57d1ea1201",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:reusd-re-protocol:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:6a126ff6e1c84cb202e49d80"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c63564b35ee1bcd752750196",
+        "surface:c326c159357ff7da99bb5c66",
+        "surface:bb94ccc8b1ff4a3ccf042635",
+        "surface:08191bb043852e113de0cefd",
+        "surface:e726db243ca04a093ee9d96f"
+      ],
+      "rationale": "Maximum full-notional reUSD queue settlement time is not disclosed. Quarterly windows are opportunities, not a completion SLA; binding terms allow unfulfilled requests to roll over and impose no obligation to liquidate backing for redemptions."
+    },
+    {
+      "_order": 1432,
+      "id": "campaign-L69ReUSD-reusd-tempo-incident-state",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:reusd-re-protocol:4612365b8149605c98c5",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "tempo:0x20c000000000000000000000e09a4cfec804f102",
+        "requiredDatum": "incidentState"
+      },
+      "reviewedAt": "2026-10-10T23:34:20Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L69ReUSD)",
+      "sourcesRefs": [
+        "source:b38e0a043e67e3874ac6bd1e",
+        "source:a73c83629e97c5e47442b8f6"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:00042b346b7b173cce009941",
+        "surface:ed771834c2bf9d73f3457a4f",
+        "surface:1e32b20dff75d3c6292169b8",
+        "surface:0e761d7dd87d1f5163ba9e71"
+      ],
+      "rationale": "The retrieved current issuer inventory, documentation index, risk-register summary and legal disclosures do not publish an incident disposition for this exact legacy Tempo deployment. A successfully observed paused=false at historical block 42696278 establishes only that flag at the pin, not clean incident history. This C disposition makes no adverse finding and does not resolve the separate cap-authority, claim-impairment or issuance-model obligations."
+    },
+    {
+      "_order": 1708,
+      "id": "rs2-009-reusd-solana-deployment-control-20261030",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:reusd-re-protocol:545c7e7a7cf6a4c5358c",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:reusd-re-protocol:545c7e7a7cf6a4c5358c"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:8808c4a6e61f96d433b075c8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ed771834c2bf9d73f3457a4f"
+      ],
+      "rationale": "The Solana bridge control (route-level fallback, no authored contributor set) has a published mint authority and CCIP pool, so its authority identity is not the blocker; the unresolved datum is the same unpublished deployment-scoped incident disposition, which the issuer's current smart-contract reference does not carry for any chain. Classified as issuer non-disclosure instead of leaving an unresearched unknown."
+    },
+    {
+      "_order": 1709,
+      "id": "rs2-009-reusd-deployment-controls-20261030",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:8808c4a6e61f96d433b075c8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ed771834c2bf9d73f3457a4f"
+      ],
+      "rationale": "The issuer publishes pool owners, timelock/Safe roles and controller wallets for nine verified chains, but not a complete deployment-level reconciliation: the Sei, MegaETH and Tempo deployments appear only in the token table with no pool, mint authority or role model, several route controls carry no authored execution scope, and no surface publishes a deployment-scoped incident disposition. The residual reconciliation/incident/materiality semantics are therefore undisclosed rather than unmeasured."
+    },
+    {
+      "_order": 1710,
+      "id": "rs2-009-reusd-bridge-review-20261030",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:8808c4a6e61f96d433b075c8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ed771834c2bf9d73f3457a4f"
+      ],
+      "rationale": "The bridge economic-control review cannot compile as a known fact because four of fifteen route rows stay unresolved: tempo:0x20c0...e09a4cfec804f102, sei:0x0a790e1f85594e27d8eb26907fe280f0e0f166de, megaeth:0xd25f563e12ff616262f8c947fec108db934f8059 and tempo:0x20c000000000000000000000383a23bacb546ab9. The issuer's contract reference lists these tokens but publishes no token pool, peer mapping, mint authority or transport model for them, and states only that Tempo uses a system-style token outside the AccessControl pattern. Issuance model and verification layer are therefore not obtainable from issuer disclosure."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 691,
+      "id": "source:483fc9bac3dc91883678b569",
+      "value": {
+        "url": "https://storage.googleapis.com/re-files-production/docs/ppm_v2.pdf",
+        "observedAt": "2026-10-03T22:53:19Z",
+        "datumAsOf": "2026-03-16",
+        "location": "Maturity, p.64",
+        "excerpt": "The Final Redemption Date of each Note is not fixed and may fall significantly before or after the expected redemption date at the time the Note is entered into.",
+        "assertion": "PPM explicitly makes note redemption unfixed; it does not give a maximum covering the entire off-chain insurance slice."
+      }
+    },
+    {
+      "_order": 692,
+      "id": "source:938d5e325c906aba67b3dc42",
+      "value": {
+        "url": "https://docs.re.xyz/minting-and-redemptions/redemptions.md",
+        "observedAt": "2026-10-03T22:53:19Z",
+        "datumAsOf": null,
+        "location": "Published product disclosure",
+        "excerpt": "Offchain trust balances (all held with an independent bank/custodian) are verified daily by The Network Firm via read-only account access, with results published through a Chainlink oracle.",
+        "assertion": "Daily trust-balance verification does not publish reconciliation of complete reUSD liabilities to attributable on/offchain reserves."
+      }
+    },
+    {
+      "_order": 693,
+      "id": "source:016870fa1c32ebbbc05c0140",
+      "value": {
+        "url": "https://docs.re.xyz/minting-and-redemptions/redemptions.md",
+        "observedAt": "2026-10-03T22:53:19Z",
+        "datumAsOf": null,
+        "location": "Published product disclosure",
+        "excerpt": "Refer to current fee schedule",
+        "assertion": "Redemption page defers to a fee schedule; it does not give the complete currently applicable queue-redemption charge."
+      }
+    },
+    {
+      "_order": 694,
+      "id": "source:6a126ff6e1c84cb202e49d80",
+      "value": {
+        "url": "https://storage.googleapis.com/re-files-production/docs/token_agreement_reUSD_v2.pdf",
+        "observedAt": "2026-10-03T22:53:19Z",
+        "datumAsOf": null,
+        "location": "Registered Holders & Redemption Rights, p.5",
+        "excerpt": "Redemption requests remain in queue if unfulfilled and roll over to subsequent redemption dates while maintaining queue position.",
+        "assertion": "The binding agreement explicitly allows rolling queue requests without a maximum completion interval."
+      }
+    },
+    {
+      "_order": 1669,
+      "id": "source:b38e0a043e67e3874ac6bd1e",
+      "value": {
+        "url": "https://docs.re.xyz/products/smart-contracts.md",
+        "observedAt": "2026-10-10T23:34:20Z",
+        "datumAsOf": null,
+        "location": "Tokens / reUSD; Governance and Access Control / Tempo",
+        "excerpt": "Tempo reUSD: 0x20c000000000000000000000383a23bacb546ab9; Tempo reUSD is a 6-decimal system-style token, not the AccessControl ShareToken pattern used elsewhere.",
+        "assertion": "The issuer's current inventory identifies a replacement Tempo token, but supplies no incident assessment or resolution state for the separately catalogued legacy token 0x20c000000000000000000000e09a4cfec804f102. Replacement identity does not retire the legacy liability or prove it incident-free."
+      }
+    },
+    {
+      "_order": 1670,
+      "id": "source:a73c83629e97c5e47442b8f6",
+      "value": {
+        "url": "https://docs.re.xyz/risk-controls-and-what-can-go-wrong/risk-register.md",
+        "observedAt": "2026-10-10T23:34:20Z",
+        "datumAsOf": null,
+        "location": "Risk register",
+        "excerpt": "The register also covers smart contract risk, custody and chain-of-control risk, infrastructure and security risk, and the integrity of the data feeds the protocol relies on.",
+        "assertion": "The accessible issuer risk-register summary describes categories and review cadence, but publishes no deployment-specific incident history, active/resolved status or remediation assessment for the exact legacy Tempo token."
+      }
+    },
+    {
+      "_order": 2389,
+      "id": "source:8808c4a6e61f96d433b075c8",
+      "value": {
+        "url": "https://docs.re.xyz/products/smart-contracts.md",
+        "observedAt": "2026-10-30T00:00:00Z",
+        "datumAsOf": null,
+        "location": "Bridging (CCIP) pool table; Governance and Access Control; Solana and Tempo notes",
+        "excerpt": "reUSD CCIP token pools: Ethereum, Arbitrum, Avalanche, Base, Ink, BNB Smart Chain, Katana, Plasma, Berachain. ... Tempo: reUSD is a 6-decimal system-style token (0x20c0...), not the AccessControl ShareToken pattern used elsewhere; not an EVM TimelockController model. Solana: no EVM TimelockController. Mint authority is the 1-of-2 SPL Token multisig.",
+        "assertion": "The issuer publishes CCIP pool, timelock and controller tables for nine verified chains, plus the Solana mint-authority multisig, but publishes no token-pool, mint authority, peer mapping, rate limit or incident disposition for its Sei, MegaETH and Tempo reUSD deployments, which appear only in the token address table."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1851,
+      "id": "surface:c326c159357ff7da99bb5c66",
+      "value": "https://storage.googleapis.com/re-files-production/docs/ppm_v2.pdf"
+    },
+    {
+      "_order": 1852,
+      "id": "surface:bb94ccc8b1ff4a3ccf042635",
+      "value": "https://docs.re.xyz/glossary-and-reference/legal-structure.md"
+    },
+    {
+      "_order": 1853,
+      "id": "surface:181af8ce32061f676c39251f",
+      "value": "https://docs.re.xyz/transparency-and-data-show-me-the-receipts/audits-attestations-custody-structure.md"
+    },
+    {
+      "_order": 1854,
+      "id": "surface:aaa7cbb28145ac325068374f",
+      "value": "https://www.coverre.com"
+    },
+    {
+      "_order": 1855,
+      "id": "surface:e726db243ca04a093ee9d96f",
+      "value": "https://app.re.xyz/transparency"
+    },
+    {
+      "_order": 1856,
+      "id": "surface:f5f549c0869970b688f0552b",
+      "value": "https://docs.re.xyz/how-reinsurance-works/underwriting-reserving-and-timing.md"
+    },
+    {
+      "_order": 1857,
+      "id": "surface:c63564b35ee1bcd752750196",
+      "value": "https://docs.re.xyz/minting-and-redemptions/redemptions.md"
+    },
+    {
+      "_order": 1858,
+      "id": "surface:387e657b598bdf18ab549952",
+      "value": "https://app.re.xyz/metrics"
+    },
+    {
+      "_order": 1859,
+      "id": "surface:8bd27d2c8a074f3b334d48d6",
+      "value": "https://storage.googleapis.com/foundation-files/AUP-Report-2025.pdf"
+    },
+    {
+      "_order": 1860,
+      "id": "surface:ed771834c2bf9d73f3457a4f",
+      "value": "https://docs.re.xyz/products/smart-contracts.md"
+    },
+    {
+      "_order": 1861,
+      "id": "surface:210edf043b4deba95c93f559",
+      "value": "https://re.xyz/terms"
+    },
+    {
+      "_order": 1862,
+      "id": "surface:0e761d7dd87d1f5163ba9e71",
+      "value": "https://re.xyz/disclosure"
+    },
+    {
+      "_order": 1863,
+      "id": "surface:08191bb043852e113de0cefd",
+      "value": "https://storage.googleapis.com/re-files-production/docs/token_agreement_reUSD_v2.pdf"
+    },
+    {
+      "_order": 2874,
+      "id": "surface:00042b346b7b173cce009941",
+      "value": "https://docs.re.xyz/llms.txt"
+    },
+    {
+      "_order": 2875,
+      "id": "surface:1e32b20dff75d3c6292169b8",
+      "value": "https://docs.re.xyz/risk-controls-and-what-can-go-wrong/risk-register.md"
+    }
+  ]
+}

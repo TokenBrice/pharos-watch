@@ -197,17 +197,59 @@ function applyQuoteOutcomes(
   }
 }
 
+type QuoteOutcomeLike = { point?: DexMeasuredRawQuotePoint; failureReason?: string };
+
 function createMeasuredQuoteRunner<TRequest>(
   buildRequest: (request: MeasuredQuoteAdapterRequest) => TRequest,
   quote: (
     input: MeasuredQuoteAdapterContext,
     requests: readonly TRequest[],
-  ) => Promise<readonly { point?: DexMeasuredRawQuotePoint; failureReason?: string }[]>,
+  ) => Promise<readonly QuoteOutcomeLike[]>,
 ): MeasuredQuoteAdapterRunner {
   return async (input) => {
     const outcomes = await quote(input, input.requests.map(buildRequest));
     applyQuoteOutcomes(input.requests, outcomes);
   };
+}
+
+function createSingleBlockQuoteRunner(
+  quote: typeof quoteQuoterV2Requests | typeof quoteUniswapV4Requests,
+): MeasuredQuoteAdapterRunner {
+  return createMeasuredQuoteRunner(
+    ({ state, inputUsd }) => ({
+      target: state.target,
+      inputUsd,
+      endpointAddress: state.deployment!.config.endpointAddress,
+    }),
+    (input, requests) => quote({
+      requests,
+      blockNumber: input.requests[0]!.state.blockNumber!,
+      blockHash: input.requests[0]!.state.blockHash!,
+      chainRpcs: input.chainRpcs,
+      signal: input.signal,
+      rpcBudget: input.rpcBudget,
+    }),
+  );
+}
+
+function createCurveEvidenceQuoteRunner<TEvidence>(
+  selectEvidence: (state: TargetQuoteState) => TEvidence | null,
+  quote: (input: {
+    requests: readonly {
+      target: DexMeasuredExecutionTarget; inputUsd: number; blockNumber: number; blockHash: `0x${string}`;
+      blockObservedAt: number; endpointAddress: `0x${string}`; runtimeEvidence?: TEvidence;
+    }[];
+    chainRpcs: Map<string, ChainRpcConfig>; signal?: AbortSignal; rpcBudget: DexMeasuredExecutionRpcBudget;
+  }) => Promise<readonly QuoteOutcomeLike[]>,
+): MeasuredQuoteAdapterRunner {
+  return createMeasuredQuoteRunner(
+    ({ state, inputUsd }) => ({
+      target: state.target, inputUsd, blockNumber: state.blockNumber!, blockHash: state.blockHash!,
+      blockObservedAt: state.blockObservedAt!, endpointAddress: state.deployment!.config.endpointAddress,
+      runtimeEvidence: selectEvidence(state) ?? undefined,
+    }),
+    (input, requests) => quote({ requests, chainRpcs: input.chainRpcs, signal: input.signal, rpcBudget: input.rpcBudget }),
+  );
 }
 
 /**
@@ -219,21 +261,7 @@ const DEX_EXACT_QUOTE_V1_COMPATIBILITY_RUNNERS: Readonly<
 > = {
   "quoter-v2": {
     validate: validateQuoterV2ProfileProof,
-    quote: createMeasuredQuoteRunner(
-      ({ state, inputUsd }) => ({
-        target: state.target,
-        inputUsd,
-        endpointAddress: state.deployment!.config.endpointAddress,
-      }),
-      (input, requests) => quoteQuoterV2Requests({
-        requests,
-        blockNumber: input.requests[0]!.state.blockNumber!,
-        blockHash: input.requests[0]!.state.blockHash!,
-        chainRpcs: input.chainRpcs,
-        signal: input.signal,
-        rpcBudget: input.rpcBudget,
-      }),
-    ),
+    quote: createSingleBlockQuoteRunner(quoteQuoterV2Requests),
     verify: async ({ deployment, blockNumber, blockHash, chainRpcs, signal, rpcBudget }) => {
       if (deployment.kind !== "quoter-v2") throw new TypeError("QuoterV2 deployment kind mismatch");
       const verified = await verifyDexMeasuredExecutionDeployment({
@@ -246,21 +274,7 @@ const DEX_EXACT_QUOTE_V1_COMPATIBILITY_RUNNERS: Readonly<
   },
   "uniswap-v4": {
     validate: validateUniswapV4ProfileProof,
-    quote: createMeasuredQuoteRunner(
-      ({ state, inputUsd }) => ({
-        target: state.target,
-        inputUsd,
-        endpointAddress: state.deployment!.config.endpointAddress,
-      }),
-      (input, requests) => quoteUniswapV4Requests({
-        requests,
-        blockNumber: input.requests[0]!.state.blockNumber!,
-        blockHash: input.requests[0]!.state.blockHash!,
-        chainRpcs: input.chainRpcs,
-        signal: input.signal,
-        rpcBudget: input.rpcBudget,
-      }),
-    ),
+    quote: createSingleBlockQuoteRunner(quoteUniswapV4Requests),
     verify: async ({ deployment, blockNumber, blockHash, chainRpcs, signal, rpcBudget }) => {
       if (deployment.kind !== "uniswap-v4") throw new TypeError("Uniswap V4 deployment kind mismatch");
       const verified = await verifyUniswapV4Deployment({
@@ -310,19 +324,9 @@ const DEX_EXACT_QUOTE_V1_COMPATIBILITY_RUNNERS: Readonly<
   },
   "curve-stableswap": {
     validate: validateCurveStableSwapProfileProof,
-    quote: createMeasuredQuoteRunner(
-      ({ state, inputUsd }) => ({
-        target: state.target,
-        inputUsd,
-        blockNumber: state.blockNumber!,
-        blockHash: state.blockHash!,
-        blockObservedAt: state.blockObservedAt!,
-        endpointAddress: state.deployment!.config.endpointAddress,
-        runtimeEvidence: state.curveStableSwapRuntimeEvidence ?? undefined,
-      }),
-      (input, requests) => quoteCurveStableSwapRequests({
-        requests, chainRpcs: input.chainRpcs, signal: input.signal, rpcBudget: input.rpcBudget,
-      }),
+    quote: createCurveEvidenceQuoteRunner(
+      (state) => state.curveStableSwapRuntimeEvidence,
+      quoteCurveStableSwapRequests,
     ),
     verify: async ({ deployment, blockNumber, nowSec, chainRpcs, signal, rpcBudget }) => {
       if (deployment.kind !== "curve-stableswap") throw new TypeError("Curve StableSwap deployment kind mismatch");
@@ -345,19 +349,9 @@ const DEX_EXACT_QUOTE_V1_COMPATIBILITY_RUNNERS: Readonly<
   },
   "curve-stableswap-ng": {
     validate: validateCurveStableSwapNgProfileProof,
-    quote: createMeasuredQuoteRunner(
-      ({ state, inputUsd }) => ({
-        target: state.target,
-        inputUsd,
-        blockNumber: state.blockNumber!,
-        blockHash: state.blockHash!,
-        blockObservedAt: state.blockObservedAt!,
-        endpointAddress: state.deployment!.config.endpointAddress,
-        runtimeEvidence: state.curveStableSwapNgRuntimeEvidence ?? undefined,
-      }),
-      (input, requests) => quoteCurveStableSwapNgRequests({
-        requests, chainRpcs: input.chainRpcs, signal: input.signal, rpcBudget: input.rpcBudget,
-      }),
+    quote: createCurveEvidenceQuoteRunner(
+      (state) => state.curveStableSwapNgRuntimeEvidence,
+      quoteCurveStableSwapNgRequests,
     ),
     verify: async ({ deployment, nowSec, chainRpcs, signal, rpcBudget }) => {
       if (deployment.kind !== "curve-stableswap-ng") throw new TypeError("Curve StableSwap-NG deployment kind mismatch");
@@ -381,19 +375,9 @@ const DEX_EXACT_QUOTE_V1_COMPATIBILITY_RUNNERS: Readonly<
   },
   "curve-composite": {
     validate: validateCurveCompositeProfileProof,
-    quote: createMeasuredQuoteRunner(
-      ({ state, inputUsd }) => ({
-        target: state.target,
-        inputUsd,
-        blockNumber: state.blockNumber!,
-        blockHash: state.blockHash!,
-        blockObservedAt: state.blockObservedAt!,
-        endpointAddress: state.deployment!.config.endpointAddress,
-        runtimeEvidence: state.curveCompositeRuntimeEvidence ?? undefined,
-      }),
-      (input, requests) => quoteCurveCompositeRequests({
-        requests, chainRpcs: input.chainRpcs, signal: input.signal, rpcBudget: input.rpcBudget,
-      }),
+    quote: createCurveEvidenceQuoteRunner(
+      (state) => state.curveCompositeRuntimeEvidence,
+      quoteCurveCompositeRequests,
     ),
     verify: async ({ deployment, nowSec, chainRpcs, signal, rpcBudget }) => {
       if (deployment.kind !== "curve-composite") throw new TypeError("Curve composite deployment kind mismatch");
@@ -864,7 +848,9 @@ async function syncDexMeasuredExecutionLane(
     observedQuoteRpcRequests += stage.requests;
     observedQuoteElapsedMs += stage.elapsedMs;
   };
-  const shouldStopForPacing = (): boolean => {
+  const shouldStopForPacing = (
+    remainingRefinementRounds: number = MEASURED_EXECUTION_REFINEMENT_ROUNDS,
+  ): boolean => {
     if (pacingStop != null || rpcBudget.stopReason != null) return pacingStop != null;
     const remainingEstimatedRpcRequests = estimateRemainingMeasuredQuoteRpcRequests(
       states.map((state) => ({
@@ -876,6 +862,8 @@ async function syncDexMeasuredExecutionLane(
           ? state.bracket.upperFailingUsd - state.bracket.lowerPassingUsd
           : null,
       })),
+      undefined,
+      remainingRefinementRounds,
     );
     const projection = projectMeasuredExecutionPacingStop({
       nowMs: Date.now(),
@@ -913,7 +901,7 @@ async function syncDexMeasuredExecutionLane(
   }
   for (let round = 0; round < MEASURED_EXECUTION_REFINEMENT_ROUNDS; round++) {
     throwIfAborted(signal);
-    if (shouldStopForPacing()) break;
+    if (shouldStopForPacing(MEASURED_EXECUTION_REFINEMENT_ROUNDS - round)) break;
     recordQuoteStage(
       await runStage(
         states.flatMap((state) => {
@@ -994,11 +982,6 @@ async function syncDexMeasuredExecutionLane(
         target: state.target,
         status: "measured",
         profile,
-        rawPayload: {
-          adapterProfileId: state.target.adapterProfileId,
-          targetId: state.target.targetId,
-          points: state.points,
-        },
       };
     } catch (error) {
       return {

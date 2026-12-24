@@ -12,11 +12,15 @@
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50"
       },
       {
+        "label": "FDUSD StablecoinV3 implementation source",
+        "url": "https://eth.blockscout.com/address/0x7378124a4977a16ecd0fba4631ad0feb7a1926b9"
+      },
+      {
         "label": "FDUSD token (Ethereum)",
         "url": "https://eth.blockscout.com/address/0xc5f0f7b66764f6ec8c8dff7ba683102295e16409"
       }
     ],
-    "evidence": "FDUSD is 65.27% on Ethereum and 18.22% on BSC (13.80% Sui, 2.70% Solana). At Ethereum block 26224769 the tracked token 0xc5f0f7b66764f6ec8c8dff7ba683102295e16409 proxies to implementation 0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50; owner() is Safe 0xfa771871d3d5c85e156D3d379E2FF7699C4d6a66. The verified Stablecoin implementation exposes owner-only freeze(address)/unfreeze(address) and pause(), and _transfer reverts when either endpoint is frozen. The BSC deployment uses the same implementation and the same owner at BSC block 128504967, with paused() false on both chains. The Solana freeze authority (2.70%) is disclosed as a peripheral control but does not set the verdict. Active holder freeze on the material Ethereum and BSC deployments sets Yes.",
+    "evidence": "FDUSD is 65.27% on Ethereum and 18.22% on BSC (13.80% Sui, 2.70% Solana). At Ethereum block 26224769 the tracked token 0xc5f0f7b66764f6ec8c8dff7ba683102295e16409 proxies to implementation 0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50; owner() is Safe 0xfa771871d3d5c85e156D3d379E2FF7699C4d6a66. The verified Stablecoin implementation exposes owner-only freeze(address)/unfreeze(address) and pause(), and _transfer reverts when either endpoint is frozen. The BSC deployment uses the same implementation and the same owner at BSC block 128504967, with paused() false on both chains. The Solana freeze authority (2.70%) is disclosed as a peripheral control but does not set the verdict. Active holder freeze on the material Ethereum and BSC deployments sets Yes. On 2026-12-17 Ethereum (block 26649004) and BSC (block 139844373) upgraded to StablecoinV3 0x7378124a4977a16ecd0fba4631ad0feb7a1926b9, which keeps owner-only freeze, unfreeze and pause and adds recoverFrozenFunds(address,uint256), letting the owner Safe move a frozen account's balance to itself. Arbitrum still runs 0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },

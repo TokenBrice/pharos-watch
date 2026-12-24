@@ -115,8 +115,8 @@
     {
       "type": "warning",
       "title": "Reported circulating supply exceeds tracked on-chain mints",
-      "message": "At the November 27, 2026 review, pinned on-chain supply across Ethereum (4,109.2 XAUH), TON (3,350.3898 XAUH), and Tron (3,179.4 XAUH) totaled 10,638.9898 XAUH, while CoinGecko reported 15,500 XAUH in circulating supply matching the 15.5 kg of bars inspected by KPMG SA on August 26, 2026. KPMG's agreed-upon-procedures report performs no token-liability reconciliation, so the 4,861.0102 XAUH difference remains unreconciled on-chain.",
-      "asOf": "2026-11-27",
+      "message": "At the December 23, 2026 review, on-chain supply across Ethereum (6,108.8 XAUH), TON (3,410.3898 XAUH), and Tron (3,179.4 XAUH) totaled 12,698.5898 XAUH, while CoinGecko reported 15,500 XAUH in circulating supply matching the 15.5 kg of bars inspected by KPMG SA on August 26, 2026. KPMG's agreed-upon-procedures report performs no token-liability reconciliation, so the 2,801.4102 XAUH difference remains unreconciled on-chain.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "KPMG SA Report of Factual Findings as of August 26, 2026",

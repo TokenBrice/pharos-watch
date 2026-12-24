@@ -55,12 +55,12 @@ const COIN_OVERRIDES: Record<string, CoinOverride> = {
     syntheticStrategy: "perp-short",
   },
 
-  // ftUSD: stablecoin lending with native-asset borrow/stake carry on both chains
+  // ftUSD: stablecoin lending with native-asset borrow/stake carry on all three chains
   "ftusd-flying-tulip": {
     syntheticStrategy: "borrow-stake",
     steps: [
       { label: "Stablecoin deposit", subtitle: "USDC / USDT / USSD collateral" },
-      { label: "Borrow native + stake", subtitle: "WETH / wS into wstETH / stS" },
+      { label: "Borrow native + stake", subtitle: "WETH / wS / WBNB into wstETH / stS / asBNB" },
       { label: "ftUSD base token", subtitle: "carry to sftUSD + protocol" },
     ],
     stressFootnote: "stress: borrow-cost, oracle/liquidation, or withdrawal-buffer shock",

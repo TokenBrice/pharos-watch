@@ -1,0 +1,93 @@
+{
+  "overlays": [
+    {
+      "_order": 300,
+      "assetId": "buck-bucket-protocol",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Bucket documentation: How CDP Work (CR/MCR definitions, liquidation price, per-collateral mint caps, fixed interest)",
+          "url": "https://docs.bucketprotocol.io/mechanism/how-cdp-work"
+        },
+        {
+          "label": "Bucket documentation: Liquidation (CR<MCR trigger, full seizure, protocol-run flash-mint liquidation, Insurance Fund bad-debt backstop funded from protocol revenue)",
+          "url": "https://docs.bucketprotocol.io/mechanism/liquidation"
+        },
+        {
+          "label": "Bucket documentation: Bucket Upgrade and Migration (legacy BUCK wind-down phases, Tank and Recovery Mode removed in v2, 1:1 BUCK->USDB migration)",
+          "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration"
+        },
+        {
+          "label": "Bucket documentation: USDB Peg (PSM 1:1 conversion rail; USDC in 0%, suiUSDT in 0.05%, out 0.30%)",
+          "url": "https://docs.bucketprotocol.io/mechanism/usdb-peg"
+        },
+        {
+          "label": "Sui mainnet fullnode JSON-RPC on-chain reads of BucketProtocol, Buckets, Tanks, Reservoirs, Flask, SingleOracles, and v2 PSM pools at checkpoint 303739938",
+          "url": "https://fullnode.mainnet.sui.io:443"
+        },
+        {
+          "label": "Pinned Bucket v1 interface and deployment registry (bucket.move, bucket.move, tank.move, reservoir.move, strap.move, v2 psm pool.move, cdp vault.move)",
+          "url": "https://github.com/Bucket-Protocol/bucket-interface/tree/5215a1e65107406b71acdae78dc7cfb96ba45789"
+        },
+        {
+          "label": "DefiLlama stablecoin 154 circulating cross-check (25,965,531.068 BUCK, exact match to TreasuryCap total_supply)",
+          "url": "https://stablecoins.llama.fi/stablecoin/154"
+        },
+        {
+          "label": "Pyth Hermes latest price updates used to value collateral at current market prices (21 feeds, fetched 2026-07-27)",
+          "url": "https://hermes.pyth.network/v2/updates/price/latest"
+        }
+      ],
+      "notes": "Historical measurement pin retained: Sui checkpoint 303739938 (2026-07-27T22:52:41Z), journal agents/safety-score-v9/data-coverage-wave8-2026-07-27/mech2-drafts/journals/2026-07-27-checkpoint-303739938.json. The packet recorded BUCK TreasuryCap supply 25,965,531.068, surrendered BUCK migration inventory 2,312,140.37, and USDB Treasury supply 11,577,418.36. Its 0.146773 ratio combined V1 CDP collateral $205,174.97 and Reservoir stable balances $69,775.39 with V2 USDB CDP collateral $4,870,747.37 and PSM stable balances $25,223.77, divided by combined net BUCK plus USDB liabilities 35,230,809.07. It expressly excluded $3,074,810.29 of V1 LP face balances and unresolved V2 LP assets because independent exogenous value was not established. That incomplete combined-system lower bound is not a measured whole-BUCK collateralization ratio or proof of a shortfall. Historical V1-only lower bound 0.010589 and gross-liability lower bound 0.137733 are likewise not admitted solvency measurements. The packet also recorded V1 Tank BUCK 5,851.78 against V1 CDP debt 151,078.09 (0.038733), and separately stable Reservoir inventory about $69.8k plus USDB PSM inventory about $25.2k; these are historical inventory observations, not executable capacity or exhaustive exit coverage. Preserve measured MCRs 105-150%, recovery thresholds 110-150%, forty Bucket/Tank/SingleOracle branches, stored stale-price observations, the common BUCK liability, admin multisig (threshold 6 of weight 9) and unrestricted UpgradeCap. Owner ruling 12 already withdrew the claimed deployed liquidation failure and liquidation-capacity measurement: stored oracle age, interface signatures and Tank balances do not authenticate executable V1 fee/bad-debt semantics. Its claimed 22,077.77 BUCK unprocessed bad debt (WAL 19,601; StakedHouse SUI 1,464; SCA 924; SCALLOP_SCA 88; STSUI 0.4) remains unverified analogous history, not measured loss. Source-scoped correction: on 2026-10-20 the unsupported combined lower-bound collateralization ratio and dependent weak backstop, shutdown/bad-debt and structural-redemption grades were withdrawn to unavailable. No review start, source pin, independent mint/control fact, MCR fact, reserve weight or branch-isolation assessment is renewed or improved. Current migration and liquidation disclosures concern V2 USDB, remove Tank/Recovery Mode, and do not prove current V1 execution, funded recovery or whole-liability reserve reconciliation.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "limited"
+        },
+        "liquidationMechanics": {
+          "applicability": "unavailable",
+          "rationale": "The extra liquidation-semantics adverse claim lacks authenticated deployed V1 implementation evidence; stored oracle age, interface signatures and Tank balances alone do not prove executable fee/bad-debt semantics or the asserted liquidation capacity. Keep independently verified control and MCR facts; unknown liquidation effectiveness remains bounded rather than measured-adverse.",
+          "sourceUrl": "https://github.com/Bucket-Protocol/bucket-interface/tree/5215a1e65107406b71acdae78dc7cfb96ba45789"
+        },
+        "backstop": {
+          "applicability": "unavailable",
+          "rationale": "The weak grade reused the historical Tank-to-CDP-debt ratio whose executable liquidation-capacity interpretation was withdrawn by owner ruling 12. Token inventory alone does not authenticate deployed V1 offset or funded whole-claim recovery. The cited Insurance Fund describes V2 USDB, not a measured legacy BUCK backstop.",
+          "sourceUrl": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "unavailable",
+          "rationale": "The weak grade depended on claimed unprocessed bad debt and a frozen liquidation engine, but those deployed V1 liquidation semantics are expressly unverified under owner ruling 12. The migration disclosure does not establish a legacy BUCK residual-deficit settlement or recapitalization procedure. Missing design remains unavailable rather than measured failure.",
+          "sourceUrl": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration"
+        },
+        "structuralRedemption": {
+          "applicability": "unavailable",
+          "rationale": "The weak grade treated partial V1 stable inventory plus V2 USDB PSM inventory as exhaustive executable BUCK exit depth despite unresolved LP look-through and unverified V1 execution. The published BUCK-to-USDB migration establishes a conversion option, not a measured complete stablecoin payout, eligible capacity or total exit failure.",
+          "sourceUrl": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration"
+        }
+      },
+      "analogousMetrics": {
+        "historicalTankCoverageRatioJuly2026": 0.038733,
+        "historicalCombinedBackingLowerBoundJuly2026": 0.146773
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "unavailable",
+          "rationale": "The historical numerator excludes unresolved V1 and V2 LP assets and combines separate BUCK and USDB books. Its expressly partial 0.146773 lower bound cannot establish whole-BUCK collateralization or a measured reserve shortfall; no complete non-circular reserve-to-liability reconciliation is admitted.",
+          "sourceUrl": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration"
+        },
+        "liquidationCapacityRatio": {
+          "state": "unavailable",
+          "rationale": "The extra liquidation-semantics adverse claim lacks authenticated deployed V1 implementation evidence; stored oracle age, interface signatures and Tank balances alone do not prove executable fee/bad-debt semantics or the asserted liquidation capacity. Keep independently verified control and MCR facts; unknown liquidation effectiveness remains bounded rather than measured-adverse.",
+          "sourceUrl": "https://github.com/Bucket-Protocol/bucket-interface/tree/5215a1e65107406b71acdae78dc7cfb96ba45789"
+        }
+      }
+    }
+  ]
+}

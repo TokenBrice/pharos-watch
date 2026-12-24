@@ -67,6 +67,25 @@
             "url": "https://basescan.org/address/0xfECAB866b450b97dB38500898e9272c1D18918b7"
           }
         ]
+      },
+      {
+        "label": "cgUSD NAV reporter quorum (HashConsensus, 2 of 3 EOAs)",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "can-authorize",
+        "chain": "base",
+        "address": "0xfb725030763078e91c701c51dd43171faface6801",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 73979883,
+        "evidence": "At Base block 73979883 (2026-12-23T00:39:12Z), this HashConsensus contract required 2 of 3 member reports. The members are the externally owned accounts 0xb3d447dea65494722f523d2535a3af5cfd2cdbf8, 0x55194de39b06833d70df8599a22e0b43a6a9f84f and 0xfdd3193f524155597acef17ca881cbaa5004a6c8. TimelockController 0xfecab866b450b97db38500898e9272c1d18918b7 owns the contract and sets membership and quorum. Each report also passes through sanity checker 0x788c969b51bad7c86dcc3120eb93307df2cbff9e, whose source is not verified and whose limits were not read.",
+        "sources": [
+          {
+            "label": "cgUSD HashConsensus on Base (Basescan)",
+            "url": "https://basescan.org/address/0xfb725030763078e91c701c51dd43171faface6801"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",

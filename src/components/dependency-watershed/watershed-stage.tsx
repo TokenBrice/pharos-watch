@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { formatCurrency } from "@shared/lib/format";
+import type { V9WrapperForm } from "@shared/types/safety-score-v9-wrapper";
 import { DEPENDENCY_TYPE_PRESENTATION } from "@/components/contagion-graph/contagion-graph-model";
 import { ChartTooltipSurface } from "@/components/pharos-chart-tooltip";
 import type { WatershedDelta, WatershedModel, WatershedNode, WatershedRibbon } from "@/lib/dependency-watershed/model";
@@ -10,11 +11,13 @@ import styles from "./watershed.module.css";
 export type WatershedReadyModel = Extract<WatershedModel, { ok: true }>;
 export type WatershedRelationshipFilter = "all" | "collateral" | "wrapper";
 
-const WRAPPER_FORM_LABELS: Record<string, string> = {
-  "strategy-vault": "Strategy vault",
-  "risk-absorption": "First-loss capital",
-  "native-staked": "Native staked",
+export const WRAPPER_FORM_LABELS: Readonly<Record<V9WrapperForm, string>> = {
   pure: "Pure wrapper",
+  "senior-tranche": "Senior tranche",
+  "native-staked": "Native staked",
+  "strategy-vault": "Strategy vault",
+  "bond-maturity": "Maturity bond",
+  "risk-absorption": "First-loss capital",
 };
 
 function watershedDeltaChip(delta: WatershedDelta): string {
@@ -243,7 +246,7 @@ export function WatershedStage({ model, lit, roots, relationship, labelOf, previ
 
 function RibbonTooltip({ ribbon, labelOf }: { ribbon: WatershedRibbon; labelOf: (id: string) => string }) {
   const presentation = DEPENDENCY_TYPE_PRESENTATION[ribbon.relationship];
-  const form = ribbon.edge.wrapperForm ? WRAPPER_FORM_LABELS[ribbon.edge.wrapperForm] ?? ribbon.edge.wrapperForm : null;
+  const form = ribbon.edge.wrapperForm ? WRAPPER_FORM_LABELS[ribbon.edge.wrapperForm] : null;
   const scoreKnown = ribbon.edge.materiality === "serial" || ribbon.edge.materiality === "basket-weighted";
   return (
     <div className="space-y-1">

@@ -1,0 +1,533 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 242,
+      "reviewId": "i06usdsb-usd0-usual-14cb755bfea86b863957-20261011",
+      "assetId": "usd0-usual",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x758a3e0b1f842c9306b783f8a4078c6c8c03a270",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1741859387,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:422ff8fdd32e5e7450ac8c01",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:e84a6f17fc855f2982cfd41e",
+        "surface:6d7ae295598508d480d41ae5",
+        "surface:5045b6428eeb14de7387dfc3",
+        "surface:f8e38efbe7dadf11bcbd5c9b"
+      ],
+      "sourcesRefs": [
+        "source:3cbbe6ebcd051a713c0f8c12",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:89b35a2caa082cd54c3f5038",
+        "source:7bdfe17f094b155dea3d0462",
+        "source:80054673de09c86d953599b1",
+        "source:d9b73a11ab87dfa0077c0276",
+        "source:fd92e463e8a227ae349f747b",
+        "source:6881465b7dcee7c1a8c90301",
+        "source:df1622071e2201c00b4d4451",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:fe48ca74f417044beed2b4e8"
+      ]
+    },
+    {
+      "_order": 243,
+      "reviewId": "i06usdsb-usd0-usual-3faee452c5349f906868-20261011",
+      "assetId": "usd0-usual",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x35f1c5cb7fb977e669fd244c567da99d8a3a6850",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1728481483,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:422ff8fdd32e5e7450ac8c01",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:d7a43faab8d4a8ecaee4b046",
+        "surface:9e4bc18b5279563324bd01ea",
+        "surface:309ac61443ebff79155630ab",
+        "surface:bfba0987eea8467e8cfcdd05"
+      ],
+      "sourcesRefs": [
+        "source:4a09f361c0971ef05e4a2d64",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:7121ce54b4b9307895d7b317",
+        "source:6316a997b74a41ac4edbbf27",
+        "source:e710b1fa8a178522a14fdc80",
+        "source:71efba87c25bc312c6aea679",
+        "source:6881465b7dcee7c1a8c90301",
+        "source:df1622071e2201c00b4d4451",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:84fd339676f3f006882547d3"
+      ]
+    },
+    {
+      "_order": 572,
+      "reviewId": "h09usdai-usd0-usual-4a59fb5c8175ad73f6a6-20261011",
+      "assetId": "usd0-usual",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x758a3e0b1f842c9306b783f8a4078c6c8c03a270",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:39:05Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H09USDai)",
+      "windowStartSec": 1741860214,
+      "windowEndSec": 1791715145,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:94ca248be15585d10b5177d1",
+        "surface:f50bcfbc82d31ef1e6ffa158",
+        "surface:c540fde62ff24fa68da0598c"
+      ],
+      "sourcesRefs": [
+        "source:fe7ee8e766743571414fe207",
+        "source:a6a72c6c270e08a82e50cab2",
+        "source:1d5f373c605972a15db941dd",
+        "source:f1976c2a7abbefaed0ed3d33",
+        "source:cf8014e795a9b1bb052d10e7",
+        "source:ca2dccff170ea43fb5d1fe4e",
+        "source:d80a0b2c045c9754ca83d07c",
+        "source:f0ec75a35542622a41aedc6d",
+        "source:26c0bd6c8180c10b94cf8839",
+        "source:1154ab01378c1784346d3338",
+        "source:1e9f701f3bfe9e4797b5f234",
+        "source:5c425173276ee4991ddb8e79",
+        "source:3ef57830a405a54b67522d1c"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1117,
+      "id": "source:3cbbe6ebcd051a713c0f8c12",
+      "value": {
+        "label": "Recent keyless RPC emergency-state pin",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:14:59.461Z",
+        "location": "agents/curation-campaign/I06USDSb-usd0-base-paused.json; I06USDSb-usd0-base-ccip-limits.json",
+        "excerpt": "Recent pinned paused()=false at exact contract 0x758a3e0b1f842c9306b783f8a4078c6c8c03a270; block52453777 hash0x6db056c8b8f701ba7d58450fdba0e17b66b5dbfe070a47a60cfce177dbaedefb timestamp2026-10-11T05:35:01.000Z; raw artifact agents/curation-campaign/I06USDSb-usd0-base-paused.json. CCIP exact remote Ethereum selector5009297550715157269 inbound/outbound TokenBucket tokens,lastUpdated,isEnabled,capacity,rate=[[3000000000000000000000000, 1791696901, 1, 3000000000000000000000000, 35000000000000000000], [3000000000000000000000000, 1791696901, 1, 3000000000000000000000000, 35000000000000000000]]. isEnabled=1 is ordinary enabled rate limiting, not route shutdown; nonzero capacity/rate and replenished tokens. No global pool pause getter in verified ABI. Raw agents/curation-campaign/I06USDSb-usd0-base-ccip-limits.json"
+      }
+    },
+    {
+      "_order": 1118,
+      "id": "source:89b35a2caa082cd54c3f5038",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x758a3e0b1f842c9306b783f8a4078c6c8c03a270/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Approval 49857337; exact CCIP pool ChainAdded 27717302 and normal Burned/Minted/TokensConsumed March2025; displayed page contains no Paused/Unpaused/Blacklist/UnBlacklist. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1119,
+      "id": "source:7bdfe17f094b155dea3d0462",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x8d20f295518b12e63f65ab7cf930ad88e8d17cba/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Approval 49857337; exact CCIP pool ChainAdded 27717302 and normal Burned/Minted/TokensConsumed March2025; displayed page contains no Paused/Unpaused/Blacklist/UnBlacklist. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1120,
+      "id": "source:80054673de09c86d953599b1",
+      "value": {
+        "label": "Exact bridge emergency-limiter source/ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8d20f295518b12e63f65ab7cf930ad88e8d17cba",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "CCIP exact remote Ethereum selector5009297550715157269 inbound/outbound TokenBucket tokens,lastUpdated,isEnabled,capacity,rate=[[3000000000000000000000000, 1791696901, 1, 3000000000000000000000000, 35000000000000000000], [3000000000000000000000000, 1791696901, 1, 3000000000000000000000000, 35000000000000000000]]. isEnabled=1 is ordinary enabled rate limiting, not route shutdown; nonzero capacity/rate and replenished tokens. No global pool pause getter in verified ABI."
+      }
+    },
+    {
+      "_order": 1121,
+      "id": "source:d9b73a11ab87dfa0077c0276",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xfc8d2e90efa3865e6e27c01cc133f5a4075a9c9d",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current L2Usd0/Usd0 implementation exposes paused()/pause/unpause and selective-address blacklist; no claim every address is unblacklisted."
+      }
+    },
+    {
+      "_order": 1122,
+      "id": "source:fd92e463e8a227ae349f747b",
+      "value": {
+        "label": "CCIP provider published advisory index",
+        "url": "https://github.com/smartcontractkit/ccip/security/advisories",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Retrieved archived CCIP security advisory index has no published advisory entries; paired with full independent tracker/provider search, not sole absence evidence."
+      }
+    },
+    {
+      "_order": 1123,
+      "id": "source:6881465b7dcee7c1a8c90301",
+      "value": {
+        "label": "Issuer security/governance disclosures",
+        "url": "https://help.usual.money/en/articles/14686792-audits-security",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Issuer historical security review and disclosed January2025 USD0++ floor/governance events; beta usUSDS++ May2025 arbitrage is unrelated to this exact USD0 bridge. Issuer/chain/rail incident/pause/loss searches found no known failure of this exact control."
+      }
+    },
+    {
+      "_order": 1124,
+      "id": "source:df1622071e2201c00b4d4451",
+      "value": {
+        "label": "Provider incident exact-scope exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "April2026 Kelp rsETH verifier failure is a different OApp/channel. Provider explicitly states no other OApps, channels or transactions were compromised. It is not assigned to USD0 and not used as proof of USD0 DVN quorum."
+      }
+    },
+    {
+      "_order": 1125,
+      "id": "source:fe48ca74f417044beed2b4e8",
+      "value": {
+        "label": "Issuer exact token and bridge deployment mapping",
+        "url": "https://tech.usual.money/smart-contracts/contract-deployments.md",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact base USD0 token, registry-access role controller, and CCIP BurnMintTokenPool1.5.1 are identified; same-address cross-chain deployments are not assumed equivalent."
+      }
+    },
+    {
+      "_order": 1126,
+      "id": "source:4a09f361c0971ef05e4a2d64",
+      "value": {
+        "label": "Recent keyless RPC emergency-state pin",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:14:59.256Z",
+        "location": "agents/curation-campaign/I06USDSb-usd0-arbitrum-paused.json; I06USDSb-usd0-arbitrum-oft-limits.json",
+        "excerpt": "Recent pinned paused()=false at exact contract 0x35f1c5cb7fb977e669fd244c567da99d8a3a6850; block513730222 hash0x890833b12f712fc9d3d1678577cb31afbd013d2120c8670585d7bf85360459aa timestamp2026-10-11T05:35:58.000Z; raw artifact agents/curation-campaign/I06USDSb-usd0-arbitrum-paused.json. Exact LayerZero destination30101 rateLimits(amountInFlight,lastUpdated,limit,window) and getAmountCanBeSent(amountInFlight,available)=[[1169897438000000000000, 1790278854, 5000000000000000000000000, 86400], [0, 5000000000000000000000000]]. Current availability/limit nonzero; no global adapter paused getter in verified ABI. Raw agents/curation-campaign/I06USDSb-usd0-arbitrum-oft-limits.json"
+      }
+    },
+    {
+      "_order": 1127,
+      "id": "source:7121ce54b4b9307895d7b317",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x35f1c5cb7fb977e669fd244c567da99d8a3a6850/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 513067248; OFTSent 508540535 to destination EID30101; displayed page contains no RateLimitsChanged/pause. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1128,
+      "id": "source:6316a997b74a41ac4edbbf27",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xe14c486b93c3b62f76f88cf8fe4b36fb672f3b26/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 513067248; OFTSent 508540535 to destination EID30101; displayed page contains no RateLimitsChanged/pause. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1129,
+      "id": "source:e710b1fa8a178522a14fdc80",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x7497537f62efd47acfff3d0942127650da40c167",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current L2Usd0/Usd0 implementation exposes paused()/pause/unpause and selective-address blacklist; no claim every address is unblacklisted."
+      }
+    },
+    {
+      "_order": 1130,
+      "id": "source:71efba87c25bc312c6aea679",
+      "value": {
+        "label": "Exact bridge emergency-limiter source/ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xe14c486b93c3b62f76f88cf8fe4b36fb672f3b26",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact LayerZero destination30101 rateLimits(amountInFlight,lastUpdated,limit,window) and getAmountCanBeSent(amountInFlight,available)=[[1169897438000000000000, 1790278854, 5000000000000000000000000, 86400], [0, 5000000000000000000000000]]. Current availability/limit nonzero; no global adapter paused getter in verified ABI."
+      }
+    },
+    {
+      "_order": 1131,
+      "id": "source:84fd339676f3f006882547d3",
+      "value": {
+        "label": "Issuer exact token and bridge deployment mapping",
+        "url": "https://tech.usual.money/smart-contracts/contract-deployments.md",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact arbitrum USD0 token, registry-access role controller, and LayerZero OFTMintAndBurnAdapter are identified; same-address cross-chain deployments are not assumed equivalent."
+      }
+    },
+    {
+      "_order": 3129,
+      "id": "source:fe7ee8e766743571414fe207",
+      "value": {
+        "label": "Pinned exact BNB recent control-event surface",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T10:37:42.006Z",
+        "location": "H09USDai-usd0-bsc-control-events-dwellir.json; verified topic signatures in H09USDai-usd0-observations.json",
+        "excerpt": "Exact token, CCIP pool and RMN proxy126927901–126977900 (inclusive50000 blocks),100 serialized chunks;22 verified-ABI pause/blacklist/upgrade/admin/owner/chain/rate/config topics return no matching logs. Pin126977900/hash0xb7d57168f7149d0990101d4d8f0e3e1ea323f8efeb14877325e4977e9fd48c96/time2026-10-11T07:14:41Z. Helper reason empty-result-not-proof-of-absence retained; bounded matching-topic observation only, never lifetime absence."
+      }
+    },
+    {
+      "_order": 3130,
+      "id": "source:a6a72c6c270e08a82e50cab2",
+      "value": {
+        "label": "Full DefiLlama hack tracker named search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:35:50.598Z",
+        "location": "All1299 complete records, all serialized fields",
+        "excerpt": "Usual/USD0 one match: May27 2025 Ethereum beta-vault lead, bridgeHack=false; no CCIP/Chainlink name matches. BNB/BSC/Binance chain leads also searched; no lifetime absence asserted."
+      }
+    },
+    {
+      "_order": 3131,
+      "id": "source:1d5f373c605972a15db941dd",
+      "value": {
+        "label": "Pinned BNB creation and current state",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:37:59.469Z",
+        "location": "H09USDai-usd0-bsc-creation-receipt.json; pool-creation-receipt.json; known-state.json",
+        "excerpt": "Creation tx0xe1512d8b7bd7a8043fce65a0682b3e2b6b6f32f59eb2d1df6216332f4b312473 status1 exact contractAddress token at47426192/hash0x7357016a2dbe3b3cf00343a51591f01459cbf982576b37e37090d0e8439a18cc/time2025-03-13T10:03:34Z; pool tx0xf9a05f07d80eca002ffc484968a97e5f8cf906dcd858d23bc79877ee60e300b3 status1 exact pool at47429788/time13:03:22Z. Current126977900/hash0xb7d57168f7149d0990101d4d8f0e3e1ea323f8efeb14877325e4977e9fd48c96/time2026-10-11T07:14:41Z: token implementationfc8d2e..., paused=false; pool blacklist=false, token() exact, supported chains only Ethereum5009297550715157269; inbound/outbound enabled positive capacity3000000000000000000000000/refill35000000000000000000. RMN global and exact Ethereum subject curse=false; four different subjects remain visible and are not called globally clear."
+      }
+    },
+    {
+      "_order": 3132,
+      "id": "source:f1976c2a7abbefaed0ed3d33",
+      "value": {
+        "label": "Chainlink CCIP provider security advisories",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security/advisories",
+        "observedAt": "2026-10-11T10:38:53.750Z",
+        "location": "Security Advisories",
+        "excerpt": "The retrieved provider page states there are no published security advisories. Bounded public-disclosure search, not certification of undisclosed incidents."
+      }
+    },
+    {
+      "_order": 3133,
+      "id": "source:cf8014e795a9b1bb052d10e7",
+      "value": {
+        "label": "Usual security and issuer incident announcements",
+        "url": "https://help.usual.money/en/articles/14686792-audits-security",
+        "observedAt": "2026-10-11T10:38:53.027Z",
+        "location": "Past incidents and responses / Incident response procedures",
+        "excerpt": "January2025 bUSD0 floor adjustment is described as governance parameter change, not smart-contract exploit. Named issuer USD0/BNB/bridge/CCIP incident search did not surface an exact-control adverse event."
+      }
+    },
+    {
+      "_order": 3134,
+      "id": "source:ca2dccff170ea43fb5d1fe4e",
+      "value": {
+        "label": "Rekt Usual adverse-lead review",
+        "url": "https://rekt.news/unusual-money",
+        "observedAt": "2026-10-11T10:38:54.128Z",
+        "location": "Unusual Money, January11 2025",
+        "excerpt": "Article concerns USD0++ market/governance floor and Morpho valuation, before the March2025 BNB token/pool deployment; not an exact CCIP bridge exploit."
+      }
+    },
+    {
+      "_order": 3135,
+      "id": "source:d80a0b2c045c9754ca83d07c",
+      "value": {
+        "label": "Sourcify exact BNB runtime/ABI 0x758a3e0b1f842c9306b783f8a4078c6c8c03a270",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x758a3e0b1f842c9306b783f8a4078c6c8c03a270?fields=abi,runtimeMatch,deployment,creationMatch",
+        "observedAt": "2026-10-11T10:35:50.010Z",
+        "location": "runtimeMatch / deployment / abi",
+        "excerpt": "Exact chain56 runtime match; verified ABI used for proxy/implementation pause, blacklist, ownership/admin and pool chain/rate/config topics, not another-chain ABI transplant."
+      }
+    },
+    {
+      "_order": 3136,
+      "id": "source:f0ec75a35542622a41aedc6d",
+      "value": {
+        "label": "Sourcify exact BNB runtime/ABI 0x8d20f295518b12e63f65ab7cf930ad88e8d17cba",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x8d20f295518b12e63f65ab7cf930ad88e8d17cba?fields=abi,runtimeMatch,deployment,creationMatch",
+        "observedAt": "2026-10-11T10:35:50.299Z",
+        "location": "runtimeMatch / deployment / abi",
+        "excerpt": "Exact chain56 runtime match; verified ABI used for proxy/implementation pause, blacklist, ownership/admin and pool chain/rate/config topics, not another-chain ABI transplant."
+      }
+    },
+    {
+      "_order": 3137,
+      "id": "source:26c0bd6c8180c10b94cf8839",
+      "value": {
+        "label": "Sourcify exact BNB runtime/ABI 0x9e09697842194f77d315e0907f1bda77922e8f84",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x9e09697842194f77d315e0907f1bda77922e8f84?fields=abi,runtimeMatch,deployment,creationMatch",
+        "observedAt": "2026-10-11T10:35:50.454Z",
+        "location": "runtimeMatch / deployment / abi",
+        "excerpt": "Exact chain56 runtime match; verified ABI used for proxy/implementation pause, blacklist, ownership/admin and pool chain/rate/config topics, not another-chain ABI transplant."
+      }
+    },
+    {
+      "_order": 3138,
+      "id": "source:1154ab01378c1784346d3338",
+      "value": {
+        "label": "Sourcify exact BNB runtime/ABI 0xfc8d2e90efa3865e6e27c01cc133f5a4075a9c9d",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xfc8d2e90efa3865e6e27c01cc133f5a4075a9c9d?fields=abi,runtimeMatch,deployment,creationMatch",
+        "observedAt": "2026-10-11T10:35:50.143Z",
+        "location": "runtimeMatch / deployment / abi",
+        "excerpt": "Exact chain56 runtime match; verified ABI used for proxy/implementation pause, blacklist, ownership/admin and pool chain/rate/config topics, not another-chain ABI transplant."
+      }
+    },
+    {
+      "_order": 3139,
+      "id": "source:1e9f701f3bfe9e4797b5f234",
+      "value": {
+        "label": "Issuer exact BNB token and CCIP pool roster",
+        "url": "https://tech.usual.money/smart-contracts/contract-deployments.md",
+        "observedAt": "2026-10-11T10:38:54.399Z",
+        "location": "BNB Chain / CCIP Bridging",
+        "excerpt": "Issuer maps BNB USD0 to0x758a3e0b1f842c9306b783f8a4078c6c8c03a270 and BurnMintTokenPool USD0 to0x8d20f295518b12e63f65ab7cf930ad88e8d17cba; chain-qualified mapping retained."
+      }
+    },
+    {
+      "_order": 3140,
+      "id": "source:5c425173276ee4991ddb8e79",
+      "value": {
+        "label": "Usual beta-vault incident primary disposition",
+        "url": "https://usual.money/blog/sky-vault-arbitrage-recap",
+        "observedAt": "2026-10-11T10:38:52.872Z",
+        "location": "What Happened / Security & Audit Trail",
+        "excerpt": "May27 2025 beta usUSDS++ USD0++ deposit/unwrap arbitrage: about42.8k gains, user/protocol funds lost0; affected beta vault paused, core contracts and other vaults operational. This is not exact BNB USD0 token/pool failure."
+      }
+    },
+    {
+      "_order": 3141,
+      "id": "source:3ef57830a405a54b67522d1c",
+      "value": {
+        "label": "Issuer BNB/Base CCIP launch",
+        "url": "https://usual.money/updates/usual-usd0-go-multichain",
+        "observedAt": "2026-10-11T10:38:54.259Z",
+        "location": "March28 2025 announcement",
+        "excerpt": "USUAL and USD0 are live on BNB and Base powered by CCIP; deployment review uses earlier exact March13 token creation rather than later launch date."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 603,
+      "id": "surface:422ff8fdd32e5e7450ac8c01",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://help.usual.money/en/articles/14686792-audits-security",
+        "finding": "Issuer historical security review and disclosed January2025 USD0++ floor/governance events; beta usUSDS++ May2025 arbitrage is unrelated to this exact USD0 bridge. Issuer/chain/rail incident/pause/loss searches found no known failure of this exact control."
+      }
+    },
+    {
+      "_order": 604,
+      "id": "surface:e84a6f17fc855f2982cfd41e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x758a3e0b1f842c9306b783f8a4078c6c8c03a270/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Approval 49857337; exact CCIP pool ChainAdded 27717302 and normal Burned/Minted/TokensConsumed March2025; displayed page contains no Paused/Unpaused/Blacklist/UnBlacklist. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 605,
+      "id": "surface:6d7ae295598508d480d41ae5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x8d20f295518b12e63f65ab7cf930ad88e8d17cba/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Approval 49857337; exact CCIP pool ChainAdded 27717302 and normal Burned/Minted/TokensConsumed March2025; displayed page contains no Paused/Unpaused/Blacklist/UnBlacklist. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 606,
+      "id": "surface:5045b6428eeb14de7387dfc3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "Recent pinned paused()=false at exact contract 0x758a3e0b1f842c9306b783f8a4078c6c8c03a270; block52453777 hash0x6db056c8b8f701ba7d58450fdba0e17b66b5dbfe070a47a60cfce177dbaedefb timestamp2026-10-11T05:35:01.000Z; raw artifact agents/curation-campaign/I06USDSb-usd0-base-paused.json."
+      }
+    },
+    {
+      "_order": 607,
+      "id": "surface:f8e38efbe7dadf11bcbd5c9b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8d20f295518b12e63f65ab7cf930ad88e8d17cba",
+        "finding": "CCIP exact remote Ethereum selector5009297550715157269 inbound/outbound TokenBucket tokens,lastUpdated,isEnabled,capacity,rate=[[3000000000000000000000000, 1791696901, 1, 3000000000000000000000000, 35000000000000000000], [3000000000000000000000000, 1791696901, 1, 3000000000000000000000000, 35000000000000000000]]. isEnabled=1 is ordinary enabled rate limiting, not route shutdown; nonzero capacity/rate and replenished tokens. No global pool pause getter in verified ABI."
+      }
+    },
+    {
+      "_order": 608,
+      "id": "surface:d7a43faab8d4a8ecaee4b046",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x35f1c5cb7fb977e669fd244c567da99d8a3a6850/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 513067248; OFTSent 508540535 to destination EID30101; displayed page contains no RateLimitsChanged/pause. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 609,
+      "id": "surface:9e4bc18b5279563324bd01ea",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xe14c486b93c3b62f76f88cf8fe4b36fb672f3b26/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 513067248; OFTSent 508540535 to destination EID30101; displayed page contains no RateLimitsChanged/pause. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 610,
+      "id": "surface:309ac61443ebff79155630ab",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "Recent pinned paused()=false at exact contract 0x35f1c5cb7fb977e669fd244c567da99d8a3a6850; block513730222 hash0x890833b12f712fc9d3d1678577cb31afbd013d2120c8670585d7bf85360459aa timestamp2026-10-11T05:35:58.000Z; raw artifact agents/curation-campaign/I06USDSb-usd0-arbitrum-paused.json."
+      }
+    },
+    {
+      "_order": 611,
+      "id": "surface:bfba0987eea8467e8cfcdd05",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xe14c486b93c3b62f76f88cf8fe4b36fb672f3b26",
+        "finding": "Exact LayerZero destination30101 rateLimits(amountInFlight,lastUpdated,limit,window) and getAmountCanBeSent(amountInFlight,available)=[[1169897438000000000000, 1790278854, 5000000000000000000000000, 86400], [0, 5000000000000000000000000]]. Current availability/limit nonzero; no global adapter paused getter in verified ABI."
+      }
+    },
+    {
+      "_order": 1526,
+      "id": "surface:94ca248be15585d10b5177d1",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://usual.money/blog/sky-vault-arbitrage-recap",
+        "finding": "Named Usual/USD0+BNB/CCIP/bridge incident search and current issuer security/announcement pages reviewed. Disposed beta-vault arbitrage and January bUSD0 floor leads as different exact controls; no exact BNB USD0 control incident known after this bounded search."
+      }
+    },
+    {
+      "_order": 1527,
+      "id": "surface:f50bcfbc82d31ef1e6ffa158",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1299 full records searched in every serialized field for Usual,USD0,CCIP,Chainlink,BNB,BSC,Binance. Sole Usual/USD0 lead is Ethereum beta vault and primary disposition above; Rekt January USD0++ lead and CCIP provider advisory page also reviewed."
+      }
+    },
+    {
+      "_order": 1528,
+      "id": "surface:c540fde62ff24fa68da0598c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "WaveF(3)+H(6): actual canonical successful creation receipts for exact BNB token/pool, then verified-ABI filtered50000-block exact control logs with no matching entries and pinned exposed emergency/rate state at126977900/2026-10-11T07:14:41Z. Token unpaused and pool not blacklisted; only configured Ethereum route has positive enabled buckets and no global/that-subject RMN curse. Four unrelated curse subjects are not suppressed. Bounded observations, not proof of universal event absence."
+      }
+    }
+  ]
+}

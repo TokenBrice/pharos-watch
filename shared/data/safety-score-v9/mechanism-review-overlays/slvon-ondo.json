@@ -1,0 +1,65 @@
+{
+  "overlays": [
+    {
+      "_order": 158,
+      "assetId": "slvon-ondo",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "SLVon binding Final Terms: Standard, substitutable Other and Additional Collateral; reread 2026-10-20 without renewing original overlay pin",
+          "url": "https://cdn.sanity.io/files/8k2tqa6n/production/1e83310304939f644ad250b298c14f2a2ac6449c.pdf"
+        },
+        {
+          "label": "Ondo Global Markets trust-and-transparency documentation (bankruptcy-remote BVI SPV with independent director, full backing by underlying ETFs plus cash in transit, overcollateralization, Ankura Trust daily verification and first-priority perfected security interest, monthly reconciliations, annual audits, insurance fund)",
+          "url": "https://docs.ondo.finance/ondo-global-markets/trust-and-transparency"
+        },
+        {
+          "label": "Ondo Global Markets overview (product mechanics and eligibility-gated issuance/redemption rails)",
+          "url": "https://docs.ondo.finance/ondo-global-markets/overview"
+        },
+        {
+          "label": "Ondo Global Markets important notes (tokenized stocks provide economic exposure without direct rights to the underlying ETF shares; eligibility restrictions)",
+          "url": "https://docs.ondo.finance/ondo-global-markets/important-notes"
+        }
+      ],
+      "notes": "Original overlay evidence start 2026-07-20 is retained. primary-source correction 2026-10-20 withdraws the unsupported whole-book zero-day WAM and no-credit-instruments exemption. SLVon's exact Final Terms identify an open-ended secured debt tracker of SLV, but permit Other Collateral in addition to or instead of Standard Collateral, and pooled Additional Collateral. Neither the legal terms nor the issuer's ETF holdings display measures the actual whole-token allocation, obligors or maturity mix. weightedAverageMaturityDays and creditQuality therefore remain unavailable, not zero or structurally inapplicable. Existing 1-day reporting cadence and other component pins are not renewed. Named Alpaca Securities and BitGo custody roles, Ankura's security-agent enforcement and conditional collateral-lending provision are legal structure, not measured SLVon custody weights, a guaranteed exit or exact-token financial assurance. The October 16 daily and September monthly program reports remain aggregate-only and do not cure that allocation gap. Favorable credit unsupported by its cited scope is withdrawn.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 1
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The SLV underlying and SLVon token have no fixed maturity, but the Final Terms permit substitutable Other Collateral and pooled Additional Collateral. No current SLVon-specific allocation or constituent maturity census establishes a whole-book WAM; an open-ended subholding cannot establish zero-day WAM or whole-mechanism inapplicability.",
+          "sourceUrl": "https://cdn.sanity.io/files/8k2tqa6n/production/1e83310304939f644ad250b298c14f2a2ac6449c.pdf"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "unavailable",
+          "rationale": "The Final Terms allow Other Collateral in addition to or instead of SLV shares and cash, plus pooled Additional Collateral. No SLVon-specific current asset mix, obligor allocation or credit assessment is published. The underlying ETF's silver inventory cannot establish that every asset securing SLVon lacks credit exposure.",
+          "sourceUrl": "https://cdn.sanity.io/files/8k2tqa6n/production/1e83310304939f644ad250b298c14f2a2ac6449c.pdf"
+        },
+        "seniority": {
+          "quality": "adequate"
+        },
+        "legalEnforceability": {
+          "quality": "adequate"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "adequate"
+        },
+        "custody": {
+          "quality": "adequate"
+        },
+        "recovery": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

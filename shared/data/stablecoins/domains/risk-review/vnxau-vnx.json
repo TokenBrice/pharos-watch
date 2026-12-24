@@ -168,14 +168,15 @@
         "scope": "canonical",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "VNXAU on solana explorer (probed 2026-07-20)",
             "url": "https://explorer.solana.com/address/9TPL8droGJ7jThsq4momaoz6uhTcvX2SeMqipoPmNa8R"
           }
         ],
-        "reviewNote": "Native VNXAU issuance on solana: the SPL mint's mint and freeze authority is the issuer keypair 51b5UJs8hyyDunrZMWL6ACDXY8FQc1hLLA3M54UksxaY (a plain funded signer account, not a bridge program) (getAccountInfo jsonParsed-verified 2026-07-20); no bridge representation."
+        "reviewNote": "Native VNXAU issuance on solana: the SPL mint's mint and freeze authority is the issuer keypair 9GpoNWNZ8ZLEh8rKKQ358bngFWHmc6nKVcQ9SzCfvRmw (a plain funded signer account, not a bridge program; it replaced 51b5UJs8hyyDunrZMWL6ACDXY8FQc1hLLA3M54UksxaY; verified on-chain 2026-12-22); no bridge representation.",
+        "observedBlock": 484780866
       },
       {
         "id": "tezos:KT1LSH97386CURN9FgRNqdQJoHaHY6e1vxUv",

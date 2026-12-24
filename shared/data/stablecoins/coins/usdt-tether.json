@@ -330,6 +330,16 @@
       "chain": "liquid",
       "address": "ce091c998b83c78bb71a632313ba3760f1763d9cfcffae02258ffa9865a37bd2",
       "decimals": 8
+    },
+    {
+      "chain": "stellar",
+      "address": "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
+      "decimals": 7
+    },
+    {
+      "chain": "iota",
+      "address": "0x25afeacdd3b0e757ae40aa4b9852261003e1dffeeb37d2c4f2904bb809807ac9::usdt0::USDT0",
+      "decimals": 6
     }
   ],
   "tradedContracts": [
@@ -528,5 +538,36 @@
       }
     }
   },
-  "launchDate": "2014-10-06"
+  "launchDate": "2014-10-06",
+  "notices": [
+    {
+      "type": "warning",
+      "kind": "deadline",
+      "deadline": "2027-01-31",
+      "title": "USDT0 on Unichain is being wound down",
+      "message": "Since December 21, 2026, USDT0 transfers to and from Unichain are limited to Ethereum, Arbitrum, Polygon and Plasma. Holders should move it before January 31, 2027; from that date remaining balances go through a claim process with a 10% fee.",
+      "chains": [
+        "unichain"
+      ],
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "USDT0: Deployments and Unichain wind-down",
+          "url": "https://docs.usdt0.to/technical-documentation/deployments"
+        }
+      ]
+    },
+    {
+      "type": "info",
+      "title": "No Tether redemption on five older networks",
+      "message": "Tether stopped redeeming USDT on Omni, Bitcoin Cash SLP, Kusama, EOS and Algorand on September 1, 2025. Tokens still on those networks, mostly on Omni, remain in the supply shown here.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Tether: Legal terms",
+          "url": "https://tether.to/en/legal/"
+        }
+      ]
+    }
+  ]
 }

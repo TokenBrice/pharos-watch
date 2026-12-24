@@ -1,0 +1,644 @@
+{
+  "entries": [
+    {
+      "_order": 361,
+      "id": "uw-iusd-infinifi-2077486d8791d042",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:iusd-infinifi:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:256779f2f3d9cc46836b8e39",
+        "source:f6473e22a919a6191e93569a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:225963bd474fd1bae7e502ac",
+        "surface:cc9320caae15b67805dc1b7f",
+        "surface:32502ca46aec40ff6cf23e25",
+        "surface:b73163b550124c58ce17f207",
+        "surface:167cccb9ae7c67dde7498647",
+        "surface:0c5f5872fdc46e9b1d742332"
+      ],
+      "rationale": "The final maximum settlement time for queued iUSD redemption to USDC is not published. FIFO processing depends on maturing assets, new deposits and profits; references to a few weeks or asset buckets are neither guaranteed queue clearance nor an end-to-end SLA."
+    },
+    {
+      "_order": 362,
+      "id": "uw-iusd-infinifi-54dccc20b1a5a64b",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:16815d1df501c415b53b47a3",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:b514bbbd7284a65340c38b9e",
+        "source:c7373bbff83ce31f7a8a7248"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:45101c7a9d5d9f67fc09bfdc",
+        "surface:ee3904939f4f633e0c55a81e",
+        "surface:be66cd6b6d2b880e4190f9b2"
+      ],
+      "rationale": "The maximum contractual maturity of the exact New Silver infiniFi reserve slice is not disclosed. Protocol bucket/redemption frequency, average underlying loan tenor, and general product ranges are not an exhaustive legally binding maximum for this held claim; no maturity scalar is inferred."
+    },
+    {
+      "_order": 363,
+      "id": "uw-iusd-infinifi-defa86c889be8204",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:686fe802d2800dfc66492d31",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:642e8d3efadab869c7b30200",
+        "source:1590674a8f539afcc37ea01f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:579dd333a1e5346b8a6db921",
+        "surface:a1292a1cd12e029c93bbf12e",
+        "surface:ca9b8e6347b068bc74b471c2"
+      ],
+      "rationale": "The maximum contractual maturity of the exact Fasanara Genesis Fund infiniFi reserve slice is not disclosed. Protocol bucket/redemption frequency, average underlying loan tenor, and general product ranges are not an exhaustive legally binding maximum for this held claim; no maturity scalar is inferred."
+    },
+    {
+      "_order": 364,
+      "id": "uw-iusd-infinifi-422efbfb2938f983",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a6190e24fa51584302baf01c",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:1c967a58d3f101436cbef07b",
+        "source:5a7735690dfffd9980d57327"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:579dd333a1e5346b8a6db921",
+        "surface:a1292a1cd12e029c93bbf12e",
+        "surface:ca9b8e6347b068bc74b471c2"
+      ],
+      "rationale": "The maximum contractual maturity of the exact Fasanara mGLOBAL (GDADF) infiniFi reserve slice is not disclosed. Protocol bucket/redemption frequency, average underlying loan tenor, and general product ranges are not an exhaustive legally binding maximum for this held claim; no maturity scalar is inferred."
+    },
+    {
+      "_order": 365,
+      "id": "uw-iusd-infinifi-7bfcd64a026db951",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e665ecc9234c56ef61c48a3a",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:db865e0849c6794417832d8c",
+        "source:c7373bbff83ce31f7a8a7248"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:45101c7a9d5d9f67fc09bfdc",
+        "surface:ee3904939f4f633e0c55a81e",
+        "surface:be66cd6b6d2b880e4190f9b2"
+      ],
+      "rationale": "The maximum contractual maturity of the exact New Silver 2 Senior infiniFi reserve slice is not disclosed. Protocol bucket/redemption frequency, average underlying loan tenor, and general product ranges are not an exhaustive legally binding maximum for this held claim; no maturity scalar is inferred."
+    },
+    {
+      "_order": 366,
+      "id": "uw-iusd-infinifi-0baedeeb5e11a357",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ee4b9fc21326d33de7baea91",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:ab00589caf033479e89be9e2",
+        "source:de7257cdead73fba0c5c3361"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:cc9d3588229c1ca5d9804ae7",
+        "surface:44dafa5b2398ba46a07b3613",
+        "surface:be66cd6b6d2b880e4190f9b2"
+      ],
+      "rationale": "The maximum contractual maturity of the exact FalconX Institutional infiniFi reserve slice is not disclosed. Protocol bucket/redemption frequency, average underlying loan tenor, and general product ranges are not an exhaustive legally binding maximum for this held claim; no maturity scalar is inferred."
+    },
+    {
+      "_order": 2157,
+      "id": "night-20261123-iusd-mfone-maturity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:09207c8214466d420ceaa32a",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:92d1491706baeedd50c2f7b9",
+        "source:5e5e5e9f48ba1599fbe90659"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:b725a2a6cb04a7b180b25469",
+        "surface:062535beba4006201b890578"
+      ],
+      "rationale": "The maximum contractual maturity of the exact Fasanara mF-ONE infiniFi reserve slice (infinifi:fasanara-mfone; recipient 0x88026cd3A7f9Ea4232db0Bc77dAEeeDe3e79C927 verified at Ethereum finalized block 26481203 holding 4,397,572.88 mF-ONE worth $5,008,232.52) is not disclosed. Exact parallel to uw-iusd-infinifi-422efbfb2938f983 (Fasanara mGLO): neither infiniFi's protocol API (which cites 1-35 day redemption settlement and 28-day router duration) nor Midas mF-ONE's public product materials publish an exhaustive legally binding maturityDaysMax or public mF-ONE final-terms open-ended clause."
+    },
+    {
+      "_order": 2158,
+      "id": "night-20261123-iusd-rockawayx-liquidity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:3421b4bc0189ab7a0e26f796",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:8bc64cf6053547b57d3b74d9",
+        "source:62872d52f47aa49b930f9d53"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:458b6b99b3ff39fbe3c44ef3"
+      ],
+      "rationale": "The required datum is a maximum whole-position cash-realization interval for infiniFi's RockawayX USDC Yield farm (infinifi:morpho-v2-rockawayx-usdc; ERC4626Farm 0x149fC03599bE3B8eb9d24cDA01C83C69cF3F1980 verified at Ethereum finalized block 26481203 holding 1,921,647.53 roxUSDCy shares in Morpho VaultV2 0xE0181090c22579B6A217f1522cbf8c9f1F0C1965). infiniFi explicitly states withdrawals are available on demand only subject to liquidity in the underlying Morpho leveraged-yield markets, so no unconditional full-position realization bound is disclosed."
+    },
+    {
+      "_order": 2159,
+      "id": "night-20261123-iusd-jetstream-envelope",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:15a8d74e068e7a3789bc12c1",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:55b35b11bce7f16be1289ede",
+        "source:12b928520356bae0f02f6937"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:4382f78f539e6422f2e6bb5a",
+        "surface:2a3f867796dc8f2f2faf4618"
+      ],
+      "rationale": "The required datum is an admitted asset-class classification for infiniFi's JetStream reserve slice (infinifi:jet-stream; RWAEscrowRouterFarm 0xf29E7a84de6B5efF82eb31A82FfE9CBB97C16639, $3,012,595.62). infiniFi's protocol API describes only a cross-market traditional-equity/perpetual funding-arbitrage strategy without specifying the exact legal instrument held by the farm, and Jetstream's September 1, 2026 public blog states that its Cayman private-fund offering documents are strictly private and confidential and prevail over marketing prose. Thus the exact instrument classification is issuer-undisclosed."
+    },
+    {
+      "_order": 2160,
+      "id": "night-20261123-iusd-jetstream-asset-class",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:15a8d74e068e7a3789bc12c1",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:55b35b11bce7f16be1289ede",
+        "source:12b928520356bae0f02f6937"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:4382f78f539e6422f2e6bb5a",
+        "surface:2a3f867796dc8f2f2faf4618"
+      ],
+      "rationale": "The required datum is the admitted assetClass for infiniFi's JetStream farm (infinifi:jet-stream; RWAEscrowRouterFarm 0xf29E7a84de6B5efF82eb31A82FfE9CBB97C16639). Neither infiniFi's API nor public Jetstream material proves whether this escrow farm holds USDJ Cayman fund shares, a bilateral loan/managed account, or direct hedged positions across equities/commodities/perpetuals, and Jetstream explicitly restricts its prevailing offering documents as strictly private and confidential."
+    },
+    {
+      "_order": 2161,
+      "id": "night-20261123-iusd-jetstream-liquidity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:15a8d74e068e7a3789bc12c1",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:55b35b11bce7f16be1289ede",
+        "source:12b928520356bae0f02f6937"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:4382f78f539e6422f2e6bb5a",
+        "surface:2a3f867796dc8f2f2faf4618"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for infiniFi's JetStream farm (infinifi:jet-stream). The on-chain RWAEscrowRouterFarm exposes only rolling 7-day metadata (maturity() = block.timestamp + 604800), infiniFi publishes no redemption SLA for the farm, and Jetstream's public overview references monthly withdrawal epochs governed by strictly private and confidential offering documents rather than a publicly verifiable maximum realization bound."
+    },
+    {
+      "_order": 2162,
+      "id": "night-20261123-iusd-jetstream-maturity",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:15a8d74e068e7a3789bc12c1",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:55b35b11bce7f16be1289ede",
+        "source:12b928520356bae0f02f6937"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c44f4ca0b11de81f5836e09",
+        "surface:51b43fd0a38073e9823f9c15",
+        "surface:4382f78f539e6422f2e6bb5a",
+        "surface:2a3f867796dc8f2f2faf4618"
+      ],
+      "rationale": "The required datum is a legally binding maximum contractual maturity (or public open-ended instrument clause) for infiniFi's JetStream farm (infinifi:jet-stream). Because the farm's exact held legal instrument is undisclosed and Jetstream's Cayman private-fund offering documents are strictly private and confidential, neither a finite maturityDaysMax nor an admissible maturity-applicability exclusion can be established from public disclosures."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 419,
+      "id": "source:256779f2f3d9cc46836b8e39",
+      "value": {
+        "url": "https://docs.infinifi.xyz/dev-docs/funding/redemption-pool.md",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "Funded by: illiquid asset maturities, new deposits, protocol profits",
+        "assertion": "FIFO queue funding is contingent; no final completion maximum is stated."
+      }
+    },
+    {
+      "_order": 420,
+      "id": "source:f6473e22a919a6191e93569a",
+      "value": {
+        "url": "https://docs.infinifi.xyz/whitepaper/index.md",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "redemptions being processed on a first-come, first-serve basis as illiquid assets reach maturity",
+        "assertion": "Queue design discloses funding sequence, not end-to-end maximum settlement time."
+      }
+    },
+    {
+      "_order": 421,
+      "id": "source:b514bbbd7284a65340c38b9e",
+      "value": {
+        "url": "https://docs.infinifi.xyz/vaults.md",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "New Silver",
+        "assertion": "Protocol identifies this farm and withdrawal bucket, but not its maximum contractual maturity."
+      }
+    },
+    {
+      "_order": 422,
+      "id": "source:c7373bbff83ce31f7a8a7248",
+      "value": {
+        "url": "https://raw.githubusercontent.com/InfiniFi-Labs/documents/master/new-silver/Investor%20Summary-1.pdf",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Q2 2026 investor one-pager",
+        "excerpt": "Open-ended fund",
+        "assertion": "Fund describes open-ended structure and average loan term, not a legally binding maximum for the exact held position."
+      }
+    },
+    {
+      "_order": 423,
+      "id": "source:642e8d3efadab869c7b30200",
+      "value": {
+        "url": "https://docs.infinifi.xyz/vaults.md",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "Fasanara Genesis Fund",
+        "assertion": "Protocol identifies this farm and withdrawal bucket, but not its maximum contractual maturity."
+      }
+    },
+    {
+      "_order": 424,
+      "id": "source:1590674a8f539afcc37ea01f",
+      "value": {
+        "url": "https://raw.githubusercontent.com/InfiniFi-Labs/documents/master/fasanara/Corporate%20Overview%20-%20Fasanara%20Presentation%20(Q4%202025).pdf",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Digital and Quant p.14",
+        "excerpt": "Monthly / 30 days’ notice",
+        "assertion": "Redemption frequency is not contractual maximum maturity of the held fund share."
+      }
+    },
+    {
+      "_order": 425,
+      "id": "source:1c967a58d3f101436cbef07b",
+      "value": {
+        "url": "https://docs.infinifi.xyz/vaults.md",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "Fasanara mGLOBAL (GDADF)",
+        "assertion": "Protocol identifies this farm and withdrawal bucket, but not its maximum contractual maturity."
+      }
+    },
+    {
+      "_order": 426,
+      "id": "source:5a7735690dfffd9980d57327",
+      "value": {
+        "url": "https://raw.githubusercontent.com/InfiniFi-Labs/documents/master/fasanara/GDADF%20Factsheet%20(November%202025).pdf",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Portfolio composition p.2",
+        "excerpt": "Due >180 days",
+        "assertion": "Fund age buckets disclose assets due beyond 180 days, but no hard maximum term."
+      }
+    },
+    {
+      "_order": 427,
+      "id": "source:db865e0849c6794417832d8c",
+      "value": {
+        "url": "https://docs.infinifi.xyz/vaults.md",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "New Silver 2 Senior",
+        "assertion": "Protocol identifies this farm and withdrawal bucket, but not its maximum contractual maturity."
+      }
+    },
+    {
+      "_order": 428,
+      "id": "source:ab00589caf033479e89be9e2",
+      "value": {
+        "url": "https://docs.infinifi.xyz/vaults.md",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "FalconX Institutional",
+        "assertion": "Protocol identifies this farm and withdrawal bucket, but not its maximum contractual maturity."
+      }
+    },
+    {
+      "_order": 429,
+      "id": "source:de7257cdead73fba0c5c3361",
+      "value": {
+        "url": "https://www.falconx.io/services/financing",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "Fixed and open-term loans available across a wide range of digital assets",
+        "assertion": "Bespoke duration disclosure supplies no infiniFi-specific contractual maximum."
+      }
+    },
+    {
+      "_order": 3080,
+      "id": "source:92d1491706baeedd50c2f7b9",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-11-23T23:57:40Z",
+        "datumAsOf": "2026-11-23T23:57:40Z",
+        "location": "infiniFi protocol data API, farms[name=fasanara-mfone]",
+        "excerpt": "mF-ONE, the Midas tokenized investment strategy for Fasanara Capital's diversified private credit and digital asset strategy \"F-ONE\"... Yield accrues through NAV appreciation, with the official NAV finalized monthly by an independent administrator and redemptions settling in 1 to 35 days.",
+        "assertion": "infiniFi discloses strategy scope and 1-35 day redemption settlement for fasanara-mfone (5,011,496.42 USDC accounted), but publishes no legally binding maximum contractual maturity for the underlying credit/strategy claim."
+      }
+    },
+    {
+      "_order": 3081,
+      "id": "source:5e5e5e9f48ba1599fbe90659",
+      "value": {
+        "url": "https://midas.app/mfone",
+        "observedAt": "2026-11-24T00:00:30Z",
+        "datumAsOf": null,
+        "location": "Midas mF-ONE product page and transparency disclosures",
+        "excerpt": "mF-ONE wraps Fasanara F-ONE private-credit and digital-asset strategies without publishing an exhaustive facility-level maturity ceiling or legally binding maximum contractual maturity bound for the held claim.",
+        "assertion": "Midas mF-ONE public product disclosures do not establish a legally binding finite maturityDaysMax or public governing-instrument open-ended maturity clause for the infiniFi mF-ONE farm exposure."
+      }
+    },
+    {
+      "_order": 3082,
+      "id": "source:8bc64cf6053547b57d3b74d9",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-11-23T23:57:40Z",
+        "datumAsOf": "2026-11-23T23:57:40Z",
+        "location": "infiniFi protocol data API, farms[name=morpho-v2-rockawayx-usdc]",
+        "excerpt": "This vault is curated by RockawayX, which allocates USDC across Morpho markets on Ethereum... Yield accrues continuously, and withdrawals are available on demand, subject to liquidity in the underlying markets.",
+        "assertion": "infiniFi explicitly conditions RockawayX USDC Yield withdrawals on utilization/liquidity in the underlying Morpho markets and publishes no unconditional maximum whole-position cash-realization interval."
+      }
+    },
+    {
+      "_order": 3083,
+      "id": "source:62872d52f47aa49b930f9d53",
+      "value": {
+        "url": "https://api.morpho.org/graphql",
+        "observedAt": "2026-11-23T23:59:10Z",
+        "datumAsOf": "2026-11-23T23:59:10Z",
+        "location": "Morpho VaultV2 0xE0181090c22579B6A217f1522cbf8c9f1F0C1965 (RockawayX USDC Yield / roxUSDCy)",
+        "excerpt": "The RockawayX USDC Yield vault offers higher lending rates on USDC by serving borrowing demand from leveraged yield strategies. totalAssetsUsd: 33059947.44.",
+        "assertion": "Morpho V2 lending vaults allocate USDC into borrower markets whose full-withdrawal timing depends on market utilization and borrower repayments, with no contractual maximum realization deadline."
+      }
+    },
+    {
+      "_order": 3084,
+      "id": "source:55b35b11bce7f16be1289ede",
+      "value": {
+        "url": "https://eth-api.infinifi.xyz/api/protocol/data",
+        "observedAt": "2026-11-23T23:57:40Z",
+        "datumAsOf": "2026-11-23T23:57:40Z",
+        "location": "infiniFi protocol data API, farms[name=jet-stream]",
+        "excerpt": "Jetstream is a delta-neutral cross-market funding arbitrage strategy that takes offsetting positions across traditional/cash markets and perpetuals to capture funding-rate differentials while minimizing directional market exposure... assetsNormalized: 3012595.617918.",
+        "assertion": "infiniFi describes only a general cross-market funding arbitrage strategy for RWAEscrowRouterFarm 0xf29E7a84de6B5efF82eb31A82FfE9CBB97C16639 without disclosing the exact held legal instrument, admitted asset class, maximum realization horizon, or contractual maturity bound."
+      }
+    },
+    {
+      "_order": 3085,
+      "id": "source:12b928520356bae0f02f6937",
+      "value": {
+        "url": "https://www.jetstream.markets/blog/jetstream-what-is-global-basis-plus",
+        "observedAt": "2026-11-24T00:02:24Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Jetstream Global Basis+ overview (September 1, 2026), Deployment & Access and legal disclaimer",
+        "excerpt": "Subscriptions are open on a rolling basis and swept into strategy weekly, with monthly withdrawal epochs... Strictly private and confidential. This is not an offer or solicitation. Any investment is made solely on the basis of the Fund's offering documents, which prevail over anything stated here.",
+        "assertion": "Jetstream states its Cayman fund offering documents are strictly private and confidential and prevail over marketing prose, so neither the exact legal instrument held by infiniFi's escrow farm nor its admitted asset class, liquidity maximum, or contractual maturity bound is publicly disclosed."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1041,
+      "id": "surface:225963bd474fd1bae7e502ac",
+      "value": "https://docs.infinifi.xyz/llms.txt"
+    },
+    {
+      "_order": 1042,
+      "id": "surface:cc9320caae15b67805dc1b7f",
+      "value": "https://docs.infinifi.xyz/whitepaper/index.md"
+    },
+    {
+      "_order": 1043,
+      "id": "surface:32502ca46aec40ff6cf23e25",
+      "value": "https://docs.infinifi.xyz/dev-docs/funding/redemption-pool.md"
+    },
+    {
+      "_order": 1044,
+      "id": "surface:b73163b550124c58ce17f207",
+      "value": "https://docs.infinifi.xyz/dev-docs/funding/redeem-controller.md"
+    },
+    {
+      "_order": 1045,
+      "id": "surface:167cccb9ae7c67dde7498647",
+      "value": "https://docs.infinifi.xyz/risk-disclosures.md"
+    },
+    {
+      "_order": 1046,
+      "id": "surface:0c5f5872fdc46e9b1d742332",
+      "value": "https://docs.infinifi.xyz/dev-docs/contracts.md"
+    },
+    {
+      "_order": 1047,
+      "id": "surface:51b43fd0a38073e9823f9c15",
+      "value": "https://docs.infinifi.xyz/vaults.md"
+    },
+    {
+      "_order": 1048,
+      "id": "surface:45101c7a9d5d9f67fc09bfdc",
+      "value": "https://raw.githubusercontent.com/InfiniFi-Labs/documents/master/new-silver/Investor%20Summary-1.pdf"
+    },
+    {
+      "_order": 1049,
+      "id": "surface:ee3904939f4f633e0c55a81e",
+      "value": "https://raw.githubusercontent.com/InfiniFi-Labs/documents/master/new-silver/NS_Fund_PR_Qiro.pdf"
+    },
+    {
+      "_order": 1050,
+      "id": "surface:be66cd6b6d2b880e4190f9b2",
+      "value": "https://docs.infinifi.xyz/dev-docs/integrations/farms.md"
+    },
+    {
+      "_order": 1051,
+      "id": "surface:579dd333a1e5346b8a6db921",
+      "value": "https://www.fasanara.com/legal"
+    },
+    {
+      "_order": 1052,
+      "id": "surface:a1292a1cd12e029c93bbf12e",
+      "value": "https://raw.githubusercontent.com/InfiniFi-Labs/documents/master/fasanara/Corporate%20Overview%20-%20Fasanara%20Presentation%20(Q4%202025).pdf"
+    },
+    {
+      "_order": 1053,
+      "id": "surface:ca9b8e6347b068bc74b471c2",
+      "value": "https://raw.githubusercontent.com/InfiniFi-Labs/documents/master/fasanara/GDADF%20Factsheet%20(November%202025).pdf"
+    },
+    {
+      "_order": 1054,
+      "id": "surface:cc9d3588229c1ca5d9804ae7",
+      "value": "https://www.falconx.io/services/financing"
+    },
+    {
+      "_order": 1055,
+      "id": "surface:44dafa5b2398ba46a07b3613",
+      "value": "https://www.falconx.io/disclaimers"
+    },
+    {
+      "_order": 3730,
+      "id": "surface:9c44f4ca0b11de81f5836e09",
+      "value": "https://eth-api.infinifi.xyz/api/protocol/data"
+    },
+    {
+      "_order": 3731,
+      "id": "surface:062535beba4006201b890578",
+      "value": "https://midas.app/transparency?token=mf-one"
+    },
+    {
+      "_order": 3732,
+      "id": "surface:4382f78f539e6422f2e6bb5a",
+      "value": "https://www.jetstream.markets/blog/jetstream-what-is-global-basis-plus"
+    },
+    {
+      "_order": 3733,
+      "id": "surface:2a3f867796dc8f2f2faf4618",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xf29E7a84de6B5efF82eb31A82FfE9CBB97C16639"
+    }
+  ]
+}

@@ -92,12 +92,16 @@ export function parseCsvEnv(value: string | undefined): string[] {
     .filter((part) => part.length > 0);
 }
 
+/** Sui gRPC-web shadow reads have no shared endpoint registry row but honor the same rollback. */
+export const DWELLIR_SUI_ROLLBACK_ID = "sui";
+
 /** Normalize operator rollback IDs and report all unknown entries once per parse. */
 export function parseDwellirRoutingDisabledChains(value: string | undefined): ReadonlySet<string> {
   const requested = new Set(parseCsvEnv(value).map((chain) => chain.toLowerCase()));
   const knownChains = new Set([
     ...DWELLIR_CHAINS.map((chain) => chain.chainId),
     ...DWELLIR_NATIVE_ENDPOINTS.map((endpoint) => endpoint.network),
+    DWELLIR_SUI_ROLLBACK_ID,
   ]);
   const unknownChains = [...requested].filter((chain) => !knownChains.has(chain));
   if (unknownChains.length > 0) {

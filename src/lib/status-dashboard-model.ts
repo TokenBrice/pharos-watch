@@ -4,7 +4,7 @@
  * The implementation is split by responsibility under `lib/status/`; keeping
  * these exports here avoids coupling the 25 callers to that internal layout.
  */
-export type { BrowserProbeSummary, DashboardEvidence, DashboardIssueGroups, DashboardNotice, DashboardQuerySync, DashboardSection, DashboardSectionId } from "@/lib/status/dashboard-types";
+export type { BrowserProbeSummary, DashboardIssueGroups, DashboardNotice, DashboardQuerySync, DashboardSectionId } from "@/lib/status/dashboard-types";
 export {
   buildBrowserProbeSummary,
   buildDashboardCronGroups,
@@ -24,7 +24,6 @@ export {
 export {
   STATUS_DASHBOARD_FRESHNESS_POLICY,
   buildDashboardEvidence,
-  buildPublicHealthStatusCauses,
   normalizeStatusIssues,
 } from "@/lib/status/issue-evidence-model";
 export { buildStatusDashboardData } from "@/lib/status/dashboard-composition";

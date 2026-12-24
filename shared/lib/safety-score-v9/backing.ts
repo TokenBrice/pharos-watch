@@ -467,8 +467,7 @@ function projectUnresolvedTrackedReserveExposure(params: {
     // A projection key is not evidence. Bind only a retained dependency gap;
     // sentinels and unrelated local reserve gaps remain method uncertainty.
     const sourceGap = gapIndex.byId.get(attribution.causalKey);
-    const dependencyGap = sourceGap?.ownerDomain === "dependency" && "causeProof" in sourceGap
-      ? sourceGap : undefined;
+    const dependencyGap = sourceGap?.ownerDomain === "dependency" ? sourceGap : undefined;
     const cause = dependencyGap?.causeProof.cause ?? "U";
     return {
       code: unavailableCode,

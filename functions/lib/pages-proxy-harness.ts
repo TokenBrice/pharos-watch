@@ -8,18 +8,7 @@ export interface PagesProxyContext<Env, Params = { path?: string | string[] }> {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-export interface PagesProxyUpstreamRequest {
-  upstreamUrl: string;
-  method: string;
-  headers: Headers;
-  body?: BodyInit | null;
-  serviceBinding?: ProxyServiceBinding;
-  timeoutMs: number;
-  timeoutReason: DOMException;
-  timeoutMessage: string;
-  fetchFailedMessage: string;
-  streamBody?: boolean;
-}
+export type PagesProxyUpstreamRequest = Omit<Parameters<typeof fetchUpstreamProxy>[1], "logPrefix"> & { timeoutMs: number };
 
 export interface CreateProxyRequestOptions {
   request: Request;
@@ -166,17 +155,8 @@ export async function runPagesProxy<Env, Params>(
   }
 
   const upstreamResult = await fetchUpstreamProxy(context.request, {
-    upstreamUrl: upstreamRequest.upstreamUrl,
-    method: upstreamRequest.method,
-    headers: upstreamRequest.headers,
-    body: upstreamRequest.body,
-    serviceBinding: upstreamRequest.serviceBinding,
-    timeoutMs: upstreamRequest.timeoutMs,
-    timeoutReason: upstreamRequest.timeoutReason,
+    ...upstreamRequest,
     logPrefix: harness.logPrefix,
-    timeoutMessage: upstreamRequest.timeoutMessage,
-    fetchFailedMessage: upstreamRequest.fetchFailedMessage,
-    streamBody: upstreamRequest.streamBody,
   });
   if (!upstreamResult.ok) {
     const response = harness.onFetchError

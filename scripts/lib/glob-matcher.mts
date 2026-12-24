@@ -105,7 +105,6 @@ export function compileGlobMatcher(pattern: string): (file: string) => boolean {
       source += escapeRegexCharacter(character);
     }
   }
-  // eslint-disable-next-line security/detect-non-literal-regexp -- built from the constant project glob patterns
   const regex = new RegExp(`${source}$`);
   return (file: string) => regex.test(file);
 }

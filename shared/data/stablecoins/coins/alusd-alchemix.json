@@ -130,7 +130,7 @@
           "assetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
           "assetDecimals": 6,
           "rpcUrl": "https://ethereum-rpc.publicnode.com",
-          "fallbackRpcUrl": "https://eth.llamarpc.com",
+          "fallbackRpcUrl": "https://eth.drpc.org",
           "idle": {
             "name": "Idle USDC (Ethereum MYT)",
             "risk": "low",
@@ -152,7 +152,9 @@
               "targetGetter": "vault()",
               "targetAddress": "0x696d02db93291651ed510704c9b286841d506987",
               "name": "Yearn yvUSD vault position (Ethereum MYT)",
-              "risk": "high"
+              "risk": "high",
+              "coinId": "yvusd-yearn",
+              "depType": "collateral"
             },
             {
               "address": "0x320e38ca23fb11cc1f673b204e301210d3758653",

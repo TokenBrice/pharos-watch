@@ -58,7 +58,7 @@
       "pct": 35.17,
       "risk": "medium",
       "assetClass": "cryptoasset",
-      "issuerOrObligor": "Bitcoin/WBTC held as on-chain collateral in Unitas reserves",
+      "issuerOrObligor": "Native Bitcoin held at Unitas reserve addresses listed by the Accountable dashboard",
       "riskFactors": [
         "market",
         "liquidity",
@@ -110,7 +110,7 @@
     "compositionBasis": "Accountable dashboard API reserves_split venue/instrument allocation captured 2026-08-08; per-venue instrument composition undisclosed",
     "compositionAsOf": "2026-08-08",
     "scope": "full-composition",
-    "knownUnknownExposure": "The venue split identifies where reserves are attested but not what each venue holds: Binance, Solana and BNB Smart Chain aggregate collateral assets, long/short notionals, hedge counterparties, margin, custody-provider shares, and insurance-fund balances per venue. Bitcoin/WBTC is identified as an asset class but its custody arrangement and hedge status are not itemized. HT Digital's 25 September 2026 letter names the Solana USDu mint and a 09:00:08 UTC checkpoint with 43.258m circulating tokens. Its USD-million asset values are BTC 36.241, JLP 11.263, USD1 3.352, BSC-USD 1.647, U 0.435, BNB 0.388 and Other assets -0.709. The signed schedule includes unrealised CEX margin PnL; it does not map instruments to the Accountable venue buckets or establish a complete cross-deployment liability census. Segregation is reported from management, no procedures were performed over security placed on assets, and ISAE 3000 assurance remains a future engagement. Provider legal shares and safeguards therefore remain unresolved; neither this historical sighting nor the live aggregate dashboard re-dates the preserved August venue composition.",
+    "knownUnknownExposure": "The venue split identifies where reserves are attested but not what each venue holds: Binance, Solana and BNB Smart Chain aggregate collateral assets, long/short notionals, hedge counterparties, margin, custody-provider shares, and insurance-fund balances per venue. Native Bitcoin is identified as an asset class but its custody arrangement and hedge status are not itemized. HT Digital's 25 September 2026 letter names the Solana USDu mint and a 09:00:08 UTC checkpoint with 43.258m circulating tokens. Its USD-million asset values are BTC 36.241, JLP 11.263, USD1 3.352, BSC-USD 1.647, U 0.435, BNB 0.388 and Other assets -0.709. The signed schedule includes unrealised CEX margin PnL; it does not map instruments to the Accountable venue buckets or establish a complete cross-deployment liability census. Segregation is reported from management, no procedures were performed over security placed on assets, and ISAE 3000 assurance remains a future engagement. Provider legal shares and safeguards therefore remain unresolved; neither this historical sighting nor the live aggregate dashboard re-dates the preserved August venue composition.",
     "knownUnknownExposurePct": 64.83,
     "nonLinkDispositions": [
       {
@@ -139,7 +139,7 @@
         "reserveName": "Bitcoin",
         "pct": 35.17,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "Bitcoin/WBTC is an external cryptoasset held as collateral, not a tracked stablecoin dependency."
+        "rationale": "Native Bitcoin is an external cryptoasset held as collateral, not a tracked stablecoin dependency."
       }
     ]
   },

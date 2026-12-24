@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildTweetText, postDigestTweet, TwitterPostError } from "../twitter";
-import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { mockFetch, jsonResponse } from "@shared/test-utils/mock-fetch";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
+  reconcileAbandonedTwitterClaims,
   deliverTwitterDigestWithLedger,
   readTwitterDigestDeliveryStatus,
   type TwitterDigestDeliveryRecord,
@@ -32,12 +33,13 @@ describe("twitter helpers", () => {
     vi.unstubAllGlobals();
   });
 
-  it("builds tweet text with title stripping, single earliest-mention cashtag, and truncation", () => {
-    // Twitter rejects posts with >1 cashtag, so only the earliest ticker match gets the `$` prefix.
-    expect(buildTweetText("Daily Digest", "Daily Digest: USDT held while usdt volume rose and USDC followed.")).toBe(
+  it("builds tweet text with title stripping, subject-only cashtag, and truncation", () => {
+    // Only declared digest subjects earn a `$` cashtag; undeclared tickers stay plain text.
+    expect(buildTweetText("Daily Digest", "Daily Digest: USDT held while usdt volume rose and USDC followed.", null, null, { coins: ["USDT", "USDC"] })).toBe(
       "Daily Digest\n\n$USDT held while usdt volume rose and USDC followed.",
     );
-    expect(buildTweetText("", "usdc traded above usdt today.")).toBe("$USDC traded above usdt today.");
+    expect(buildTweetText("", "usdc traded above usdt today.", null, null, { coins: ["USDC"] })).toBe("$USDC traded above usdt today.");
+    expect(buildTweetText("", "USDT held steady without metadata.")).toBe("USDT held steady without metadata.");
 
     const longWord = buildTweetText("", "x".repeat(400));
     expect(longWord).toHaveLength(270);
@@ -45,10 +47,10 @@ describe("twitter helpers", () => {
   });
 
   it("skips prose-word and single-letter tickers unless metadata names them", () => {
-    expect(buildTweetText("", "The U.S. dollar peg held while USDT drifted.")).toBe(
+    expect(buildTweetText("", "The U.S. dollar peg held while USDT drifted.", null, null, { coins: ["U", "USDT"] })).toBe(
       "The U.S. dollar peg held while $USDT drifted.",
     );
-    expect(buildTweetText("", "money-market funds held cash-like.")).toBe(
+    expect(buildTweetText("", "money-market funds held cash-like.", null, null, { coins: ["CASH"] })).toBe(
       "money-market funds held cash-like.",
     );
     expect(buildTweetText("", "CASH led gains.", null, null, { coins: ["CASH"] })).toBe(
@@ -69,16 +71,18 @@ describe("twitter helpers", () => {
     expect(result.match(/\$[A-Z]/g) ?? []).toHaveLength(1);
   });
 
-  it("keeps the complete map hook inside the 270-character boundary", () => {
-    const hook = "See the map.";
+  it("keeps a carried-forward map hook inside 270 chars and drops edition numbers", () => {
+    const hook = "Map: 24 Apr";
     const result = buildTweetText(
       "Calm Drift",
       "USDT moved through a deliberately long digest sentence ".repeat(8),
       22,
       hook,
+      { coins: ["USDT"] },
     );
 
     expect(result.length).toBeLessThanOrEqual(270);
+    expect(result).not.toContain("#22");
     expect(result.endsWith(hook)).toBe(true);
     expect(result).toContain("$USDT");
     expect(result.match(/\$/g)).toHaveLength(1);
@@ -89,10 +93,10 @@ describe("twitter helpers", () => {
     vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
     vi.spyOn(console, "log").mockImplementation(() => {});
 
-    const response = new Response(JSON.stringify({ data: { id: "1" } }), { status: 201 });
+    const response = jsonResponse({ data: { id: "1" } }, 201);
     const fetchSpy = mockFetch([{ match: () => true, respond: () => response }]);
 
-    await expect(postDigestTweet("Daily Digest", "Daily Digest: USDT outpaced USDC.", creds)).resolves.toMatchObject({
+    await expect(postDigestTweet("Daily Digest", "Daily Digest: USDT outpaced USDC.", creds, null, null, null, { coins: ["USDT"] })).resolves.toMatchObject({
       tweetId: "1",
     });
 
@@ -123,12 +127,12 @@ describe("twitter helpers", () => {
       if (url === "https://upload.twitter.com/1.1/media/upload.json") {
         expect(init?.body).toBeInstanceOf(FormData);
         expect((init?.headers as Record<string, string>).Authorization).toContain('oauth_consumer_key="api-key"');
-        return new Response(JSON.stringify({ media_id_string: "1234567890123456789" }), { status: 200 });
+        return jsonResponse({ media_id_string: "1234567890123456789" });
       }
       const payload = JSON.parse(String(init?.body));
       expect(payload.media).toEqual({ media_ids: ["1234567890123456789"] });
-      expect(payload.text).toContain("See the map.");
-      return new Response(JSON.stringify({ data: { id: "1" } }), { status: 201 });
+      expect(payload.text).toContain("Map: 21 Aug");
+      return jsonResponse({ data: { id: "1" } }, 201);
     });
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -138,7 +142,7 @@ describe("twitter helpers", () => {
       creds,
       42,
       "https://pharos.watch/safety-scores/map.png?date=2026-08-21",
-      "See the map.",
+      "Map: 21 Aug",
     )).resolves.toEqual({ tweetId: "1", mediaAttached: true });
     expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
@@ -297,6 +301,10 @@ describe("Twitter digest delivery ledger", () => {
         NOW_SEC - 121,
       );
 
+    await reconcileAbandonedTwitterClaims(db, NOW_SEC - 2);
+    expect(loadRecord(sqlite)).toMatchObject({ state: "sending" });
+    await reconcileAbandonedTwitterClaims(db, NOW_SEC);
+    expect(loadRecord(sqlite)).toMatchObject({ state: "execution_unknown", lastError: "delivery_owner_lost" });
     await expect(deliverTwitterDigestWithLedger(db, KEY, 17, NOW_SEC, vi.fn())).resolves.toEqual({
       status: "skipped",
       reason: "execution-unknown",

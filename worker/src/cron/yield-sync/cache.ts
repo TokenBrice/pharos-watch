@@ -39,7 +39,6 @@ import {
 } from "../../lib/morpho-rate-limit";
 import {
   isNullableFiniteNumber,
-  parseYieldSupplementalRunOutcomeDetailed,
   summarizeInvalidRows,
   toNonNegativeInteger,
   YIELD_SUPPLEMENTAL_FAMILY_CACHE_PREFIX,
@@ -487,17 +486,6 @@ export function buildYieldSupplementalRunOutcome(
       : {}),
   };
   return JSON.stringify(payload);
-}
-
-/**
- * Families whose last fetch ended degraded. A missing, version-mismatched or
- * malformed row reads as "none known degraded": the retained family markers
- * still carry the age signal, so this is an additive reason, never a gate.
- */
-export function parseYieldSupplementalRunOutcome(
-  raw: string,
-): SupplementalSourceFamilyKey[] {
-  return parseYieldSupplementalRunOutcomeDetailed(raw).degradedFamilies;
 }
 
 const YIELD_SUPPLEMENTAL_COUNT_DROP_STATE_KEY = "yield:supplemental-source-count-drops:v1";

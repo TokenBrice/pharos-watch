@@ -5,14 +5,17 @@ import { getDexMeasuredExecutionProbeNotionals, type DexRequestBudget } from "@s
 import { SuiClmmShadowHistorySchema, SuiClmmShadowSampleSchema, SUI_CLMM_SHADOW_HISTORY_LIMIT, SUI_CLMM_SHADOW_PACKET_MAX_BYTES, type SuiClmmShadowSample } from "@shared/types/sui-clmm";
 import { parseUnits } from "viem/utils";
 import { throwIfAborted } from "../../../lib/abort";
+import { shouldAttemptFetch } from "../../../lib/circuit-breaker";
+import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { getCache, setCachesAt } from "../../../lib/db-cache";
+import { DWELLIR_SUI_ROLLBACK_ID, parseDwellirRoutingDisabledChains } from "../../../lib/env";
 import { loadDwellirBudgetState, recordDwellirCredits, type DwellirBudgetEnv } from "../../../lib/rpc-provider-budget";
 import { hasUsableStablecoinsPayload, loadStablecoinsCache } from "../../../lib/stablecoins-cache";
 import { readDexSourcePaginationState, writeDexSourcePaginationState } from "../source-pagination-state";
 import { createSuiTransactionCheckpointResolver } from "./archival-checkpoints";
 import { quoteSuiClmmExactIn } from "./clmm-quote";
 import { inspectSuiClmmQuotes } from "./independent-quote";
-import { SUI_CLMM_DEPLOYMENTS, suiClmmFamily, suiClmmPoolId, suiCoinType } from "./identity";
+import { SUI_CLMM_DEPLOYMENTS, suiClmmFamily, suiClmmPoolId, suiCoinType } from "../../../lib/dex-liquidity-pool-identity/sui-identity";
 import { decodeSuiClmmSnapshot, fetchSuiClmmCapture, type SuiClmmSnapshot, type SuiRpc } from "./state-reader";
 import { createSuiClmmGrpc } from "./grpc";
 
@@ -104,15 +107,26 @@ export async function observeSuiClmmShadowPool(input: {
 
 /** Serialized after the existing measured/native lanes: one connection, no new trigger.
  * Bounded per-pool histories are diagnostic cache rows, never V1 quote/target or score data. */
-export async function collectSuiClmmShadowQuotes(input: { db: D1Database; env: DwellirBudgetEnv; signal?: AbortSignal }) {
+export async function collectSuiClmmShadowQuotes(input: {
+  db: D1Database; env: DwellirBudgetEnv & { DWELLIR_ROUTING_DISABLED_CHAINS?: string }; signal?: AbortSignal;
+}) {
   const startedAt = Date.now();
   const nowSec = Math.floor(startedAt / 1000);
   const summary = { attempted: 0, persisted: 0, failed: 0, budgetExhausted: false,
     scoreEligible: false as const, durationMs: 0, requests: 0, reason: null as string | null,
     lastFailureReason: null as string | null, independentCheckReason: null as string | null,
     skipped: {} as Record<string, number>, failures: [] as string[] };
+  const skip = (reason: string) => { summary.reason = reason; summary.skipped[reason] = 1; return summary; };
+  // Same operator rollback and shared Dwellir breaker as EVM routing; only the
+  // parity job may move the breaker out of open, so this never claims a probe.
+  if (parseDwellirRoutingDisabledChains(input.env.DWELLIR_ROUTING_DISABLED_CHAINS).has(DWELLIR_SUI_ROLLBACK_ID)) {
+    return skip("dwellir-routing-disabled");
+  }
+  if (!(await shouldAttemptFetch(input.db, CIRCUIT_SOURCE.DWELLIR_EVM, { allowHalfOpenProbe: false }))) {
+    return skip("dwellir-circuit-open");
+  }
   const dwellir = await loadDwellirBudgetState(input.db, input.env, nowSec);
-  if (!dwellir.usable) { summary.reason = dwellir.reason; summary.skipped[dwellir.reason] = 1; return summary; }
+  if (!dwellir.usable) return skip(dwellir.reason);
   const signal = AbortSignal.any([...(input.signal ? [input.signal] : []), AbortSignal.timeout(RUNTIME_MS)]);
   const budget: DexRequestBudget = {
     maxRequests: MAX_REQUESTS, deadlineMs: startedAt + RUNTIME_MS,

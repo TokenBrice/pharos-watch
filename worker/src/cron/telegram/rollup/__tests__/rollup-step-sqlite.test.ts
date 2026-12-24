@@ -4,7 +4,7 @@ import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
 import { enqueueTelegramJob } from "../../../../telegram/delivery/jobs";
 import { drainTelegramDeliveries } from "../../../../telegram/delivery/job-drain";
-import { freezeAlertsToChangeLogEntries, recordTelegramChangeLog, type TelegramChangeLogEntry } from "../change-log";
+import { freezeAlertsToChangeLogEntries, buildTelegramChangeLogStatements, type TelegramChangeLogEntry } from "../change-log";
 import { applyTelegramChatCap } from "../chat-cap";
 import {
   buildFreezeBatchJobPage,
@@ -50,7 +50,35 @@ function freeze(coin: string, id: string, amount: number | null, observedAt: num
   }], observedAt)[0]!;
 }
 
+async function recordTelegramChangeLog(
+  db: D1Database,
+  entries: readonly TelegramChangeLogEntry[],
+): Promise<void> {
+  const statements = buildTelegramChangeLogStatements(db, entries);
+  if (statements.length > 0) await db.batch(statements);
+}
+
 describe("daily roll-up", () => {
+  it("leaves no job, delivery or marker when the subscriber is forgotten before commit", async () => {
+    const { sqlite, db, subscriber, follow, state, deliveries } = fixture();
+    try {
+      subscriber.run("42", null, 0, null, null, 0, 0);
+      follow.run("42", "usdx", 1, 0);
+      await recordTelegramChangeLog(db, [safety("usdx", "B", "C", DAY1_0905Z - 60)]);
+      const batch = db.batch.bind(db);
+      db.batch = (statements) => {
+        sqlite.prepare("DELETE FROM telegram_subscribers WHERE chat_id = '42'").run();
+        return batch(statements);
+      };
+      expect(await runDailyRollup(db, DAY1_0905Z)).toMatchObject({ dueChats: 1, sentChats: 0 });
+      expect(deliveries()).toEqual([]);
+      expect(state("42")).toBeUndefined();
+      expect(sqlite.prepare("SELECT job_id FROM telegram_jobs").all()).toEqual([]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it("sends net changes per chat at 09:00 local, skips empty days and quiet hours, and never repeats a date", async () => {
     const { sqlite, db, subscriber, follow, deliveries, state } = fixture();
     try {

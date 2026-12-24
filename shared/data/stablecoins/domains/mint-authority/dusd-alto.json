@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "DUSD is a non-proxy token owned by AltoTimelockController. At Ethereum block 26236654 the timelock minimum delay is 86,400 seconds and the historically reviewed governance Safe still requires four signatures. Minters have ceilings, but owner-only minter admission and ceiling changes can authorize arbitrary addresses without token-level collateral checks. Root native issuance remains economically unbounded; the one-day multisig timelock does not establish token-governance process qualification.",
+    "summary": "DUSD is a non-proxy token owned by AltoTimelockController. At Ethereum block 26236654 the timelock minimum delay is 86,400 seconds and the historically reviewed governance Safe still requires four signatures. Minters have ceilings, but owner-only minter admission and ceiling changes can authorize arbitrary addresses without token-level collateral checks. Root native issuance remains economically unbounded; the one-day multisig timelock does not establish token-governance process qualification. The token is also a LayerZero OFT: the same owner can register a peer whose messages mint DUSD outside the minter list and its ceilings. No peer was set for the common endpoints at Ethereum block 26691858.",
     "upgradeability": {
       "model": "immutable",
       "implementationAddresses": [
@@ -286,6 +286,7 @@
         "chain": "ethereum",
         "address": "0xfae841679dc1a93d225ecc827e4bbf3e8d703f86",
         "canRaiseCap": true,
+        "capDescription": "The same timelock administers both frxUSD stability modules (0xeb7518311543fb6152f31f3c5075cfcb835c95c7 and 0x1bd08b43d1579881cfad0a35aeea5b547dbe4c91): after its 24-hour delay it can upgrade them and seize their reserves.",
         "timelockDelaySec": 86400,
         "observedAt": "2026-10-20",
         "observedBlock": 26236654,
@@ -350,7 +351,7 @@
         "directMintAbility": "cap-limited",
         "chain": "ethereum",
         "address": "0x6b3458c87cd38aefa6a5d059eb19f609420dd852",
-        "capDescription": "At Ethereum block 26096016: minted counter 999000000000000000000000 raw DUSD units; ceiling 1166666666666666666666666 raw DUSD units (18 decimals). This is a token-level limit, not a verified collateral ratio.",
+        "capDescription": "At Ethereum block 26096016: minted counter 999000000000000000000000 raw DUSD units; ceiling 1166666666666666666666666 raw DUSD units (18 decimals). This is a token-level limit, not a verified collateral ratio. This minter is a credit line whose only permitted borrower is Safe 0xA1148A1b94262540994Cf9Aa431A13ad39764228, a 4-of-7 Safe with the same seven owners as the governance Safe. At Ethereum block 26691888 its minted counter was 1,497,104.86 DUSD of a 1,750,000 ceiling, about 87% of total supply.",
         "canRaiseCap": false,
         "observedAt": "2026-10-01",
         "observedBlock": 26096016,
@@ -501,6 +502,30 @@
           {
             "label": "Complete SetMinterStatus census",
             "url": "https://eth.blockscout.com/api/v2/addresses/0x63d74d22e689c715a04f2c13962b1f77f443d35b/logs?topic=0x53b8f1e625ffdc96b26d9f5c6bba4ebc3f54077767495fa2619d32b285e193b9"
+          }
+        ]
+      },
+      {
+        "label": "Alto EmergencyController (single pauser-Safe signer)",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "chain": "ethereum",
+        "address": "0x3c822f14a90955bf35278b42ba509feecad3a305",
+        "capDescription": "Any one owner of the 4-of-7 emergency Safe 0x1c11d2d42929bd17ab7212b79c91862adfa8bbe4 can use this contract to pause DUSD minting and burning, freeze PSM swaps and pause or freeze lending markets with no delay. It cannot mint DUSD, and transfers are not paused.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689468,
+        "evidence": "At Ethereum block 26689468, the EmergencyController proxy resolved to implementation 0xb92174ccd40dfc7eacc355fd15aef82f10253839 and was owned by the 24-hour AltoTimelockController. It was a DUSD pauser and a swap freezer on the stability modules, and its pauser Safe was 0x1c11d2d42929bd17ab7212b79c91862adfa8bbe4 (4-of-7, the same signers as the governance Safe, no modules, zero guard). A simulated pause call succeeded from a single owner of that Safe and reverted from an unrelated account.",
+        "sources": [
+          {
+            "label": "Alto EmergencyController",
+            "url": "https://etherscan.io/address/0x3c822f14a90955bf35278b42ba509feecad3a305#code"
+          },
+          {
+            "label": "Alto mainnet deployment record",
+            "url": "https://github.com/altomoney/security-review-engagements/blob/main/deployments/mainnet.md"
           }
         ]
       }

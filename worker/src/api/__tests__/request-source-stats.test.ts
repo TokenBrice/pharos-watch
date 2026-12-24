@@ -1,3 +1,4 @@
+import { expectNoStore } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestAttributionResponseSchema } from "@pharos/contracts/request-source";
@@ -30,7 +31,7 @@ function seedPartnerStats(sqlite: ReturnType<typeof fixtures.open>["sqlite"], re
 async function readStats(db: D1Database) {
   const request = new Request("https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2&hours=1&bucketSec=3600&routeLimit=2&apiKeyLimit=2");
   const response = await handleRequestSourceStats({ db, trustedAdmin: true, request });
-  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expectNoStore(response);
   return ApiRequestAttributionResponseSchema.parse(await readJsonResponse(response, 200));
 }
 
@@ -90,7 +91,7 @@ describe("handleRequestSourceStats", () => {
     for (const query of ["", "?measurementVersion=1", "?measurementVersion=3", "?measurementVersion=02"]) {
       const response = await handleRequestSourceStats({ db, trustedAdmin: true, request: new Request(`https://ops-api.pharos.watch/api/request-source-stats${query}`) });
       expect(response.status).toBe(400);
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expectNoStore(response);
       expect(await response.json()).toMatchObject({ reason: "attribution-measurement-version-required" });
     }
     expect(prepare).not.toHaveBeenCalled();
@@ -147,7 +148,7 @@ describe("handleRequestSourceStats", () => {
       request: new Request(`https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2${query}`),
     });
     const body = ApiRequestAttributionResponseSchema.parse(await readJsonResponse(response, 200));
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     expect(body.measurementVersion).toBe(2);
     expect(body.window.durationSec).toBe(hours * 3600);
     expect(body.totals).toMatchObject({ siteRequests: 202, externalRequests: 202, totalRequests: 404 });

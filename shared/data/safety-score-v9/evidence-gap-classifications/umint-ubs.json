@@ -1,0 +1,423 @@
+{
+  "entries": [
+    {
+      "_order": 40,
+      "id": "uw-umint-ubs-7ffe0b0dd54898cd",
+      "assetId": "umint-ubs",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:48Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R35)",
+      "sourcesRefs": [
+        "source:f539e9f7cee2bfe257a8e10b",
+        "source:ecdd536fdebd59b79192c5d5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2ba314407d6c9aba20c8b267",
+        "surface:80051d2e6e9939a623fc6d43",
+        "surface:4f5eaaae5749273158a749b1",
+        "surface:6ddc1946156cd45ad5cf4841",
+        "surface:3d45cb5403c5e7cb918738bd",
+        "surface:92c286766ef3f66396d91c02",
+        "surface:db7ceb8212e6d063cde25ed6"
+      ],
+      "rationale": "Native uMINT whole-supply on/off-chain fund-share liabilities against fund backing, mint/burn/register movements at a common observation clock and actual cadence are not publicly disclosed. DTA processing/reconciliation of one transaction and daily NAV do not establish that datum. Public UBS, distributor legal/offering and exact native token source surfaces provide no recurring complete financial reconciliation packet."
+    },
+    {
+      "_order": 41,
+      "id": "rs-011-umint-ubs-reserve-composition-20261029",
+      "assetId": "umint-ubs",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:32Z",
+      "reviewer": "SprintRS011 research sprint 2026-10-29 (RS-011)",
+      "sourcesRefs": [
+        "source:85aed6b10f4ccea126077728",
+        "source:3ab162d444da462fff6d8ec6",
+        "source:ca06e22a976a1eb7371fffd9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2ba314407d6c9aba20c8b267",
+        "surface:80051d2e6e9939a623fc6d43",
+        "surface:4f5eaaae5749273158a749b1",
+        "surface:eb6e77ca77a231f6b3a82af6",
+        "surface:5417f9a1d4bd1e052dd2e6ff",
+        "surface:6ddc1946156cd45ad5cf4841",
+        "surface:f69a1369a464f972cf46bd73"
+      ],
+      "rationale": "Re-verified 2026-10-29 against the issuer fund corpus newly located this run. UBS Asset Management publishes the named underlying fund's monthly itemized holdings (schedule as of 30/09/2026, WAM 35 days, WAL 62 days) and a fact sheet with measured WAM/WAL, six-bucket maturity distribution, daily valuation and T+0 dealing. Those documents describe the Irish UCITS feeder target, not the token's own Singapore VCC Class AT-acc portfolio: no token-fund composition, exact share class, measured look-through weight set or token-to-fund asset/liability reconciliation is published, and the mechanism-overlay standard holds that a standing feeder identity does not establish current holdings. Historical underlying AUM (USD 8.55bn at 2024-09-30) and fund size (USD 14.04bn at 2026-03-31) are not token-fund denominators. Researched nondisclosure is retained for token-level reserve composition; the underlying-fund schedules are diagnostics, not a measured composition."
+    },
+    {
+      "_order": 42,
+      "id": "rs-011-umint-ubs-oracle-profile-20261029",
+      "assetId": "umint-ubs",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:17:58Z",
+      "reviewer": "SprintRS011 research sprint 2026-10-29 (RS-011)",
+      "sourcesRefs": [
+        "source:83c0cfa4cfecfe66591a75de",
+        "source:6b50ef2ce250cd7837cad856",
+        "source:ce25d9361bb8e4c0422e4e10",
+        "source:db5b86d48e953494efa8d8e9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2ba314407d6c9aba20c8b267",
+        "surface:3d45cb5403c5e7cb918738bd",
+        "surface:92c286766ef3f66396d91c02",
+        "surface:6ddc1946156cd45ad5cf4841",
+        "surface:f69a1369a464f972cf46bd73",
+        "surface:5417f9a1d4bd1e052dd2e6ff",
+        "surface:eb6e77ca77a231f6b3a82af6"
+      ],
+      "rationale": "Re-verified 2026-10-29. The verified standalone CMTAT_EVCC deployment exposes no pricing surface at all: its complete ABI (53 unique function names over 54 entries, no proxy implementation, no fallback) contains CMTAT role constants, ERC-20 balances/transfers, freeze/forceTransfer, document and information setters, tokenId and terms, and ruleEngine/setRuleEngine, with no price, NAV, valuation, feed, rate or oracle getter and no feed or controller address reference. The native valuation authority is therefore entirely off-chain: the authorized distributor publishes 'daily NAV' supplied by the investment manager, the underlying fund's own fact sheet publishes 'Valuation Daily' with no method or controller, and the binding valuation policy sits in a private PPM. No feed/fallback inventory, controller identity, independent valuation check or NAV-to-liability reconciliation is public. economic-control:oracle remains researched nondisclosure; the on-chain absence is a diagnostic boundary, not a measured valuation fact or an inferred zero."
+    },
+    {
+      "_order": 949,
+      "id": "uw-umint-ubs-1aa3e93178e1a4a4",
+      "assetId": "umint-ubs",
+      "scope": {
+        "componentKey": "control:mint-meta:umint-ubs:08f2fe126a3ec8373e57",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:08:19Z",
+      "reviewer": "Rev_UmintUbs batch64 primary-source review",
+      "sourcesRefs": [
+        "source:a47e70ed05a524e1093976de",
+        "source:ca05f84425a17262baa855f7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:80051d2e6e9939a623fc6d43",
+        "surface:4f5eaaae5749273158a749b1",
+        "surface:2ba314407d6c9aba20c8b267",
+        "surface:6ddc1946156cd45ad5cf4841",
+        "surface:d87396c2e6972e9c2aa582fe",
+        "surface:3b49ab725a27ed9120ebb068",
+        "surface:3d45cb5403c5e7cb918738bd"
+      ],
+      "rationale": "No public primary binding identifies MPC/HSM/device custody, independent principals or approval policy for default-admin 0xdac87349d8afd2989515deadb3692bb8edf749c4 and minter/burner 0x3797416c447778b514939362cf1b41bbe23dcf58. UBS Tokenize/Chainlink releases discuss issuance and institutional custody; Komainu's statement is expressly tokenholder custody. DigiFT application describes native UBS deployment and nonpublic eligible-investor PPM; MAS register shows licensed activities, not key handling. Verified token roles do not reveal off-chain custody. Keep questions. Pinned Ethereum block 26197389 (2026-10-15T10:42:59Z) corrects the separate controller to MINTER_ROLE/BURNER_ROLE, with ENFORCER_ROLE=false. Organizational custody remains undisclosed; the corrected label does not establish signing independence."
+    },
+    {
+      "_order": 950,
+      "id": "uw-umint-ubs-83a9f642f86e36ca",
+      "assetId": "umint-ubs",
+      "scope": {
+        "componentKey": "control:mint-meta:umint-ubs:d4fb6093238804b93330",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:08:19Z",
+      "reviewer": "Rev_UmintUbs batch64 primary-source review",
+      "sourcesRefs": [
+        "source:a47e70ed05a524e1093976de",
+        "source:ca05f84425a17262baa855f7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:80051d2e6e9939a623fc6d43",
+        "surface:4f5eaaae5749273158a749b1",
+        "surface:2ba314407d6c9aba20c8b267",
+        "surface:6ddc1946156cd45ad5cf4841",
+        "surface:d87396c2e6972e9c2aa582fe",
+        "surface:3b49ab725a27ed9120ebb068",
+        "surface:3d45cb5403c5e7cb918738bd"
+      ],
+      "rationale": "No public primary binding identifies MPC/HSM/device custody, independent principals or approval policy for default-admin 0xdac87349d8afd2989515deadb3692bb8edf749c4 and minter/burner 0x3797416c447778b514939362cf1b41bbe23dcf58. UBS Tokenize/Chainlink releases discuss issuance and institutional custody; Komainu's statement is expressly tokenholder custody. DigiFT application describes native UBS deployment and nonpublic eligible-investor PPM; MAS register shows licensed activities, not key handling. Verified token roles do not reveal off-chain custody. Keep questions. Pinned Ethereum block 26197389 (2026-10-15T10:42:59Z) corrects the separate controller to MINTER_ROLE/BURNER_ROLE, with ENFORCER_ROLE=false. Organizational custody remains undisclosed; the corrected label does not establish signing independence."
+    },
+    {
+      "_order": 2064,
+      "id": "xnd-20261106-umint-ubs-capacity",
+      "assetId": "umint-ubs",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:umint-ubs:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:43Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:6496be627b36842d9e51c282",
+        "source:73055fa4df6c4f4a06473d0a",
+        "source:d298d99bb31da5d83fee94ee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4f5eaaae5749273158a749b1",
+        "surface:80051d2e6e9939a623fc6d43",
+        "surface:f69a1369a464f972cf46bd73",
+        "surface:2ba314407d6c9aba20c8b267"
+      ],
+      "rationale": "Public UBS materials confirm native uMINT redemption through authorized distributor DigiFT; the native distributor disclosure references private governing documents and publishes no quantitative executable capacity. These dated public disclosures supply no ongoing funded facility or committed completion SLA. Native-fund AUM and historic transaction minimums are not capacity; no DR-wrapper facts are adopted."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 58,
+      "id": "source:f539e9f7cee2bfe257a8e10b",
+      "value": {
+        "url": "https://www.ubs.com/global/en/media/display-page-ndp/en-20251104-chainlink.html",
+        "observedAt": "2026-10-03T22:52:48Z",
+        "datumAsOf": "2025-11-04",
+        "location": "Workflow description",
+        "excerpt": "This new end-to-end tokenized fund workflow can cover every stage of the fund lifecycle, including order taking, execution, settlement, and data synchronization across all on-chain and off-chain systems.",
+        "assertion": "A completed subscription/redemption workflow and data synchronization are disclosed, not a recurring whole-supply token-to-fund backing reconciliation."
+      }
+    },
+    {
+      "_order": 59,
+      "id": "source:ecdd536fdebd59b79192c5d5",
+      "value": {
+        "url": "https://forum.arbitrum.foundation/t/digift-dr-umint-step2-application/28764",
+        "observedAt": "2026-10-03T22:52:48Z",
+        "datumAsOf": "2025-03-20",
+        "location": "Plan design question 3",
+        "excerpt": "For further information, please revert to the Private Placement Memorandum (PPM), provided directly to Arbitrum’s consideration as a potential eligible accredited investor.",
+        "assertion": "Binding fund terms are privately provided; public daily NAV and distribution disclosures do not establish supply/backing reconciliation."
+      }
+    },
+    {
+      "_order": 1012,
+      "id": "source:a47e70ed05a524e1093976de",
+      "value": {
+        "url": "https://www.ubs.com/global/en/investment-bank/tokenize.html",
+        "observedAt": "2026-10-15T11:08:19Z",
+        "datumAsOf": null,
+        "location": "Custody",
+        "excerpt": "UBS engages regulated custodians for the custody of UBS Tokenize assets.",
+        "assertion": "Asset-custody offering does not identify the custody arrangement or signing policy of uMINT default-admin and minter/burner EOAs."
+      }
+    },
+    {
+      "_order": 1013,
+      "id": "source:ca05f84425a17262baa855f7",
+      "value": {
+        "url": "https://komainu.com/insights/komainu-introduces-custody-support-for-ubs-umint-token-in-partnership-with-digift/",
+        "observedAt": "2026-10-15T11:08:19Z",
+        "datumAsOf": "2024-12-17",
+        "location": "Second paragraph",
+        "excerpt": "This integration provides uMINT token holders with a secure, regulated custody solution, backed by Komainu’s robust security measures and compliance framework.",
+        "assertion": "Komainu explicitly supports tokenholder custody, not native privileged keys 0xdac87349d8afd2989515deadb3692bb8edf749c4 and 0x3797416c447778b514939362cf1b41bbe23dcf58."
+      }
+    },
+    {
+      "_order": 1771,
+      "id": "source:83c0cfa4cfecfe66591a75de",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc06036793272219179f846ef6bfc3b16e820df0b",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": null,
+        "location": "Verified CMTAT_EVCC ABI, function and event inventory (implementation contracts/CMTAT_EVCC.sol, compiler v0.8.17, no proxy implementations, no fallback or receive entry)",
+        "excerpt": "BURNER_ROLE; DEBT_CREDIT_EVENT_ROLE; DEBT_ROLE; DEFAULT_ADMIN_ROLE; ENFORCER_ROLE; MINTER_ROLE; PAUSER_ROLE; SNAPSHOOTER_ROLE; TA_ROLE; allowance; approve; balanceOf; decimals; decreaseAllowance; detectTransferRestriction; flag; forceBurn; forceTransfer; freeze; frozen; getDocument; getRoleAdmin; grantRole; hasRole; increaseAllowance; information; initialize; kill; messageForTransferRestriction; mint; name; pause; paused; removeDocument; renounceRole; revokeRole; ruleEngine; setDocument; setFlag; setInformation; setRuleEngine; setTerms; setTokenId; supportsInterface; symbol; terms; tokenId; totalSupply; transfer; transferFrom; unfreeze; unpause; validateTransfer (53 unique function names, 54 ABI function entries)",
+        "assertion": "The verified deployment's complete ABI carries CMTAT role constants, ERC-20 balances/transfers, freeze/forceTransfer, document and information setters, tokenId and terms, and ruleEngine/setRuleEngine only. It has no price, NAV, valuation, feed, rate or oracle getter, no feed/controller address reference, and no fallback. No on-chain valuation topology exists to read; the NAV authority is off-chain by construction."
+      }
+    },
+    {
+      "_order": 1772,
+      "id": "source:6b50ef2ce250cd7837cad856",
+      "value": {
+        "url": "https://forum.arbitrum.foundation/t/digift-dr-umint-step2-application/28764",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": "2025-03-20",
+        "location": "Plan design question 10; Performance reporting question 2",
+        "excerpt": "For uMINT: Daily subscription and redemption with daily NAV. The settlement time is T+0. ... The performance report of the underlying fund is provided to DigiFT on a daily basis by the investment manager",
+        "assertion": "The authorized distributor publishes a daily NAV cadence and states the daily performance report comes from the investment manager, but publishes no valuation method, feed or controller identity, fallback topology, independent valuation check or reconciliation policy."
+      }
+    },
+    {
+      "_order": 1773,
+      "id": "source:ce25d9361bb8e4c0422e4e10",
+      "value": {
+        "url": "https://www.ubs.com/global/en/investment-bank/tokenize.html",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "UBS Tokenize service page, 'Our 4 pillars' and distribution/custody panels",
+        "excerpt": "UBS Tokenize supports opportunities across origination, distribution, and custody, initially focusing on tokenization of bonds, funds, and structured products.",
+        "assertion": "The issuer's own tokenization surface describes issuance, distribution and custody services with no native uMINT valuation feed, NAV controller, fallback path or binding valuation policy."
+      }
+    },
+    {
+      "_order": 1774,
+      "id": "source:db5b86d48e953494efa8d8e9",
+      "value": {
+        "url": "https://gov.ethenafoundation.com/t/reserve-fund-ubs-money-market-investment-fund-umint/474",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": "2025-01-24",
+        "location": "Legal design: rights and structuring, PPM references",
+        "excerpt": "For further information, please revert to the Private Placement Memorandum (PPM), provided directly to Ethena's consideration as a potential eligible accredited investor.",
+        "assertion": "The binding fund documentation that would carry the native valuation policy is a private placement memorandum distributed only to eligible investors; no public substitute is identified."
+      }
+    },
+    {
+      "_order": 1775,
+      "id": "source:85aed6b10f4ccea126077728",
+      "value": {
+        "url": "https://www.ubs.com/uk/en/assetmanagement/capabilities/liquidity/_jcr_content/root/contentarea/mainpar/toplevelgrid_1064935_1797599859/col_3/teaser_copy/linklist/link_1729770282_copy.232472534.file/PS9jb250ZW50L2RhbS9hc3NldHMvYXNzZXQtbWFuYWdlbWVudC1yZWltYWdpbmVkL3VrL2NhcGFiaWxpdGllcy9saXF1aWRpdHkvZG9jL21tZi11c2QtaG9sZGluZ3MucGRm/mmf-usd-holdings.pdf",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "UBS (Irl) Select Money Market Fund-USD, Schedule of Investments header, page 1",
+        "excerpt": "Schedule of Investments (Unaudited Holdings as of 30/09/2026) ... Weighted Average Maturity: 35 days ... Weighted Average Life: 62 days",
+        "assertion": "UBS Asset Management publicly publishes the named underlying Irish UCITS fund's own monthly itemized holdings with measured WAM/WAL. This schedule is the feeder target, not the token's Singapore VCC Class AT-acc portfolio, and it carries no token-to-fund share or reconciliation."
+      }
+    },
+    {
+      "_order": 1776,
+      "id": "source:3ab162d444da462fff6d8ec6",
+      "value": {
+        "url": "https://swissfunddata.ch/sfdpub/docs/fsm-8544_02_03-20260331-en.pdf",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2026-03-31",
+        "location": "UBS (Irl) Select Money Market Fund - USD, Investor Shares fact sheet, Fund Details and Portfolio Data, pages 1-2",
+        "excerpt": "Dealing Deadline 4:00 pm EST ... Valuation Daily ... Settlement T+0 ... WAM 32 days ... WAL 55 days ... Size USD 14.04 billion",
+        "assertion": "The underlying fund's own UBS Asset Management fact sheet publishes daily valuation, a 16:00 EST dealing deadline, T+0 settlement, measured WAM/WAL and a six-bucket maturity distribution. It publishes nothing on the token's Singapore VCC share class, its allocation, or a token-to-fund reconciliation."
+      }
+    },
+    {
+      "_order": 1777,
+      "id": "source:ca06e22a976a1eb7371fffd9",
+      "value": {
+        "url": "https://gov.ethenafoundation.com/t/reserve-fund-ubs-money-market-investment-fund-umint/474",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": "2025-01-24",
+        "location": "Key Information: Underlying asset(s)",
+        "excerpt": "The Fund invests all or substantially all of its assets in UBS (Irl) Select Money Market Fund - USD",
+        "assertion": "The authorized distributor states the Singapore feeder invests all or substantially all of its assets in the named Irish fund. This establishes a feeder boundary only; current feeder composition, exact share class and token-to-fund reconciliation remain unpublished."
+      }
+    },
+    {
+      "_order": 2827,
+      "id": "source:6496be627b36842d9e51c282",
+      "value": {
+        "url": "https://www.ubs.com/global/en/media/display-page-ndp/en-20251104-chainlink.html",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2025-11-04",
+        "location": "Production native uMINT workflow",
+        "excerpt": "successfully request and process a subscription and redemption order.",
+        "assertion": "UBS confirms native Ethereum uMINT redemption through DigiFT, without disclosing the transaction amount, an ongoing capacity limit or completion guarantee."
+      }
+    },
+    {
+      "_order": 2828,
+      "id": "source:73055fa4df6c4f4a06473d0a",
+      "value": {
+        "url": "https://www.ubs.com/global/en/media/display-page-ndp/en-20241101-first-tokenized-investment-fund.html",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2024-11-01",
+        "location": "uMINT launch",
+        "excerpt": "will be available through authorized distribution partners",
+        "assertion": "UBS identifies native uMINT and authorized distribution; the announcement publishes no executable redemption amount or completion SLA."
+      }
+    },
+    {
+      "_order": 2829,
+      "id": "source:d298d99bb31da5d83fee94ee",
+      "value": {
+        "url": "https://gov.ethenafoundation.com/t/reserve-fund-ubs-money-market-investment-fund-umint/474",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2025-01-24",
+        "location": "Legal design; PPM reference",
+        "excerpt": "The Shares are generally also redeemable at the option of the Shareholders in accordance with the Constitution",
+        "assertion": "DigiFT, identifying itself as authorized distributor on behalf of UBS, describes native shareholder redemption and directs the reader to a privately supplied PPM; historical transaction minimum is $1,000 and maximum N.A."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 98,
+      "id": "surface:2ba314407d6c9aba20c8b267",
+      "value": "https://www.ubs.com/global/en/investment-bank/tokenize.html"
+    },
+    {
+      "_order": 99,
+      "id": "surface:80051d2e6e9939a623fc6d43",
+      "value": "https://www.ubs.com/global/en/media/display-page-ndp/en-20241101-first-tokenized-investment-fund.html"
+    },
+    {
+      "_order": 100,
+      "id": "surface:4f5eaaae5749273158a749b1",
+      "value": "https://www.ubs.com/global/en/media/display-page-ndp/en-20251104-chainlink.html"
+    },
+    {
+      "_order": 101,
+      "id": "surface:6ddc1946156cd45ad5cf4841",
+      "value": "https://forum.arbitrum.foundation/t/digift-dr-umint-step2-application/28764"
+    },
+    {
+      "_order": 102,
+      "id": "surface:3d45cb5403c5e7cb918738bd",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xc06036793272219179f846ef6bfc3b16e820df0b"
+    },
+    {
+      "_order": 103,
+      "id": "surface:92c286766ef3f66396d91c02",
+      "value": "https://etherscan.io/address/0xc06036793272219179f846ef6bfc3b16e820df0b/advanced"
+    },
+    {
+      "_order": 104,
+      "id": "surface:db7ceb8212e6d063cde25ed6",
+      "value": "https://eservices.mas.gov.sg/fid/institution/detail/773-UBS-ASSET-MANAGEMENT-SINGAPORE-LTD"
+    },
+    {
+      "_order": 105,
+      "id": "surface:f69a1369a464f972cf46bd73",
+      "value": "https://gov.ethenafoundation.com/t/reserve-fund-ubs-money-market-investment-fund-umint/474"
+    },
+    {
+      "_order": 2505,
+      "id": "surface:d87396c2e6972e9c2aa582fe",
+      "value": "https://komainu.com/insights/komainu-introduces-custody-support-for-ubs-umint-token-in-partnership-with-digift/"
+    },
+    {
+      "_order": 2506,
+      "id": "surface:3b49ab725a27ed9120ebb068",
+      "value": "https://eservices.mas.gov.sg/fid/institution/detail/3324-UBS-AG"
+    },
+    {
+      "_order": 2948,
+      "id": "surface:5417f9a1d4bd1e052dd2e6ff",
+      "value": "https://swissfunddata.ch/sfdpub/docs/fsm-8544_02_03-20260331-en.pdf"
+    },
+    {
+      "_order": 2949,
+      "id": "surface:eb6e77ca77a231f6b3a82af6",
+      "value": "https://www.ubs.com/uk/en/assetmanagement/capabilities/liquidity/_jcr_content/root/contentarea/mainpar/toplevelgrid_1064935_1797599859/col_3/teaser_copy/linklist/link_1729770282_copy.232472534.file/PS9jb250ZW50L2RhbS9hc3NldHMvYXNzZXQtbWFuYWdlbWVudC1yZWltYWdpbmVkL3VrL2NhcGFiaWxpdGllcy9saXF1aWRpdHkvZG9jL21tZi11c2QtaG9sZGluZ3MucGRm/mmf-usd-holdings.pdf"
+    }
+  ]
+}

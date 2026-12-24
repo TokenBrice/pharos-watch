@@ -1,0 +1,250 @@
+{
+  "entries": [
+    {
+      "_order": 351,
+      "id": "rs036-gusdcq-galaxy-reserve-liquidity-20261029",
+      "assetId": "gusdcq-galaxy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:c60a4180b48ae5817da0929a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS036 research sprint 2026-10-29 (RS-036)",
+      "rationale": "The required datum is a maximum cash-realization interval for the whole USDC envelope deployed into Galaxy-curated Morpho markets. Verified on 2026-10-29 across the curator's corpus: the binding Terms of Use disclaim any withdrawal-timing guarantee and subject exits to onchain liquidity mechanisms; the risk page states that no lock-up exists but that withdrawal capacity depends on market utilisation; the vault page still publishes allocation percentages with no notes; and the Morpho framework's guaranteed exit is an in-kind shift of exposure even for illiquid positions, so it bounds eligibility rather than cash realization. No surface publishes a per-sleeve liquidation or cash-realization maximum. Replaces uw-gusdcq-galaxy-2ced4b5714bdf6f9.",
+      "sourcesRefs": [
+        "source:74acefb6cff6f92b2b7b1ef2",
+        "source:827ed9242cc085f8e278fca8",
+        "source:35429813eaff4a4965324545",
+        "source:4a00f76cae691998c92b041f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ccf05beed7810236384f2608",
+        "surface:5fba3029655c6c11e01e7c8f",
+        "surface:8621de6cbba074322eec8055",
+        "surface:80954c22c24445ed99224882",
+        "surface:22ca0481148a072c72c6b069"
+      ]
+    },
+    {
+      "_order": 915,
+      "id": "uw-gusdcq-galaxy-7210b12f9439fc6d",
+      "assetId": "gusdcq-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:gusdcq-galaxy:500d12b75edd99ba5f44",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:316fa1dc5a797743e94e9f6a",
+        "source:47a85e84b92c6f13ffd8c136"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc5c89b36a56f156c4051a58",
+        "surface:d21aa784d0011cced9127d77",
+        "surface:a0d8a76ba9ef99ed0358b8ee",
+        "surface:80954c22c24445ed99224882",
+        "surface:82055ce67c667074465740e8",
+        "surface:76b2cb89777e753d404799aa",
+        "surface:6edce494b5a7ca509ba9bf3d"
+      ],
+      "rationale": "Galaxy USDC Quality owner 0x42d510edeb9257f8d920d5b9f5109d95cb22419d, curator 0xa13094eced689b7419baba12851374424c1486f1, sentinel 0xb4b1c558af077b34f071b1b6e4cca0fb8a34aee0 and allocator 0xd1fcd938008a582e5f356bfe0d92604ffb7d3171 have no public key-custody/signing-policy/human-control attestation. Fireblocks Earn access refers to clients; Galaxy offers GK8/uMPC products without binding them to these four keys. EOA identity is not custody assurance. Typed questions retained."
+    },
+    {
+      "_order": 916,
+      "id": "uw-gusdcq-galaxy-40b9e9da2677dc10",
+      "assetId": "gusdcq-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:gusdcq-galaxy:b6d4a68990f3a897cc27",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:316fa1dc5a797743e94e9f6a",
+        "source:47a85e84b92c6f13ffd8c136"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc5c89b36a56f156c4051a58",
+        "surface:d21aa784d0011cced9127d77",
+        "surface:a0d8a76ba9ef99ed0358b8ee",
+        "surface:80954c22c24445ed99224882",
+        "surface:82055ce67c667074465740e8",
+        "surface:76b2cb89777e753d404799aa",
+        "surface:6edce494b5a7ca509ba9bf3d"
+      ],
+      "rationale": "Galaxy USDC Quality owner 0x42d510edeb9257f8d920d5b9f5109d95cb22419d, curator 0xa13094eced689b7419baba12851374424c1486f1, sentinel 0xb4b1c558af077b34f071b1b6e4cca0fb8a34aee0 and allocator 0xd1fcd938008a582e5f356bfe0d92604ffb7d3171 have no public key-custody/signing-policy/human-control attestation. Fireblocks Earn access refers to clients; Galaxy offers GK8/uMPC products without binding them to these four keys. EOA identity is not custody assurance. Typed questions retained."
+    },
+    {
+      "_order": 917,
+      "id": "uw-gusdcq-galaxy-fa30a81dbc33051d",
+      "assetId": "gusdcq-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:gusdcq-galaxy:dbc1b245173022fa4fee",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:316fa1dc5a797743e94e9f6a",
+        "source:47a85e84b92c6f13ffd8c136"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc5c89b36a56f156c4051a58",
+        "surface:d21aa784d0011cced9127d77",
+        "surface:a0d8a76ba9ef99ed0358b8ee",
+        "surface:80954c22c24445ed99224882",
+        "surface:82055ce67c667074465740e8",
+        "surface:76b2cb89777e753d404799aa",
+        "surface:6edce494b5a7ca509ba9bf3d"
+      ],
+      "rationale": "Galaxy USDC Quality owner 0x42d510edeb9257f8d920d5b9f5109d95cb22419d, curator 0xa13094eced689b7419baba12851374424c1486f1, sentinel 0xb4b1c558af077b34f071b1b6e4cca0fb8a34aee0 and allocator 0xd1fcd938008a582e5f356bfe0d92604ffb7d3171 have no public key-custody/signing-policy/human-control attestation. Fireblocks Earn access refers to clients; Galaxy offers GK8/uMPC products without binding them to these four keys. EOA identity is not custody assurance. Typed questions retained."
+    },
+    {
+      "_order": 918,
+      "id": "uw-gusdcq-galaxy-423bb076e11c2bea",
+      "assetId": "gusdcq-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:gusdcq-galaxy:f3e52c2859bd07d96d46",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:316fa1dc5a797743e94e9f6a",
+        "source:47a85e84b92c6f13ffd8c136"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc5c89b36a56f156c4051a58",
+        "surface:d21aa784d0011cced9127d77",
+        "surface:a0d8a76ba9ef99ed0358b8ee",
+        "surface:80954c22c24445ed99224882",
+        "surface:82055ce67c667074465740e8",
+        "surface:76b2cb89777e753d404799aa",
+        "surface:6edce494b5a7ca509ba9bf3d"
+      ],
+      "rationale": "Galaxy USDC Quality owner 0x42d510edeb9257f8d920d5b9f5109d95cb22419d, curator 0xa13094eced689b7419baba12851374424c1486f1, sentinel 0xb4b1c558af077b34f071b1b6e4cca0fb8a34aee0 and allocator 0xd1fcd938008a582e5f356bfe0d92604ffb7d3171 have no public key-custody/signing-policy/human-control attestation. Fireblocks Earn access refers to clients; Galaxy offers GK8/uMPC products without binding them to these four keys. EOA identity is not custody assurance. Typed questions retained."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 986,
+      "id": "source:316fa1dc5a797743e94e9f6a",
+      "value": {
+        "url": "https://www.galaxy.com/newsroom/galaxy-launches-institutional-vault-curator",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": "2026-07-16",
+        "location": "Launch disclosure, Fireblocks Earn access",
+        "excerpt": "Through Fireblocks Earn, access runs through the same approval workflows, transaction signing, and policy controls institutions already use.",
+        "assertion": "Describes depositor access policies, not Galaxy owner/curator/sentinel/allocator key custody."
+      }
+    },
+    {
+      "_order": 987,
+      "id": "source:47a85e84b92c6f13ffd8c136",
+      "value": {
+        "url": "https://curation.galaxy.com/vaults/0x91600e31fbedc72433d4a57f16639cfe661be7d8",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": null,
+        "location": "USDC Quality, Ethereum Mainnet vault strategy",
+        "excerpt": "The Galaxy Quality Stablecoin Vault allocates stablecoin liquidity across a curated selection of markets collateralized exclusively by blue chip assets.",
+        "assertion": "Exact-vault strategy and allocations published; privileged signer custody absent."
+      }
+    },
+    {
+      "_order": 1907,
+      "id": "source:74acefb6cff6f92b2b7b1ef2",
+      "value": {
+        "url": "https://docs.curation.galaxy.com/legal/terms-of-use",
+        "observedAt": "2026-10-29T19:11:00Z",
+        "datumAsOf": null,
+        "location": "Section 3.2 Liquidity Constraints (Terms of Use)",
+        "excerpt": "We do not guarantee withdrawal timing or that transactions executed by a Covered Vault in connection with your assets will be executed at any particular price or amount. Withdrawals, redemptions, and exits may be subject to liquidity-related mechanisms and restrictions in Covered Vaults or in Protocols.",
+        "assertion": "The curator's binding terms expressly disclaim any withdrawal-timing guarantee and condition exits on onchain liquidity mechanisms."
+      }
+    },
+    {
+      "_order": 1908,
+      "id": "source:827ed9242cc085f8e278fca8",
+      "value": {
+        "url": "https://docs.curation.galaxy.com/risk/risk-factors.md",
+        "observedAt": "2026-10-29T19:11:30Z",
+        "datumAsOf": null,
+        "location": "Liquidity Risk",
+        "excerpt": "Depositors should not assume that their position in any Galaxy vault can be fully liquidated on demand under all market conditions. While the absence of lock-up mechanics means there is no contractual restriction on withdrawal, the practical ability to withdraw may be temporarily constrained by market utilization conditions.",
+        "assertion": "The curator publishes the absence of a lock-up together with a utilisation-dependent withdrawal capacity and no per-sleeve deadline."
+      }
+    },
+    {
+      "_order": 1909,
+      "id": "source:35429813eaff4a4965324545",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "In-Kind Redemptions with forceDeallocate",
+        "excerpt": "It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "The framework's guaranteed exit converts a vault claim into a direct lending position rather than cash, bounding exit eligibility and not cash realization."
+      }
+    },
+    {
+      "_order": 1910,
+      "id": "source:4a00f76cae691998c92b041f",
+      "value": {
+        "url": "https://curation.galaxy.com/vaults/0x91600e31fbedc72433d4a57f16639cfe661be7d8",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2026-10-02",
+        "location": "Current optimal allocation (published 2026-10-02 10:00:23 UTC)",
+        "excerpt": "No notes provided.",
+        "assertion": "The vault page publishes target market allocation percentages only, with no per-sleeve liquidation or cash-realization maximum."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1006,
+      "id": "surface:80954c22c24445ed99224882",
+      "value": "https://curation.galaxy.com/vaults/0x91600e31fbedc72433d4a57f16639cfe661be7d8"
+    },
+    {
+      "_order": 2449,
+      "id": "surface:fc5c89b36a56f156c4051a58",
+      "value": "https://www.galaxy.com/"
+    },
+    {
+      "_order": 2453,
+      "id": "surface:6edce494b5a7ca509ba9bf3d",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x91600e31fbedc72433d4a57f16639cfe661be7d8"
+    }
+  ]
+}

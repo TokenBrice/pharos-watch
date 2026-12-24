@@ -44,7 +44,7 @@
         "url": "https://polygon-bor-rpc.publicnode.com"
       }
     ],
-    "evidence": "Re-reviewed 2026-10-19. wCLP supply totals 96,565,100 wCLP across nine deployments: World Chain 55,636,323.58 (57.62%), Polygon 20,031,787.96 (20.74%), Base 5,330,702.89 (5.52%), BSC 4,965,209.16 (5.14%), Ethereum 4,854,988.41 (5.03%), Gnosis 4,646,014.00 (4.81%), Celo 1,000,087.00 (1.04%), Arc 99,987.00 (0.10%), HyperEVM 0. All deployments resolve implementation 0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba, but two revisions share that address. World Chain, Ethereum and Base run the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and paused() returned false. Polygon, BSC, Gnosis, Celo and HyperEVM run the compliance revision, which exposes COMPLIANCE_ROLE-gated blockUser(address)/unblockUser(address) and setEnforceBlocklist(bool); _update rejects blocked senders or recipients when enforcement is enabled. On material Polygon (20.74%), enforceBlocklist() was false at block 95790421, but COMPLIANCE_ROLE is held by 0x5ca3f8eeba12d83408fc097c2dad79212456f20f (granted at initialization; PAUSER/MINTER/UPGRADER/DEFAULT_ADMIN were revoked from it at block 0x536339f, COMPLIANCE_ROLE was not), so a named holder can be blocked and enforcement enabled by that authority. That material holder-targeted denylist makes the status Yes. World Chain's 57.62% pause is Possible-level and does not independently establish Yes.",
+    "evidence": "Re-reviewed 2026-10-19. wCLP supply totals 96,565,100 wCLP across nine deployments: World Chain 55,636,323.58 (57.62%), Polygon 20,031,787.96 (20.74%), Base 5,330,702.89 (5.52%), BSC 4,965,209.16 (5.14%), Ethereum 4,854,988.41 (5.03%), Gnosis 4,646,014.00 (4.81%), Celo 1,000,087.00 (1.04%), Arc 99,987.00 (0.10%), HyperEVM 0. All deployments resolve implementation 0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba, but two revisions share that address. World Chain, Ethereum and Base run the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and paused() returned false. Polygon, BSC, Gnosis, Celo, Arc and HyperEVM run the compliance revision, which exposes COMPLIANCE_ROLE-gated blockUser(address)/unblockUser(address) and setEnforceBlocklist(bool); _update rejects blocked senders or recipients when enforcement is enabled. On material Polygon (20.74%), enforceBlocklist() was false at block 95790421, but COMPLIANCE_ROLE is held by 0x5ca3f8eeba12d83408fc097c2dad79212456f20f (granted at initialization; PAUSER/MINTER/UPGRADER/DEFAULT_ADMIN were revoked from it at block 0x536339f, COMPLIANCE_ROLE was not), so a named holder can be blocked and enforcement enabled by that authority. That material holder-targeted denylist makes the status Yes. World Chain's 57.62% pause is Possible-level and does not independently establish Yes.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -474,7 +474,7 @@
         "controllerChain": "tempo",
         "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Promoted on 2026-12-06. Ripio's official bridge directory (https://bridge.ripio.com/developers) now explicitly lists Tempo (chainId 4217) with 6-decimal TIP-20 wCLP 0x20c000000000000000000000f6af9c68e4c4b6e5, Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc, and Tip20LimitedMinterBridge 0x854e404902a24557d9a2aadc8e05b2c502c12fd8. At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), totalSupply()=0 and paused()=false. TIP-20 hasRole(address,bytes32) confirms Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds DEFAULT_ADMIN_ROLE, while fixed-destination native minter 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d (daily limit 28,000,000 wCLP/day to fixed recipient 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807, MINTER_ROLE EOA 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b), Tip20BridgeDeposit 0xba370290..., and Tip20LimitedMinterBridge 0x854e4049... all hold ISSUER_ROLE. Native TIP-20 minting and issuer-operated burn/mint bridging are established; Tempo bridge-contract source is not yet Sourcify-verified on chainId 4217 and those bridge controls are structured separately below. Zero supply does not exclude the deployment.",
+        "reviewNote": "Promoted on 2026-12-06. Ripio's official bridge directory (https://bridge.ripio.com/developers) now explicitly lists Tempo (chainId 4217) with 6-decimal TIP-20 wCLP 0x20c000000000000000000000f6af9c68e4c4b6e5, Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc, and Tip20LimitedMinterBridge 0x854e404902a24557d9a2aadc8e05b2c502c12fd8. At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), totalSupply()=0 and paused()=false. TIP-20 hasRole(address,bytes32) confirms Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds DEFAULT_ADMIN_ROLE, while fixed-destination native minter 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d (daily limit 28,000,000 wCLP/day to fixed recipient 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807, MINTER_ROLE EOA 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b), Tip20BridgeDeposit 0xba370290..., and Tip20LimitedMinterBridge 0x854e4049... all hold ISSUER_ROLE. Native TIP-20 minting and issuer-operated burn/mint bridging are established; Tempo bridge-contract source is verified on contracts.tempo.xyz and those bridge controls are structured separately below. Zero supply does not exclude the deployment.",
         "mappingVersion": "bridge-route-facts-v2",
         "observedAt": "2026-12-06",
         "observedBlock": 52582024,
@@ -1108,36 +1108,41 @@
         ],
         "capabilities": [
           "bridge-burn",
-          "bridge-mint"
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
         ],
         "controllerChain": "tempo",
         "controllerAddress": "0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
         "failureDomainKeys": [
           "protocol:ripio-bridge-deposit",
           "contract:tempo:0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
-          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "contract:tempo:0x854e404902a24557d9a2aadc8e05b2c502c12fd8",
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:tempo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "Tip20BridgeDeposit is Ripio's issuer-listed Tempo bridge deposit and fulfillment contract; it holds ISSUER_ROLE directly on Tempo wCLP and MINTER_ROLE on Tip20LimitedMinterBridge.",
-        "canRaiseCap": "unknown",
+        "canRaiseCap": false,
         "routeChecks": {
-          "lockboxOrEscrow": "Ripio's developer directory publishes Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc as the Tempo burn/mint bridge entrypoint; standard EVM BridgeDeposit 0x465e6423... has empty code on Tempo.",
-          "pausersAdminsUpgraders": "At Tempo block 52582024, paused()=false and getRoleMembers(DEFAULT_ADMIN_ROLE) returned solely Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68. Contract source is not yet Sourcify-verified on chainId 4217."
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x854e404902a24557d9a2aadc8e05b2c502c12fd8. The 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE. The Base route is enabled and the Ethereum route is disabled.",
+          "onchainAmountBounds": "The operator supplies the source transaction, recipient and amount without an on-chain proof of the burn. Fulfillment mints through the daily limit of the adapter.",
+          "pausersAdminsUpgraders": "The 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is the only administrator and fee manager."
         },
-        "observedAt": "2026-12-06",
-        "observedBlock": 52582024,
+        "observedAt": "2026-12-23",
+        "observedBlock": 55228155,
         "sources": [
           {
-            "label": "Ripio bridge deployment directory (Tempo Tip20BridgeDeposit)",
-            "url": "https://bridge.ripio.com/developers"
+            "label": "Verified Tip20BridgeDeposit source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0xba370290e94af389284fca4afc5dc6fcdbf3a2fc"
           },
           {
-            "label": "Tempo pinned Tip20BridgeDeposit reads at block 52582024 (2026-12-06T22:11:57Z)",
-            "url": "https://api-tempo-mainnet.n.dwellir.com"
+            "label": "Tempo role and configuration reads at 55228155",
+            "url": "https://rpc.tempo.xyz"
           }
         ],
-        "evidence": "At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), issuer-listed Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc carries live bytecode, holds TIP-20 ISSUER_ROLE on Tempo wCLP, holds MINTER_ROLE on Tip20LimitedMinterBridge, is unpaused, and has Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 as sole DEFAULT_ADMIN_ROLE member. Source code is not yet verified on Sourcify chainId 4217, so exact operator enumeration and fee/route caps remain unverified."
+        "evidence": "Tip20BridgeDeposit was unpaused, held ISSUER_ROLE on Tempo WCLP and MINTER_ROLE on Tip20LimitedMinterBridge. The Base route fee was 13 WCLP. Pinned at Tempo 55228155."
       },
       {
         "id": "wclp-tempo-limited-minter-bridge",
@@ -1148,6 +1153,7 @@
         "capabilities": [
           "bridge-mint",
           "rate-limit",
+          "admin",
           "pause"
         ],
         "controllerChain": "tempo",
@@ -1156,29 +1162,31 @@
           "protocol:ripio-limited-minter-bridge",
           "contract:tempo:0x854e404902a24557d9a2aadc8e05b2c502c12fd8",
           "contract:tempo:0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
-          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:tempo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "Tip20LimitedMinterBridge is Ripio's Tempo destination bridge-mint adapter; it holds TIP-20 ISSUER_ROLE on Tempo wCLP and grants MINTER_ROLE to Ripio Safe 0x2b839174... and Tip20BridgeDeposit 0xba370290....",
+        "capDescription": "The 4-of-7 Safe can change the 4,750,000 WCLP daily limit. The adapter cannot constrain other ISSUER_ROLE holders.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "At Tempo block 52582024, getRoleMembers(MINTER_ROLE) returned Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc.",
-          "pausersAdminsUpgraders": "paused()=false, and both DEFAULT_ADMIN_ROLE and role 0x8f40ae53... are held solely by Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68. Source code is not yet Sourcify-verified on chainId 4217."
+          "caps": "tokenConfigs returned a daily limit of 4,750,000 WCLP.",
+          "trustedPeerOrRemote": "getRoleMember(MINTER_ROLE) returned the Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc.",
+          "pausersAdminsUpgraders": "The 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is the only administrator and limit administrator."
         },
-        "observedAt": "2026-12-06",
-        "observedBlock": 52582024,
+        "observedAt": "2026-12-23",
+        "observedBlock": 55228155,
         "sources": [
           {
-            "label": "Ripio bridge deployment directory (Tempo Tip20LimitedMinterBridge)",
-            "url": "https://bridge.ripio.com/developers"
+            "label": "Verified Tip20LimitedMinterBridge source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0x854e404902a24557d9a2aadc8e05b2c502c12fd8"
           },
           {
-            "label": "Tempo pinned Tip20LimitedMinterBridge reads at block 52582024 (2026-12-06T22:11:57Z)",
-            "url": "https://api-tempo-mainnet.n.dwellir.com"
+            "label": "Tempo role and configuration reads at 55228155",
+            "url": "https://rpc.tempo.xyz"
           }
         ],
-        "evidence": "At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), issuer-listed Tip20LimitedMinterBridge 0x854e404902a24557d9a2aadc8e05b2c502c12fd8 carries live bytecode, holds TIP-20 ISSUER_ROLE on Tempo wCLP, is unpaused, has Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 as DEFAULT_ADMIN_ROLE, and grants MINTER_ROLE to the Safe and Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc. Standard EVM LimitedMinterBridge 0x46167cb0... has empty code on Tempo. Source code is not yet verified on Sourcify chainId 4217."
+        "evidence": "Tip20LimitedMinterBridge was unpaused and held ISSUER_ROLE on Tempo WCLP. Pinned at Tempo 55228155."
       },
       {
         "id": "wclp-ethereum-bridge-deposit",
@@ -1895,7 +1903,8 @@
           "polygon:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
           "gnosis:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
           "celo:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
-          "arc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+          "arc:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "tempo:0x20c000000000000000000000f6af9c68e4c4b6e5"
         ],
         "capabilities": [
           "bridge-mint"
@@ -1910,7 +1919,8 @@
           "safe:polygon:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
           "safe:gnosis:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
           "safe:celo:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
-          "safe:arc:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+          "safe:arc:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:tempo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "safe",
         "threshold": 2,
@@ -1963,7 +1973,68 @@
             "url": "https://polygonscan.com/tx/0x986b7bdcd0cef5e297520477b0282ccf61ca9cb3e434406aff67fedf65c9239f"
           }
         ],
-        "evidence": "The Safe block field identifies the Ethereum read. The operator Safe has two owners and a signature threshold of two for ordinary transactions. Each chain returned the same getOwners, getThreshold, VERSION, singleton, fallback handler, empty getModulesPaginated page and zero guard slot. The other operator can act independently. Neither operator held the adapter mint role or a bridge admin role. Key custody remains unknown. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, Celo 85174977, Arc 35969221. BridgeDeposit receipts show 0x5ca3f8ee relinquishing BRIDGE_OPERATOR_ROLE on November 3, 2026. The admin Safe granted the role to this Safe on November 30 on World Chain and December 2 on BSC and Polygon."
+        "evidence": "The Safe block field identifies the Ethereum read. The operator Safe has two owners and a signature threshold of two for ordinary transactions. Each chain returned the same getOwners, getThreshold, VERSION, singleton, fallback handler, empty getModulesPaginated page and zero guard slot. The other operator can act independently. Neither operator held the adapter mint role or a bridge admin role. Key custody remains unknown. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, Celo 85174977, Arc 35969221. BridgeDeposit receipts show 0x5ca3f8ee relinquishing BRIDGE_OPERATOR_ROLE on November 3, 2026. The admin Safe granted the role to this Safe on November 30 on World Chain and December 2 on BSC and Polygon. It held the same operator role at Tempo 55228155, where the other operator is the 4-of-7 administrator Safe."
+      },
+      {
+        "id": "wclp-tempo-bridge-admin-safe",
+        "label": "Ripio WCLP Tempo bridge administrator Safe",
+        "routeRefs": [
+          "tempo:0x20c000000000000000000000f6af9c68e4c4b6e5"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "failureDomainKeys": [
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-23",
+          "observedBlock": 55228155
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-23",
+        "observedBlock": 55228155,
+        "sources": [
+          {
+            "label": "Verified Tip20BridgeDeposit source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0xba370290e94af389284fca4afc5dc6fcdbf3a2fc"
+          },
+          {
+            "label": "Verified Tip20LimitedMinterBridge source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0x854e404902a24557d9a2aadc8e05b2c502c12fd8"
+          },
+          {
+            "label": "Tempo role and configuration reads at 55228155",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ],
+        "evidence": "This 4-of-7 Safe administers Tip20BridgeDeposit and Tip20LimitedMinterBridge and sets the daily limit. It also holds BRIDGE_OPERATOR_ROLE and the adapter MINTER_ROLE, so it can mint through the adapter up to the daily limit. Pinned at Tempo 55228155."
       }
     ]
   }

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StablecoinTable } from "@/components/stablecoin-directory/stablecoin-table";
-import { cleanupFrontendTest, installMatchMediaMock, resetBrowserStorage } from "@/test-utils/frontend";
+import { cleanupFrontendTest, installMatchMediaMock, renderWithQueryClient, resetBrowserStorage } from "@/test-utils/frontend";
 import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
@@ -12,22 +12,15 @@ import { makeDexLiquidityData } from "@/test/fixtures/dex-liquidity";
 import { makePegSummaryCoin } from "@/test-utils/peg-summary-fixtures";
 
 const push = vi.fn();
-const render = (ui: React.ReactNode) => {
-  const client = new QueryClient();
-  return rtlRender(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
-};
+const render = (ui: React.ReactNode) => renderWithQueryClient(ui, new QueryClient());
 
-const { scrollToIndexMock, virtualItemsMock, virtualTotalSizeMock, downloadCsvMock } = vi.hoisted(() => ({
-  scrollToIndexMock: vi.fn(),
-  virtualItemsMock: [{ index: 0, start: 0, end: 40 }],
-  virtualTotalSizeMock: { current: 40 },
+const { downloadCsvMock } = vi.hoisted(() => ({
   downloadCsvMock: vi.fn(),
 }));
 
 vi.mock("@/lib/exports/csv", () => ({ downloadCsvWithPreamble: downloadCsvMock }));
 vi.mock("@/components/table-toolbar", () => ({ TableToolbar: ({ onExport }: { onExport: () => void }) => <div data-testid="table-toolbar"><button onClick={onExport}>Export CSV</button></div> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@tanstack/react-virtual", () => ({ useVirtualizer: () => ({ getVirtualItems: () => virtualItemsMock, getTotalSize: () => virtualTotalSizeMock.current, scrollToIndex: scrollToIndexMock }) }));
 vi.mock("@/hooks/use-prefetch-stablecoin", () => ({ usePrefetchStablecoin: () => vi.fn() }));
 afterEach(cleanupFrontendTest);
 
@@ -52,16 +45,14 @@ const reportCardsProjection = buildV9SafetyTableMap(reportCardsResponse, reportC
 if (reportCardsProjection.status !== "available") throw new Error(reportCardsProjection.reason);
 const reportCards = reportCardsProjection.value;
 const overviewRows = CLIENT_ACTIVE_STABLECOINS.slice(0, 45).map((m, i) => makeStablecoin({ id: m.id, name: m.name, symbol: m.symbol, circulating: { peggedUSD: 1_000_000 - i } }));
+const directoryRows = CLIENT_ACTIVE_STABLECOINS.slice(0, 105).map((m, i) => makeStablecoin({ id: m.id, name: m.name, symbol: m.symbol, circulating: { peggedUSD: 1_000_000 - i } }));
 const setCols = (cols: readonly string[], key = "pharos-table-columns") => localStorage.setItem(key, JSON.stringify(cols));
 
 describe("StablecoinTable", () => {
   beforeEach(() => {
     resetBrowserStorage();
     push.mockReset();
-    scrollToIndexMock.mockReset();
     installMatchMediaMock(false);
-    virtualItemsMock.splice(0, virtualItemsMock.length, { index: 0, start: 0, end: 40 });
-    virtualTotalSizeMock.current = 40;
     HTMLElement.prototype.scrollTo = vi.fn();
     downloadCsvMock.mockClear();
   });
@@ -171,27 +162,29 @@ describe("StablecoinTable", () => {
   });
 
   it("shows starred stablecoins before the rest of the sorted table", () => {
-    render(<StablecoinTable data={[coin, usdc]} isLoading={false} activeFilters={[]} pinnedStablecoinIds={["usdc-circle"]} onTogglePinnedStablecoin={vi.fn()} />);
-    expect([screen.getByText("USDC"), screen.queryByText("USDT")]).toEqual([expect.anything(), null]);
+    const { container } = render(<StablecoinTable data={[coin, usdc]} isLoading={false} activeFilters={[]} pinnedStablecoinIds={["usdc-circle"]} onTogglePinnedStablecoin={vi.fn()} />);
+    const rows = Array.from(container.querySelectorAll("tbody tr"));
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("USDC"), expect.stringContaining("USDT")]);
   });
 
   it("keeps rank values tied to pre-pin sort order", () => {
     setCols(["rank", "name"]);
-    virtualItemsMock.splice(0, virtualItemsMock.length, { index: 0, start: 0, end: 40 }, { index: 1, start: 40, end: 80 });
-    virtualTotalSizeMock.current = 80;
     render(<StablecoinTable data={[coin, usdc]} isLoading={false} activeFilters={[]} pinnedStablecoinIds={["usdc-circle"]} onTogglePinnedStablecoin={vi.fn()} />);
     expect([screen.getByText("USDC").closest("tr")?.querySelectorAll("td")[1]?.textContent, screen.getByText("USDT").closest("tr")?.querySelectorAll("td")[1]?.textContent]).toEqual(["2", "1"]);
   });
 
-  it("preserves vertical scroll through independently refreshed metric objects", () => {
-    const rows = [coin, usdc], { container, rerender } = render(<StablecoinTable data={rows} isLoading={false} activeFilters={[]} reportCards={reportCards} />);
+  it("paginates directory tables at 50 rows in page flow and preserves page across metric refreshes", () => {
+    const { container, rerender } = render(<StablecoinTable data={directoryRows} isLoading={false} activeFilters={[]} reportCards={reportCards} />);
+    const shell = screen.getByTestId("stablecoin-overview-table");
     const viewport = container.querySelector<HTMLElement>("[data-slot='table-viewport']")!;
-    viewport.scrollTop = 400;
-    const scrollToMock = vi.mocked(HTMLElement.prototype.scrollTo);
-    scrollToMock.mockClear();
-    rerender(<StablecoinTable data={rows.map((r) => ({ ...r }))} isLoading={false} activeFilters={[]} reportCards={{ ...reportCards }} dexLiquidity={{ [coin.id]: makeDexLiquidityData({ liquidityScore: 45 }) }} pegScores={new Map([[coin.id, makePegSummaryCoin({ id: coin.id, pegScore: 80 })]])} />);
-    expect(scrollToMock).not.toHaveBeenCalled();
-    expect(viewport.scrollTop).toBe(400);
+    expect([container.querySelectorAll("tbody tr").length, shell.getAttribute("data-sticky-mode")]).toEqual([50, "page"]);
+    expect(viewport.className).not.toMatch(/overflow-y-auto|max-h-\[/);
+    expect(screen.getByText("Page 1 of 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Go to next page" }));
+    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+    expect(screen.getAllByText(/Showing/)[0]?.textContent).toBe("Showing 51–100 of 105 stablecoins");
+    rerender(<StablecoinTable data={directoryRows.map((r) => ({ ...r }))} isLoading={false} activeFilters={[]} reportCards={{ ...reportCards }} dexLiquidity={{ [directoryRows[0].id]: makeDexLiquidityData({ liquidityScore: 45 }) }} pegScores={new Map([[directoryRows[0].id, makePegSummaryCoin({ id: directoryRows[0].id, pegScore: 80 })]])} />);
+    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
   });
 
   it("preserves the overview page through a metric refresh and clamps it when rows shrink", () => {
@@ -257,11 +250,14 @@ describe("StablecoinTable", () => {
       .toEqual([expect.anything(), expect.stringContaining("pharos-table-shell"), "page", 20]);
   });
 
-  it("scrolls the virtual cursor only when keyboard intent targets an offscreen row", async () => {
-    render(<StablecoinTable data={[coin, usdc]} isLoading={false} activeFilters={[]} />);
+  it("moves the keyboard row cursor across paginated directory rows", async () => {
+    const { container } = render(<StablecoinTable data={[coin, usdc]} isLoading={false} activeFilters={[]} />);
     screen.getByRole("link", { name: /View Tether \(USDT\) details/i }).focus();
     fireEvent.keyDown(window, { key: "j" });
-    await waitFor(() => expect(scrollToIndexMock).toHaveBeenCalledWith(1));
+    await waitFor(() => {
+      const rows = Array.from(container.querySelectorAll("tbody tr"));
+      expect(rows[1]?.getAttribute("data-cursor")).toBe("true");
+    });
   });
 
   it("renders Grade and Mint Score column tooltips without V10 version prefixes", () => {

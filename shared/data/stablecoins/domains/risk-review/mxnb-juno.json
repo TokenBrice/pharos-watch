@@ -12,13 +12,13 @@
         "url": "https://etherscan.io/tx/0x6ce282329f6081399248e9cdebb8d00bfbb2c4ea0a0c3d849bb2ff8c10bd1e63"
       }
     ],
-    "evidence": "The issuer whitepaper documents a pauser that stops transfers, minting and burning and a blacklister that prevents transfers to or from selected accounts. Ethereum transaction 0x6ce282329f6081399248e9cdebb8d00bfbb2c4ea0a0c3d849bb2ff8c10bd1e63 succeeded at block 26128999 (2026-10-05T21:56:23Z): caller 0x27e2cef6a4b4634f96b40eda71357ba3d2eb0142 invoked blacklist(address) on the canonical MXNB proxy 0xf197ffc28c23e0309b5559e7a166f2c6164c80aa and emitted Blacklisted for 0x098b716b8aaf21512996dc57eb0615e2383e2f96. This is an exercised holder-targeted transfer restriction. Materiality: Pharos /api/stablecoins reported an aggregate circulating supply valued at approximately $3.22m (USD) on 2026-10-19 but no per-chain breakdown across the six deployments, so the Ethereum share cannot be measured from it; the controlled deployment is treated as material fail-closed. The same address is deployed on Polygon, Arbitrum, Avalanche, Base and Arc, but blacklist controller state on those deployments was not independently verified, so no complete cross-chain roster is claimed.",
+    "evidence": "The issuer whitepaper documents a pauser that stops transfers, minting and burning and a blacklister that prevents transfers to or from selected accounts. Ethereum transaction 0x6ce282329f6081399248e9cdebb8d00bfbb2c4ea0a0c3d849bb2ff8c10bd1e63 succeeded at block 26128999 (2026-10-05T21:56:23Z): caller 0x27e2cef6a4b4634f96b40eda71357ba3d2eb0142 invoked blacklist(address) on the canonical MXNB proxy 0xf197ffc28c23e0309b5559e7a166f2c6164c80aa and emitted Blacklisted for 0x098b716b8aaf21512996dc57eb0615e2383e2f96. This is an exercised holder-targeted transfer restriction. Materiality: Pharos /api/stablecoins reported an aggregate circulating supply valued at approximately $3.22m (USD) on 2026-10-19 but no per-chain breakdown across the six deployments, so the Ethereum share cannot be measured from it; the controlled deployment is treated as material fail-closed. The same address is deployed on Polygon, Arbitrum, Avalanche, Base and Arc. Read 2026-12-22: the same EOA 0x27e2cef6a4b4634f96b40eda71357ba3d2eb0142 is pauser and blacklister on all six EVM deployments. On Arbitrum a minter can also burn a blacklisted balance (used for 10,000,000 MXNB on 2026-12-04). The Solana mint has its own freeze authority, permanent delegate and pause held by wallet 8hNDzzfSo8e3ivccihmjPMZkRPj9e3X93JttdSmY5EiE.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "All six listed MXNB deployments are issuer-native FiatTokenV2_2 liabilities. Arc route review now confirms the exact proxy's implementation and direct local mint/burn construction at pinned block 25087646, with separate native issuance authorities recorded in Mint Authority. No bridge escrow or representation is present in the reviewed native mint path. No static supply shares or independent-liability eligibility are authored.",
+    "summary": "All six listed EVM MXNB deployments are issuer-native FiatTokenV2_2 liabilities, and each also grants minter rights to an issuer-owned LayerZero mint/burn OFT adapter, so MXNB moves between these chains by burn and mint under a single EOA owner. No bridge escrow or wrapped representation is involved. No static supply shares or independent-liability eligibility are authored.",
     "reviewedAt": "2026-10-10",
     "reviewer": "Sol curation campaign 2026-10-11 (L35MXNB)",
     "confidence": "verified",
@@ -52,6 +52,242 @@
         "url": "https://explorer.arc.io/api/v2/smart-contracts/0x72beddf7032eec58f199857b79a8e37020c14e42"
       }
     ],
+    "controls": [
+      {
+        "id": "mxnb-ethereum-layerzero-oft-adapter-owner",
+        "label": "MXNB Ethereum LayerZero OFT adapter owner",
+        "routeRefs": [
+          "ethereum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xcf3783abaf4a11da1382f0c49748fa87a1b6b739",
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "contract:ethereum:0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+          "eoa:ethereum:0xcf3783abaf4a11da1382f0c49748fa87a1b6b739"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "The adapter mints and burns MXNB directly. It holds no escrow.",
+          "attestorQuorum": "Each EVM receive route requires 4 DVNs and no optional DVN.",
+          "caps": "The adapter held a minter allowance of about 100 billion MXNB, which the masterMinter EOA can raise.",
+          "pausersAdminsUpgraders": "The same EOA is adapter owner and LayerZero delegate, so it can change peers and message configuration with no timelock."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689374,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Ethereum",
+            "url": "https://etherscan.io/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Ethereum block 26689374, adapter 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 was a minter on the token, and its owner() and LayerZero delegate were EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739."
+      },
+      {
+        "id": "mxnb-polygon-layerzero-oft-adapter-owner",
+        "label": "MXNB Polygon LayerZero OFT adapter owner",
+        "routeRefs": [
+          "polygon:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0xcf3783abaf4a11da1382f0c49748fa87a1b6b739",
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "contract:polygon:0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+          "eoa:polygon:0xcf3783abaf4a11da1382f0c49748fa87a1b6b739"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "The adapter mints and burns MXNB directly. It holds no escrow.",
+          "attestorQuorum": "Each EVM receive route requires 4 DVNs and no optional DVN.",
+          "caps": "The adapter held a minter allowance of about 500 billion MXNB, which the masterMinter EOA can raise.",
+          "pausersAdminsUpgraders": "The same EOA is adapter owner and LayerZero delegate, so it can change peers and message configuration with no timelock."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99518938,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Polygon",
+            "url": "https://polygonscan.com/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Polygon block 99518938, adapter 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 was a minter on the token, and its owner() and LayerZero delegate were EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739."
+      },
+      {
+        "id": "mxnb-arbitrum-layerzero-oft-adapter-owner",
+        "label": "MXNB Arbitrum LayerZero OFT adapter owner",
+        "routeRefs": [
+          "arbitrum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0xcf3783abaf4a11da1382f0c49748fa87a1b6b739",
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "contract:arbitrum:0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+          "eoa:arbitrum:0xcf3783abaf4a11da1382f0c49748fa87a1b6b739"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "The adapter mints and burns MXNB directly. It holds no escrow.",
+          "attestorQuorum": "Each EVM receive route requires 4 DVNs and no optional DVN.",
+          "caps": "The adapter held a minter allowance of about 100 billion MXNB, which the masterMinter EOA can raise.",
+          "pausersAdminsUpgraders": "The same EOA is adapter owner and LayerZero delegate, so it can change peers and message configuration with no timelock."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535818312,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Arbitrum",
+            "url": "https://arbiscan.io/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Arbitrum block 535818312, adapter 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 was a minter on the token, and its owner() and LayerZero delegate were EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739."
+      },
+      {
+        "id": "mxnb-avalanche-layerzero-oft-adapter-owner",
+        "label": "MXNB Avalanche LayerZero OFT adapter owner",
+        "routeRefs": [
+          "avalanche:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0xcf3783abaf4a11da1382f0c49748fa87a1b6b739",
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "contract:avalanche:0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e",
+          "eoa:avalanche:0xcf3783abaf4a11da1382f0c49748fa87a1b6b739"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "The adapter mints and burns MXNB directly. It holds no escrow.",
+          "attestorQuorum": "Each EVM receive route requires 4 DVNs and no optional DVN.",
+          "caps": "The adapter held a minter allowance of about 100 billion MXNB, which the masterMinter EOA can raise.",
+          "pausersAdminsUpgraders": "The same EOA is adapter owner and LayerZero delegate, so it can change peers and message configuration with no timelock."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 103843940,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Avalanche",
+            "url": "https://snowtrace.io/address/0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e"
+          }
+        ],
+        "evidence": "At Avalanche block 103843940, adapter 0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e was a minter on the token, and its owner() and LayerZero delegate were EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739."
+      },
+      {
+        "id": "mxnb-base-layerzero-oft-adapter-owner",
+        "label": "MXNB Base LayerZero OFT adapter owner",
+        "routeRefs": [
+          "base:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xcf3783abaf4a11da1382f0c49748fa87a1b6b739",
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "contract:base:0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+          "eoa:base:0xcf3783abaf4a11da1382f0c49748fa87a1b6b739"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "The adapter mints and burns MXNB directly. It holds no escrow.",
+          "attestorQuorum": "Each EVM receive route requires 4 DVNs and no optional DVN.",
+          "caps": "The adapter held a minter allowance of about 500 billion MXNB, which the masterMinter EOA can raise.",
+          "pausersAdminsUpgraders": "The same EOA is adapter owner and LayerZero delegate, so it can change peers and message configuration with no timelock."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73967832,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Base",
+            "url": "https://basescan.org/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Base block 73967832, adapter 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 was a minter on the token, and its owner() and LayerZero delegate were EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739."
+      },
+      {
+        "id": "mxnb-arc-layerzero-oft-adapter-owner",
+        "label": "MXNB Arc LayerZero OFT adapter owner",
+        "routeRefs": [
+          "arc:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "admin"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0xcf3783abaf4a11da1382f0c49748fa87a1b6b739",
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "contract:arc:0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+          "eoa:arc:0xcf3783abaf4a11da1382f0c49748fa87a1b6b739"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "The adapter mints and burns MXNB directly. It holds no escrow.",
+          "attestorQuorum": "Each EVM receive route requires 4 DVNs and no optional DVN.",
+          "caps": "The adapter held a minter allowance of about 500 billion MXNB, which the masterMinter EOA can raise.",
+          "pausersAdminsUpgraders": "The same EOA is adapter owner and LayerZero delegate, so it can change peers and message configuration with no timelock."
+        },
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37781569,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Arc",
+            "url": "https://explorer.arc.io/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Arc block 37781569, adapter 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 was a minter on the token, and its owner() and LayerZero delegate were EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739."
+      }
+    ],
     "routes": [
       {
         "id": "ethereum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
@@ -65,7 +301,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Independent native MXNB liability on Ethereum. At block 26155400 (2026-10-09T14:17:59Z; hash 0x4d8c18c536b484c3c3de7c104160744f7432ccccc6b2232b5e7add3822bb9562; observed 2026-10-09T14:18:23.881Z), name/symbol are MXNB, decimals are 6, implementation() is 0x72beddf7032eec58f199857b79a8e37020c14e42 and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow, LockRelease or OFT adapter occurs in this native issuance path. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
+        "reviewNote": "Independent native MXNB liability on Ethereum. At block 26155400 (2026-10-09T14:17:59Z; hash 0x4d8c18c536b484c3c3de7c104160744f7432ccccc6b2232b5e7add3822bb9562; observed 2026-10-09T14:18:23.881Z), name/symbol are MXNB, decimals are 6, implementation() is 0x72beddf7032eec58f199857b79a8e37020c14e42 and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow or LockRelease occurs; a LayerZero mint/burn OFT adapter (0xeb53dcd00cb466f11158870a89cdaa1bea3159b3, owner 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, 4 required DVNs) also holds minter rights and mints and burns this native supply for cross-chain transfers. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-09",
         "observedBlock": 26155400,
@@ -96,7 +332,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Independent native MXNB liability on Polygon. At block 95233515 (2026-10-09T14:18:12Z; hash 0x2fe428ae4229e373195c006fab2bca943a543b0df0d31f7c31e363733149138d; observed 2026-10-09T14:18:24.921Z), name/symbol are MXNB, decimals are 6, implementation() is 0x72beddf7032eec58f199857b79a8e37020c14e42 and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow, LockRelease or OFT adapter occurs in this native issuance path. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
+        "reviewNote": "Independent native MXNB liability on Polygon. At block 95233515 (2026-10-09T14:18:12Z; hash 0x2fe428ae4229e373195c006fab2bca943a543b0df0d31f7c31e363733149138d; observed 2026-10-09T14:18:24.921Z), name/symbol are MXNB, decimals are 6, implementation() is 0x72beddf7032eec58f199857b79a8e37020c14e42 and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow or LockRelease occurs; a LayerZero mint/burn OFT adapter (0xeb53dcd00cb466f11158870a89cdaa1bea3159b3, owner 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, 4 required DVNs) also holds minter rights and mints and burns this native supply for cross-chain transfers. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-09",
         "observedBlock": 95233515,
@@ -127,7 +363,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Independent native MXNB liability on Arbitrum. At block 513221746 (2026-10-09T14:18:12Z; hash 0x2b1a132a22f332ab03a3d5d62d970a0c4f2d981ba4150f68fc22f64dbeebf800; observed 2026-10-09T14:18:25.948Z), name/symbol are MXNB, decimals are 6, implementation() is 0x72beddf7032eec58f199857b79a8e37020c14e42 and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow, LockRelease or OFT adapter occurs in this native issuance path. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
+        "reviewNote": "Independent native MXNB liability on Arbitrum. At block 513221746 (2026-10-09T14:18:12Z; hash 0x2b1a132a22f332ab03a3d5d62d970a0c4f2d981ba4150f68fc22f64dbeebf800; observed 2026-10-09T14:18:25.948Z), name/symbol are MXNB, decimals are 6, implementation() was 0x72beddf7032eec58f199857b79a8e37020c14e42 (0x1a4bd4e4ffcb0cf4c73f0dd4ebb570d290bb3255 since block 530160984) and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow or LockRelease occurs; a LayerZero mint/burn OFT adapter (0xeb53dcd00cb466f11158870a89cdaa1bea3159b3, owner 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, 4 required DVNs) also holds minter rights and mints and burns this native supply for cross-chain transfers. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-09",
         "observedBlock": 513221746,
@@ -158,7 +394,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Independent native MXNB liability on Avalanche. At block 97129430 (2026-10-09T14:18:11Z; hash 0x714fb7ec988bc4cf6e870262a4cda9423ab5b77d8b61ba4ae97344ec8638b70c; observed 2026-10-09T14:18:26.991Z), name/symbol are MXNB, decimals are 6, implementation() is 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Routescan verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow, LockRelease or OFT adapter occurs in this native issuance path. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
+        "reviewNote": "Independent native MXNB liability on Avalanche. At block 97129430 (2026-10-09T14:18:11Z; hash 0x714fb7ec988bc4cf6e870262a4cda9423ab5b77d8b61ba4ae97344ec8638b70c; observed 2026-10-09T14:18:26.991Z), name/symbol are MXNB, decimals are 6, implementation() is 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Routescan verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow or LockRelease occurs; a LayerZero mint/burn OFT adapter (0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e, owner 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, 4 required DVNs) also holds minter rights and mints and burns this native supply for cross-chain transfers. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-09",
         "observedBlock": 97129430,
@@ -189,7 +425,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Independent native MXNB liability on Base. At block 52383072 (2026-10-09T14:18:11Z; hash 0xc50b5beddbc2c04bfb9fc8881915a7d7996acde3fcd29379711bae408dd76cd9; observed 2026-10-09T14:18:28.038Z), name/symbol are MXNB, decimals are 6, implementation() is 0x72beddf7032eec58f199857b79a8e37020c14e42 and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow, LockRelease or OFT adapter occurs in this native issuance path. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
+        "reviewNote": "Independent native MXNB liability on Base. At block 52383072 (2026-10-09T14:18:11Z; hash 0xc50b5beddbc2c04bfb9fc8881915a7d7996acde3fcd29379711bae408dd76cd9; observed 2026-10-09T14:18:28.038Z), name/symbol are MXNB, decimals are 6, implementation() is 0x72beddf7032eec58f199857b79a8e37020c14e42 and owner()/masterMinter() are 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. Verified FiatTokenV2_2 mint/burn directly increment/decrement local totalSupply; no canonical-token escrow or LockRelease occurs; a LayerZero mint/burn OFT adapter (0xeb53dcd00cb466f11158870a89cdaa1bea3159b3, owner 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, 4 required DVNs) also holds minter rights and mints and burns this native supply for cross-chain transfers. The issuer's common MXN redemption claim covers this native liability, not a wrapped receipt. No supply share is inferred.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-09",
         "observedBlock": 52383072,
@@ -219,7 +455,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The issuer transparency roster exactly identifies this Arc proxy as MXNB. At Arc block 25087646 (hash 0x9bcd9785a04baabecd740f36e44360bb6ce32014ea38f1964d5003f9a27b11f8; 2026-10-09T14:49:47Z; observed 2026-10-10T23:29:29.083Z), implementation() returns 0x72beddf7032eec58f199857b79a8e37020c14e42, owner()/masterMinter() return 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, and admin() returns 0x4d64a2ccfed1a162c8b1d7a3d8fffeccab3305ca. Arc verified FiatTokenV1 mint/burn directly increment/decrement local totalSupply_, without an escrow, remote peer or bridge message in this native issuance path. Native authorities, arbitrary allowance expansion and the superSetOwner bypass are recorded in Mint Authority, not bridge controls. This route finding does not establish current economic book partition, whole-supply reconciliation, incident absence, or supply materiality.",
+        "reviewNote": "The issuer transparency roster exactly identifies this Arc proxy as MXNB. At Arc block 25087646 (hash 0x9bcd9785a04baabecd740f36e44360bb6ce32014ea38f1964d5003f9a27b11f8; 2026-10-09T14:49:47Z; observed 2026-10-10T23:29:29.083Z), implementation() returns 0x72beddf7032eec58f199857b79a8e37020c14e42, owner()/masterMinter() return 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, and admin() returns 0x4d64a2ccfed1a162c8b1d7a3d8fffeccab3305ca. Arc verified FiatTokenV1 mint/burn directly increment/decrement local totalSupply_, without an escrow, remote peer or bridge message in this native issuance path. A LayerZero mint/burn OFT adapter (0xeb53dcd00cb466f11158870a89cdaa1bea3159b3, owner 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, 4 required DVNs) is also an active minter and mints on messages from peer chains. Native authorities, arbitrary allowance expansion and the superSetOwner bypass are recorded in Mint Authority, not bridge controls. This route finding does not establish current economic book partition, whole-supply reconciliation, incident absence, or supply materiality.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-10",
         "observedBlock": 25087646,
@@ -239,6 +475,37 @@
           {
             "label": "Arc pinned role reads, block 25087646, 2026-10-09T14:49:47Z; observed 2026-10-10T23:29:29.083Z",
             "url": "https://api-arc-mainnet.n.dwellir.com"
+          }
+        ]
+      }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "mxnb-layerzero-oft-rail",
+        "routeRefs": [
+          "ethereum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "polygon:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "arbitrum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "avalanche:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "base:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "arc:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23",
+        "reviewer": "Pharos bridge transfer review 2026-12-23",
+        "rationale": "A LayerZero mint/burn OFT adapter holds minter rights on each of the six EVM MXNB deployments: 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 on Ethereum, Polygon, Arbitrum, Base and Arc, and 0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e on Avalanche. Read on 2026-12-23 at Ethereum block 26691844, Polygon 99538889, Arbitrum 535921907, Avalanche 103872566, Base 74117445 and Arc 37841415. Later reads the same day show all six adapters peered with each other. One EOA, 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, owns every adapter. LayerZero verifiers validate the messages. This records the transport tier only, not the verifier set, rate limits, an amount bound or a full chain census.",
+        "sources": [
+          {
+            "label": "MXNB OFT adapter on Ethereum",
+            "url": "https://etherscan.io/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          },
+          {
+            "label": "MXNB OFT adapter on Avalanche",
+            "url": "https://snowtrace.io/address/0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e"
+          },
+          {
+            "label": "LayerZero OFT documentation",
+            "url": "https://docs.layerzero.network/v2/developers/evm/oft/quickstart"
           }
         ]
       }

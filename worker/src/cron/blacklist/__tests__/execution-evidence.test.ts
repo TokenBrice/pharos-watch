@@ -1,3 +1,4 @@
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { blacklistEventOrderSql, compareBlacklistEvents } from "@shared/lib/blacklist-event-order";
@@ -9,18 +10,6 @@ import { quarantineBlacklistDecodeFailure } from "../../../lib/blacklist/decode-
 import type { BlacklistRow } from "../../../lib/blacklist/shared";
 import { processFetchedBlacklistRows } from "../post-fetch";
 import { ethereumConfig } from "./balance.test-support";
-
-function memoryD1(sqlite: DatabaseSync): D1Database {
-  return { prepare(sql: string) {
-    let args: unknown[] = [];
-    return { bind(...values: unknown[]) { args = values; return this; },
-      async first() { return sqlite.prepare(sql).get(...args as never[]) ?? null; },
-      async all() { return { results: sqlite.prepare(sql).all(...args as never[]) }; },
-      async run() { return { meta: sqlite.prepare(sql).run(...args as never[]) }; } };
-  }, async batch(statements: D1PreparedStatement[]) {
-    return Promise.all(statements.map((statement) => statement.all()));
-  } } as unknown as D1Database;
-}
 
 describe("blacklist execution evidence", () => {
   it.each(["ethereum", "tron"])("repairs an older %s duplicate using all relevant retained execution evidence", async (chain) => {
@@ -42,10 +31,11 @@ describe("blacklist execution evidence", () => {
     const insert = sqlite.prepare(`INSERT INTO blacklist_events VALUES (${columns.map(() => "?").join(",")})`);
     for (const row of rows) insert.run(...Object.values(row));
     const result = await processFetchedBlacklistRows({
-      db: memoryD1(sqlite), config: ethereumConfig, rows: [rows[0]], chainLabel: chain === "tron" ? "tron" : "evm",
+      db: createSqliteD1(sqlite), config: ethereumConfig, rows: [rows[0]], chainLabel: chain === "tron" ? "tron" : "evm",
       etherscanApiKey: null, drpcApiKey: null, trongridApiKey: null,
       etherscanLimiter: async (fn) => fn(), tronLimiter: async (fn) => fn(),
       runBudget: { subrequestBudget: { count: 0, limit: 10 }, deadlineMs: Date.now() + 10_000, minimumConfigWindowMs: 0 },
+      previousCursor: 0,
     });
     const balances = sqlite.prepare("SELECT amount_native, source FROM blacklist_current_balances").all();
     expect(result.currentBalanceCacheCounters.updated).toBe(chain === "tron" ? 0 : 1);
@@ -53,21 +43,17 @@ describe("blacklist execution evidence", () => {
     sqlite.close();
   });
 
-  it.each(["blacklist", "unblacklist"] as const)("keeps repeated Tron %s effects unambiguous in either provider order", (eventType) => {
+  it.each(["blacklist", "unblacklist"] as const)("quarantines multi-transaction Tron %s groups missing positions", (eventType) => {
     const rows = ["a", "b"].map((tx) => makeBlacklistRow({
       chain_id: "tron", tx_hash: tx, id: `tron-${tx}-0`, timestamp: 100, block_number: 10, event_type: eventType,
     }) as BlacklistRow);
     for (const permutation of [rows, [...rows].reverse()]) {
       const latest = buildLatestBlacklistRows(permutation);
-      expect(latest.map((row) => row.event_type)).toEqual([eventType]);
+      expect(latest).toEqual([]);
       const records = buildBlacklistActiveRecords(permutation.map((row) => mapBlacklistEventRow({
         ...row, methodology_version: row.methodology_version ?? null, suppression_reason: row.suppression_reason ?? null,
       })));
-      if (eventType === "unblacklist") expect(records).toEqual([]);
-      else {
-        expect(records).toMatchObject([{ destroyedAt: null }]);
-        expect(records[0].orderAmbiguityReason).toBeUndefined();
-      }
+      expect(records).toMatchObject([{ orderAmbiguityReason: "tron-cross-transaction-order" }]);
     }
   });
 
@@ -114,7 +100,7 @@ describe("blacklist execution evidence", () => {
     sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT CHECK(length(value) < 20000), updated_at INTEGER)");
     const evidence = { transactionHash: "0xabc", blockNumber: "0xa", [field]: "é".repeat(2_000_000), ignored: "x".repeat(2_000_000) };
     for (const scan of [1, 2, 3]) {
-      expect(await quarantineBlacklistDecodeFailure(memoryD1(sqlite), "ethereum-contract", "block:tx:log", "invalid-address", evidence, scan)).toBe(scan === 3);
+      expect(await quarantineBlacklistDecodeFailure(createSqliteD1(sqlite), "ethereum-contract", "block:tx:log", "invalid-address", evidence, scan)).toBe(scan === 3);
     }
     const state = JSON.parse(String(sqlite.prepare("SELECT value FROM cache").get()!.value));
     expect(state.evidenceTruncated).toBe(true);
@@ -170,7 +156,7 @@ describe("blacklist execution evidence", () => {
   it("holds two distinct scans, retains evidence on the third, and never increments twice per scan", async () => {
     const sqlite = new DatabaseSync(":memory:");
     sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT, updated_at INTEGER)");
-    const db = memoryD1(sqlite);
+    const db = createSqliteD1(sqlite);
     const observe = (scan: number) => quarantineBlacklistDecodeFailure(db, "config", "block:tx:log", "invalid-direction-bool", { data: "0x" }, scan);
     expect(await observe(1)).toBe(false);
     expect(await observe(1)).toBe(false);
@@ -188,7 +174,7 @@ describe("blacklist execution evidence", () => {
       sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT, updated_at INTEGER)");
       const key = "blacklist:decode-retry:config:block:tx:log";
       sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run(key, priorValue, 0);
-      const db = memoryD1(sqlite);
+      const db = createSqliteD1(sqlite);
       for (const [scan, attempts, admitted] of [[1, 1, false], [1, 1, false], [2, 2, false], [3, 3, true]] as const) {
         expect(await quarantineBlacklistDecodeFailure(
           db, "config", "block:tx:log", "invalid-address", { data: "0x" }, scan,
@@ -205,7 +191,7 @@ describe("blacklist execution evidence", () => {
 
   it("does not consume failed durable writes", async () => {
     const sqlite = new DatabaseSync(":memory:");
-    expect(await quarantineBlacklistDecodeFailure(memoryD1(sqlite), "config", "log", "invalid-address", {}, 1)).toBe(false);
+    expect(await quarantineBlacklistDecodeFailure(createSqliteD1(sqlite), "config", "log", "invalid-address", {}, 1)).toBe(false);
     sqlite.close();
   });
 });

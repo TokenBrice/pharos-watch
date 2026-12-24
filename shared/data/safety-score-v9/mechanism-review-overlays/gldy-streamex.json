@@ -1,0 +1,72 @@
+{
+  "overlays": [
+    {
+      "_order": 336,
+      "assetId": "gldy-streamex",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "Streamex GLDY current product disclosure, re-opened 2026-07-28",
+          "url": "https://www.streamex.com/products/gldy/"
+        },
+        {
+          "label": "Chainlink GLDY reserve-ounces Proof of Reserve feed",
+          "url": "https://data.chain.link/feeds/base/base/gldy-reserves"
+        },
+        {
+          "label": "Streamex Q1 2026 Form 10-Q Note 9 for GLDY SPV, tokenholder interest, restricted assets, and recourse",
+          "url": "https://www.sec.gov/Archives/edgar/data/1530766/000149315226023197/R15.htm"
+        },
+        {
+          "label": "Streamex summary of the first EisnerAmper GLDY reserve examination, 2026-07-01",
+          "url": "https://ir.streamex.com/news-releases/news-release-details/streamex-corp-announces-first-independent-reserve-attestation"
+        },
+        {
+          "label": "Streamex 2025 Form 10-K",
+          "url": "https://www.sec.gov/Archives/edgar/data/1530766/000149315226014376/form10-k.htm"
+        }
+      ],
+      "notes": "Reviewed current primary disclosures on 2026-07-28. GLDY represents a non-voting equity interest in Streamex Ltd., backed by physical gold with up to 95% potentially leased. No current gold-lease maturity schedule, counterparty tenors, WAM, or WAL is public. The product page displays an LBMA benchmark each business day but expressly says charted benchmarks may differ from GLDY subscription, dividend, and redemption pricing; Chainlink reports reserve ounces rather than a valuation, so neither establishes a truthful recurring NAV valuation cadence. SEC-filed Note 9 identifies the Cayman SPV, non-voting participating equity interest, restricted SPV assets, and limited recourse, supporting adequate legal-enforceability evidence. The July 1 announcement summarizes a March 31 EisnerAmper examination, but the independent report itself is not publicly pinned, so the summary is not used to grade custody, credit, or recovery. Re-reviewed 2026-07-29 for the full manifest claim group. Task conclusions: creditQuality=limited; custody=limited; maturityAndLiquidity=weak; recovery=limited; seniority=weak; valuationCadence=weak. Component nondisclosures and access blockers remain outside the overlay; only evidence-supported quality grades are materialized. Every unrelated metric, applicability ruling, component, source URL, profile field, analogous metric, venue share, and optional field is preserved.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "GLDY can deploy up to 95% of bullion into gold leases, so maturity applies, but the issuer publishes no current lease-counterparty tenors, maturity ladder, WAM, or WAL.",
+          "sourceUrl": "https://www.streamex.com/products/gldy/"
+        },
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "The issuer shows a business-day LBMA benchmark but warns it may differ from GLDY transaction pricing; Chainlink reports reserve ounces rather than NAV. No public disclosure establishes the recurring valuation cadence used for subscriptions, dividends, and redemptions.",
+          "sourceUrl": "https://www.streamex.com/products/gldy/"
+        }
+      },
+      "components": {
+        "legalEnforceability": {
+          "quality": "adequate"
+        },
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "weak"
+        },
+        "recovery": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "weak"
+        },
+        "valuationCadence": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

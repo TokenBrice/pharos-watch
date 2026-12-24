@@ -39,12 +39,14 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
   gridClassName,
   expiryLabel,
   expiryOptions,
+  disabled = false,
 }: {
   state: TState;
   onChange: (patch: Partial<TState>) => void;
   gridClassName: string;
   expiryLabel: string;
   expiryOptions: Array<{ value: TState["expiryMode"]; label: string }>;
+  disabled?: boolean;
 }) {
   return (
     <>
@@ -53,6 +55,7 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
           <span className="text-xs font-medium text-muted-foreground">Name</span>
           <input
             className={FIELD_CLASS_NAME}
+            disabled={disabled}
             value={state.name}
             onChange={(event) => onChange({ name: event.target.value } as Partial<TState>)}
           />
@@ -61,6 +64,7 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
           <span className="text-xs font-medium text-muted-foreground">Owner email</span>
           <input
             className={FIELD_CLASS_NAME}
+            disabled={disabled}
             value={state.ownerEmail}
             onChange={(event) => onChange({ ownerEmail: event.target.value } as Partial<TState>)}
           />
@@ -69,6 +73,7 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
           <span className="text-xs font-medium text-muted-foreground">Tier</span>
           <select
             className={FIELD_CLASS_NAME}
+            disabled={disabled}
             value={state.tier}
             onChange={(event) => {
               const nextTier = event.target.value as ApiKeyTier;
@@ -90,7 +95,7 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
           <select
             className={FIELD_CLASS_NAME}
             value={state.tier === "standard" ? state.plan : ""}
-            disabled={state.tier !== "standard"}
+            disabled={disabled || state.tier !== "standard"}
             title={
               state.tier === "standard"
                 ? "Explicit plan for paid-endpoint entitlements and default monthly quota."
@@ -114,6 +119,7 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
             max={API_KEY_MAX_RATE_LIMIT_PER_MINUTE}
             step={1}
             className={FIELD_CLASS_NAME}
+            disabled={disabled}
             value={state.rateLimitPerMinute}
             onChange={(event) => onChange({ rateLimitPerMinute: event.target.value } as Partial<TState>)}
           />
@@ -126,6 +132,7 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
             max={API_KEY_MAX_MONTHLY_REQUEST_QUOTA}
             step={1}
             className={FIELD_CLASS_NAME}
+            disabled={disabled}
             value={state.monthlyRequestQuota}
             title="Empty keeps the tier default monthly quota."
             onChange={(event) => onChange({ monthlyRequestQuota: event.target.value } as Partial<TState>)}
@@ -135,6 +142,7 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
           <span className="text-xs font-medium text-muted-foreground">{expiryLabel}</span>
           <select
             className={FIELD_CLASS_NAME}
+            disabled={disabled}
             value={state.expiryMode}
             onChange={(event) => onChange({ expiryMode: event.target.value as TState["expiryMode"] } as Partial<TState>)}
           >
@@ -152,6 +160,7 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
               type="datetime-local"
               step={60}
               className={FIELD_CLASS_NAME}
+              disabled={disabled}
               value={state.expiresAtInput}
               onChange={(event) => onChange({ expiresAtInput: event.target.value } as Partial<TState>)}
             />
@@ -479,6 +488,7 @@ export function ApiKeyDetailEditor({
           <ApiKeyEditableFields
             state={draft}
             onChange={onDraftChange}
+            disabled={isBusy}
             gridClassName="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
             expiryLabel="Expiry"
             expiryOptions={[

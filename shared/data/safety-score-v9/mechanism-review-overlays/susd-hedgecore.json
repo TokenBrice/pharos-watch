@@ -1,0 +1,37 @@
+{
+  "overlays": [
+    {
+      "_order": 204,
+      "assetId": "susd-hedgecore",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-13",
+      "sources": [
+        {
+          "label": "HedgeCore docs: deposit flow USDC -> StakeableAsset -> StrategyRouter -> VenusUSDVault -> Venus Protocol; 93% of Venus yield to sUSD holders / 7% protocol fee; operator-triggered rewardMint()",
+          "url": "https://docs.hedgecore.io/docs/protocol/yield-generation"
+        },
+        {
+          "label": "Official HedgeCore contracts repo: architecture and BSC mainnet addresses (sUSD 0xBe1922750760C4CAE69edB6FE79a22ae9b62a23d, hUSDC proxy 0xc6182f64991D87c888753eC25E3d04fce5bB35A5, VenusUSDCVault 0x27fa2f438B73860c4F1433d5168c562A4ceAA0d6, StrategyRouter 0x34c2F46013C6b5eBA841356eFa81ED7553ED51C9, HUSDCWrapper 0x34EEa40FB819BFc762b836DD6269F975227794d3); external audit only 'planned'",
+          "url": "https://github.com/HedgeCore-Protocol/hedgecore-contracts"
+        },
+        {
+          "label": "eth_call reads via this public BSC RPC endpoint at block 111043938 (method/address/value detail in notes)",
+          "url": "https://bsc-dataseed.binance.org"
+        }
+      ],
+      "notes": "Own eth_call reads at BSC block 111043938 via https://bsc-dataseed.binance.org: sUSD (0xBe1922750760C4CAE69edB6FE79a22ae9b62a23d, 'Staked USD Coin', 18 dec) totalSupply() = 8,039,958.49; hUSDC proxy (0xc6182f64991D87c888753eC25E3d04fce5bB35A5, 'HedgeCore USD') totalSupply() = 20,017,502.00; VenusUSDCVault (0x27fa2f438B73860c4F1433d5168c562A4ceAA0d6) totalAssets() = 1.9563 USDC and holds 73.66 vUSDC of the Venus USDC market (0xecA88125a5ADbe82614ffC12D0DB554E2e2867C8); USDC (0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d) balanceOf: vault 0, StrategyRouter 0, HUSDCWrapper 0, sUSD token 0, hUSDC proxy 0.05. So every documented protocol contract combined holds ~2 USDC against ~28.06M outstanding sUSD + hUSDC — the on-chain location of the bulk of the backing could NOT be established. Segregation vehicle: none (soul-bound operator-run wrapper; redemption operator-controlled; one-way hUSDC->sUSD conversion; upgradeable proxy). The repo itself lists an external audit as only 'planned'. claimAndSegregation limited: mechanism documented in official docs/repo but with operator-controlled redemption and no legal claim. custodyContinuity weak: docs name Venus Protocol as the sole venue, yet on-chain reads contradict material custody at that venue (contradicting evidence). assuranceAndReconciliation uncurated: no attestation, and the on-chain reads do not substantiate backing.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "weak"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

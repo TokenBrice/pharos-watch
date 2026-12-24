@@ -1,10 +1,11 @@
+import type { StatusResponse } from "@shared/types/status";
 import { vi } from "vitest";
 import {
   mockD1,
   type MockD1Database,
   type MockTableConfig,
 } from "@shared/test-utils/mock-d1";
-import { makeApiRequest, stubCryptoForAuth } from "../../test-helpers/__shared/auth";
+import { makeApiRequest, readJsonResponse, stubCryptoForAuth } from "../../test-helpers/__shared/auth";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { ACTIVE_IDS, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
@@ -512,3 +513,14 @@ export {
   fixtureACTIVE_STABLECOINS,
   fixtureDependencyHealthModule,
 };
+
+export const USDT_CACHE_PAYLOAD = JSON.stringify({
+  peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1, circulating: { peggedUSD: 100_000_000 } }],
+});
+
+export function adminStatus(db: Parameters<typeof handleStatus>[0]["db"], extra: Omit<Parameters<typeof handleStatus>[0], "db"> = {}) {
+  return handleStatus({ db, trustedAdmin: true, request: makeApiRequest("/api/status", { adminKey: "secret-key" }), ...extra });
+}
+
+export const getStatus = (db: Parameters<typeof handleStatus>[0]["db"], extra: Omit<Parameters<typeof handleStatus>[0], "db"> = {}) =>
+  adminStatus(db, extra).then((res) => readJsonResponse<StatusResponse>(res, 200));

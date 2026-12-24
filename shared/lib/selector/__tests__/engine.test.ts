@@ -8,46 +8,41 @@ import { makeYieldRailRow } from "./engine.test-support";
 
 afterEach(() => vi.restoreAllMocks());
 
-type RouteVenue = readonly ["custody" | "some" | "active"] | readonly ["lend" | "dex" | "wrap" | "all"] | readonly ["cex" | "perps" | "spot" | "all"];
-
 const ROUTE_HORIZONS = ["lt24h", "1to7d", "1to4w", "1to6m", "6mplus"] as const;
 const ROUTE_DEPEGS = ["zero", "tight", "moderate"] as const;
 const ROUTE_EXITS = ["1h", "24h", "any"] as const;
-const ROUTE_VENUES: Record<SelectorProfile, readonly RouteVenue[]> = {
-  treasury: [["custody"], ["some"], ["active"]],
-  yield: [["lend"], ["dex"], ["wrap"], ["all"]],
-  trading: [["cex"], ["perps"], ["spot"], ["all"]],
-};
-const REP_VENUES: Record<SelectorProfile, readonly RouteVenue[]> = { treasury: [["some"]], yield: [["dex"]], trading: [["perps"]] };
 const PROFILES = ["treasury", "yield", "trading"] as const;
-
-function routeComposability(profile: SelectorProfile, venue: RouteVenue): SelectorInput["composability"] {
-  if (venue.includes("all" as never)) return "high";
-  if (profile === "treasury") return venue.includes("custody" as never) ? "none" : venue.includes("active" as never) ? "high" : "moderate";
-  return venue.length >= 2 ? "high" : "moderate";
-}
+type Composability = SelectorInput["composability"];
+const ROUTE_COMPOSABILITY: Record<SelectorProfile, readonly Composability[]> = {
+  treasury: ["none", "moderate", "high"],
+  yield: ["moderate", "high"],
+  trading: ["moderate", "high"],
+};
+const REP_COMPOSABILITY: Record<SelectorProfile, readonly Composability[]> = {
+  treasury: ["moderate"], yield: ["moderate"], trading: ["moderate"],
+};
 
 function routeInputs(scope: "representative" | "full" = "representative"): SelectorInput[] {
   const horizons = scope === "full" ? ROUTE_HORIZONS : (["1to7d"] as const);
   const depegs = scope === "full" ? ROUTE_DEPEGS : (["tight"] as const);
-  const venuesByProfile = scope === "full" ? ROUTE_VENUES : REP_VENUES;
+  const composabilityByProfile = scope === "full" ? ROUTE_COMPOSABILITY : REP_COMPOSABILITY;
   const exitsAll = scope === "full" ? ROUTE_EXITS : (["24h"] as const);
   const out: SelectorInput[] = [];
   for (const pegCurrency of SELECTOR_ELIGIBLE_PEG_CURRENCIES) {
     for (const profile of PROFILES) {
       for (const horizon of horizons) {
         for (const depegTolerance of depegs) {
-          for (const venue of venuesByProfile[profile]) {
+          for (const composability of composabilityByProfile[profile]) {
             const exits = profile === "treasury" && horizon === "6mplus" && depegTolerance === "zero" ? (["any"] as const) : exitsAll;
             for (const exitSpeed of exits) {
-              out.push(makeInput({ profile, pegCurrency, horizon, depegTolerance, composability: routeComposability(profile, venue), exitSpeed }));
+              out.push(makeInput({ profile, pegCurrency, horizon, depegTolerance, composability, exitSpeed }));
             }
           }
         }
       }
     }
   }
-  return [...new Map(out.map((i) => [JSON.stringify(i), i])).values()];
+  return out;
 }
 
 const runSingleRow = (input: Parameters<typeof runSelector>[0], row: MergedRow) =>
@@ -500,10 +495,23 @@ describe("runSelector — universal properties", () => {
     expect(out.recommended[1]?.rankRobustness?.label).toBe("concentration-adjusted");
   });
 
+  function routeMatrixData(): SelectorData {
+    const rows = new Map(buildFixtureData().rows);
+    for (const pegCurrency of SELECTOR_ELIGIBLE_PEG_CURRENCIES) {
+      if (pegCurrency === "USD") continue;
+      for (const base of [fixtureRow(), fixtureRow("yzusd-yuzu")]) {
+        const id = `${base.id}-${pegCurrency}`;
+        rows.set(id, { ...base, id, pegCurrency });
+      }
+    }
+    return { rows };
+  }
+
   it("never recommends an NR asset across a representative route matrix", () => {
-    const data = buildFixtureData();
+    const data = routeMatrixData();
     for (const input of routeInputs()) {
       const out = runSelector(input, data, FIXTURE_DATASET);
+      expect(out.universe.active).toBeGreaterThan(1);
       expect(out.recommended.some((r) => r.safetyGrade === "NR"), `${input.pegCurrency}/${input.profile}/${input.horizon}/${input.depegTolerance}/${input.composability}/${input.exitSpeed}`).toBe(false);
     }
     const treasury = runSelector(makeInput({ profile: "treasury" }), data, FIXTURE_DATASET);
@@ -513,9 +521,10 @@ describe("runSelector — universal properties", () => {
   });
 
   it("never recommends an NR asset across the combinatorial route suite", { tags: ["nightly"] }, () => {
-    const data = buildFixtureData();
+    const data = routeMatrixData();
     for (const input of routeInputs("full")) {
       const out = runSelector(input, data, FIXTURE_DATASET);
+      expect(out.universe.active).toBeGreaterThan(1);
       expect(out.recommended.some((r) => r.safetyGrade === "NR"), `${input.pegCurrency}/${input.profile}/${input.horizon}/${input.depegTolerance}/${input.composability}/${input.exitSpeed}`).toBe(false);
     }
   });
@@ -540,24 +549,32 @@ describe("runSelector — universal properties", () => {
     expect(rec?.watchText).toContain("Reserve evidence is bounded.");
   });
 
-  it("surfaces the published weakest V9 pillar when no binding cap applies", () => {
-    const row: MergedRow = { ...fixtureRow(), safetyEvidenceLevel: "adequate", safetyWeakestPillar: { pillar: "control", score: 40 }, safetyBindingCap: null };
+  it("surfaces the published weakest V9 pillar when no binding cap or higher-priority warning applies", () => {
+    const row: MergedRow = {
+      ...fixtureRow(),
+      governance: "decentralized",
+      canBeBlacklisted: false,
+      safetyEvidenceLevel: "adequate",
+      safetyWeakestPillar: { pillar: "control", score: 40 },
+      safetyBindingCap: null,
+    };
     const watchText = runSingleRow(makeInput({ profile: "treasury" }), row).recommended[0]?.watchText;
     expect(watchText).toContain("Economic Control at 40");
     expect(watchText).not.toContain("V9");
   });
 
   it("howey-uncertain coins are pre-excluded", () => {
-    for (const rec of runSelector(makeInput(), buildFixtureData(), FIXTURE_DATASET).recommended) {
-      expect(rec.id).not.toBe("susde-ethena");
-      expect(rec.id).not.toBe("sdai-sky");
-    }
+    const base = fixtureRow();
+    const rows = new Map([base.id, "susde-ethena", "sdai-sky"].map((id) => [id, { ...base, id }]));
+    const out = runSelector(makeInput(), { rows }, FIXTURE_DATASET);
+    expect(out.universe.active).toBe(1);
+    expect(out.recommended.map((rec) => rec.id)).toEqual([base.id]);
   });
 
   it("active-depeg blocks the test coin under tight tolerance", () => {
-    for (const rec of runSelector(makeInput({ depegTolerance: "tight" }), buildFixtureData(), FIXTURE_DATASET).recommended) {
-      expect(rec.id).not.toBe("active-depeg-test");
-    }
+    const out = runSingleRow(makeInput({ depegTolerance: "tight" }), fixtureRow("active-depeg-test"));
+    expect(out.exclusionSummary).toContainEqual(expect.objectContaining({ reason: "active-depeg", sampleIds: ["active-depeg-test"] }));
+    expect(out.recommended).toEqual([]);
   });
 
   it("coverage-too-thin row is reported in skippedForCoverage", () => {

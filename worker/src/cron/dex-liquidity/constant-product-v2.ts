@@ -8,13 +8,13 @@ import type { DexAmmExecutionModel, DexExecutionCapabilityGate } from "@shared/t
 import { DEX_MEASURED_FRESHNESS_MAX_SEC } from "@shared/types/measured-execution";
 import { decodeAbiParameters, keccak256 } from "viem/utils";
 
-import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
+import { rethrowIfAborted } from "../../lib/abort";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import {
   fetchEvmBlockHeader,
   fetchEvmBlockNumber,
-  fetchEvmCodeAtBlock,
+  fetchEvmCodeStatusAtBlock,
   fetchEvmMulticall3Aggregate3AtBlock,
   type EvmMulticall3Result,
 } from "../../lib/evm-rpc";
@@ -25,7 +25,7 @@ import {
   decodeEvmCaptureUint256,
   mapEvmCaptureResults,
   resolveTrackedReferencePrices,
-  runPinnedBlockCapture,
+  captureBatches, evmCodeHashFailure, runPinnedBlockCapture,
 } from "./evm-capture-helpers";
 import { buildPoolFingerprint, normalizeProtocol } from "./pool-helpers";
 import { resolveUniqueTrackedTokenIndex } from "./scoring-helpers";
@@ -34,7 +34,7 @@ import { buildSolidlyV2ExecutionCandidate, enrichSolidlyV2ExecutionModels } from
 import { enrichRaydiumStandardDiscoveryExecutionModels } from "./raydium-standard-discovery";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
-import { readDexPriceLineage } from "./price-lineage";
+import { readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 
 /** Reuse this run's verified reserves; the target's own cached price never values its quote. */
 export function refreshUsdaV2Price(input: {
@@ -132,7 +132,7 @@ export const EVM_V2_EXECUTION_DEPLOYMENTS: readonly EvmV2Deployment[] = [
 interface EvmV2ExecutionDependencies {
   fetchBlockNumber: typeof fetchEvmBlockNumber;
   fetchBlockHeader: typeof fetchEvmBlockHeader;
-  fetchCodeAtBlock: typeof fetchEvmCodeAtBlock;
+  fetchCodeAtBlock: typeof fetchEvmCodeStatusAtBlock;
   fetchMulticall: typeof fetchEvmMulticall3Aggregate3AtBlock;
   hashCode: (code: `0x${string}`) => `0x${string}`;
 }
@@ -140,7 +140,7 @@ interface EvmV2ExecutionDependencies {
 const DEFAULT_DEPENDENCIES: EvmV2ExecutionDependencies = {
   fetchBlockNumber: fetchEvmBlockNumber,
   fetchBlockHeader: fetchEvmBlockHeader,
-  fetchCodeAtBlock: fetchEvmCodeAtBlock,
+  fetchCodeAtBlock: fetchEvmCodeStatusAtBlock,
   fetchMulticall: fetchEvmMulticall3Aggregate3AtBlock,
   hashCode: keccak256,
 };
@@ -450,13 +450,8 @@ async function enrichDeployment(input: {
         blockNumber,
         captureRpcOptions,
       );
-      if (
-        factoryCode == null ||
-        input.dependencies.hashCode(factoryCode).toLowerCase() !==
-          input.deployment.expectedFactoryCodeHash.toLowerCase()
-      ) {
-        return { ok: false, reason: "deployment-code-mismatch" };
-      }
+      const reason = evmCodeHashFailure(factoryCode, input.deployment.expectedFactoryCodeHash, input.dependencies.hashCode);
+      if (reason) return { ok: false, reason };
       return { ok: true };
     },
     buildCalls: async ({ blockNumber, header, rpcOptions: captureRpcOptions }) => {
@@ -464,18 +459,10 @@ async function enrichDeployment(input: {
       const gate = (references: readonly CandidateReference[], reason: V2GateReason) => {
         for (const reference of references) actions.push(() => gateReference(reference, reason));
       };
-      for (let startIndex = 0; startIndex < input.probes.length; startIndex += MAX_PROBES_PER_MULTICALL) {
-        throwIfAborted(input.signal);
-        // Check the remaining wall budget before issuing (or retrying) another
-        // request: once spent, gate the remaining probes as transport
-        // failures instead of letting retries extend the loop.
-        if (Date.now() >= input.deadlineMs) {
-          for (let remaining = startIndex; remaining < input.probes.length; remaining += 1) {
-            gate(input.probes[remaining]!.references, "transport-unavailable");
-          }
-          break;
-        }
-        const probes = input.probes.slice(startIndex, startIndex + MAX_PROBES_PER_MULTICALL);
+      for (const { batch: probes, offset: startIndex } of captureBatches(
+        input.probes, MAX_PROBES_PER_MULTICALL, input.deadlineMs, input.signal,
+        (probe) => gate(probe.references, "transport-unavailable"),
+      )) {
         const poolCalls = probes.flatMap((probe, batchIndex) => {
           const index = startIndex + batchIndex;
           const prefix = `v2-${index}`;

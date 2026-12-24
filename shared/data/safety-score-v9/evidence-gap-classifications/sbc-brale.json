@@ -1,0 +1,324 @@
+{
+  "entries": [
+    {
+      "_order": 674,
+      "id": "rs079-sbc-brale-exit-cost-20261029",
+      "assetId": "sbc-brale",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:sbc-brale:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:46Z",
+      "reviewer": "OpenAI Codex research sprint 2026-10-29 (RS-079)",
+      "sourcesRefs": [
+        "source:739d18c89b79b143dbe56a84",
+        "source:852375c4c00ed00a244dc4c9",
+        "source:6bb202da39b951e7fe50fb2d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9f4c96121ff0fd122c4ad3bc",
+        "surface:54c1842162c1bafeed8a7412",
+        "surface:29b905fed91fb6b0c26b5145",
+        "surface:9ee53b836d75c7334ac5e6e1",
+        "surface:3075e8ad3cdbe2efbd9dd8a8"
+      ],
+      "rationale": "Replaces uw-sbc-brale-c61f7ea3be2d1264 (cause B, required-data-public) for the same research-normalized route scope. The current Business User Agreement states that the fee description lives inside the customer's account, and the website terms defer fee terms to the Services Agreement, so no publicly readable redemption fee value or formula exists to curate. The product page's 1:1 redemption parity is a stability claim, not a zero-fee term, so no cost is inferred at zero. The cost datum stays issuer-undisclosed and the route observation remains a separate producer/runtime matter."
+    },
+    {
+      "_order": 818,
+      "id": "rs079-sbc-brale-reserve-maturity-20261029",
+      "assetId": "sbc-brale",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:38d428ad13b1ba01ec656611",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:46Z",
+      "reviewer": "OpenAI Codex research sprint 2026-10-29 (RS-079)",
+      "sourcesRefs": [
+        "source:b6f42294fc941d977d49fbf4",
+        "source:ec107342c9281b580c456fde"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9f4c96121ff0fd122c4ad3bc",
+        "surface:3075e8ad3cdbe2efbd9dd8a8",
+        "surface:9872fdf39398173de349ec49"
+      ],
+      "rationale": "Replaces uw-sbc-brale-2d7fdc3949613550 with the newer September 30, 2026 MCCPA examination (signed October 13, 2026) that now underpins the sidecar's reviewed composition. The examination reports the attested U.S. government-backed debt category as a single fair-value amount inside one segregated-account total, and the public reserve policy permits government money market funds alongside ≤90-day bills, so no maximum maturity can be bound for the whole attested slice. The slice identity reserve:38d428ad13b1ba01ec656611 and its 6.523050% weight are unchanged; maturityDaysMax remains issuer-undisclosed rather than assumed short."
+    },
+    {
+      "_order": 1198,
+      "id": "campaign-lane27-sbc-brale-v9g-ca6ddae169b6a927",
+      "assetId": "sbc-brale",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:sbc-brale:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:41:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane27Anzens)",
+      "sourcesRefs": [
+        "source:b5a85d3f9d721c13af017a67"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:29b905fed91fb6b0c26b5145"
+      ],
+      "rationale": "Sections 3.2 and 3.5 permit discretionary redemption limits and interruptions; no numeric guaranteed capacity is disclosed on the reviewed issuer agreement. Capacity remains null, not zero or full supply."
+    },
+    {
+      "_order": 1199,
+      "id": "rs079-sbc-brale-exit-settlement-20261029",
+      "assetId": "sbc-brale",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:sbc-brale:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:46Z",
+      "reviewer": "OpenAI Codex research sprint 2026-10-29 (RS-079)",
+      "sourcesRefs": [
+        "source:6470cf6243ad25b525ccf6bb",
+        "source:5f26a3c2cc5b8e12f9370858",
+        "source:852375c4c00ed00a244dc4c9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9f4c96121ff0fd122c4ad3bc",
+        "surface:54c1842162c1bafeed8a7412",
+        "surface:29b905fed91fb6b0c26b5145",
+        "surface:3075e8ad3cdbe2efbd9dd8a8"
+      ],
+      "rationale": "Replaces campaign-lane27-sbc-brale-v9g-9dc0b66767a33dfe for the same research-normalized route scope (its stored route key is a superseded route generation) with a fresh observation of the current agreement. The May 27, 2026 Business User Agreement grants Brale sole discretion to delay or halt purchases and redemptions and disclaims liability for processing delays, and no issuer surface publishes a completion window, SLA or maximum settlement interval for the offchain redemption rail. The 1:1 redemption statement fixes value parity only, so no same-day or other bound is inferred."
+    },
+    {
+      "_order": 1542,
+      "id": "rs079-sbc-brale-deployment-controls-20261029",
+      "assetId": "sbc-brale",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:46Z",
+      "reviewer": "OpenAI Codex research sprint 2026-10-29 (RS-079)",
+      "sourcesRefs": [
+        "source:44d7f7a939c41b50b0dd25e9",
+        "source:2a3d3e1fa8633fc1541371c6",
+        "source:8f363110370ca6bad5ff0c5b",
+        "source:4df4adecef423d66d05b9276"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9f4c96121ff0fd122c4ad3bc",
+        "surface:3075e8ad3cdbe2efbd9dd8a8",
+        "surface:59ad0bad77ac5d18ec19ff30",
+        "surface:9ee53b836d75c7334ac5e6e1",
+        "surface:54c1842162c1bafeed8a7412",
+        "surface:29b905fed91fb6b0c26b5145"
+      ],
+      "rationale": "SBC is issued across thirty named blockchains with an issuer-native LayerZero OFT rail, but the aggregate deployment-control inventory remains bounded by unpublished controller approval semantics. The reviewed issuer surfaces publish program-level token controls (denylist, freeze, clawback) and a generic threshold key-management posture, and the LayerZero announcement names DVNs only generically; no SBC surface publishes control identities, signer sets, thresholds, timelocks, cap semantics, economic-loss scope, complete peer inventory or remote administrator bindings. Existing pinned owner/ProxyAdmin/delegate observations are preserved unchanged, and no safe-authority, zero-incident or complete-execution-reach conclusion is inferred. Incident screening remains a separate IR-lane datum and is not claimed resolved here."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1283,
+      "id": "source:b5a85d3f9d721c13af017a67",
+      "value": {
+        "url": "https://brale.xyz/legal/business-user-agreement",
+        "observedAt": "2026-10-09T10:36:53Z",
+        "datumAsOf": "2026-05-27",
+        "location": "Section 3.5 Transaction Limits",
+        "excerpt": "Brale reserves the right to establish and change the deposit, withdrawal, storage, transfer, and velocity limits on your Account",
+        "assertion": "The reviewed contract does not publish an account-independent numeric capacity at the scored redemption notional. Full supply and a reserve total are not proven holder capacity."
+      }
+    },
+    {
+      "_order": 2089,
+      "id": "source:2a3d3e1fa8633fc1541371c6",
+      "value": {
+        "url": "https://brale.xyz/security",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": null,
+        "location": "Key management",
+        "excerpt": "Issuer keys are protected through multi-party control and threshold signing, with encrypted key shares stored in isolated environments across regions.",
+        "assertion": "The issuer publishes a generic multi-party/threshold key-management posture but no controller identity, signer set, threshold value, delay or key custody for the SBC LayerZero OFT administrative or verification authority."
+      }
+    },
+    {
+      "_order": 2090,
+      "id": "source:8f363110370ca6bad5ff0c5b",
+      "value": {
+        "url": "https://brale.xyz/blog/sbc-integrates-layerzero-for-cross-chain-transfers",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": "2025-03-20",
+        "location": "Why LayerZero? / Security",
+        "excerpt": "LayerZero's Decentralized Verifier Networks (DVNs) ensure resilient and institutional grade security for transactions.",
+        "assertion": "The integration announcement names LayerZero DVNs only generically; it publishes no configured DVN set, required or optional verification threshold, Endpoint delegate identity or per-chain peer/administrator inventory."
+      }
+    },
+    {
+      "_order": 2091,
+      "id": "source:4df4adecef423d66d05b9276",
+      "value": {
+        "url": "https://docs.brale.xyz/coverage/transfer-types",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": null,
+        "location": "Offchain / Brale-issued value types",
+        "excerpt": "For Brale-issued `value_type` stablecoins (e.g., `SBC`, `USDGLO`), supported `transfer_type` values are configured during onboarding.",
+        "assertion": "The API documentation covers transfer-type enablement and onboarding, not any bridge verification control, controller identity or its configuration."
+      }
+    },
+    {
+      "_order": 2092,
+      "id": "source:44d7f7a939c41b50b0dd25e9",
+      "value": {
+        "url": "https://brale.xyz/security",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": null,
+        "location": "Program controls",
+        "excerpt": "Programs can enforce token controls like denylist, freeze, and clawback on supported networks, with logging of every administrative action.",
+        "assertion": "Program-level token controls are described qualitatively; the deployment-control inventory (controller identities, thresholds, cap semantics, economic-loss and materiality scope) is not published."
+      }
+    },
+    {
+      "_order": 2093,
+      "id": "source:739d18c89b79b143dbe56a84",
+      "value": {
+        "url": "https://brale.xyz/legal/business-user-agreement",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": "2026-05-27",
+        "location": "Section 4.1 Fees",
+        "excerpt": "Brale may charge fees in connection with your usage of your Account or the Services. A description of the fees charged by Brale can be found within your Account.",
+        "assertion": "No public redemption fee schedule, rate or formula exists; the fee description is delivered inside an authenticated account only."
+      }
+    },
+    {
+      "_order": 2094,
+      "id": "source:852375c4c00ed00a244dc4c9",
+      "value": {
+        "url": "https://brale.xyz/stablecoins/SBC",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": null,
+        "location": "Transparency",
+        "excerpt": "SBC is always redeemable 1:1 for U.S. dollars.",
+        "assertion": "The product page states redemption parity; it publishes no fee, spread or cost term for the offchain redemption rail."
+      }
+    },
+    {
+      "_order": 2095,
+      "id": "source:6bb202da39b951e7fe50fb2d",
+      "value": {
+        "url": "https://brale.xyz/legal/terms",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": "2026-05-27",
+        "location": "Do the Services cost anything? / Paid Services",
+        "excerpt": "Please see the Services Agreement for a description of the current Paid Services and the associated fees and payment terms.",
+        "assertion": "The website terms defer fee disclosure to the Services Agreement rather than publishing a redemption fee, confirming the fee term is contractual and account-scoped."
+      }
+    },
+    {
+      "_order": 2096,
+      "id": "source:6470cf6243ad25b525ccf6bb",
+      "value": {
+        "url": "https://brale.xyz/legal/business-user-agreement",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": "2026-05-27",
+        "location": "Section 3.2 Digital Asset Issuance and Redemption",
+        "excerpt": "We reserve the right to delay or halt purchases and redemptions to comply with Applicable Laws, in times of unusual market conditions, or for any other reason in our sole discretion.",
+        "assertion": "No contractual maximum for end-to-end redemption settlement is published; the agreement instead grants unilateral discretion to delay or halt redemptions."
+      }
+    },
+    {
+      "_order": 2097,
+      "id": "source:5f26a3c2cc5b8e12f9370858",
+      "value": {
+        "url": "https://brale.xyz/legal/business-user-agreement",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": "2026-05-27",
+        "location": "Section 3.2 Digital Asset Issuance and Redemption",
+        "excerpt": "Brale shall not be liable for any losses resulting from or arising out of delays in processing transactions, inability to execute transactions, or lack of timely response from customer support.",
+        "assertion": "The agreement expressly disclaims liability for processing delays, which excludes a same-day or any other guaranteed settlement window."
+      }
+    },
+    {
+      "_order": 2098,
+      "id": "source:b6f42294fc941d977d49fbf4",
+      "value": {
+        "url": "https://brale.xyz/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-09-2026.pdf",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Page 2, SBC Reserve Report and Criteria & Notes",
+        "excerpt": "|US government backed debt|$1,408,578| ... Fair Value of Reserve Assets is defined as the total balance of U.S. denominated assets held by Brale in unencumbered accounts that are segregated from other accounts of Brale.",
+        "assertion": "The September 30, 2026 examination reports the government-debt slice only as one aggregate fair value within a single unencumbered-accounts total; it publishes no instrument maturities, tenor, weighted-average maturity, security identifiers or fund-versus-bill split."
+      }
+    },
+    {
+      "_order": 2099,
+      "id": "source:ec107342c9281b580c456fde",
+      "value": {
+        "url": "https://brale.xyz/security",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "datumAsOf": null,
+        "location": "Reserve composition",
+        "excerpt": "Short-duration US Treasury bills (≤90-day) ... Government money market funds ... Bank deposits",
+        "assertion": "The public reserve policy names ≤90-day bills but also permits government money market funds and bank deposits, so it does not establish a maximum maturity for the entire attested government-debt slice."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2300,
+      "id": "surface:9f4c96121ff0fd122c4ad3bc",
+      "value": "https://brale.xyz/stablecoins/SBC"
+    },
+    {
+      "_order": 2301,
+      "id": "surface:3075e8ad3cdbe2efbd9dd8a8",
+      "value": "https://brale.xyz/security"
+    },
+    {
+      "_order": 2699,
+      "id": "surface:29b905fed91fb6b0c26b5145",
+      "value": "https://brale.xyz/legal/business-user-agreement"
+    },
+    {
+      "_order": 3177,
+      "id": "surface:59ad0bad77ac5d18ec19ff30",
+      "value": "https://brale.xyz/blog/sbc-integrates-layerzero-for-cross-chain-transfers"
+    },
+    {
+      "_order": 3178,
+      "id": "surface:9ee53b836d75c7334ac5e6e1",
+      "value": "https://docs.brale.xyz/coverage/transfer-types"
+    },
+    {
+      "_order": 3179,
+      "id": "surface:9872fdf39398173de349ec49",
+      "value": "https://brale.xyz/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-09-2026.pdf"
+    }
+  ]
+}

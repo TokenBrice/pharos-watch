@@ -1,0 +1,561 @@
+{
+  "entries": [
+    {
+      "_order": 740,
+      "id": "uw-cumiu-chinaamc-39af867ebcc791b1",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "componentKey": "mechanism-review:lossRecoveryDesign",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:lossRecoveryDesign",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:57:42Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R14)",
+      "sourcesRefs": [
+        "source:cb679d2244f13c15d958233e",
+        "source:0823981b37b07d31ae1339fd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b11e3a65fa0c19a7d225e542",
+        "surface:80ae054606dedb34d6c524de",
+        "surface:a77e3086c8a0656a5759f4c5",
+        "surface:18c998c024ae563feb80be17",
+        "surface:af2d724d12c295c291874079",
+        "surface:ff6b17f35035e8966ff9aa15",
+        "surface:6707e890c448576a9e9bb4e0",
+        "surface:dda5afa307b52ed5a78df103"
+      ],
+      "rationale": "lossRecoveryDesign remains undisclosed for the exact tokenized USD share class: the current prospectus publishes pro-rata fund winding-up, omnibus loss sharing, off-chain record repair and replacement of a failed tokenization provider, but no complete stressed holder/nominee priority waterfall or quantified funded recovery resources. The issuer's document archive, September change notice, KFS and financial reports add no such schedule; statutory wind-up participation and routine token recreation are not funded loss recovery."
+    },
+    {
+      "_order": 821,
+      "id": "uw-cumiu-chinaamc-ba0249b25d78b719",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7fab95adfe29aea82c92122a",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:07:00Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R23)",
+      "sourcesRefs": [
+        "source:2ed8d67f2d1a0f90b6417b21"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:64a51b0aaa556ae706ad92db",
+        "surface:6dc17db89c90ee7f29af4540",
+        "surface:4d3e21d91fae652aa8ff616f",
+        "surface:a77e3086c8a0656a5759f4c5",
+        "surface:ff6b17f35035e8966ff9aa15",
+        "surface:d2dc2d4e54f97386315e04f8"
+      ],
+      "rationale": "The exact missing facts are whole-position liquidity horizons for the August Other Money Market Instrument, Time Deposit and Cash and Cash Equivalent buckets. Reviewed August factsheet, September prospectus/KFS, June accounts, issuer document archive and recovered complete October 2 XLSX. These disclose daily share dealing, investment objectives, WAM and holdings, but not per-August-slice realizability, deposit break terms or final USD availability. October bank balances and share redemption promises cannot establish August category liquidity."
+    },
+    {
+      "_order": 822,
+      "id": "uw-cumiu-chinaamc-e6d89c20d599c0cc",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e965f001c86b80c682b9c8fa",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:07:00Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R23)",
+      "sourcesRefs": [
+        "source:2ed8d67f2d1a0f90b6417b21"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:64a51b0aaa556ae706ad92db",
+        "surface:6dc17db89c90ee7f29af4540",
+        "surface:4d3e21d91fae652aa8ff616f",
+        "surface:a77e3086c8a0656a5759f4c5",
+        "surface:ff6b17f35035e8966ff9aa15",
+        "surface:d2dc2d4e54f97386315e04f8"
+      ],
+      "rationale": "The exact missing facts are whole-position liquidity horizons for the August Other Money Market Instrument, Time Deposit and Cash and Cash Equivalent buckets. Reviewed August factsheet, September prospectus/KFS, June accounts, issuer document archive and recovered complete October 2 XLSX. These disclose daily share dealing, investment objectives, WAM and holdings, but not per-August-slice realizability, deposit break terms or final USD availability. October bank balances and share redemption promises cannot establish August category liquidity."
+    },
+    {
+      "_order": 823,
+      "id": "uw-cumiu-chinaamc-a0354241c7b5025a",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fcdb74fe93aaccf1d6f9c7b7",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:07:00Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R23)",
+      "sourcesRefs": [
+        "source:2ed8d67f2d1a0f90b6417b21"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:64a51b0aaa556ae706ad92db",
+        "surface:6dc17db89c90ee7f29af4540",
+        "surface:4d3e21d91fae652aa8ff616f",
+        "surface:a77e3086c8a0656a5759f4c5",
+        "surface:ff6b17f35035e8966ff9aa15",
+        "surface:d2dc2d4e54f97386315e04f8"
+      ],
+      "rationale": "The exact missing facts are whole-position liquidity horizons for the August Other Money Market Instrument, Time Deposit and Cash and Cash Equivalent buckets. Reviewed August factsheet, September prospectus/KFS, June accounts, issuer document archive and recovered complete October 2 XLSX. These disclose daily share dealing, investment objectives, WAM and holdings, but not per-August-slice realizability, deposit break terms or final USD availability. October bank balances and share redemption promises cannot establish August category liquidity."
+    },
+    {
+      "_order": 911,
+      "id": "uw-cumiu-chinaamc-a6a97d819d610c99",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "componentKey": "control:mint-meta:cumiu-chinaamc:242b68650534af3e8c12",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:35c39503f2689113f8d80032",
+        "source:4b9e3a455a8da27eb778952a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3b714a98ac826205c093f084",
+        "surface:a77e3086c8a0656a5759f4c5",
+        "surface:af2d724d12c295c291874079",
+        "surface:b1ee7fec3c55e134fae180a2",
+        "surface:dda5afa307b52ed5a78df103"
+      ],
+      "rationale": "Custody, beneficial human control and approval policy of CUMIU default admins 0x407374be435ed278fca44be695d32f0230fe46e3 and 0x5c943b2b881af70af571098a228d92cbcc2b5ba2 and delegated minters 0x7ba63cdc16abfbe4838eee04aff4150749a21bd8 and 0xb99123ccab3e0110742cede9271953c6803947d4 are not published. Standard Chartered/Libeara platform roles and investor Digital Wallet offline backups do not bind these exact privileged keys. No favorable attestation inferred; typed questions retained."
+    },
+    {
+      "_order": 912,
+      "id": "uw-cumiu-chinaamc-2f814c8d3c208c01",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "componentKey": "control:mint-meta:cumiu-chinaamc:629719261d58e7b110b5",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:35c39503f2689113f8d80032",
+        "source:4b9e3a455a8da27eb778952a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3b714a98ac826205c093f084",
+        "surface:a77e3086c8a0656a5759f4c5",
+        "surface:af2d724d12c295c291874079",
+        "surface:b1ee7fec3c55e134fae180a2",
+        "surface:dda5afa307b52ed5a78df103"
+      ],
+      "rationale": "Custody, beneficial human control and approval policy of CUMIU default admins 0x407374be435ed278fca44be695d32f0230fe46e3 and 0x5c943b2b881af70af571098a228d92cbcc2b5ba2 and delegated minters 0x7ba63cdc16abfbe4838eee04aff4150749a21bd8 and 0xb99123ccab3e0110742cede9271953c6803947d4 are not published. Standard Chartered/Libeara platform roles and investor Digital Wallet offline backups do not bind these exact privileged keys. No favorable attestation inferred; typed questions retained."
+    },
+    {
+      "_order": 913,
+      "id": "uw-cumiu-chinaamc-e86efac6043545c7",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "componentKey": "control:mint-meta:cumiu-chinaamc:93093d353d70ed48724b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:35c39503f2689113f8d80032",
+        "source:4b9e3a455a8da27eb778952a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3b714a98ac826205c093f084",
+        "surface:a77e3086c8a0656a5759f4c5",
+        "surface:af2d724d12c295c291874079",
+        "surface:b1ee7fec3c55e134fae180a2",
+        "surface:dda5afa307b52ed5a78df103"
+      ],
+      "rationale": "Custody, beneficial human control and approval policy of CUMIU default admins 0x407374be435ed278fca44be695d32f0230fe46e3 and 0x5c943b2b881af70af571098a228d92cbcc2b5ba2 and delegated minters 0x7ba63cdc16abfbe4838eee04aff4150749a21bd8 and 0xb99123ccab3e0110742cede9271953c6803947d4 are not published. Standard Chartered/Libeara platform roles and investor Digital Wallet offline backups do not bind these exact privileged keys. No favorable attestation inferred; typed questions retained."
+    },
+    {
+      "_order": 914,
+      "id": "uw-cumiu-chinaamc-f751f44c536cc8aa",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "componentKey": "control:mint-meta:cumiu-chinaamc:b900842dc4e7284c0acb",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:35c39503f2689113f8d80032",
+        "source:4b9e3a455a8da27eb778952a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3b714a98ac826205c093f084",
+        "surface:a77e3086c8a0656a5759f4c5",
+        "surface:af2d724d12c295c291874079",
+        "surface:b1ee7fec3c55e134fae180a2",
+        "surface:dda5afa307b52ed5a78df103"
+      ],
+      "rationale": "Custody, beneficial human control and approval policy of CUMIU default admins 0x407374be435ed278fca44be695d32f0230fe46e3 and 0x5c943b2b881af70af571098a228d92cbcc2b5ba2 and delegated minters 0x7ba63cdc16abfbe4838eee04aff4150749a21bd8 and 0xb99123ccab3e0110742cede9271953c6803947d4 are not published. Standard Chartered/Libeara platform roles and investor Digital Wallet offline backups do not bind these exact privileged keys. No favorable attestation inferred; typed questions retained."
+    },
+    {
+      "_order": 1159,
+      "id": "campaign-lane17-v9g-b7c8396924aae931",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:02:27Z",
+      "reviewer": "Rev_CumiuChinaamc batch64 current-disclosure review",
+      "sourcesRefs": [
+        "source:1a57c7a0b7e6842592f5221d",
+        "source:1a9490da2fe2ce406306e6f7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6dc17db89c90ee7f29af4540",
+        "surface:80ae054606dedb34d6c524de"
+      ],
+      "rationale": "The current daily holdings roster is public but is not a reconciled whole-asset gross composition. The October 15 workbook lists 67 positions totaling 100.0541% of reported NAV weights, leaves Total NAV blank and leaves a 0.8036% Credit Agricole row unclassified. The source rounding disclaimer is not a denominator reconciliation; no normalization or join to independently dated August categories is performed. The issuer publication index still identifies August 31 as the latest English category factsheet. That original portfolio date exceeds the existing 31-day composition budget plus seven-day grace at the October 15 review; its observation clock is not refreshed by retrieval. Current complete score-admissible composition remains unavailable pending source-reconciled data."
+    },
+    {
+      "_order": 1160,
+      "id": "campaign-lane17-v9g-6dbee0d5b07bf7fb",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:cumiu-chinaamc:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:15Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane17Peso)",
+      "sourcesRefs": [
+        "source:2463e2376464d1c1f50b814b",
+        "source:831bde16c82bb50e3818197b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:18c998c024ae563feb80be17",
+        "surface:a77e3086c8a0656a5759f4c5"
+      ],
+      "rationale": "Class I USD tokenized unlisted KFS and prospectus publish a Redemption Charge of up to 5%. The prospectus footnote describes its anti-dilution application when a single investor's redemption on one Dealing Day reaches 20% of sub-fund NAV; it does not establish a second additive 5% fund charge. Bank charges and any currency-conversion costs are additional, and complete distributor-route costs remain unbounded. Existing documentedVariableFee and bounded-terms-gap configuration are retained; no 5% all-in ceiling or zero fee is inferred."
+    },
+    {
+      "_order": 1161,
+      "id": "campaign-lane17-v9g-981c916d5ab7bcce",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:cumiu-chinaamc:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:15Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane17Peso)",
+      "sourcesRefs": [
+        "source:5078d24da6781eba6f6bc7dc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a77e3086c8a0656a5759f4c5"
+      ],
+      "rationale": "The prospectus provides tokenized distributor receipt within one Business Day and normally one further Business Day to end-investors, plus a one-calendar-month extreme-market provision. General Schedule 5 permits extension for legal/FX impediments, and distributor transfer arrangements and compliance remain conditions. No numeric unconditional end-to-end same-notional final-cash settlement SLA is disclosed. Existing diagnostic settlement terms remain unchanged."
+    },
+    {
+      "_order": 1347,
+      "id": "campaign-l00usdy-cumiu-redemption-capacity-20261011",
+      "assetId": "cumiu-chinaamc",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:cumiu-chinaamc:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:36:02Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L00USDY)",
+      "sourcesRefs": [
+        "source:16302ac7f38e0413a27fd499",
+        "source:5838c6e5447ab132bc5db012"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a77e3086c8a0656a5759f4c5",
+        "surface:18c998c024ae563feb80be17",
+        "surface:80ae054606dedb34d6c524de",
+        "surface:6dc17db89c90ee7f29af4540"
+      ],
+      "rationale": "Reviewed the issuer September 14 prospectus, April unlisted-class KFS, current publication index and October 9 complete holdings workbook. These disclose redemption rights, optional 10%-NAV pro-rata gating and conditional cash settlement, but not current executable Class I USD capacity, queue allocation, cash reserved to redeeming holders or distributor-specific available liquidity. The holdings workbook leaves Total NAV blank and is not a redemption-state disclosure. No numerical capacity is inferred from NAV, total supply, portfolio weights, or the discretionary gate."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 795,
+      "id": "source:cb679d2244f13c15d958233e",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-CleanProspectus-ChinaAMCDigitalOFC-CN(September2026)_1789336483417.pdf",
+        "observedAt": "2026-10-03T23:57:39Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Winding up of the Company or a Sub-Fund",
+        "excerpt": "The rights of the holders of Shares to participate in the property comprised in the Company or a Sub-Fund on a winding up shall be proportionate to the respective interests in the Company or Sub-Fund represented by the Shares which they hold.",
+        "assertion": "Publishes pro-rata participation on fund winding-up, not a funded default recovery waterfall joining token nominees, omnibus loss sharing and end-investor claims."
+      }
+    },
+    {
+      "_order": 796,
+      "id": "source:0823981b37b07d31ae1339fd",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/chinaamc/resources/E-KFS-ChinaAMCUSDDigitalMMF(UnlistedClass)(April2026).pdf",
+        "observedAt": "2026-10-03T23:57:40Z",
+        "datumAsOf": null,
+        "location": "Is there any guarantee?, page 11",
+        "excerpt": "The Sub-Fund makes no guarantee of investment return or avoidance of loss. You may not get back the full amount of money you invest.",
+        "assertion": "The exact tokenized unlisted sub-fund discloses investor loss exposure but no reserve fund, insurance amount or recapitalization resources for default recovery."
+      }
+    },
+    {
+      "_order": 915,
+      "id": "source:2ed8d67f2d1a0f90b6417b21",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/Factsheet_USDDTMMF_20260831_EN_1789617629732.pdf",
+        "observedAt": "2026-10-05T00:06:46Z",
+        "datumAsOf": "2026-08-31",
+        "location": "August factsheet page 1, Investment Objective and Fund Information",
+        "excerpt": "The Fund’s objective is to invest in short-term deposits and high quality money market instruments to achieve long-term return in US Dollars in line with prevailing money market rates, with primary considerations of both capital security and liquidity.",
+        "assertion": "Liquidity is an objective and daily dealing concerns fund shares; neither quantifies realization of each complete August reserve-category position."
+      }
+    },
+    {
+      "_order": 984,
+      "id": "source:35c39503f2689113f8d80032",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-CleanProspectus-ChinaAMCDigitalOFC-CN(September2026)_1789336483417.pdf",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Schedule 6, Business Continuity Plans, printed p133 (PDF page 144)",
+        "excerpt": "all private keys for mainnet Digital Wallets are backed-up on hardware devices which are disconnected from the internet and any form of wireless communication",
+        "assertion": "Digital Wallet backup disclosure does not identify the four CUMIU admin/minter EOA keys."
+      }
+    },
+    {
+      "_order": 985,
+      "id": "source:4b9e3a455a8da27eb778952a",
+      "value": {
+        "url": "https://libeara.com/standard-chartered-backs-chinaamcs-first-tokenised-retail-fund/",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": "2025-02-13",
+        "location": "Case study",
+        "excerpt": "Standard Chartered collaborates with ChinaAMC (HK) to build an ecosystem for its tokenised money market fund",
+        "assertion": "Provider named at platform level, not exact role-key custody."
+      }
+    },
+    {
+      "_order": 1214,
+      "id": "source:1a57c7a0b7e6842592f5221d",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/mainFund/fundQuery/getHoldingsDetail?fundID=USDDMMF&curLang=EN",
+        "observedAt": "2026-10-15T11:02:27Z",
+        "datumAsOf": "2026-10-15",
+        "location": "Workbook As of, Total NAV and Weighting(%)",
+        "excerpt": "Total percentages shown in the Holdings table may not equal 100% due to rounding",
+        "assertion": "October 15 workbook: 67 positions total 100.0541% of reported NAV weights, Total NAV blank, Credit Agricole 0.8036% row lacks instrument class and ISIN."
+      }
+    },
+    {
+      "_order": 1215,
+      "id": "source:1a9490da2fe2ce406306e6f7",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/mainWebDailyDocument/tMainWebDailyDocument/listByFundId?fundId=USDDMMF",
+        "observedAt": "2026-10-15T11:02:27Z",
+        "datumAsOf": null,
+        "location": "EN factsheet document index",
+        "excerpt": "Factsheet_USDDTMMF_20260831_EN.pdf",
+        "assertion": "Latest observed category factsheet is August 31; no September allocation is listed on the reviewed archive."
+      }
+    },
+    {
+      "_order": 1216,
+      "id": "source:2463e2376464d1c1f50b814b",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/chinaamc/resources/E-KFS-ChinaAMCUSDDigitalMMF(UnlistedClass)(April2026).pdf",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": null,
+        "location": "What are the fees and charges?, page 11",
+        "excerpt": "Redemption fee: Up to 5% of the total redemption amount",
+        "assertion": "Redemption charge is not an all-in cost ceiling; other fees apply."
+      }
+    },
+    {
+      "_order": 1217,
+      "id": "source:831bde16c82bb50e3818197b",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-CleanProspectus-ChinaAMCDigitalOFC-CN(September2026)_1789336483417.pdf",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": "2026-09-14",
+        "location": "USD sub-fund Appendix, Fees applicable to Unlisted Classes of Shares, printed p170 / PDF p181; Schedule 5 Payment of Redemption Proceeds, printed p125 / PDF p136 (bank charges and currency conversion)",
+        "excerpt": "Fees payable by investors:\n\nClass                                        Class A                Class I              Class F               Class B\nSubscription Charge\n(% of the total subscription                                                          Up to 3%\namount)\n\nConversion Fee\n(% of the total Redemption                                                                N/A\namount converted)\n\nRedemption Charge#\n(% of the total Redemption                                                            Up to 5%\namount)\n#\n  The Manager may charge a Redemption Charge for anti-dilution purpose of up to 5% of the total\nredemption amount if a redemption order from a single investor on a single Dealing Day reaches 20%\nof the Sub-Fund’s Net Asset Value (both Listed Class of Shares and Unlisted Classes of Shares). Such\nRedemption Charge shall reflect the (i) bid-ask spread and/or (ii) fiscal and purchase charges\n(including any stamp duty, other taxes, duties or governmental charges, brokerage, bank charges,\ntransfer fees, or registration fees) which would be incurred for the account of the relevant Sub-Fund in\nrealising assets or closing out positions to provide funds to meet any redemption request.\n\nRedemption proceeds will normally be paid by direct transfer or telegraphic transfer in the Base\nCurrency of the relevant Sub-Fund or the Class Currency of the relevant Class of Shares to the pre-\ndesignated bank account of the Shareholder (at the Shareholder’s risk and expense). No third party\npayments will be permitted. Any bank charges associated with the payment of such redemption\nproceeds will be borne by the redeeming Shareholder.\n\nWhere redemption proceeds are paid in a currency other than the relevant Base Currency or Class\nCurrency, they will be converted from the relevant Base Currency or Class Currency at the cost of\nthe relevant redeeming Shareholders. Any conversion from the relevant Base Currency or Class\nCurrency, will be at the prevailing market rate (whether official or otherwise) which the Manager\ndeems appropriate in the circumstances having regard to any premium or discount which may be\nrelevant and to costs of exchange. The cost of currency conversion (including but not limited to any\nbank charges and charges for telegraphic transfer) will be deducted from the redemption proceeds.",
+        "assertion": "Bank charges and any currency-conversion costs are borne by the redeeming shareholder in addition to the published Redemption Charge; no complete all-in cost ceiling is established."
+      }
+    },
+    {
+      "_order": 1218,
+      "id": "source:5078d24da6781eba6f6bc7dc",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-CleanProspectus-ChinaAMCDigitalOFC-CN(September2026)_1789336483417.pdf",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Schedule 5 Payment of Redemption Proceeds and Redemption of Tokenized Shares, printed pages 125-126",
+        "excerpt": "normally within 3 Business Days",
+        "assertion": "General payment is subject to complete documentation, compliance, currency availability and regulatory delay; tokenized distributor-to-investor transfers have separate conditions."
+      }
+    },
+    {
+      "_order": 1530,
+      "id": "source:16302ac7f38e0413a27fd499",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-CleanProspectus-ChinaAMCDigitalOFC-CN(September2026)_1789336483417.pdf",
+        "observedAt": "2026-10-10T23:36:02Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Printed pages 68, 125-127: Restrictions on redemption; Schedule 5 Payment of Redemption Proceeds; Redemption of Tokenized Shares",
+        "excerpt": "the limitation will apply pro rata so that all Shareholders ... will redeem the same proportion ... Any Shares not redeemed ... will be carried forward ... until the original request has been satisfied in full.",
+        "assertion": "The 10%-NAV optional dealing-day gate is a shared pro-rata restriction and eventual entitlement, not a funded or holder-allocated executable capacity. The document does not disclose current requests, remaining gate allocation, liquid redemption cash, or distributor-specific available capacity."
+      }
+    },
+    {
+      "_order": 1531,
+      "id": "source:5838c6e5447ab132bc5db012",
+      "value": {
+        "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/chinaamc/resources/E-KFS-ChinaAMCUSDDigitalMMF(UnlistedClass)(April2026).pdf",
+        "observedAt": "2026-10-10T23:36:02Z",
+        "datumAsOf": null,
+        "location": "April 2026 KFS pages 6-7: Tokenization of Shares",
+        "excerpt": "Retail investors may only subscribe for, or redeem, tokenized shares in the form of Tokens via Eligible Distributors.",
+        "assertion": "The exact unlisted Class I USD route is intermediary-gated with off-chain cash settlement; neither NAV nor on-chain token balances supplies current executable redemption capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2083,
+      "id": "surface:b11e3a65fa0c19a7d225e542",
+      "value": "https://www.chinaamc.com.hk/product/chinaamc-usd-digital-money-market-fund/"
+    },
+    {
+      "_order": 2084,
+      "id": "surface:80ae054606dedb34d6c524de",
+      "value": "https://www.chinaamc.com.hk/jeecg-boot/mainWebDailyDocument/tMainWebDailyDocument/listByFundId?fundId=USDDMMF"
+    },
+    {
+      "_order": 2085,
+      "id": "surface:a77e3086c8a0656a5759f4c5",
+      "value": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-CleanProspectus-ChinaAMCDigitalOFC-CN(September2026)_1789336483417.pdf"
+    },
+    {
+      "_order": 2086,
+      "id": "surface:18c998c024ae563feb80be17",
+      "value": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/chinaamc/resources/E-KFS-ChinaAMCUSDDigitalMMF(UnlistedClass)(April2026).pdf"
+    },
+    {
+      "_order": 2087,
+      "id": "surface:af2d724d12c295c291874079",
+      "value": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/chinaamc/resources/E-25AFS_DigitalOFC_Cover.pdf"
+    },
+    {
+      "_order": 2088,
+      "id": "surface:ff6b17f35035e8966ff9aa15",
+      "value": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/ChinaAMCDigitalOFC-InterimReport20260630Final(Clean)_cover_1787921459710.pdf"
+    },
+    {
+      "_order": 2089,
+      "id": "surface:6707e890c448576a9e9bb4e0",
+      "value": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-ChinaAMCDigitalOFC-ShareholderNotice_EN_1788174928733.pdf"
+    },
+    {
+      "_order": 2090,
+      "id": "surface:dda5afa307b52ed5a78df103",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x37686928ddf77be20fc4199f03f0638d90d9907e"
+    },
+    {
+      "_order": 2311,
+      "id": "surface:64a51b0aaa556ae706ad92db",
+      "value": "https://www.chinaamc.com.hk/detail?fundId=USDDMMF&fundName=ChinaAMC-USD-Digital-Money-Market-Fund-%28Tokenized-Unlisted-Class%29&lan=EN"
+    },
+    {
+      "_order": 2312,
+      "id": "surface:6dc17db89c90ee7f29af4540",
+      "value": "https://www.chinaamc.com.hk/jeecg-boot/mainFund/fundQuery/getHoldingsDetail?fundID=USDDMMF&curLang=EN"
+    },
+    {
+      "_order": 2313,
+      "id": "surface:4d3e21d91fae652aa8ff616f",
+      "value": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/Factsheet_USDDTMMF_20260831_EN_1789617629732.pdf"
+    },
+    {
+      "_order": 2314,
+      "id": "surface:d2dc2d4e54f97386315e04f8",
+      "value": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0914/2026091400087.pdf"
+    },
+    {
+      "_order": 2447,
+      "id": "surface:3b714a98ac826205c093f084",
+      "value": "https://www.chinaamc.com.hk/detail?fundId=USDDMMF&fundName=ChinaAMC-USD-Digital-Money-Market-Fund-(Tokenized-Unlisted-Class)&lan=EN"
+    },
+    {
+      "_order": 2448,
+      "id": "surface:b1ee7fec3c55e134fae180a2",
+      "value": "https://libeara.com/standard-chartered-backs-chinaamcs-first-tokenised-retail-fund/"
+    }
+  ]
+}

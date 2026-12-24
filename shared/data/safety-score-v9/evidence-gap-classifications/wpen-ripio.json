@@ -1,0 +1,274 @@
+{
+  "entries": [
+    {
+      "_order": 278,
+      "id": "uw-wpen-ripio-7707d5a07a78c3d9",
+      "assetId": "wpen-ripio",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:07:56Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R94)",
+      "sourcesRefs": [
+        "source:7c7333ca565dacf834ac8ae5",
+        "source:3de1892a49885a7b10471943",
+        "source:f6ac949c781aeecde74d0b8e",
+        "source:6a6684ac066bbcac91fc3407"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:3cc9829183470996319d6870",
+        "surface:28976faea1b84c21cf51b751",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:11998514971e53b496773dfb",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:63482a8055889d0213e4caac",
+        "surface:2970a88f65356834da04d0b4",
+        "surface:fb7803bdad7629a7d031c6ff",
+        "surface:496361bc00055b37b328ac24",
+        "surface:a67a62250a2ff141438c04ef"
+      ],
+      "rationale": "For each named wFIAT asset, no documented recurring whole-supply liability-to-fiat-backing reconciliation cadence, common clock, process operator and complete scope was found. The whitepaper claims strict internal processes and optional attestations; March/June report endpoints are historical snapshots, not evidence of every intervening period or a defined recurring regime. June certificates for wBRL/wMXN/wCOP/wCLP were read individually; wCLP has contradictory currency/date text. Exchange custody PoR, bridge counters and ERC20 supply are not this datum. Explicit unknown scalars are preserved."
+    },
+    {
+      "_order": 280,
+      "id": "uw-wpen-ripio-ce35f196d88943be",
+      "assetId": "wpen-ripio",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:00Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-29 (RS-028)",
+      "sourcesRefs": [
+        "source:da81c0c20da2914b70dad43a",
+        "source:aac1b6becc2605adedab5827",
+        "source:3ab611a1842d82f50c3d0a0e",
+        "source:6d6fbb1f0e50e1ce27b9212b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:dd48bf626b7b54b4d1d227db",
+        "surface:96c3dab6751eca0d640256f5",
+        "surface:3cc9829183470996319d6870"
+      ],
+      "rationale": "Re-verified 2026-10-29: no wPEN reserve composition is published. The local-stablecoins page backs the family only at class level ('backed by liquid instruments denominated in the local currency'), and its release archive enumerates certified collateral reports for wBRL, wCOP and wARS as of 03.31.2026 ('First attestation of wBRL collateral has been completed and certified by local public accountants.') with no wPEN certificate, reserve balance, bank identity or instrument split; wPEN's only linked dashboard is on-chain supply. The whitepaper adds only a family claim ('fully collateralized, with the corresponding reserves held in segregated accounts of issuer's affiliated entities') plus attestations published 'periodically' at the issuer's option, and the developer docs restate full collateralization without any inventory. Sibling certificate weights are not transferred. This replaces the 2026-10-03 classification with a fresh dated search over the product, attestation, docs and whitepaper corpus."
+    },
+    {
+      "_order": 1486,
+      "id": "rs-028-wpen-ripio-settlement-20261029",
+      "assetId": "wpen-ripio",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:wpen-ripio:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:00Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-29 (RS-028)",
+      "sourcesRefs": [
+        "source:bc01263645286a4c01c52149",
+        "source:18cf9ffc7f221b17394f6d0f",
+        "source:f07d70aed388d267eb593aed",
+        "source:0cb1ac1843842a33d1c4b2b6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:dd48bf626b7b54b4d1d227db",
+        "surface:96c3dab6751eca0d640256f5",
+        "surface:62e9c9e0e54ff3549541648b",
+        "surface:a4d728163247d587060b8a9c",
+        "surface:3cc9829183470996319d6870"
+      ],
+      "rationale": "wPEN redemption settlement is not disclosed. Ripio presents a family-level wFIAT product whose redemption copy is qualitative only ('Burn the token and receive local currency in your bank account. No delays, no hidden fees.'), and the wFIAT whitepaper denies holders any issuer claim ('a token holder cannot claim any funds or any obligations from the issuer'), so no issuer settlement obligation exists to bound. The issuer developer corpus, enumerated through docs.ripio.com/llms.txt (wFiat overview, contracts, bridge), publishes no redemption window for wPEN, and the Ramps off-ramp corpus documents only status transitions (PENDING/PROCESSING/COMPLETED) with payout described without a deadline, business-day bound, queue or SLA. The only published OTC channel is a contact address with no terms. No wPEN-specific settlement bound is available to curate."
+    },
+    {
+      "_order": 1487,
+      "id": "rs-028-wpen-ripio-cost-20261029",
+      "assetId": "wpen-ripio",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:wpen-ripio:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:00Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-29 (RS-028)",
+      "sourcesRefs": [
+        "source:bc01263645286a4c01c52149",
+        "source:98bd303b17aec7e46b5f063b",
+        "source:18cf9ffc7f221b17394f6d0f",
+        "source:4fe7676e7e897e00cdc8bcc8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:dd48bf626b7b54b4d1d227db",
+        "surface:96c3dab6751eca0d640256f5",
+        "surface:fdafd96c59d83327ecce8d1c",
+        "surface:62e9c9e0e54ff3549541648b",
+        "surface:3cc9829183470996319d6870"
+      ],
+      "rationale": "wPEN same-notional redemption cost is not disclosed. The issuer's only fee statements are qualitative and transfer-scoped ('No platform fees — Send and receive without additional fees. Network costs may apply.'), with the redemption step adding only 'No delays, no hidden fees.' Neither gives an amount, percentage, tier, minimum or waiver rule. The Ramps off-ramp API prices each conversion through a KYC-scoped, customer-bound quote whose response carries a fees[] array and only the invariant 'The fees must leave a positive amount for the customer to receive', so there is no public wPEN redemption fee schedule to hand to the route-config owner. The whitepaper additionally denies holders any issuer claim, leaving a market sale as the only holder disposal path."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1856,
+      "id": "source:bc01263645286a4c01c52149",
+      "value": {
+        "url": "https://www.ripio.com/en/wfiat",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "How it works, step 4 'Redeem whenever you want'",
+        "excerpt": "Burn the token and receive local currency in your bank account. No delays, no hidden fees.",
+        "assertion": "The product page states redemption as an unqualified marketing claim: no settlement deadline, business-day window, availability condition or fee amount, tier or waiver rule is published for wPEN."
+      }
+    },
+    {
+      "_order": 1857,
+      "id": "source:98bd303b17aec7e46b5f063b",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "Why Integrate them in your everyday operations?, item 03 'No platform fees'",
+        "excerpt": "No platform fees — Send and receive without additional fees. Network costs may apply.",
+        "assertion": "The only quantified-sounding fee statement is transfer-scoped (send/receive), not a redemption or off-ramp rate; the page publishes no fee schedule, tier, minimum or network-cost pass-through rule for converting wPEN back to Peruvian soles."
+      }
+    },
+    {
+      "_order": 1858,
+      "id": "source:18cf9ffc7f221b17394f6d0f",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Technical architecture — 'No e-money or deposits' (Version 1.0, October 2025)",
+        "excerpt": "a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market",
+        "assertion": "The issuer's whitepaper denies token holders any issuer claim or redemption right, so it defines no redemption settlement window and no redemption fee."
+      }
+    },
+    {
+      "_order": 1859,
+      "id": "source:f07d70aed388d267eb593aed",
+      "value": {
+        "url": "https://docs.ripio.com/wfiat/overview.md",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Body — collateralization statement and 'How to get wFiat'",
+        "excerpt": "Ripio's wFiat stablecoins are fully collateralized tokens pegged 1:1 to Latin American currencies. Issued and governed by a Ripio subsidiary",
+        "assertion": "The developer documentation restates family-level full collateralization and describes acquisition only through Ramps, Crypto as a Service, OTC contact and DEX swaps; it publishes no wPEN redemption settlement window, payout SLA or fee schedule."
+      }
+    },
+    {
+      "_order": 1860,
+      "id": "source:0cb1ac1843842a33d1c4b2b6",
+      "value": {
+        "url": "https://docs.ripio.com/ramps-api/guides/off-ramp-integration.md",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": null,
+        "location": "Set up the off-ramp session, step 2; Order lifecycle",
+        "excerpt": "Each time the customer sends crypto to a session deposit address, an off-ramp order is created automatically, a fresh quote is applied, the trade executes and the fiat is paid out.",
+        "assertion": "The off-ramp flow is documented as status transitions with no payout deadline, business-day window, queue position, capacity statement or settlement SLA; the order endpoints likewise publish no timing bound."
+      }
+    },
+    {
+      "_order": 1861,
+      "id": "source:4fe7676e7e897e00cdc8bcc8",
+      "value": {
+        "url": "https://docs.ripio.com/ramps-api/quotes/create-quote.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Create Quote — fees paragraph and QuoteResponse.fees",
+        "excerpt": "The fees must leave a positive amount for the customer to receive. When they take the whole amount, or more (`finalToAmount` would be zero or negative), the quote is rejected with `400` / `20104`.",
+        "assertion": "Fees exist only as per-quote, customer-scoped values in a fees[] array (the quote endpoint requires an existing KYC customer), with no published percentage, tier, minimum, cap or waiver rule for wPEN conversions."
+      }
+    },
+    {
+      "_order": 1862,
+      "id": "source:da81c0c20da2914b70dad43a",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "'DID YOU KNOW' — What does \"wrapped\" mean?",
+        "excerpt": "a token that is designed to maintain 1:1 parity with the local currency, backed by liquid instruments denominated in the local currency",
+        "assertion": "Backing is stated only as a local-currency instrument class; no wPEN balance, currency mix, instrument weights or holding institution is published."
+      }
+    },
+    {
+      "_order": 1863,
+      "id": "source:aac1b6becc2605adedab5827",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": "2026-03-31",
+        "location": "WFIAT Releases & Updates — collateral attestation entries",
+        "excerpt": "First attestation of wBRL collateral has been completed and certified by local public accountants.",
+        "assertion": "The issuer's release archive lists certified collateral reports only for wBRL, wCOP and wARS as of 03.31.2026 (each reconciling issued tokens to one domestic bank balance), plus a wPEN on-chain supply dashboard; there is no wPEN certification, reserve balance, bank identity or instrument split."
+      }
+    },
+    {
+      "_order": 1864,
+      "id": "source:3ab611a1842d82f50c3d0a0e",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Economic model & collateralization (Version 1.0, October 2025)",
+        "excerpt": "All issued tokens remain fully collateralized, with the corresponding reserves held in segregated accounts of issuer’s affiliated entities. Strict reconciliation processes are kept, and issuer may publish independent third-party attestations periodically to ensure transparency and proof of backing.",
+        "assertion": "The whitepaper commits to full collateralization and optional periodic attestations but publishes no wPEN-specific dated report, instrument weights, holding institution or reconciliation cadence."
+      }
+    },
+    {
+      "_order": 1865,
+      "id": "source:6d6fbb1f0e50e1ce27b9212b",
+      "value": {
+        "url": "https://docs.ripio.com/wfiat/overview.md",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Body — collateralization statement",
+        "excerpt": "Ripio's wFiat stablecoins are fully collateralized tokens pegged 1:1 to Latin American currencies",
+        "assertion": "The developer documentation publishes contracts, networks, bridge mechanics and usage only; it adds no wPEN reserve inventory, weight, balance or attestation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3005,
+      "id": "surface:62e9c9e0e54ff3549541648b",
+      "value": "https://docs.ripio.com/ramps-api/guides/off-ramp-integration.md"
+    },
+    {
+      "_order": 3006,
+      "id": "surface:fdafd96c59d83327ecce8d1c",
+      "value": "https://docs.ripio.com/ramps-api/quotes/create-quote.md"
+    }
+  ]
+}

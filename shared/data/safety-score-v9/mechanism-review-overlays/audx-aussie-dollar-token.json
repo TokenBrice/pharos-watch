@@ -1,0 +1,47 @@
+{
+  "overlays": [
+    {
+      "_order": 109,
+      "assetId": "audx-aussie-dollar-token",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-29",
+      "sources": [
+        {
+          "label": "AUDX binding platform terms updated 2025-06-24",
+          "url": "https://www.audxtoken.com/terms-and-conditions"
+        },
+        {
+          "label": "AUDX product disclosure statement dated 2025-12-19",
+          "url": "https://www.audxtoken.com/_files/ugd/539754_a67b17ada9b3459ca3d94fcc8736803d.pdf"
+        },
+        {
+          "label": "Aura Partners AUDX limited-assurance report as of 2026-06-30",
+          "url": "https://www.audxtoken.com/_files/ugd/539754_f60cd94b9a5148cfafd351f6157c8036.pdf"
+        },
+        {
+          "label": "Aura Partners AUDX limited-assurance report as of 2026-07-31 (report dated 2026-08-20)",
+          "url": "https://www.audxtoken.com/_files/ugd/539754_d2b6ce0bfdd947bda8375fe3283a0491.pdf"
+        },
+        {
+          "label": "AUDX monthly transparency archive",
+          "url": "https://www.audxtoken.com/transparency"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-29 against Aura Partners' independent limited-assurance report dated 2026-08-20 for the 2026-07-31 23:59 AEDT reporting point. Aura obtained independent reserve-institution confirmation, checked on-chain supply, and reconciled AUD 3,231,371.79 of designated reserves to AUDX supply of AUD 3,208,057, supporting adequate assuranceAndReconciliation only. AUDX terms and PDS continue to support limited claimAndSegregation; the report confirms designated accounts but names no institutions, provider allocations, anti-rehypothecation controls, or failure and successor-custody mechanics, so custodyContinuity remains unavailable.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Searched the binding terms, PDS, June 2026 Aura report, and transparency archive. They confirm designated reserve accounts but do not name the financial institutions, give provider allocations, state provider-level anti-rehypothecation controls, or document failure, replacement, and successor-custody mechanics.",
+          "sourceUrl": "https://www.audxtoken.com/transparency"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

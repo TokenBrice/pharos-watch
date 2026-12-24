@@ -36,7 +36,7 @@ describe("incident review key migration", () => {
     expect(generated.counts.skipped).toBe(registry.negativeReviews.length - subjects.length);
     expect(generated.counts.total + generated.counts.skipped).toBe(registry.negativeReviews.length);
     expect(generated.counts.orphans).toBe(23);
-    expect(generated.counts.authoredRetired).toBe(37);
+    expect(generated.counts.authoredRetired).toBe(49);
     expect(generated.counts.orphans + generated.counts.authoredRetired).toBe(generated.counts.retired);
     expect(generated.counts.mapped + generated.counts.retired).toBe(generated.counts.total);
   });
@@ -59,7 +59,7 @@ describe("incident review key migration", () => {
       new Set(Object.keys(INCIDENT_REVIEW_ORPHAN_ADJUDICATIONS)),
     );
     expect(adjudicated).toHaveLength(23);
-    expect(retired).toHaveLength(60);
+    expect(retired).toHaveLength(72);
     expect(retired.filter((row) => row.collidesWithCurrentCandidate)).toHaveLength(11);
     expect(retired.every((row) => row.authored === null && row.reason.length > 0 && row.applied === "retired")).toBe(true);
     expect(retired.find((row) => row.reviewId === "i203-cngn-compliant-naira-3ed94b7a7d58976299ac-20261011"))
@@ -88,18 +88,30 @@ describe("incident review key migration", () => {
     const beforeRotation = (id: string) => /-w(?:clp|mxn|pen)-ripio-[a-f0-9]{20}-20261011$/u.test(id);
     expect(neg.filter((r) => beforeRotation(r.reviewId)).every((r) => r.retired)).toBe(true);
     expect(authoredRetirements.map((r) => r.reviewId).filter((id) => !beforeRotation(id))).toEqual([
+      "i03paxgb-audf-forte-f9babcd3fe6ff0bd1874-20261011",
+      "i43apxusdb-usdsm-stable-mint-bbb3136e12def53ad156-20261011",
+      "i04usatb-idrx-idrx-056d61b988eeac59fbc0-20261011",
+      "i04usatb-idrx-idrx-9db79d621bc23df99fe5-20261011",
       "i04usatb-pyusd-paypal-60fb9286ab31a208f644-20261011",
       "j37cngn-cngn-compliant-naira-3f951830830ae9d95d3a-20261011",
       "j37cngn-cngn-compliant-naira-416147044d1f1f58f782-20261011",
       "j37cngn-cngn-compliant-naira-60b1b3744ac9e05cb3a0-20261011",
       "j14susde-susde-ethena-4757f6af08b19cd8b007-20261011",
+      "j17iusd-nusd-nexus-423a9a3f09bcd2dda716-20261011",
+      "j17iusd-nusd-nexus-bb1a2fbede2154ea6405-20261011",
+      "j17iusd-nusd-nexus-e3970afca5c1713d7116-20261011",
       "j04usdg-idrx-idrx-909755b8ac65ffca9f7d-20261011",
+      "h16nusd-nusd-nexus-4ac91a4c7821e4d82765-20261011",
+      "h16nusd-nusd-nexus-80fbbb9e65af7c8166ca-20261011",
+      "h16nusd-nusd-nexus-a0cb749c986df85f5929-20261011",
+      "i202-nusd-nexus-6b3d7a176f1339434313-20261011",
       "i203-cngn-compliant-naira-3ed94b7a7d58976299ac-20261011",
       "ir-iss-m-fusd-finchain-solana-mint-authority-20261030",
       "inc3-jaaa-janus-henderson-anemoy-xlayer-20261124",
       "inc5-stcusd-cap-megaeth-20261124",
       "inc2-wclp-ripio-tempo-20261123",
       "inc6-wars-argentine-peso-tempo-20261124",
+      "inc6-idrx-idrx-klaytn-20261124",
       "inc6-idrx-idrx-celo-20261124",
       "inc6-sfrax-frax-arbitrum-20261124",
       "inc6-sfrax-frax-optimism-20261124",

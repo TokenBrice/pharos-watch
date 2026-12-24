@@ -22,11 +22,9 @@ import { V9WrapperFormSchema } from "./safety-score-v9-wrapper";
 import { DependencyTypeSchema } from "./dependency-types";
 import {
   V9RatingStatusSchema, V9CompactPartialEvidenceSchema, refineV9RatingStatusFields,
-  projectV9CompactPartialEvidence,
 } from "./safety-score-v9-causes";
 import { refineV9PublicGapContext } from "./safety-score-v9-public-causes";
-import { SafetyScoreV9PillarFreshnessSchema, refineSafetyScoreV9PillarFreshness } from "./safety-score-v9-public-facts";
-import { primaryV9NotRatedReason } from "./safety-score-v9-public-attribution";
+import { isUniqueSorted, SafetyScoreV9PillarFreshnessSchema, refineSafetyScoreV9PillarFreshness } from "./safety-score-v9-public-facts";
 import { ListingClassSchema } from "./stablecoin-taxonomy";
 
 export const REPORT_CARDS_V9_RESPONSE_SCHEMA_VERSION = 9;
@@ -238,13 +236,6 @@ function sameJson(left: unknown, right: unknown): boolean {
   const rightKeys = Object.keys(rightRecord).filter((key) => rightRecord[key] !== undefined);
   if (leftKeys.length !== rightKeys.length) return false;
   return leftKeys.every((key) => Object.prototype.hasOwnProperty.call(rightRecord, key) && sameJson(leftRecord[key], rightRecord[key]));
-}
-
-function isUniqueSorted(values: readonly string[]): boolean {
-  return (
-    new Set(values).size === values.length &&
-    values.every((value, index) => index === 0 || values[index - 1]! < value)
-  );
 }
 
 /**
@@ -627,22 +618,3 @@ export const SafetyGradesResponseSchema = z
     }
   });
 export type SafetyGradesResponse = z.infer<typeof SafetyGradesResponseSchema>;
-
-export function projectSafetyGrades(snapshot: ReportCardsV9CurrentResponse): SafetyGradesResponse {
-  return {
-    schemaVersion: 1,
-    model: "v9",
-    methodologyVersion: snapshot.methodology.version,
-    asOfSec: snapshot.asOfSec,
-    updatedAt: snapshot.updatedAt,
-    publicationStatus: snapshot.publicationHealth.status,
-    grades: snapshot.cards.map((card) => {
-      const notRatedReason = card.ratingStatus === "not-rated" ? primaryV9NotRatedReason(card.nrReasons) : undefined;
-      return {
-        id: card.id, score: card.score, grade: card.grade, ratingStatus: card.ratingStatus,
-        partialEvidence: projectV9CompactPartialEvidence(card.partialEvidence),
-        ...(notRatedReason ? { notRatedReason } : {}),
-      };
-    }),
-  };
-}

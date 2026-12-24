@@ -1,5 +1,5 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { clamp, clampScore } from "@shared/lib/math";
 import {
   DURABILITY_COMPONENT_WEIGHTS,
@@ -20,12 +20,11 @@ import {
   normalizeDexSymbol,
 } from "../../lib/dex-cron-constants";
 import type { LiquidityFallbackCounters, LiquidityMetrics, SourcePoolGraph, ScoreComponents, SymbolLookups } from "./types";
-import { VOLATILE_PAIR_QUALITY, SYMBOL_GOVERNANCE } from "./constants";
-import { buildChainAddressKey } from "./token-resolution";
+import { VOLATILE_PAIR_QUALITY, SYMBOL_PAIR_QUALITY, governancePairQuality } from "./constants";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 export {
   buildPoolFingerprint,
   getGtDexQuality,
-  resolveCensusProtocol,
 } from "./pool-normalization";
 export { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 
@@ -277,25 +276,31 @@ export function getPairQuality(symbol: string): number {
   if (compositeSymbols) {
     return Math.max(...compositeSymbols.map((sym) => getPairQuality(sym)));
   }
-  const gov = SYMBOL_GOVERNANCE.get(normalized);
-  if (gov) {
-    if (gov === "centralized") return 1.0;
-    if (gov === "decentralized") return 0.9;
-    if (gov === "centralized-dependent") return 0.8;
-    return 0.7;
-  }
-  return VOLATILE_PAIR_QUALITY[normalized] ?? 0.3;
+  return SYMBOL_PAIR_QUALITY.get(normalized) ?? VOLATILE_PAIR_QUALITY[normalized] ?? 0.3;
 }
 
 /**
  * Compute pair quality for a stablecoin in a multi-asset pool.
  * Returns the best quality among co-tokens (one good exit route suffices).
+ * `tokenIds` are the pool's tracked coins resolved by address: each is valued
+ * as that coin, and only the remaining symbols are looked up by name.
  */
-export function computePoolPairQuality(poolSymbols: string[], stablecoinSymbol: string): number {
-  const stablecoinKey = normalizeDexSymbol(stablecoinSymbol);
+export function computePoolPairQuality(
+  poolSymbols: string[],
+  stablecoinSymbol: string,
+  stablecoinId?: string,
+  tokenIds: Iterable<string | null | undefined> = [],
+): number {
+  const settledSymbols = new Set([normalizeDexSymbol(stablecoinSymbol)]);
   let best = 0;
+  for (const id of tokenIds) {
+    const meta = id && id !== stablecoinId ? WORKER_TRACKED_META_BY_ID.get(id) : undefined;
+    if (!meta) continue;
+    settledSymbols.add(normalizeDexSymbol(meta.symbol));
+    best = Math.max(best, governancePairQuality(meta.governance));
+  }
   for (const sym of poolSymbols) {
-    if (normalizeDexSymbol(sym) === stablecoinKey) continue;
+    if (settledSymbols.has(normalizeDexSymbol(sym))) continue;
     best = Math.max(best, getPairQuality(sym));
   }
   return best || 0.3;

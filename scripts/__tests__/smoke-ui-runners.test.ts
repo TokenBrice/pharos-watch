@@ -1,6 +1,10 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
+import { parsePreviewOptions } from "../maintenance/preview-agent";
+import { contactSheet, parseVisualOptions, visualReport } from "../maintenance/qa-visual";
+import { changedVisualRoutes } from "../ci/run-pages-artifact-lane";
+import { CliUsageError } from "../lib/cli-args.mjs";
 import { JSDOM } from "jsdom";
-import { chunkOverflowRoutes, getOverflowWorkerCount, isAnalyticsCspViolation, runSmokeRun, HOMEPAGE_RECENT_EVENTS_SMOKE_PATH } from "../maintenance/smoke-ui.mjs";
+import { parseSmokeOptions, isAnalyticsCspViolation, runSmokeRun, HOMEPAGE_RECENT_EVENTS_SMOKE_PATH } from "../maintenance/smoke-ui.mjs";
 import {
   getTouchScanOutcome,
   ROUTE_CAPTURE_FN,
@@ -18,7 +22,7 @@ import {
   getConsoleScanOutcome,
   isProfileFeedbackInteractionRoute,
 } from "../maintenance/smoke-mobile-ui.mjs";
-import { withEnv, withTempRepo } from "./helpers/test-state";
+import { withTempRepo } from "./helpers/test-state";
 import { assertOgImageResult, assertOgRedirectResult, isRetryableStatus, OG_REDIRECT_SMOKE_PATH } from "../maintenance/smoke-api.mjs";
 import {
   assertNonceProtectedHtml,
@@ -42,7 +46,7 @@ import { jsonResponse } from "./smoke-ops.test-support";
 import { withRedirectFixture } from "./smoke-route-identity.test-support";
 import { execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { symlinkSync } from "node:fs";
+import { symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { PassThrough } from "node:stream";
@@ -55,13 +59,58 @@ import {
 } from "../lib/smoke-runtime.mjs";
 import { checkApiImageCrawl, checkSitemapCrawl, checkSitemapUrls } from "../ci/check-seo-live-smoke.mjs";
 
+describe("offline operator previews", () => {
+  it("plans loopback URLs without a build, secret or socket", () => {
+    expect(parsePreviewOptions(["--help"])).toBeNull();
+    expect(parsePreviewOptions(["--check-only"])?.urls).toContain("http://127.0.0.1:4173/safety-scores/");
+    expect(parsePreviewOptions(["--port", "4312", "--no-build", "--routes", "/,/status/", "--json", "--dry-run"]))
+      .toMatchObject({ dryRun: true, build: false, json: true, urls: ["http://127.0.0.1:4312/", "http://127.0.0.1:4312/status/"] });
+    for (const args of [["--port", "65536"], ["--port", "1px"], ["--routes", "//example.org"], ["--unknown"]]) {
+      expect(() => parsePreviewOptions(args)).toThrow(CliUsageError);
+    }
+  });
+
+  it("plans the full matrix and strictly validates visual overrides", () => {
+    expect(parseVisualOptions(["--help"])).toBeNull();
+    expect(parseVisualOptions(["--dry-run"])?.captures).toHaveLength(30);
+    const plan = parseVisualOptions(["--routes", "/status/", "--viewports", "320x640", "--themes", "dark", "--fail-on-issues", "--json"]);
+    expect(plan).toMatchObject({ json: true, failOnIssues: true, captures: [{ route: "/status/", width: 320, height: 640, theme: "dark" }] });
+    for (const args of [["--viewports", "0x12"], ["--themes", "system"], ["--routes", "/,"], ["--out-dir", ".", "--base-dir", "./"]]) {
+      expect(() => parseVisualOptions(args)).toThrow(CliUsageError);
+    }
+  });
+
+  it("aggregates issues and embeds escaped before/after pairs in a portable sheet", () => {
+    const [light, dark] = parseVisualOptions(["--routes", "/?q=<script>", "--viewports", "390x844"])!.captures;
+    const report = visualReport([
+      { ...light, captured: true, issues: [{ kind: "touch", message: "<script>" }, { kind: "touch", message: "tiny" }] },
+      { ...dark, captured: false, issues: [{ kind: "capture", message: "timeout" }] },
+    ], new Date(0));
+    expect(report).toMatchObject({ captured: 1, issueCount: 3, counts: { touch: 2, capture: 1 } });
+    withTempRepo("visual", { [light.file]: "after", [`base/${light.file}`]: "before" }, (dir) => {
+      const base = join(dir, "base");
+      writeFileSync(join(base, "report.json"), JSON.stringify(report));
+      expect(contactSheet(report, dir, base)).not.toContain(Buffer.from("before").toString("base64"));
+      writeFileSync(join(base, "report.json"), JSON.stringify(visualReport([report.results[0]!], new Date(0))));
+      const html = contactSheet(report, dir, base);
+      expect(html).not.toContain("<script>");
+      expect(html).toContain("No capture");
+      for (const value of ["before", "after"]) expect(html).toContain(`data:image/png;base64,${Buffer.from(value).toString("base64")}`);
+    });
+  });
+
+  it("targets exported routes, samples dynamic detail and bounds the Pages lane", () => {
+    const routes = changedVisualRoutes(["src/app/(public)/status/page.tsx", "src/app/stablecoin/[id]/page.tsx",
+      "src/components/ui/button.tsx", "src/app/yield/page.tsx"], (route) => route !== "/ui/");
+    expect(routes).toEqual(["/status/", "/stablecoin/usdt-tether/", "/"]);
+  });
+});
+
 function makeFixture(html: string, { stubGeometry = false } = {}) {
   const dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, { url: "https://example.com" });
   const win = dom.window;
 
-  // The homepage capture calls these only on its unrevealed-table path; keep
-  // them inert so the empty-table control exercises the loop without jsdom's
-  // "not implemented" navigation stubs.
+  win.Element.prototype.scrollIntoView = vi.fn();
   win.scrollTo = () => undefined;
   win.setTimeout = ((handler: () => void) => {
     handler();
@@ -125,21 +174,16 @@ function makeFixture(html: string, { stubGeometry = false } = {}) {
 const HOME_CONFIG = {
   baseUrl: "https://example.com",
   expectedGaId: null,
-  mobileHeight: 844,
-  mobileWidth: 390,
-  overflowRetryExtraWaitMs: 2000,
-  overflowSampleIntervalMs: 350,
-  overflowSettleSamples: 4,
-  overflowWaitMs: 2000,
-  routes: [],
-  skipOverflow: false,
-  styleReadyTimeoutMs: 4000,
+  runOverflow: false,
   uiRetryCount: 0,
   uiRetryDelayMs: 0,
   waitTimeoutMs: 40,
 };
 
-const ROW_HTML = `<table><tbody><tr><td>USDT Tether</td></tr></tbody></table>`;
+const ROW_HTML = `<section id="home-alt-rankings">
+  <div role="group" aria-label="Filter by peg currency"><button aria-pressed="false">Non-USD</button></div>
+  <table><tbody><tr><td><a data-stablecoin-detail-link="true" href="/stablecoin/usdt-tether/">USDT Tether</a></td></tr></tbody></table>
+</section>`;
 
 function homepageDeps(win: Window) {
   return { document: win.document, window: win, fetch: win.fetch, setTimeout: win.setTimeout };
@@ -161,9 +205,13 @@ function makeEventsFetch(win: Window, body: string) {
 }
 
 describe("smoke-ui homepage runner", () => {
-  async function runHome(html: string, body: string) {
+  async function runHome(html: string, body: string, updateRows = true) {
     const { dom, page, win } = makeFixture(html);
     try {
+      win.document.querySelector("button")?.addEventListener("click", (event) => {
+        (event.target as Element).setAttribute("aria-pressed", "true");
+        if (updateRows) win.document.querySelector("a")?.setAttribute("href", "/stablecoin/eurc-circle/");
+      });
       const requestedUrls = makeEventsFetch(win, body);
       const result = await runSmokeRun(page as never, HOME_CONFIG as never, homepageDeps(win) as never);
       return { requestedUrls, result };
@@ -177,6 +225,7 @@ describe("smoke-ui homepage runner", () => {
     expect(requestedUrls).toEqual([HOMEPAGE_RECENT_EVENTS_SMOKE_PATH]);
     expect(result.homepage?.timedOut).toBe(false);
     expect(result.homepage?.rows).toBe(1);
+    expect(result.homepage?.pegFilterChanged).toBe(true);
     expect(result.homepage?.recentEvents).toMatchObject({ ok: true, status: 200, count: 2, error: null });
   });
 
@@ -186,6 +235,13 @@ describe("smoke-ui homepage runner", () => {
   ])("reports %s as a failed events contract", async (_label, body, error) => {
     const { result } = await runHome(ROW_HTML, body);
     expect(result.homepage?.recentEvents).toMatchObject({ ok: false, status: 200, count: null, error });
+  });
+
+  it("rejects static rankings and a pressed filter that leaves the same rows", async () => {
+    for (const html of [ROW_HTML.replace(/<div.*<\/div>/, ""), ROW_HTML]) {
+      const { result } = await runHome(html, '{"events":[]}', false);
+      expect(result.homepage).toMatchObject({ timedOut: true, pegFilterChanged: false });
+    }
   });
 
   it("waits for a real row instead of reporting one that never appears", async () => {
@@ -260,6 +316,20 @@ describe("smoke-mobile-ui table scan", () => {
     dom.window.close();
   });
 
+  it("keeps the 24px floor on chart toolbars and ordinary controls", async () => {
+    const { dom, win } = makeFixture(`
+      <div class="recharts-wrapper chart-toolbar"><button id="chart" data-rect="0,0,16,16">Zoom</button></div>
+      <button id="roadmap" class="roadmap graph" data-rect="0,20,16,36">Next</button>
+      <svg class="recharts-surface"><circle tabindex="0" data-rect="0,40,16,56"></circle></svg>
+      <button data-mobile-smoke-allow-small-target data-rect="0,60,16,76">Mark</button>`, { stubGeometry: true });
+    const { touchScan } = await runTableScan(win, { table: false, touch: true });
+    expect(touchScan.allowedSmallTargets).toBe(2);
+    expect(touchScan.violations).toMatchObject([
+      { selector: "button#chart", severity: "hard-floor" }, { selector: "button#roadmap", severity: "hard-floor" },
+    ]);
+    dom.window.close();
+  });
+
   it("enforces strict touch targets on buttons missing h-11 while respecting explicit allowlists", async () => {
     const html = `
       <button id="small-btn" class="px-2 py-1" data-rect="0,0,64,32">Filter</button>
@@ -318,19 +388,18 @@ describe("smoke-mobile-ui table scan", () => {
   });
 });
 
-describe("getOverflowWorkerCount", () => {
-  it("allows env overrides while capping workers to six and route count", () => {
-    withEnv("SMOKE_UI_OVERFLOW_WORKERS", "8", () => {
-      expect(getOverflowWorkerCount("local", 11)).toBe(6);
-      expect(getOverflowWorkerCount("local", 2)).toBe(2);
-    });
-  });
-});
-
-describe("chunkOverflowRoutes", () => {
-  it("returns no chunks for empty input or disabled workers", () => {
-    expect(chunkOverflowRoutes([], 2)).toEqual([]);
-    expect(chunkOverflowRoutes(["/"], 0)).toEqual([]);
+describe("desktop smoke", () => {
+  it("checks only the desktop filter viewport and retries persistent overflow", async () => {
+    const widths: number[] = [];
+    const page = {
+      setViewportSize: ({ width }: { width: number }) => widths.push(width),
+      goto: async () => {},
+      evaluate: async () => ({ hasOverflow: true }),
+    };
+    const result = await runSmokeRun(page, { ...HOME_CONFIG, runHomepage: false, runOverflow: true });
+    expect(widths).toEqual([1280]);
+    expect(result.overflowChecks).toEqual([{ route: "/ [desktop filters]", initial: { hasOverflow: true }, retry: { hasOverflow: true } }]);
+    expect(() => parseSmokeOptions(["--mode", "invalid"])).toThrow();
   });
 
   it("matches analytics CSP hosts without spoofed domains", () => {
@@ -474,6 +543,22 @@ describe("assertNonceProtectedHtml", () => {
       return new Response(good, { headers, status: path === "/404" ? 404 : 200 });
     });
     expect(paths).toEqual(["/", "/404", "/stablecoin/usdt-tether/"]);
+    let detailHits = 0;
+    let notFoundHits = 0;
+    await verifyPagesDeploymentNonces(origin, async (url) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/404" && ++notFoundHits === 1) return new Response(good, { headers: { "content-security-policy": "script-src 'self'", "content-type": "text/html" }, status: 404 });
+      if (path === "/stablecoin/usdt-tether/" && ++detailHits === 1) return new Response("not ready", { status: 404 });
+      return new Response(good, { headers, status: path === "/404" ? 404 : 200 });
+    }, { attempts: 2, delayMs: 0, sleepImpl: async () => {} });
+    expect([notFoundHits, detailHits]).toEqual([2, 2]);
+    let unsafeHits = 0;
+    await expect(verifyPagesDeploymentNonces(origin, async () => {
+      unsafeHits += 1;
+      return new Response(good, { headers: { "content-security-policy": "script-src 'self' 'unsafe-inline'", "content-type": "text/html" }, status: 200 });
+    }, { attempts: 3, delayMs: 0, sleepImpl: async () => {} })).rejects.toThrow("unsafe inline");
+    expect(unsafeHits).toBe(1);
+    await expect(verifyPagesDeploymentNonces(origin, async () => new Response(good, { headers }), { attempts: 0 })).rejects.toThrow("positive integer attempts");
     await expect(verifyPagesDeploymentNonces(origin, async () => new Response("", { headers }))).rejects.toThrow("no inline");
   });
   it.each([

@@ -1,0 +1,248 @@
+{
+  "entries": [
+    {
+      "_order": 932,
+      "id": "uw-uktbl-spiko-e37a047e9bac8de7",
+      "assetId": "uktbl-spiko",
+      "scope": {
+        "componentKey": "control:mint-meta:uktbl-spiko:6d47c9067377db997ea5",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:04Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K01)",
+      "sourcesRefs": [
+        "source:8a85b0218c660fb347da0275",
+        "source:829a81015016183f63b80e99",
+        "source:63822452dd68f1771c8efb51",
+        "source:2b52e6ad0c1965ed0f8826b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:55766db010bfd3ae98b5e1ef",
+        "surface:0694915ed89a94f369c889d1",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:15f18312b2f27f0d3704a36e",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:23c0335afa06e42be6490ec7",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ca65e9b630ac2560f6d2668e",
+        "surface:54b03a3013714e08b67ebf73",
+        "surface:ac5a2a16da3e9d0b69b7d1a2"
+      ],
+      "rationale": "Required: custody scheme and approval/recovery boundaries for Stellar owner/admin GBYIQXBKEB655EB3WTRITS6RR5GXEP6SQRBLPREZHNFYKT7WBMTMPR3H and Ethereum initiators 0x7a493c05479f6132cb895c72c49439139b595eb4, 0xe582cddcb3d2374adbb34c9afe76683d019c8a2b. Spiko names managed Dfns relayer signing and distinct initiator/approver roles; Dfns supports multiple security models. No primary exact-controller custody configuration/policy mapping was found. C is this missing off-chain mapping, not role topology; typed questions stay open."
+    },
+    {
+      "_order": 933,
+      "id": "uw-uktbl-spiko-738fb6863a414482",
+      "assetId": "uktbl-spiko",
+      "scope": {
+        "componentKey": "control:mint-meta:uktbl-spiko:c457ab656a7f4acbaa31",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:04Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K01)",
+      "sourcesRefs": [
+        "source:8a85b0218c660fb347da0275",
+        "source:829a81015016183f63b80e99",
+        "source:63822452dd68f1771c8efb51",
+        "source:2b52e6ad0c1965ed0f8826b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:55766db010bfd3ae98b5e1ef",
+        "surface:0694915ed89a94f369c889d1",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:15f18312b2f27f0d3704a36e",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:23c0335afa06e42be6490ec7",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ca65e9b630ac2560f6d2668e",
+        "surface:54b03a3013714e08b67ebf73",
+        "surface:ac5a2a16da3e9d0b69b7d1a2"
+      ],
+      "rationale": "Required: custody scheme and approval/recovery boundaries for Stellar owner/admin GBYIQXBKEB655EB3WTRITS6RR5GXEP6SQRBLPREZHNFYKT7WBMTMPR3H and Ethereum initiators 0x7a493c05479f6132cb895c72c49439139b595eb4, 0xe582cddcb3d2374adbb34c9afe76683d019c8a2b. Spiko names managed Dfns relayer signing and distinct initiator/approver roles; Dfns supports multiple security models. No primary exact-controller custody configuration/policy mapping was found. C is this missing off-chain mapping, not role topology; typed questions stay open."
+    },
+    {
+      "_order": 1302,
+      "id": "campaign-lane53-v9g-168222efca5134ce",
+      "assetId": "uktbl-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:uktbl-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane53Spiko)",
+      "sourcesRefs": [
+        "source:f595bcda00c97b866fcb1b06",
+        "source:73483aafd72cfbf9699579a1",
+        "source:8a68161d025594a390820257"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:768a180b1dab4b2bde4f7eeb",
+        "surface:534d697f5afeeaf143850af3",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Reviewed the exact fund prospectus section UKTBL pages 44–46, current withdrawal recipe and standard/instant documentation. Normal order execution and NAV settlement remain business-calendar-, gate- and suspension-dependent. No unconditional elapsed-second maximum to completed same-notional final bank receipt is published. No conversion of D/D+1 business-day operation into seconds is admitted."
+    },
+    {
+      "_order": 2063,
+      "id": "xnd-20261106-uktbl-spiko-capacity",
+      "assetId": "uktbl-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:uktbl-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:55:23Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:22e6e899c14097135b1403f2",
+        "source:9cdbfd2f6cb3c4654558e127"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:8d9ae3ff629afa9362b86f14"
+      ],
+      "rationale": "The current primary prospectus and exact-class KID establish holder redemption at NAV. The published 10% gate is discretionary and can defer requests; it is not an executable capacity commitment. No issuer-wide executable amount, funded facility size, or unconditional same-notional request-to-payment SLA is disclosed. AUM, reserve assets and borrowing permissions are not capacity. The gate may apply for 20 net asset values over a 3-month period, subject to a maximum duration of 1 month; this is not guaranteed executable throughput."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1000,
+      "id": "source:8a85b0218c660fb347da0275",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-blockchain-infrastructure/",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": "2025-10-24",
+        "location": "Transaction Execution and Relaying",
+        "excerpt": "Transaction Signing: Secures transaction signing using a managed wallet from Dfns",
+        "assertion": "Names relayer signing infrastructure but not the exact Stellar owner/admin key or Ethereum group-10 initiator custody scheme and approval boundaries."
+      }
+    },
+    {
+      "_order": 1001,
+      "id": "source:829a81015016183f63b80e99",
+      "value": {
+        "url": "https://dfns.co/key-management",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": null,
+        "location": "Choose your security model",
+        "excerpt": "MPC or HSM. Mix them by wallet, entity, or mandate. Our key layer adapts to your risk model.",
+        "assertion": "Provider offers different key-security models. Selecting MPC/HSM for these keys from the provider name alone would infer an undisclosed configuration."
+      }
+    },
+    {
+      "_order": 1002,
+      "id": "source:63822452dd68f1771c8efb51",
+      "value": {
+        "url": "https://tech.spiko.io/posts/minter/",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": "2026-03-13",
+        "location": "Security Considerations",
+        "excerpt": "Role segregation: The mint-initiator (our relayer) and the mint-approver (a human supervisor) are distinct roles.",
+        "assertion": "Discloses role separation, not the cryptographic custody scheme or administrator/recovery-policy boundaries for the exact initiator keys."
+      }
+    },
+    {
+      "_order": 1003,
+      "id": "source:2b52e6ad0c1965ed0f8826b3",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Section 2 Stakeholders, page 8",
+        "excerpt": "Spiko Finance maintains control over the management of the shareholder register. For this purpose, Spiko Finance relies on public Distributed Ledger Technologies (DLT).",
+        "assertion": "Identifies register administration, bank asset custody and statutory auditor, not exact controller-key custody or signing-policy administration."
+      }
+    },
+    {
+      "_order": 1454,
+      "id": "source:f595bcda00c97b866fcb1b06",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-10-09T10:37:27Z",
+        "datumAsOf": "2026-09-01",
+        "location": "UKTBL pages 44–46 order execution, holidays and redemption cap clauses",
+        "excerpt": "Orders received after 11:30 a.m. (Paris time) will be cleared on the following business day.",
+        "assertion": "Order/NAV calendars and gate durations are not an unconditional maximum to completed final-bank settlement."
+      }
+    },
+    {
+      "_order": 2946,
+      "id": "source:22e6e899c14097135b1403f2",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-11-06T20:55:23Z",
+        "datumAsOf": "2026-09-01",
+        "location": "pp. 44–46: redemption entitlement, settlement and discretionary gate",
+        "excerpt": "a threshold of 10% of net assets",
+        "assertion": "The exact fund permits holder redemption at NAV and a discretionary 10% net-redemption gate. The trigger is not guaranteed throughput; unexecuted orders carry forward without priority over subsequent requests. No issuer-wide executable payout quantity or funded facility size is published."
+      }
+    },
+    {
+      "_order": 2947,
+      "id": "source:9cdbfd2f6cb3c4654558e127",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/KID_UKTBL_EN.pdf",
+        "observedAt": "2026-11-06T20:55:22Z",
+        "datumAsOf": "2026-09-01",
+        "location": "p. 1: product identity; p. 3: early redemption",
+        "excerpt": "GBP SHARE ISIN: FR0014012MN7",
+        "assertion": "Identifies the exact tracked share class and documents holder redemption requests with cutoff, calendar and gating qualifications; publishes no executable amount or funded redemption facility."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2484,
+      "id": "surface:15f18312b2f27f0d3704a36e",
+      "value": "https://tech.spiko.io/posts/minter/"
+    },
+    {
+      "_order": 2487,
+      "id": "surface:23c0335afa06e42be6490ec7",
+      "value": "https://dfns.co/key-management"
+    },
+    {
+      "_order": 2488,
+      "id": "surface:ca65e9b630ac2560f6d2668e",
+      "value": "https://www.spiko.io/spiko-treasury-bills-pound"
+    },
+    {
+      "_order": 2489,
+      "id": "surface:ac5a2a16da3e9d0b69b7d1a2",
+      "value": "https://eth.blockscout.com/address/0x344278aff344d6fb960705dc18a4912221608472"
+    },
+    {
+      "_order": 3620,
+      "id": "surface:8d9ae3ff629afa9362b86f14",
+      "value": "https://cdn.spiko.finance/legal_docs/EN/KID_UKTBL_EN.pdf"
+    }
+  ]
+}

@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unknown",
     "confidence": "manual-review",
-    "summary": "HOLLAR has five native facilitators, not one exclusive Aave-v3 borrowing path. Pinned token runtime and all four previously unresolved facilitator addresses establish externally raiseable ceilings: the local facilitators lack token management roles, while separate runtime governance retains cap-changing and upgrade powers. HSM and FlashMinter executable correspondence and GIGAHDX/BIL implementation identities are bound to official source artifacts. Whole backing allocation, complete governance execution reach and collateral-gated issuance remain uncertified.",
+    "summary": "HOLLAR has seven facilitators (2026-12-22): money market, Stability Module, FlashMinter, GIGAHDX, BIL, the Base USDC PSM and a Treasury write-off bucket, not one exclusive Aave-v3 borrowing path. Pinned token runtime and the four facilitator addresses reviewed in October 2026 establish externally raiseable ceilings: the local facilitators lack token management roles, while separate runtime governance retains cap-changing and upgrade powers. HSM and FlashMinter executable correspondence and GIGAHDX/BIL implementation identities are bound to official source artifacts. Whole backing allocation, complete governance execution reach and collateral-gated issuance remain uncertified.",
     "upgradeability": {
       "model": "custom",
       "canChangeMintLogic": true,
@@ -39,9 +39,9 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The Hydration Market facilitator 0x8c0f3b9602374198974d2b2679d14a386f5b108e has a 13,000,000 HOLLAR bucket capacity at Hydration block 15249643. The launch borrowing cap was 2,000,000 HOLLAR; the current token also lists HOLLAR Stability Module, HOLLAR FlashMinter, GIGAHDX and BIL facilitators, each with its own capacity.",
-        "observedAt": "2026-10-01",
-        "observedBlock": 15249643,
+        "capDescription": "The Hydration Market facilitator 0x8c0f3b9602374198974d2b2679d14a386f5b108e has an 11,000,000 HOLLAR bucket capacity at Hydration block 18447755, lowered from 13,000,000 by referendum 453. The launch borrowing cap was 2,000,000 HOLLAR; the current token also lists HOLLAR Stability Module, HOLLAR FlashMinter, GIGAHDX, BIL, HOLLAR PSM Base USDC and Treasury write-off facilitators, each with its own capacity.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 18447755,
         "address": "0x8c0f3b9602374198974d2b2679d14a386f5b108e",
         "sources": [
           {
@@ -192,9 +192,9 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At Hydration block 15404466, capacity and level are 616,665.5 HOLLAR. The facilitator lacks token bucket/admin/facilitator-management roles; the separate runtime admin can raise its ceiling. Its proxy and pool control remain mutable, so no fixed economic bound is claimed.",
-        "observedAt": "2026-10-05",
-        "observedBlock": 15404466,
+        "capDescription": "At Hydration block 18447755, capacity is 1,000,000 HOLLAR and level is 999,700.67 HOLLAR. The facilitator lacks token bucket/admin/facilitator-management roles; the separate runtime admin can raise its ceiling. Its proxy and pool control remain mutable, so no fixed economic bound is claimed.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 18447755,
         "failureDomainKeys": [
           "contract:hydration:0x116d7bb8e4e2a4c932b4d36c115d4122dc360462"
         ],
@@ -252,6 +252,60 @@
           }
         ],
         "evidence": "2026-10-05 research at Hydration block 15404466/hash 0x6bb2b046cba1f4a6d4b5f21c4fa35020acf062f3e68e4d2f117a88d8fd04fc28: EIP-1967 implementation is 0x2d7d76b1b443464e5bc699303438cdbaee708bf2, not the GIGAHDX implementation address. Its runtime independently matches the official GhoAToken artifact after constructor immutables chainId=222222, POOL=0x69310fda58c819ad82df7d2cb61841c853337a53 and addressesProvider=0x653dfc382b74e7399dae06dc4d07202e28b5990b. POOL(), pool.ADDRESSES_PROVIDER() and HOLLAR UNDERLYING_ASSET_ADDRESS() agree at the pin. Source mint/burn forwarding has no capacity-setting or token-role-grant call. The bytecode-bound HOLLAR token denies this facilitator all three management roles, but grants them to separate runtime admin 0xaa7e0000000000000000000000000000000aa7e0, also the provider owner. Replacing local implementation alone cannot impersonate that token-role holder; separate future role grants, cap increases and governance upgrades are retained, not certified absent. Local canRaiseCap=false therefore compiles an externally raiseable ceiling, not a collateral gate or permanent economic bound. Full BIL collateral/backing and proxy-administration execution reach remain outside this atomic cap finding."
+      },
+      {
+        "chain": "hydration",
+        "address": "0xda30cfdf3647c291cb3b0eed6ac5f0fea7f393c4",
+        "label": "HOLLAR PSM Base USDC facilitator",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "At Hydration block 18447755 the bucket capacity is 10,000 HOLLAR and the level 4.91642 HOLLAR. The facilitator holds no token management role; the separate runtime admin can raise the ceiling.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 18447755,
+        "failureDomainKeys": [
+          "contract:hydration:0xda30cfdf3647c291cb3b0eed6ac5f0fea7f393c4"
+        ],
+        "sources": [
+          {
+            "label": "Hydration referendum 450",
+            "url": "https://hydration.subsquare.io/referenda/450"
+          },
+          {
+            "label": "Hydration public RPC",
+            "url": "https://rpc.hydradx.cloud"
+          }
+        ],
+        "evidence": "UUPS proxy with implementation 0x8e12d5a1b220a19f24423b6dd85acaa001a18e3b. It mints on Wormhole messages from Base vault 0xd5fd74f570343245afce4a4c0b24b59179cfdfa7, which holds the deposited USDC. DEFAULT_ADMIN_ROLE is held by the runtime emergency-admin account 0xaa7e0000000000000000000000000000000aa7e1, which Root or a Technical Committee majority can use; a simulated upgradeToAndCall succeeds from it and reverts from 0xaa7e0000000000000000000000000000000aa7e0. Implementation source was not reviewed."
+      },
+      {
+        "chain": "hydration",
+        "address": "0x6d6f646c70792f74727372790000000000000000",
+        "label": "Treasury apyUSD write-off facilitator",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "At Hydration block 18447755 the bucket capacity and level are both 1,293,000 HOLLAR, so no more can be minted unless HOLLAR is burned through this facilitator or the runtime admin raises the ceiling.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 18447755,
+        "failureDomainKeys": [
+          "protocol:hydration:treasury"
+        ],
+        "sources": [
+          {
+            "label": "Hydration referendum 475",
+            "url": "https://hydration.subsquare.io/referenda/475"
+          },
+          {
+            "label": "Hydration runtime 465 dispatcher origins",
+            "url": "https://github.com/galacticcouncil/hydration-node/blob/v57.0.2/runtime/hydradx/src/governance/mod.rs"
+          }
+        ],
+        "evidence": "Runtime Treasury pallet account with no contract code. Referendum 475 created the facilitator to repay loop debt after the December 3, 2026 exploit; the issued HOLLAR has no borrower collateral behind it. Root or the Treasurer track can dispatch calls as this account. It holds none of the HOLLAR token management roles."
       }
     ],
     "economicCapSemantics": "unknown",

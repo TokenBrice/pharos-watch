@@ -40,10 +40,7 @@ const {
   watchlistIdsMock: { current: [] as string[] },
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
-  usePathname: () => pathnameMock.current,
-}));
+vi.mock("next/navigation", async () => (await import("@/test-utils/frontend")).createNextNavigationMock({ push: pushMock, pathname: () => pathnameMock.current }));
 
 vi.mock("next/image", () => ({
   default: (props: ImgHTMLAttributes<HTMLImageElement>) => <img {...props} alt={props.alt ?? ""} />,
@@ -126,7 +123,9 @@ describe("CommandPalette", () => {
     });
   });
 
-  const search = (value: string) => fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value } });
+  const option = (name: RegExp) => screen.getByRole("option", { name });
+  const searchBox = () => screen.getByRole("combobox", { name: "Search" }) as HTMLInputElement;
+  const search = (value: string) => fireEvent.change(searchBox(), { target: { value } });
   function renderPalette(open = true, onOpenChange = vi.fn()) {
     return render(
       <QueryClientProvider client={queryClient}>
@@ -145,9 +144,7 @@ describe("CommandPalette", () => {
   it("renders NAV wrappers with a NAV state instead of an off-peg alert", () => {
     renderPalette();
 
-    const navRow = screen.getByRole("option", {
-      name: /Sky Savings USDSsUSDS.*NAV-priced token/i,
-    });
+    const navRow = option(/Sky Savings USDSsUSDS.*NAV-priced token/i);
 
     expect(navRow.textContent).toContain("NAV");
   });
@@ -160,7 +157,7 @@ describe("CommandPalette", () => {
     renderPalette();
     expect(useCoinStatesMock).toHaveBeenCalledWith({ enabled: true });
     search("USDC");
-    const depegRow = screen.getByRole("option", { name: /^USD CoinDepeg/i });
+    const depegRow = option(/^USD CoinDepeg/i);
     expect(depegRow.querySelector("[data-coin-state=depeg]")?.textContent).toContain("Depeg");
     // Calm coins add nothing: one state, one chip.
     expect(document.querySelectorAll("[data-coin-state]")).toHaveLength(1);
@@ -179,7 +176,7 @@ describe("CommandPalette", () => {
       queryClient.setQueryData(depegResolver.queryKey, { meta, data: { rows: [] } });
       renderPalette();
       search("EURC");
-      const chip = screen.getByRole("option", { name: /EURCDepeg/ }).querySelector("[data-coin-state=depeg]");
+      const chip = option(/EURCDepeg/).querySelector("[data-coin-state=depeg]");
       expect(chip?.getAttribute("title")).toBe(title);
     },
   );
@@ -190,7 +187,7 @@ describe("CommandPalette", () => {
     renderPalette();
 
     search("USDC");
-    expect(screen.getByRole("option", { name: /USD CoinUSDC/i }).textContent).not.toContain("$76.00B");
+    expect(option(/USD CoinUSDC/i).textContent).not.toContain("$76.00B");
 
     act(() => {
       queryClient.setQueryData(STABLECOINS_QUERY_KEY, {
@@ -200,7 +197,7 @@ describe("CommandPalette", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("option", { name: /USD CoinUSDC/i }).textContent).toContain("$76.00B");
+      expect(option(/USD CoinUSDC/i).textContent).toContain("$76.00B");
     });
   });
 
@@ -216,10 +213,10 @@ describe("CommandPalette", () => {
     });
     renderPalette();
     search("USDC");
-    expect(screen.getByRole("option", { name: /USD CoinUSDC/i }).textContent).not.toContain("As of");
+    expect(option(/USD CoinUSDC/i).textContent).not.toContain("As of");
     const reads = fetch.mock.calls.length;
     act(() => vi.advanceTimersByTime(1001));
-    const retained = screen.getByRole("option", { name: /USD CoinUSDC/i });
+    const retained = option(/USD CoinUSDC/i);
     expect(retained.textContent).toContain("$76.00B");
     expect(retained.textContent).toContain("As of");
     expect(fetch.mock.calls.length).toBe(reads);
@@ -233,7 +230,7 @@ describe("CommandPalette", () => {
     });
     renderPalette();
     search("USDC");
-    const row = screen.getByRole("option", { name: /USD CoinUSDC/i });
+    const row = option(/USD CoinUSDC/i);
     expect(row.textContent).toContain("As of");
     fireEvent.click(row);
     expect(pushMock).toHaveBeenCalledWith("/stablecoin/usdc-circle/");
@@ -243,7 +240,7 @@ describe("CommandPalette", () => {
     queryClient.setQueryData(STABLECOINS_QUERY_KEY, { data: stablecoinsPayload(), meta: null });
     renderPalette();
     search("USDC");
-    const row = screen.getByRole("option", { name: /USD CoinUSDC/i });
+    const row = option(/USD CoinUSDC/i);
     expect(row.textContent).not.toContain("$76.00B");
     fireEvent.click(row);
     expect(pushMock).toHaveBeenCalledWith("/stablecoin/usdc-circle/");
@@ -254,7 +251,11 @@ describe("CommandPalette", () => {
     renderPalette();
 
     search("USDT");
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "Search" }), { key: "Enter" });
+    for (const ime of [{ isComposing: true }, { keyCode: 229 }]) {
+      expect(fireEvent.keyDown(searchBox(), { key: "Enter", ...ime })).toBe(true);
+      expect(pushMock).not.toHaveBeenCalled();
+    }
+    fireEvent.keyDown(searchBox(), { key: "Enter" });
 
     expect(window.gtag).toHaveBeenCalledWith("event", "palette_selected", {
       query_length: 4,
@@ -325,7 +326,7 @@ describe("CommandPalette", () => {
     });
     renderPalette();
     search("BUIDL");
-    const activeRow = screen.getByRole("option", { name: /BlackRock USD Institutional Digital Liquidity Fund/i });
+    const activeRow = option(/BlackRock USD Institutional Digital Liquidity Fund/i);
     expect(activeRow.textContent).toContain("Not graded");
     expect(activeRow.querySelector('[aria-label="Safety grade NR"]')).toBeNull();
 
@@ -334,7 +335,7 @@ describe("CommandPalette", () => {
       ["bib01-backed", /bIB01/i],
     ] as const) {
       search(query);
-      const row = screen.getByRole("option", { name: pattern });
+      const row = option(pattern);
       expect(row.textContent).not.toContain("Not graded");
       expect(row.querySelector('[aria-label^="Safety grade"]')).toBeNull();
     }
@@ -346,36 +347,38 @@ describe("CommandPalette", () => {
 
     // Top verb hint chips prefill the search input.
     const compareChip = screen.getByRole("button", { name: "compare" });
-    expect(screen.getByRole("button", { name: "portfolio" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "reserves" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "depeg" })).toBeTruthy();
+    for (const name of ["portfolio", "reserves", "depeg"]) screen.getByRole("button", { name });
 
     // Dossier route actions render in "This coin".
-    fireEvent.click(screen.getByRole("option", { name: /Watch USDC/i }));
+    fireEvent.click(option(/Watch USDC/i));
     expect(addToWatchlistMock).toHaveBeenCalledWith("usdc-circle");
 
-    fireEvent.click(screen.getByRole("option", { name: /Add USDC to Portfolio/i }));
+    fireEvent.click(option(/Add USDC to Portfolio/i));
     expect(pushMock).toHaveBeenCalledWith("/portfolio/?coins=usdc-circle");
 
-    fireEvent.click(screen.getByRole("option", { name: /Compare USDC/i }));
+    fireEvent.click(option(/Compare USDC/i));
     expect(pushMock).toHaveBeenCalledWith("/compare/?coins=usdc-circle");
 
-    fireEvent.click(screen.getByRole("option", { name: /Alerts for USDC/i }));
+    fireEvent.click(option(/Alerts for USDC/i));
     expect(pushMock).toHaveBeenCalledWith("/pharoswatchbot/?coin=usdc-circle");
 
+    const hint = option(/compare USDT USDC USDe/);
+    hint.focus();
+    fireEvent.click(hint);
+    expect(document.activeElement).toBe(searchBox());
     fireEvent.click(compareChip);
-    expect((screen.getByRole("combobox", { name: "Search" }) as HTMLInputElement).value).toBe("compare ");
+    expect(searchBox().value).toBe("compare ");
   });
 
   it("routes deep section intents and portfolio watchlist action directly", () => {
     watchlistIdsMock.current = ["usdc-circle", "usds-sky"];
     renderPalette();
 
-    fireEvent.click(screen.getByRole("option", { name: /Open watchlist in Portfolio \(2\)/i }));
+    fireEvent.click(option(/Open watchlist in Portfolio \(2\)/i));
     expect(pushMock).toHaveBeenCalledWith("/portfolio/?coins=usdc-circle,usds-sky");
 
     search("usdc reserves");
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "Search" }), { key: "Enter" });
+    fireEvent.keyDown(searchBox(), { key: "Enter" });
     expect(pushMock).toHaveBeenCalledWith("/stablecoin/usdc-circle/#reserves");
   });
 

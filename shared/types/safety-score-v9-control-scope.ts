@@ -73,7 +73,7 @@ export const V9WeightedQuorumSchema = /* @__PURE__ */ (() => z.object({
   if (row.scheme === "xrpl" && (row.masterKey == null || row.regularKey == null)) ctx.addIssue({ code: "custom", message: "XRPL quorum requires explicit master and RegularKey observations" });
   if (row.scheme === "contract" && (row.masterKey != null || row.regularKey != null)) ctx.addIssue({ code: "custom", message: "Contract quorum cannot claim XRPL key state" });
   if (row.expiresAt < row.reviewedAt) ctx.addIssue({ code: "custom", message: "Weighted review expiry precedes review" });
-}).transform((row) => ({ ...row, signers: row.signers.map((signer) => ({ ...signer, account: row.scheme === "contract" ? signer.account.toLowerCase() : signer.account })).sort((a, b) => a.account.localeCompare(b.account)), totalWeight: row.signers.reduce((sum, signer) => sum + signer.weight, 0) })))();
+}).transform((row) => ({ ...row, signers: row.signers.map((signer) => ({ ...signer, account: row.scheme === "contract" ? signer.account.toLowerCase() : signer.account })).sort((a, b) => a.account.localeCompare(b.account, "en-US")), totalWeight: row.signers.reduce((sum, signer) => sum + signer.weight, 0) })))();
 export type V9WeightedQuorum = z.output<typeof V9WeightedQuorumSchema>;
 
 /** Verified arbitrary execution admits an adverse upper envelope, never a target allowlist. */
@@ -275,7 +275,9 @@ const V1005EvidenceSchema = /* @__PURE__ */ (() => z.object({
     readType: z.enum(["evm-call", "storage", "code"]), target: z.enum(["row-deployment", "bundle-deployment"]),
     arguments: z.enum(["none", "row-deployment"]), returnKind: z.enum(["uint", "deployment", "bool", "hash", "code-hash"]),
   }).strict()).optional(),
-  sourceUrl: z.string().url(), sourceLocation: Text, statement: Text, artificial: z.boolean(),
+  sourceUrl: z.string().url(),
+  sourceLocation: Text.refine((location) => !/^\/?agents\//u.test(location), "Use a durable source location outside agents/"),
+  statement: Text, artificial: z.boolean(),
 }).strict().superRefine((row, ctx) => {
   const issue = (field: string, message: string) => ctx.addIssue({ code: "custom", path: [field], message });
   if (row.kind !== "onchain-read") {

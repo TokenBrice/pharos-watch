@@ -76,13 +76,13 @@
         "url": "https://archive.org/wayback/available?url=https%3A%2F%2Fwww.ripio.com%2Fen%2Fwfiat&timestamp=20260715"
       }
     ],
-    "evidence": "Re-reviewed 2026-10-19. wCOP supply totals 1,753,633,810.8 wCOP: Base 977,156,641.29 (55.72%), Ethereum 481,616,647.72 (27.46%), World Chain 196,108,398.75 (11.18%), Celo 34,481,024.16 (1.97%), BSC 22,972,452.04 (1.31%), Polygon 21,977,660.84 (1.25%), Gnosis 19,320,986.00 (1.10%). All tracked proxies resolve implementation 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652, but two revisions share that address. Material Base, Ethereum and World Chain run the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b, paused() returned false at Base block 52800815, Ethereum block 26224803 and World Chain block 36527669. That EOA can halt every holder transfer, which is a direct Possible control. The compliance revision with COMPLIANCE_ROLE-gated blockUser/unblockUser/setEnforceBlocklist exists only on Celo, BSC, Polygon and Gnosis, whose combined share is 5.63%, below the 10% materiality threshold; those controls are disclosed but do not set the verdict. No holder-selective denylist or other Yes control exists on a material deployment, so the status is Possible, not Yes.",
+    "evidence": "Re-reviewed 2026-10-19. wCOP supply totals 1,753,633,810.8 wCOP: Base 977,156,641.29 (55.72%), Ethereum 481,616,647.72 (27.46%), World Chain 196,108,398.75 (11.18%), Celo 34,481,024.16 (1.97%), BSC 22,972,452.04 (1.31%), Polygon 21,977,660.84 (1.25%), Gnosis 19,320,986.00 (1.10%). All tracked proxies resolve implementation 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652, but two revisions share that address. Material Base, Ethereum and World Chain run the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b, paused() returned false at Base block 52800815, Ethereum block 26224803 and World Chain block 36527669. That EOA can halt every holder transfer, which is a direct Possible control. The compliance revision with COMPLIANCE_ROLE-gated blockUser/unblockUser/setEnforceBlocklist exists on Celo, BSC, Polygon, Gnosis, Arc and HyperEVM, whose combined share was 3.8% on 2026-12-23, below the 10% materiality threshold; those controls are disclosed but do not set the verdict. No holder-selective denylist or other Yes control exists on a material deployment, so the status is Possible, not Yes.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "wCOP has seven tracked and reviewed independent native issuance deployments, including Celo, and separate issuer-operated burn/mint transfer machinery. Celo's complete issuance census distinguishes native LimitedMinter issuance from two receipt-authenticated BridgeDeposit transfers; it is not a conserved bridge-only claim. Native Safe and facility powers are recorded in Mint Authority, while bridge-adapter, operator, administration, pause and raiseable-cap powers remain here. Across is a separate liquidity/intent rail. Ripio announced WCOP live on Arc on September 16, 2026; its exact deployment identity, issuance and transfer controls, and liability census remain unresolved. This review covers the seven tracked deployments and does not establish complete asset-wide deployment coverage.",
+    "summary": "wCOP has seven reviewed independent native issuance deployments, including Celo, and separate issuer-operated burn/mint transfer machinery. Celo's complete issuance census distinguishes native LimitedMinter issuance from two receipt-authenticated BridgeDeposit transfers; it is not a conserved bridge-only claim. Native Safe and facility powers are recorded in Mint Authority, while bridge-adapter, operator, administration, pause and raiseable-cap powers remain here. Across is a separate liquidity/intent rail. Ripio also lists wCOP on Arc and HyperEVM at 0x8a1d45e102e886510e891d2ec656a708991e2d76 and on Tempo at 0x20c000000000000000000000e96cb1de9791e2e8. At Arc block 37772723 the 4-of-7 Safe 0x2b839174 holds admin, mint, upgrade and pause roles there, the issuer EOA 0x466c02e2 holds DEFAULT_ADMIN_ROLE, and the LimitedMinter and LimitedMinterBridge hold MINTER_ROLE. HyperEVM and Tempo controls remain unreviewed. On December 22, 2026 Arc held 174,943 wCOP and HyperEVM and Tempo held none. This review covers seven deployments and does not establish complete asset-wide deployment coverage.",
     "reviewedAt": "2026-10-05",
     "reviewer": "Prior six-chain bridge reviews retained; R17 Celo native/transfer scope and incident review",
     "confidence": "unknown",
@@ -366,6 +366,72 @@
             "url": "https://launchpad.ripio.com/blog/ripios-wfiat-stablecoins-go-live-on-arc-public-mainnet-from-day-one"
           }
         ]
+      },
+      {
+        "id": "arc:0x8a1d45e102e886510e891d2ec656a708991e2d76",
+        "destinationChain": "arc",
+        "contractAddress": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+        "protocol": "Ripio-listed deployment (transfer controls unreviewed)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Ripio lists this address. At Arc block 37769686 it read symbol wCOP, 18 decimals and a total supply of 174,943 wCOP. Issuance and transfer controls remain unreviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37769686,
+        "sources": [
+          {
+            "label": "Ripio local stablecoins: supported networks",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+          }
+        ]
+      },
+      {
+        "id": "hyperevm:0x8a1d45e102e886510e891d2ec656a708991e2d76",
+        "destinationChain": "hyperevm",
+        "contractAddress": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+        "protocol": "Ripio-listed deployment (transfer controls unreviewed)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Ripio lists this address. At HyperEVM block 54616113 it read symbol wCOP, 18 decimals and zero supply. Issuance and transfer controls remain unreviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 54616113,
+        "sources": [
+          {
+            "label": "Ripio local stablecoins: supported networks",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+          }
+        ]
+      },
+      {
+        "id": "tempo:0x20c000000000000000000000e96cb1de9791e2e8",
+        "destinationChain": "tempo",
+        "contractAddress": "0x20c000000000000000000000e96cb1de9791e2e8",
+        "protocol": "Ripio-listed deployment (transfer controls unreviewed)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Ripio lists this TIP-20 token. At Tempo block 55160411 it read symbol wCOP, 6 decimals and zero supply. Issuance and transfer controls remain unreviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55160411,
+        "sources": [
+          {
+            "label": "Ripio local stablecoins: supported networks",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+          }
+        ]
       }
     ],
     "controls": [
@@ -402,13 +468,13 @@
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "Historical 2026-08-16 reads of the six referenced deployments returned exists=true and dailyMaxMint=1580416570821698384 raw units (1.580416570821698384 WCOP). These observations are not re-dated. The separately reviewed Celo facility now has its own current control record. Administrators can change token registration and daily limits; minters can choose arbitrary recipients.",
+        "capDescription": "Reads of the six referenced deployments return exists=true and dailyMaxMint=21,000,000 wCOP (21000000000000000000000000 raw units). Administrators can change token registration and daily limits; minters can choose arbitrary recipients.",
         "canRaiseCap": true,
         "bypassSurfaces": [
           "The issuer EOA held MINTER_ROLE on the Ethereum adapter and can call its arbitrary-recipient mintTo() path without BridgeDeposit burn proof; the token-level issuer MINTER_ROLE remains a separate native issuance surface."
         ],
         "routeChecks": {
-          "caps": "The adapter's wCOP dailyMaxMint was 1.580416570821698384 WCOP at the reviewed reads, and the source permits an administrator to change token registration and daily limits.",
+          "caps": "The adapter's wCOP dailyMaxMint is 21,000,000 wCOP, and the source permits an administrator to change token registration and daily limits.",
           "trustedPeerOrRemote": "BridgeDeposit.depositForBridge() burns source WCOP and an authorized operator fulfills destination minting through LimitedMinterBridge; Ethereum route configurations to Base, Worldchain, BSC, Polygon, Gnosis, and Celo were enabled with a fixed 57 WCOP fee.",
           "pausersAdminsUpgraders": "LimitedMinterBridge is source-verified and non-upgradeable. Its admin surface controls token registration, daily limits, and pause; Ethereum DEFAULT_ADMIN_ROLE was held by the issuer EOA and Ripio Safe, with no timelock evidenced.",
           "onchainAmountBounds": "BridgeDeposit exposes totalBurnedTo/totalMintedFrom accounting and the Worldchain counters were nonzero at the observed Ethereum block, but paired source/destination reconciliation for these six routes was not completed. The issuer EOA's adapter MINTER_ROLE creates a capped arbitrary-recipient bypass of burn proof."
@@ -474,7 +540,7 @@
         "timelockDelaySec": 0,
         "safe": {
           "owners": [
-            "0x067823401127ca6647481c68011805b90d42231e",
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
             "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
             "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
             "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
@@ -487,7 +553,8 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "version": "1.4.1",
-          "observedBlock": 25295015,
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -585,7 +652,7 @@
           "protocol:ripio-latam-stables-bridge",
           "contract:ethereum:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
           "contract:ethereum:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
-          "bridge-operator:ethereum:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "bridge-operator:ethereum:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
           "bridge-operator:ethereum:0xbc924f707ca021f9b220088afe56c85b9cb43085"
         ],
         "authorityType": "contract",
@@ -616,7 +683,7 @@
       },
       {
         "id": "wcop-bridge-operator-5ca3f8",
-        "label": "Ripio WCOP BridgeDeposit operator 0x5ca3f8",
+        "label": "Ripio WCOP primary bridge operator Safe",
         "routeRefs": [
           "ethereum:0x8a1d45e102e886510e891d2ec656a708991e2d76",
           "base:0x8a1d45e102e886510e891d2ec656a708991e2d76",
@@ -630,21 +697,36 @@
           "bridge-mint"
         ],
         "controllerChain": "ethereum",
-        "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+        "controllerAddress": "0xb7747743042d3b14d4344f17cbec9db0da771f8d",
         "failureDomainKeys": [
           "protocol:ripio-latam-stables-bridge",
-          "bridge-operator:ethereum:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "bridge-operator:ethereum:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
           "contract:ethereum:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
         ],
-        "authorityType": "eoa",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 2,
+        "safe": {
+          "owners": [
+            "0x946d883c6e558c8b2c54beea77917ba0a9a8108d",
+            "0xb59626fdd5d3cb016a9494080809bdaaa3184e28"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 26689009,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "timelockDelaySec": 0,
-        "modulesOrGuardsStatus": "not-applicable",
+        "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "The operator is authorized by BridgeDeposit to fulfill the source-burn/destination-mint workflow across the enabled route configuration; current per-destination operator histories were not separately enumerated.",
           "onchainAmountBounds": "BridgeDeposit maintains totalBurnedTo/totalMintedFrom route counters, with nonzero Worldchain counters observed at Ethereum block 25770680; paired reconciliation remains incomplete."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770680,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689009,
         "sources": [
           {
             "label": "Ripio BridgeDeposit source",
@@ -655,7 +737,7 @@
             "url": "https://eth.blockscout.com/address/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
           }
         ],
-        "evidence": "Ethereum role enumeration at the current 2026-08-16 read found EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f as a BRIDGE_OPERATOR_ROLE holder on BridgeDeposit; eth_getCode returned no bytecode. This operator can execute the documented BridgeDeposit fulfillment path, while route-level conservation remains an evidence gap."
+        "evidence": "At Ethereum block 26689009 the BridgeDeposit BRIDGE_OPERATOR_ROLE holders are the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d (v1.4.1, both owners are EOAs, no modules, zero guard, no timelock) and EOA 0xbc924f707ca021f9b220088afe56c85b9cb43085. The same two hold the role on every EVM chain where BridgeDeposit is deployed. On Ethereum, EOA 0x5ca3f8 renounced the role on 2026-11-03 and Safe 0x2b839174 granted it to the new Safe on 2026-12-02. Either operator alone can call fulfillBridgeMint(), up to the adapter daily limit (21,000,000 wCOP on every chain where wCOP is registered)."
       },
       {
         "id": "wcop-bridge-operator-bc924f",
@@ -712,8 +794,8 @@
         "modulesOrGuardsStatus": "not-applicable",
         "timelockDelaySec": 0,
         "canRaiseCap": true,
-        "capDescription": "Pinned tokenConfigs(wCOP) gives dailyMaxMint=21000000 WCOP and exists=true. Safe and 0x5ca3f8 administer the facility; 0x5ca3f8 and BridgeDeposit hold its MINTER_ROLE.",
-        "bypassSurfaces": ["Administrator/minter EOA 0x5ca3f8 can call mintTo with an arbitrary recipient without BridgeDeposit source-burn proof; administrator can raise or re-register the daily limit."],
+        "capDescription": "Pinned tokenConfigs(wCOP) gives dailyMaxMint=21000000 WCOP and exists=true. Safe and 0x5ca3f8 hold the adapter's DEFAULT_ADMIN_ROLE, which covers roles and pause; only the Safe can change the limit. 0x5ca3f8 and BridgeDeposit hold its MINTER_ROLE.",
+        "bypassSurfaces": ["Administrator and minter EOA 0x5ca3f8 can call mintTo with an arbitrary recipient without BridgeDeposit source-burn proof, up to the daily limit. Only the token administrator, the 4-of-7 Safe, can raise or re-register that limit."],
         "observedAt": "2026-10-05",
         "observedBlock": 79288027,
         "sources": [
@@ -780,23 +862,23 @@
       },
       {
         "id": "wcop-celo-bridge-admin-operator-5ca3f8",
-        "label": "Celo WCOP bridge administrator, minter and operator 0x5ca3f8",
+        "label": "Celo WCOP bridge administrator and minter 0x5ca3f8",
         "routeRefs": ["celo:0x8a1d45e102e886510e891d2ec656a708991e2d76"],
-        "capabilities": ["bridge-mint", "admin", "rate-limit", "pause"],
+        "capabilities": ["bridge-mint", "admin", "pause"],
         "controllerChain": "celo",
         "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
         "failureDomainKeys": ["protocol:ripio-latam-stables-bridge", "eoa:0x5ca3f8eeba12d83408fc097c2dad79212456f20f"],
         "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
         "timelockDelaySec": 0,
-        "canRaiseCap": true,
-        "observedAt": "2026-10-05",
-        "observedBlock": 79288027,
+        "canRaiseCap": false,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86078753,
         "sources": [
           {"label": "Celo fixed-block bridge-role census and account code", "url": "https://forno.celo.org"},
           {"label": "Verified arbitrary-recipient adapter mint path", "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"}
         ],
-        "evidence": "Pinned role enumeration identifies this EOA as bridge-adapter admin/minter and BridgeDeposit admin/operator/fee manager. It can bypass source-burn evidence through direct arbitrary-recipient adapter mintTo and raise its current cap; therefore a complete transfer census does not imply immutable conservation."
+        "evidence": "This EOA is administrator and minter on the bridge adapter and administrator and fee manager on BridgeDeposit; it renounced BRIDGE_OPERATOR_ROLE on 2026-11-03. It can mint through the adapter to any recipient without source-burn evidence, up to 21,000,000 wCOP per UTC day. It cannot change that limit, which only the token administrator, the 4-of-7 Safe, can do. A complete transfer census therefore does not imply immutable conservation."
       },
       {
         "id": "wcop-celo-bridge-operator-bc924f",
@@ -813,6 +895,50 @@
         "observedBlock": 79288027,
         "sources": [{"label": "Celo pinned BridgeDeposit operator census and account code", "url": "https://forno.celo.org"}],
         "evidence": "Pinned BRIDGE_OPERATOR_ROLE enumeration identifies this second EOA, without bridge-adapter minter/admin membership. It can fulfill transfers through BridgeDeposit; its existence and contract-enforced route accounting do not attest beneficial controller independence or offchain source validation."
+      },
+      {
+        "id": "wcop-celo-bridge-operator-safe",
+        "label": "Celo WCOP BridgeDeposit operator Safe",
+        "routeRefs": [
+          "celo:0x8a1d45e102e886510e891d2ec656a708991e2d76"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+        "failureDomainKeys": [
+          "protocol:ripio-latam-stables-bridge",
+          "safe:celo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 2,
+        "timelockDelaySec": 0,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x946d883c6e558c8b2c54beea77917ba0a9a8108d",
+            "0xb59626fdd5d3cb016a9494080809bdaaa3184e28"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 86078753,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 86078753,
+        "sources": [
+          {
+            "label": "Celo pinned bridge role and Safe reads at block 86078753",
+            "url": "https://forno.celo.org"
+          }
+        ],
+        "evidence": "Safe 0x2b839174 granted BRIDGE_OPERATOR_ROLE to this 2-of-2 Safe on 2026-12-02. Both owners are EOAs. It can fulfill transfers through BridgeDeposit up to the adapter daily limit."
       }
     ]
   }

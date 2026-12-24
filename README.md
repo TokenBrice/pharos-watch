@@ -97,7 +97,7 @@ Use `npm install` instead of `npm ci` only when intentionally changing dependenc
 
 Good public contribution lanes are data corrections, source coverage improvements, docs/API examples, bug reports, accessibility fixes, and small UI quality improvements that preserve the existing Pharos design language.
 
-Read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request; [ROADMAP.md](./ROADMAP.md) records the current directional priorities. Data corrections should include source links and timestamps. Feature ideas usually belong in [Discussions](https://github.com/TokenBrice/pharos-watch/discussions) before implementation.
+Read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request. Data corrections should include source links and timestamps. Feature ideas usually belong in [Discussions](https://github.com/TokenBrice/pharos-watch/discussions) before implementation.
 
 ## Security
 

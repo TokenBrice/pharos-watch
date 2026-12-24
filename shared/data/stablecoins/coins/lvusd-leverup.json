@@ -74,7 +74,7 @@
     {
       "type": "warning",
       "title": "USDC vault balance below total LVUSD issuance",
-      "message": "On December 12, LeverUp's only registered LVUSD vault held 931,924 USDC against 1,431,925 LVUSD issued, or 65.08% coverage at par. Pharos counts tokens held by LeverUp's trading contract because their redemption rights remain unclear. This ratio does not determine how much holders can redeem.",
+      "message": "On December 12, LeverUp's only registered LVUSD vault held 931,924 USDC against 1,431,925 LVUSD issued, or 65.08% coverage at par, because a 500,000 LVUSD mint into LeverUp's trading contract on November 20, 2025 added no USDC. LeverUp leaves that contract's balance out of its circulating figure, while Pharos counts it because its redemption rights remain unclear; this ratio does not determine how much holders can redeem.",
       "asOf": "2026-12-12",
       "sources": [
         {

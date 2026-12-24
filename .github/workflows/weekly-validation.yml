@@ -175,6 +175,16 @@ jobs:
           CLOUDFLARE_ZONE_ANALYTICS_READ: ${{ secrets.CLOUDFLARE_ZONE_ANALYTICS_READ }}
         run: npm run check:cloudflare-account-state
 
+      - name: Audit persisted DEX census provider declarations
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_WRITE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          dump="$RUNNER_TEMP/dex-census-provider-rows.json"
+          (cd worker && npx --no-install wrangler d1 execute stablecoin-db --remote --json --command \
+            "SELECT stablecoin_id, chain, contract_address, outcome, provider_set_json, reason, observed_at FROM dex_deployment_outcomes") > "$dump"
+          npm run check:dex-census-provider-drift -- --rows="$dump"
+
   dependency-coverage:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
@@ -255,6 +265,7 @@ jobs:
         id: window
         env:
           GH_TOKEN: ${{ github.token }}
+          WEEKLY_PR_CHECKS_RUN_LIMIT: ${{ vars.WEEKLY_PR_CHECKS_RUN_LIMIT || '400' }}
         run: |
           set -euo pipefail
           mkdir -p .tmp/ci-weekly
@@ -262,6 +273,7 @@ jobs:
           until="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           echo "since=${since}" >> "$GITHUB_OUTPUT"
           echo "until=${until}" >> "$GITHUB_OUTPUT"
+          echo "max_runs=${WEEKLY_PR_CHECKS_RUN_LIMIT}" >> "$GITHUB_OUTPUT"
           # One transient GitHub 5xx must not fail the weekly report: retry each
           # read, and emit a page set only when the whole read succeeded.
           gh_read() {
@@ -272,18 +284,17 @@ jobs:
             done
             return 1
           }
-          # Newest first, then a hard cap so the per-run job requests stay
-          # inside the run's bounded API budget.
+          # Refuse a partial reporting window before issuing per-run requests.
           gh_read \
-            "repos/${GH_REPO}/actions/workflows/pull-request-checks.yml/runs?created=%3E%3D${since}&per_page=100" \
-            | jq -s '[.[].workflow_runs[]] | map({id, createdAt: .created_at, conclusion}) | .[0:200]' \
+            "repos/${GH_REPO}/actions/workflows/pull-request-checks.yml/runs?created=${since}..${until}&per_page=100" \
+            | jq -es --argjson max_runs "${WEEKLY_PR_CHECKS_RUN_LIMIT}" '.[0].total_count as $expected | [.[].workflow_runs[] | {id, createdAt: .created_at, conclusion}] | unique_by(.id) | if length != $expected or length > $max_runs then error("Incomplete run window or \($max_runs)-run budget exceeded") else . end' \
             > .tmp/ci-weekly/runs.json
           # One jobs request per run. `filter=latest` drops superseded attempts,
           # so a re-run is not counted twice.
           while IFS= read -r run_id; do
             gh_read "repos/${GH_REPO}/actions/runs/${run_id}/jobs?per_page=100&filter=latest" \
               | jq -c --argjson run "${run_id}" \
-                '.jobs[] | {runId: $run, name, conclusion, startedAt: .started_at, completedAt: .completed_at}'
+                '.jobs[] | select(.conclusion != "skipped") | {runId: $run, name, conclusion, startedAt: .started_at, completedAt: .completed_at}'
           done < <(jq -r '.[].id' .tmp/ci-weekly/runs.json) > .tmp/ci-weekly/jobs.ndjson
           jq -s '.' .tmp/ci-weekly/jobs.ndjson > .tmp/ci-weekly/jobs.json
           run_count="$(jq length .tmp/ci-weekly/runs.json)"
@@ -438,6 +449,7 @@ jobs:
         env:
           SINCE: ${{ steps.window.outputs.since }}
           UNTIL: ${{ steps.window.outputs.until }}
+          MAX_RUNS: ${{ steps.window.outputs.max_runs }}
           ROUTE_PARSER_INSTALL_OUTCOME: ${{ steps.route-parser.outcome }}
         run: |
           set -euo pipefail
@@ -447,6 +459,7 @@ jobs:
             --jobs .tmp/ci-weekly/jobs.json
             --since "${SINCE}"
             --until "${UNTIL}"
+            --max-runs "${MAX_RUNS}"
             --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             --output "${out}"
           )
@@ -457,24 +470,20 @@ jobs:
             scripts/maintenance/report-ci-weekly.ts "${args[@]}"
           cat "${out}" >> "${GITHUB_STEP_SUMMARY}"
 
-      - name: Upsert the weekly CI report issue
-        id: publish
+      - name: Ensure weekly report label exists
+        id: label
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          body=".tmp/ci-weekly/report.md"
-          # One owned issue mirrors `ci:nightly-red`: the body is replaced in
-          # place, so the numbers never accumulate as comment history.
-          gh label create "ci:weekly-report" --color 0E8A16 \
-            --description "Weekly PR lane budget report" --force >/dev/null 2>&1 || true
-          issue_number="$(gh issue list --label ci:weekly-report --state open --limit 20 \
-            --json number,title --jq '.[] | select(.title == "Weekly CI report") | .number' | head -1)"
-          if [[ -n "${issue_number}" ]]; then
-            gh issue edit "${issue_number}" --body-file "${body}"
-          else
-            gh issue create --title "Weekly CI report" --label ci:weekly-report --body-file "${body}"
-          fi
+        run: gh label create ci:weekly-report --color 0E8A16 --description "Weekly PR lane budget report" --force
+      - name: Reconcile Weekly CI report issue
+        id: publish
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: ci-weekly-report
+          title: Weekly CI report
+          outcome: failure
+          body-file: .tmp/ci-weekly/report.md
+          label: ci:weekly-report
 
       - name: Retain the report and its inputs
         if: always()
@@ -503,108 +512,19 @@ jobs:
       actions: read
       contents: read
       issues: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      RUN_ID: ${{ github.run_id }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      AUDIT_RESULT: ${{ needs.audit.result }}
-      HTML_FIXTURE_AGE_RESULT: ${{ needs.html-fixture-age.result }}
-      GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
-      CRITICAL_COVERAGE_RESULT: ${{ needs.critical-coverage.result }}
-      ALL_CRITICAL_RATCHET_RESULT: ${{ needs.all-critical-ratchet.result }}
-      COMPARE_ACCOUNT_STATE_RESULT: ${{ needs.compare-account-state.result }}
-      DEPENDENCY_COVERAGE_RESULT: ${{ needs.dependency-coverage.result }}
     steps:
-      - name: Upsert the weekly-red issue
-        # Mirrors ci:nightly-red: one owned issue gets a comment listing failed
-        # leaves for each red run, and a green run closes it with the run link.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Reconcile weekly validation issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
-          set -u
-          failed=()
-          cancelled=false
-          for entry in \
-            "audit:${AUDIT_RESULT}" \
-            "html-fixture-age:${HTML_FIXTURE_AGE_RESULT}" \
-            "gitleaks:${GITLEAKS_RESULT}" \
-            "critical-coverage:${CRITICAL_COVERAGE_RESULT}" \
-            "all-critical-ratchet:${ALL_CRITICAL_RATCHET_RESULT}" \
-            "compare-account-state:${COMPARE_ACCOUNT_STATE_RESULT}" \
-            "dependency-coverage:${DEPENDENCY_COVERAGE_RESULT}"; do
-            job="${entry%:*}"
-            result="${entry##*:}"
-            case "${result}" in
-              success|skipped) ;;
-              # A cancelled run is incomplete evidence: neither open nor close.
-              cancelled) cancelled=true ;;
-              *) failed+=("${job} (${result})") ;;
-            esac
-          done
-          if [[ "${cancelled}" == "true" ]]; then
-            echo "Weekly run was cancelled; leaving the ci:weekly-red issue unchanged."
-            exit 0
-          fi
-          # A newer completed (non-cancelled) weekly run on main owns the tracker; an in-progress run does not suppress a completed failure.
-          newer="$(gh run list --workflow weekly-validation.yml --branch main --limit 20 --json databaseId,status,conclusion \
-            --jq "[.[] | select(.databaseId > ${RUN_ID} and .status == \"completed\" and .conclusion != \"cancelled\")] | length")" || newer=""
-          if [[ ! "${newer}" =~ ^[0-9]+$ ]]; then
-            echo "::error::Could not list weekly runs; leaving the ci:weekly-red issue unchanged."
-            exit 1
-          fi
-          if (( newer > 0 )); then
-            echo "A newer weekly run on main owns the ci:weekly-red issue; leaving it unchanged."
-            exit 0
-          fi
-          gh label create "ci:weekly-red" --color B60205 \
-            --description "Weekly validation is failing" --force >/dev/null 2>&1 || true
-          # Only github-actions[bot] trackers are reconciled, never a human-authored
-          # issue. Each records the newest run that reconciled it.
-          trackers="$(gh api "repos/${GH_REPO}/issues?labels=ci:weekly-red&state=all&per_page=30" --jq '.[]
-            | select(.pull_request == null and .title == "Weekly validation is red" and .user.login == "github-actions[bot]")
-            | "\(.number) \(.state) \(((.body // "") | capture("<!-- weekly-red-run: (?<id>[0-9]+) -->") | .id) // "0")"')" || {
-            echo "::error::Could not list ci:weekly-red issues; leaving them unchanged."
-            exit 1
-          }
-          open_issues=""
-          while read -r number state recorded; do
-            [[ -n "${number}" ]] || continue
-            # An older run never overrides a newer run's red or green reconciliation.
-            if (( recorded > RUN_ID )); then
-              echo "Run ${recorded} already reconciled #${number}; leaving the ci:weekly-red issue unchanged."
-              exit 0
-            fi
-            if [[ "${state}" == "open" ]]; then open_issues+="${number}"$'\n'; fi
-          done <<< "${trackers}"
-          state_file="${RUNNER_TEMP}/weekly-red-state.md"
-          {
-            echo "Weekly validation is failing on main. Each red run comments its failed jobs; the next green run closes this issue."
-            echo
-            echo "Latest reconciled run: ${RUN_URL}"
-            echo "<!-- weekly-red-run: ${RUN_ID} -->"
-          } > "${state_file}"
-          body_file="${RUNNER_TEMP}/weekly-red.md"
-          if (( ${#failed[@]} > 0 )); then
-            {
-              echo "Weekly validation failed."
-              echo
-              echo "Failed jobs:"
-              for job in "${failed[@]}"; do echo "- ${job}"; done
-              echo
-              echo "Run: ${RUN_URL}"
-            } > "${body_file}"
-            if [[ -z "${open_issues}" ]]; then
-              open_issues="$(gh issue create --title "Weekly validation is red" --label ci:weekly-red --body-file "${state_file}")"
-            fi
-            while IFS= read -r issue_number; do
-              [[ -n "${issue_number}" ]] || continue
-              gh issue edit "${issue_number}" --body-file "${state_file}"
-              gh issue comment "${issue_number}" --body-file "${body_file}"
-            done <<< "${open_issues}"
-          else
-            while IFS= read -r issue_number; do
-              [[ -n "${issue_number}" ]] || continue
-              # Record this green run first, so an older red run cannot reopen it.
-              gh issue edit "${issue_number}" --body-file "${state_file}"
-              gh issue close "${issue_number}" --comment "Weekly validation is green again: ${RUN_URL}"
-            done <<< "${open_issues}"
-          fi
+          printf '%s' "$NEEDS_JSON" > "$RUNNER_TEMP/needs.json"
+          node scripts/ci/upsert-red-issue.ts --lane weekly --execute --run-url "$RUN_URL" --summary-file "$RUNNER_TEMP/needs.json"

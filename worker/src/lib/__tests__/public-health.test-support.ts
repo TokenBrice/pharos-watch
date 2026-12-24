@@ -5,6 +5,10 @@ import { makeHealthyHealthResponse } from "@shared/test-utils/health-fixtures";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { assessD1Capacity } from "@shared/lib/d1-capacity";
+import {
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+} from "@shared/lib/safety-score-v9-publication-limits";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import type { ReserveFeedReview } from "@shared/types/live-reserves";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
@@ -20,6 +24,7 @@ import {
   type StablecoinPriceGapReview,
 } from "../stablecoin-publication-coverage";
 import { EXPECTED_FX_PEG_KEYS } from "../fx-config";
+import { PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES } from "../safety-score-v9/publication-dictionary";
 import { fxRatesCacheRows } from "./fx-rate-state.test-support";
 
 export function makePriceCoverageMetadata(
@@ -77,6 +82,7 @@ export function makePublicHealth(
     cacheDiagnostics: [],
     cacheWarnings: [],
     blacklist: healthy.blacklist,
+    blacklistImpactStatus: "healthy",
     blacklistMetrics: null,
     blacklistQueryError: null,
     mintBurn: healthy.mintBurn,
@@ -338,7 +344,12 @@ export function makeMintBurnAssessmentDb(
     },
     {
       match: "AS publication_identity",
-      matchBinds: ["report-cards:v9"],
+      matchBinds: [
+        PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
+        SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+        SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+        "report-cards:v9",
+      ],
       rows: [],
       ...(options.yieldSafetyLiveReadError
         ? { throwError: options.yieldSafetyLiveReadError }

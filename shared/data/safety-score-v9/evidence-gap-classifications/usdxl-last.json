@@ -1,0 +1,49 @@
+{
+  "entries": [
+    {
+      "_order": 1175,
+      "id": "campaign-lane20last-usdxl-last-reserve-composition",
+      "assetId": "usdxl-last",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane20Last)",
+      "sourcesRefs": [
+        "source:b30f87c8ac3381fb1d056810"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:93a49c24ed8452b3cd7c7f3d"
+      ],
+      "rationale": "The complete rendered issuer reference was read with document URL/title bound atomically to its text; its qualitative debt-position and partial-USDT0 disclosures do not provide the required current complete reserve composition. Mint/repay instructions, collateral examples and pool cash liquidity are insufficient for a whole-holder allocation. The unresolved 100% envelope and compositionAsOf 2026-07-30 remain unchanged. No percentage or new onchain observation is inferred, and the suspended incomplete branch-balance producer remains suspended."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1239,
+      "id": "source:b30f87c8ac3381fb1d056810",
+      "value": {
+        "url": "https://docs.hypurrfi.com/agents/usdxl",
+        "observedAt": "2026-10-09T10:37:30Z",
+        "datumAsOf": null,
+        "location": "What is USDXL; Important Notes (rendered page, URL bound in same extraction)",
+        "excerpt": "It is backed by debt positions in Pooled Markets and HypurrFi Markets, plus a partial reserve of USDT0 in a hybrid model.",
+        "assertion": "The issuer identifies multiple backing paths and a partial USDT0 reserve without a dated complete inventory, allocation percentages or all-facilitator gross backing denominator."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2687,
+      "id": "surface:93a49c24ed8452b3cd7c7f3d",
+      "value": "https://docs.hypurrfi.com/agents/usdxl"
+    }
+  ]
+}

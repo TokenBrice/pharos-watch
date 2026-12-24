@@ -117,7 +117,7 @@ export class CronLeaseLostError extends Error {
 
 export class CronLeaseStateObserverError extends Error {
   readonly event: CronLeaseStateUpdate["event"];
-  readonly cause: unknown;
+  override readonly cause: unknown;
 
   constructor(job: string, event: CronLeaseStateUpdate["event"], cause: unknown) {
     super(`Cron lease state observer failed for "${job}" during ${event}`);

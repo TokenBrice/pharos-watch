@@ -5,8 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { firefox } from "playwright";
 import { DailySocialSnapshotSchema, buildDailySocialAltText, dailySocialRowLabel, formatDailySocialShare, formatDailySocialValue, type DailySocialSnapshot } from "@shared/lib/daily-social";
 import { escapeXml } from "../lib/og-svg.mts";
-import { parseStrictCliArgs, requireCliString, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { DAILY_SOCIAL_SNAPSHOT_DIGEST_SUFFIX, dailySocialSnapshotDigest } from "../lib/daily-social-snapshot-digest";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -281,4 +280,4 @@ export async function main(argv: string[]): Promise<void> {
   console.log(`Rendered ${out}`);
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) void runCliEntrypoint(() => main(process.argv.slice(2)), { label: "daily-social", usage: USAGE });
+runDirectCli(import.meta.url, () => main(process.argv.slice(2)), { label: "daily-social", usage: USAGE });

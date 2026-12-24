@@ -1,0 +1,60 @@
+{
+  "overlays": [
+    {
+      "_order": 238,
+      "assetId": "wclp-ripio",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Ripio local stablecoins (wFIAT product page with attestation section)",
+          "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+        },
+        {
+          "label": "Ripio Chile SpA platform terms and conditions (terms.ripio.com/cl/wallet)",
+          "url": "https://terms.ripio.com/cl/wallet"
+        },
+        {
+          "label": "Ripio wFIAT product page (Spanish)",
+          "url": "https://www.ripio.com/es/wfiat"
+        },
+        {
+          "label": "Published wCLP certification as of 2026-09-30 with a currency inconsistency in its conclusion",
+          "url": "https://statics.ripio.com/wfiat-attestations/Token%20wCLP%2009.30.2026%20Certification.pdf"
+        }
+      ],
+      "notes": "The original 2026-08-08 claimAndSegregation weak grade is retained. The Chile wallet terms describe a customer custodial mandate (clause 9.3.2) and disclaim responsibility for financial-institution insolvency (clause 16); they do not independently identify the wCLP reserve book or its custody-continuity arrangements. Source-scope correction verified 2026-10-20 withdraws only the custodyContinuity weak grade: no named reserve providers, failure/replacement arrangements, successor custody or anti-rehypothecation protections are established, so that component is unavailable rather than measured weak. Source-scoped correction. Original overlay/component review starts and sibling adverse facts are preserved, without renewal or favorable custody credit. The published wCLP certification as of September 30, 2026, signed October 16, states its reserves in Chilean pesos but concludes that the backing is in Argentine pesos; assurance remains unavailable pending clarification. Its existence is verified, but no unambiguous matched CLP reserve/liability balance is inferred.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Scope correction verified 2026-10-20: the cited Chile wallet clauses concern customer platform assets and account funds, not the custody-continuity arrangements of the wCLP reserve book. They do not establish a measured reserve-custody deficiency. The issuer product surface does not establish named reserve providers, failure/replacement arrangements, successor custody or anti-rehypothecation protections; these remain undisclosed.",
+          "sourceUrl": "https://terms.ripio.com/cl/wallet",
+          "review": {
+            "reviewedAt": "2026-08-08",
+            "reviewer": "Original review pin retained; FD14 source-scope correction verified 2026-10-20",
+            "rationale": "Source-scoped correction. Withdraw only the unsupported custody weak grade. The original overlay review start and all sibling adverse facts are preserved; this correction grants no favorable custody credit and does not renew evidence.",
+            "sources": [
+              {
+                "label": "Ripio Chile SpA platform terms and conditions (terms.ripio.com/cl/wallet)",
+                "url": "https://terms.ripio.com/cl/wallet"
+              },
+              {
+                "label": "Ripio local stablecoins (wFIAT product page with attestation section)",
+                "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+              }
+            ]
+          }
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "A wCLP-specific certification as of September 30, 2026, signed October 16, reconciles 66,565,100 issued wCLP on seven networks to CLP 67,402,553 in Chilean bank accounts and financial institutions. Its concluding statement says the backing is in Argentine pesos, and it states that it is not an audit or review. It therefore does not establish an unambiguous matched CLP assets and liabilities position without issuer or accountant clarification.",
+          "sourceUrl": "https://statics.ripio.com/wfiat-attestations/Token%20wCLP%2009.30.2026%20Certification.pdf"
+        }
+      }
+    }
+  ]
+}

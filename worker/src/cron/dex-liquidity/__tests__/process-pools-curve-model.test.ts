@@ -53,6 +53,10 @@ const USDG_NG_POOL = "0xc061caa073f3d95f80f8e5428d32d2d76f5e1622";
 const DUSD_NG = "0x1e33e98af620f1d563fcd3cfd3c75ace841204ef";
 const DUSD_NG_POOL = "0x32e616f4f17d43f9a5cd9be0e294727187064cb3";
 
+function executionCoin(address: string, symbol: string, decimals: number, balance: number, usdPrice: number) {
+  return { address, symbol, decimals, balance, usdPrice };
+}
+
 function entry(overrides: Partial<CurvePoolEntry> = {}): CurvePoolEntry {
   return {
     A: 200,
@@ -64,8 +68,8 @@ function entry(overrides: Partial<CurvePoolEntry> = {}): CurvePoolEntry {
     balanceDetails: [],
     tokenPrices: {},
     executionCoins: [
-      { address: USDC, symbol: "USDC", decimals: 6, balance: 5_000_000, usdPrice: 1 },
-      { address: USDT, symbol: "USDT", decimals: 6, balance: 5_000_000, usdPrice: 0.9995 },
+      executionCoin(USDC, "USDC", 6, 5_000_000, 1),
+      executionCoin(USDT, "USDT", 6, 5_000_000, 0.9995),
     ],
     ...overrides,
   };
@@ -238,9 +242,9 @@ describe("buildCurveStableswapExecutionModel", () => {
     const threeCoin = entry({
       A: 4000,
       executionCoins: [
-        { address: USDC, symbol: "USDC", decimals: 6, balance: 5_000_000, usdPrice: 1 },
-        { address: USDT, symbol: "USDT", decimals: 6, balance: 5_000_000, usdPrice: 0.9995 },
-        { address: DAI, symbol: "DAI", decimals: 18, balance: 5_000_000, usdPrice: 1.0001 },
+        executionCoin(USDC, "USDC", 6, 5_000_000, 1),
+        executionCoin(USDT, "USDT", 6, 5_000_000, 0.9995),
+        executionCoin(DAI, "DAI", 18, 5_000_000, 1.0001),
       ],
     });
     const model = buildCurveStableswapExecutionModel(threeCoin, "ethereum", "usdc-circle", chainAddressToId);
@@ -326,8 +330,8 @@ describe("buildCurveStableswapExecutionModel", () => {
       registryId: "factory-stable-ng",
       poolAddress: "0x744793b5110f6ca9cc7cdfe1ce16677c3eb192ef",
       executionCoins: [
-        { address: USDC, symbol: "USDC", decimals: 6, balance: 5_000_000, usdPrice: 1 },
-        { address: USDT, symbol: "sUSDe", decimals: 18, balance: 5_000_000, usdPrice: quoteUsd },
+        executionCoin(USDC, "USDC", 6, 5_000_000, 1),
+        executionCoin(USDT, "sUSDe", 18, 5_000_000, quoteUsd),
       ],
     });
     const capability = ethCap(rateBearing);
@@ -353,8 +357,8 @@ describe("buildCurveStableswapExecutionModel", () => {
         apiIsBroken: false,
         registryId: "factory-twocrypto",
         executionCoins: [
-          { address: CRVUSD, symbol: "crvUSD", decimals: 18, balance: 20_000_000, usdPrice: 1 },
-          { address: WBTC, symbol: "WBTC", decimals: 8, balance: 400, usdPrice: 65_000 },
+          executionCoin(CRVUSD, "crvUSD", 18, 20_000_000, 1),
+          executionCoin(WBTC, "WBTC", 8, 400, 65_000),
         ],
       }),
       chain: "ethereum",
@@ -403,8 +407,8 @@ describe("buildCurveStableswapExecutionModel", () => {
     const caddCurve = entry({
       poolAddress: CADD_POOL, apiIsBroken: false, registryId: "factory-twocrypto",
       executionCoins: [
-        { address: CADD, symbol: "CADD", decimals: 18, balance: 158_000, usdPrice: 0.701046 },
-        { address: FRXUSD, symbol: "frxUSD", decimals: 18, balance: 110_000, usdPrice: 0.9999 },
+        executionCoin(CADD, "CADD", 18, 158_000, 0.701046),
+        executionCoin(FRXUSD, "frxUSD", 18, 110_000, 0.9999),
       ],
     });
     const admission = createDexMeasuredValuationAdmission(saturdaySec, rejected, marketMarks);
@@ -448,8 +452,8 @@ describe("buildCurveStableswapExecutionModel", () => {
       curveData: entry({
         poolAddress: "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0", apiIsBroken: false, registryId: "factory-twocrypto",
         executionCoins: [
-          { address: CRVUSD, symbol: "crvUSD", decimals: 18, balance: 250_000, usdPrice: 1 },
-          { address: CJPY, symbol: "CJPY", decimals: 18, balance: 39_000_000, usdPrice: 0.0064 },
+          executionCoin(CRVUSD, "crvUSD", 18, 250_000, 1),
+          executionCoin(CJPY, "CJPY", 18, 39_000_000, 0.0064),
         ],
       }),
       chain: "ethereum", stablecoinId: "crvusd-curve",
@@ -465,8 +469,8 @@ describe("buildCurveStableswapExecutionModel", () => {
       curveData: entry({
         poolAddress: PMUSD_POOL, apiIsBroken: false, registryId: "factory-twocrypto",
         executionCoins: [
-          { address: PMUSD, symbol: "pmUSD", decimals: 18, balance: 3_000_000, usdPrice: 0.4582 },
-          { address: IREET, symbol: "iREET", decimals: 18, balance: 1_500_000, usdPrice: 1.15 },
+          executionCoin(PMUSD, "pmUSD", 18, 3_000_000, 0.4582),
+          executionCoin(IREET, "iREET", 18, 1_500_000, 1.15),
         ],
       }),
       chain: "ethereum", stablecoinId: "pmusd-precious-metals",
@@ -492,9 +496,9 @@ describe("buildCurveStableswapExecutionModel", () => {
       A: 4_000,
       tvl: 160_047_206,
       executionCoins: [
-        { address: DAI_3POOL, symbol: "DAI", decimals: 18, balance: 28_348_143, usdPrice: 1.0001 },
-        { address: USDC_3POOL, symbol: "USDC", decimals: 6, balance: 28_486_107, usdPrice: 1 },
-        { address: USDT_3POOL, symbol: "USDT", decimals: 6, balance: 103_289_773, usdPrice: 0.9992 },
+        executionCoin(DAI_3POOL, "DAI", 18, 28_348_143, 1.0001),
+        executionCoin(USDC_3POOL, "USDC", 6, 28_486_107, 1),
+        executionCoin(USDT_3POOL, "USDT", 6, 103_289_773, 0.9992),
       ],
     });
     const prices = new Map([
@@ -535,9 +539,9 @@ describe("buildCurveStableswapExecutionModel", () => {
       apiIsBroken: false,
       registryId: "main",
       executionCoins: [
-        { address: DAI_3POOL, symbol: "DAI", decimals: 18, balance: 1, usdPrice: 1 },
-        { address: USDC_3POOL, symbol: "USDC", decimals: 6, balance: 1, usdPrice: 1 },
-        { address: USDT_3POOL, symbol: "USDT", decimals: 6, balance: 1, usdPrice: 1 },
+        executionCoin(DAI_3POOL, "DAI", 18, 1, 1),
+        executionCoin(USDC_3POOL, "USDC", 6, 1, 1),
+        executionCoin(USDT_3POOL, "USDT", 6, 1, 1),
       ],
     });
     const build = (stablecoinId: string, prices: Map<string, number>) =>
@@ -568,8 +572,8 @@ describe("buildCurveStableswapExecutionModel", () => {
       A: 3_000,
       tvl: 20_501_133,
       executionCoins: [
-        { address: USDG_NG, symbol: "USDG", decimals: 6, balance: 10_297_747, usdPrice: 1 },
-        { address: USDC_NG, symbol: "USDC", decimals: 6, balance: 10_203_386, usdPrice: 1 },
+        executionCoin(USDG_NG, "USDG", 6, 10_297_747, 1),
+        executionCoin(USDC_NG, "USDC", 6, 10_203_386, 1),
       ],
     });
     const addressIds = new Map([
@@ -616,8 +620,8 @@ describe("buildCurveStableswapExecutionModel", () => {
       A: 1_000,
       tvl: 27_477,
       executionCoins: [
-        { address: USDC_NG, symbol: "USDC", decimals: 6, balance: 6_877_268_070, usdPrice: 1 },
-        { address: DUSD_NG, symbol: "DUSD", decimals: 18, balance: 19_939.689669, usdPrice: 1.033115 },
+        executionCoin(USDC_NG, "USDC", 6, 6_877_268_070, 1),
+        executionCoin(DUSD_NG, "DUSD", 18, 19_939.689669, 1.033115),
       ],
     });
     expect(resolveReviewedCurveStableSwapNgPhysicalPoolId({ curveData: dusdPool, chain: "ethereum" }))
@@ -730,8 +734,8 @@ describe("buildCurveStableswapExecutionModel", () => {
     // (e.g. DOLA/sUSDe at ~1.24): raw-balance stableswap overstates output.
     const rateBearing = entry({
       executionCoins: [
-        { address: USDC, symbol: "DOLA", decimals: 18, balance: 5_000_000, usdPrice: 1 },
-        { address: USDT, symbol: "sUSDe", decimals: 18, balance: 4_000_000, usdPrice: 1.24 },
+        executionCoin(USDC, "DOLA", 18, 5_000_000, 1),
+        executionCoin(USDT, "sUSDe", 18, 4_000_000, 1.24),
       ],
     });
     expect(buildCurveStableswapExecutionModel(rateBearing, "ethereum", "usdc-circle", chainAddressToId)).toBeNull();
@@ -741,8 +745,8 @@ describe("buildCurveStableswapExecutionModel", () => {
     // A sub-1% spread (normal peg noise) still models.
     const pegNoise = entry({
       executionCoins: [
-        { address: USDC, symbol: "USDC", decimals: 6, balance: 5_000_000, usdPrice: 1 },
-        { address: USDT, symbol: "USDT", decimals: 6, balance: 5_000_000, usdPrice: 0.9945 },
+        executionCoin(USDC, "USDC", 6, 5_000_000, 1),
+        executionCoin(USDT, "USDT", 6, 5_000_000, 0.9945),
       ],
     });
     expect(buildCurveStableswapExecutionModel(pegNoise, "ethereum", "usdc-circle", chainAddressToId)).not.toBeNull();
@@ -751,8 +755,8 @@ describe("buildCurveStableswapExecutionModel", () => {
   it("rejects duplicate coin addresses instead of emitting an ambiguous model", () => {
     const duplicated = entry({
       executionCoins: [
-        { address: USDC, symbol: "USDC", decimals: 6, balance: 5_000_000, usdPrice: 1 },
-        { address: USDC, symbol: "USDC2", decimals: 6, balance: 5_000_000, usdPrice: 1 },
+        executionCoin(USDC, "USDC", 6, 5_000_000, 1),
+        executionCoin(USDC, "USDC2", 6, 5_000_000, 1),
       ],
     });
     expect(buildCurveStableswapExecutionModel(duplicated, "ethereum", "usdc-circle", chainAddressToId)).toBeNull();

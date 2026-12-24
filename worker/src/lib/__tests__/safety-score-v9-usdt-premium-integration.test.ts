@@ -10,7 +10,6 @@ import {
   type ReportCardsFixedInputDraft,
 } from "../../test-helpers/report-cards-fixed-input";
 import { buildSafetyScoreV9BaselineExtensionFromNormalizedInput, buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromNormalizedInput, compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 import { capturedAccessMetaById } from "./safety-score-v9-capture.test-support";
 import { buildSafetyScoreV9ReplayArtifact } from "../../../scripts/replay-safety-score-v9";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
@@ -29,6 +28,7 @@ import type {
 import { scoreV9Input } from "@shared/lib/safety-score-v9/formula";
 import type { V9FactStatusV2, V9ReserveExposureFactV2 } from "@shared/types/safety-score-v9-facts";
 import * as redemptionBackstops from "@shared/lib/redemption-backstops";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 
 type ReplayCapture = { draft: ReportCardsFixedInputDraft; publishedAtSec: number };
 const productionCapture = readGzipJsonFixture<ReplayCapture>(
@@ -68,7 +68,7 @@ function evaluateCapture(fixedInput: ReturnType<typeof createReportCardsFixedInp
     // Freeze optional transfer overlays as well as blacklist evidence.
     reviewedTransferFacts: new Map(),
   });
-  const facts = compileSafetyScoreV9FactSetFromNormalizedInput(fixedInput, extension);
+  const facts = compileSafetyScoreV9FactSet(fixedInput, extension);
   const evaluated = evaluateV9FactSet(facts, V9_CANDIDATE_POLICY_V1);
   return {
     factsById: new Map(facts.assets.map((asset) => [asset.assetId, asset])),
@@ -125,7 +125,7 @@ describe("Safety Score v9 USDT premium production integration", () => {
         // Freeze optional transfer overlays as well as blacklist evidence.
         reviewedTransferFacts: new Map(),
       });
-    const facts = compileSafetyScoreV9FactSetFromNormalizedInput(
+    const facts = compileSafetyScoreV9FactSet(
       fixedInput,
       extension,
     );
@@ -432,7 +432,7 @@ function compileAsset(draft: ReportCardsFixedInputDraft) {
   const extension = buildSafetyScoreV9BaselineExtension(fixedInput, {
     metaById: capturedAccessMetaById, reviewedTransferFacts: new Map(),
   });
-  const factSet = compileSafetyScoreV9FactSetFromFixedInput(fixedInput, extension);
+  const factSet = compileSafetyScoreV9FactSet(fixedInput, extension);
   return {
     asset: factSet.assets.find((candidate) => candidate.assetId === ASSET_ID)!,
     evaluated: evaluateV9FactSet(factSet, V9_CANDIDATE_POLICY_V1).assets.find(

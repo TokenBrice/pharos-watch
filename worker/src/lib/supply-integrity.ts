@@ -2,6 +2,7 @@ import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-regist
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import {
   STATUS_SUPPLY_VALUE_THRESHOLDS,
+  getActiveAssetServiceBreadthThreshold,
 } from "@shared/lib/status-thresholds";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
@@ -21,9 +22,10 @@ import {
 import { getCompletedSupplySnapshot } from "./supply-snapshot-completion";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
 
-/** Confirmation memory for the operator watchdog: a finding must persist across two runs. */
+/** Confirmation memory for the operator watchdog: a finding must persist across two runs (three for carry). */
 export const SUPPLY_INTEGRITY_CONFIRM_KEY = "cron-staleness-watchdog:supply-confirm:v1";
 const SUPPLY_INTEGRITY_CONFIRM_RUNS = 2;
+const SUPPLY_CARRY_CONFIRM_RUNS = 3;
 const MAX_REPORTED_IDS = 20;
 const CHARTS_PUBLICATION_MAX_AGE_SEC = 2 * CRON_INTERVALS["sync-stablecoin-charts"];
 const MAX_HELD_DRIFT_BASELINES = 50;
@@ -903,10 +905,11 @@ export function buildSupplyIntegrityConditions(report: SupplyIntegrityReport): S
       .slice(0, MAX_HELD_DRIFT_BASELINES),
   );
   const expectedActive = value.expectedActiveCount;
-  const carryThreshold = Math.max(
-    1,
-    Math.ceil(expectedActive * STATUS_SUPPLY_VALUE_THRESHOLDS.activeSupplyShareThreshold),
-  );
+  // Align operator paging breadth with /status service breadth (5% of active
+  // cohort, ~20 coins) while still alerting on any single asset carried >48h.
+  // /status keeps the 1% supply_carry_stale warning visible on /admin/.
+  const carryThreshold = getActiveAssetServiceBreadthThreshold(expectedActive)
+    ?? Math.max(1, Math.ceil(expectedActive * STATUS_SUPPLY_VALUE_THRESHOLDS.activeSupplyShareThreshold));
   const carryActive = value.unacknowledgedCarryIds.length >= carryThreshold
     || (value.unacknowledgedCarryOldestAgeSec != null && value.unacknowledgedCarryOldestAgeSec > STATUS_SUPPLY_VALUE_THRESHOLDS.carryStaleAfterSec);
   const carryLabel = [
@@ -1084,8 +1087,9 @@ export async function confirmSupplyIntegrityConditions(
     // An unreadable hold leaves the prior baselines standing; an empty map
     // explicitly clears them because every held value recovered.
     const held = condition.held ?? previous[condition.id]?.held;
+    const requiredRuns = condition.id === "carry" ? SUPPLY_CARRY_CONFIRM_RUNS : SUPPLY_INTEGRITY_CONFIRM_RUNS;
     next[condition.id] = { signature: condition.signature, runs, ...(held ? { held } : {}) };
-    return runs >= SUPPLY_INTEGRITY_CONFIRM_RUNS ? condition : { ...condition, active: false };
+    return runs >= requiredRuns ? condition : { ...condition, active: false };
   });
   try {
     await setCache(db, SUPPLY_INTEGRITY_CONFIRM_KEY, JSON.stringify(next), options.signal);

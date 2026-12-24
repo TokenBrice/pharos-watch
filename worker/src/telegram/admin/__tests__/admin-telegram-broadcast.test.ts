@@ -1,7 +1,7 @@
 import { makeJsonRequest, readJsonResponse } from "../../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleAdminTelegramBroadcast } from "../admin-telegram-broadcast";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { TELEGRAM_ALERT_TYPES } from "@shared/types/status";
@@ -164,10 +164,7 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
 
   it("refuses a fleet too large to fan out within the broadcast TTL", async () => {
     const db = mockD1([
-      {
-        match: "FROM telegram_subscribers ORDER BY chat_id",
-        rows: Array.from({ length: 30_000 }, (_, index) => ({ chat_id: String(100_000 + index) })),
-      },
+      matchRows("FROM telegram_subscribers ORDER BY chat_id", Array.from({ length: 30_000 }, (_, index) => ({ chat_id: String(100_000 + index) }))),
       capacityRow(0),
       { match: "INSERT INTO admin_action_audit", rows: [], runMeta: { changes: 1 } },
     ]);

@@ -15,7 +15,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Depth-gated native HBD/HIVE market crossed with the existing CoinGecko HIVE/USD batch dependency.",
     files: ["worker/src/lib/hive-market-price.ts", "worker/src/cron/sync-stablecoins/enrich-prices-primary-provider-collection.ts"],
     tests: ["worker/src/lib/__tests__/hive-market-price.test.ts", "worker/src/cron/sync-stablecoins/__tests__/enrich-prices-primary-provider-collection.test.ts"],
-    allowBareFetch: false,
     resilience: {
       transport: "fetchJsonWithRetry with zero retries; one whole-sample public-node failover, at most ten serial RPCs.",
       timeout: "3 seconds per RPC and 20 seconds overall, clipped to the supplied absolute deadline and inherited AbortSignal.",
@@ -30,7 +29,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Reviewed height-pinned Cosmos bank supply and escrow observations.",
     files: ["worker/src/lib/safety-score-v9/cosmos-bank-observer.ts"],
     tests: ["worker/src/lib/__tests__/safety-score-v9-cosmos-bank.test.ts"],
-    allowBareFetch: false,
     resilience: {
       transport: "fetchTextWithRetry with zero retries",
       timeout: "10-second per-request deadline covers headers and body, composed with the producer AbortSignal.",
@@ -51,7 +49,10 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Isolated reviewed economic partition API/validated-ledger observations.",
     files: ["worker/src/lib/safety-score-v9/economic-supply-observer.ts", "worker/src/lib/safety-score-v9/economic-supply-observer-readers.ts"],
     tests: ["worker/src/lib/__tests__/safety-score-v9-transfer-materiality-observer.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: [
+      "worker/src/lib/safety-score-v9/economic-supply-observer.ts",
+      "worker/src/lib/safety-score-v9/economic-supply-observer-readers.ts",
+    ],
     directFetchJustification: "Single-attempt reviewed observations under the isolated producer AbortSignal; no public-handler fetching or retry policy.",
     resilience: {
       transport: "direct-reviewed-observation",
@@ -67,7 +68,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Shared Worker HTTP retry wrapper.",
     files: ["worker/src/lib/fetch-retry.ts"],
     tests: ["worker/src/lib/__tests__/fetch-retry.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/lib/fetch-retry.ts"],
     directFetchJustification: "Central wrapper that owns raw fetch timeout, retry, and response-body cleanup.",
     resilience: {
       transport: "direct-fetch-wrapper",
@@ -83,7 +84,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Supplemental DefiLlama /coins price mirror for non-list tracked assets.",
     files: ["worker/src/cron/sync-stablecoins/supplemental-assets/shared.ts"],
     tests: ["worker/src/cron/__tests__/supplemental-assets.test.ts"],
-    allowBareFetch: false,
     resilience: {
       transport: "fetchTextWithRetry",
       timeout: "Uses fetchTextWithRetry default timeout plus cron AbortSignal.",
@@ -103,7 +103,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Supplemental gold-token DefiLlama protocol mcap/TVL fetches.",
     files: ["worker/src/cron/sync-stablecoins/supplemental-assets/gold.ts"],
     tests: ["worker/src/cron/__tests__/supplemental-assets.test.ts"],
-    allowBareFetch: false,
     resilience: {
       transport: "fetchTextWithRetry",
       timeout: "Uses fetchTextWithRetry default timeout plus cron AbortSignal.",
@@ -123,7 +122,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Supplemental silver-token CoinGecko market/supply fallback.",
     files: ["worker/src/cron/sync-stablecoins/supplemental-assets/silver.ts"],
     tests: ["worker/src/cron/__tests__/supplemental-assets.test.ts"],
-    allowBareFetch: false,
     resilience: {
       transport: "fetchTextWithRetry",
       timeout: "Uses fetchTextWithRetry default timeout plus cron AbortSignal.",
@@ -152,7 +150,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/lib/__tests__/authoritative-price-sources-supply.test.ts",
       "worker/src/lib/__tests__/authoritative-price-sources-providers.test.ts",
     ],
-    allowBareFetch: false,
     resilience: {
       transport: "EVM RPC helpers behind live override budget",
       timeout: "Uses AUTHORITATIVE_LIVE_OVERRIDE_BUDGET_MS and composed AbortSignal.",
@@ -180,7 +177,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/cron/__tests__/sync-fx-rates.test.ts",
       "worker/src/cron/__tests__/sync-fx-rates-helpers.test.ts",
     ],
-    allowBareFetch: false,
     resilience: {
       transport: "fetchJsonWithRetry",
       timeout: "Uses fetchJsonWithRetry timeouts plus cron AbortSignal.",
@@ -214,7 +210,9 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/cron/__tests__/weekly-recap.test.ts",
       "worker/src/handlers/scheduled/__tests__/digest-trigger-poll.test.ts",
     ],
-    allowBareFetch: true,
+    bareFetchFiles: [
+      "worker/src/telegram/delivery/telegram.ts",
+    ],
     directFetchJustification:
       "Telegram helper maps Bot API statuses and Retry-After into delivery classes; fresh digest sends and the scheduled outbox drain are gated by the shared Telegram API circuit, whose outcomes the alert dispatcher records.",
     resilience: {
@@ -242,7 +240,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/cron/telegram/dispatch/__tests__/dispatch-telegram-alerts-routing-safety.test.ts",
       "worker/src/telegram/delivery/__tests__/telegram-jobs-sqlite.test.ts",
     ],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/telegram/delivery/telegram.ts"],
     directFetchJustification:
       "Fanout needs Telegram-specific retry class, global/chat 429 scope, and queue backoff mapping.",
     resilience: {
@@ -274,7 +272,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/cron/__tests__/digest-publication-watchdog.test.ts",
       "worker/src/cron/__tests__/safety-map-producer-kick.test.ts",
     ],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/lib/digest-safety-map.ts"],
     directFetchJustification:
       "The same-owned Pages publication is an optional digest attachment: reads are time-bounded per phase, response bodies are consumed or cancelled, and an unready map is carried forward within a bounded window or simply omitted. It never blocks or defers the edition, per the safety-map hard rule in docs/doc-ownership.json.",
     resilience: {
@@ -296,7 +294,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "The dated scorecard's coin logo, read from the same-owned Pages site once per render.",
     files: ["worker/src/api/og-scorecard.tsx"],
     tests: ["worker/src/api/__tests__/og-source-availability.test.tsx"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/api/og-scorecard.tsx"],
     directFetchJustification:
       "The logo is optional decoration on a same-owned Pages asset: one time-bounded GET per render, and a failure, an oversized body or a format Satori cannot draw yields the monogram instead of an error.",
     resilience: {
@@ -313,7 +311,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "The card Safety Score badge's coin logo, read from the same-owned Pages site on style=card GET cache misses.",
     files: ["worker/src/api/badge.ts"],
     tests: ["worker/src/api/__tests__/monetization-endpoints.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/api/badge.ts"],
     directFetchJustification:
       "The coin logo is optional visual identity on a same-owned Pages asset: at most two sequential bounded GETs (compact 100px WebP then original fallback) under one shared 2-second AbortSignal, cached per isolate, and any failure, oversize body or invalid format yields the monogram instead of an error.",
     resilience: {
@@ -330,7 +328,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Pre-digest GitHub workflow_dispatch of the Safety Score map producer.",
     files: ["worker/src/cron/safety-map-producer-kick.ts", "worker/src/lib/github-workflow-dispatch.ts"],
     tests: ["worker/src/cron/__tests__/safety-map-producer-kick.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/lib/github-workflow-dispatch.ts"],
     directFetchJustification:
       "At most three D1-claimed dispatches per UTC day inside a bounded pre-digest window; a failed dispatch is reported and left to the next spaced attempt, never retried in-line.",
     resilience: {
@@ -353,7 +351,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Hourly GitHub workflow_dispatch of the cron-liveness monitor from both Workers.",
     files: ["worker/src/cron/cron-liveness-kick.ts", "worker/src/lib/github-workflow-dispatch.ts"],
     tests: ["worker/src/cron/__tests__/safety-map-producer-kick.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/lib/github-workflow-dispatch.ts"],
     directFetchJustification:
       "One D1-claimed dispatch per UTC hour across the public and heavy Workers; a failed dispatch is reported and left to the next hour or the workflow's own schedule, never retried in-line.",
     resilience: {
@@ -370,24 +368,30 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Twitter/X daily digest delivery.",
     files: [
       "worker/src/lib/twitter.ts",
+      "worker/src/lib/digest-safety-map.ts",
       "worker/src/cron/digest/platform.ts",
       "worker/src/cron/digest/publish.ts",
     ],
-    tests: ["worker/src/lib/__tests__/twitter.test.ts", "worker/src/cron/__tests__/daily-digest.test.ts"],
-    allowBareFetch: true,
+    tests: [
+      "worker/src/lib/__tests__/twitter.test.ts",
+      "worker/src/lib/__tests__/digest-safety-map.test.ts",
+      "worker/src/cron/__tests__/daily-digest.test.ts",
+    ],
+    bareFetchFiles: ["worker/src/lib/twitter.ts"],
     directFetchJustification:
-      "Twitter OAuth signing happens immediately before the raw POST while digest delivery records the circuit outcome.",
+      "Twitter OAuth signing happens immediately before the raw POST while digest delivery records the circuit outcome; PNG downloads use shared fetchDigestMapPng().",
     resilience: {
       transport: "direct-fetch",
       timeout: "Uses AbortSignal.timeout().",
-      body: "Reads tweet/media-upload responses with a 16 KiB abort-aware bounded text reader; caps image bytes and cancels rejected image bodies.",
+      body: "Reads tweet/media-upload responses with a 16 KiB abort-aware bounded text reader; caps image bytes and cancels rejected image bodies via fetchDigestMapPng().",
       circuitSources: ["CIRCUIT_SOURCE.TWITTER_API"],
     },
     requiredMarkers: [
       "AbortSignal.timeout",
       "readResponseTextBoundedWithSignal",
       "readResponseBytesWithinLimitWithSignal",
-      "TWITTER_IMAGE_MAX_BYTES",
+      "DIGEST_MAP_IMAGE_MAX_BYTES",
+      "fetchDigestMapPng",
       "cancelResponseBodyQuietly",
       "runDigestChannelDelivery",
       "shouldAttemptFetch",
@@ -400,7 +404,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Feedback GitHub issue bridge.",
     files: ["worker/src/api/feedback/github.ts", "worker/src/api/feedback/request.ts"],
     tests: ["worker/src/api/__tests__/feedback.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/api/feedback/github.ts"],
     directFetchJustification:
       "Low-volume user action path with explicit secret gating and bounded provider response handling.",
     resilience: {
@@ -425,7 +429,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/cron/reserve-adapters/__tests__/request.test.ts",
       "worker/src/cron/__tests__/sync-live-reserves.test.ts",
     ],
-    allowBareFetch: false,
     resilience: {
       transport: "fetchTextWithRetry",
       timeout: "Adapter helpers pass explicit timeouts and cron AbortSignal.",
@@ -451,7 +454,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/api/__tests__/status-data-loaders.test.ts",
       "worker/src/api/__tests__/status-data-quality-state.test.ts",
     ],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/lib/status/supplements.ts"],
     directFetchJustification:
       "Small admin/status supplement path with an explicit short timeout and fail-closed body cleanup.",
     resilience: {
@@ -468,7 +471,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "External route probes through the configured production origin.",
     files: ["worker/src/cron/status-self-check.ts"],
     tests: ["worker/src/cron/__tests__/status-self-check.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/cron/status-self-check.ts"],
     directFetchJustification:
       "Probe code intentionally calls external URLs to compare edge behavior with internal routing.",
     resilience: {
@@ -500,7 +503,10 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/cron/dex-liquidity/__tests__/direct-api-paginated.test.ts",
       "worker/src/cron/dex-liquidity/__tests__/orchestrator-phases-direct-api-fetch.test.ts",
     ],
-    allowBareFetch: true,
+    bareFetchFiles: [
+      "worker/src/cron/dex-liquidity/direct-api-paginated.ts",
+      "worker/src/cron/dex-liquidity/fetch-orca.ts",
+    ],
     directFetchJustification:
       "DEX direct APIs use protocol-specific pagination/rate-limit handling before the orchestration phase records circuit outcomes.",
     resilience: {
@@ -542,7 +548,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/lib/fetch-retry.ts",
     ],
     tests: ["worker/src/lib/__tests__/cex-tickers.test.ts", "worker/src/cron/__tests__/sync-stablecoins.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/lib/fetch-retry.ts"],
     directFetchJustification:
       "Binance needs a no-same-host-retry cascade for 5xx/429/403/451 before returning diagnostics.",
     resilience: {
@@ -576,7 +582,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     tests: ["worker/src/lib/__tests__/alchemy-logs.test.ts", "worker/src/lib/__tests__/rpc-request-observer.test.ts",
       "worker/src/handlers/scheduled/__tests__/mint-burn-slot.test.ts", "worker/src/cron/__tests__/sync-mint-burn.test.ts",
       "worker/src/cron/__tests__/mint-burn-config-deferral.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/lib/fetch-retry.ts"],
     directFetchJustification: "Alchemy JSON-RPC helpers split block ranges and preserve partial-completeness metadata.",
     resilience: {
       transport: "fetchTextWithRetry through the central fetch-retry policy",
@@ -594,7 +600,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
   {
     id: "rpc-provider-parity-trial",
     family: "evm-rpc",
-    description: "Hourly Dwellir provider-parity observation lane for the in-situ RPC trial.",
+    description: "Two-hourly Dwellir parity rotation includes BSC archive, X Layer and Elysium (ArbSys), with state-only Flow and no retired Blast.",
     files: [
       "worker/src/cron/rpc-provider-parity/index.ts",
       "worker/src/cron/rpc-provider-parity/probe.ts",
@@ -610,7 +616,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/lib/rpc-provider-parity/__tests__/store.test.ts",
       "worker/src/lib/rpc-provider-parity/__tests__/targets.test.ts",
     ],
-    allowBareFetch: false,
     resilience: {
       transport: "fetchTextWithRetry through the central fetch-retry policy, one request in flight",
       timeout: "RPC_PARITY_REQUEST_TIMEOUT_MS per request inside an RPC_PARITY_RUN_BUDGET_MS run deadline and the scheduled job signal.",
@@ -641,7 +646,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Etherscan V2 block/log helpers used by blacklist and mint/burn paths.",
     files: ["worker/src/lib/evm-logs.ts", "worker/src/lib/fetch-retry.ts"],
     tests: ["worker/src/lib/__tests__/evm-logs.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/lib/fetch-retry.ts"],
     directFetchJustification:
       "Etherscan helper is rate-limited by caller budget and caller-provided cron/admin signal.",
     resilience: {
@@ -666,7 +671,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Cloudflare D1 analytics status fetches.",
     files: ["worker/src/lib/status/d1-usage.ts", "worker/src/lib/fetch-retry.ts"],
     tests: ["worker/src/lib/status/__tests__/d1-usage.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/lib/fetch-retry.ts"],
     directFetchJustification:
       "Operator-only status helper hits Cloudflare API with a short timeout and strict payload parser.",
     resilience: {

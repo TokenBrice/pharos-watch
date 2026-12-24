@@ -1,0 +1,85 @@
+{
+  "overlays": [
+    {
+      "_order": 287,
+      "assetId": "crvusd-curve",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Curve official crvUSD markets API (prices.curve.finance, backend of the crvUSD/Llamalend UI) markets/ethereum with fetch_on_chain: per-market collateral, borrower debt, LLAMMA soft-liquidated crvUSD, loan_discount, liquidation_discount, AMM amplification A, and debt ceilings",
+          "url": "https://prices.curve.finance/v1/crvusd/markets/ethereum"
+        },
+        {
+          "label": "Curve official PegKeeper API (per-keeper deployed debt and active/inactive state for the crvUSD/USDC, crvUSD/USDT, pyUSD, GHO and frxUSD stableswap keepers)",
+          "url": "https://prices.curve.finance/v1/crvusd/pegkeepers/ethereum"
+        },
+        {
+          "label": "Curve crvUSD LLAMMA explainer (continuous soft-liquidation across price bands, de-liquidation, and the arbitrage-driven conversion of collateral to crvUSD)",
+          "url": "https://docs.curve.finance/developer/crvusd/llamma-explainer"
+        },
+        {
+          "label": "Curve crvUSD Controller documentation (health, hard liquidation, loan_discount/liquidation_discount, and per-market parameters)",
+          "url": "https://docs.curve.finance/developer/crvusd/controller"
+        },
+        {
+          "label": "Curve crvUSD Factory documentation (per-market debt ceilings and market registry)",
+          "url": "https://docs.curve.finance/developer/crvusd/factory"
+        },
+        {
+          "label": "Curve crvUSD PegKeeper overview and PegKeeperRegulator documentation (debt-limited mint/absorb into Curve stableswap pools, admin/emergency_admin pause powers)",
+          "url": "https://docs.curve.finance/developer/crvusd/pegkeepers/peg-keeper-regulator"
+        },
+        {
+          "label": "crvUSD verified token contract read page (totalSupply)",
+          "url": "https://etherscan.io/address/0xf939E0A03FB07F59A73314E73794Be0E57ac1b4E"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the journaled eth_call totalSupply read at finalized block 25576275",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. Measured on Ethereum via the Curve official crvUSD markets API (fetch_on_chain, the backend of the crvUSD/Llamalend UI) cross-checked with an eth_call crvUSD.totalSupply() at finalized block 25576275. The nine Ethereum crvUSD mint markets held aggregate collateral 64,591,557.26 USD against aggregate borrower debt 33,455,016.14 crvUSD, giving collateralizationRatio 1.930699 (1.968426 including the 1,262,153.63 crvUSD of soft-liquidated collateral currently sitting in the LLAMMA AMMs). crvUSD totalSupply was 2,089,809,204.98 at that block, far above mint-market debt because most crvUSD is pre-minted into PegKeeper-paired stableswap pools, the FlashLender, and Llamalend lending markets rather than circulating as CDP debt (DefiLlama circulating ~225M); this overlay's collateralizationRatio is scoped to the crvUSD mint/Controller markets, the CDP minting facility. collateralizationParameters is adequate: per-market loan_discount and liquidation_discount (measured, e.g. WBTC 9e16/6e16, WETH 1.429e17/9.21e16, tBTC 9e16/6e16), AMM amplification A (measured 75-100), per-market debt ceilings (measured up to 200,000,000), and delayed-oracle routing are documented and governance-mutable, but there is no protocol-enforced minimum health beyond the owner-chosen band range. liquidationMechanics is adequate: LLAMMA performs continuous soft-liquidation, converting collateral into crvUSD band-by-band through external arbitrage as the oracle price crosses a position's bands, with hard liquidation available below the health threshold and no keeper-auction latency; the design is oracle-delayed and arbitrage-driven. liquidationCapacityRatio is structurally not applicable: LLAMMA rebalancing and hard-liquidation are funded by external arbitrageurs and keepers, not by a crvUSD-dedicated pool contractually committed to debt offset (matching the USDD, ZCHF, and DAI precedents). backstop is limited: the soft-liquidation design materially reduces bad-debt probability, but crvUSD mint markets carry no dedicated reserve or stability-pool backstop capital and no gov-token recapitalization path for a mint-market shortfall. branchIsolation is adequate: each collateral has its own isolated Controller/LLAMMA market with an independent debt ceiling (measured across 9 markets), so a shortfall is bounded to its market. shutdownAndBadDebt is limited: crvUSD has no global-settlement or emergency-shutdown (End) module; the admin and emergency_admin can pause PegKeepers and kill markets, but a mint-market shortfall is carried as under-backing without automatic recapitalization. structuralRedemption is limited: crvUSD holders have no direct redemption claim on collateral; the peg is defended by PegKeepers that mint or absorb crvUSD into Curve stableswap pools (measured: the crvUSD/USDT keeper had 33,750,000 crvUSD deployed) bounded by pool depth and PegKeeperRegulator debt limits. NOT established: the per-market health distribution and whether any position is currently in bad debt were not enumerated; oracle-manipulation resistance under thin-liquidity stress was not tested; the non-Ethereum mint markets (Arbitrum, Base, Fraxtal, etc.) were not measured; and PegKeeper pool depth under a sustained depeg was not measured.",
+      "metrics": {
+        "collateralizationRatio": 1.930699,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "crvUSD LLAMMA soft-liquidation and hard liquidation are funded by external AMM arbitrageurs and keepers, not by a crvUSD-dedicated pool contractually committed to debt offset.",
+          "sourceUrl": "https://docs.curve.finance/developer/crvusd/llamma-explainer"
+        }
+      },
+      "analogousMetrics": {
+        "collateralPlusSoftLiquidationRatio": 1.968426,
+        "mintMarketDebtUsd": 33455016.14,
+        "mintMarketCollateralUsd": 64591557.26,
+        "pegKeeperDeployedDebtUsd": 33750000
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

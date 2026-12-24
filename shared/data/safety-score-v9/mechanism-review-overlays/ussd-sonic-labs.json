@@ -1,0 +1,52 @@
+{
+  "overlays": [
+    {
+      "_order": 215,
+      "assetId": "ussd-sonic-labs",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-12",
+      "sources": [
+        {
+          "label": "Frax branded-stablecoin documentation",
+          "url": "https://docs.frax.com/fraxnet/branded-stablecoins"
+        },
+        {
+          "label": "Sonic Labs USSD documentation",
+          "url": "https://docs.soniclabs.com/sonic/ussd"
+        },
+        {
+          "label": "USSD BrandedCustodian verified Sonic contract",
+          "url": "https://sonicscan.org/address/0x54e14489646fd9693ea5071cb5dfeb1f5afa8f03#code"
+        },
+        {
+          "label": "Frax frxUSD current balance-sheet API",
+          "url": "https://api.frax.finance/v2/frxusd/balance-sheet/latest"
+        },
+        {
+          "label": "Sonic public RPC used for block-77263228 reads",
+          "url": "https://rpc.soniclabs.com"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-12. At finalized Sonic block 77,263,228 (2026-08-08T18:09:45Z), USSD totalSupply and the BrandedCustodian's Sonic frxUSD balance were exactly equal at 2,092,088.032064211539580162 tokens. Frax and Sonic documentation establish permissionless 1:1 mint/redeem into frxUSD. This supports limited fund claim and seniority at the wrapper layer because holders have a technical frxUSD claim but no direct senior claim on the tokenized-Treasury funds below frxUSD. The parity evidence supports limited wrapper-level continuity only: it is raw ERC-4626-style wrapper parity from totalAssets(), totalSupply(), and pricePerShare(), not an administrator-struck NAV, legal loss waterfall, or independent valuation report. USSD itself is a par wrapper and publishes no independently administered NAV, while neither the Frax balance sheet nor Sonic/Frax docs provide an aggregate upstream WAM, maturity ladder, duration, or quantified liquidity horizon; both components remain explicit unavailable under the tbill fleet precedent.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "Searched the Frax branded-stablecoin documentation, Sonic USSD documentation, verified BrandedCustodian contract, and current frxUSD balance sheet. USSD is a par 1:1 wrapper and no independent USSD fund administrator, NAV methodology, valuation-agent report, or recurring NAV verification is published; the exact onchain balance is raw parity, not administered NAV.",
+          "sourceUrl": "https://docs.frax.com/fraxnet/branded-stablecoins"
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "Searched the Frax branded-stablecoin and Sonic USSD documentation and the current frxUSD balance sheet. They identify upstream frxUSD reserve categories but publish no USSD/frxUSD aggregate WAM, WAL, duration, maturity ladder, liquidity horizon, or measured stress-redemption capacity; qualitative short-duration descriptions cannot be converted into a metric.",
+          "sourceUrl": "https://api.frax.finance/v2/frxusd/balance-sheet/latest"
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

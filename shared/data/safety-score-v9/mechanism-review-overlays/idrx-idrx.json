@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 254,
+      "assetId": "idrx-idrx",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "IDRX Terms and Conditions, Version 3/SK-TC/IDRX/V/2026 (May 4, 2026)",
+          "url": "https://app.idrx.co/assets/docs/idrx-terms-n-condition-en.pdf"
+        },
+        {
+          "label": "IDRX Reserve Transparency Report June 2026 (agreed-upon-procedures report by registered public accountant Jojo Sunarjo & Rekan)",
+          "url": "https://storage.googleapis.com/idrx-uploaded-docs/Reserve%20Transparency%20Report%20IDRX%20June%202026.pdf"
+        },
+        {
+          "label": "IDRX transparency and audit documents index",
+          "url": "https://home.idrx.co/en/docs"
+        },
+        {
+          "label": "IDRX documents API listing monthly reserve reports (October 2025 through June 2026)",
+          "url": "https://idrx.co/api/documents?page=1&take=10"
+        }
+      ],
+      "notes": "The binding IDRX terms (v3, May 4, 2026) establish PT IDRX Indo Inovasi as issuer, describe the IDRX token as 'fully backed by Rupiah reserves', and document a direct redemption route for verified users: tokens are burned on-chain and rupiah is paid to a verified bank account in the same name as the user's account, with published redeem fees and tiered processing limits (real-time up to IDR 250 million; longer windows up to IDR 1 billion). That is a documented holder redemption claim, but the terms contain no segregation, trust, or bankruptcy-remoteness provisions, so claim and segregation is limited. The June 2026 reserve transparency report is an agreed-upon-procedures engagement by registered public accountant Jojo Sunarjo & Rekan (Mario Z. Nasution, CA, CPA, license AP.1180, dated June 30, 2026) reconciling IDR 12,639,968,180 of token collateral against 12,618,760,039 IDRX in circulation across Base, Polygon, BSC, Lisk, Kaia, Solana, and Etherlink; it itemizes treasury bank accounts at PT Bank Rakyat Indonesia, PT Bank Permata, PT Bank Nationalnobu (Nobu Bank), and PT Bank Ina Perdana, platform balances at Indodax, Duitku, and PINTU, and a GHP Consulting Pte. Ltd. escrow account (USD 267,127), with bank statements and a GHP statement letter appended. The documents API shows these reports on a monthly cadence back to at least October 2025. Multiple named banks with recurring third-party reconciliation support limited custody continuity, tempered by roughly a third of 'collateral' sitting in exchange and e-wallet platform balances rather than custodian accounts and by the absence of rehypothecation or failure-recovery terms. Assurance and reconciliation is adequate: a recurring monthly independent reconciliation with named scope and statements, capped below strong because the agreed-upon-procedures form provides no assurance opinion. NOT established: segregation of reserves from issuer operating funds, trust or bankruptcy-remoteness structure, rehypothecation terms, and any audit or assurance-opinion engagement.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

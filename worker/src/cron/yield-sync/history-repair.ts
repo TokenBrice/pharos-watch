@@ -22,6 +22,21 @@ const OWNERSHIP_HANDOFF_DELETE_MAX_ROWS_PER_RUN = 250_000;
 
 const REPAIR_RETRY_OPTIONS = { waitOutResourceWindow: true } as const;
 
+export async function reconcilePinnedDeletion(
+  rowCount: number, deletion: D1PreparedStatement, remainingCount: D1PreparedStatement, signal?: AbortSignal,
+): Promise<number> {
+  let attempts = 0;
+  const result = await runWithOverloadRetry(() => {
+    attempts++;
+    return deletion.run();
+  }, 3, signal, REPAIR_RETRY_OPTIONS);
+  const changed = Number(result.meta?.changes ?? 0);
+  if (attempts <= 1 || changed >= rowCount) return changed;
+  const row = await runWithOverloadRetry(() => remainingCount.first<{ remaining: number }>(), 3, signal, REPAIR_RETRY_OPTIONS);
+  const remaining = Number(row?.remaining ?? rowCount);
+  return Number.isFinite(remaining) ? Math.max(changed, rowCount - remaining, 0) : changed;
+}
+
 export async function purgeYieldHistoryOwnershipHandoffs(
   db: D1Database,
   signal?: AbortSignal,
@@ -54,44 +69,13 @@ export async function purgeYieldHistoryOwnershipHandoffs(
       if (rowids.length === 0) break;
 
       const rowidsJson = JSON.stringify(rowids);
-      let attempts = 0;
-      const result = await runWithOverloadRetry(
-        () => {
-          attempts += 1;
-          return db
-            .prepare(
-              `/* pharos:yield-sync:ownership-handoff-delete:batch */
-               DELETE FROM yield_history
-                WHERE rowid IN (SELECT value FROM json_each(?) LIMIT ?)`,
-            )
-            .bind(rowidsJson, rowids.length)
-            .run();
-        },
-        3,
+      const changed = await reconcilePinnedDeletion(rowids.length,
+        db.prepare(`/* pharos:yield-sync:ownership-handoff-delete:batch */
+          DELETE FROM yield_history WHERE rowid IN (SELECT value FROM json_each(?) LIMIT ?)`).bind(rowidsJson, rowids.length),
+        db.prepare(`/* pharos:yield-sync:ownership-handoff-delete:reconcile */
+          SELECT COUNT(*) AS remaining FROM yield_history WHERE rowid IN (SELECT value FROM json_each(?))`).bind(rowidsJson),
         signal,
-        REPAIR_RETRY_OPTIONS,
       );
-      let changed = Number(result.meta?.changes ?? 0);
-      if (attempts > 1 && changed < rowids.length) {
-        const remainingRow = await runWithOverloadRetry(
-          () => db
-            .prepare(
-              `/* pharos:yield-sync:ownership-handoff-delete:reconcile */
-               SELECT COUNT(*) AS remaining
-                 FROM yield_history
-                WHERE rowid IN (SELECT value FROM json_each(?))`,
-            )
-            .bind(rowidsJson)
-            .first<{ remaining: number }>(),
-          3,
-          signal,
-          REPAIR_RETRY_OPTIONS,
-        );
-        const remaining = Number(remainingRow?.remaining ?? rowids.length);
-        if (Number.isFinite(remaining)) {
-          changed = Math.max(changed, Math.max(0, rowids.length - remaining));
-        }
-      }
       if (!Number.isFinite(changed) || changed <= 0) break;
       remainingBudget -= changed;
       if (rowids.length < chunkRows) break;

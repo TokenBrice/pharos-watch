@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CacheStatusSchema } from "./schema-primitives";
 
 export const ONCHAIN_PARTITION_DIVERGENCE_DETAIL_LIMIT = 10;
 const PartitionCountSchema = z.number().int().nonnegative();
@@ -137,7 +138,7 @@ const CronInFlightUnavailableSchema = CronInFlightSummarySchema
   .extend({
     startedAt: z.unknown(),
     updatedAt: z.unknown(),
-    timestampReason: z.enum(["missing-timestamp", "invalid-timestamp", "future-timestamp"]),
+    timestampReason: z.enum(CacheStatusSchema.shape.timestampReason.unwrap().options),
   });
 
 const CronStaleArtifactSchema = z.object({

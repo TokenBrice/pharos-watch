@@ -40,6 +40,70 @@ import {
   type ValidationResult,
 } from "../validate";
 
+/** Minimal coin inputs used by adapters that only inspect selected catalog fields. */
+export function makeAdapterCoin(fields: Pick<StablecoinMeta, "id"> & Record<string, unknown>): StablecoinMeta {
+  return fields as unknown as StablecoinMeta;
+}
+
+export function encodeLatestRoundData({
+  answer, updatedAt, roundId = 1n, startedAt = updatedAt, answeredInRound = roundId,
+}: {
+  answer: bigint;
+  updatedAt: bigint | number;
+  roundId?: bigint;
+  startedAt?: bigint | number;
+  answeredInRound?: bigint;
+}): `0x${string}` {
+  return encodeAbiParameters(parseAbiParameters("uint80,int256,uint256,uint256,uint80"), [
+    roundId, answer, BigInt(startedAt), BigInt(updatedAt), answeredInRound,
+  ]);
+}
+
+const MIN_INT256 = -(1n << 255n);
+const MAX_UINT256 = (1n << 256n) - 1n;
+const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+
+/**
+ * ABI-encode one 32-byte word: a 256-bit quantity (negatives use two's complement), a
+ * boolean flag, or a `0x`-prefixed hex body (up to 32 bytes) right-aligned.
+ */
+export function abiWord(value: bigint | number | boolean | string): `0x${string}` {
+  if (typeof value === "string") {
+    const hex = value.replace(/^0x/, "");
+    if (!/^[0-9a-fA-F]{1,64}$/.test(hex)) {
+      throw new RangeError(`abiWord: expected 1..64 hex digits, got "${value}"`);
+    }
+    return `0x${hex.toLowerCase().padStart(64, "0")}` as `0x${string}`;
+  }
+  return uint256Word(typeof value === "boolean" ? (value ? 1n : 0n) : BigInt(value)) as `0x${string}`;
+}
+
+/** A 20-byte EVM address as one ABI word. */
+export function addressWord(address: string): `0x${string}` {
+  if (!EVM_ADDRESS_RE.test(address)) {
+    throw new RangeError(`addressWord: expected 20-byte 0x-prefixed address, got "${address}"`);
+  }
+  return abiWord(address);
+}
+
+/** Concatenate words into one multi-word ABI return payload. */
+export function abiWords(...values: readonly (bigint | number | boolean | string)[]): `0x${string}` {
+  return `0x${values.map((value) => abiWord(value).slice(2)).join("")}` as `0x${string}`;
+}
+
+export function expectedSlice(
+  sourceKey: string, name: string, pct: unknown, risk: string,
+  ...dependency: [] | [coinId: string, depType: string]
+) {
+  return { sourceKey, name, pct, risk, ...(dependency.length ? { coinId: dependency[0], depType: dependency[1] } : {}) };
+}
+
+export function expectAdapterWarning(
+  result: { warnings?: readonly LiveReserveWarning[] }, code: string, effect?: LiveReserveWarning["effect"],
+) {
+  expect(result.warnings).toContainEqual(expect.objectContaining(effect === undefined ? { code } : { code, effect }));
+}
+
 export function mockedReserveHelper<T extends (...args: never[]) => unknown>(helper: T) {
   return vi.mocked(helper);
 }
@@ -92,6 +156,11 @@ export interface AdapterHttpResponse {
 
 type Responder<T> = T | ((request: Request) => T | Promise<T>);
 
+export type AdapterRpcBlockSelector =
+  | string
+  | { readonly blockHash: string; readonly requireCanonical?: boolean }
+  | { readonly blockNumber: string };
+
 export interface AdapterRpcCall {
   /** Chain id when the RPC URL belongs to the chain registry. */
   chain?: string;
@@ -104,7 +173,7 @@ export interface AdapterRpcCall {
   selector: string;
   /** Full calldata for eth_call, or storage slot for eth_getStorageAt. */
   data: string;
-  block: string;
+  block: AdapterRpcBlockSelector;
   viaMulticall: boolean;
 }
 
@@ -149,8 +218,8 @@ export interface AdapterNetworkSpec {
   multicall?: boolean;
   /** Anchor returned by eth_blockNumber / eth_getBlockByNumber and the fallback fields of routed block headers. */
   block?: { number?: number; timestamp?: number; hash?: string };
-  /** Extra or overriding chain endpoints, chain id → RPC URL. */
-  chains?: Record<string, string>;
+  /** Explicit endpoints in preference order, keyed by chain ID. */
+  chains?: Record<string, string | readonly [string, ...string[]]>;
 }
 
 export interface AdapterNetworkRequest {
@@ -204,6 +273,9 @@ function normalizeUrl(url: string): string {
 }
 
 function uint256Word(value: bigint): string {
+  if (value < MIN_INT256 || value > MAX_UINT256) {
+    throw new RangeError(`uint256Word: value ${value} out of 256-bit word range`);
+  }
   const unsigned = value < 0n ? (1n << 256n) + value : value;
   return `0x${unsigned.toString(16).padStart(64, "0")}`;
 }
@@ -355,7 +427,8 @@ function jsonRpcResponse(id: JsonRpcRequest["id"], answer: RoutedAnswer): object
  */
 export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNetwork {
   const chainRpcs = buildChainRpcs();
-  for (const [chainId, rpcUrl] of Object.entries(spec.chains ?? {})) {
+  for (const [chainId, override] of Object.entries(spec.chains ?? {})) {
+    const urls = typeof override === "string" ? [override] : override;
     const existing = chainRpcs.get(chainId);
     const registry = registryRpcEndpoints(existing);
     chainRpcs.set(chainId, {
@@ -367,14 +440,14 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
       // The override replaces the chain's primary read URL and keeps the
       // remaining registry endpoints, so URL→chain attribution is unchanged.
       endpoints: [
-        { url: rpcUrl, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" },
+        ...urls.map((url) => ({ url, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" } as const)),
         ...registry.slice(1),
       ],
     });
   }
   const chainByRpcUrl: Record<string, string> = {};
   for (const config of chainRpcs.values()) {
-    for (const endpoint of registryRpcEndpoints(config)) {
+    for (const endpoint of config.endpoints) {
       chainByRpcUrl[normalizeUrl(endpoint.url)] = config.chainId;
     }
   }
@@ -413,7 +486,34 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
 
   async function resolveCall(call: AdapterRpcCall): Promise<RoutedAnswer> {
     rpcCalls.push(call);
-    return peekRoute(call);
+    const answer = await peekRoute(call);
+    if (!answer.matched) {
+      unmatched.push(`${call.method} ${call.chain ?? call.url}:${call.contract}:${call.selector || call.data}`);
+    }
+    return answer;
+  }
+
+  function parseBlockSelector(param: unknown): AdapterRpcBlockSelector {
+    if (typeof param === "string") return param;
+    if (param === undefined) return "latest";
+    if (typeof param === "object" && param !== null && !Array.isArray(param)) {
+      const candidate = param as Record<string, unknown>;
+      const keys = Object.keys(candidate);
+      if (
+        typeof candidate.blockHash === "string"
+        && keys.every((key) => key === "blockHash" || key === "requireCanonical")
+        && (!("requireCanonical" in candidate) || typeof candidate.requireCanonical === "boolean")
+      ) {
+        return {
+          blockHash: candidate.blockHash,
+          ...("requireCanonical" in candidate ? { requireCanonical: candidate.requireCanonical as boolean } : {}),
+        };
+      }
+      if (typeof candidate.blockNumber === "string" && keys.length === 1) {
+        return { blockNumber: candidate.blockNumber };
+      }
+    }
+    return JSON.stringify(param) ?? String(param);
   }
 
   async function handleAddressRead(
@@ -425,8 +525,7 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
     const contract = String(params[0] ?? "").toLowerCase();
     const isStorage = method === "eth_getStorageAt";
     const data = isStorage ? String(params[1] ?? "").toLowerCase() : "";
-    const blockParam = isStorage ? params[2] : params[1];
-    const block = typeof blockParam === "string" ? blockParam : "latest";
+    const block = parseBlockSelector(isStorage ? params[2] : params[1]);
     return resolveCall({
       chain,
       url,
@@ -441,7 +540,7 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
 
   async function handleEthCall(url: string, chain: string | undefined, params: unknown[]): Promise<RoutedAnswer> {
     const target = params[0] as { to?: string; data?: string } | undefined;
-    const block = typeof params[1] === "string" ? params[1] : "latest";
+    const block = parseBlockSelector(params[1]);
     const contract = (target?.to ?? "").toLowerCase();
     const data = (target?.data ?? "").toLowerCase();
     if (multicallEnabled && contract === MULTICALL3_ADDRESS.toLowerCase() && data.startsWith(AGGREGATE3_SELECTOR)) {
@@ -618,6 +717,14 @@ export interface RunAdapterOptions {
   validate?: false;
   /** Permit requests the network table does not answer. */
   allowUnmatched?: boolean;
+}
+
+/** Bind a catalog coin and observation clock while giving every run its own network. */
+export function adapterFixture(
+  adapter: LiveReserveAdapterKey, coin: string | StablecoinMeta | (() => StablecoinMeta), nowSec?: number,
+) {
+  return (network: NonNullable<RunAdapterOptions["network"]>, options: Omit<RunAdapterOptions, "network"> = {}) =>
+    runAdapter(adapter, typeof coin === "function" ? coin() : coin, { nowSec, ...options, network });
 }
 
 export interface AdapterRun {

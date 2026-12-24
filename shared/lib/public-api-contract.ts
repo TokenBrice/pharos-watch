@@ -5,7 +5,6 @@ export const API_KEY_PICKUP_PATH = "/api/key-pickup/";
 export const API_KEY_PICKUP_URL = `${SITE_ORIGIN}${API_KEY_PICKUP_PATH}`;
 export const API_KEY_EMAIL_FROM_NAME = "Pharos API";
 export const API_KEY_EMAIL_FROM_ADDRESS = "keys@mail.pharos.watch";
-export const API_KEY_EMAIL_FROM = `${API_KEY_EMAIL_FROM_NAME} <${API_KEY_EMAIL_FROM_ADDRESS}>`;
 
 export const PUBLIC_API_HOST = API_ORIGIN;
 export const API_REFERENCE_URL = `${SITE_ORIGIN}/api/reference/`;

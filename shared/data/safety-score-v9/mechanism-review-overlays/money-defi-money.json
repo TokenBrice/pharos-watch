@@ -1,0 +1,60 @@
+{
+  "overlays": [
+    {
+      "_order": 292,
+      "assetId": "money-defi-money",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "defi.money contract deployment registry",
+          "url": "https://docs.defi.money/welcome/deployments/contracts-addresses"
+        },
+        {
+          "label": "defi.money LLAMMA liquidation documentation (external arbitrageur/keeper-funded soft and hard liquidation, no dedicated stability pool)",
+          "url": "https://docs.defi.money/welcome/how-does-it-work/liquidation"
+        },
+        {
+          "label": "Pinned defi.money MainController implementation",
+          "url": "https://github.com/defidotmoney/dfm-contracts/blob/5b1ba6987dc170e7c22293e000700a8d1d7d0c9f/contracts/cdp/MainController.vy"
+        },
+        {
+          "label": "DefiLlama MONEY supply series (14,002,106, matching on-chain totalSupply sum)",
+          "url": "https://stablecoins.llama.fi/stablecoin/417"
+        }
+      ],
+      "notes": "Measured 2026-07-27 via eth_call across all three deployment chains (Arbitrum block 488319512, Optimism block 154786317, Base block 49191034, reads at 2026-07-27T16:56:42Z; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/money-defi-money/2026-07-27-multichain-cdp.json): per-market total_debt, COLLATERAL_TOKEN balances of operator plus AMM, and MainController.get_oracle_price across 17 mint markets give collateral $2,839.90 against debt $2,105.75, a ratio of 1.3486 scoped to active mint markets per the crvUSD-overlay precedent; the earlier 1.6006 covered Arbitrum and OP Mainnet only and omitted Base. Re-read 2026-12-22 at Arbitrum block 535792432, OP Mainnet block 161189128 and Base block 73933388, the same 17 markets hold $2,120.65 of collateral against 2,011.49 MONEY of CDP debt, a collateralizationRatio of 1.0543. This excludes about 195 MONEY of soft-liquidation proceeds in the AMMs (1.151 including it), and its denominator is CDP debt only, 3.8% of the 53,162.52 circulating MONEY. MONEY totalSupply (14.00M) exceeds circulating MONEY because the PegKeeperRegulator pre-mints each PegKeeper's debt ceiling; 13.95M sat idle in 14 PegKeepers. Circulating MONEY was about 56.8K: 54,682 of PegKeeper debt and 2,106 of CDP debt. Those July 27 figures use the July 27 blocks above. liquidationCapacityRatio is not-applicable: LLAMMA soft- and hard-liquidation is funded by external arbitrageurs and keepers with no MONEY-dedicated stability pool, the crvUSD design. Per-market loan/liquidation discounts, debt ceilings, and Chainlink EMA oracles (live prices within 0.2% of market at the pinned blocks) grade collateralizationParameters adequate; documented band-by-band soft liquidation with a hard-liquidation path grades liquidationMechanics adequate. The absence of any dedicated backstop pool grades backstop limited; 17 separate MarketOperator+AMM pairs with per-market and global debt ceilings grade branchIsolation adequate. No shutdown or recapitalization facility is documented (shutdownAndBadDebt limited), and there is no redemption — peg support runs through peg-keepers and Curve pools (structuralRedemption limited).",
+      "metrics": {
+        "collateralizationRatio": 1.0543,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "LLAMMA soft-liquidation and hard-liquidation are funded by external arbitrageurs and keepers; no MONEY-dedicated stability pool or committed liquidation capital exists to measure.",
+          "sourceUrl": "https://docs.defi.money/welcome/how-does-it-work/liquidation"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

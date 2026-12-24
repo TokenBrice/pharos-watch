@@ -46,575 +46,149 @@ export function venueRiskTierOf(entry: YieldRiskConfigEntry): YieldVenueRiskTier
   return deriveVenueRiskTier(venueRiskWeightedOf(entry));
 }
 
+type ReviewScores = [audits: number, centralization: number, fundsManagement: number, liquidity: number, operational: number];
+
+function review<C extends NonNullable<YieldRiskConfigEntry["confidence"]>>(
+  scores: YieldVenueRiskScores | ReviewScores, confidence: C, reviewedAt: string,
+) {
+  if (!Array.isArray(scores)) return { scores, confidence, reviewedAt };
+  const [audits, centralization, fundsManagement, liquidity, operational] = scores;
+  return { scores: { audits, centralization, fundsManagement, liquidity, operational }, confidence, reviewedAt };
+}
+
 export const YIELD_RISK_CONFIG = {
   // Battle-tested money market since Aave V1 (2020) / V3 (2022); multi-billion-USD TVL
   // across 10+ chains; multiple independent audits and formal verification; mature
   // governance with Umbrella insolvency backstop. Low venue risk.
-  "aave-v3": {
-    scores: { audits: 1, centralization: 2, fundsManagement: 1, liquidity: 1, operational: 1 },
-    confidence: "verified",
-    reviewedAt: "2026-12-06",
-  },
+  "aave-v3": review([1, 2, 1, 1, 1], "verified", "2026-12-06"),
   // Established Compound product line; isolated-asset V3 design has matured since 2022
   // with multiple audits and active COMP governance. Low venue risk.
-  "compound-v3": {
-    scores: { audits: 1, centralization: 2, fundsManagement: 1, liquidity: 2, operational: 1 },
-    confidence: "verified",
-    reviewedAt: "2026-12-06",
-  },
+  "compound-v3": review([1, 2, 1, 2, 1], "verified", "2026-12-06"),
   // SparkLend is an Aave V3 fork deployed by Sky / former MakerDAO; benefits from
   // upstream audit inheritance, has a billion-plus TVL, and is operated through Sky
   // governance. Low venue risk.
-  sparklend: {
-    scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 1 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "spark-savings": {
-    scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 1, operational: 1 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  maple: {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  yearn: {
-    scores: YEARN_VENUE_SCORES,
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "yearn-finance": {
-    scores: YEARN_VENUE_SCORES,
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  morpho: {
-    scores: MORPHO_VENUE_SCORES,
-    confidence: "verified",
-    reviewedAt: "2026-12-06",
-  },
-  "morpho-v1": {
-    scores: MORPHO_VENUE_SCORES,
-    confidence: "verified",
-    reviewedAt: "2026-12-06",
-  },
+  sparklend: review([2, 2, 2, 2, 1], "verified", "2026-12-07"),
+  "spark-savings": review([2, 2, 2, 1, 1], "verified", "2026-12-07"),
+  maple: review([2, 3, 3, 3, 2], "verified", "2026-12-07"),
+  yearn: review(YEARN_VENUE_SCORES, "verified", "2026-12-07"),
+  "yearn-finance": review(YEARN_VENUE_SCORES, "verified", "2026-12-07"),
+  morpho: review(MORPHO_VENUE_SCORES, "verified", "2026-12-06"),
+  "morpho-v1": review(MORPHO_VENUE_SCORES, "verified", "2026-12-06"),
   // Morpho Blue is the modern immutable lending primitive (January 2024) with a
   // multi-auditor trail and a TVL cohort that has since closed on Aave/Compound
   // scale. Medium venue risk reflects the immutable design limiting remediation
   // paths and the market-creator/allocator risk transfer.
-  "morpho-blue": {
-    scores: MORPHO_VENUE_SCORES,
-    confidence: "verified",
-    reviewedAt: "2026-12-06",
-  },
-  pendle: {
-    scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  beefy: {
-    scores: { audits: 3, centralization: 3, fundsManagement: 3, liquidity: 2, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
+  "morpho-blue": review(MORPHO_VENUE_SCORES, "verified", "2026-12-06"),
+  pendle: review([2, 2, 2, 2, 2], "verified", "2026-12-07"),
+  beefy: review([3, 3, 3, 2, 3], "verified", "2026-12-07"),
   // ── Phase 2 long-tail venues (yield v8.292, reviewed 2026-06-15) ──────────────
   // Uncollateralized / RWA credit (high tier — where `unknown`=0 was most wrong)
-  clearpool: {
-    scores: { audits: 3, centralization: 5, fundsManagement: 5, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  goldfinch: {
-    scores: { audits: 2, centralization: 4, fundsManagement: 5, liquidity: 5, operational: 4 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "3jane-lending": {
-    scores: { audits: 4, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  centrifuge: {
-    scores: { audits: 1, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "flux-finance": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  cap: {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  avantis: {
-    scores: { audits: 3, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
+  clearpool: review([3, 5, 5, 4, 3], "partial", "2026-12-07"),
+  goldfinch: review([2, 4, 5, 5, 4], "verified", "2026-12-07"),
+  "3jane-lending": review([4, 4, 4, 3, 3], "verified", "2026-12-07"),
+  centrifuge: review([1, 3, 3, 3, 2], "verified", "2026-12-07"),
+  "flux-finance": review([2, 4, 3, 3, 3], "verified", "2026-12-07"),
+  cap: review([2, 3, 3, 3, 2], "verified", "2026-12-07"),
+  avantis: review([3, 4, 4, 3, 3], "verified", "2026-12-07"),
   // EVM money markets / CDPs
-  "euler-v2": {
-    scores: { audits: 1, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 1 },
-    confidence: "verified",
-    reviewedAt: "2026-12-06",
-  },
-  gearbox: {
-    scores: { audits: 2, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "curve-llamalend": {
-    scores: { audits: 3, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "fluid-lending": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  dolomite: {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  exactly: {
-    scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "fraxlend-v2": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "aave-v4": {
-    scores: { audits: 1, centralization: 3, fundsManagement: 2, liquidity: 2, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "compound-v2": {
-    scores: { audits: 1, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "felix-cdp": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  frankencoin: {
-    scores: { audits: 2, centralization: 1, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
+  "euler-v2": review([1, 3, 2, 3, 1], "verified", "2026-12-06"),
+  gearbox: review([2, 2, 3, 3, 2], "verified", "2026-12-07"),
+  "curve-llamalend": review([3, 2, 3, 3, 2], "verified", "2026-12-07"),
+  "fluid-lending": review([2, 3, 3, 3, 2], "verified", "2026-12-07"),
+  dolomite: review([2, 4, 4, 4, 3], "verified", "2026-12-07"),
+  exactly: review([2, 2, 2, 3, 3], "verified", "2026-12-07"),
+  "fraxlend-v2": review([2, 3, 3, 3, 2], "verified", "2026-12-07"),
+  "aave-v4": review([1, 3, 2, 2, 2], "verified", "2026-12-07"),
+  "compound-v2": review([1, 2, 2, 2, 3], "verified", "2026-12-07"),
+  "felix-cdp": review([2, 3, 3, 4, 3], "verified", "2026-12-07"),
+  frankencoin: review([2, 1, 3, 3, 2], "verified", "2026-12-07"),
   // App-chain / non-EVM lenders
-  "kamino-lend": {
-    scores: { audits: 1, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 1 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  justlend: {
-    scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "benqi-lending": {
-    scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "aries-markets": {
-    scores: { audits: 3, centralization: 5, fundsManagement: 3, liquidity: 5, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "scallop-lend": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "echelon-market": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "blend-pools-v2": {
-    scores: { audits: 3, centralization: 2, fundsManagement: 4, liquidity: 4, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "jupiter-lend": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "hyperlend-pooled": {
-    scores: { audits: 3, centralization: 4, fundsManagement: 3, liquidity: 3, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  curvance: {
-    scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 3, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "sovryn-dex": {
-    scores: { audits: 5, centralization: 3, fundsManagement: 4, liquidity: 5, operational: 5 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
+  "kamino-lend": review([1, 2, 2, 2, 1], "verified", "2026-12-07"),
+  justlend: review([2, 2, 2, 2, 2], "verified", "2026-12-07"),
+  "benqi-lending": review([2, 2, 2, 2, 2], "verified", "2026-12-07"),
+  "aries-markets": review([3, 5, 3, 5, 4], "partial", "2026-12-07"),
+  "scallop-lend": review([2, 3, 2, 3, 3], "partial", "2026-12-07"),
+  "echelon-market": review([2, 3, 3, 4, 4], "partial", "2026-12-07"),
+  "blend-pools-v2": review([3, 2, 4, 4, 4], "partial", "2026-12-07"),
+  "jupiter-lend": review([2, 3, 3, 3, 2], "verified", "2026-12-07"),
+  "hyperlend-pooled": review([3, 4, 3, 3, 4], "partial", "2026-12-07"),
+  curvance: review([2, 3, 4, 3, 4], "partial", "2026-12-07"),
+  "sovryn-dex": review([5, 3, 4, 5, 5], "partial", "2026-12-07"),
   // ── FU3 Wave 2 venues (yield v8.292, reviewed 2026-06-15) ──────────────────
-  truefi: {
-    scores: { audits: 3, centralization: 3, fundsManagement: 5, liquidity: 5, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "radiant-v2": {
-    scores: { audits: 5, centralization: 5, fundsManagement: 4, liquidity: 5, operational: 5 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "wildcat-protocol": {
-    scores: { audits: 3, centralization: 4, fundsManagement: 5, liquidity: 5, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "gains-network": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "venus-core-pool": {
-    scores: { audits: 3, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "moonwell-lending": {
-    scores: { audits: 4, centralization: 3, fundsManagement: 4, liquidity: 5, operational: 4 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "silo-v2": {
-    scores: { audits: 3, centralization: 2, fundsManagement: 3, liquidity: 4, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "sturdy-v2": {
-    scores: { audits: 3, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  vesper: {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 2, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "convex-finance": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 2, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  liqwid: {
-    scores: { audits: 3, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "lista-lending": {
-    scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  loopscale: {
-    scores: { audits: 4, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 5 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "navi-lending": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "zest-v2": {
-    scores: { audits: 3, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  resupply: {
-    scores: { audits: 4, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  termmax: {
-    scores: { audits: 2, centralization: 2, fundsManagement: 3, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  upshift: {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  tectonic: {
-    scores: { audits: 4, centralization: 3, fundsManagement: 4, liquidity: 4, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "openeden-usdo": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 2, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
+  truefi: review([3, 3, 5, 5, 4], "partial", "2026-12-07"),
+  "radiant-v2": review([5, 5, 4, 5, 5], "verified", "2026-12-07"),
+  "wildcat-protocol": review([3, 4, 5, 5, 3], "partial", "2026-12-07"),
+  "gains-network": review([2, 3, 3, 3, 2], "verified", "2026-12-07"),
+  "venus-core-pool": review([3, 2, 3, 3, 3], "verified", "2026-12-07"),
+  "moonwell-lending": review([4, 3, 4, 5, 4], "verified", "2026-12-07"),
+  "silo-v2": review([3, 2, 3, 4, 3], "verified", "2026-12-07"),
+  "sturdy-v2": review([3, 3, 3, 4, 3], "partial", "2026-12-07"),
+  vesper: review([2, 3, 3, 2, 3], "partial", "2026-12-07"),
+  "convex-finance": review([2, 3, 2, 2, 2], "verified", "2026-12-07"),
+  liqwid: review([3, 3, 3, 4, 3], "partial", "2026-12-07"),
+  "lista-lending": review([2, 2, 2, 2, 2], "verified", "2026-12-07"),
+  loopscale: review([4, 4, 4, 4, 5], "verified", "2026-12-07"),
+  "navi-lending": review([2, 3, 2, 3, 2], "verified", "2026-12-07"),
+  "zest-v2": review([3, 3, 3, 4, 3], "partial", "2026-12-07"),
+  resupply: review([4, 3, 3, 3, 2], "verified", "2026-12-07"),
+  termmax: review([2, 2, 3, 4, 3], "partial", "2026-12-07"),
+  upshift: review([2, 4, 4, 4, 3], "verified", "2026-12-07"),
+  tectonic: review([4, 3, 4, 4, 4], "partial", "2026-12-07"),
+  "openeden-usdo": review([2, 3, 4, 2, 2], "verified", "2026-12-07"),
   // Venue reviews from the November 2026 coverage-audit queue.
-  "sky-lending": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 3, operational: 2 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "ethena": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 2 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "ondo-yield-assets": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "ethena-usde": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 2 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "justlend-v1": {
-    scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 2 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "usual-usd0": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "usd-ai": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "invesco-ustb": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "pareto-credit": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 5, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "avant": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "reservoir-protocol": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "avant-avusd": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "noon-capital": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "zerobase-cedefi": {
-    scores: { audits: 3, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "falcon-finance": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "yuzu-money": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "inverse-finance-firm": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "bitwise-uscc": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "liquity-v2": {
-    scores: { audits: 2, centralization: 1, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "crvusd": {
-    scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 2 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "yo-protocol": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "liquity-v1": {
-    scores: { audits: 1, centralization: 1, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "origin-dollar": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
+  "sky-lending": review([2, 3, 4, 3, 2], "partial", "2026-12-07"),
+  "ethena": review([2, 4, 4, 3, 2], "partial", "2026-12-07"),
+  "ondo-yield-assets": review([2, 4, 4, 3, 3], "partial", "2026-12-07"),
+  "ethena-usde": review([2, 4, 4, 3, 2], "partial", "2026-12-07"),
+  "justlend-v1": review([2, 2, 2, 2, 2], "partial", "2026-12-07"),
+  "usual-usd0": review([2, 3, 3, 4, 3], "partial", "2026-12-07"),
+  "usd-ai": review([2, 3, 4, 4, 3], "partial", "2026-12-07"),
+  "invesco-ustb": review([2, 4, 3, 3, 3], "partial", "2026-12-07"),
+  "pareto-credit": review([2, 3, 5, 4, 3], "partial", "2026-12-07"),
+  "avant": review([2, 4, 4, 3, 3], "partial", "2026-12-07"),
+  "reservoir-protocol": review([2, 4, 4, 3, 3], "partial", "2026-12-07"),
+  "avant-avusd": review([2, 4, 4, 3, 3], "partial", "2026-12-07"),
+  "noon-capital": review([2, 3, 4, 4, 3], "partial", "2026-12-07"),
+  "zerobase-cedefi": review([3, 4, 4, 4, 4], "partial", "2026-12-07"),
+  "falcon-finance": review([2, 4, 4, 4, 3], "partial", "2026-12-07"),
+  "yuzu-money": review([2, 4, 4, 4, 3], "partial", "2026-12-07"),
+  "inverse-finance-firm": review([2, 3, 3, 3, 3], "verified", "2026-12-07"),
+  "bitwise-uscc": review([2, 4, 4, 3, 3], "partial", "2026-12-07"),
+  "liquity-v2": review([2, 1, 3, 3, 3], "verified", "2026-12-07"),
+  "crvusd": review([2, 2, 2, 2, 2], "partial", "2026-12-07"),
+  "yo-protocol": review([2, 3, 3, 3, 3], "verified", "2026-12-07"),
+  "liquity-v1": review([1, 1, 3, 3, 2], "verified", "2026-12-07"),
+  "origin-dollar": review([2, 3, 3, 3, 3], "partial", "2026-12-07"),
   // ── Wave 3B Packet Y4a: venues from the 2026-12-01 coverage-audit queue (reviewed 2026-12-06) ──
-  tydro: {
-    scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-06",
-  },
-  "hyperliquid-earn": {
-    scores: { audits: 5, centralization: 5, fundsManagement: 3, liquidity: 2, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-06",
-  },
-  accountable: {
-    scores: { audits: 2, centralization: 4, fundsManagement: 5, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-06",
-  },
-  "apyx-protocol": {
-    scores: { audits: 2, centralization: 5, fundsManagement: 5, liquidity: 5, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-06",
-  },
-  spiko: {
-    scores: { audits: 2, centralization: 4, fundsManagement: 2, liquidity: 4, operational: 2 },
-    confidence: "partial",
-    reviewedAt: "2026-12-06",
-  },
-  infinifi: {
-    scores: { audits: 2, centralization: 3, fundsManagement: 5, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-06",
-  },
-  "fluid-lite": {
-    scores: { audits: 3, centralization: 3, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-06",
-  },
-  lagoon: {
-    scores: { audits: 2, centralization: 5, fundsManagement: 4, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-06",
-  },
-  frax: {
-    scores: { audits: 2, centralization: 4, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-06",
-  },
-  "aegis-yusd": {
-    scores: { audits: 2, centralization: 5, fundsManagement: 4, liquidity: 4, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-06",
-  },
+  tydro: review([2, 3, 2, 3, 3], "verified", "2026-12-06"),
+  "hyperliquid-earn": review([5, 5, 3, 2, 3], "partial", "2026-12-06"),
+  accountable: review([2, 4, 5, 4, 3], "partial", "2026-12-06"),
+  "apyx-protocol": review([2, 5, 5, 5, 4], "partial", "2026-12-06"),
+  spiko: review([2, 4, 2, 4, 2], "partial", "2026-12-06"),
+  infinifi: review([2, 3, 5, 4, 3], "partial", "2026-12-06"),
+  "fluid-lite": review([3, 3, 4, 3, 3], "partial", "2026-12-06"),
+  lagoon: review([2, 5, 4, 4, 3], "partial", "2026-12-06"),
+  frax: review([2, 4, 3, 3, 3], "partial", "2026-12-06"),
+  "aegis-yusd": review([2, 5, 4, 4, 3], "verified", "2026-12-06"),
   // ── Wave 3B Packet Y4b: remaining coverage-audit venues (reviewed 2026-12-07) ──
-  "circle-usyc": {
-    scores: { audits: 4, centralization: 4, fundsManagement: 2, liquidity: 3, operational: 2 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "fx-protocol": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "vaneck-treasury-fund": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 2, liquidity: 3, operational: 2 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  current: {
-    scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "openeden-tbill": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "mystic-finance-lending": {
-    scores: { audits: 2, centralization: 5, fundsManagement: 3, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  gaib: {
-    scores: { audits: 4, centralization: 5, fundsManagement: 5, liquidity: 4, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  autofinance: {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  save: {
-    scores: { audits: 2, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "mellow-core": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
+  "circle-usyc": review([4, 4, 2, 3, 2], "partial", "2026-12-07"),
+  "fx-protocol": review([2, 3, 3, 3, 3], "verified", "2026-12-07"),
+  "vaneck-treasury-fund": review([2, 4, 2, 3, 2], "partial", "2026-12-07"),
+  current: review([2, 3, 2, 3, 3], "partial", "2026-12-07"),
+  "openeden-tbill": review([2, 3, 3, 3, 2], "verified", "2026-12-07"),
+  "mystic-finance-lending": review([2, 5, 3, 4, 3], "partial", "2026-12-07"),
+  gaib: review([4, 5, 5, 4, 3], "verified", "2026-12-07"),
+  autofinance: review([2, 3, 3, 3, 2], "partial", "2026-12-07"),
+  save: review([2, 2, 3, 3, 3], "verified", "2026-12-07"),
+  "mellow-core": review([2, 3, 4, 3, 3], "partial", "2026-12-07"),
   // ── Wave 4-YR Batch 1: newly surfaced PR #2598 venues (reviewed 2026-12-07) ──
-  concentrator: {
-    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 3 },
-    confidence: "verified",
-    reviewedAt: "2026-12-07",
-  },
-  "flying-tulip-ftusd": {
-    scores: { audits: 3, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 4 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  "midas-rwa": {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
-  onre: {
-    scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 3 },
-    confidence: "partial",
-    reviewedAt: "2026-12-07",
-  },
+  concentrator: review([2, 3, 3, 3, 3], "verified", "2026-12-07"),
+  "flying-tulip-ftusd": review([3, 4, 4, 4, 4], "partial", "2026-12-07"),
+  "midas-rwa": review([2, 4, 4, 3, 3], "partial", "2026-12-07"),
+  onre: review([2, 4, 4, 4, 3], "partial", "2026-12-07"),
 } satisfies Record<string, YieldRiskConfigEntry>;
 
 export type YieldRiskConfigProtocol = keyof typeof YIELD_RISK_CONFIG;
-
-export const YIELD_RISK_CONFIG_PROTOCOLS = Object.keys(
-  YIELD_RISK_CONFIG,
-) as readonly YieldRiskConfigProtocol[];
 
 const YIELD_RISK_CONFIG_PROTOCOL_ALIASES: Record<string, YieldRiskConfigProtocol> = {
   aave: "aave-v3",
@@ -692,6 +266,7 @@ export const YIELD_VARIANT_CHILD_VENUE_PROTOCOLS: Readonly<Record<string, string
   "syrupusdt-maple": "maple",
   "ybold-yearn": "yearn",
   "yvusdc-yearn": "yearn",
+  "yvusd-yearn": "yearn",
   // Children whose wrapper venue is reviewed but was unpublished (A8): the Sky
   // savings-rate stack (sUSDS/stUSDS carry the reviewed Sky/Spark savings-rate
   // surface, same as the sDAI/Spark entries above), Cap's staked cUSD, and
@@ -751,6 +326,12 @@ export const YIELD_DEPENDENCY_CONCENTRATION: Record<string, YieldDependencyConce
     severity: "low",
     note: "Sky remains the largest funded ecosystem without regaining the former near-total dominance. 2026-12-07 re-review: pinned Ethereum reads at block 26575256-26575260 and Yearn Kong GraphQL confirm $17.52M fully deployed (totalIdle 0) split 53.9% Sky (USDC to yvUSDS-1 Depositor, $9.44M, in default queue), 34.7% Cap (stcUSD/USDC Pawn Broker Market, $6.09M, outside default queue) and 11.4% infiniFi (Flex siUSD/USDC Lender, $1.99M, outside default queue); severity remains low.",
     reviewedAt: "2026-12-07",
+  },
+  "yvusd-yearn": {
+    ecosystem: "Sky",
+    severity: "medium",
+    note: "Sky ecosystem strategies account for roughly two-thirds of funded vault debt and over 85% of immediate default-queue withdrawal capacity. 2026-12-21 review: pinned Ethereum reads at block 26679224 confirm $12.20M totalAssets/totalDebt (totalIdle 0) split 67.6% Sky (USDC to yvUSDS-1 Depositor, $8.25M, queue #1), 11.1% Morpho (Yearn OG USDC Compounder, $1.35M, queue #5), 7.7% Katana cross-chain yvUSDC ($0.94M, off-queue), 7.6% infiniFi Flex siUSD looper ($0.92M, off-queue), 5.5% Pendle PT-USD3-15JUL2027 ($0.67M, off-queue), and 0.6% Cap Flex stcUSD looper ($0.07M, off-queue); severity set to medium.",
+    reviewedAt: "2026-12-21",
   },
   // Informational (severity low = no added penalty): single-curator MetaMorpho
   // vaults whose apparent market-level diversification is bounded by one curator +

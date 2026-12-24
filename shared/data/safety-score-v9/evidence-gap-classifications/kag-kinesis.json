@@ -1,0 +1,251 @@
+{
+  "entries": [
+    {
+      "_order": 102,
+      "id": "rs090-kag-kinesis-bridge-20261029",
+      "assetId": "kag-kinesis",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-090 research sprint 2026-10-29 (issuer surfaces observed 19:12-19:20Z)",
+      "sourcesRefs": [
+        "source:f6d62f8af739ffc7075a866d",
+        "source:516356f3bda9a6125cb0b1d1",
+        "source:d857ac36a3149b00ce1959e8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5a190232750dcb364cd3e189",
+        "surface:9f803a546d1b7d83f64d81cc",
+        "surface:87db29b2f9281fca8bd01655",
+        "surface:00859b70efb2f8b8bb176b25"
+      ],
+      "rationale": "For the exact Ethereum KAG representation issued by KMS Labs, the binding terms establish only a contractual 1:1 claim on a Reserve of Kinesis-native KAG held in KMS-maintained segregated wallets, expressly disclaim reliance on or representation about the native audits, and deny holders any legal, equitable or beneficial title to the Reserve. The published Bureau Veritas audit scope tallies native vault bullion against the Kinesis blockchain record and does not verify an ERC-20 reserve-locking, supply-conservation or backend mint reconciliation path. No complete native-side locking/conservation verification is published, so the representation's economic-control review remains opaque-or-unknown."
+    },
+    {
+      "_order": 103,
+      "id": "uw-kag-kinesis-babf672c927cc8ea",
+      "assetId": "kag-kinesis",
+      "scope": {
+        "componentKey": "economic-control:bridge",
+        "exposureId": null,
+        "factorKey": "tier",
+        "pillar": "control",
+        "requiredDatum": "tier",
+        "routeKey": "bridge-meta:kag-kinesis:618a354b5cd98e20e0f8"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:eb435d88a67c268e2e277e6d",
+        "source:2c390de77ed4676fb5bc7452"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c89381b6f74889408b8b36e1",
+        "surface:5a190232750dcb364cd3e189",
+        "surface:1ae5ae0b5d99ecb28fea73a8",
+        "surface:35563c0bd243dc84b4122f71",
+        "surface:00859b70efb2f8b8bb176b25",
+        "surface:426345446fce6c99d62ab0ac"
+      ],
+      "rationale": "For the exact Ethereum kag-kinesis representation, issuer terms and whitepaper disclose custody backing and two-step redemption but no complete native-side locking/conservation verification or backend mint reconciliation necessary to establish a nonopaque bridge tier. Public ERC20F mint is role-gated, not reserve-gated. A disclosed reserve-wallet address does not establish this invariant; physical audits explicitly exclude wrapper verification."
+    },
+    {
+      "_order": 104,
+      "id": "uw-kag-kinesis-eed4575f38b7263d",
+      "assetId": "kag-kinesis",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:physical-to-usd:kag-kinesis"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:91160add7b11c421232b7f01"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c89381b6f74889408b8b36e1",
+        "surface:5a190232750dcb364cd3e189",
+        "surface:1ae5ae0b5d99ecb28fea73a8",
+        "surface:00859b70efb2f8b8bb176b25",
+        "surface:53cd9d9318b53df40c3ed7b2"
+      ],
+      "rationale": "No end-to-end settlement maximum is disclosed for the mandatory ERC-20-to-native redemption, native-to-physical delivery, or composed spendable-USD path. Binding KMS terms expressly disclaim any timeframe; Kinesis terms arrange delivery dates case by case. Targets or eventual physical entitlement cannot establish a completion SLA."
+    },
+    {
+      "_order": 105,
+      "id": "uw-kag-kinesis-8ea27e35ec143c39",
+      "assetId": "kag-kinesis",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:kag-kinesis:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:91160add7b11c421232b7f01"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c89381b6f74889408b8b36e1",
+        "surface:5a190232750dcb364cd3e189",
+        "surface:1ae5ae0b5d99ecb28fea73a8",
+        "surface:00859b70efb2f8b8bb176b25",
+        "surface:53cd9d9318b53df40c3ed7b2"
+      ],
+      "rationale": "No end-to-end settlement maximum is disclosed for the mandatory ERC-20-to-native redemption, native-to-physical delivery, or composed spendable-USD path. Binding KMS terms expressly disclaim any timeframe; Kinesis terms arrange delivery dates case by case. Targets or eventual physical entitlement cannot establish a completion SLA."
+    },
+    {
+      "_order": 106,
+      "id": "rs090-kag-kinesis-assurance-20261029",
+      "assetId": "kag-kinesis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-090 research sprint 2026-10-29 (issuer surfaces observed 19:12-19:20Z)",
+      "sourcesRefs": [
+        "source:19a10bd7239c69f9e39215d2",
+        "source:516356f3bda9a6125cb0b1d1",
+        "source:4318d6e05728f42e2f74d0c0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9f803a546d1b7d83f64d81cc",
+        "surface:87db29b2f9281fca8bd01655",
+        "surface:5a190232750dcb364cd3e189",
+        "surface:00859b70efb2f8b8bb176b25"
+      ],
+      "rationale": "No independent ERC-20 KAG reserve-to-liability assurance or exact wrapper-liability reconciliation is published. The newest Kinesis audit remains the April 2026 Bureau Veritas native-bullion report, whose scope reconciles vaulted metal to the Kinesis blockchain record rather than to the Ethereum ERC-20 reserve; KMS Labs' terms rely on those native audits while making no representations about them, and promise only generic undated periodic reporting. A disclosed reserve-wallet identity and a live native balance cannot supply independently matched wrapper reserve/liability scope, so the assuranceAndReconciliation input remains bounded and stale rather than known."
+    },
+    {
+      "_order": 1223,
+      "id": "lane33-kag-kinesis-v9g-a31f2520401322db",
+      "assetId": "kag-kinesis",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:physical-to-usd:kag-kinesis",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:47:54Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane33Hyperithm)",
+      "sourcesRefs": [
+        "source:8dad82fde4224467707d6cb9",
+        "source:11841834ee65d3b8d45b0298",
+        "source:ce2136e2a47f49e922709799"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5a190232750dcb364cd3e189",
+        "surface:e33f3771213c708f423e164e",
+        "surface:53cd9d9318b53df40c3ed7b2"
+      ],
+      "rationale": "The exact Ethereum KMS Labs token redeems only into native Kinesis tokens; physical bullion redemption is a second issuer leg. The reviewed KMS terms and Kinesis redemption guide do not disclose an executable same-notional USD realization price for the physical-to-usd route. Known metal quantities and indicative spot prices cannot substitute for a sale execution quote including delivery, conversion and counterparty terms. Existing native/representation distinctions and physical delivery terms are retained. The exact captured rejection is physical-deliveryUsdPerLot-cross-border-unpriced; the current fee page explicitly leaves country-dependent delivery pricing variable. This is a researched missing valuation input, not a measured zero-capacity fact or a claim that the modeller needs an issuer-guaranteed buyback."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 145,
+      "id": "source:91160add7b11c421232b7f01",
+      "value": {
+        "url": "https://kmslabs.money/kms-labs-tcs/",
+        "observedAt": "2026-10-03T22:50:57Z",
+        "datumAsOf": null,
+        "location": "Section 5",
+        "excerpt": "KMS Labs makes no representation or warranty that there will be direct redemption mechanisms available at all times or that any redemption will be processed within any particular timeframe.",
+        "assertion": "No issuer maximum on the mandatory ERC-20-to-native leg, so neither physical delivery nor final USD completion is bounded."
+      }
+    },
+    {
+      "_order": 2213,
+      "id": "source:19a10bd7239c69f9e39215d2",
+      "value": {
+        "url": "https://kinesis.money/audits/",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Audit archive (latest entry) and 'Latest audit' link",
+        "excerpt": "| April 2026 | View | Bureau Veritas | Gold and Silver | ... Latest audit: https://kinesis.money/audit-april-2026/",
+        "assertion": "The newest published Kinesis audit remains the April 2026 native-bullion report; no later (October 2026) report or independent ERC-20 reserve-to-liability reconciliation is listed."
+      }
+    },
+    {
+      "_order": 2214,
+      "id": "source:516356f3bda9a6125cb0b1d1",
+      "value": {
+        "url": "https://kmslabs.money/kms-labs-tcs/",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Section 8(c) Reserve Audit; section 3 About the Tokens",
+        "excerpt": "KMS Labs relies upon independent audits conducted by a third party auditor in respect of the backing of the Kinesis Tokens with vaulted gold and silver and makes no representations or warranties as to those audits or attestations of Kinesis Cayman, issuer of the Kinesis Tokens, as to the accuracy of the audits or backing of the Reserve with physical gold. ... The issuer of the Kinesis Tokens that make up the Reserve is not the issuer of the Tokens and has no obligations to holders of the Tokens.",
+        "assertion": "The issuer expressly ties assurance to native vaulted bullion audits and disclaims any representation about them or about the Reserve's physical backing; no independent verification of the Ethereum ERC-20 reserve-to-liability path is published."
+      }
+    },
+    {
+      "_order": 2215,
+      "id": "source:4318d6e05728f42e2f74d0c0",
+      "value": {
+        "url": "https://kmslabs.money/kms-labs-tcs/",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Section 8(f) Transparency",
+        "excerpt": "KMS Labs will provide periodic reporting on holdings in accordance with applicable regulatory requirements and industry best practices.",
+        "assertion": "The only wrapper-specific reporting promise is generic and undated; no dated wrapper reserve or liability report, attestation or reconciliation is published on the reviewed issuer surfaces."
+      }
+    },
+    {
+      "_order": 2216,
+      "id": "source:f6d62f8af739ffc7075a866d",
+      "value": {
+        "url": "https://kmslabs.money/kms-labs-tcs/",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Section 8(b) Segregation and Custody; section 8(e) Holders' acknowledgement",
+        "excerpt": "The Reserve is held in segregated wallets that are separate from KMS Labs’s wallets and assets. Such segregated wallets are maintained by KMS Labs for the exclusive purpose of providing backing and a redemption source for the Token holders who redeem their Tokens. ... Holders of the Tokens acknowledge and agree that they have no legal, equitable or beneficial right, title or interest in or to the Reserves, nor any right to direct or influence how the Reserves are constituted, managed or reported.",
+        "assertion": "Binding terms describe only a contractual 1:1 claim on KMS-maintained segregated native-token wallets and deny holders any title to the Reserve; no supply-conserving representation mint/burn process, lockbox proof or native-side reserve accounting is disclosed."
+      }
+    },
+    {
+      "_order": 2217,
+      "id": "source:d857ac36a3149b00ce1959e8",
+      "value": {
+        "url": "https://kinesis.money/audits/",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "FAQ 'How does an audit work?' and audit archive",
+        "excerpt": "At a designated date, independent officers from Bureau Veritas physically tally the quantity of gold and silver held in Kinesis’ vaults and check the total against the quantity reported by Kinesis’ strategic partner, ABX. Therefore, the quantity of gold and silver held in our vaults is checked against the record of all KAU and KAG in circulation, stored on our blockchain. ... Biannual independent third-party audits ensure that all Kinesis currencies are based on a 1:1 allocation of underlying bullion.",
+        "assertion": "The published audit scope is native vault bullion reconciled to the Kinesis blockchain record; it does not audit the Ethereum ERC-20 wrapper's reserve-locking, in-flight or backend mint reconciliation path."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

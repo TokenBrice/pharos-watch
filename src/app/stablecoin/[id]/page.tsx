@@ -251,7 +251,7 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
   const clientCoin = buildStablecoinDetailClientCoin(coin, { parentById: TRACKED_META_BY_ID });
   // The ID comes from the closed tracked-stablecoin registry above.
   const { snapshot: detailSnapshot } = readDetailSnapshot(
-    resolve(process.cwd(), "src/generated/stablecoin-detail-snapshots", `${id}.json`),
+    resolve(process.cwd(), "data/generated/stablecoin-detail-snapshots", `${id}.json`),
   );
   // A wrapper's Mechanism flow draws its parent's design; whether that parent
   // has a liquidation engine needs the parent's server-only backing review.

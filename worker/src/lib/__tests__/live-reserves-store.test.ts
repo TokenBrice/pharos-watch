@@ -917,7 +917,7 @@ describe("live-reserves-store", () => {
     expect(overview.corruptCoins).toBe(1);
     expect(overview.writeTimeoutUncertain).toBe(1);
     expect(overview.lastSuccessAt).toBe(lastSuccessAt);
-    expect(evaluateReserveCompositionStatus({ ...emptyReserveComposition(), ...overview }).status).toBe("degraded");
+    expect(evaluateReserveCompositionStatus({ ...emptyReserveComposition(), ...overview }).status).toBe("stale");
   });
 
   it.each([

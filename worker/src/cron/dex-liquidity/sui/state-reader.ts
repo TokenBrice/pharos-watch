@@ -1,7 +1,7 @@
 import { isRecord } from "@shared/lib/type-guards";
 import { DEX_MEASURED_FRESHNESS_MAX_SEC } from "@shared/types/measured-execution";
-import { tickSqrtPrice } from "../amm-math";
-import { SUI_CLMM_DEPLOYMENTS, suiCoinType, suiObjectId, type SuiClmmFamily } from "./identity";
+import { tickSqrtPrice } from "../../../lib/solana-whirlpool/amm-math";
+import { SUI_CLMM_DEPLOYMENTS, suiCoinType, suiObjectId, type SuiClmmFamily } from "../../../lib/dex-liquidity-pool-identity/sui-identity";
 import type { SuiTransactionCheckpointResolver } from "./archival-checkpoints";
 
 export type SuiRpc = (method: string, params: readonly unknown[]) => Promise<unknown>;

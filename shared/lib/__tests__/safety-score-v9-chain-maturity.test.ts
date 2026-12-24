@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import candidatePolicyAsset from "@shared/data/safety-score-v9/methodology-policy-candidate-v1.json";
 import {
   CHAIN_MATURITY_ADMISSION_TEST_V1,
-  CHAIN_MATURITY_ADMITTED_CHAIN_SLUGS,
   CHAIN_MATURITY_GATE_IDS,
+  CHAIN_MATURITY_POLICY_DEFAULT_EVALUATION_CLOCK_SEC,
   CHAIN_MATURITY_REVIEWS_V1,
-  chainMaturityReviewForSlug,
   resolveChainMaturityAdmissionsAt,
 } from "@shared/data/safety-score-v9/chain-maturity-reviews-v1";
 import { commonModeSignalSeverity, type V9CommonModeContext } from "../safety-score-v9/evaluate-set";
@@ -16,6 +15,8 @@ const EXPECTED_ADMITTED = ["base", "ethereum", "hedera"] as const;
 
 /** Gate outcomes are the authority; the state buckets are derived, never authored. */
 const DEFAULT_RESOLUTION = resolveChainMaturityAdmissionsAt();
+const reviewForSlug = (chainSlug: string, clockSec = CHAIN_MATURITY_POLICY_DEFAULT_EVALUATION_CLOCK_SEC) =>
+  resolveChainMaturityAdmissionsAt(clockSec).reviews.find((review) => review.chainSlug === chainSlug) ?? null;
 const PENDING_CHAINS = DEFAULT_RESOLUTION.reviews
   .filter((review) => review.state === "pending")
   .map((review) => review.chainSlug);
@@ -58,16 +59,16 @@ describe("Safety Score v9 chain-maturity registry", () => {
       }
       const hasFailure = gateIds.some((gateId) => review.gates[gateId].result === "fail");
       const hasPending = gateIds.some((gateId) => review.gates[gateId].result === "pending");
-      const resolved = chainMaturityReviewForSlug(review.chainSlug)!;
+      const resolved = reviewForSlug(review.chainSlug)!;
       expect(resolved.state === "failed", review.chainSlug).toBe(hasFailure);
       if (!hasFailure) expect(resolved.state === "pending", review.chainSlug).toBe(hasPending);
       if (!hasFailure && !hasPending) {
         expect(["admitted", "expired", "not-yet-admitted"], review.chainSlug).toContain(resolved.state);
       }
     }
-    expect([...CHAIN_MATURITY_ADMITTED_CHAIN_SLUGS].sort()).toEqual([...EXPECTED_ADMITTED].sort());
+    expect([...DEFAULT_RESOLUTION.admittedChainSlugs].sort()).toEqual([...EXPECTED_ADMITTED].sort());
     for (const chainSlug of EXPECTED_ADMITTED) {
-      const review = chainMaturityReviewForSlug(chainSlug);
+      const review = reviewForSlug(chainSlug);
       expect(review, chainSlug).not.toBeNull();
       expect(review?.admission, chainSlug).toBe("admit");
       expect(review?.reviewedAt, chainSlug).toBe(CHAIN_MATURITY_ADMISSION_TEST_V1.reviewedAt);
@@ -128,14 +129,14 @@ describe("Safety Score v9 chain-maturity registry", () => {
     const accessBoundary = Date.parse("2026-09-21T00:00:00Z") / 1000;
     for (const clock of [0, reviewedDay - 1, reviewedDay, reviewedDay + 86400, accessBoundary - 1]) {
       expect(resolveChainMaturityAdmissionsAt(clock).admittedChainSlugs).toEqual([]);
-      expect(chainMaturityReviewForSlug("ethereum", clock)?.state).toBe("not-yet-admitted");
+      expect(reviewForSlug("ethereum", clock)?.state).toBe("not-yet-admitted");
     }
     expect(resolveChainMaturityAdmissionsAt(accessBoundary).admittedChainSlugs).toEqual(EXPECTED_ADMITTED);
 
     const handoffBoundary = Date.parse("2026-11-24T00:00:00Z") / 1000;
     const firstPostMidnightCycle = Date.parse("2026-11-24T00:22:00Z") / 1000;
     expect(resolveChainMaturityAdmissionsAt(handoffBoundary - 1).admittedChainSlugs).toEqual(EXPECTED_ADMITTED);
-    expect(chainMaturityReviewForSlug("ethereum", handoffBoundary - 1)).toMatchObject({
+    expect(reviewForSlug("ethereum", handoffBoundary - 1)).toMatchObject({
       reviewedAt: "2026-08-24",
       nextReviewAt: "2026-11-24",
       state: "admitted",
@@ -143,7 +144,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
     for (const clock of [handoffBoundary, firstPostMidnightCycle]) {
       expect(resolveChainMaturityAdmissionsAt(clock).admittedChainSlugs).toEqual(EXPECTED_ADMITTED);
       for (const slug of EXPECTED_ADMITTED) {
-        const renewed = chainMaturityReviewForSlug(slug, clock);
+        const renewed = reviewForSlug(slug, clock);
         expect(renewed, slug).toMatchObject({
           reviewedAt: "2026-11-23",
           nextReviewAt: "2027-02-23",
@@ -160,8 +161,8 @@ describe("Safety Score v9 chain-maturity registry", () => {
     expect(CHAIN_MATURITY_ADMISSION_TEST_V1.verificationAt).toBe("2026-09-21");
 
     const renewedExpiry = Date.parse("2027-02-23T00:00:00Z") / 1000;
-    expect(chainMaturityReviewForSlug("ethereum", renewedExpiry - 1)?.state).toBe("admitted");
-    expect(chainMaturityReviewForSlug("ethereum", renewedExpiry)?.state).toBe("expired");
+    expect(reviewForSlug("ethereum", renewedExpiry - 1)?.state).toBe("admitted");
+    expect(reviewForSlug("ethereum", renewedExpiry)?.state).toBe("expired");
     expect(resolveChainMaturityAdmissionsAt(renewedExpiry).admittedChainSlugs).toEqual([]);
   });
 
@@ -189,7 +190,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
       } finally {
         Reflect.set(evidence, "verification", verification);
       }
-      expect(chainMaturityReviewForSlug("ethereum", activeClock)?.state).toBe("admitted");
+      expect(reviewForSlug("ethereum", activeClock)?.state).toBe("admitted");
     },
   );
 
@@ -207,7 +208,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
   it("retains Monad's confirmed launch-age failure without renewing its packet", () => {
     for (const date of ["2026-10-22", "2026-10-23"]) {
       const clock = Date.parse(`${date}T00:00:00.000Z`) / 1_000;
-      const review = chainMaturityReviewForSlug("monad", clock);
+      const review = reviewForSlug("monad", clock);
       expect(review?.reviewedAt).toBe("2026-08-24");
       expect(review?.nextReviewAt).toBe("2026-11-24");
       expect(review?.state).toBe("failed");
@@ -225,7 +226,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
   it("retains TRON's unresolved finality proof and conservative exclusion at the November 24 boundary", () => {
     const deadline = Date.parse("2026-11-24T00:00:00.000Z") / 1_000;
     for (const clock of [deadline - 1, deadline, deadline + 1]) {
-      const review = chainMaturityReviewForSlug("tron", clock);
+      const review = reviewForSlug("tron", clock);
       expect(review?.reviewedAt).toBe("2026-08-24");
       expect(review?.nextReviewAt).toBe("2026-11-24");
       expect(review?.admission).toBe("exclude");
@@ -240,7 +241,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
   it("derives policy matureChains from the registry and rejects a divergent authored copy", () => {
     expect(candidatePolicyAsset.semantic.materiality).not.toHaveProperty("matureChains");
     expect([...V9_CANDIDATE_POLICY_V1.policy.semantic.materiality.matureChains].sort()).toEqual(
-      [...CHAIN_MATURITY_ADMITTED_CHAIN_SLUGS].sort(),
+      [...DEFAULT_RESOLUTION.admittedChainSlugs].sort(),
     );
 
     const divergent = structuredClone(V9_CANDIDATE_POLICY_V1.policy);
@@ -253,11 +254,12 @@ describe("Safety Score v9 chain-maturity registry", () => {
 
 describe("Safety Score v9 chain common-mode maturity severity", () => {
   const materiality = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality;
+  const defaultReviews = new Map(resolveChainMaturityAdmissionsAt().reviews.map((review) => [review.chainSlug, review]));
 
   it("keeps a mature chain low at the 10% and 25% thresholds and at unknown share", () => {
     for (const share of [0.1, 0.25, null] as const) {
       expect(
-        commonModeSignalSeverity({ kind: "chain", key: "ethereum" }, chainContext("ethereum", share), materiality),
+        commonModeSignalSeverity({ kind: "chain", key: "ethereum" }, chainContext("ethereum", share), materiality, defaultReviews),
         `share=${share}`,
       ).toBe("low");
     }
@@ -265,13 +267,13 @@ describe("Safety Score v9 chain common-mode maturity severity", () => {
 
   it("grades an authored failure moderate at 10%, high at 25%, and high at unknown share", () => {
     expect(
-      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", 0.1), materiality),
+      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", 0.1), materiality, defaultReviews),
     ).toBe("moderate");
     expect(
-      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", 0.25), materiality),
+      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", 0.25), materiality, defaultReviews),
     ).toBe("high");
     expect(
-      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", null), materiality),
+      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", null), materiality, defaultReviews),
     ).toBe("high");
   });
 
@@ -279,7 +281,7 @@ describe("Safety Score v9 chain common-mode maturity severity", () => {
     for (const chain of [...PENDING_CHAINS, "xlayer", "robinhood", "unknown-l2"]) {
       for (const share of [0.1, 0.25, 1, null] as const) {
         expect(commonModeSignalSeverity(
-          { kind: "chain", key: chain }, chainContext(chain, share), materiality,
+          { kind: "chain", key: chain }, chainContext(chain, share), materiality, defaultReviews,
         ), `${chain}/${share}`).toBe("low");
       }
     }
@@ -289,7 +291,7 @@ describe("Safety Score v9 chain common-mode maturity severity", () => {
     expect(FAILED_CHAINS.length).toBeGreaterThan(0);
     for (const chain of FAILED_CHAINS) {
       expect(commonModeSignalSeverity(
-        { kind: "chain", key: chain }, chainContext(chain, 1), materiality,
+        { kind: "chain", key: chain }, chainContext(chain, 1), materiality, defaultReviews,
       ), chain).toBe("high");
     }
   });

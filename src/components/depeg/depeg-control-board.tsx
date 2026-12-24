@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
@@ -12,7 +12,8 @@ import { StablecoinIdentity } from "@/components/stablecoin-identity";
 import { DEWSBadge } from "@/components/dews/dews-badge";
 import { usePrefetchStablecoin } from "@/hooks/use-prefetch-stablecoin";
 import { useSortedPaginatedTable } from "@/hooks/use-sorted-paginated-table";
-import { compareDepegTrackerRows, type DepegTableSortKey } from "@/components/depeg/depeg-table-logic";
+import { createDepegTrackerComparator, type DepegTableSortKey } from "@/components/depeg/depeg-table-logic";
+import { buildTablePaginationProps } from "@/components/stablecoin-directory/data-table-helpers";
 import { readTrackerDeviation, type DepegTrackerRow } from "@/lib/depeg-sort";
 import { readUnroundedPublishedDeviation } from "@/lib/current-peg";
 import type { CsvColumn } from "@/lib/exports/csv";
@@ -425,34 +426,27 @@ export function DepegControlBoard({
   const filtersActive =
     pegFilter !== "all" || typeFilter !== "all" || activeStatusFilter !== "all" || searchQuery.length > 0;
 
-  const compareRows = useCallback(
-    (a: DepegTrackerRow, b: DepegTrackerRow, sort: Parameters<typeof compareDepegTrackerRows>[2]) =>
-      compareDepegTrackerRows(a, b, sort, deviationClockSec),
+  const compareRows = useMemo(
+    () => createDepegTrackerComparator(deviationClockSec),
     [deviationClockSec],
   );
 
-  const {
-    sortKey,
-    sortDirection,
-    toggleSort,
-    getAriaSortValue,
-    sortedRows,
-    effectivePage,
-    totalPages,
-    paginatedRows,
-    pageStartIndex,
-    rangeStart,
-    rangeEnd,
-    totalRows: sortedTotalRows,
-    onPreviousPage,
-    onNextPage,
-  } = useSortedPaginatedTable<DepegTrackerRow, DepegTableSortKey>(statusFilteredRows, {
+  const tableState = useSortedPaginatedTable<DepegTrackerRow, DepegTableSortKey>(statusFilteredRows, {
     defaultKey: "__attention",
     defaultDirection: "desc",
     compareRows,
     pageSize: BOARD_PAGE_SIZE,
     resetPageOnTotalChange: true,
   });
+  const {
+    sortedRows,
+    totalPages,
+    paginatedRows,
+    pageStartIndex,
+    rangeStart,
+    rangeEnd,
+    totalRows: sortedTotalRows,
+  } = tableState;
 
   const exportColumns = useMemo(() => buildDepegExportColumns(deviationClockSec), [deviationClockSec]);
 
@@ -568,23 +562,14 @@ export function DepegControlBoard({
       <DataTableShell
         tableId="depeg-control-board"
         columns={BOARD_COLUMNS}
-        sort={{ sortKey, sortDirection, toggleSort, getAriaSortValue }}
+        sort={tableState}
         stickyHeader
         stickyMode="page"
         topSlot={toolbar}
         tableClassName="min-w-[780px]"
         pagination={
           totalPages > 1
-            ? {
-                page: effectivePage,
-                totalPages,
-                rangeStart,
-                rangeEnd,
-                total: sortedTotalRows,
-                onPrevious: onPreviousPage,
-                onNext: onNextPage,
-                noun: "coins",
-              }
+            ? buildTablePaginationProps(tableState, { noun: "coins" })
             : undefined
         }
       >

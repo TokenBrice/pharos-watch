@@ -142,7 +142,7 @@ async function runFxRatePublication(
     let exchangeRateApiRead: ReturnType<typeof loadExchangeRateApiPayload> | undefined;
     const loadExchangeRateApi = () => exchangeRateApiRead ??= loadExchangeRateApiPayload(signal, syncStartSec);
     const loadSecondaryForFallback = async () => {
-      const candidate = await loadSecondaryCurrencyCandidate(signal);
+      const candidate = await loadSecondaryCurrencyCandidate(signal, { nowSec: syncStartSec });
       fallbackSecondaryCandidate = candidate;
       return candidate;
     };
@@ -172,7 +172,7 @@ async function runFxRatePublication(
 
     const frankfurterAllowed = await shouldAttemptFetch(db, CIRCUIT_SOURCE.FX_FRANKFURTER);
     const frankfurterRead = frankfurterAllowed
-      ? await loadFrankfurterPayload(PRIMARY_FX_CURRENCIES, signal)
+      ? await loadFrankfurterPayload(PRIMARY_FX_CURRENCIES, signal, syncStartSec)
       : { ok: false as const, kind: "unavailable" as const, statusCode: null };
     const frankfurterResult = frankfurterRead.ok && !getEcbFixingClocks(frankfurterRead.data.date, syncStartSec)
       ? { ok: false as const, kind: "invalid-payload" as const, issues: "invalid-ecb-fixing-clock" }
@@ -230,6 +230,7 @@ async function runFxRatePublication(
           try {
             const secondaryCandidate = await loadSecondaryCurrencyCandidate(signal, {
               endpoints: dueSecondaryEndpoints,
+              nowSec: syncStartSec,
             });
             if (secondaryCandidate) {
               syncState.applySecondaryRates(secondaryCandidate, secondaryMappings);
@@ -292,9 +293,7 @@ async function runFxRatePublication(
       }
     }
 
-    if (frankfurterResult.ok) {
-      carryForwardRates(syncState, Object.values(SECONDARY_FX_CURRENCY_TO_PEG));
-    } else {
+    if (!frankfurterResult.ok) {
       syncState.ensureCadenceValidRate("peggedRUB", "RUB");
       if (!("peggedCNH" in syncState.usableRates)) {
         syncState.ensureCachedRate("peggedCNH", "CNH");

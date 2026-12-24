@@ -8,6 +8,11 @@ import { buildOnChainSourceKey } from "../yield-utils";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { findReviewedYieldSourceExclusion } from "./yield-opportunity-exclusions";
 
+// These share prices move only when a monthly epoch settles, so a price window
+// can miss a settlement and publish a return near zero, or catch one and
+// overstate it. Their return needs a source that spans whole epochs.
+const EPOCH_SETTLED_NAV_IDS = new Set(["aa-falconx-mev-capital"]);
+
 export function isPriceDerivedYieldEligible(stablecoinId: string, intentionalGapReason?: string): boolean {
   const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   const yieldType = meta?.yieldConfig?.yieldType;
@@ -16,6 +21,7 @@ export function isPriceDerivedYieldEligible(stablecoinId: string, intentionalGap
     : meta?.flags.pegCurrency;
   return (yieldType === "nav-appreciation" || yieldType === "lending-vault")
     && referenceCurrency === "USD"
+    && !EPOCH_SETTLED_NAV_IDS.has(stablecoinId)
     && !intentionalGapReason;
 }
 
@@ -46,9 +52,9 @@ export interface OnChainRateConfig {
   decimals: number;
   inputAmount: string;
   /**
-   * Optional measured venue-TVL read for rate contracts when a
-   * pinned DeFiLlama pool join is unavailable. Requires observed USD pricing.
-   * Fail open to null on any read error.
+   * Optional measured venue-TVL read. It takes precedence over the pinned
+   * DeFiLlama pool's TVL. Requires observed USD pricing of the underlying.
+   * Fail open to null (then the pinned pool) on any read error.
    */
   tvlRead?: {
     kind: "erc4626-total-assets" | "astherus-net-usdf";
@@ -121,7 +127,6 @@ export interface YieldAdapterManifestEntry {
   strategies: YieldStrategyDescriptor[];
   variant?: YieldVariant;
   nativePoolId?: string;
-  weightedPoolGroupSourceKey?: string;
   onChainRate?: OnChainRateConfig;
   priceDerivedFallback?: boolean;
   rateDerived?: RateDerivedConfig;
@@ -134,7 +139,6 @@ export function buildYieldAdapterManifest(args: {
   navTokenIds: Set<string>;
   variantMap: Record<string, YieldVariant>;
   poolMap: Record<string, string>;
-  weightedPoolGroups: Record<string, { sourceKey: string }>;
   onChainRateConfigs: OnChainRateConfig[];
   directProtocolApiStrategies: Record<string, { label: string; sourceKey: string }>;
   priceDerivedFallbackIds: Set<string>;
@@ -153,7 +157,6 @@ export function buildYieldAdapterManifest(args: {
     .map((stablecoinId) => {
       const variant = args.variantMap[stablecoinId];
       const nativePoolId = args.poolMap[stablecoinId];
-      const weightedPoolGroupSourceKey = args.weightedPoolGroups[stablecoinId]?.sourceKey;
       const onChainRate = args.onChainRateConfigs.find((config) => config.stablecoinId === stablecoinId);
       const directProtocolApi = args.directProtocolApiStrategies[stablecoinId];
       const rateDerived = args.rateDerivedConfigs.find((config) => config.stablecoinId === stablecoinId);
@@ -178,14 +181,6 @@ export function buildYieldAdapterManifest(args: {
           sourceKey: null,
           sourceKeyPattern: "defillama:<runtime-pool-uuid>",
           priority: 20,
-        });
-      }
-      if (weightedPoolGroupSourceKey) {
-        strategies.push({
-          kind: "weighted-pool",
-          label: "TVL-weighted DeFiLlama pool group",
-          sourceKey: weightedPoolGroupSourceKey,
-          priority: 25,
         });
       }
       if (onChainRate) {
@@ -257,7 +252,6 @@ export function buildYieldAdapterManifest(args: {
         strategies: strategies.sort((a, b) => a.priority - b.priority),
         variant,
         nativePoolId,
-        weightedPoolGroupSourceKey,
         onChainRate,
         priceDerivedFallback: priceDerivedEligible || undefined,
         rateDerived,

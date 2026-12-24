@@ -1,3 +1,4 @@
+import { loadFollowState } from "../store/follow-state";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { escapeHtml } from "../delivery/telegram";
 import { TELEGRAM_PRESET_LABEL_BY_ID, resolveTelegramPresetTargets, type TelegramPresetId } from "../common/presets";
@@ -13,9 +14,7 @@ import {
   formatElapsed,
 } from "../webhook/telegram-webhook-messages";
 import { loadActiveDepegs, loadCoinDirectFollowState, loadStatusForCoin, type ActiveDepeg } from "../webhook/telegram-webhook-status";
-import { loadPresetSubscriptions } from "../store/presets";
-import { loadSubscriberByChat, unixNow } from "../store/subscribers";
-import { loadSubscriptionRowsByChat } from "../store/subscriptions";
+import { unixNow } from "../store/subscribers";
 import { loadTelegramChatHealthDiagnostics } from "../store/usage-analytics";
 import { buildOnboardingKeyboard } from "../webhook/telegram-webhook-setup";
 import type { PresetSubscriptionRow, SubscriberRow, SubscriptionRow } from "../webhook/telegram-webhook-shared";
@@ -47,10 +46,8 @@ export const handleStatus: WebhookCommandHandler = async (ctx, args) => {
 async function replyWithChatStatus(ctx: WebhookCommandContext): Promise<void> {
   const nowSec = ctx.operationNowSec ?? unixNow();
   const isPrivate = ctx.chatType === "private";
-  const [subscriber, subscriptions, presetSubscriptions, diagnosticsRead] = await Promise.all([
-    loadSubscriberByChat(ctx.db, ctx.chatId),
-    loadSubscriptionRowsByChat(ctx.db, ctx.chatId),
-    loadPresetSubscriptions(ctx.db, ctx.chatId),
+  const [[subscriber, subscriptions, presetSubscriptions], diagnosticsRead] = await Promise.all([
+    loadFollowState(ctx.db, ctx.chatId),
     // Diagnostics only feed the "Last alert delivered" line; a failed read drops that line.
     loadTelegramChatHealthDiagnostics(ctx.db, ctx.chatId),
   ]);

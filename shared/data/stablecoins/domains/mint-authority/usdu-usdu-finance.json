@@ -4,11 +4,11 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "At Ethereum block 26132890, four modules can mint USDU: the curator Morpho adapter, two permissionless SwapBridgeMorphoV1 swap modules, and the CurveSeedAdapterV1 FxSwap seeding adapter. The token itself remains module-gated; users can invoke the approved swap modules. Historical expired modules retain burn rights, and the uncapped Morpho/curator issuance path remains adverse.",
+    "summary": "At Ethereum block 26689200, three modules can mint USDU: two permissionless SwapBridgeMorphoV1 swap modules, each with a 100,000 USDU mint cap, and the CurveSeedAdapterV1 FxSwap seeding adapter, through which the curator can mint into the USDU/EURU and USDU/CHFU pools with no cap and no delay. The token itself remains module-gated. The Morpho adapter's authorization expired and the curator can restore it through a seven-day timelock. Historical expired modules retain burn rights.",
     "upgradeability": {
       "model": "immutable",
       "canChangeMintLogic": false,
-      "controlRef": "Whitelisted USDU adapters (Curve / TermMax / Morpho)",
+      "controlRef": "MorphoAdapterV1_2 (authorization expired; curator can restore after 7 days)",
       "observedAt": "2026-07-20",
       "observedBlock": 25573280,
       "sources": [
@@ -24,10 +24,10 @@
     },
     "controls": [
       {
-        "label": "Whitelisted USDU adapters (Curve / TermMax / Morpho)",
+        "label": "MorphoAdapterV1_2 (authorization expired; curator can restore after 7 days)",
         "role": "direct-minter",
         "authorityType": "contract",
-        "directMintAbility": "direct",
+        "directMintAbility": "none",
         "chain": "ethereum",
         "canRaiseCap": "unknown",
         "evidence": "Round-2 enumeration of all 19 indexed SetModule events returned 11 distinct historical modules with no next page. At Ethereum block 26098754, checkValidModule returned true for 0xfb46481a9819e068af0eb64a2c2824fcecaaaa45 and the USDC/USDT swap modules. Re-verified at finalized Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z): MorphoAdapterV1_2 is an immutable non-proxy contract (5,832 bytes, SHA-256 6e07d2d901efb4a57c53ca039419135b69644738e3dcae91d0abe1af4d38f9ea; EIP-1967 slots zero; no fallback/receive/delegatecall) with immutable stable=USDU and core=0xce22b5fb17ccbc0c5d87dc2e0df47dd71e3adc0a (totalMinted 34,939.61 USDU, totalAssets 34,939.84 USDU). USDU.modules(0xfb4648...) = 1785405600 has elapsed, so checkValidModule currently returns false (deposit, reconcile, and conditional reconciliation inside redeem are disabled-reactivatable by curator 0x9fe66037... via 604800s timelock). redeem(uint256) calls _reconcile(totalAssets(), true) before burning: whenever totalAssets() > totalMinted (satisfied at block 26575010: 34,939.84 > 34,939.61), that branch invokes stable.mintModule and therefore reverts until module authorization is reactivated. The three RewardDistributionV1 mutators (applyDistribution, revokePendingDistribution, setDistribution) only adjust revenue receivers/weights. Historical failure-domain keys are retained.",
@@ -494,8 +494,8 @@
         "chain": "ethereum",
         "address": "0x6bc3f741263561d1ad826a4e18e316127721e0ff",
         "canRaiseCap": "unknown",
-        "observedAt": "2026-10-06",
-        "observedBlock": 26132890,
+        "observedAt": "2026-12-23",
+        "observedBlock": 26689615,
         "sources": [
           {
             "label": "USDU CurveSeedAdapterV1",
@@ -506,7 +506,7 @@
             "url": "https://usdu.finance/modules/"
           }
         ],
-        "evidence": "At Ethereum block 26132890, four modules can mint USDU: the curator Morpho adapter, two permissionless SwapBridgeMorphoV1 swap modules, and the CurveSeedAdapterV1 FxSwap seeding adapter."
+        "evidence": "At Ethereum block 26689615 (2026-12-23T00:46:23Z), three modules can mint USDU: two permissionless SwapBridgeMorphoV1 swap modules and this FxSwap seeding adapter. It carried 200,000 USDU of debt, 100,000 for each of the USDU/EURU and USDU/CHFU pools. The curator can mint into both pools with no cap and no delay."
       }
     ],
     "economicCapSemantics": "unbounded",

@@ -8,7 +8,13 @@ import {
   type InfiniFiProtocolData,
   type InfiniFiRateHistoryResponse,
 } from "../infinifi";
-import { runAdapter, type AdapterNetworkSpec, type AdapterRpcValue } from "./reserve-adapter.test-support";
+import {
+  expectAdapterWarning,
+  expectedSlice,
+  runAdapter,
+  type AdapterNetworkSpec,
+  type AdapterRpcValue,
+} from "./reserve-adapter.test-support";
 
 // The real catalog endpoint for iusd-infinifi; runAdapter resolves it from the
 // coin's liveReservesConfig, and the freshness probe path hangs off the same origin.
@@ -330,7 +336,7 @@ describe("adaptInfiniFi", () => {
     expect(result.excludedProtocolFarms).toEqual(["ProtocolBuffer"]);
     expect(result.sourceTotalGapPct).toBe(20);
     expect(result.slices).toEqual(expect.arrayContaining([
-      { sourceKey: "infinifi:tvl-gap", name: "InfiniFi protocol-level reserve positions", pct: 20, risk: "high" },
+      expectedSlice("infinifi:tvl-gap", "InfiniFi protocol-level reserve positions", 20, "high"),
     ]));
     // The PROTOCOL rows attribute the whole gap, so none of it is unknown.
     expect(result.unknownExposurePct).toBe(0);
@@ -406,7 +412,7 @@ describe("fetchInfiniFiReserves", () => {
   ])("withholds $label with a fatal source-rows-exceed-total warning", async ({ farms }) => {
     const { result } = await run(infinifiNetwork({ payload: farmResponse(farms, 100) }));
 
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-rows-exceed-total", effect: "fatal" }));
+    expectAdapterWarning(result, "source-rows-exceed-total", "fatal");
     expect(result.warnings).not.toContainEqual(expect.objectContaining({ code: "source-total-gap" }));
   });
 

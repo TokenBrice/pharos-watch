@@ -1,6 +1,8 @@
+import { declaredLengthExceeds } from "@shared/lib/http-response";
+import { readCookie } from "@shared/lib/site-session-token";
 import { getEndpointOpsProxyTimeoutMs, isAdminPath, validateEndpointMethod } from "@shared/lib/api-endpoints";
 import { MUTATING_METHODS, X_PHAROS_ADMIN_HEADER } from "@shared/lib/admin-gate";
-import { createCappedReadableStream, parseDeclaredLength } from "@shared/lib/bounded-stream";
+import { createCappedReadableStream } from "@shared/lib/bounded-stream";
 import { verifyAccessJwtUserIdentity } from "@shared/lib/cloudflare-access-jwt";
 import { cloneResponse } from "@shared/lib/http-response";
 import { hasMatchingOpsUiOriginHeader, rejectIfNotOpsUiOrigin } from "../../lib/ops-origin";
@@ -36,7 +38,6 @@ const FORWARDED_REQUEST_HEADERS = [
 ] as const;
 const FORWARDED_RESPONSE_HEADERS = [
   "Allow",
-  "Cache-Control",
   "Content-Type",
   "Idempotency-Key",
   "Warning",
@@ -106,22 +107,6 @@ function applyAdminResponsePolicy(response: Response): Response {
   });
 }
 
-function getCookieValue(cookieHeader: string | null, name: string): string | null {
-  if (!cookieHeader) {
-    return null;
-  }
-
-  for (const entry of cookieHeader.split(";")) {
-    const trimmed = entry.trim();
-    if (trimmed.startsWith(`${name}=`)) {
-      const value = trimmed.slice(name.length + 1).trim();
-      return value.length > 0 ? value : null;
-    }
-  }
-
-  return null;
-}
-
 function getPresentedOpsUiAccessToken(request: Request): string | null {
   const assertionHeader = request.headers.get("Cf-Access-Jwt-Assertion")?.trim();
   if (assertionHeader) {
@@ -133,7 +118,7 @@ function getPresentedOpsUiAccessToken(request: Request): string | null {
     return accessTokenHeader;
   }
 
-  return getCookieValue(request.headers.get("Cookie"), ACCESS_SESSION_COOKIE);
+  return readCookie(request.headers.get("Cookie"), ACCESS_SESSION_COOKIE);
 }
 
 async function requireValidOpsUiJwt(request: Request, env: OpsAdminProxyEnv): Promise<Response | string> {
@@ -177,11 +162,7 @@ function requireSameOriginEvidence(request: Request, env: OpsAdminProxyEnv): Res
 }
 
 function contentLengthExceedsRequestCap(request: Request): boolean {
-  const declared = parseDeclaredLength(request.headers.get("Content-Length"));
-  return (
-    (declared.status === "valid" && declared.value > MAX_OPS_ADMIN_REQUEST_BODY_BYTES) ||
-    (declared.status === "invalid" && declared.reason === "unsafe")
-  );
+  return declaredLengthExceeds(request.headers, MAX_OPS_ADMIN_REQUEST_BODY_BYTES);
 }
 
 function createCappedRequestBody(request: Request, onTooLarge: () => void): BodyInit | Response | undefined {

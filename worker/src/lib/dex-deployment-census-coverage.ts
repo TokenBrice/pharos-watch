@@ -215,9 +215,12 @@ function estimateDiscoverySweepPeriodSec(
   );
 }
 
-const DEX_DISCOVERY_PROVIDER_IDS = new Set<string>(
-  DEX_DISCOVERY_PROVIDER_REGISTRY.map((provider) => provider.providerId),
-);
+const PERSISTED_PROVIDER_IDS = new Set<string>([
+  ...DEX_DISCOVERY_PROVIDER_REGISTRY.map((provider) => provider.providerId),
+  // Retired providers still identify valid historical observations.
+  "icon-balanced",
+  "kava-swap",
+]);
 
 /**
  * Freshness floor for every coin. A footprint completed in one crawl keeps the
@@ -282,7 +285,7 @@ export function parseProviderSet(raw: string): string[] | null {
     parsed.every(
       (provider) =>
         typeof provider === "string" &&
-        DEX_DISCOVERY_PROVIDER_IDS.has(provider),
+        PERSISTED_PROVIDER_IDS.has(provider),
     )
     ? parsed
     : null;

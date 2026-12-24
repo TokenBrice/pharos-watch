@@ -1,4 +1,4 @@
-import { linePattern, type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "BRLA",
@@ -38,7 +38,7 @@ export const PROFILE: CompilerProfile = {
     { label: "signing accountant", pattern: /CAROLINE MEDEIROS VASQUES/ },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
     { label: "unexpected repurchase-agreement sleeve", pattern: /(?:^|\f)[ \t]*Repurchase\s+Agreements?\b/im },
   ],
   reportedTotals: [

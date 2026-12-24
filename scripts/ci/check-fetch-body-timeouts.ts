@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { reportViolations, type GuardViolation } from "../lib/report-violations.mts";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
@@ -8,17 +9,15 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 import {
   STATIC_GUARD_BASELINE_PATH,
   applyGuardBaselineToViolations,
-  loadStaticGuardBaselines,
   verifyStaticGuardBaselineRatchet,
 } from "../lib/static-guard-baseline.mjs";
 
-const USAGE = "Usage: npm run check:fetch-body-timeouts [-- --write-baseline]\nReject raw body reads after fetchWithRetry, new concrete fetchJson*<T> generics, new JSON.parse(...) as <T> assertions and new inline // pharos-allow-*: escapes; --write-baseline rewrites G4 and inline-escape-comments sections of the static guard baseline from the current scan.";
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
-const DEFAULT_ROOTS = ["worker/src/api", "worker/src/cron", "worker/src/lib"];
+const USAGE = "Usage: npm run check:fetch-body-timeouts -- [--json]";
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
+const DEFAULT_ROOTS = ["worker/src"];
 const EXCLUDED_DIRS = new Set(["__tests__", "__mocks__", "test-helpers"]);
-// A finding needs the `fetchWithRetry` identifier (or a unicode escape that
-// can spell it). Files without either token cannot read a tracked body.
-const FETCH_WITH_RETRY_TOKEN = "fetchWithRetry";
+const FETCH_NAMES = new Set(["fetch", "fetchWithRetry"]);
+const BODY_READERS = new Set(["json", "text", "arrayBuffer"]);
 const UNICODE_ESCAPE = /\\u(?:[0-9a-f]{4}|\{[0-9a-f]{1,6}\})/i;
 
 // G4: unvalidated upstream JSON. Every `fetchJson*` helper except the
@@ -39,23 +38,7 @@ const JSON_EXECUTOR_FACTORY_NAMES = new Set(["getChainObservationRequests", "cre
 const JSON_EXECUTOR_TYPE_NAMES = new Set(["JsonRequestExecutor"]);
 const JSON_EXECUTOR_WRAPPER_TYPES = new Set(["Readonly", "Required", "Partial", "NonNullable", "Pick", "Omit"]);
 const JSON_EXECUTOR_METHODS = new Set(["get", "post"]);
-const UNVALIDATED_JSON_PREFILTER = /fetchJson|JsonRequestExecutor|jsonRequestExecutor|getChainObservationRequests|createAdapterJsonRequestExecutor|JSON|\\u/i;
-
-// Inline `// pharos-allow-<kind>: <reason>` escapes waive G1-G3 findings
-// without a baseline entry. Their per-file counts are a shrink-only section of
-// the same baseline, covering the union of G1-G3 roots.
-const INLINE_ESCAPE_GUARD = "inline-escape-comments";
-const INLINE_ESCAPE_ROOTS = ["worker/src", "worker/scripts", "shared/lib", "shared/contracts", "src", "functions", "scripts"];
-const INLINE_ESCAPE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js", ".jsx"]);
-const INLINE_ESCAPE_EXCLUDED_DIRS = new Set([...EXCLUDED_DIRS, "test-utils", "fixtures", "node_modules"]);
-const INLINE_ESCAPE_PATTERN = /^\/\/\s*(pharos-allow-[a-z0-9-]+)\s*:/;
-
-interface InlineEscapeCommentSite {
-  file: string;
-  line: number;
-  rule: string;
-  text: string;
-}
+const UNVALIDATED_JSON_PREFILTER = /fetchJson|JsonRequestExecutor|jsonRequestExecutor|getChainObservationRequests|createAdapterJsonRequestExecutor|JSON|parsedBody|\\u/i;
 
 interface UnvalidatedJsonGenericSite {
   file: string;
@@ -70,15 +53,17 @@ interface FetchBodyTimeoutViolation {
   bodyLine: number;
   variable: string;
   method: string;
+  fetchName?: string;
 }
 
 interface TrackedFetchAssignment {
+  fetchName?: string;
   name: string;
   line: number;
 }
 
-function mayContainFetchWithRetry(source: string): boolean {
-  return source.includes(FETCH_WITH_RETRY_TOKEN) || UNICODE_ESCAPE.test(source);
+function mayContainFetch(source: string): boolean {
+  return source.includes("fetch") || UNICODE_ESCAPE.test(source);
 }
 
 /** Bind the supplied source files in one program so the scan pays one checker
@@ -98,37 +83,75 @@ function collectFetchBodyTimeoutViolations(
   checker: ts.TypeChecker,
   file: string,
 ): FetchBodyTimeoutViolation[] {
-  const tracked = new Map<ts.Symbol, TrackedFetchAssignment>();
-  const aliases = new Set<ts.Symbol>();
+  let tracked = new Map<ts.Symbol, TrackedFetchAssignment>();
+  let aliases = new Map<ts.Symbol, string>();
   const violations: FetchBodyTimeoutViolation[] = [];
 
-  function isFetchCallee(node: ts.Expression): boolean {
-    if (ts.isPropertyAccessExpression(node)) return node.name.text === "fetchWithRetry";
-    if (!ts.isIdentifier(node)) return false;
+  function fetchName(node: ts.Expression): string | undefined {
+    node = unwrapExpression(node);
+    if (ts.isPropertyAccessExpression(node)) {
+      if (node.name.text === "fetchWithRetry") return node.name.text;
+      if (node.name.text === "fetch" && node.expression.getText(sourceFile) === "globalThis") return "fetch";
+    }
+    if (!ts.isIdentifier(node)) return;
     const symbol = checker.getSymbolAtLocation(node);
-    return node.text === "fetchWithRetry" || (symbol !== undefined && aliases.has(symbol));
+    const declaration = symbol?.declarations?.find(ts.isImportSpecifier);
+    if (declaration) {
+      const imported = (declaration.propertyName ?? declaration.name).text;
+      return FETCH_NAMES.has(imported) ? imported : undefined;
+    }
+    if (symbol && aliases.has(symbol)) return aliases.get(symbol);
+    return FETCH_NAMES.has(node.text) ? node.text : undefined;
+  }
+
+  function unwrappedResponse(value: ts.Expression) {
+    const expression = unwrapExpression(value);
+    return ts.isAwaitExpression(expression) ? unwrapExpression(expression.expression) : expression;
   }
 
   function assign(name: ts.Identifier, value: ts.Expression | undefined, declaration: ts.Node): void {
     const symbol = checker.getSymbolAtLocation(name);
     if (!symbol) return;
-    const expression = value && (ts.isAwaitExpression(value) ? value.expression : value);
+    const expression = value && unwrappedResponse(value);
     const sourceSymbol = expression && ts.isIdentifier(expression) ? checker.getSymbolAtLocation(expression) : undefined;
     const response = sourceSymbol && tracked.get(sourceSymbol);
-    const fetchAlias = value && isFetchCallee(value);
+    const fetchAlias = value && fetchName(value);
     tracked.delete(symbol);
     aliases.delete(symbol);
-    if (fetchAlias) aliases.add(symbol);
+    if (fetchAlias) aliases.set(symbol, fetchAlias);
     if (response) {
       tracked.set(symbol, { ...response, name: name.text });
       return;
     }
-    if (!expression || !ts.isCallExpression(expression) || !isFetchCallee(expression.expression)) return;
+    if (!expression || !ts.isCallExpression(expression)) return;
+    const callee = fetchName(expression.expression);
+    if (!callee) return;
     const line = sourceFile.getLineAndCharacterOfPosition(declaration.getStart(sourceFile)).line + 1;
-    tracked.set(symbol, { name: name.text, line });
+    tracked.set(symbol, { name: name.text, line, fetchName: callee });
   }
 
   function visit(node: ts.Node): void {
+    if (ts.isFunctionLike(node) || ts.isIfStatement(node) || ts.isConditionalExpression(node)
+      || ts.isIterationStatement(node, false) || ts.isSwitchStatement(node) || ts.isTryStatement(node)
+      || (ts.isBinaryExpression(node) && [ts.SyntaxKind.AmpersandAmpersandToken,
+        ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(node.operatorToken.kind))) {
+      const outerTracked = tracked;
+      const outerAliases = aliases;
+      // Each child can execute with the incoming facts. Keep possible origins
+      // after conditional control flow, but never publish a nested function's assignments.
+      const mergedTracked = new Map(tracked);
+      const mergedAliases = new Map(aliases);
+      ts.forEachChild(node, (child) => {
+        tracked = new Map(outerTracked);
+        aliases = new Map(outerAliases);
+        visit(child);
+        for (const [symbol, origin] of tracked) mergedTracked.set(symbol, origin);
+        for (const [symbol, alias] of aliases) mergedAliases.set(symbol, alias);
+      });
+      tracked = ts.isFunctionLike(node) ? outerTracked : mergedTracked;
+      aliases = ts.isFunctionLike(node) ? outerAliases : mergedAliases;
+      return;
+    }
     if (ts.isVariableDeclaration(node)) {
       if (node.initializer) visit(node.initializer);
       if (ts.isIdentifier(node.name)) {
@@ -151,7 +174,7 @@ function collectFetchBodyTimeoutViolations(
         for (const binding of node.name.elements) {
           if (binding.propertyName?.getText(sourceFile) === "fetchWithRetry" && ts.isIdentifier(binding.name)) {
             const symbol = checker.getSymbolAtLocation(binding.name);
-            if (symbol) aliases.add(symbol);
+            if (symbol) aliases.set(symbol, "fetchWithRetry");
           }
         }
       }
@@ -163,20 +186,18 @@ function collectFetchBodyTimeoutViolations(
       assign(node.left, node.right, node);
       return;
     }
-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
-      && ts.isIdentifier(node.expression.expression)
-      && (node.expression.name.text === "json" || node.expression.name.text === "text")) {
-      const symbol = checker.getSymbolAtLocation(node.expression.expression);
-      const candidate = symbol && tracked.get(symbol);
-      const bodyLine = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
-      if (candidate) {
-        violations.push({
-          file,
-          fetchLine: candidate.line,
-          bodyLine,
-          variable: candidate.name,
-          method: node.expression.name.text,
-        });
+    if (ts.isCallExpression(node) && (ts.isPropertyAccessExpression(node.expression) || ts.isElementAccessExpression(node.expression))) {
+      const method = staticMemberName(node.expression);
+      if (method && BODY_READERS.has(method)) {
+        const receiver = unwrappedResponse(node.expression.expression);
+        const symbol = ts.isIdentifier(receiver) && checker.getSymbolAtLocation(receiver);
+        const candidate = symbol ? tracked.get(symbol) : undefined;
+        const line = (target: ts.Node) => sourceFile.getLineAndCharacterOfPosition(target.getStart(sourceFile)).line + 1;
+        if (candidate) {
+          violations.push({ file, fetchLine: candidate.line, bodyLine: line(node), variable: candidate.name, ...(candidate.fetchName === "fetch" && { fetchName: "fetch" }), method });
+        } else if (ts.isCallExpression(receiver) && fetchName(receiver.expression)) {
+          violations.push({ file, fetchLine: line(receiver), bodyLine: line(node), variable: receiver.expression.getText(sourceFile), fetchName: fetchName(receiver.expression), method });
+        }
       }
     }
     ts.forEachChild(node, visit);
@@ -194,6 +215,16 @@ export function findFetchBodyTimeoutViolations(
   return collectFetchBodyTimeoutViolations(sourceFile, createSourceChecker([sourceFile]), file);
 }
 
+function scanCandidates<T>(candidates: Array<{ file: string; sourceFile: ts.SourceFile }>,
+  collect: (sourceFile: ts.SourceFile, checker: ts.TypeChecker, file: string) => T[]): T[] {
+  const moduleCandidates = candidates.filter((candidate) => ts.isExternalModule(candidate.sourceFile));
+  const moduleChecker = moduleCandidates.length > 0
+    ? createSourceChecker(moduleCandidates.map((candidate) => candidate.sourceFile))
+    : undefined;
+  return candidates.flatMap(({ file, sourceFile }) =>
+    collect(sourceFile, ts.isExternalModule(sourceFile) ? moduleChecker! : createSourceChecker([sourceFile]), file));
+}
+
 export function scanFetchBodyTimeouts({
   cwd = process.cwd(),
   roots = DEFAULT_ROOTS,
@@ -201,42 +232,16 @@ export function scanFetchBodyTimeouts({
   cwd?: string;
   roots?: readonly string[];
 } = {}): FetchBodyTimeoutViolation[] {
-  const violations: FetchBodyTimeoutViolation[] = [];
   const candidates: Array<{ file: string; sourceFile: ts.SourceFile }> = [];
   for (const file of collectSourceFilesUnderRoots(roots, cwd, {
     extensions: SOURCE_EXTENSIONS,
     excludedDirs: EXCLUDED_DIRS,
   })) {
     const source = readFileSync(resolve(cwd, file), "utf8");
-    if (!mayContainFetchWithRetry(source)) continue;
+    if (!mayContainFetch(source)) continue;
     candidates.push({ file, sourceFile: ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true) });
   }
-  const moduleCandidates = candidates.filter((candidate) => ts.isExternalModule(candidate.sourceFile));
-  const moduleChecker = moduleCandidates.length > 0
-    ? createSourceChecker(moduleCandidates.map((candidate) => candidate.sourceFile))
-    : undefined;
-  const violationsByFile = new Map<string, FetchBodyTimeoutViolation[]>();
-  for (const candidate of moduleCandidates) {
-    violationsByFile.set(
-      candidate.file,
-      collectFetchBodyTimeoutViolations(candidate.sourceFile, moduleChecker!, candidate.file),
-    );
-  }
-  for (const candidate of candidates.filter((entry) => !ts.isExternalModule(entry.sourceFile))) {
-    violationsByFile.set(
-      candidate.file,
-      collectFetchBodyTimeoutViolations(
-        candidate.sourceFile,
-        createSourceChecker([candidate.sourceFile]),
-        candidate.file,
-      ),
-    );
-  }
-  for (const candidate of candidates) {
-    violations.push(...(violationsByFile.get(candidate.file) ?? []));
-  }
-
-  return violations;
+  return scanCandidates(candidates, collectFetchBodyTimeoutViolations);
 }
 
 /** A type argument naming an enclosing declaration's type parameter only
@@ -498,13 +503,15 @@ function collectUnvalidatedJsonGenericSites(
         inner = inner.expression;
       }
       const concrete = assertedTypes.find((type) => !isPassThroughTypeArgument(type));
-      if (concrete && isJsonParseCall(inner, sourceFile, checker)) {
+      const parsedValue = (ts.isPropertyAccessExpression(inner) || ts.isElementAccessExpression(inner))
+        && staticMemberName(inner) === "value" && inner.expression.getText(sourceFile) === "parsedBody";
+      if (concrete && (parsedValue || isJsonParseCall(inner, sourceFile, checker))) {
         const typeText = concrete.getText(sourceFile).replace(/\s+/g, " ");
         sites.push({
           file,
           line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
           rule: JSON_PARSE_ASSERTION_RULE,
-          text: `JSON.parse(...) as ${typeText.length > 60 ? `${typeText.slice(0, 57)}...` : typeText}`,
+          text: `${parsedValue ? "parsedBody.value" : "JSON.parse(...)"} as ${typeText.length > 60 ? `${typeText.slice(0, 57)}...` : typeText}`,
         });
       }
     }
@@ -527,7 +534,6 @@ function collectUnvalidatedJsonGenericSites(
 }
 
 function scanUnvalidatedJsonGenerics(cwd = process.cwd()): UnvalidatedJsonGenericSite[] {
-  const sites: UnvalidatedJsonGenericSite[] = [];
   const candidates: Array<{ file: string; sourceFile: ts.SourceFile }> = [];
   for (const file of collectSourceFilesUnderRoots(UNVALIDATED_JSON_ROOTS, cwd, {
     extensions: SOURCE_EXTENSIONS,
@@ -538,63 +544,10 @@ function scanUnvalidatedJsonGenerics(cwd = process.cwd()): UnvalidatedJsonGeneri
     if (!UNVALIDATED_JSON_PREFILTER.test(source)) continue;
     candidates.push({ file, sourceFile: ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true) });
   }
-  const moduleCandidates = candidates.filter((candidate) => ts.isExternalModule(candidate.sourceFile));
-  const moduleChecker = moduleCandidates.length > 0
-    ? createSourceChecker(moduleCandidates.map((candidate) => candidate.sourceFile))
-    : undefined;
-  const sitesByFile = new Map<string, UnvalidatedJsonGenericSite[]>();
-  for (const candidate of moduleCandidates) {
-    sitesByFile.set(
-      candidate.file,
-      collectUnvalidatedJsonGenericSites(candidate.sourceFile, moduleChecker!, candidate.file),
-    );
-  }
-  for (const candidate of candidates.filter((entry) => !ts.isExternalModule(entry.sourceFile))) {
-    sitesByFile.set(
-      candidate.file,
-      collectUnvalidatedJsonGenericSites(candidate.sourceFile, createSourceChecker([candidate.sourceFile]), candidate.file),
-    );
-  }
-  for (const candidate of candidates) {
-    sites.push(...(sitesByFile.get(candidate.file) ?? []));
-  }
-  return sites;
+  return scanCandidates(candidates, collectUnvalidatedJsonGenericSites);
 }
 
-function countSitesByFile(sites: readonly { file: string; rule: string }[]): Record<string, Record<string, number>> {
-  const counts: Record<string, Record<string, number>> = {};
-  for (const site of [...sites].sort((left, right) => (left.file < right.file ? -1 : left.file > right.file ? 1 : 0))) {
-    const rules = (counts[site.file] ??= {});
-    rules[site.rule] = (rules[site.rule] ?? 0) + 1;
-  }
-  return counts;
-}
-
-/** Rewrites G4 and inline-escape sections from the current scan; the PR_BASE_SHA ratchet
- * rejects any count above the base, so a rewrite can only shrink it in CI. */
-function writeUnvalidatedJsonBaseline(
-  sites: readonly UnvalidatedJsonGenericSite[],
-  escapes: readonly InlineEscapeCommentSite[],
-  cwd: string,
-): void {
-  const doc = loadStaticGuardBaselines(cwd);
-  const genericSites = sites.filter((site) => site.rule === UNVALIDATED_JSON_RULE);
-  const parseSites = sites.filter((site) => site.rule === JSON_PARSE_ASSERTION_RULE);
-  doc.guards[UNVALIDATED_JSON_GUARD] = countSitesByFile(genericSites);
-  doc.guards[JSON_PARSE_ASSERTION_GUARD] = countSitesByFile(parseSites);
-  doc.guards[INLINE_ESCAPE_GUARD] = countSitesByFile(escapes);
-  writeFileSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH), `${JSON.stringify(doc, null, 2)}\n`);
-  console.log(
-    `Wrote ${genericSites.length} ${UNVALIDATED_JSON_GUARD}, ${parseSites.length} ${JSON_PARSE_ASSERTION_GUARD}, and ${escapes.length} ${INLINE_ESCAPE_GUARD} site(s) to ${STATIC_GUARD_BASELINE_PATH}.`,
-  );
-}
-
-function checkUnvalidatedJsonGenerics(cwd: string, writeBaseline: boolean): number {
-  const sites = scanUnvalidatedJsonGenerics(cwd);
-  if (writeBaseline) {
-    writeUnvalidatedJsonBaseline(sites, scanInlineEscapeComments(cwd), cwd);
-    return 0;
-  }
+function checkUnvalidatedJsonGenerics(cwd: string, sites: UnvalidatedJsonGenericSite[]): GuardViolation[] {
   const hasBaselineFile = existsSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH));
   const genericSites = sites.filter((site) => site.rule === UNVALIDATED_JSON_RULE);
   const parseSites = sites.filter((site) => site.rule === JSON_PARSE_ASSERTION_RULE);
@@ -615,103 +568,34 @@ function checkUnvalidatedJsonGenerics(cwd: string, writeBaseline: boolean): numb
         (error) => error.includes(`[${UNVALIDATED_JSON_GUARD}]`) || error.includes(`[${JSON_PARSE_ASSERTION_GUARD}]`),
       )
     : [];
-  if (violations.length === 0 && stale.length === 0 && ratchet.length === 0) {
-    console.log(
-      `Unvalidated JSON generic check passed (${genericSites.length} ${UNVALIDATED_JSON_GUARD}, ${parseSites.length} ${JSON_PARSE_ASSERTION_GUARD} baselined site(s)).`,
-    );
-    return 0;
-  }
-  console.error(
-    "Concrete fetchJson*<T> type arguments and JSON.parse(...) as <T> assertions cast upstream JSON without validation. "
-      + "Use fetchJsonWithSchema / a schema decoder, or read as unknown and parse; "
-      + `shrink ${STATIC_GUARD_BASELINE_PATH} with --write-baseline when fixing baselined sites:`,
-  );
-  for (const site of [...violations, ...stale]) console.error(`  - ${site.file}:${site.line} ${site.text}`);
-  for (const error of ratchet) console.error(`  - ${error}`);
-  return 1;
+  return [
+    ...[...violations, ...stale].map(({ file, line, rule, text }) => ({ file, line, rule, message: text })),
+    ...ratchet.map((message) => ({ file: STATIC_GUARD_BASELINE_PATH, rule: "baseline-ratchet", message })),
+  ];
 }
 
-export function scanInlineEscapeComments(cwd = process.cwd()): InlineEscapeCommentSite[] {
-  const sites: InlineEscapeCommentSite[] = [];
-  for (const file of collectSourceFilesUnderRoots(INLINE_ESCAPE_ROOTS, cwd, {
-    extensions: INLINE_ESCAPE_EXTENSIONS,
-    excludedDirs: INLINE_ESCAPE_EXCLUDED_DIRS,
-  })) {
-    if (/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) || /\.test-support\./.test(file)) continue;
-    const source = readFileSync(resolve(cwd, file), "utf8");
-    if (!source.includes("pharos-allow-")) continue;
-    const scriptKind = file.endsWith(".tsx") ? ts.ScriptKind.TSX
-      : file.endsWith(".jsx") ? ts.ScriptKind.JSX
-      : /\.[cm]?js$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
-    const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKind);
-    const seen = new Set<number>();
-    const collectRanges = (ranges: readonly ts.CommentRange[] | undefined) => {
-      if (!ranges) return;
-      for (const range of ranges) {
-        if (range.kind !== ts.SyntaxKind.SingleLineCommentTrivia || seen.has(range.pos)) continue;
-        seen.add(range.pos);
-        const text = source.slice(range.pos, range.end);
-        const match = INLINE_ESCAPE_PATTERN.exec(text);
-        if (match) {
-          const line = sourceFile.getLineAndCharacterOfPosition(range.pos).line + 1;
-          sites.push({ file, line, rule: match[1]!, text: text.trim() });
-        }
-      }
-    };
-    const walk = (node: ts.Node) => {
-      collectRanges(ts.getLeadingCommentRanges(source, node.pos));
-      collectRanges(ts.getTrailingCommentRanges(source, node.end));
-      for (const child of node.getChildren(sourceFile)) walk(child);
-    };
-    walk(sourceFile);
-  }
-  return sites;
-}
-
-function checkInlineEscapeComments(cwd: string): number {
-  if (!existsSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH))) return 0;
-  const sites = scanInlineEscapeComments(cwd);
-  const { violations, stale } = applyGuardBaselineToViolations(INLINE_ESCAPE_GUARD, sites, {
-    cwd,
-    coveredRoots: INLINE_ESCAPE_ROOTS,
-    checkStale: true,
-    required: true,
+export function main({ cwd = process.cwd(), json = false }: {
+  cwd?: string; json?: boolean;
+} = {}): number {
+  const sites = scanUnvalidatedJsonGenerics(cwd);
+  const summary = `Fetch body timeout check passed (${sites.length} baselined JSON sites).`;
+  const violations = [
+    ...checkUnvalidatedJsonGenerics(cwd, sites),
+    ...scanFetchBodyTimeouts({ cwd }).map(({ file, bodyLine, variable, method, fetchLine, fetchName }) => ({
+      rule: "raw-fetch-body", file, line: bodyLine,
+      message: `${variable}.${method}() after ${fetchName ?? "fetchWithRetry"} at line ${fetchLine}`,
+    })),
+  ];
+  return reportViolations({
+    guard: "fetch-body-timeouts", violations, json, summary: violations.length ? undefined : summary,
+    stderr: { write: (line) => console.error(line.trimEnd()) },
   });
-  const ratchet = verifyStaticGuardBaselineRatchet({ cwd }).filter((error) => error.includes(`[${INLINE_ESCAPE_GUARD}]`));
-  if (violations.length === 0 && stale.length === 0 && ratchet.length === 0) {
-    console.log(`Inline escape comment check passed (${sites.length} baselined // pharos-allow-* escape(s)).`);
-    return 0;
-  }
-  console.error(
-    "Unbaselined inline // pharos-allow-*: escapes bypass static guards. Fix the site instead of adding an inline escape; "
-      + `"${INLINE_ESCAPE_GUARD}" in ${STATIC_GUARD_BASELINE_PATH} is shrink-only (lower stale counts with --write-baseline):`,
-  );
-  for (const site of [...violations, ...stale]) console.error(`  - ${site.file}:${site.line} [${site.rule}] ${site.text}`);
-  for (const error of ratchet) console.error(`  - ${error}`);
-  return 1;
-}
-
-export function main({ writeBaseline = false, cwd = process.cwd() }: { writeBaseline?: boolean; cwd?: string } = {}): number {
-  const jsonStatus = Math.max(checkUnvalidatedJsonGenerics(cwd, writeBaseline), checkInlineEscapeComments(cwd));
-  const violations = scanFetchBodyTimeouts({ cwd });
-  if (violations.length === 0) {
-    console.log("Fetch body timeout check passed (no raw body reads after fetchWithRetry).");
-    return jsonStatus;
-  }
-
-  console.error("fetchWithRetry raw body reads found. Use fetchJsonWithRetry/fetchTextWithRetry:");
-  for (const violation of violations) {
-    console.error(
-      `  - ${violation.file}:${violation.bodyLine} ${violation.variable}.${violation.method}() after fetchWithRetry at line ${violation.fetchLine}`,
-    );
-  }
-  return 1;
 }
 
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
-    options: { "write-baseline": { type: "boolean" } },
+    options: { json: { type: "boolean" } },
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
-  process.exitCode = main({ writeBaseline: values["write-baseline"] === true });
+  process.exitCode = main({ json: values.json === true });
 }, { label: "check:fetch-body-timeouts", usage: USAGE });

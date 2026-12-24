@@ -315,6 +315,30 @@ function readRawCmcString(row: unknown, field: "slug" | "symbol"): string | null
   return typeof value === "string" ? value : null;
 }
 
+function buildCmcQuotesUrl(slugs: readonly string[]): string {
+  return `https://${CMC_QUOTES_ENDPOINT}?slug=${encodeURIComponent(slugs.join(","))}&convert=USD&skip_invalid=true`;
+}
+
+function fetchCmcText(url: string, cmcApiKey: string, signal: AbortSignal) {
+  return fetchTextWithRetry(
+    url,
+    {
+      headers: {
+        "X-CMC_PRO_API_KEY": cmcApiKey,
+        Accept: "application/json",
+        "User-Agent": USER_AGENT,
+      },
+      signal,
+    },
+    CMC_MAX_RETRIES,
+    {
+      timeoutMs: CMC_REQUEST_TIMEOUT_MS,
+      passthroughStatuses: CMC_PASSTHROUGH_STATUSES,
+      returnFinalResponse: true,
+    },
+  );
+}
+
 async function fetchTargetedCmcQuotes(params: {
   assets: PeggedAsset[];
   candidates: CmcTargetedCandidate[];
@@ -329,26 +353,11 @@ async function fetchTargetedCmcQuotes(params: {
   rateLimited: boolean;
 }> {
   const slugs = params.candidates.map((entry) => entry.asset.cmcSlug!.toLowerCase());
-  const url = `https://${CMC_QUOTES_ENDPOINT}?slug=${encodeURIComponent(slugs.join(","))}&convert=USD&skip_invalid=true`;
+  const url = buildCmcQuotesUrl(slugs);
   const timeout = AbortSignal.timeout(CMC_REQUEST_TIMEOUT_MS);
   const requestSignal = params.signal ? AbortSignal.any([params.signal, timeout]) : timeout;
-  const fetchQuotes = (requestSlugs: readonly string[]) => fetchTextWithRetry(
-    `https://${CMC_QUOTES_ENDPOINT}?slug=${encodeURIComponent(requestSlugs.join(","))}&convert=USD&skip_invalid=true`,
-    {
-      headers: {
-        "X-CMC_PRO_API_KEY": params.cmcApiKey,
-        Accept: "application/json",
-        "User-Agent": USER_AGENT,
-      },
-      signal: requestSignal,
-    },
-    CMC_MAX_RETRIES,
-    {
-      timeoutMs: CMC_REQUEST_TIMEOUT_MS,
-      passthroughStatuses: CMC_PASSTHROUGH_STATUSES,
-      returnFinalResponse: true,
-    },
-  );
+  const fetchQuotes = (requestSlugs: readonly string[]) =>
+    fetchCmcText(buildCmcQuotesUrl(requestSlugs), params.cmcApiKey, requestSignal);
   let result = await fetchQuotes(slugs);
   let excludedSlug: string | undefined;
   const deferredSlugs = new Set<string>();
@@ -676,23 +685,7 @@ export async function runCmcPass(
       const url = `https://${CMC_CATEGORY_ENDPOINT}?id=${CMC_STABLECOIN_CATEGORY_ID}&limit=${CMC_CATEGORY_LIMIT}&convert=USD`;
       const cmcTimeout = AbortSignal.timeout(CMC_REQUEST_TIMEOUT_MS);
       const cmcSignal = signal ? AbortSignal.any([signal, cmcTimeout]) : cmcTimeout;
-      const cmcResult = await fetchTextWithRetry(
-        url,
-        {
-          headers: {
-            "X-CMC_PRO_API_KEY": cmcApiKey,
-            Accept: "application/json",
-            "User-Agent": USER_AGENT,
-          },
-          signal: cmcSignal,
-        },
-        CMC_MAX_RETRIES,
-        {
-          timeoutMs: CMC_REQUEST_TIMEOUT_MS,
-          passthroughStatuses: CMC_PASSTHROUGH_STATUSES,
-          returnFinalResponse: true,
-        },
-      );
+      const cmcResult = await fetchCmcText(url, cmcApiKey, cmcSignal);
       const diagnostic: PricingProviderAttemptDiagnostic = buildPricingProviderDiagnostic({
         source: "coinmarketcap",
         stage: "fallback",

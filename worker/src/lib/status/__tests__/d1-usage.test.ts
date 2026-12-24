@@ -1,22 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import type { D1CapacityAssessment } from "@shared/types/status";
 import {
   D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY,
   getD1UsageSummary,
+  refreshD1CapacityMonitoring,
   refreshD1TableGrowthSnapshot,
 } from "../d1-usage";
-import { refreshD1CapacityMonitoring } from "../d1-capacity-monitor";
-
-const capacityMocks = vi.hoisted(() => ({ getD1CapacityAssessmentFromCloudflare: vi.fn() }));
-
-// Partial: the summary/growth cases above still exercise the real ../d1-usage.
-vi.mock("../d1-usage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../d1-usage")>()),
-  getD1CapacityAssessmentFromCloudflare: capacityMocks.getD1CapacityAssessmentFromCloudflare,
-}));
 
 const CONFIG = {
   accountId: "acct-123",
@@ -735,46 +726,28 @@ describe("refreshD1TableGrowthSnapshot census resilience", () => {
   });
 });
 
-function assessment(overrides: Partial<D1CapacityAssessment> = {}): D1CapacityAssessment {
-  return {
-    observedAt: 1_783_661_028,
-    databaseSizeBytes: 4_000_000_000,
-    maximumSizeBytes: 10_000_000_000,
-    utilizationRatio: 0.4,
-    utilizationPercent: 40,
-    thresholdState: "normal",
-    crossedThresholdPercent: null,
-    nextThresholdPercent: 60,
-    sampleCount: 72,
-    forecastBasis: "linear-30d",
-    forecastSpanHours: 71,
-    growthBytesPerDay: 100_000_000,
-    nextThresholdAt: 1_800_941_028,
-    exhaustionAt: 1_835_501_028,
-    daysUntilExhaustion: 600,
-    ...overrides,
-  };
-}
-
 describe("refreshD1CapacityMonitoring", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+  const fixtures = createLatestSchemaFixtureTracker();
+  afterEach(() => fixtures.closeAll());
 
-  it("keeps capacity telemetry available without an alert side effect", async () => {
-    const expected = assessment();
-    capacityMocks.getD1CapacityAssessmentFromCloudflare.mockResolvedValue(expected);
-
-    await expect(refreshD1CapacityMonitoring({} as D1Database, {} as never, 1_783_661_028)).resolves.toEqual({
-      assessment: expected,
+  it("reuses the fresh capacity assessment without another HTTP request", async () => {
+    const fetch = mockFetch([mockSuccessfulDatabaseInfo({ file_size: 4_000_000_000 })]);
+    const { db } = fixtures.open();
+    await expect(refreshD1CapacityMonitoring(db, CONFIG, NOW)).resolves.toMatchObject({
+      assessment: { observedAt: NOW, databaseSizeBytes: 4_000_000_000, utilizationPercent: 40 },
       error: null,
     });
+    await expect(refreshD1CapacityMonitoring(db, CONFIG, NOW + 1)).resolves.toMatchObject({ assessment: { observedAt: NOW }, error: null });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("returns capacity-observation failure telemetry without alert reporting", async () => {
-    capacityMocks.getD1CapacityAssessmentFromCloudflare.mockRejectedValue(new Error("control plane unavailable"));
-
-    await expect(refreshD1CapacityMonitoring({} as D1Database, {} as never, 1_783_661_028)).resolves.toEqual({
+    mockFetch([{
+      match: "/d1/database/db-123",
+      body: { success: false, errors: [{ message: "control plane unavailable" }] },
+    }]);
+    const { db } = fixtures.open();
+    await expect(refreshD1CapacityMonitoring(db, CONFIG, NOW)).resolves.toEqual({
       assessment: null,
       error: "control plane unavailable",
     });

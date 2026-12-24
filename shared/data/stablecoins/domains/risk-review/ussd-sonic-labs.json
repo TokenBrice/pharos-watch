@@ -72,7 +72,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "USSD has canonical native issuance on Sonic through the BrandedCustodian/BrandedFactory path. Ethereum, Base, Arbitrum, Optimism, and Scroll are Frax branded-token representations reached through CrossChainRouter redemption and LayerZero RemoteHop/FraxtalHop composition; their local custodians, factories, ProxyAdmin owners, router roles, Hop peers, five-DVN validation, executors, treasuries, pause, admin, and recovery surfaces are assessed here. CCTP v2 remains a secondary USDC redemption rail whose USSD conversion contract is unresolved.",
+    "summary": "USSD has canonical native issuance on Sonic through the BrandedCustodian/BrandedFactory path. Ethereum, Base, Arbitrum, Optimism, and Scroll are Frax branded-token representations reached through CrossChainRouter redemption and LayerZero RemoteHop/FraxtalHop composition; their local custodians, factories, ProxyAdmin owners, router roles, Hop peers, five-DVN validation, executors, treasuries, pause, admin, and recovery surfaces are assessed here. CCTP v2 remains a secondary USDC redemption rail whose USSD conversion contract is unresolved. The Scroll route is closed: the Fraxtal Hop has had no remote Hop for Scroll since 2026-09-09, and Scroll frxUSD has had no Fraxtal peer since 2026-10-07. Scroll USSD supply was zero on 2026-12-22.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex FIX2-02 USSD Sonic Labs bridge-boundary migration",
     "confidence": "verified",
@@ -731,11 +731,12 @@
         ],
         "authorityType": "safe",
         "threshold": 3,
-        "modulesOrGuardsStatus": "unknown",
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved.",
-          "unsupportedReason": "The complete signer set, modules, guard, and upgrade timelock status for this destination owner were not enumerated."
+          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved. The same Safe owns beacon 0x251d07287c12707418a414b2c95436b4216b7bf4 of the local BrandedCustodian and the BrandedFactory ProxyAdmin 0xc1282f16dfb0ae563a93c40a406a583bd9a958a0, so it can also replace custodian and factory logic. It is also pendingOwner() of the local custodian and can accept ownership without an upgrade, which gives it the owner-only recoverERC20() and setMintCap() functions.",
+          "unsupportedReason": "Key custody was not established. The Safe owns the ProxyAdmin directly, so no timelock sits on this path."
         },
         "observedAt": "2026-08-16",
         "observedBlock": 25770394,
@@ -749,7 +750,7 @@
             "url": "https://etherscan.io/address/0xb1748c79709f4ba2dd82834b8c82d4a505003f27"
           }
         ],
-        "evidence": "At Ethereum block 25770394, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0xb1748c79709f4ba2dd82834b8c82d4a505003f27. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; complete signer, module, guard, and timelock state remains unresolved."
+        "evidence": "At Ethereum block 25770394, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0xb1748c79709f4ba2dd82834b8c82d4a505003f27. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; read 2026-12-22, it is a v1.3.0 3-of-5 Safe with no modules and a zero guard (owners 0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e, 0x6933bcc3e96f1c4d2cb73cb391d854b18ab7a4f2, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2, 0xc8de9f45601da8c76158b8caf3e56e8a037f2228, 0xcbc616d595d38483e6adc45c7e426f44bf230928)."
       },
       {
         "id": "ussd-base-proxyadmin-owner",
@@ -770,11 +771,12 @@
         ],
         "authorityType": "safe",
         "threshold": 3,
-        "modulesOrGuardsStatus": "unknown",
+        "signerCount": 6,
+        "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved.",
-          "unsupportedReason": "The complete signer set, modules, guard, and upgrade timelock status for this destination owner were not enumerated."
+          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved. The same Safe owns beacon 0x251d07287c12707418a414b2c95436b4216b7bf4 of the local BrandedCustodian and the BrandedFactory ProxyAdmin 0xc1282f16dfb0ae563a93c40a406a583bd9a958a0, so it can also replace custodian and factory logic. It is also pendingOwner() of the local custodian and can accept ownership without an upgrade, which gives it the owner-only recoverERC20() and setMintCap() functions.",
+          "unsupportedReason": "Key custody was not established. The Safe owns the ProxyAdmin directly, so no timelock sits on this path."
         },
         "observedAt": "2026-08-16",
         "observedBlock": 50063637,
@@ -788,7 +790,7 @@
             "url": "https://basescan.org/address/0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53"
           }
         ],
-        "evidence": "At Base block 50063637, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; complete signer, module, guard, and timelock state remains unresolved."
+        "evidence": "At Base block 50063637, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; read 2026-12-22, it is a 3-of-6 Safe (v1.3.0 on Base, v1.4.1 on Arbitrum, Optimism and Scroll) with no modules and a zero guard (owners 0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e, 0x381e2495e683868f693aa5b1414f712f21d34b40, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2, 0x8d8290d49e88d16d81c6adf6c8774ed88762274a, 0x8da4e997e051605878c9c0b793c496556eacc2c0, 0xcbc616d595d38483e6adc45c7e426f44bf230928)."
       },
       {
         "id": "ussd-arbitrum-proxyadmin-owner",
@@ -809,11 +811,12 @@
         ],
         "authorityType": "safe",
         "threshold": 3,
-        "modulesOrGuardsStatus": "unknown",
+        "signerCount": 6,
+        "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved.",
-          "unsupportedReason": "The complete signer set, modules, guard, and upgrade timelock status for this destination owner were not enumerated."
+          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved. The same Safe owns beacon 0x251d07287c12707418a414b2c95436b4216b7bf4 of the local BrandedCustodian and the BrandedFactory ProxyAdmin 0xc1282f16dfb0ae563a93c40a406a583bd9a958a0, so it can also replace custodian and factory logic. It is also pendingOwner() of the local custodian and can accept ownership without an upgrade, which gives it the owner-only recoverERC20() and setMintCap() functions.",
+          "unsupportedReason": "Key custody was not established. The Safe owns the ProxyAdmin directly, so no timelock sits on this path."
         },
         "observedAt": "2026-08-16",
         "observedBlock": 495271411,
@@ -827,7 +830,7 @@
             "url": "https://arbiscan.io/address/0x3da490b19f300e7cb2280426c8ad536db2df445c"
           }
         ],
-        "evidence": "At Arbitrum block 495271411, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0x3da490b19f300e7cb2280426c8ad536db2df445c. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; complete signer, module, guard, and timelock state remains unresolved."
+        "evidence": "At Arbitrum block 495271411, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0x3da490b19f300e7cb2280426c8ad536db2df445c. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; read 2026-12-22, it is a 3-of-6 Safe (v1.3.0 on Base, v1.4.1 on Arbitrum, Optimism and Scroll) with no modules and a zero guard (owners 0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e, 0x381e2495e683868f693aa5b1414f712f21d34b40, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2, 0x8d8290d49e88d16d81c6adf6c8774ed88762274a, 0x8da4e997e051605878c9c0b793c496556eacc2c0, 0xcbc616d595d38483e6adc45c7e426f44bf230928)."
       },
       {
         "id": "ussd-optimism-proxyadmin-owner",
@@ -848,11 +851,12 @@
         ],
         "authorityType": "safe",
         "threshold": 3,
-        "modulesOrGuardsStatus": "unknown",
+        "signerCount": 6,
+        "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved.",
-          "unsupportedReason": "The complete signer set, modules, guard, and upgrade timelock status for this destination owner were not enumerated."
+          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved. The same Safe owns beacon 0x251d07287c12707418a414b2c95436b4216b7bf4 of the local BrandedCustodian and the BrandedFactory ProxyAdmin 0xc1282f16dfb0ae563a93c40a406a583bd9a958a0, so it can also replace custodian and factory logic. It is also pendingOwner() of the local custodian and can accept ownership without an upgrade, which gives it the owner-only recoverERC20() and setMintCap() functions.",
+          "unsupportedReason": "Key custody was not established. The Safe owns the ProxyAdmin directly, so no timelock sits on this path."
         },
         "observedAt": "2026-08-16",
         "observedBlock": 155658923,
@@ -866,7 +870,7 @@
             "url": "https://optimistic.etherscan.io/address/0x419e672d625f998dd07a7ecf2e06b896f8717cb2"
           }
         ],
-        "evidence": "At Optimism block 155658923, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0x419e672d625f998dd07a7ecf2e06b896f8717cb2. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; complete signer, module, guard, and timelock state remains unresolved."
+        "evidence": "At Optimism block 155658923, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0x419e672d625f998dd07a7ecf2e06b896f8717cb2. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; read 2026-12-22, it is a 3-of-6 Safe (v1.3.0 on Base, v1.4.1 on Arbitrum, Optimism and Scroll) with no modules and a zero guard (owners 0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e, 0x381e2495e683868f693aa5b1414f712f21d34b40, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2, 0x8d8290d49e88d16d81c6adf6c8774ed88762274a, 0x8da4e997e051605878c9c0b793c496556eacc2c0, 0xcbc616d595d38483e6adc45c7e426f44bf230928)."
       },
       {
         "id": "ussd-scroll-proxyadmin-owner",
@@ -887,11 +891,12 @@
         ],
         "authorityType": "safe",
         "threshold": 3,
-        "modulesOrGuardsStatus": "unknown",
+        "signerCount": 6,
+        "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved.",
-          "unsupportedReason": "The complete signer set, modules, guard, and upgrade timelock status for this destination owner were not enumerated."
+          "pausersAdminsUpgraders": "The local USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 is owned by this threshold-3 SafeProxy-shaped contract and can replace token mint-critical logic; no enforced upgrade timelock was resolved. The same Safe owns beacon 0x251d07287c12707418a414b2c95436b4216b7bf4 of the local BrandedCustodian and the BrandedFactory ProxyAdmin 0xc1282f16dfb0ae563a93c40a406a583bd9a958a0, so it can also replace custodian and factory logic. It is also pendingOwner() of the local custodian and can accept ownership without an upgrade, which gives it the owner-only recoverERC20() and setMintCap() functions.",
+          "unsupportedReason": "Key custody was not established. The Safe owns the ProxyAdmin directly, so no timelock sits on this path."
         },
         "observedAt": "2026-08-16",
         "observedBlock": 34662007,
@@ -905,7 +910,7 @@
             "url": "https://scrollscan.com/address/0x73f365d34b81e731825a094c2e722a08574335cd"
           }
         ],
-        "evidence": "At Scroll block 34662007, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0x73f365d34b81e731825a094c2e722a08574335cd. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; complete signer, module, guard, and timelock state remains unresolved."
+        "evidence": "At Scroll block 34662007, the uniform USSD ProxyAdmin 0x95081db6a3ae3e1d14d66e68c703e463e4faf912 was owned by 0x73f365d34b81e731825a094c2e722a08574335cd. The owner contract returned threshold 3 and SafeProxy-shaped bytecode; read 2026-12-22, it is a 3-of-6 Safe (v1.3.0 on Base, v1.4.1 on Arbitrum, Optimism and Scroll) with no modules and a zero guard (owners 0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e, 0x381e2495e683868f693aa5b1414f712f21d34b40, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2, 0x8d8290d49e88d16d81c6adf6c8774ed88762274a, 0x8da4e997e051605878c9c0b793c496556eacc2c0, 0xcbc616d595d38483e6adc45c7e426f44bf230928)."
       },
       {
         "id": "ussd-cross-chain-router",
@@ -1050,7 +1055,7 @@
           "trustedPeerOrRemote": "At Sonic block 77630948, remoteHop(30255) pointed to Fraxtal Hop 0x00000000e18afc20afe54d4b2c8688bb60c06b36. The Hop's local EID was 30332 and its approved local frxUSD OFT was 0x80eede496655fb9047dd39d9f418d5483ed600df.",
           "attestorQuorum": "At Sonic block 77630948, the Hop reported endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, numDVNs 5, executor 0x4208d6e27538189bb48e603d6123a94b8abe0a0b, DVN 0x282b3386571f7f794450d5789911a9804fa346b4, and treasury 0x4514fc667a944752ee8a29f544c1b20b1a315f25. The full five-DVN membership/configuration was not independently enumerated.",
           "rateLimits": "No route-specific rate-limit control was resolved in the Sonic Hop evidence.",
-          "pausersAdminsUpgraders": "At Sonic block 80179059 on 2026-10-01, paused() remains false and DEFAULT_ADMIN_ROLE has two members. EIP-1967 slots now explicitly establish implementation 0x0000000f9a66622c8885e1071b78e37b2b3ecccd and proxy admin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, owned by the 3-of-6 Sonic Safe 0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac. This upgrade authority is recorded in the separate Hop proxy-upgrade control."
+          "pausersAdminsUpgraders": "At Sonic block 80179059 on 2026-10-01, paused() remains false and DEFAULT_ADMIN_ROLE has two members. EIP-1967 slots now explicitly establish implementation 0x0000000f9a66622c8885e1071b78e37b2b3ecccd and proxy admin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, owned by the 3-of-6 Sonic Safe 0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac. This upgrade authority is recorded in the separate Hop proxy-upgrade control. The implementation has been 0xcefa9c7fd4c9151d15019e7e3aef1eb341e22b13 since the upgrade at block 82778546. At Sonic block 84498363 the two DEFAULT_ADMIN_ROLE members are the 3-of-6 Safe 0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac and contract 0x954286118e93df807ab6f99ae0454f8710f0a8b9, whose fraxtalMsig() returns the Fraxtal 3-of-6 Safe 0x5f25218ed9474b721d6a38c115107428e832fa2e."
         },
         "observedAt": "2026-08-16",
         "observedBlock": 77630948,
@@ -1103,7 +1108,7 @@
           "trustedPeerOrRemote": "At Fraxtal block 40053292, the Hop's remoteHop mapping pointed the five representation EIDs 30101, 30110, 30111, 30184, and 30214 plus Sonic EID 30332 to Sonic RemoteHop 0x0000006d38568b00b457580b734e0076c62de659. The verified source rejects destinations without a configured remote hop.",
           "attestorQuorum": "At Fraxtal block 40053292, the Hop reported local EID 30255, endpoint 0x1a44076050125825900e736c501f859c50fe728c, numDVNs 5, executor 0x41bdb4aa4a63a5b2efc531858d3118392b1a1c3d, DVN 0xcce466a522984415bc91338c232d98869193d46e, and treasury 0xc1b621b18187f74c8f6d52a6f709dd2780c09821. The full five-DVN membership/configuration was not independently enumerated.",
           "rateLimits": "No route-specific rate-limit control was resolved in the Fraxtal Hop evidence.",
-          "pausersAdminsUpgraders": "At Fraxtal block 42013458 on 2026-10-01, paused() remains false and the three recorded DEFAULT_ADMIN_ROLE addresses remain members. EIP-1967 slots explicitly establish implementation 0x00000000d25b8809150b59ce5dae5699ffd26485 and proxy admin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, owned by the 3-of-5 Safe 0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6. This upgrade authority is recorded in the separate Hop proxy-upgrade control."
+          "pausersAdminsUpgraders": "At Fraxtal block 42013458 on 2026-10-01, paused() remains false and the three recorded DEFAULT_ADMIN_ROLE addresses remain members. EIP-1967 slots explicitly establish implementation 0x00000000d25b8809150b59ce5dae5699ffd26485 and proxy admin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, owned by the 3-of-5 Safe 0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6. This upgrade authority is recorded in the separate Hop proxy-upgrade control. The implementation has been 0x190738266d9f8e71efb71357b294d713af650026 since the upgrade at block 44107143. At Fraxtal block 45601639 the three members are the 3-of-6 Safe 0x5f25218ed9474b721d6a38c115107428e832fa2e, the 3-of-5 Safe 0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6 and the verified RemoteAdmin contract 0x34029e02821178b4387e12644896994f910d6e73, which runs calls sent by the 3-of-6 Safe."
         },
         "observedAt": "2026-08-16",
         "observedBlock": 40053292,
@@ -1149,7 +1154,7 @@
         "observedAt": "2026-10-01",
         "observedBlock": 80179059,
         "routeChecks": {
-          "pausersAdminsUpgraders": "RemoteHop 0x0000006d38568b00b457580b734e0076c62de659 uses implementation 0x0000000f9a66622c8885e1071b78e37b2b3ecccd and FraxProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c. The verified admin exposes owner-controlled upgrade and upgradeAndCall; its owner is this Safe.",
+          "pausersAdminsUpgraders": "RemoteHop 0x0000006d38568b00b457580b734e0076c62de659 uses implementation 0xcefa9c7fd4c9151d15019e7e3aef1eb341e22b13 (verified, version 2.0.2, upgraded at block 82778546) and FraxProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c. The admin exposes owner-controlled upgrade and upgradeAndCall; its owner is this Safe. The upgrade adds zero-recipient checks and limits setMessageProcessed to a compose still queued at the endpoint; pause, peer, recovery and upgrade powers are unchanged.",
           "unsupportedReason": "No separate timelock or key-custody attestation was established. The Safe's getMinDelay call reverted; that failed call is not evidence of a zero delay."
         },
         "sources": [
@@ -1186,12 +1191,12 @@
         "authorityType": "safe",
         "threshold": 3,
         "signerCount": 5,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "observedAt": "2026-10-01",
         "observedBlock": 42013458,
         "routeChecks": {
-          "pausersAdminsUpgraders": "Fraxtal Hop 0x00000000e18afc20afe54d4b2c8688bb60c06b36 uses implementation 0x00000000d25b8809150b59ce5dae5699ffd26485 and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, whose owner is this 3-of-5 Safe.",
-          "unsupportedReason": "Modules, guard, key custody and any separate upgrade timelock remain unverified; a getMinDelay return of empty bytes is not evidence of zero delay."
+          "pausersAdminsUpgraders": "Fraxtal Hop 0x00000000e18afc20afe54d4b2c8688bb60c06b36 uses implementation 0x190738266d9f8e71efb71357b294d713af650026 (verified, version 2.0.2, upgraded at block 44107143) and FraxProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, whose owner is this 3-of-5 Safe. The upgrade adds zero-recipient checks and limits setMessageProcessed to a compose still queued at the endpoint; pause, peer, recovery and upgrade powers are unchanged.",
+          "unsupportedReason": "Key custody remains unverified. The Safe owns the ProxyAdmin directly, so no timelock sits on this path."
         },
         "sources": [
           {

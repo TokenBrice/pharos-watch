@@ -9,6 +9,7 @@ import {
   parseFuzzyRange,
   sortMilestonesNewestFirst,
 } from "@/lib/pre-launch-dossier";
+import { fuzzyDateRange } from "@shared/lib/classification/resolve-implementation-launch-date";
 import { DRIFT_STATUS_LABEL } from "@shared/lib/classification/pre-launch";
 import { TRACKED_META_BY_ID, PRE_LAUNCH_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import {
@@ -31,6 +32,14 @@ import {
 
 const iso = (date: Date | undefined) => date?.toISOString().slice(0, 10);
 const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
+
+it("uses the inclusive range end for registry launch targets", () => {
+  for (const coin of TRACKED_META_BY_ID.values()) {
+    for (const raw of [coin.launchDate, coin.expectedLaunchDate]) {
+      if (raw) expect(parseFuzzyDate(raw)?.toISOString().slice(0, 10)).toBe(fuzzyDateRange(raw)?.end);
+    }
+  }
+});
 
 describe("parseFuzzyRange", () => {
   it.each([

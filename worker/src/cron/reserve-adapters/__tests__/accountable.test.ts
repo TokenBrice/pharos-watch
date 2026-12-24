@@ -34,7 +34,7 @@ import {
   USN_DEPLOYMENT_CAPTURE,
   YUZU_SIGNED_EXPOSURE_CAPTURE,
 } from "./accountable.test-support";
-import { adapterCoins, installAdapterNetwork, runAdapter } from "./reserve-adapter.test-support";
+import { expectedSlice, adapterCoins, installAdapterNetwork, runAdapter } from "./reserve-adapter.test-support";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 
 const octoberCapture = readGzipJsonFixture<{ yuzu: Parameters<typeof adaptAccountableDashboard>[0] }>(new URL("./fixtures/accountable-oct7-2026.json.gz", import.meta.url));
@@ -404,12 +404,12 @@ describe("adaptAccountableDashboard", () => {
     expect(result.warnings ?? []).toEqual([]);
     // This September payload is independent of the refreshed catalog composition.
     expect(result.slices).toEqual([
-      {
-        sourceKey: "accountable:apyx:deployment:strc", name: "STRC / STRCx (Strategy preferred-equity exposure)",
-        pct: expect.closeTo(86.74094097006268, 8), risk: "high",
-      },
+      expectedSlice(
+        "accountable:apyx:deployment:strc", "STRC / STRCx (Strategy preferred-equity exposure)",
+        expect.closeTo(86.74094097006268, 8), "high",
+      ),
       apyxCash(expect.closeTo(13.255356384693812, 8)),
-      { sourceKey: expect.any(String), name: "Other", pct: expect.closeTo(0.0037026452435144092, 8), risk: expect.any(String) },
+      expectedSlice(expect.any(String), "Other", expect.closeTo(0.0037026452435144092, 8), expect.any(String)),
     ]);
     expect(result.metadata?.collateralizationBasis).toBe("net-of-protocol-owned");
     expect(result.metadata?.collateralizationReconciliation).toMatchObject({ basis: "net-of-protocol-owned", grossRatio: expect.any(Number), netRatio: expect.any(Number) });
@@ -586,10 +586,7 @@ describe("adaptAccountableDashboard", () => {
       });
 
     hasSlice(result, { name: "Fasanara mGLOBAL loop", pct: 60, risk: "high", coinId: "mglobal-midas-fasanara", depType: "collateral" });
-    expect(result.slices).toContainEqual({
-      sourceKey: yuzuKey("fasanara-mglo-loop"), name: "Fasanara mGLO loop", pct: 40, risk: "high",
-      coinId: "mglo-midas-fasanara", depType: "collateral",
-    });
+    expect(result.slices).toContainEqual(expectedSlice(yuzuKey("fasanara-mglo-loop"), "Fasanara mGLO loop", 40, "high", "mglo-midas-fasanara", "collateral"));
     expectValidAt(result, 7, 7, 6);
   });
 

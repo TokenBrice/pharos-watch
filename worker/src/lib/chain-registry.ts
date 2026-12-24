@@ -245,10 +245,8 @@ function publicRegistryEndpoints(...urls: readonly (string | undefined)[]): RpcE
     .map((url) => registryEndpoint(url, "public"));
 }
 
-// `plasma` is here for the reviewed Curve StableSwap-NG factory capture in
-// `cron/dex-liquidity/curve-stableswap-factory.ts`: Curve's own getPools
-// endpoint does not serve Plasma, so the factory is the only pool census, and
-// it is read over this public RPC.
+// `plasma` retains public-only RPC capability for multichain on-chain reads
+// (Curve StableSwap-NG pools on Plasma are fetched via Curve API Core).
 // `plume`, `monad`, `mantle`, `morph-l2`, `abcore`, and `xlayer` are public-only
 // EVM chains required for usd1-bundle-oracle's multichain totalSupply() supply
 // aggregation.
@@ -267,11 +265,14 @@ const SOLANA_PUBLIC_RPC_CHAIN_ID = "solana";
  * Re-admission requires a fresh passing seven-day gate (including freshness),
  * resolution of the recorded failure, and a reviewed edit here. Short-window
  * parity does not prove long-span log completeness; scanners own that frontier.
- * Excluded: hyperevm (stale latest), xdc (freshness sample deficit), flow (head lag).
+ * Excluded: hyperevm (stale latest), xdc (freshness deficit); elysium stays supplemental pending parity.
+ * Incumbent-registry chains (including xlayer via Alchemy/public registry) attach Dwellir without this set.
+ * Blast halted 2026-11-04. Flow re-admitted state-only 2026-12-21: 28/28 runs,
+ * 27/27 matching states, 25 discriminating sentinels, p95 lag 6 <= 6 (finalized tag verified).
  * See worker-infrastructure-appendix routing. */
 export const DWELLIR_ONLY_REGISTRY_CHAINS: ReadonlySet<string> = new Set([
   "linea", "zksync", "stable", "megaeth", "worldchain", "scroll", "unichain",
-  "blast", "manta", "cronos", "pulsechain", "immutable-zkevm", "boba", "astar", "taiko",
+  "flow", "manta", "cronos", "pulsechain", "immutable-zkevm", "boba", "astar", "taiko",
   "chiliz", "viction",
 ]);
 
@@ -478,11 +479,6 @@ export function primaryRpcUrl(config: ChainRpcConfig | undefined): string | unde
 export function hasRegistryRpc(config: ChainRpcConfig | undefined): boolean {
   return config != null && (DWELLIR_ONLY_REGISTRY_CHAINS.has(config.chainId)
     || config.endpoints.some((endpoint) => endpoint.position === "registry"));
-}
-
-/** Supplemental candidates only; method/pin eligibility belongs to the read resolver. */
-export function supplementalRpcEndpoints(config: ChainRpcConfig | undefined): readonly RpcEndpoint[] {
-  return (config?.endpoints ?? []).filter(endpoint => endpoint.position === "supplemental");
 }
 
 /** Admitted full-history log routes; retained ranges need explicit resolver context. */

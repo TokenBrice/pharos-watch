@@ -12,7 +12,6 @@ import { RESERVE_RISK_PRESENTATION } from "@shared/lib/classification/reserve-ri
 import { SEVERITY_LABEL, SEVERITY_LABEL_INCLUSIVE, SEVERITY_TEXT_CLASS, SEVERITY_DOT_CLASS, TAPE_SEVERITY_PRESENTATION } from "@shared/lib/classification/tape";
 import {
   getPysColor,
-  getPysBarColor,
   STATUS_TONE,
   MINT_AUTHORITY_FILTER_VALUES,
   MINT_AUTHORITY_STATUS_CONFIG,
@@ -118,14 +117,12 @@ describe("classification display completeness", () => {
 describe("classification descriptor semantics", () => {
   it.each([
     [20, "red"], [21, "amber"], [40, "amber"], [41, "emerald"],
-  ] as const)("projects PYS %s text and gauge from the same band", (score, color) => {
+  ] as const)("projects PYS %s text from its band", (score, color) => {
     expect(getPysColor(score)).toBe(`text-${color}-700 dark:text-${color}-400`);
-    expect(getPysBarColor(score)).toBe(`bg-${color}-500`);
   });
 
   it.each([null, undefined])("keeps unavailable PYS %s neutral", (score) => {
     expect(getPysColor(score)).toBe("text-muted-foreground");
-    expect(getPysBarColor(score)).toBe("bg-muted-foreground/40");
   });
 
   it("keeps operational labels distinct and no probe separate from health", () => {

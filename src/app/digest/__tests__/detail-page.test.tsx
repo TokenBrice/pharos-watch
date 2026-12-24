@@ -7,7 +7,10 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@/components/breadcrumb-json-ld", () => ({ BreadcrumbJsonLd: () => null }));
-vi.mock("@/components/digest/digest-snapshot", () => ({ DigestSnapshot: () => null }));
+vi.mock("@/components/digest/digest-snapshot", () => ({
+  DigestAtAGlanceStrip: () => null,
+  DigestSnapshot: () => null,
+}));
 const colophonProps = vi.hoisted(() => [] as Array<{
   methodologyVersion?: string;
   citation?: { title: string; canonicalUrl: string; accessedDate?: string };
@@ -28,7 +31,7 @@ vi.mock("@/lib/digest", () => ({
   parseDigestParagraph: (paragraph: string) => ({ headerText: null, bodyText: paragraph }),
   splitDigestParagraphs: (extended: string) => [extended],
 }));
-vi.mock("@/lib/fonts/digest", () => ({ digestDisplay: { className: "digest-font" } }));
+vi.mock("@/lib/fonts/digest", () => ({ digestDisplay: { className: "digest-font", variable: "--font-newsreader" } }));
 vi.mock("@/generated/social-preview-images.json", async (load) => {
   const { default: cards } = await load<{ default: typeof import("@/generated/social-preview-images.json") }>();
   const { DIGEST_CORRECTIONS } = await import("@/lib/digest-registry");
@@ -100,9 +103,12 @@ describe("digest detail navigation", () => {
     expect(newestWeekly).not.toContain('href="/digest/2026-10-12/"');
     expect(newestWeekly).not.toContain("pharos-kicker");
 
-    // Weekly recaps link an unambiguous coin's first mention only; a shared ticker (USDN) and daily editions never link.
+    // Both weekly and daily editions link unambiguous coins' first mention only; colliding tickers (USDN) never link.
     expect(newestWeekly.match(/href="\/stablecoin\/[^"]+"/g)).toEqual(['href="/stablecoin/usdt-tether/"']);
-    expect(await renderDigest("2026-10-12")).not.toContain('href="/stablecoin/');
+    expect(newestWeekly).not.toContain("Executive Summary");
+    expect(newestWeekly).toContain('href="/feed/digest.xml"');
+    expect(newestWeekly).toContain("Not financial advice");
+    expect((await renderDigest("2026-10-12")).match(/href="\/stablecoin\/[^"]+"/g)).toEqual(['href="/stablecoin/usdt-tether/"']);
 
     const oldestWeekly = await renderDigest("2026-10-05-weekly");
     expect(oldestWeekly).toContain('href="/digest/2026-10-12-weekly/"');
@@ -145,5 +151,6 @@ it("shares the March 1 correction while keeping the original digest in the artic
   expect(html).toContain(`"description":${JSON.stringify(metadata.description)}`);
   expect(html).toContain('"dateModified":"2026-11-18T00:00:00Z"');
   expect(html).toContain('aria-label="Editorial correction"');
-  expect(html).toContain("KAU depegged twice in one day on $399.63M.");
+  expect(html).toContain("/stablecoin/kau-");
+  expect(html.replace(/<[^>]+>/g, "")).toContain("KAU printed two depegs within hours of each other");
 });

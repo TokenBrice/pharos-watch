@@ -1,0 +1,79 @@
+{
+  "overlays": [
+    {
+      "_order": 245,
+      "assetId": "vusd-virtue",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Virtue 'What is VUSD' documentation — over-collateralized CDP stablecoin on IOTA backed by IOTA/stIOTA",
+          "url": "https://docs.virtue.money/overview/what-is-vusd"
+        },
+        {
+          "label": "Virtue CDP documentation — MCR-gated borrowing, collateral ratio definition, repay-to-unlock flow",
+          "url": "https://docs.virtue.money/mechanisms/cdp-collateralized-debt-position"
+        },
+        {
+          "label": "Virtue Stability Pool and Liquidations documentation — single shared pool across all collateral types, whitelisted-executor liquidations, 0.7% protocol fee / 99.3% depositor split",
+          "url": "https://docs.virtue.money/mechanisms/stability-pool-and-liquidations"
+        },
+        {
+          "label": "Virtue Redemption documentation — VUSD-for-collateral redemption at oracle-based system prices, restricted to protocol-level actors at launch",
+          "url": "https://docs.virtue.money/redemption"
+        },
+        {
+          "label": "Virtue Flash Mint documentation — permissionless same-transaction VUSD minting that supplements the Stability Pool during liquidations",
+          "url": "https://docs.virtue.money/flash-mint"
+        },
+        {
+          "label": "Virtue Arbitrage Opportunities documentation — flash-mint Stability Pool top-up loop as decentralized liquidation coverage",
+          "url": "https://docs.virtue.money/arbitrage-opportunities"
+        },
+        {
+          "label": "Virtue Technical Resources — completed MoveBit audit disclosure and mainnet package IDs (framework, VUSD treasury, oracle, CDP, Stability Pool)",
+          "url": "https://docs.virtue.money/resources/technical-resources"
+        },
+        {
+          "label": "IOTA mainnet JSON-RPC — iota_getObject reads of the four Virtue vault objects and the shared Stability Pool at checkpoint 168946091",
+          "url": "https://api.mainnet.iota.cafe"
+        },
+        {
+          "label": "IOTA mainnet GraphQL — stIOTA and vIOTA NativePool and cert::Metadata object reads used for LST exchange rates",
+          "url": "https://graphql.mainnet.iota.cafe"
+        },
+        {
+          "label": "Pyth Hermes price service — IOTA/USD and BTC/USD feed values (the exact feeds Virtue's on-chain PythRule consumes)",
+          "url": "https://hermes.pyth.network"
+        }
+      ],
+      "notes": "Measured 2026-07-20 at IOTA checkpoint 168946091 (iota_getLatestCheckpointSequenceNumber via api.mainnet.iota.cafe) by reading the four deployed Virtue vault Move objects and the shared StabilityPool object directly; prices from Pyth Hermes at 2026-07-20T06:13:39Z (IOTA/USD 0.03553727, feed c7b72e5d; BTC/USD 64135.42, feed e62df6c8) — the same Pyth feeds the deployed PythRule consumes. Vault state (balance = collateral locked, limited_supply.supply = VUSD debt): IOTA vault 0xaf306be8… holds 501,719.052703 IOTA vs 12,789.266665 VUSD debt (branch CR 1.394); stIOTA vault 0xc9cb4946… holds 24,412,998.454072 stIOTA vs 564,572.763750 VUSD (branch CR 1.758); vIOTA vault 0x53b6405d… holds 135,235.072804 vIOTA vs 2,678.185084 VUSD (branch CR 1.878); iBTC vault 0xcc094d9e… holds 0.01527498 iBTC vs 737.379267 VUSD (branch CR 1.329). Total debt 580,777.594766 VUSD. LST exchange rates were read from the Swirl stIOTA NativePool 0x02d641d7… (total_staked 88,684,358.252069 + total_rewards 7,150,179.143877 over cert::Metadata total_supply 83,753,436.338248 → 1.144246 IOTA/stIOTA) and the TokenLabs vIOTA NativePool 0xb435fa61… (5,120,605.136077 + 238,425.591787 over supply 5,119,864.688368 → 1.046713 IOTA/vIOTA); the exact on-chain rate formula's treatment of collected_rewards (0.06% of the stIOTA numerator) was not verified, so the CR carries roughly ±0.06% uncertainty. Resulting total collateral value ≈ $1,016,554.82 → collateralizationRatio 1.750334. The shared StabilityPool 0x61012723… held 189,599.748959 VUSD across 193 positions → liquidationCapacityRatio 0.326458 (pool over total debt). COLLATERALIZATION PARAMETERS (adequate): the CDP docs define MCR-gated borrowing and all four vaults show min_collateral_ratio 110% on-chain, with per-vault debt caps (5M / 5M / 50k / 850 VUSD); collateral pricing is single-source Pyth per collateral (IOTA/USD and BTC/USD feeds, 60-second stale threshold; LST legs derive from native pool rates with no independent freshness bound), which keeps this below strong. LIQUIDATION MECHANICS (limited): docs and the deployed StabilityPool.liquidator field establish that only whitelisted executors can trigger liquidations (a single configured liquidator 0xf11c141e… was observed), so liquidation is not permissionless; the pool offsets debt and distributes seized collateral to depositors. Note a fee discrepancy: the docs state a 0.7% protocol fee with 99.3% to depositors, while the deployed pool config shows fee_rate 2% and rebate_rate 0.5%; which schedule applies to depositors was not resolved. BACKSTOP (adequate): the Stability Pool is verified on-chain holding 32.6% of system debt, and the flash-mint documentation establishes a permissionless same-transaction supplementation path so arbitrageurs can top up the pool mid-liquidation when deposits are insufficient. BRANCH ISOLATION (weak): the docs explicitly advertise a 'single shared pool design' / 'Unified Stability Pool' across all collateral types, so liquidation losses from any one collateral are borne by the same shared pool — there is no per-collateral isolation of the backstop by design; stIOTA alone is 97.2% of system debt, so concentration further erodes any practical isolation. SHUTDOWN AND BAD DEBT (limited): the docs describe the pool repaying debt 'fully or partially depending on pool availability' plus flash-mint coverage, but no redistribution, bad-debt socialization, or shutdown facility is documented anywhere in the official documentation set (full page inventory via the docs sitemap), and no such route was visible in the reviewed objects. STRUCTURAL REDEMPTION (weak): the redemption documentation describes VUSD-for-collateral exchange at oracle-based system prices with a redemption fee compensating the affected CDP owner, but explicitly states the function 'will be restricted to protocol-level actors only' at launch with only possible later expansion to whitelisted actors or the public — the permissionless structural redemption this component requires is therefore not established. NOT ESTABLISHED overall: whether the redemption restriction is still in force today (the docs page predates the 2025-07-14 launch), the size/membership of the liquidator whitelist beyond the single configured liquidator, any bad-debt or shutdown path, and the exact liquidation fee schedule given the docs/on-chain discrepancy.",
+      "metrics": {
+        "collateralizationRatio": 1.750334,
+        "liquidationCapacityRatio": 0.326458
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "limited"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "weak"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { bindBackfillSql } from "./lib/backfill-d1";
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -186,18 +187,8 @@ export function createCloudflareD1Query(options: {
   };
 }
 
-const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`;
-function bindSqlLiteralParams(sql: string, params: readonly D1QueryParam[] = []): string {
-  let index = 0;
-  return sql.replace(/\?/g, () => {
-    if (index >= params.length) throw new Error("Missing SQL parameter binding");
-    const value = params[index++];
-    if (value === null) return "NULL";
-    return typeof value === "number" ? String(value) : sqlString(value);
-  });
-}
 function defaultWranglerReadOnlyQuery(sql: string, params: readonly D1QueryParam[] = []): Promise<D1QueryStatementResult[]> {
-  const command = bindSqlLiteralParams(sql, params);
+  const command = bindBackfillSql(sql, params);
   const run = spawnSync("npx", ["--no-install", "wrangler", "d1", "execute", "stablecoin-db", "--remote", "--json", "--command", command], { cwd: resolve("worker"), encoding: "utf8", maxBuffer: 50_000_000, timeout: DEPENDENCY_SCENARIO_PUBLICATION_DEADLINE_MS });
   if (run.status !== 0) throw new Error(`D1 command failed: ${run.stderr || run.stdout}`);
   return Promise.resolve(JSON.parse(run.stdout) as D1QueryStatementResult[]);

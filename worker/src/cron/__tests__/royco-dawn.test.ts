@@ -276,13 +276,13 @@ describe("Royco discovery boundaries", () => {
     expect(candidates.map((candidate) => candidate.yield.sourceKey)).toEqual([...Array.from({ length: 100 }, (_, i) => `royco-dawn:1:first-${i}:senior`), "royco-dawn:1:last:senior"]);
   });
 
-  it("retains earlier candidates when a later page fails", async () => {
+  it.each(["http-error", "empty-tail"])("retains earlier candidates on %s", async (failure) => {
     const pages: number[] = [];
     vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
       if (String(_url).includes("/market/info/")) return Response.json(makeMarket({ marketId: "survivor" }));
       const index = JSON.parse(init.body).page.index;
       pages.push(index);
-      return index === 1 ? Response.json({ count: 101, data: [makeMarket({ marketId: "survivor" }), ...Array.from({ length: 99 }, () => makeMarket({ listingType: "unverified" }))] }) : new Response("unavailable", { status: 503 });
+      return index === 1 ? Response.json({ count: 101, data: [makeMarket({ marketId: "survivor" }), ...Array.from({ length: 99 }, () => makeMarket({ listingType: "unverified" }))] }) : failure === "empty-tail" ? Response.json({ data: [] }) : new Response("unavailable", { status: 503 });
     }));
     const { candidates, degraded } = await fetchRoycoDawnSources();
     expect(candidates.map((candidate) => candidate.yield.sourceKey)).toEqual(["royco-dawn:1:survivor:senior"]);

@@ -59,6 +59,17 @@ export interface EnrichmentPassProgress {
 
 export type EnrichmentPassProgressReporter = (progress: EnrichmentPassProgress) => void | Promise<void>;
 
+function singleCountPassResult(
+  key: keyof EnrichmentPassCounts,
+  result: { resolved: number; failures?: string[]; diagnostics?: PricingProviderAttemptDiagnostic[] },
+): EnrichmentPassResult {
+  return {
+    counts: { [key]: result.resolved },
+    failures: result.failures,
+    ...(result.diagnostics !== undefined ? { diagnostics: result.diagnostics } : {}),
+  };
+}
+
 const FALLBACK_PRICE_PASSES: readonly EnrichmentPassDefinition[] = [
   {
     key: "pass1",
@@ -79,31 +90,15 @@ const FALLBACK_PRICE_PASSES: readonly EnrichmentPassDefinition[] = [
     key: "passCmc",
     label: "CoinMarketCap",
     failureLabel: "coinmarketcap",
-    run: async ({ assets, cmcApiKey, fxRates, db, signal, originalMissingPriceIds }) => {
-      const result = await runCmcPass(assets, cmcApiKey, fxRates, db, signal, originalMissingPriceIds);
-      return {
-        counts: {
-          passCmc: result.resolved,
-        },
-        failures: result.failures,
-        diagnostics: result.diagnostics,
-      };
-    },
+    run: async ({ assets, cmcApiKey, fxRates, db, signal, originalMissingPriceIds }) =>
+      singleCountPassResult("passCmc", await runCmcPass(assets, cmcApiKey, fxRates, db, signal, originalMissingPriceIds)),
   },
   {
     key: "passJupiter",
     label: "Jupiter",
     failureLabel: "jupiter",
-    run: async ({ assets, fxRates, db, signal, jupiterApiKey, chainRpcs }) => {
-      const result = await runJupiterPass(assets, fxRates, db, signal, jupiterApiKey, chainRpcs);
-      return {
-        counts: {
-          passJupiter: result.resolved,
-        },
-        failures: result.failures,
-        diagnostics: result.diagnostics,
-      };
-    },
+    run: async ({ assets, fxRates, db, signal, jupiterApiKey, chainRpcs }) =>
+      singleCountPassResult("passJupiter", await runJupiterPass(assets, fxRates, db, signal, jupiterApiKey, chainRpcs)),
   },
   {
     key: "passDex",
@@ -112,28 +107,15 @@ const FALLBACK_PRICE_PASSES: readonly EnrichmentPassDefinition[] = [
     run: async ({ assets, fxRates, db, signal, previousMissingGenerationsById, originalMissingPriceIds, onDexScreenerTargets }) => {
       const result = await runDexScreenerPass(assets, fxRates, db, signal, previousMissingGenerationsById, undefined, originalMissingPriceIds);
       onDexScreenerTargets?.(result.targetOutcomes ?? []);
-      return {
-        counts: {
-          passDex: result.resolved,
-        },
-        failures: result.failures,
-        diagnostics: result.diagnostics,
-      };
+      return singleCountPassResult("passDex", result);
     },
   },
   {
     key: "passCgLowVolume",
     label: "CoinGecko low-volume",
     failureLabel: "coingecko-low-volume",
-    run: async ({ assets, coingeckoApiKey, fxRates, db, signal }) => {
-      const result = await runCoingeckoLowVolumePass(assets, coingeckoApiKey, fxRates, db, signal);
-      return {
-        counts: {
-          passCgLowVolume: result.resolved,
-        },
-        failures: result.failures,
-      };
-    },
+    run: async ({ assets, coingeckoApiKey, fxRates, db, signal }) =>
+      singleCountPassResult("passCgLowVolume", await runCoingeckoLowVolumePass(assets, coingeckoApiKey, fxRates, db, signal)),
   },
 ];
 

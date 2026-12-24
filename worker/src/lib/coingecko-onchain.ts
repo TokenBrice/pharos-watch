@@ -4,7 +4,6 @@
  * The liquidity cron uses these endpoints for canonical chains that have an
  * explicit CoinGecko network mapping and keeps GeckoTerminal for GT-only chains.
  */
-import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { isRecord } from "@shared/lib/type-guards";
 import { cgUrl, cgHeaders } from "./coingecko";
 import { fetchWithRetry } from "./fetch-retry";
@@ -12,7 +11,7 @@ import { USER_AGENT } from "./constants";
 import { fetchPagedTokenPools } from "./paged-token-pools";
 import { RATE_LIMITS } from "./rate-limit";
 import { sleepWithSignal } from "./abort";
-import { cancelResponseBodyQuietly, readResponseTextWithinLimitWithSignal } from "./response-body";
+import { cancelResponseBodyQuietly, readResponseTextWithinLimitWithTimeout } from "./response-body";
 import { CG_ONCHAIN_TOKEN_POOLS_MAX_PAGES, CG_ONCHAIN_TOKEN_POOLS_PAGE_SIZE } from "./dex-cron-constants";
 
 // ---------------------------------------------------------------------------
@@ -26,6 +25,9 @@ export interface CgPoolAttributes {
   base_token_price_usd?: string | null;
   quote_token_price_usd?: string | null;
   reserve_in_usd?: string | null;
+  /** Decimal-adjusted token amounts, present only with `include_composition`; null for pools of three or more tokens. */
+  base_token_balance?: unknown;
+  quote_token_balance?: unknown;
   h24_volume_usd?: string | null;
   pool_fee_percentage?: string | null;
   locked_liquidity_percentage?: string | null;
@@ -81,7 +83,7 @@ export const CG_ONCHAIN_MULTI_POOL_MAX_PATH_LENGTH = 1_800;
 export const CG_ONCHAIN_MIN_RESERVE_USD = 1_000;
 
 function cgPoolsMultiPath(network: string, addresses: readonly string[]): string {
-  return `/onchain/networks/${network}/pools/multi/${addresses.map(encodeURIComponent).join(",")}?include=base_token,quote_token`;
+  return `/onchain/networks/${network}/pools/multi/${addresses.map(encodeURIComponent).join(",")}?include=base_token,quote_token&include_composition=true`;
 }
 
 export function fitsCgPoolBatch(network: string, addresses: readonly string[]): boolean {
@@ -156,18 +158,8 @@ async function readCgOnchainJsonBody<T>(
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<T> {
-  const timeout = createTimeoutSignal({
-    timeoutMs,
-    timeoutReason: new DOMException(`response body timed out after ${timeoutMs}ms`, "TimeoutError"),
-    parentSignal: signal,
-  });
-  try {
-    return JSON.parse(
-      await readResponseTextWithinLimitWithSignal(response, CG_ONCHAIN_MAX_RESPONSE_BYTES, timeout.signal),
-    ) as T;
-  } finally {
-    timeout.dispose();
-  }
+  const text = await readResponseTextWithinLimitWithTimeout(response, { timeoutMs, maxBytes: CG_ONCHAIN_MAX_RESPONSE_BYTES }, signal);
+  return JSON.parse(text) as T;
 }
 
 export async function onchainRateLimit(requestCount: number, signal?: AbortSignal): Promise<void> {
@@ -210,19 +202,23 @@ export async function fetchCgTokenPoolsWithStatus(
         passthroughStatuses: [...CG_ONCHAIN_LOOKUP_MISS_STATUSES],
       });
       if (!res?.ok) {
-        if (res && CG_ONCHAIN_LOOKUP_MISS_STATUSES.has(res.status)) {
+        if (res?.status === 404) {
           await cancelResponseBodyQuietly(res);
           return [];
         }
+        if (res) await cancelResponseBodyQuietly(res);
         transportOk = false;
         return { pageFailed: true };
       }
-      const json = await readCgOnchainJsonBody<{ data?: unknown }>(
-        res,
-        options?.timeoutMs ?? CG_ONCHAIN_DEFAULT_TIMEOUT_MS,
-        signal,
-      );
-      if (!Array.isArray(json.data)) {
+      let json: { data?: unknown };
+      try {
+        json = await readCgOnchainJsonBody(res, options?.timeoutMs ?? CG_ONCHAIN_DEFAULT_TIMEOUT_MS, signal);
+      } catch (error) {
+        if (page === 1 || signal?.aborted) throw error;
+        transportOk = false;
+        return { pageFailed: true };
+      }
+      if (!Array.isArray(json?.data)) {
         schemaDegraded = true;
         return { pageFailed: true };
       }

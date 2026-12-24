@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { assert, ensureHttpUrl, isDirectRun, retrySmokeResult, sleep } from "../lib/smoke-runtime.mjs";
+import { assert, ensureHttpUrl, runSmokeCli, retrySmokeResult, sleep } from "../lib/smoke-runtime.mjs";
 
 const DEFAULT_OPS_UI_URL = process.env.SMOKE_OPS_UI_URL ?? "https://ops.pharos.watch/admin/";
 const DEFAULT_OPS_API_BASE = process.env.SMOKE_OPS_API_BASE ?? "https://ops-api.pharos.watch";
@@ -85,10 +85,10 @@ export function assertNonceProtectedHtml(response, body, label, { requireInline 
   }
 
   const scriptSrc = getCspDirective(response.headers.get("Content-Security-Policy"), "script-src");
+  assert(!scriptSrc.includes("'unsafe-inline'"), `${label} CSP script-src still permits unsafe inline scripts`);
   const nonceMatch = scriptSrc.match(/(?:^|\s)'nonce-([^']+)'(?:\s|$)/);
   const cspNonce = nonceMatch?.[1] ?? "";
   assert(cspNonce, `${label} CSP script-src is missing a nonce`);
-  assert(!scriptSrc.includes("'unsafe-inline'"), `${label} CSP script-src still permits unsafe inline scripts`);
 
   const missingNonceCount = inlineScripts.filter((scriptTag) => getScriptTagNonce(scriptTag) !== cspNonce).length;
   assert(
@@ -99,15 +99,39 @@ export function assertNonceProtectedHtml(response, body, label, { requireInline 
 
 // Probe the same immutable deployment as the verified release marker. Redirects
 // could otherwise send the probe to an older deployment on the public host.
-export async function verifyPagesDeploymentNonces(origin, fetchImpl = fetch) {
+// Retry transient 404/5xx on 200-expected routes or a momentarily un-nonced CSP
+// (when /__pharos_csp.json has not yet finished propagating in env.ASSETS)
+// briefly right after Cloudflare Pages upload completes.
+export async function verifyPagesDeploymentNonces(
+  origin,
+  fetchImpl = fetch,
+  { attempts = 6, delayMs = 3_000, sleepImpl = sleep } = {},
+) {
+  assert(Number.isInteger(attempts) && attempts >= 1, `verifyPagesDeploymentNonces requires positive integer attempts, got ${attempts}`);
   for (const [path, status] of [["/", 200], ["/404", 404], ["/stablecoin/usdt-tether/", 200]]) {
     const url = new URL(path, origin);
-    const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
-    const body = await response.text();
-    assert(response.status === status, `${url} expected HTTP ${status}, got ${response.status}`);
-    assert(/^text\/html(?:;|$)/i.test(response.headers.get("content-type") ?? ""), `${url} expected HTML`);
-    assertNonceProtectedHtml(response, body, url.href, { requireInline: true });
-    console.log(`[pages-nonces] OK ${url} (HTTP ${status})`);
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
+      const body = await response.text();
+      const retryableStatus = status === 200 && (response.status === 404 || response.status >= 500);
+      if (retryableStatus && attempt < attempts) {
+        await sleepImpl(delayMs);
+        continue;
+      }
+      assert(response.status === status, `${url} expected HTTP ${status}, got ${response.status}`);
+      assert(/^text\/html(?:;|$)/i.test(response.headers.get("content-type") ?? ""), `${url} expected HTML`);
+      try {
+        assertNonceProtectedHtml(response, body, url.href, { requireInline: true });
+      } catch (error) {
+        if (attempt < attempts && error instanceof Error && error.message.includes("CSP script-src is missing a nonce")) {
+          await sleepImpl(delayMs);
+          continue;
+        }
+        throw error;
+      }
+      console.log(`[pages-nonces] OK ${url} (HTTP ${status})`);
+      break;
+    }
   }
 }
 
@@ -523,9 +547,4 @@ export async function run() {
   console.log("[smoke-ops] All checks passed.");
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  run().catch((error) => {
-    console.error(`[smoke-ops] FAILED: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
-  });
-}
+runSmokeCli(import.meta.url, process.argv[1], "smoke-ops", run);

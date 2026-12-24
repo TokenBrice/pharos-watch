@@ -8,21 +8,22 @@ import {
   compileV9FactSetV3,
   createV9EvidenceReference,
   createV9FactStatus,
-  createV9FactGap,
   createV9FactGapV3,
   evaluateV9FactSet,
   knownStatus,
   mechanismFact,
   minimalAsset,
+  notApplicableStatus,
   projectV9ExitEvaluationRoute,
   requiredV9Applicability,
   coreFixture,
   resolveV9DistinctExitCapacity,
 } from "./safety-score-v9-facts.fixture-support";
 import type { V9AssetFactsV2, V9AssetFactsV3 } from "./safety-score-v9-facts.fixture-support";
-import { bridgeControl, bridgeSupplyRow, commonDomainFixture, staleBridgeStatus, unresolvedArchetype } from "./safety-score-v9-facts.test-support";
-import { resolveV9EvidenceCause } from "../safety-score-v9/evidence";
+import { bridgeControl, bridgeSupplyRow, certifyCauseAGap, certifyGap, commonDomainFixture, resolveCProof, staleBridgeStatus, unresolvedArchetype, wrapperChainFixture } from "./safety-score-v9-facts.test-support";
+import { evaluateValidatedV9FactSet } from "../safety-score-v9/evaluate-set";
 import { CompiledV9FactSetV3Schema, V9AssetFactsV3Schema } from "../../types/safety-score-v9-facts";
+import { V9WrapperFormSchema } from "../../types/safety-score-v9-wrapper";
 import { buildV9EvidenceGapQueue } from "../safety-score-v9/evidence-gap-queue";
 import { unknownQuality } from "../safety-score-v9/policy";
 import { projectSafetyScoreV9Card } from "../safety-score-v9/public";
@@ -78,31 +79,6 @@ const localGap = (
   path: { kind: "local-component", componentKey }, message, responsibility: "unresearched", ...extra,
 });
 
-function resolveCProof(
-  asset: V9AssetFactsV3, gap: V9AssetFactsV3["gaps"][number],
-  scope: NonNullable<V9AssetFactsV3["gaps"][number]["causeScope"]>,
-  opts: { id?: string; reviewedAt?: string; observedAt?: string; sourceGenerationId?: string; url?: string; location?: string; excerpt?: string; assertion?: string; rationale?: string; reviewer?: string; cause?: "B" | "C" } = {},
-) {
-  const cause = opts.cause ?? "C", reviewedAt = opts.reviewedAt ?? "1970-01-01T00:10:00Z", url = opts.url ?? "https://issuer.example/disclosure";
-  const resolved = resolveV9EvidenceCause({
-    assetId: asset.assetId, scope, asOfSec: AS_OF_SEC, sourceGenerationId: opts.sourceGenerationId ?? "fixture:research", evidenceReferences: asset.evidence,
-    classification: {
-      id: opts.id ?? `classification:${gap.gapId}`, assetId: asset.assetId, scope, reviewedAt, reviewer: opts.reviewer ?? "fixture-reviewer",
-      ...(cause === "C"
-        ? { cause, assertion: "researched-nondisclosure" as const, searchedSurfaces: [url], rationale: opts.rationale ?? "Fixture reviewer searched the required issuer surface." }
-        : { cause, assertion: "required-data-public" as const }),
-      sources: [{
-        url, observedAt: opts.observedAt ?? "1970-01-01T00:08:20Z", datumAsOf: null,
-        location: opts.location ?? "Disclosure section", excerpt: opts.excerpt ?? "The required datum is omitted.", assertion: opts.assertion ?? "Required datum is not disclosed",
-      }],
-    },
-  });
-  if (resolved.causeProof.cause !== cause) throw new Error(`Fixture ${cause} proof was not admitted`);
-  Object.assign(gap, { causeScope: scope, causeProof: resolved.causeProof, evidenceRefIds: resolved.causeProof.evidenceRefIds, responsibility: resolved.responsibility });
-  for (const ref of resolved.evidenceReferences) if (!asset.evidence.some((e) => e.evidenceId === ref.evidenceId)) asset.evidence.push(ref);
-  return resolved;
-}
-
 const manualSerialDeps = (
   upstreamAssetId: string,
   failureDomains: Array<{ kind: "mint-control"; key: string }>,
@@ -132,25 +108,24 @@ it("rejects a known ordinary reserve with a missing asset class marked not appli
   );
 });
 
-function certifyGap(asset: V9AssetFactsV3, gap: V9AssetFactsV3["gaps"][number], cause: "A" | "C") {
-  if (gap.path.kind !== "local-component") throw new Error("Fixture proof requires an exact local component");
-  const scope = {
-    pillar: gap.ownerDomain === "backing" ? ("backing" as const) : gap.ownerDomain === "exit" ? ("exit" as const) : ("control" as const),
-    componentKey: gap.path.componentKey, factorKey: null, routeKey: null, exposureId: null, requiredDatum: gap.policyRuleId,
+it("accepts senior-tranche and bond-maturity wrapper forms while preserving legacy compatibility", () => {
+  expect(V9WrapperFormSchema.safeParse("senior-tranche").success).toBe(true);
+  expect(V9WrapperFormSchema.safeParse("bond-maturity").success).toBe(true);
+  const make = (variantKind: "senior-tranche" | "bond-maturity", form?: "senior-tranche" | "bond-maturity" | "risk-absorption" | "strategy-vault" | "pure") => {
+    const asset = mutableNativeFactSet().assets.find((r) => r.assetId === "alpha")!;
+    asset.variantKind = variantKind;
+    asset.wrapperLocalFacts = form === undefined
+      ? { schemaVersion: 1, applicability: "not-wrapper", evidenceRefIds: [] }
+      : { schemaVersion: 1, applicability: "wrapper", form, formDisposition: "reviewed", formSignals: ["fixture"], formEvidenceRefIds: ["evidence:base"] };
+    return V9AssetFactsV3Schema.safeParse(asset).success;
   };
-  if (cause === "C") { resolveCProof(asset, gap, scope); return; }
-  const evidenceId = `proof:${gap.gapId}`;
-  Object.assign(gap, {
-    causeScope: scope, evidenceRefIds: [evidenceId], responsibility: "producer-failed" as const,
-    causeProof: { cause, sourceId: "registry", sourceGenerationId: SOURCE_FINGERPRINTS.registry.generationId, observedAtSec: 800, evidenceRefIds: [evidenceId], rejectionCode: "fixture-reader-failure", producerState: "producer-failed" as const },
-  });
-  asset.evidence.push(createV9EvidenceReference({
-    evidenceId, sourceId: "registry", sourceGenerationId: SOURCE_FINGERPRINTS.registry.generationId,
-    disposition: "rejected", observedAtSec: 800, maxAgeSec: 365 * 86400,
-    rejection: { code: "fixture-reader-failure", reason: "Captured failed reader", rejectedAtSec: 800 },
-    causeBinding: { assetId: asset.assetId, scope, adverseFactId: null, producerState: "producer-failed", rejectionCode: "fixture-reader-failure" },
-  }, AS_OF_SEC));
-}
+  for (const form of ["senior-tranche", "risk-absorption", "strategy-vault"] as const) expect(make("senior-tranche", form)).toBe(true);
+  expect(make("senior-tranche", "pure")).toBe(false);
+  expect(make("senior-tranche")).toBe(false);
+  for (const form of ["bond-maturity", "strategy-vault"] as const) expect(make("bond-maturity", form)).toBe(true);
+  expect(make("bond-maturity", "pure")).toBe(false);
+  expect(make("bond-maturity")).toBe(false);
+});
 
 function exitFactorGap(
   asset: V9AssetFactsV3,
@@ -900,9 +875,9 @@ describe("Safety Score v9 fact evaluation", () => {
         const boundedGapId = `${asset.assetId}:gap:shared-upgrade-bounded`;
         const status = isBounded ? reqStatus("control.upgrade.shared", "bounded-unknown", [boundedGapId]) : knownStatus("evidence:base", "control.upgrade.shared");
         if (isBounded) {
-          asset.gaps.push(createV9FactGap({
+          asset.gaps.push(createV9FactGapV3({
             gapId: boundedGapId, reasonCode: "unknown-upgrade-authority", ownerDomain: "control",
-            policyRuleId: "control.upgrade.shared", observationState: "bounded-unknown",
+            policyRuleId: "control.upgrade.shared", observationState: "bounded-unknown", responsibility: "unresearched",
             path: { kind: "deployment-control", deploymentKey, controlKey },
             message: "The shared upgrade authority was re-verified, but its custody is not established.", evidenceRefIds: ["evidence:base"],
           }));
@@ -1035,9 +1010,9 @@ describe("Safety Score v9 fact evaluation", () => {
   it("does not turn pillar or diagnostic reasons into a global limited-evidence cap", () => {
     const pillarInput = coreFixture();
     const pillarAsset = pillarInput.assets[0]! as unknown as V9AssetFactsV2;
-    const pillarGap = createV9FactGap({
+    const pillarGap = createV9FactGapV3({
       gapId: "gap:bounded-mechanism", reasonCode: "bounded-mechanism-review", ownerDomain: "backing",
-      policyRuleId: "backing.mechanism.bounded", observationState: "bounded-unknown",
+      policyRuleId: "backing.mechanism.bounded", observationState: "bounded-unknown", responsibility: "unresearched",
       path: { kind: "local-component", componentKey: "assurance-and-reconciliation" },
       message: "The assurance component is conservatively bounded.", evidenceRefIds: ["evidence:base"],
     });
@@ -1082,9 +1057,9 @@ describe("Safety Score v9 fact evaluation", () => {
           disposition: "published", observedAtSec: 600, publishedAtSec: 610, maxAgeSec: 100,
         }, AS_OF_SEC);
         beta.evidence.push(staleEvidence);
-        const gap = createV9FactGap({
+        const gap = createV9FactGapV3({
           gapId: "gap:retained-stale-exit", reasonCode: "missing-runtime-route-evidence", ownerDomain: "exit",
-          policyRuleId: "exit.route.freshness", observationState: "stale", path: { kind: "optional-exit", routeKey: measuredRoute.routeKey },
+          policyRuleId: "exit.route.freshness", observationState: "stale", responsibility: "unresearched", path: { kind: "optional-exit", routeKey: measuredRoute.routeKey },
           message: "The route observation retains its original expired evidence clock.", evidenceRefIds: [staleEvidence.evidenceId],
         });
         beta.gaps.push(gap);
@@ -1196,9 +1171,9 @@ function evaluateCorrelation(kind: "chain" | "dex-protocol" | "resource", state:
     }, AS_OF_SEC);
     asset.evidence.push(evidence);
     redemption.status.evidenceRefIds = [evidence.evidenceId];
-    const gap = createV9FactGap({
+    const gap = createV9FactGapV3({
       gapId: "alpha:stale-route", reasonCode: "missing-runtime-route-evidence", ownerDomain: "exit",
-      policyRuleId: "v9.exit.same-notional-route", observationState: "stale",
+      policyRuleId: "v9.exit.same-notional-route", observationState: "stale", responsibility: "unresearched",
       path: { kind: "optional-exit", routeKey: redemption.routeKey }, message: "The retained route observation is stale.",
       evidenceRefIds: redemption.status.evidenceRefIds,
     });
@@ -1250,5 +1225,50 @@ describe("known Exit correlation publication", () => {
     const evaluated = evaluateV9FactSet(compileNativeV3FactSet(input), V9_CANDIDATE_POLICY_V1).assets.find((row) => row.assetId === "alpha")!;
     expect(evaluated.exit.diversificationBonus).toBeGreaterThan(0);
     expect(evaluated.scoreInput.pillars.exit.reasons.some((reason) => reason.code === "correlated-exit-routes")).toBe(false);
+  });
+});
+
+describe("v10.70 wrapper pillar dominance", () => {
+  it("propagates multi-hop dominance, skips non-wrappers, guards round4 deltas & undefined upstreams", () => {
+    const w = evalCoreAll(wrapperChainFixture(true).core), g = assetById(w, "gamma"), b = assetById(w, "beta"), a = assetById(w, "alpha");
+    expect(b.scoreInput.pillars.control).toMatchObject({ score: g.scoreInput.pillars.control.score, dependencyLimit: { controllingParentAssetId: "gamma" } });
+    expect(b.scoreInput.pillars.backing.score).toBeLessThanOrEqual(g.scoreInput.pillars.backing.score!);
+    expect(a.scoreInput.pillars.control).toMatchObject({ score: g.scoreInput.pillars.control.score, dependencyLimit: { controllingParentAssetId: "beta" } });
+    const plain = assetById(evalCoreAll(wrapperChainFixture(false).core), "alpha");
+    expect(plain.scoreInput.pillars.control.dependencyLimit).toBeUndefined();
+    expect(plain.scoreInput.pillars.control.score).toBeGreaterThan(g.scoreInput.pillars.control.score!);
+    const tiny = wrapperChainFixture(true), baseEx = tiny.b.reserveExposures[0]!;
+    tiny.b.reserveExposures = [{ ...baseEx, exposureKey: "r:1", weight: 0.5 }, { ...baseEx, exposureKey: "r:2", assetClass: "private-credit", weight: 0.5 }];
+    tiny.g.reserveExposures = [{ ...baseEx, exposureKey: "r:1", weight: 0.5 - 1e-7 }, { ...baseEx, exposureKey: "r:2", assetClass: "private-credit", weight: 0.5 + 1e-7 }];
+    expect(assetById(evalCoreAll(tiny.core), "beta").scoreInput.pillars.backing.dependencyLimit).toBeUndefined();
+    const errs: string[] = [];
+    const safe = evaluateValidatedV9FactSet(compileV9FactSetV3(wrapperChainFixture(true).core), P, {
+      projectUpstream: (u) => { if (u.assetId === "gamma") throw new Error("x"); return u; }, onAssetError: (id) => { errs.push(id); },
+    });
+    expect(errs).toEqual(["gamma"]); expect(assetById(safe, "beta").trace.ratingStatus).toBe("pipeline-gap");
+  });
+
+  it("bounds excluded pillars via pricedUnknownCeilings, caps U50 Exit, and proves parent-payout correlation D", () => {
+    const { core, a } = wrapperChainFixture(true), [r0, r1] = a.exitRoutes;
+    r0!.failureDomains = [{ kind: "chain", key: "ethereum" }, { kind: "dex-protocol", key: "uni" }]; r0!.physicalResourceKeys = ["p:1"];
+    r1!.failureDomains = [{ kind: "chain", key: "arbitrum" }, { kind: "redemption-rail", key: "vault" }]; r1!.physicalResourceKeys = ["p:2"];
+    r0!.output = { ...r0!.output, kind: "tracked-stablecoin", assetKeys: ["gamma"] };
+    r1!.output = { ...r1!.output, kind: "tracked-stablecoin", assetKeys: ["gamma"] };
+    const corr = evalCore(core, "alpha");
+    expect(corr.exit.diversificationBonus).toBe(0);
+    expect(corr.scoreInput.pillars.exit.reasons).toContainEqual(expect.objectContaining({ code: "correlated-exit-routes", cause: "D" }));
+    const u50 = wrapperChainFixture(true), ug = localGap("gap:u50", "missing-runtime-route-evidence", "exit", "v9.exit", "missing", "exit-route", "x");
+    u50.a.gaps.push(ug); u50.a.exitRoutes = []; u50.a.evidence = u50.a.evidence.filter((e) => e.evidenceId !== "evidence:route");
+    u50.a.exitStatus = reqStatus("v9.exit", "missing", [ug.gapId]);
+    const uEval = evalCoreAll(u50.core), uChild = assetById(uEval, "alpha"), pExit = assetById(uEval, "gamma").scoreInput.pillars.exit.score!;
+    expect(pExit).toBeLessThan(50); expect(uChild.exit.score).toBe(50);
+    expect(uChild.scoreInput.pillars.exit).toMatchObject({ score: pExit, dependencyLimit: { scoreBefore: 50, scoreAfter: pExit } });
+    const ex = wrapperChainFixture(true), cg = localGap("gap:ac", "missing-mint-authority", "control", "v9.control.mint", "missing", "control:mint", "x", { responsibility: "producer-failed" });
+    ex.a.gaps = [cg]; certifyCauseAGap(ex.a, cg); ex.a.controls = ex.a.controls.filter((c) => c.controlKey === "control:freezer");
+    ex.a.controlStatus = reqStatus("v9.control.mint", "missing", [cg.gapId], []);
+    ex.a.economicControlReview = { mint: { ...ex.a.economicControlReview.mint, status: ex.a.controlStatus, controlKey: null, supervision: "prudential", upgrade: { state: "unknown", controlKey: null }, factorStatuses: { upgrade: ex.a.controlStatus } }, oracle: { ...ex.a.economicControlReview.oracle, status: notApplicableStatus(), factorStatuses: {} }, bridge: { ...ex.a.economicControlReview.bridge, status: ex.a.controlStatus, routes: [], factorStatuses: { tier: ex.a.controlStatus } } };
+    const exEval = evalCoreAll(ex.core), exA = assetById(exEval, "alpha");
+    expect(exA.scoreInput.pillars.control).toMatchObject({ aggregationDisposition: "excluded-a-b", dependencyLimit: undefined });
+    expect(exA.trace.aggregation?.pricedUnknownPillars.find((p) => p.pillar === "control")?.score).toBe(assetById(exEval, "gamma").scoreInput.pillars.control.score);
   });
 });

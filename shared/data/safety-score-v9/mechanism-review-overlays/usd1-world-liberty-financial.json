@@ -1,0 +1,37 @@
+{
+  "overlays": [
+    {
+      "_order": 25,
+      "assetId": "usd1-world-liberty-financial",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "BitGo USD1 Terms (segregated reserves, redemption rights, and denial of holder property interests)",
+          "url": "https://www.bitgo.com/usd1-terms/"
+        },
+        {
+          "label": "Crowe USD1 Reserve Attestation Report for May 2026 (Fidelity money-market fund and demand deposits)",
+          "url": "https://landing.bitgo.com/rs/552-OGK-141/images/USD1_Reserve_Attestation_Report_May_2026.pdf?version=0"
+        },
+        {
+          "label": "BitGo USD1 attestation index (monthly AICPA examination program)",
+          "url": "https://www.bitgo.com/usd1/attestations/"
+        }
+      ],
+      "notes": "BitGo's terms require USD1 reserve assets to be held separately from BitGo's own assets and for the benefit of users, but expressly deny holders a property interest in the reserve securities and provide only an eligibility-conditioned redemption right. That contradiction to a direct reserve-asset claim makes claim and segregation weak despite documented segregation. Crowe's May 2026 report identifies approximately $4.024 billion in the Fidelity Government Portfolio held at BitGo Trust and approximately $710.2 million in demand deposits at unnamed U.S. banks. Those bank identities and shares, an alternate-custodian recovery arrangement, and reserve-wide non-rehypothecation terms were not established, so custody continuity remains uncurated. 2026-07-20 follow-up: Crowe's May 2026 report is an AICPA examination expressing reasonable assurance over USD1 redeemable tokens outstanding, redemption assets, and their comparison (assets-and-liabilities scope, with a monthly program continuing per BitGo's attestation index), supporting strong assurance and reconciliation. The same report documents the $4.024 billion government money-market fund (CUSIP 31607A703) held in a segregated qualified trust at BitGo Bank & Trust, N.A. and cash titled for the benefit of holders at Federal Reserve-regulated U.S. commercial banks, supporting limited custody continuity; the demand-deposit banks and the fund's custodian institution remain unnamed, and allocation shares, custodian-failure replacement terms, and reserve-wide non-rehypothecation were still not established.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "strong"
+        }
+      }
+    }
+  ]
+}

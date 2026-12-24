@@ -1,0 +1,66 @@
+{
+  "overlays": [
+    {
+      "_order": 206,
+      "assetId": "tryb-bilira",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "BiLira TRYB product page",
+          "url": "https://www.bilira.co/en/product/tryb-stablecoin"
+        },
+        {
+          "label": "BiLira binding TRYB terms of use",
+          "url": "https://www.bilira.co/en/legal-information/tryb-terms-of-use"
+        },
+        {
+          "label": "BiLira framework agreement",
+          "url": "https://www.bilira.co/en/legal-information/framework-agreement"
+        },
+        {
+          "label": "BiLira audit reports archive",
+          "url": "https://www.bilira.co/en/audit-reports"
+        },
+        {
+          "label": "Corpus August 17, 2026 TRYB examination: pages 1-2 opinion, pages 3-5 management disclosures",
+          "url": "https://cdn.prod.website-files.com/65155e6286e1f178882ebc7e/6a8569b8840c2c64559e3c4a_TRYB_Guvence_Raporu_082026_ENG.pdf"
+        },
+        {
+          "label": "BiLira withdrawal rules: named payout banks do not establish reserve custody allocations",
+          "url": "https://cs.bilira.co/hc/bilira-kripto-yardim-merkezi/articles/1746693819-how-can-i-withdraw-turkish-lira-what-are-the-rules-for-withdrawing-turkish-lira"
+        }
+      ],
+      "notes": "Re-reviewed 2026-10-01. Binding TRYB terms provide 1:1 TRY redemption, while the framework agreement places platform cash in accounts held in BiLira’s name and directs institution lists to the Platform; no public holder-priority trust or bankruptcy-remoteness instrument was found. The latest linked Corpus examination is August 17, 2026: 61,600,302 TRYB against TRY 66,400,788 with an unqualified reasonable-assurance opinion. The auditor explicitly excludes management-provided notes from its assurance; those notes describe segregated accounts at insured depository institutions without naming institutions or allocations. Named Vakıfbank, Ziraatbank, İşbank and Fibabanka in withdrawal help are payout rails, not proof of reserve custody. Claim/segregation remains limited, examination assurance adequate, custody continuity unavailable; no quality uplift or invented reserve-provider join. 2026-12-07T01:41:50Z assurance review (W4A-MECH-PARTIAL): Re-checked BiLira's audit reports archive (https://www.bilira.co/en/audit-reports, last published 2026-11-08T01:08:47Z) on 2026-12-07. No assurance report newer than Corpus Denetim's August 17, 2026 examination has been published, leaving the prior quarterly examination series (February, May, August 2026) lapsed at 112 days past period end (exceeding the 100-day assurance-report freshness budget). Per the mechanism-overlay evidence standard (a lapsed attestation is documented evidence of deficiency), assuranceAndReconciliation is downgraded from adequate to weak via an independent component review, while preserving the October 1, 2026 clocks on claimAndSegregation (limited) and custodyContinuity (unavailable) and without date-bumping or shadowing the historical August 17 report.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "2026-10-01 public-evidence search of TRYB terms, framework agreement, raw audit-index PDF roster, every page of the latest August 17 examination, community partner page and withdrawal help finds no token-reserve-specific active bank roster, allocations, provider anti-rehypothecation or failure/replacement/successor-custody procedure. Framework institution lists are Platform-scoped; named payout banks do not prove reserve allocations. This remains issuer-undisclosed, not verified weak custody.",
+          "sourceUrl": "https://www.bilira.co/en/legal-information/framework-agreement"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "weak",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:50Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Re-checked BiLira's official audit-reports archive (last published 2026-11-08T01:08:47Z) on 2026-12-07: no assurance report newer than Corpus Denetim's August 17, 2026 examination has been published, so BiLira's quarterly TRYB assurance cadence has lapsed (112 days old, exceeding the 100-day freshness budget). Under the mechanism-overlay evidence standard, a verified lapsed attestation is graded weak rather than date-bumped adequate or shadowed unavailable.",
+            "sources": [
+              {
+                "label": "BiLira audit reports archive",
+                "url": "https://www.bilira.co/en/audit-reports"
+              },
+              {
+                "label": "Corpus August 17, 2026 TRYB examination: pages 1-2 opinion, pages 3-5 management disclosures",
+                "url": "https://cdn.prod.website-files.com/65155e6286e1f178882ebc7e/6a8569b8840c2c64559e3c4a_TRYB_Guvence_Raporu_082026_ENG.pdf"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

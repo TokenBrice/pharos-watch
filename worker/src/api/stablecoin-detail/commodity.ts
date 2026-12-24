@@ -9,6 +9,7 @@ import { fetchCoinGeckoMarketHistory } from "../../lib/coingecko-market-history"
 import { fetchJsonWithRetry, fetchJsonWithSchema } from "../../lib/fetch-retry";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { screenDailyPriceOutliers } from "../../lib/historical-market-prices";
+import type { DetailTokensSource } from "@shared/types/supply";
 import {
   buildNativeSupplyBuckets,
   buildPriceMapByDate,
@@ -44,8 +45,9 @@ const DefiLlamaProtocolSchema = z.object({
  */
 export async function fetchCommodityTokens(
   config: CommodityDetailConfig,
-): Promise<Record<string, unknown>[]> {
-  if (isKinesisWrapperSupplyCutoverActive(config.stablecoinId, Math.floor(Date.now() / 1000))) return [];
+): Promise<{ tokens: Record<string, unknown>[]; tokensSource: DetailTokensSource }> {
+  let tokensSource: DetailTokensSource = "defillama-protocol-tvl";
+  if (isKinesisWrapperSupplyCutoverActive(config.stablecoinId, Math.floor(Date.now() / 1000))) return { tokens: [], tokensSource };
   const xaut = config.stablecoinId === "xaut-tether";
   const useProtocol = isDedicatedSingleTokenGoldProtocolSlug(config.protocolSlug);
   const twoYearsAgo = Math.floor(Date.now() / 1000) - 2 * 365 * DAY_SECONDS;
@@ -123,6 +125,7 @@ export async function fetchCommodityTokens(
 
   // Fallback: no protocol TVL → preserve day-specific CoinGecko market caps.
   if (tokens.length === 0) {
+    tokensSource = "coingecko-market-cap";
     const marketHistory = await fetchCoinGeckoMarketHistory(config.geckoId, {
       apiKey: config.coingeckoApiKey ?? null,
       retries: DETAIL_UPSTREAM_MAX_RETRIES,
@@ -134,7 +137,7 @@ export async function fetchCommodityTokens(
 
     if (!marketHistory) {
       logUpstreamFailure("coingecko-market-chart", config.stablecoinId, "no-response");
-      return [];
+      return { tokens: [], tokensSource };
     }
 
     // Screen both the timestamp-sorted raw positive quotes (matching backfill)
@@ -175,7 +178,7 @@ export async function fetchCommodityTokens(
     }
   }
 
-  return tokens;
+  return { tokens, tokensSource };
 }
 
 export async function handleCommodityDetail(
@@ -184,9 +187,11 @@ export async function handleCommodityDetail(
 ): Promise<Response> {
   if (isKinesisWrapperSupplyCutoverActive(config.stablecoinId, Math.floor(Date.now() / 1000))) return detail.serveWrapperHistory();
   try {
+    const { tokens, tokensSource } = await fetchCommodityTokens(config);
     const history = await detail.resolveTokensWithSupplyHistoryFallback(
-      await fetchCommodityTokens(config),
+      tokens,
       {
+        tokensSource,
         emptyReason: "commodity-history-empty",
         staleReason: "commodity-history-stale",
       },

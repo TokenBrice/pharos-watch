@@ -168,7 +168,7 @@
         "address": "0xbd0a8dea2964c61dbc225db3c1b4ce341a0c32c2",
         "modulesOrGuardsStatus": "not-applicable",
         "canRaiseCap": false,
-        "capDescription": "Five active UUPS minter proxies with MINTER_ROLE: EUSDManager A (0xf9c9a09e, 2,000,000 cap, 0 debt), EUSDManager B (0xbd0a8dea, WETH, 2,000,000 cap, 149.62 eUSD debt), EUSDManager C (0x6d491928, 2,000,000 cap, 0 debt), EUSDManager D (0x948df8d2, 1,000,000 cap, 0 debt), and EUSDLiquidityManager Low Vol (0x62f48245, 0 debt), plus mint-paused legacy eSPY EUSDManager (0x9748964d, 383.60 eUSD debt). All proxies remain UUPS-upgradeable without delay by the Governance Safe.",
+        "capDescription": "Five active UUPS minter proxies with MINTER_ROLE: EUSDManager A (0xf9c9a09e, 2,000,000 cap, 0 debt), EUSDManager B (0xbd0a8dea, WETH, 2,000,000 cap, 0 debt at block 144485568), EUSDManager C (0x6d491928, 2,000,000 cap, 0 debt), EUSDManager D (0x948df8d2, 1,000,000 cap, 0 debt), and EUSDLiquidityManager Low Vol (0x62f48245, 0 debt), plus mint-paused legacy eSPY EUSDManager (0x9748964d, 383.60 eUSD debt). All proxies remain UUPS-upgradeable without delay by the Governance Safe.",
         "observedAt": "2026-11-27",
         "observedBlock": 124275851,
         "sources": [

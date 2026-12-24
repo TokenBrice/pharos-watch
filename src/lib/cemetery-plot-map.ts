@@ -18,6 +18,8 @@
 import { CAUSE_HEX, CAUSE_HEX_DARK, CAUSE_META, CAUSE_ORDER, type CauseOfDeath } from "@shared/lib/cause-of-death";
 import { parseCemeteryDeathDate, sortCemeteryCoins } from "@shared/lib/cemetery";
 import { formatDeathDate, formatUtcDayLabel } from "@shared/lib/format";
+import { DAY_MS } from "@shared/lib/time-constants";
+import { pointInPolygon } from "@shared/lib/scene/projection";
 import { fnv1a32 } from "@shared/lib/fnv1a";
 import { faceFloorPx, footprintOverlaps, type CapacityIssue, type CapacityReport } from "@shared/lib/scene/capacity";
 import { boxToFrameRect, placeInspectorCard as placeSceneInspectorCard, placeTag, type SceneRect } from "@shared/lib/scene/placement";
@@ -246,8 +248,6 @@ function desktopFittedFrameWidth(
 }
 
 const YEAR_MS = 365.25 * 864e5;
-const DAY_MS = 864e5;
-
 /** Peak class 0–4, or null when the peak is not recorded (never the 0 class). */
 export function plotPeakClassOf(peak: number | null | undefined): PlotPeakClass | null {
   if (peak == null || !Number.isFinite(peak) || peak <= 0) return null;
@@ -375,12 +375,6 @@ export interface PlotSite {
   jSouth: number;
 }
 
-export interface PlotAreaShare {
-  cause: CauseOfDeath;
-  deathShare: number;
-  areaShare: number;
-}
-
 export interface PlotEmptyRun {
   cause: CauseOfDeath;
   depth: number;
@@ -400,7 +394,6 @@ export interface PlotMapBase {
   /** Height factor of every unrecorded peak: median of the $10M–$100M class. */
   neutralHeight: number;
   slotPitch: number;
-  rowPitch: number;
   site: PlotSite;
   /** SVG viewBox [x, y, width, height]. */
   viewBox: [number, number, number, number];
@@ -415,7 +408,6 @@ export interface PlotMapBase {
   /** Roving-tabindex order: sections in canonical order, graves oldest first. */
   keyboard: { initialId: string; sections: { cause: CauseOfDeath; ids: string[] }[] };
   /** R11 accounting. */
-  areaShare: PlotAreaShare[];
   emptyRuns: PlotEmptyRun[];
   header: {
     /** "113 interred · first recorded death 2018". */
@@ -504,8 +496,6 @@ export interface DesktopPlotMap extends PlotMapBase {
   skyline: {
     /** Breakpoints of the running minimum y over x (header keep-out, see {@link skyTopLeftOf}). */
     prefixTop: PlotPoint[];
-    /** Drawn points not covered by `obstacles` (wall crest, lamps). */
-    edges: PlotPoint[];
   };
 }
 
@@ -562,7 +552,7 @@ function formatYearRanges(years: readonly number[]): string {
 const hundredths = (n: number) => Math.round(n * 100) + 0;
 
 /** UTC ms of a death date; a month-precision date stands on the 15th. */
-function deathTime(id: string, deathDate: string): { t: number; year: number } {
+export function cemeteryDeathTime(id: string, deathDate: string): { t: number; year: number } {
   const parsed = parseCemeteryDeathDate(deathDate);
   if (!parsed || parsed.month === null) throw new Error(`Cemetery entry ${id} has an invalid deathDate "${deathDate}"`);
   return { t: Date.UTC(parsed.year, parsed.month - 1, parsed.day ?? 15), year: parsed.year };
@@ -668,7 +658,7 @@ function packCemeteryPlotMap(
     asOf = input[0].deathDate;
     for (const e of input) if (e.deathDate > asOf) asOf = e.deathDate;
   }
-  const asOfT = deathTime("asOf", asOf).t;
+  const asOfT = cemeteryDeathTime("asOf", asOf).t;
 
   // One chronological authority for packing and keyboard order.
   const rank = new Map(sortCemeteryCoins([...input], "oldest").map((e, k) => [e.id, k]));
@@ -682,7 +672,7 @@ function packCemeteryPlotMap(
   const neutralHeight = hundredths(class1.length ? class1[Math.floor((class1.length - 1) / 2)] : plotHeightFactorOf(3e7)) / 100;
 
   const graves: Working[] = input.map((e) => {
-    const { t, year } = deathTime(e.id, e.deathDate);
+    const { t, year } = cemeteryDeathTime(e.id, e.deathDate);
     const peakClass = plotPeakClassOf(e.peakMcap);
     const seed = fnv1a32(e.id);
     const lot: PlotLot = peakClass === 4 ? 3 : peakClass === 3 ? 2 : 1;
@@ -1253,14 +1243,7 @@ function packCemeteryPlotMap(
     };
   });
 
-  // ---- R11: bed area share vs death share; empty rows inside each bed and lawn rows west of it.
-  const bedArea = lanes.map((L) => (L.bed ? (L.bed.i1 - L.bed.i0) * L.depth * preset.slotPitch : 0));
-  const totalArea = bedArea.reduce((a, b) => a + b, 0);
-  const areaShare = lanes.map((L, k) => ({
-    cause: L.cause,
-    deathShare: hundredths((100 * L.count) / graves.length) / 100,
-    areaShare: totalArea ? hundredths((100 * bedArea[k]) / totalArea) / 100 : 0,
-  }));
+  // Empty rows inside each bed and lawn rows west of it.
   const emptyRuns = lanes.map((L) => {
     let inBed = 0;
     let beforeBed = 0;
@@ -1325,12 +1308,10 @@ function packCemeteryPlotMap(
     newestId: newest.id,
     neutralHeight,
     slotPitch: preset.slotPitch,
-    rowPitch: preset.rowPitch,
     site,
     lanes,
     blocks,
     keyboard: { initialId: newest.id, sections: lanes.map((L) => ({ cause: L.cause, ids: [...L.ids] })) },
-    areaShare,
     emptyRuns,
     header: {
       plaque: formatCemeteryPlaque(total, firstYear),
@@ -1560,7 +1541,6 @@ function buildDesktop(
       prefixTop.push(roundPoint(pt));
     }
   }
-  const edges = crest.concat(...objs.filter((o) => o.lamp).map((o) => o.pts)).map(roundPoint);
 
   const out: DesktopPlotMap = {
     ...base,
@@ -1579,7 +1559,7 @@ function buildDesktop(
     colossi: [],
     sectionCameras: [],
     obstacles: objs.filter((o) => !o.lamp).map((o) => ({ key: o.key, ...roundBox(o.box) })),
-    skyline: { prefixTop, edges },
+    skyline: { prefixTop },
   };
   out.colossi = out.graves
     .filter((g) => g.lot === 3)
@@ -1604,6 +1584,15 @@ export interface PlotCameraViewport {
 interface CameraFit extends PlotBox {
   z: number;
   ms: PlotGrave[];
+}
+
+/** Framing box for one grave inside a zoom band: tall lot-3 colossi anchor on podium + medallion. */
+export function zoomFocusBox(g: PlotGrave): PlotBox {
+  if (g.lot !== 3) return g.screen.box;
+  return {
+    ...g.screen.box,
+    y0: Math.max(g.screen.box.y0, g.screen.medal.y - g.screen.medal.r - 14),
+  };
 }
 
 /**
@@ -1633,20 +1622,8 @@ export function fitSectionCamera(
     list
       .filter((g) => g.peak !== null)
       .sort((a, b) => (b.peak as number) - (a.peak as number) || a.laneIndex - b.laneIndex)[0]?.id ?? null;
-  /**
-   * Framing box for one grave: full hit box by default; when `cropColossi` is enabled on a height-bound viewport,
-   * lot-3 colossi frame their podium + medallion so the shaft top may crop at the frame top without dropping the
-   * section below the 28 px zoom floor (F3).
-   */
-  const boxOf = (m: PlotGrave, cropColossi: boolean): PlotBox => {
-    if (!cropColossi || m.lot !== 3) return m.screen.box;
-    return {
-      ...m.screen.box,
-      y0: Math.max(m.screen.box.y0, m.screen.medal.y - m.screen.medal.r - 14),
-    };
-  };
   const fit = (ms: PlotGrave[], cropColossi = false): CameraFit => {
-    const boxes = ms.map((m) => boxOf(m, cropColossi));
+    const boxes = ms.map((m) => cropColossi ? zoomFocusBox(m) : m.screen.box);
     const x0 = Math.min(...boxes.map((b) => b.x0));
     const x1 = Math.max(...boxes.map((b) => b.x1));
     const y0 = Math.min(...boxes.map((b) => b.y0));
@@ -2061,16 +2038,6 @@ function checkZoomKeepsColossus(map: CemeteryPlotMap): PlotCapacityIssue[] {
     }
   }
   return issues;
-}
-
-function pointInPolygon(px: number, py: number, poly: readonly PlotPoint[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i];
-    const [xj, yj] = poly[j];
-    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
 }
 
 /** Deterministic 25-point concentric sample grid inside the unit disc (centre + 8 inner + 16 outer). */

@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "Circle's current EURC address registry and August 2026 examination identify nine native issuer deployments, including Arc, Plasma, and Cronos. Native issuance does not establish a CCTP route; the earlier zero-allowance CCTP observations remain historical evidence. Polygon and Sonic are reviewed bridge representations; Optimism is a third-party LayerZero OFT representation. Tempo's Stargate escrow pool, OFT, and owner are identified, while TIP-20 local role administration remains unresolved. Cardano's outstanding Wanchain representation is identified by its minting policy and token metadata; availability of new bridge mints remains uncertain.",
+    "summary": "Circle's current EURC address registry identifies ten native issuer deployments, including Arc, Plasma, Cronos, and Ink. Read on 2026-12-22, native EURC burn/mint transfers through CCTP are live on Ethereum, Base, Avalanche, World Chain, Arc, and Ink, and Circle Gateway also holds EURC minter rights on the same six chains; Cronos and Plasma have no EURC CCTP minter. Polygon and Sonic are reviewed bridge representations; Optimism is a third-party LayerZero OFT representation. Tempo's Stargate escrow pool, OFT, and owner are identified, while TIP-20 local role administration remains unresolved. Cardano's outstanding Wanchain representation is identified by its minting policy and token metadata; availability of new bridge mints remains uncertain.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex EURC mint-bridge-boundary migration",
     "confidence": "verified",
@@ -42,6 +42,10 @@
       {
         "label": "Circle CCTP technical guide",
         "url": "https://developers.circle.com/cctp/references/technical-guide"
+      },
+      {
+        "label": "Circle Gateway supported blockchains",
+        "url": "https://developers.circle.com/crosschain-transfers/supported-blockchains#gateway"
       }
     ],
     "routes": [
@@ -56,9 +60,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified Circle FiatToken native EURC issuance. No EURC CCTP route was verified: official V2 and V1 TokenMinter minterAllowance(EURC) calls returned zero at Ethereum block 25770757.",
+        "reviewNote": "Verified Circle FiatToken native EURC issuance. Native EURC CCTP transfers run through Circle's CrossChainTokenService token manager 0x8c27579e24f9f19d96724e19fc059dacd1469e10, which holds a minter allowance on this token.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Circle EURC",
@@ -69,7 +73,7 @@
             "url": "https://help.circle.com/s/article/What-blockchains-is-Euro-Coin-available-on"
           }
         ],
-        "observedBlock": 25770830
+        "observedBlock": 26688779
       },
       {
         "id": "base:0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42",
@@ -82,9 +86,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified Circle FiatToken native EURC issuance. No EURC CCTP route was verified: official V2 TokenMinter minterAllowance(EURC) returned zero at Base block 50066185.",
+        "reviewNote": "Verified Circle FiatToken native EURC issuance. Native EURC CCTP transfers run through Circle's CrossChainTokenService token manager 0x8c27579e24f9f19d96724e19fc059dacd1469e10, which holds a minter allowance on this token.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Circle EURC",
@@ -95,7 +99,7 @@
             "url": "https://help.circle.com/s/article/What-blockchains-is-Euro-Coin-available-on"
           }
         ],
-        "observedBlock": 50066257
+        "observedBlock": 73931935
       },
       {
         "id": "avalanche:0xc891eb4cbdeff6e073e859e987815ed1505c2acd",
@@ -108,9 +112,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified Circle FiatToken native EURC issuance. No EURC CCTP route was verified: official V2 TokenMinter minterAllowance(EURC) returned zero at Avalanche block 92981816.",
+        "reviewNote": "Verified Circle FiatToken native EURC issuance. Native EURC CCTP transfers run through Circle's CrossChainTokenService token manager 0x8c27579e24f9f19d96724e19fc059dacd1469e10, which holds a minter allowance on this token.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Circle EURC",
@@ -121,7 +125,7 @@
             "url": "https://help.circle.com/s/article/What-blockchains-is-Euro-Coin-available-on"
           }
         ],
-        "observedBlock": 92981952
+        "observedBlock": 103835738
       },
       {
         "id": "worldchain:0x1c60ba0a0ed1019e8eb035e6daf4155a5ce2380b",
@@ -134,9 +138,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on World Chain at block 33793117: EURC token 0x1c60ba0a0ed1019e8eb035e6daf4155a5ce2380b is Circle's FiatToken proxy (symbol EURC, 6 decimals; masterMinter() = 0x97820edc2c2fb07b0f1309b9523a2232507c3fce, owner() = 0x6d2e0adc8251244e33220dbd8dea20186ad8537d, blacklister/pauser set; FiatToken impl 0x8378ae07072d24fc8f572fbce35700352d0aae6a, proxy admin 0xf40086691722eec331624cd15f82c89b87b65e36). Circle-native EURC issuance; no EURC CCTP path was verified.",
+        "reviewNote": "Verified on World Chain at block 33793117: EURC token 0x1c60ba0a0ed1019e8eb035e6daf4155a5ce2380b is Circle's FiatToken proxy (symbol EURC, 6 decimals; masterMinter() = 0x97820edc2c2fb07b0f1309b9523a2232507c3fce, owner() = 0x6d2e0adc8251244e33220dbd8dea20186ad8537d, blacklister/pauser set; FiatToken impl 0x8378ae07072d24fc8f572fbce35700352d0aae6a, proxy admin 0xf40086691722eec331624cd15f82c89b87b65e36). Circle-native EURC issuance. Native EURC CCTP transfers run through Circle's CrossChainTokenService token manager 0x8c27579e24f9f19d96724e19fc059dacd1469e10, which holds a minter allowance on this token.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Circle EURC",
@@ -147,7 +151,7 @@
             "url": "https://worldscan.org/address/0x1c60ba0a0ed1019e8eb035e6daf4155a5ce2380b"
           }
         ],
-        "observedBlock": 33793117
+        "observedBlock": 39320558
       },
       {
         "id": "stellar:EURC-GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
@@ -186,7 +190,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified Circle native EURC SPL issuance at finalized Solana slot 439732481: mint authority remains the issuer's 2-of-4 multisig. Circle's current CCTP documentation describes USDC, not EURC, and no EURC CCTP attestation or mint path was verified.",
+        "reviewNote": "Verified Circle native EURC SPL issuance at finalized Solana slot 439732481: mint authority remains the issuer's 2-of-4 multisig. Circle's CCTP token registry lists EURC on six EVM chains and not on Solana, and no EURC CCTP mint path on Solana was verified.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "sources": [
@@ -212,7 +216,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on Cronos at block 88620633: EURC token 0xa6de01a2d62c6b5f3525d768f34d276652c554c8 is a live Circle FiatToken proxy (symbol EURC, 6 decimals; masterMinter() = 0x39fba46699f2e93fbe6bd2df6c9c91b523b40455, owner() = 0x192e362b2810f604e0618b5033d26f3b85e05af9, FiatToken impl 0x007f588ca3ffe53f20cb03553ca38bb13542ff89, proxy admin 0xbd13d015904514a5da1e2ee493a6fe15d0260785). Circle-native EURC issuance; Circle's current public EURC contract list omits Cronos, so current support documentation remains an evidence gap. No EURC CCTP path was verified.",
+        "reviewNote": "Verified on Cronos at block 88620633: EURC token 0xa6de01a2d62c6b5f3525d768f34d276652c554c8 is a live Circle FiatToken proxy (symbol EURC, 6 decimals; masterMinter() = 0x39fba46699f2e93fbe6bd2df6c9c91b523b40455, owner() = 0x192e362b2810f604e0618b5033d26f3b85e05af9, FiatToken impl 0x007f588ca3ffe53f20cb03553ca38bb13542ff89, proxy admin 0xbd13d015904514a5da1e2ee493a6fe15d0260785). Circle-native EURC issuance; Circle's EURC address registry lists this Cronos deployment. No EURC CCTP path was verified.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "sources": [
@@ -396,7 +400,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on Arc at block 22427887 (2026-09-24): EURC 0xbef5f6d51cb62b58e6a8f77868681825c6fe21c1 reports name() 'EURC', symbol() 'EURC', decimals() 6 and totalSupply() 6713548.541964, with owner() 0x1b127715bb61d1561227748cabeaef51a745f371, masterMinter() 0x75f7e0800bb98ab6a965b0d9cb0ff5c27355bb57, pauser() 0xea2f020633b235f14aaa24930238cc211f874e0b and blacklister() 0x24584e31ada775628f72dfea5829122cf65a5c01 - the Circle FiatToken control surface. Circle's EURC contract-address registry lists this address as the Arc mainnet deployment, so this is Circle-native EURC issuance and not a bridge representation. No EURC CCTP path was verified, matching the profile-level finding that Circle's current CCTP documentation describes USDC. Supply unit: read EURC supply through this 6-decimal ERC-20 interface; Arc's 18-decimal native balance unit belongs to the USDC gas asset, so the two must not be conflated.",
+        "reviewNote": "Verified on Arc at block 22427887 (2026-09-24): EURC 0xbef5f6d51cb62b58e6a8f77868681825c6fe21c1 reports name() 'EURC', symbol() 'EURC', decimals() 6 and totalSupply() 6713548.541964, with owner() 0x1b127715bb61d1561227748cabeaef51a745f371, masterMinter() 0x75f7e0800bb98ab6a965b0d9cb0ff5c27355bb57, pauser() 0xea2f020633b235f14aaa24930238cc211f874e0b and blacklister() 0x24584e31ada775628f72dfea5829122cf65a5c01 - the Circle FiatToken control surface. Circle's EURC contract-address registry lists this address as the Arc mainnet deployment, so this is Circle-native EURC issuance and not a bridge representation. Native EURC CCTP transfers run through Circle's CrossChainTokenService token manager 0x8c27579e24f9f19d96724e19fc059dacd1469e10, which holds a minter allowance on this token. Supply unit: read EURC supply through this 6-decimal ERC-20 interface; Arc's 18-decimal native balance unit belongs to the USDC gas asset, so the two must not be conflated.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-09-24",
         "observedBlock": 22427887,
@@ -438,6 +442,28 @@
           {
             "label": "Deloitte EURC examination report - August 2026",
             "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/EURC%20Attestations/2026%20EURC_Examination%20Report%20August%2026.pdf"
+          }
+        ]
+      },
+      {
+        "id": "ink:0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f",
+        "destinationChain": "ink",
+        "contractAddress": "0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f",
+        "protocol": "Circle native EURC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Circle's current address registry lists this Ink mainnet EURC deployment. At Ink block 64476216, symbol() returned EURC, decimals() returned 6, currency() returned EUR and paused() returned false. Total supply was 20,201,621.817273 EURC, fully explained by the token's own Mint and Burn events from authorized FiatToken minters 0x87a7a5326bf590c04e09085ed7f8ca043996b078 and 0x2222222d7164433c4c09b0b0d809a9b52c04c205. Native EURC CCTP transfers run through Circle's CrossChainTokenService token manager 0x8c27579e24f9f19d96724e19fc059dacd1469e10, which holds a minter allowance on this token.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64476216,
+        "sources": [
+          {
+            "label": "Circle current EURC contract addresses",
+            "url": "https://developers.circle.com/stablecoins/eurc-contract-addresses"
           }
         ]
       },

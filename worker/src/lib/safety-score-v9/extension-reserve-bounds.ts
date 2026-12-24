@@ -144,7 +144,7 @@ export function buildSafetyScoreV9ReserveBoundFacts(assetId: string, rows: reado
     // non-expired candidate for diagnostics when neither source is admissible.
     const selected = candidates.find((candidate) => candidate.rejectionReason === null) ?? candidates[0];
     return selected ? [selected.payload] : [];
-  }).sort((a, b) => a.factKey.localeCompare(b.factKey));
+  }).sort((a, b) => a.factKey.localeCompare(b.factKey, "en-US"));
 }
 export function compileSafetyScoreV9ReserveBoundFacts(context: AssetBuildContext): V9ReserveBoundedFact[] {
   const clock = context.fixedInput.clockSec;

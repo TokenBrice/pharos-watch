@@ -411,11 +411,8 @@ export function ReportCardsV9Client({
   const headlineStats = useMemo(() => buildV9HeadlineStats(cards, mcapMap), [cards, mcapMap]);
   const supplyMix = useMemo(() => buildV9SupplyMix(cards, mcapMap), [cards, mcapMap]);
   const pillarAverages = useMemo(() => buildV9PillarAverages(cards), [cards]);
-  // Same predicate as the ecosystem average in buildV9HeadlineStats.
-  const scoredCount = useMemo(
-    () => cards.filter((card) => card.ratingStatus === "rated" && card.score !== null).length,
-    [cards],
-  );
+  // Same rated predicate as the ecosystem average in buildV9HeadlineStats.
+  const scoredCount = supplyMix?.ratedCount ?? 0;
   const filteredCards = useMemo(
     () =>
       filterAndSortV9Cards(cards, {
@@ -595,34 +592,39 @@ export function ReportCardsV9Client({
     if (!matchesFirstFlush) onHandoff?.();
   }, [matchesFirstFlush, onHandoff]);
 
+  const renderFreshnessNotices = (
+    hasReportCards: boolean,
+    hasData = hasReportCards || !!stablecoinsQuery.data?.peggedAssets?.length,
+  ) => (
+    <QueryFreshnessNotices
+      error={reportCardsQuery.error ?? stablecoinsQuery.error}
+      hasData={hasData}
+      onRetry={handleRetry}
+      queries={[
+        {
+          preset: "reportCards",
+          dataUpdatedAt: reportCardsQuery.dataUpdatedAt,
+          error: reportCardsQuery.error,
+          hasData: hasReportCards,
+          meta: reportCardsQuery.meta,
+        },
+        {
+          preset: "stablecoins",
+          dataUpdatedAt: stablecoinsQuery.dataUpdatedAt,
+          error: stablecoinsQuery.error,
+          hasData: !!stablecoinsQuery.data?.peggedAssets?.length,
+          meta: stablecoinsQuery.meta,
+        },
+      ]}
+    />
+  );
+
   if (onHandoff) return null;
 
   if (reportCardsQuery.isLoading || usePreview) {
     return (
       <div className="space-y-6">
-        {!reportCardsQuery.isLoading && (
-          <QueryFreshnessNotices
-            error={reportCardsQuery.error ?? stablecoinsQuery.error}
-            hasData={false}
-            onRetry={handleRetry}
-            queries={[
-              {
-                preset: "reportCards",
-                dataUpdatedAt: reportCardsQuery.dataUpdatedAt,
-                error: reportCardsQuery.error,
-                hasData: false,
-                meta: reportCardsQuery.meta,
-              },
-              {
-                preset: "stablecoins",
-                dataUpdatedAt: stablecoinsQuery.dataUpdatedAt,
-                error: stablecoinsQuery.error,
-                hasData: !!stablecoinsQuery.data?.peggedAssets?.length,
-                meta: stablecoinsQuery.meta,
-              },
-            ]}
-          />
-        )}
+        {!reportCardsQuery.isLoading && renderFreshnessNotices(false, false)}
         <SafetyScoresContentLoadingState preview={usePreview ? initialPreview : null} />
       </div>
     );
@@ -704,27 +706,7 @@ export function ReportCardsV9Client({
 
   return (
     <div className="space-y-6">
-      <QueryFreshnessNotices
-        error={reportCardsQuery.error ?? stablecoinsQuery.error}
-        hasData={cards.length > 0 || !!stablecoinsQuery.data?.peggedAssets?.length}
-        onRetry={handleRetry}
-        queries={[
-          {
-            preset: "reportCards",
-            dataUpdatedAt: reportCardsQuery.dataUpdatedAt,
-            error: reportCardsQuery.error,
-            hasData: cards.length > 0,
-            meta: reportCardsQuery.meta,
-          },
-          {
-            preset: "stablecoins",
-            dataUpdatedAt: stablecoinsQuery.dataUpdatedAt,
-            error: stablecoinsQuery.error,
-            hasData: !!stablecoinsQuery.data?.peggedAssets?.length,
-            meta: stablecoinsQuery.meta,
-          },
-        ]}
-      />
+      {renderFreshnessNotices(cards.length > 0)}
       <SafetyPublicationNotice evidence={evidence} />
       <SafetyScoresHero
         data={liveData ? {

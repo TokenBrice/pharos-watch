@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { CONTRACT_CONFIGS } from "../../../lib/blacklist-contracts";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
-import type { BlacklistConfigState } from "../state";
+import type { BlacklistConfigState } from "../../../lib/blacklist/state";
 import type { FetchTronEventsIncrementalResult } from "../tron-source";
 
 const mocks = vi.hoisted(() => ({
@@ -31,13 +31,13 @@ const mocks = vi.hoisted(() => ({
   blacklistSubrequestBudgetReached: vi.fn(),
 }));
 
+vi.mock("../../../lib/blacklist/config-states", () => ({ loadBlacklistConfigStates: mocks.loadBlacklistConfigStates }));
 vi.mock("../sync-support", () => ({
-  loadBlacklistConfigStates: mocks.loadBlacklistConfigStates,
   recordApiErrorConfig: mocks.recordApiErrorConfig,
   recordProcessedRows: mocks.recordProcessedRows,
 }));
 
-vi.mock("../state", () => ({
+vi.mock("../../../lib/blacklist/state", () => ({
   claimBlacklistConfigAttempt: mocks.claimBlacklistConfigAttempt,
   finalizeBlacklistConfigAttempt: mocks.finalizeBlacklistConfigAttempt,
   orderBlacklistConfigStatesFairly: mocks.orderBlacklistConfigStatesFairly,

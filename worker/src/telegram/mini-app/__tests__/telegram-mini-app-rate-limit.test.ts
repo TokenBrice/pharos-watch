@@ -1,7 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { pruneTelegramMiniAppMutationBurstCache } from "../../../cron/telegram/maintenance/telegram-retention-cleanup";
 import { prepareDeleteTelegramChatCacheStatements } from "../../store/subscriber-lifecycle";
 import {
   acquireTelegramMiniAppMutationBurst,
@@ -141,29 +140,6 @@ describe("Mini App mutation burst privacy lifecycle", () => {
         .resolves.toEqual({ allowed: true, retryAfterSec: 0 });
       expect(sqlite.prepare("SELECT value, updated_at FROM cache ORDER BY updated_at DESC LIMIT 1").get())
         .toEqual({ value: "1", updated_at: 3_047 });
-    } finally {
-      sqlite.close();
-    }
-  });
-
-  it("prunes stale burst counters by prefix without touching fresh counters", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      sqlite.exec(`
-        INSERT INTO cache (key, value, updated_at) VALUES
-          ('telegram:mini-app-mutation-burst:42', '12', 99),
-          ('telegram:mini-app-mutation-burst:43', '4', 100),
-          ('stablecoins', '{}', 1);
-      `);
-
-      await expect(pruneTelegramMiniAppMutationBurstCache(db, 100)).resolves.toEqual({
-        pruned: 1,
-        cappedAtLimit: false,
-      });
-      expect(sqlite.prepare("SELECT key FROM cache ORDER BY key").all()).toEqual([
-        { key: "stablecoins" },
-        { key: "telegram:mini-app-mutation-burst:43" },
-      ]);
     } finally {
       sqlite.close();
     }

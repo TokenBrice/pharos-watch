@@ -1,0 +1,74 @@
+{
+  "entries": [
+    {
+      "_order": 1174,
+      "id": "campaign-lane20last-susd-hedgecore-reserve-composition",
+      "assetId": "susd-hedgecore",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane20Last)",
+      "sourcesRefs": [
+        "source:cc794f729ae3cde3009c558b",
+        "source:bd534d81e28592a3bcfce511"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7712bcc06d925beea2427df0",
+        "surface:708e0f39e4fd589516589810",
+        "surface:c23f351325ce9f74c0dd25e6"
+      ],
+      "rationale": "The reviewed yield-generation, analytics and one-way-wrapper disclosures identify the route but do not disclose the required dated complete current reserve composition. Historical strategy metadata remains selected-slices with compositionAsOf 2026-08-20. This C is a scoped issuer-disclosure finding, not a claim that onchain reconciliation is impossible; current gross strategy assets, idle balances, liabilities and BSC USDC representation custody still require a separately pinned all-path census."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1237,
+      "id": "source:cc794f729ae3cde3009c558b",
+      "value": {
+        "url": "https://docs.hedgecore.io/docs/protocol/yield-generation",
+        "observedAt": "2026-10-09T10:37:30Z",
+        "datumAsOf": null,
+        "location": "Deposit Flow; Future Yield Strategies",
+        "excerpt": "Your USDC → StakeableAsset → StrategyRouter → VenusUSDVault → Venus Protocol",
+        "assertion": "Documented strategy routing does not supply a dated gross-position inventory, current allocation weights or a complete current sUSD/hUSDC liability-to-asset denominator."
+      }
+    },
+    {
+      "_order": 1238,
+      "id": "source:bd534d81e28592a3bcfce511",
+      "value": {
+        "url": "https://docs.hedgecore.io/docs/protocol/analytics-monitoring",
+        "observedAt": "2026-10-09T10:37:30Z",
+        "datumAsOf": null,
+        "location": "Protocol Statistics",
+        "excerpt": "totalUSDCDeposited: Aggregate USDC ever deposited",
+        "assertion": "Cumulative deposits and contractUSDCBalance are disclosed separately; no current gross vUSDC inventory or complete liability/asset reconciliation is published here."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2684,
+      "id": "surface:7712bcc06d925beea2427df0",
+      "value": "https://docs.hedgecore.io/docs/protocol/yield-generation"
+    },
+    {
+      "_order": 2685,
+      "id": "surface:708e0f39e4fd589516589810",
+      "value": "https://docs.hedgecore.io/docs/protocol/analytics-monitoring"
+    },
+    {
+      "_order": 2686,
+      "id": "surface:c23f351325ce9f74c0dd25e6",
+      "value": "https://docs.hedgecore.io/docs/protocol/husdc-wrapper"
+    }
+  ]
+}

@@ -26,11 +26,12 @@ import {
   publishStablecoinScoreTargets,
   selectDexRouteObservations,
 } from "../scoring";
-import type { PoolEntry, SourcePoolGraph } from "../types";
+import type { PoolEntry } from "../types";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { CURVE_R3_METAPOOL_POLICIES, CURVE_USD1_METAPOOL_POLICY } from "@shared/lib/curve-composite-policies";
 import { buildCurveCompositeMeasuredExecutionTarget } from "../../measured-execution/curve-composite";
-import { buildPoolFingerprint, initSourcePoolGraph } from "../pool-helpers";
+import { buildPoolFingerprint } from "../pool-helpers";
+import { graphFor, poolEntry, SCORING_CLOCK_SEC, withReadings } from "./scoring-test-builders";
 
 function encodeCurrentRouteSet(detail: object): string {
   return JSON.stringify({ exitRouteAdmissionPolicyVersion: 1, ...detail });
@@ -671,8 +672,6 @@ describe("dex-liquidity route evidence selection", () => {
     fixtures.closeAll();
   });
 
-  const SCORING_CLOCK_SEC = 1_800_000_000;
-
   interface RouteScoreView {
     exitRouteObservations?: ExitRouteObservation[];
     exitRouteObservationCoverage?: ExitRouteObservationCoverage;
@@ -709,31 +708,6 @@ describe("dex-liquidity route evidence selection", () => {
         ammToken("0x0000000000000000000000000000000000000012", output.symbol, output.decimals, 50_000, output.id),
       ],
     };
-  }
-
-  function withReadings<T extends PoolEntry>(pools: T[], ageSec = 60): T[] {
-    for (const pool of pools) {
-      pool.volumeReading = {
-        volume24hUsd: pool.volumeUsd1d,
-        volume7dUsd: pool.volumeUsd7d ?? null,
-        observedAtSec: SCORING_CLOCK_SEC - ageSec,
-      };
-    }
-    return pools;
-  }
-
-  function poolEntry(overrides: Partial<PoolEntry> = {}): PoolEntry {
-    return {
-      poolId: "ethereum:0xabc", project: "curve", chain: "Ethereum", tvlUsd: 100_000,
-      symbol: "USDC-USDT", volumeUsd1d: 20_000, poolType: "curve-stableswap", source: "dl",
-      ...overrides,
-    };
-  }
-
-  function graphFor(id: string, symbol: string, pools: PoolEntry[]): [string, SourcePoolGraph] {
-    const graph = initSourcePoolGraph(id, symbol);
-    graph.pools = pools;
-    return [id, graph];
   }
 
   function scoreOne(
@@ -780,37 +754,6 @@ describe("dex-liquidity route evidence selection", () => {
       ...overrides,
     };
   }
-
-  it("keeps paused Balancer pools only in the P4 capability denominator", async () => {
-    const result = await scoreOne("usdc-circle", "USDC", [
-      poolEntry({
-        poolId: "ethereum:0xpaused-balancer", project: "balancer-v3", chain: "ethereum", tvlUsd: 10_000_000,
-        symbol: "USDC / USDT", volumeUsd1d: 100_000, volumeUsd7d: 700_000, poolType: "balancer-stable", source: "gecko_terminal",
-        extra: { executionCapabilityGate: { family: "balancer-amm", reason: "paused-or-swap-disabled" } },
-      }),
-      poolEntry({
-        poolId: "ethereum:0xrate-bearing-balancer", project: "balancer-v3", chain: "ethereum", tvlUsd: 150_000,
-        symbol: "USDC / waUSDT", volumeUsd1d: 10_000, volumeUsd7d: 70_000, poolType: "balancer-stable", source: "gecko_terminal",
-        extra: { executionCapabilityGate: { family: "balancer-amm", reason: "rate-bearing-inputs" } },
-      }),
-    ], { caps: new Map([["balancer", 150_000]]) });
-
-    const coverage = (result.scores.get("usdc-circle") as RouteScoreView | undefined)?.exitRouteObservationCoverage;
-    expect(coverage).toMatchObject({
-      retainedPoolCount: 2, scoreEligibleCapabilityPoolCount: 2, unsupportedPoolCount: 2,
-      unsupportedReasons: {
-        "executionCapabilityGate:balancer-amm:paused-or-swap-disabled": 1,
-        "executionCapabilityGate:balancer-amm:rate-bearing-inputs": 1,
-      },
-    });
-    const scored = result.scoredMetrics.get("usdc-circle")!;
-    expect(scored).toMatchObject({ totalTvlUsd: 150_000, poolCount: 1 });
-    expect(scored.topPools).toHaveLength(1);
-    expect(scored.topPools[0]).toMatchObject({ poolId: "ethereum:0xrate-bearing-balancer", tvlUsd: 150_000 });
-    expect(result.retainedPoolsByStablecoin.get("usdc-circle")).toHaveLength(1);
-    expect(result.globalAgg).toMatchObject({ totalTvl: 150_000, poolCount: 1, protocolTvl: { balancer: 150_000 } });
-    expect(result.diagnostics.protocolTvlQuarantine).toMatchObject({ poolCount: 0, tvlUsd: 0 });
-  });
 
   it("does not let shallow measured routes evict the highest-capacity exact fallback", () => {
     const route = (args: {

@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "NUSD is a synthetic delta-neutral dollar; MINTER_ROLE is held by Neutrl's StableMinter and DEFAULT_ADMIN_ROLE by a separate admin EOA. Router.sol minting and the KYC-gated par redemption route have been paused since 2026-08-13; the live exit is a separate issuer-discretionary USDC redemption programme. OFTAdapter and Arbitrum/Plasma sit under Bridge Risk.",
+    "summary": "NUSD is a synthetic delta-neutral dollar; MINTER_ROLE is held by Neutrl's StableMinter and by its InstantUnstaking contract, which re-mints NUSD it has just burned from the sNUSD silo, and DEFAULT_ADMIN_ROLE is held by a separate admin EOA. Router.sol minting and the KYC-gated par redemption route have been paused since 2026-08-13; the live exit is a separate issuer-discretionary USDC redemption programme. OFTAdapter and Arbitrum/Plasma sit under Bridge Risk.",
     "upgradeability": {
       "model": "immutable",
       "canChangeMintLogic": false,
@@ -55,6 +55,33 @@
       },
       {
         "chain": "ethereum",
+        "address": "0x4bb8f67d5643e6289c55371dbfd021ddfdaea0f6",
+        "deploymentRefs": [
+          "ethereum:0xe556aba6fe6036275ec1f87eda296be72c811bce"
+        ],
+        "label": "Neutrl InstantUnstaking (MINTER_ROLE)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "instantUnstake burns NUSD held in the sNUSD silo and mints the same amount to the user, keeping any fee in the contract, so it adds no net supply under the current code. Owned by the token admin EOA.",
+        "evidence": "At Ethereum block 26689541, hasRole(MINTER_ROLE) and hasRole(REDEEMER_ROLE) returned true for this contract, and owner() returned the token admin EOA 0x51De41ec06e779715d7FB71Ef83A736cFc903217. Its mint is not subject to the StableMinter maxMintPerBlock limit.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689541,
+        "sources": [
+          {
+            "label": "Neutrl InstantUnstaking contract",
+            "url": "https://etherscan.io/address/0x4bb8f67d5643e6289c55371dbfd021ddfdaea0f6#code"
+          },
+          {
+            "label": "NUSD token (Etherscan)",
+            "url": "https://etherscan.io/token/0xe556aba6fe6036275ec1f87eda296be72c811bce"
+          }
+        ]
+      },
+      {
+        "chain": "ethereum",
         "address": "0x51De41ec06e779715d7FB71Ef83A736cFc903217",
         "deploymentRefs": [
           "ethereum:0xe556aba6fe6036275ec1f87eda296be72c811bce"
@@ -65,10 +92,10 @@
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The NUSD token admin (DEFAULT_ADMIN_ROLE, with transferAdmin/acceptAdmin) can grant/revoke MINTER_ROLE and DENYLIST_MANAGER_ROLE, concentrating mint-authorization and denylist control in a single admin.",
-        "evidence": "At Ethereum block 25294779, eth_getCode(0x51De41ec06e779715d7FB71Ef83A736cFc903217) returned 0x (empty bytecode), confirmed EOA. hasRole(DEFAULT_ADMIN_ROLE) previously confirmed true for this address.",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095808,
+        "capDescription": "The NUSD token admin (DEFAULT_ADMIN_ROLE, with transferAdmin/acceptAdmin) can grant/revoke MINTER_ROLE, REDEEMER_ROLE and DENYLIST_MANAGER_ROLE. REDEEMER_ROLE holders can burn any holder balance without an allowance, so this single key concentrates mint authorization, forced burn and denylist control.",
+        "evidence": "At Ethereum block 25294779, eth_getCode(0x51De41ec06e779715d7FB71Ef83A736cFc903217) returned 0x (empty bytecode), confirmed EOA. hasRole(DEFAULT_ADMIN_ROLE) previously confirmed true for this address. At block 26689541 the address still had no bytecode and held DEFAULT_ADMIN_ROLE. The verified token source gates burn(address,uint256) on REDEEMER_ROLE without an allowance check.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689541,
         "sources": [
           {
             "label": "NUSD token (Etherscan)",
@@ -81,7 +108,7 @@
     "reconciliation": "unknown",
     "supervision": "attestation-only",
     "review": {
-      "evidence": "MINTER_ROLE is held by StableMinter 0xFF0B98C0B1d8390b2A7cFFBCcd4e20bFcfb8191D; DEFAULT_ADMIN_ROLE is held by 0x51De41ec06e779715d7FB71Ef83A736cFc903217, verified EOA by eth_getCode returning 0x. Rechecked at Ethereum block 25530540: both NUSD and StableMinter have empty ERC-1967 implementation slots, direct deployed bytecode, and owner() = 0x51De41ec06e779715d7FB71Ef83A736cFc903217. Mint logic is not proxy-upgradeable, while the admin can change StableMinter parameters or authorize a replacement minter. Historical economic-posture review on 2026-08-15 described Accountable as continuously reporting reserves against sole-chain NUSD supply without a named prudential supervisor. On 2026-10-01, the issuer's Transparency page describes real-time visibility into reserves and liabilities and periodic reserve audits (e.g., monthly or quarterly), but does not document a continuous reserve-to-liability reconciliation procedure covering current NUSD liabilities and all deployments. Under D22, visible totals alone do not establish continuous reconciliation, so the current category is unknown. The Accountable API returned HTTP 503; this retrieval failure is not evidence that an internal process ceased. The Ethereum OFTAdapter lockbox, Arbitrum and Plasma OFT_NUSD representations, LayerZero peers/DVNs, rate limits, pause surface, and shared Safe are excluded from this native review and authored under Bridge Risk. On 2026-10-20, pinned Ethereum block 26236711 (hash 0x0e4edd9c7f3aa9b502777b0ed67ae267545c2b7d021ad82cda02993d0d7ae73b, timestamp 2026-10-20T22:13:23Z) still returned hasRole(DEFAULT_ADMIN_ROLE,0x51De41ec06e779715d7FB71Ef83A736cFc903217)=true and StableMinter.owner() equal to that address.",
+      "evidence": "MINTER_ROLE is held by StableMinter 0xFF0B98C0B1d8390b2A7cFFBCcd4e20bFcfb8191D and InstantUnstaking 0x4bb8f67d5643e6289c55371dbfd021ddfdaea0f6; DEFAULT_ADMIN_ROLE is held by 0x51De41ec06e779715d7FB71Ef83A736cFc903217, verified EOA by eth_getCode returning 0x. Rechecked at Ethereum block 25530540: both NUSD and StableMinter have empty ERC-1967 implementation slots, direct deployed bytecode, and owner() = 0x51De41ec06e779715d7FB71Ef83A736cFc903217. Mint logic is not proxy-upgradeable, while the admin can change StableMinter parameters or authorize a replacement minter. Historical economic-posture review on 2026-08-15 described Accountable as continuously reporting reserves against sole-chain NUSD supply without a named prudential supervisor. On 2026-10-01, the issuer's Transparency page describes real-time visibility into reserves and liabilities and periodic reserve audits (e.g., monthly or quarterly), but does not document a continuous reserve-to-liability reconciliation procedure covering current NUSD liabilities and all deployments. Under D22, visible totals alone do not establish continuous reconciliation, so the current category is unknown. The Accountable API returned HTTP 503; this retrieval failure is not evidence that an internal process ceased. The Ethereum OFTAdapter lockbox, Arbitrum and Plasma OFT_NUSD representations, LayerZero peers/DVNs, rate limits, pause surface, and shared Safe are excluded from this native review and authored under Bridge Risk. On 2026-10-20, pinned Ethereum block 26236711 (hash 0x0e4edd9c7f3aa9b502777b0ed67ae267545c2b7d021ad82cda02993d0d7ae73b, timestamp 2026-10-20T22:13:23Z) still returned hasRole(DEFAULT_ADMIN_ROLE,0x51De41ec06e779715d7FB71Ef83A736cFc903217)=true and StableMinter.owner() equal to that address.",
       "reviewer": "Codex CTRL batch 07; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-16",
       "sources": [

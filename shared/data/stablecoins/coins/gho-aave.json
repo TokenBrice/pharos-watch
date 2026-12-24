@@ -3,12 +3,12 @@
   "name": "GHO",
   "symbol": "GHO",
   "brand": "Aave",
-  "oneLiner": "GHO is Aave's decentralized dollar stablecoin, minted by borrowing against any Aave V3 collateral, with peg defended by stablecoin-backed stability modules.",
+  "oneLiner": "GHO is Aave's decentralized dollar stablecoin, borrowed against Aave V3 collateral or bought with stablecoins through peg-defending GHO Stability Modules.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Any Aave V3 Ethereum market collateral asset (ETH, wBTC, USDC, USDT, and others), overcollateralized per Aave's risk parameters",
+  "collateral": "Borrower collateral in Aave V3 Ethereum markets (Core, Prime and Horizon), overcollateralized per Aave's risk parameters, plus Aave-wrapped stablecoins (USDC, USDT, USDT0 and USAT) held by GHO Stability Modules on Ethereum, Arbitrum, Plasma, Monad and Avalanche",
   "pegMechanism": "Overcollateralized minting via the Aave V3 facilitator model; live GSM redemption is centered on yield-bearing stability modules such as stataUSDC and stataUSDT, with steward-managed facilitator limits reinforcing the peg",
   "mechanismArchetype": "cdp",
   "llamaId": "118",

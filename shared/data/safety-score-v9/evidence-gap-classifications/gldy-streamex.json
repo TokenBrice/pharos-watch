@@ -1,0 +1,266 @@
+{
+  "entries": [
+    {
+      "_order": 1497,
+      "id": "rs-034-gldy-streamex-exit-settlement-20261029",
+      "assetId": "gldy-streamex",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:gldy-streamex:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-034 research sprint 2026-10-29 (gldy-streamex exit + oracle)",
+      "sourcesRefs": [
+        "source:8ee5164134b6b6028b94d48c",
+        "source:b14d045735b6dcbf49191fd1",
+        "source:cdd47a8841f4f490b291620b",
+        "source:969493574233d48bde263275",
+        "source:f552d561d42624e30b446870",
+        "source:34a42a2ae195f3bc457add01",
+        "source:beae6da808119bde345f3aa5",
+        "source:fd2450e47404cbd388d3ddd2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f1df9e2e50105abc919e3965",
+        "surface:2982f2435067b19449539a48",
+        "surface:91399c54ec72cab212a3c36a",
+        "surface:187d6ac05b9caf566fe499ca",
+        "surface:8766020711c9dcc985d6679c",
+        "surface:76fee98d7e31ed5b4ffe1e46",
+        "surface:628c3b2b7cb9c17c0fc9c263",
+        "surface:64921a99d5a90e3753d0747e",
+        "surface:cc4b6ba513982fe9195edf4b"
+      ],
+      "rationale": "No routine issuer-redemption settlement window, processing deadline, queue position or completion SLA is published for the offchain-issuer rail. The issuer's public corpus is the five URLs in its own sitemap (home, about, privacy-policy, products/gldy, terms-of-service); the product page and platform terms state no redemption timing, the GLDY documentation link (app.streamex.com/documentation) returns HTTP 404, and the app root is a JavaScript shell. The SEC-filed 10-Q for the period ended 2026-06-30 describes GLDY as 'non-voting participating equity interests' in a Cayman VIE and says substantially all secondary-market transactions, 'including instant-settlement purchases facilitated through our liquidity arrangements with an independent proprietary trading firm', settle in USDC; it states no issuer redemption processing window. Pharos's existing mechanism fact records an issuer right to gate extraordinary large-scale redemptions with a stated maximum wait of 12 months, but that press release is not retrievable here (ir.streamex.com returned HTTP 403) and a worst-case gating cap is not a same-notional settlement bound. Authoritative terms are confined to non-public Regulation D 506(c) definitive offering documents. This classifies the disclosure absence, not the absence of a redemption path."
+    },
+    {
+      "_order": 1498,
+      "id": "rs-034-gldy-streamex-exit-cost-20261029",
+      "assetId": "gldy-streamex",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:gldy-streamex:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-034 research sprint 2026-10-29 (gldy-streamex exit + oracle)",
+      "sourcesRefs": [
+        "source:8ee5164134b6b6028b94d48c",
+        "source:b14d045735b6dcbf49191fd1",
+        "source:cdd47a8841f4f490b291620b",
+        "source:969493574233d48bde263275",
+        "source:f552d561d42624e30b446870",
+        "source:34a42a2ae195f3bc457add01",
+        "source:beae6da808119bde345f3aa5",
+        "source:fd2450e47404cbd388d3ddd2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f1df9e2e50105abc919e3965",
+        "surface:2982f2435067b19449539a48",
+        "surface:91399c54ec72cab212a3c36a",
+        "surface:187d6ac05b9caf566fe499ca",
+        "surface:8766020711c9dcc985d6679c",
+        "surface:76fee98d7e31ed5b4ffe1e46",
+        "surface:628c3b2b7cb9c17c0fc9c263",
+        "surface:64921a99d5a90e3753d0747e",
+        "surface:cc4b6ba513982fe9195edf4b"
+      ],
+      "rationale": "No redemption fee, spread, minimum, tier or formula is published, so the all-in same-notional cost of this rail is not a public datum rather than a zero-cost one. The platform terms defer all fees to 'the Site or Apps' and reserve unilateral change; the five-URL public corpus, the terms and the SEC-filed 10-Q disclose no numeric fee schedule. app.streamex.com/documentation returns HTTP 404 and the app root is a JavaScript shell, so the deferred schedule is not publicly retrievable, and GLDY is a Regulation D 506(c) placement whose authoritative terms sit in non-public definitive offering documents. No published value exists to hand to the route-config owner."
+    },
+    {
+      "_order": 1499,
+      "id": "rs-034-gldy-streamex-oracle-profile-20261029",
+      "assetId": "gldy-streamex",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-034 research sprint 2026-10-29 (gldy-streamex exit + oracle)",
+      "sourcesRefs": [
+        "source:8ee5164134b6b6028b94d48c",
+        "source:b14d045735b6dcbf49191fd1",
+        "source:cdd47a8841f4f490b291620b",
+        "source:969493574233d48bde263275",
+        "source:f552d561d42624e30b446870",
+        "source:34a42a2ae195f3bc457add01",
+        "source:beae6da808119bde345f3aa5",
+        "source:fd2450e47404cbd388d3ddd2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f1df9e2e50105abc919e3965",
+        "surface:2982f2435067b19449539a48",
+        "surface:91399c54ec72cab212a3c36a",
+        "surface:187d6ac05b9caf566fe499ca",
+        "surface:8766020711c9dcc985d6679c",
+        "surface:76fee98d7e31ed5b4ffe1e46",
+        "surface:628c3b2b7cb9c17c0fc9c263",
+        "surface:64921a99d5a90e3753d0747e",
+        "surface:cc4b6ba513982fe9195edf4b"
+      ],
+      "rationale": "The valuation/price-source inventory that governs GLDY subscription, dividend and redemption pricing is not published. The issuer's gold-price note says displayed price and chart data use 'the LBMA Gold Price PM (USD) as published by ICE Benchmark Administration on the relevant valuation date', yet the same footer warns 'Charted benchmarks may differ from pricing used for GLDY subscriptions, dividends, and redemptions'; no feed provider, controller, update/staleness bound, fallback or calculation agent for transaction pricing appears in the five-URL public corpus or in the SEC-filed 10-Q, which describes GLDY only as a 'non-voting participating equity interest' with gold and gold-leasing exposure. The issuer names non-public definitive offering documents as the sole authority for GLDY statements. This preserves the undisclosed oracle/valuation profile for a limited card; it does not assert that no price source exists and does not classify the token as oracleless."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1894,
+      "id": "source:8ee5164134b6b6028b94d48c",
+      "value": {
+        "url": "https://www.streamex.com/products/gldy/",
+        "observedAt": "2026-10-29T19:11:01Z",
+        "datumAsOf": null,
+        "location": "Footer - Gold Price disclosure, first sentence",
+        "excerpt": "Gold Price - Gold price and chart data shown are based on the LBMA Gold Price PM (USD) as published by ICE Benchmark Administration on the relevant valuation date, unless otherwise indicated.",
+        "assertion": "The issuer publishes only a presentation benchmark for displayed price and chart data; the note describes charting inputs, not the feed or authority that sets transaction prices."
+      }
+    },
+    {
+      "_order": 1895,
+      "id": "source:b14d045735b6dcbf49191fd1",
+      "value": {
+        "url": "https://www.streamex.com/products/gldy/",
+        "observedAt": "2026-10-29T19:11:01Z",
+        "datumAsOf": null,
+        "location": "Footer - Gold Price disclosure, final sentence",
+        "excerpt": "Charted benchmarks may differ from pricing used for GLDY subscriptions, dividends, and redemptions.",
+        "assertion": "The issuer states that the transaction pricing used for subscriptions, dividends and redemptions may differ from its published benchmark, and names no provider, controller, fallback or calculation agent for that transaction pricing."
+      }
+    },
+    {
+      "_order": 1896,
+      "id": "source:cdd47a8841f4f490b291620b",
+      "value": {
+        "url": "https://www.streamex.com/terms-of-service/",
+        "observedAt": "2026-10-29T19:11:02Z",
+        "datumAsOf": null,
+        "location": "Section 5 - Fees",
+        "excerpt": "You agree to pay all applicable fees associated with your use of the Services, as disclosed on the Site or Apps (\"Fees\"). Fees may include transaction fees, withdrawal fees, and other charges. Streamex reserves the right to change the Fees at any time, and such changes will be effective upon posting on the Site or Apps or otherwise notified to you.",
+        "assertion": "The governing platform terms publish no redemption fee amount, spread, minimum, tier or formula; the fee schedule is deferred to the Site or Apps and is unilaterally changeable."
+      }
+    },
+    {
+      "_order": 1897,
+      "id": "source:969493574233d48bde263275",
+      "value": {
+        "url": "https://www.streamex.com/terms-of-service/",
+        "observedAt": "2026-10-29T19:11:02Z",
+        "datumAsOf": null,
+        "location": "GLDY disclosure block",
+        "excerpt": "No person is authorized to make any statements or to provide any information concerning GLDY other than as set forth in the applicable definitive offering documents.",
+        "assertion": "The issuer confines authoritative GLDY terms to the applicable definitive offering documents, which are not published on the public corpus."
+      }
+    },
+    {
+      "_order": 1898,
+      "id": "source:f552d561d42624e30b446870",
+      "value": {
+        "url": "https://www.streamex.com/",
+        "observedAt": "2026-10-29T19:10:45Z",
+        "datumAsOf": null,
+        "location": "GLDY offering disclosure",
+        "excerpt": "Any future offering of GLDY is expected to be conducted in reliance on Rule 506(c) of Regulation D and will be made only to investors who are verified as \"accredited investors.",
+        "assertion": "The offering is a Regulation D 506(c) placement restricted to verified accredited investors, so the terms it defers to are not part of the public issuance record."
+      }
+    },
+    {
+      "_order": 1899,
+      "id": "source:34a42a2ae195f3bc457add01",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1530766/000149315226038293/form10-q.htm",
+        "observedAt": "2026-10-29T19:13:13Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Note 12 - Streamex Ltd. (VIE), Overview",
+        "excerpt": "Streamex Ltd. issues GLDY tokens, which represent non-voting participating equity interests designed to provide holders with economic exposure to physical gold bullion and gold-denominated leasing returns.",
+        "assertion": "The SEC-filed description frames GLDY as a participating equity interest in a Cayman VIE, not as a par-redeemable claim with a stated processing deadline or fee schedule."
+      }
+    },
+    {
+      "_order": 1900,
+      "id": "source:beae6da808119bde345f3aa5",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1530766/000149315226038293/form10-q.htm",
+        "observedAt": "2026-10-29T19:13:13Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Risk factors - USDC settlement reliance",
+        "excerpt": "Substantially all secondary-market transactions in GLDY — including instant-settlement purchases facilitated through our liquidity arrangements with an independent proprietary trading firm — are denominated and settled in USDC.",
+        "assertion": "The filed account describes secondary-market settlement through an unnamed proprietary trading firm's liquidity arrangement and states no issuer redemption processing window, queue position or completion deadline."
+      }
+    },
+    {
+      "_order": 1901,
+      "id": "source:fd2450e47404cbd388d3ddd2",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1530766/000149315226038293/form10-q.htm",
+        "observedAt": "2026-10-29T19:13:13Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Risk factors - depegging exposure",
+        "excerpt": "could materially impair the ability of GLDY holders to redeem their tokens at fair value",
+        "assertion": "The filing refers to holders redeeming at fair value without publishing the redemption mechanics, timing, eligibility gates or the valuation authority that determines that fair value."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3024,
+      "id": "surface:f1df9e2e50105abc919e3965",
+      "value": "https://www.streamex.com/products/gldy/"
+    },
+    {
+      "_order": 3025,
+      "id": "surface:2982f2435067b19449539a48",
+      "value": "https://www.streamex.com/terms-of-service/"
+    },
+    {
+      "_order": 3026,
+      "id": "surface:91399c54ec72cab212a3c36a",
+      "value": "https://www.streamex.com/"
+    },
+    {
+      "_order": 3027,
+      "id": "surface:187d6ac05b9caf566fe499ca",
+      "value": "https://www.streamex.com/sitemap-0.xml"
+    },
+    {
+      "_order": 3028,
+      "id": "surface:8766020711c9dcc985d6679c",
+      "value": "https://app.streamex.com/documentation/"
+    },
+    {
+      "_order": 3029,
+      "id": "surface:76fee98d7e31ed5b4ffe1e46",
+      "value": "https://app.streamex.com/"
+    },
+    {
+      "_order": 3030,
+      "id": "surface:628c3b2b7cb9c17c0fc9c263",
+      "value": "https://www.sec.gov/Archives/edgar/data/1530766/000149315226038293/form10-q.htm"
+    },
+    {
+      "_order": 3031,
+      "id": "surface:64921a99d5a90e3753d0747e",
+      "value": "https://ir.streamex.com/news-releases/news-release-details/streamex-corp-details-gldys-liquidity-infrastructure-12-million"
+    },
+    {
+      "_order": 3032,
+      "id": "surface:cc4b6ba513982fe9195edf4b",
+      "value": "https://github.com/search?q=streamex+GLDY&type=repositories"
+    }
+  ]
+}

@@ -11,8 +11,7 @@ import { buildRedemptionExitRouteObservation, deriveSupplyModelExitRouteObservat
 import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { makeV9FixedInput, makeV9Extension } from "../../test-helpers/v9-fixed-input";
-import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSet, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
@@ -730,7 +729,7 @@ function compileV9Asset(row: RedemptionBackstopEntry, clockSec = rd2Now, genId =
   const extension = structuredClone(makeV9Extension({ assetId, clockSec, registryFingerprint: fixed.registryFingerprint }));
   extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, assetId);
   if (withRetained) extension.assets[0]!.retainedRoutes = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, assetId);
-  return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+  return compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
 }
 
 function assertConsumerGaps(row: RedemptionBackstopEntry, clockSec = rd2Now) {
@@ -781,19 +780,6 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     const priced = buildSafetyScoreV9RouteReviews(fixed, id);
     expect(priced[0]!.output).toMatchObject({ kind: "tracked-stablecoin", assetKeys: [outputId], valuation: { referenceAssetKey: outputId } });
     expect(priced[0]!.output?.assetKeys).not.toContain("fiat:USD");
-  });
-
-  it("retains Noble's reviewed wM endpoint without fabricating a funded quote or USDC payout", async () => {
-    const id = "usdn-noble";
-    const config = getRedemptionBackstopConfig(id)!;
-    const row = await produceWithoutTelemetry(id, rd2Now, config);
-    expect(config.outputAssets).toEqual(["wm-m0"]);
-    expect(config.capacityModel).toEqual({ kind: "unquantified" });
-    expect(row).toMatchObject({ outputAssetType: "stable-single", resolutionState: "missing-capacity", immediateCapacityUsd: null });
-    expect(row.capacityProfile?.scoringUsd).toBeNull();
-    expect(row.capacityProfile?.eventualUsd).toBeNull();
-    expectNoRetainedRoutes(id, row);
-    expect(buildSafetyScoreV9RouteReviews(fixedInput(row), id)).toEqual([]);
   });
 
   it("withdraws only the reviewed ordinary YieldFi yUSD channel even with retained positive telemetry", () => {

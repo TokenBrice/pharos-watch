@@ -1,0 +1,884 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 327,
+      "reviewId": "i25utyb-yusd-aegis-b70c3a275cc0fce66ccf-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0xca2671dcd031a72359f456c212f62a9bda737cd7",
+        "controlIds": [
+          "avalanche-yusd-oft-safe",
+          "bsc-aegis-cross-chain-operator",
+          "bsc-yusd-oft-adapter-safe",
+          "ethereum-aegis-cross-chain-operator",
+          "ethereum-yusd-oft-adapter-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1754389308,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:af749e1ebb2f6ff1de99684c",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:f6ba3d9926e96b81e5a7af4c",
+        "surface:0ebe2452e2c745847986efa3"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:3d4cb90a9f0e3a72c03d1e19",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:c1548c301a171a6b73545f1b",
+        "source:0ce1d1c499a692e13bd524fc",
+        "source:163f686f2c75eb975e30f629",
+        "source:f6fe903e4c2f19fbef615c09"
+      ]
+    },
+    {
+      "_order": 328,
+      "reviewId": "i25utyb-yusd-aegis-6aa207c0d87736d1db74-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xf07781182b47e728b040f9e35321260e359ff9f7",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1756303609,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:af749e1ebb2f6ff1de99684c",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:f6ba3d9926e96b81e5a7af4c",
+        "surface:277583d99fba0cccf01483b0"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:a161ba8f469b811d3447237e",
+        "source:b64bb857f693134657bce817",
+        "source:3d4cb90a9f0e3a72c03d1e19",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:f83c9f373bb5b5ed9e9ea238",
+        "source:f6fe903e4c2f19fbef615c09"
+      ]
+    },
+    {
+      "_order": 329,
+      "reviewId": "i25utyb-yusd-aegis-7ffe60ac284c81512f48-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xca2671dcd031a72359f456c212f62a9bda737cd7",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1756304095,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:af749e1ebb2f6ff1de99684c",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:f6ba3d9926e96b81e5a7af4c",
+        "surface:68678e6803cf921802619c3b"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:3ae2b902f16caddbf81cf494",
+        "source:0b922de1760ffce894682c74",
+        "source:3d4cb90a9f0e3a72c03d1e19",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:79b8055565ebc6b7910bf95a",
+        "source:f6fe903e4c2f19fbef615c09"
+      ]
+    },
+    {
+      "_order": 330,
+      "reviewId": "i25utyb-yusd-aegis-87236c98f55c6170cdf1-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "katana:0xca2671dcd031a72359f456c212f62a9bda737cd7",
+        "controlIds": [
+          "bsc-aegis-cross-chain-operator",
+          "bsc-yusd-oft-adapter-safe",
+          "ethereum-aegis-cross-chain-operator",
+          "ethereum-yusd-oft-adapter-safe",
+          "katana-yusd-oft-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1756303809,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:af749e1ebb2f6ff1de99684c",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:f6ba3d9926e96b81e5a7af4c",
+        "surface:056fa748870b411d67e42ccf"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:8519621ab6fdf4230041605d",
+        "source:6ccab90ba9e405ec9bc51834",
+        "source:3d4cb90a9f0e3a72c03d1e19",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:f6fe903e4c2f19fbef615c09"
+      ]
+    },
+    {
+      "_order": 331,
+      "reviewId": "i25utyb-yusd-aegis-135373bad4f2ce97dc9b-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0xca2671dcd031a72359f456c212f62a9bda737cd7",
+        "controlId": "monad-yusd-oft-safe"
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1764869348,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:af749e1ebb2f6ff1de99684c",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:f6ba3d9926e96b81e5a7af4c",
+        "surface:8af8c332a4f4a5ec16729ab5"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:3d4cb90a9f0e3a72c03d1e19",
+        "source:8c0d5c2f10169876158c4404",
+        "source:009cb371b2ae96b909ba7b43",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:f6fe903e4c2f19fbef615c09"
+      ]
+    },
+    {
+      "_order": 332,
+      "reviewId": "i25utyb-yusd-aegis-aed1819dbda0504d2bf4-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a",
+        "controlIds": [
+          "bsc-aegis-cross-chain-operator",
+          "bsc-yusd-oft-adapter-safe",
+          "ethereum-aegis-cross-chain-operator",
+          "ethereum-yusd-oft-adapter-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1737636239,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:af749e1ebb2f6ff1de99684c",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:f6ba3d9926e96b81e5a7af4c",
+        "surface:f681058b0122512390734b97"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:1575c06bbcd30b2421c60a58",
+        "source:0296d6034320e5ff5980eab7",
+        "source:eec45a9291dc5122bffa3c4c",
+        "source:3d4cb90a9f0e3a72c03d1e19",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:420049ae469af210c987ff98",
+        "source:f6fe903e4c2f19fbef615c09"
+      ]
+    },
+    {
+      "_order": 477,
+      "reviewId": "j24usdo-yusd-aegis-eded5a628c5bfdeade9e-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "starknet:0x01a507e10aa772ee87bf0d075aee6c5420deaad03731789b9d0b8c7b63ebce86",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:39:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J24USDO)",
+      "windowStartSec": 1777912605,
+      "windowEndSec": 1791704370,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b9acd42e31e763285a9e694d",
+        "surface:f6d70e7c21a9bc7110122ae2",
+        "surface:90d9f9e6bdea5611951a116e",
+        "surface:03d711039598a0a63a71b3fc"
+      ],
+      "sourcesRefs": [
+        "source:a9e8176307a78efb6ceaad70",
+        "source:6909b5788237aa948d947f6f",
+        "source:1ec12010a630b03ece7af393",
+        "source:df6ac7c8d1f02eb776fe6dcb",
+        "source:3d05a223d80aae2a6baa1bb9",
+        "source:6cc8c970a4711f490ae920ee",
+        "source:4f5934310f7015e725225edd",
+        "source:c279811ab131a13d1d3a7f3a"
+      ]
+    },
+    {
+      "_order": 478,
+      "reviewId": "j24usdo-yusd-aegis-08ced365c65feb2fa3ec-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0xf07781182b47e728b040f9e35321260e359ff9f7",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:39:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J24USDO)",
+      "windowStartSec": 1759760591,
+      "windowEndSec": 1791704370,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b9acd42e31e763285a9e694d",
+        "surface:f6d70e7c21a9bc7110122ae2",
+        "surface:90d9f9e6bdea5611951a116e",
+        "surface:fba1e9afba468603847f8e4f"
+      ],
+      "sourcesRefs": [
+        "source:4e91169b2c88e17aa7194ef7",
+        "source:6909b5788237aa948d947f6f",
+        "source:1ec12010a630b03ece7af393",
+        "source:e8c2a1bcd2fd57df58a892d3",
+        "source:bdfeab695d380c946ada4ea6",
+        "source:887df7ab1a7f2aa215bc2590",
+        "source:e9cdd9b5c46591c33a4b1f51",
+        "source:c279811ab131a13d1d3a7f3a"
+      ]
+    },
+    {
+      "_order": 479,
+      "reviewId": "j24usdo-yusd-aegis-346feb5e62d1dea87cdc-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "hedera:0xf07781182b47e728b040f9e35321260e359ff9f7",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:39:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J24USDO)",
+      "windowStartSec": 1759760906,
+      "windowEndSec": 1791704370,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b9acd42e31e763285a9e694d",
+        "surface:f6d70e7c21a9bc7110122ae2",
+        "surface:90d9f9e6bdea5611951a116e",
+        "surface:090d4c9aebdef9d39846ca07"
+      ],
+      "sourcesRefs": [
+        "source:6909b5788237aa948d947f6f",
+        "source:1ec12010a630b03ece7af393",
+        "source:36efaa03e93d41240076e9f2",
+        "source:1e4fed66c7c76b5e018ac6c7",
+        "source:6cba6401f1afb8c462dc1bc1",
+        "source:887df7ab1a7f2aa215bc2590",
+        "source:422a53dd162b6a7f8f035708",
+        "source:c279811ab131a13d1d3a7f3a"
+      ]
+    },
+    {
+      "_order": 596,
+      "reviewId": "h21fusd-yusd-aegis-c6e0dbd627603283b8fa-20261011",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xab3dbcd9b096c3ff76275038bf58eac10d22c61f",
+        "controlIds": [
+          "bsc-aegis-cross-chain-operator",
+          "bsc-yusd-oft-adapter-safe",
+          "ethereum-aegis-cross-chain-operator",
+          "ethereum-yusd-oft-adapter-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:52:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H21FUSD)",
+      "windowStartSec": 1743430251,
+      "windowEndSec": 1791715972,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e5ac298ad0e043a0bb7c9fdd",
+        "surface:bd53e83511cc9579483504f8",
+        "surface:84c819e9f5d433aaf89bbc04",
+        "surface:fa4c04a34b8e294acf364cf5",
+        "surface:61f219acd890843565ac4fef"
+      ],
+      "sourcesRefs": [
+        "source:ec833d6f840f75d63e9a8ea5",
+        "source:1f9915763e846ddac3a573a6",
+        "source:0d1e32c9485a91d2a0d557a0",
+        "source:9441dc928335c101fed09f24",
+        "source:bf77078e6e3fa8a4b3b90344",
+        "source:20525c499fb06517afc11788",
+        "source:49d7ca3f5083fd1d1622e944"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1642,
+      "id": "source:c1548c301a171a6b73545f1b",
+      "value": {
+        "label": "Exact displayed YUSD avalanche activity",
+        "url": "https://snowtrace.io/address/0xca2671dcd031a72359f456c212f62a9bda737cd7#transactions",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Exact deployed address; bounded displayed page",
+        "excerpt": "Displayed433 transactions; bounded activity view, not full event-topic census. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels."
+      }
+    },
+    {
+      "_order": 1643,
+      "id": "source:0ce1d1c499a692e13bd524fc",
+      "value": {
+        "label": "Exact YUSD avalanche first activity",
+        "url": "https://snowtrace.io/tx/0x628017dd231cdd3208a8c18b36f387e530257da9e57c14c61d5f32e9a4021aad",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Successful creation naming exact current token",
+        "excerpt": "2025-08-05T10:21:48Z"
+      }
+    },
+    {
+      "_order": 1644,
+      "id": "source:163f686f2c75eb975e30f629",
+      "value": {
+        "label": "Exact chain-local YUSDOFT verified source",
+        "url": "https://sourcify.dev/server/v2/contract/43114/0xca2671dcd031a72359f456c212f62a9bda737cd7?fields=abi,metadata",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Local verified ABI/source; no global pause getter",
+        "excerpt": "Individual blacklist reads and configurable peer/ownership interfaces, not a global paused/frozen flag. Verified separately for this chain."
+      }
+    },
+    {
+      "_order": 1645,
+      "id": "source:f6fe903e4c2f19fbef615c09",
+      "value": {
+        "label": "Aegis official incident exposure statement",
+        "url": "https://www.linkedin.com/posts/aegis-im_defi-stablecoins-security-activity-7452079576286982144-a4_6",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Official retrieved incident/control post; Aegis YUSD+bridge+packet chains searched across docs/X/LinkedIn",
+        "excerpt": "Issuer says zero exposure to Apr1 Drift and Apr18 rsETH events and describes independent mint/redemption pauses; no exact YUSD bridge incident found in retrieved issuer searches. Docs/llms403 and X ten-post boundary retained, not complete lifetime declaration. LinkedIn relative time/media-upload date not fabricated as publication timestamp."
+      }
+    },
+    {
+      "_order": 1646,
+      "id": "source:a161ba8f469b811d3447237e",
+      "value": {
+        "label": "Exact displayed YUSD arbitrum activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xf07781182b47e728b040f9e35321260e359ff9f7/logs",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Exact deployed address; bounded displayed page",
+        "excerpt": "First displayed decoded rows Transfer at block511963401 Oct5 15:28:35Z; bounded returned page. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels."
+      }
+    },
+    {
+      "_order": 1647,
+      "id": "source:b64bb857f693134657bce817",
+      "value": {
+        "label": "Exact YUSD arbitrum first activity",
+        "url": "https://arbitrum.blockscout.com/tx/0xec76d82da2fdb9f42ca21c2a43dcc6a717102c3f38c973795c56467400403c95",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Successful creation naming exact current token",
+        "excerpt": "2025-08-27T14:06:49Z"
+      }
+    },
+    {
+      "_order": 1648,
+      "id": "source:f83c9f373bb5b5ed9e9ea238",
+      "value": {
+        "label": "Exact chain-local YUSDOFT verified source",
+        "url": "https://sourcify.dev/server/v2/contract/42161/0xf07781182b47e728b040f9e35321260e359ff9f7?fields=abi,metadata",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Local verified ABI/source; no global pause getter",
+        "excerpt": "Individual blacklist reads and configurable peer/ownership interfaces, not a global paused/frozen flag. Verified separately for this chain."
+      }
+    },
+    {
+      "_order": 1649,
+      "id": "source:3ae2b902f16caddbf81cf494",
+      "value": {
+        "label": "Exact displayed YUSD base activity",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xca2671dcd031a72359f456c212f62a9bda737cd7/logs",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Exact deployed address; bounded displayed page",
+        "excerpt": "First displayed decoded rows Transfer onAug25 andMay1, then EnforcedOptionSet Apr22; bounded page, not zero emergency-event assertion. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels."
+      }
+    },
+    {
+      "_order": 1650,
+      "id": "source:0b922de1760ffce894682c74",
+      "value": {
+        "label": "Exact YUSD base first activity",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x4ee97cd79928d03697a1f5b4e9db7e4465562b71728efce9fff7281677ded960",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Successful creation naming exact current token",
+        "excerpt": "2025-08-27T14:14:55Z"
+      }
+    },
+    {
+      "_order": 1651,
+      "id": "source:79b8055565ebc6b7910bf95a",
+      "value": {
+        "label": "Exact chain-local YUSDOFT verified source",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xca2671dcd031a72359f456c212f62a9bda737cd7?fields=abi,metadata",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Local verified ABI/source; no global pause getter",
+        "excerpt": "Individual blacklist reads and configurable peer/ownership interfaces, not a global paused/frozen flag. Verified separately for this chain."
+      }
+    },
+    {
+      "_order": 1652,
+      "id": "source:8519621ab6fdf4230041605d",
+      "value": {
+        "label": "Exact displayed YUSD katana activity",
+        "url": "https://katanascan.com/address/0xca2671dcd031a72359f456c212f62a9bda737cd7#code",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Exact deployed address; bounded displayed page; Local verified ABI/source; no global pause getter",
+        "excerpt": "Displayed14 transactions include peer/enforced-option configuration, ownership, user send/approve; current exact-match verified source, bounded activity. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels. Individual blacklist reads and configurable peer/ownership interfaces, not a global paused/frozen flag. Verified separately for this chain."
+      }
+    },
+    {
+      "_order": 1653,
+      "id": "source:6ccab90ba9e405ec9bc51834",
+      "value": {
+        "label": "Exact YUSD katana first activity",
+        "url": "https://katanascan.com/tx/0x3da692df6bec1ff9bbccdabf161f59d9c47aa7d5f9fb48b9f32b7450e657b47b",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Successful creation naming exact current token",
+        "excerpt": "2025-08-27T14:10:09Z"
+      }
+    },
+    {
+      "_order": 1654,
+      "id": "source:8c0d5c2f10169876158c4404",
+      "value": {
+        "label": "Exact displayed YUSD monad activity",
+        "url": "https://monadscan.com/address/0xca2671dcd031a72359f456c212f62a9bda737cd7#code",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Exact deployed address; bounded displayed page; Local verified ABI/source; no global pause getter",
+        "excerpt": "Displayed8 transactions include creation/owner/peer/enforced-option configuration. Local exact-match verified source supersedes old research-cache unresolved-source diagnosis only for this reviewed incident facet. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels. Individual blacklist reads and configurable peer/ownership interfaces, not a global paused/frozen flag. Verified separately for this chain."
+      }
+    },
+    {
+      "_order": 1655,
+      "id": "source:009cb371b2ae96b909ba7b43",
+      "value": {
+        "label": "Exact YUSD monad first activity",
+        "url": "https://monadscan.com/tx/0xae05358f4276e06ce4ae83bde4702845aa03b4e45877f852f4068ca2ca269c8f",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Successful creation naming exact current token",
+        "excerpt": "2025-12-04T17:29:08Z"
+      }
+    },
+    {
+      "_order": 1656,
+      "id": "source:1575c06bbcd30b2421c60a58",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:37:56.611Z",
+        "location": "I25UTYb-yusd-ethereum-pause-controller.json; block 26167113; hash 0x3b82250efbe70411385e4d7e73b121ba5a644eb0556892cc3b021f1c5c663399; timestamp 2026-10-11T05:27:35.000Z; method batch",
+        "excerpt": "Exact local AegisMinting mintPaused/redeemPaused/crossChainPaused all false."
+      }
+    },
+    {
+      "_order": 1657,
+      "id": "source:0296d6034320e5ff5980eab7",
+      "value": {
+        "label": "Exact displayed native YUSD activity",
+        "url": "https://etherscan.io/address/0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a#transactions",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Bounded displayed transaction page",
+        "excerpt": "Exact Ethereum YUSD page as displayed Oct11 06:11:17UTC lists1841 transactions; creation receipt initial OwnershipTransferred at block21687269 Jan23 2025 12:43:59UTC. Bounded displayed activity, not lifetime event absence. Native token does not expose global pause; exact cross-chain adapter 0xaf12b0ae5a72d7b8a8ec675f3e76e2db56143565 calls local AegisMinting controller 0xc4df68e592245ca5202fe8b7c438d2b799820fc2. Direct pinned controller mintPaused(), redeemPaused(), crossChainPaused() all false at Ethereum block26167113 (2026-10-11T05:27:35Z). Individual blacklist reads not claimed globally unfrozen. No known exact-control adverse incident or current suspension in retrieved named searches; LayerZero Kelp report excludes other OApps."
+      }
+    },
+    {
+      "_order": 1658,
+      "id": "source:eec45a9291dc5122bffa3c4c",
+      "value": {
+        "label": "Exact native Ethereum YUSD first activity",
+        "url": "https://etherscan.io/tx/0x68c11c673db80cc1a724d67f6fd33bd5e81a4b9aa391224986d4ed96422f3ab6",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Successful creation block21687269; initial OwnershipTransferred",
+        "excerpt": "2025-01-23T12:43:59Z"
+      }
+    },
+    {
+      "_order": 1659,
+      "id": "source:420049ae469af210c987ff98",
+      "value": {
+        "label": "Exact chain-local controller emergency ABI",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xc4df68e592245ca5202fe8b7c438d2b799820fc2?fields=abi,metadata",
+        "observedAt": "2026-10-11T06:38:38Z",
+        "location": "Verified AegisMinting source/ABI",
+        "excerpt": "mintPaused, redeemPaused, crossChainPaused; CrossChainPauseChanged event protects adapter mint/burn path."
+      }
+    },
+    {
+      "_order": 2521,
+      "id": "source:a9e8176307a78efb6ceaad70",
+      "value": {
+        "label": "Exact token and adapter current pause pins",
+        "url": "https://api-starknet-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:29:23.358Z",
+        "location": "agents/curation-campaign/research/J24USDO-yusd-starknet-token-paused.json; agents/curation-campaign/research/J24USDO-yusd-starknet-adapter-paused.json",
+        "excerpt": "Recovered same-explorer JSON event surface: exact token returned four events with nextCursor=null (initialization and minter/burner role grants to adapter015084fb98a9fe079176bf51928dd0cd6ed45e4dfe5607a4df8b343c4cccefcb). Creation transaction succeeded/accepted L1 at block9452047, 2026-05-04T16:36:45Z. Both exact token and adapter is_paused=false at numeric pin16130981/hash0x34b64c7506a5433f1dc8ec3b8dd57095a1de5d61a2c8076c092e628556f4af6/timestamp2026-10-09T15:21:18Z; observations on October11. No exact adverse supply/bridge event found on the bounded reviewed surface. No lifetime census claimed."
+      }
+    },
+    {
+      "_order": 2523,
+      "id": "source:1ec12010a630b03ece7af393",
+      "value": {
+        "label": "LayerZero scoped provider disclosure",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T07:37:40Z",
+        "location": "Provider incident-report body retrieved during this review and retained predecessor rail research",
+        "excerpt": "Provider rsETH/Kelp postmortem explicitly states No other OApps, channels or transactions were compromised; no YUSD affected-scope link found. Exclusion is scoped to that event, not a blanket lifetime certificate."
+      }
+    },
+    {
+      "_order": 2524,
+      "id": "source:df6ac7c8d1f02eb776fe6dcb",
+      "value": {
+        "label": "Exact route adapter block-bound ABI",
+        "url": "https://starkscan.co/v1/SN_MAIN/contract/0x015084fb98a9fe079176bf51928dd0cd6ed45e4dfe5607a4df8b343c4cccefcb/entrypoints?block_tag=16130981",
+        "observedAt": "2026-10-11T07:39:06.629322+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-starkscan-observations.json",
+        "excerpt": "Exact adapter class7c02e3797d2c7b848fa94820ffb335617820d2c44d82d6b8cf71c71fbe7dd6e exposes its independent is_paused; checked separately."
+      }
+    },
+    {
+      "_order": 2525,
+      "id": "source:3d05a223d80aae2a6baa1bb9",
+      "value": {
+        "label": "Exact token block-bound ABI",
+        "url": "https://starkscan.co/v1/SN_MAIN/contract/0x01a507e10aa772ee87bf0d075aee6c5420deaad03731789b9d0b8c7b63ebce86/entrypoints?block_tag=16130981",
+        "observedAt": "2026-10-11T07:39:06.523360+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-starkscan-observations.json",
+        "excerpt": "Exact token class1bea3900ebe975f332083d441cac55f807cf5de7b1aa0b7ccbda1de53268500 exposes is_paused; no other-chain ABI substituted."
+      }
+    },
+    {
+      "_order": 2526,
+      "id": "source:6cc8c970a4711f490ae920ee",
+      "value": {
+        "label": "Exact token event API",
+        "url": "https://starkscan.co/v1/SN_MAIN/contract/0x01a507e10aa772ee87bf0d075aee6c5420deaad03731789b9d0b8c7b63ebce86/events?limit=100",
+        "observedAt": "2026-10-11T07:29:52.643235+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-starkscan-observations.json",
+        "excerpt": "Recovered same-explorer JSON event surface: exact token returned four events with nextCursor=null (initialization and minter/burner role grants to adapter015084fb98a9fe079176bf51928dd0cd6ed45e4dfe5607a4df8b343c4cccefcb). Creation transaction succeeded/accepted L1 at block9452047, 2026-05-04T16:36:45Z. Both exact token and adapter is_paused=false at numeric pin16130981/hash0x34b64c7506a5433f1dc8ec3b8dd57095a1de5d61a2c8076c092e628556f4af6/timestamp2026-10-09T15:21:18Z; observations on October11. No exact adverse supply/bridge event found on the bounded reviewed surface. No lifetime census claimed."
+      }
+    },
+    {
+      "_order": 2527,
+      "id": "source:4f5934310f7015e725225edd",
+      "value": {
+        "label": "Exact token creation receipt",
+        "url": "https://starkscan.co/v1/SN_MAIN/tx/0x5edc2117fcdea7c9b6ccd7afb44d2e2a201aec68f76616c2884df0711646551",
+        "observedAt": "2026-10-11T07:29:52.674442+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-starkscan-observations.json",
+        "excerpt": "Recovered same-explorer JSON event surface: exact token returned four events with nextCursor=null (initialization and minter/burner role grants to adapter015084fb98a9fe079176bf51928dd0cd6ed45e4dfe5607a4df8b343c4cccefcb). Creation transaction succeeded/accepted L1 at block9452047, 2026-05-04T16:36:45Z. Both exact token and adapter is_paused=false at numeric pin16130981/hash0x34b64c7506a5433f1dc8ec3b8dd57095a1de5d61a2c8076c092e628556f4af6/timestamp2026-10-09T15:21:18Z; observations on October11. No exact adverse supply/bridge event found on the bounded reviewed surface. No lifetime census claimed."
+      }
+    },
+    {
+      "_order": 2528,
+      "id": "source:c279811ab131a13d1d3a7f3a",
+      "value": {
+        "label": "Issuer incident exposure statement",
+        "url": "https://www.linkedin.com/posts/aegis-im_defi-stablecoins-security-activity-7452079576286982144-a4_6",
+        "observedAt": "2026-10-11T07:37:40Z",
+        "location": "Aegis official post, retrieved body during this review; inherited issuer research I25UTY/I25UTYb also reviewed",
+        "excerpt": "Issuer states zero exposure to Drift April1 and rsETH April18; reviewed alongside prior I25UTY/I25UTYb issuer disclosures. No exact YUSD bridge mint/supply failure or unresolved adverse event found. Issuer mint/redemption pause controls are not assumed to apply to an OFT on another chain."
+      }
+    },
+    {
+      "_order": 2529,
+      "id": "source:4e91169b2c88e17aa7194ef7",
+      "value": {
+        "label": "Zero-address blacklist emergency pin",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:36:43.885Z",
+        "location": "agents/curation-campaign/research/J24USDO-yusd-plasma-zero-blacklist.json",
+        "excerpt": "Official Aegis deployment commitf8190b190ed27618624c03d93f5c553e4c96838f binds this chain-specific YUSDOFT ABI to exact address and exact creation transaction; not a sibling ABI. Issuer source/runtime dispatch selector cross-check supplies source-based emergency-getter disposition: no global pause/freeze/rate-limit getter; per-account blacklisting exists. Not an independently verified cryptographic bytecode/source match (deployment record bytecode/source hashes empty). Zero-address blacklist is also pinned false, so no effective mint/burn stop through blacklistingzero; not an all-account unblacklisted claim. Pinned block34762833, hash0xc116fce5c43ac39719835fd50dc6dbcbf641c7e57a2030db4c857a040d3b2691, timestamp2026-10-11T07:35:57.000Z."
+      }
+    },
+    {
+      "_order": 2530,
+      "id": "source:e8c2a1bcd2fd57df58a892d3",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://plasmascan.to/tx/0x77ce224eb9a3c1faa66214ac6a237949dee3d90bae194f38ceddf3038e20c868",
+        "observedAt": "2026-10-11T07:37:40Z",
+        "location": "Native creation page block2831409 success and creationaddress",
+        "excerpt": "Displayed exact-address activity returned nine completed transactions including creation: six SetPeer, SetEnforcedOptions, TransferOwnership, and creation. Exact first activity is deploymentblock2831409 on2025-10-06T14:23:11Z. No adverse event observed in these bounded displayed calls; not a lifetime event census."
+      }
+    },
+    {
+      "_order": 2531,
+      "id": "source:bdfeab695d380c946ada4ea6",
+      "value": {
+        "label": "Exact completed transaction surface",
+        "url": "https://plasmascan.to/txs?a=0xf07781182b47e728b040f9e35321260e359ff9f7",
+        "observedAt": "2026-10-11T07:37:40Z",
+        "location": "Native displayed page retrieved during this review; scout direct target-page Asat2026-10-11T07:25:31Z",
+        "excerpt": "Displayed exact-address activity returned nine completed transactions including creation: six SetPeer, SetEnforcedOptions, TransferOwnership, and creation. Exact first activity is deploymentblock2831409 on2025-10-06T14:23:11Z. No adverse event observed in these bounded displayed calls; not a lifetime event census."
+      }
+    },
+    {
+      "_order": 2532,
+      "id": "source:887df7ab1a7f2aa215bc2590",
+      "value": {
+        "label": "Exact issuer OFT emergency control source",
+        "url": "https://raw.githubusercontent.com/Aegis-im/aegis-contracts/f8190b190ed27618624c03d93f5c553e4c96838f/contracts/YUSDOFT.sol",
+        "observedAt": "2026-10-11T07:37:40Z",
+        "location": "Pinned deployment commit source; native body retrieved during this review",
+        "excerpt": "Official Aegis deployment commitf8190b190ed27618624c03d93f5c553e4c96838f binds this chain-specific YUSDOFT ABI to exact address and exact creation transaction; not a sibling ABI. Issuer source/runtime dispatch selector cross-check supplies source-based emergency-getter disposition: no global pause/freeze/rate-limit getter; per-account blacklisting exists. Not an independently verified cryptographic bytecode/source match (deployment record bytecode/source hashes empty). Zero-address blacklist is also pinned false, so no effective mint/burn stop through blacklistingzero; not an all-account unblacklisted claim."
+      }
+    },
+    {
+      "_order": 2533,
+      "id": "source:e9cdd9b5c46591c33a4b1f51",
+      "value": {
+        "label": "Exact chain-specific issuer deployment ABI",
+        "url": "https://raw.githubusercontent.com/Aegis-im/aegis-contracts/f8190b190ed27618624c03d93f5c553e4c96838f/deployments/plasma/YUSDOFT.json",
+        "observedAt": "2026-10-11T07:35:52.170146+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-yusd-chain-local.json",
+        "excerpt": "Official Aegis deployment commitf8190b190ed27618624c03d93f5c553e4c96838f binds this chain-specific YUSDOFT ABI to exact address and exact creation transaction; not a sibling ABI. Issuer source/runtime dispatch selector cross-check supplies source-based emergency-getter disposition: no global pause/freeze/rate-limit getter; per-account blacklisting exists. Not an independently verified cryptographic bytecode/source match (deployment record bytecode/source hashes empty). Zero-address blacklist is also pinned false, so no effective mint/burn stop through blacklistingzero; not an all-account unblacklisted claim."
+      }
+    },
+    {
+      "_order": 2534,
+      "id": "source:36efaa03e93d41240076e9f2",
+      "value": {
+        "label": "Zero-address blacklist emergency pin",
+        "url": "https://mainnet-public.mirrornode.hedera.com/api/v1",
+        "observedAt": "2026-10-11T07:36:44.940Z",
+        "location": "agents/curation-campaign/research/J24USDO-yusd-hedera-zero-blacklist.json",
+        "excerpt": "Official Aegis deployment commitf8190b190ed27618624c03d93f5c553e4c96838f binds this chain-specific YUSDOFT ABI to exact address and exact creation transaction; not a sibling ABI. Issuer source/runtime dispatch selector cross-check supplies source-based emergency-getter disposition: no global pause/freeze/rate-limit getter; per-account blacklisting exists. Not an independently verified cryptographic bytecode/source match (deployment record bytecode/source hashes empty). Zero-address blacklist is also pinned false, so no effective mint/burn stop through blacklistingzero; not an all-account unblacklisted claim. Pinned block100985871, hash0xeba2b2123527e5b06241362d5817fa1973c86d32abcdb77033f4b84f2ccb770e1b12c484ec876171a225970cecf5a9a9, timestamp2026-10-11T07:36:33.000Z."
+      }
+    },
+    {
+      "_order": 2535,
+      "id": "source:1e4fed66c7c76b5e018ac6c7",
+      "value": {
+        "label": "Exact Mirror Node event API",
+        "url": "https://mainnet.mirrornode.hedera.com/api/v1/contracts/0.0.10018963/results/logs?limit=100&order=asc",
+        "observedAt": "2026-10-11T07:35:52.995031+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-yusd-chain-local.json",
+        "excerpt": "Same-explorer Mirror Node JSON logs returned one creation OwnershipTransferred event, links.next=null; creation results bind tx64c6dc76ffa340e1a95bbbfaff98e2405a0375f909e10ebf5dbcf8c9354dac4e and entity0.0.10018963 to exact EVMaddressf07781182b47e728b040f9e35321260e359ff9f7. First activity2025-10-06T14:28:26.173538001Z (window uses enclosing second). No adverse event observed on the bounded returned surface; not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 2536,
+      "id": "source:6cba6401f1afb8c462dc1bc1",
+      "value": {
+        "label": "Exact Mirror Node creation result",
+        "url": "https://mainnet.mirrornode.hedera.com/api/v1/contracts/0.0.10018963/results?limit=100&order=asc",
+        "observedAt": "2026-10-11T07:35:52.840277+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-yusd-chain-local.json",
+        "excerpt": "Same-explorer Mirror Node JSON logs returned one creation OwnershipTransferred event, links.next=null; creation results bind tx64c6dc76ffa340e1a95bbbfaff98e2405a0375f909e10ebf5dbcf8c9354dac4e and entity0.0.10018963 to exact EVMaddressf07781182b47e728b040f9e35321260e359ff9f7. First activity2025-10-06T14:28:26.173538001Z (window uses enclosing second). No adverse event observed on the bounded returned surface; not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 2537,
+      "id": "source:422a53dd162b6a7f8f035708",
+      "value": {
+        "label": "Exact chain-specific issuer deployment ABI",
+        "url": "https://raw.githubusercontent.com/Aegis-im/aegis-contracts/f8190b190ed27618624c03d93f5c553e4c96838f/deployments/hedera/YUSDOFT.json",
+        "observedAt": "2026-10-11T07:35:52.425950+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-yusd-chain-local.json",
+        "excerpt": "Official Aegis deployment commitf8190b190ed27618624c03d93f5c553e4c96838f binds this chain-specific YUSDOFT ABI to exact address and exact creation transaction; not a sibling ABI. Issuer source/runtime dispatch selector cross-check supplies source-based emergency-getter disposition: no global pause/freeze/rate-limit getter; per-account blacklisting exists. Not an independently verified cryptographic bytecode/source match (deployment record bytecode/source hashes empty). Zero-address blacklist is also pinned false, so no effective mint/burn stop through blacklistingzero; not an all-account unblacklisted claim."
+      }
+    },
+    {
+      "_order": 3321,
+      "id": "source:1f9915763e846ddac3a573a6",
+      "value": {
+        "label": "Exact BSC receipt, token blacklist and current controller pins",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:32:55.131Z",
+        "location": "H21FUSD-yusd-bsc-creation-receipt.json; H21FUSD-yusd-bsc-zero-blacklist.json; retained J24USDO-yusd-bsc-emergency.json observed07:16:32.925Z and recent-logs.json observed07:16:16.386Z; new receipt observed10:31:27.774Z; distinct creation/current blocks detailed in excerpt",
+        "excerpt": "Exact BSC YUSD 0xab3dbcd9b096c3ff76275038bf58eac10d22c61f and its local AegisMinting controller 0x02bf8f0e046f471709e578b1e633077096ce65cf. Wave F(3)+H(6): successful pinned creation receipt tx0xe53565143cc64b8301bce2212470f5498f5341bb55b1acab2bee8971658a3753 at block47949492/hash0x11022a8fda452d56d583156781830bad7fd6b804518dd8e6a8a5d74bcc43aa48/time2025-03-31T14:10:51Z/status0x1/contractAddress exact token. Retained exact token/controller verified-ABI topic scan covers126927939-126977938 inclusive50000 blocks in100 serialized500-block chunks; no selected blacklist/ownership/minter/role/pause/configuration events. Ending block126977938/hash0xaf36578f58cca872a3f210d94facdb9e02884f7c1a472085272dec7aacc8ac23/time2026-10-11T07:14:58Z. Same-pin controller mintPaused/redeemPaused/crossChainPaused all false; yusd() identifies exact token. Newly observed same-pin token isBlackListed(0)false excludes effective mint/burn stop via zero blacklist, not a claim every account is unblacklisted. No exposed token global pause/rate-limit getter invented. Empty logs remain empty-result-not-proof-of-absence; bounded surface combined with issuer/tracker/provider review establishes only no-known-incident, not a lifetime census."
+      }
+    },
+    {
+      "_order": 3324,
+      "id": "source:bf77078e6e3fa8a4b3b90344",
+      "value": {
+        "label": "Exact BSC controller verified ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x02bf8f0e046f471709e578b1e633077096ce65cf?fields=abi,deployment",
+        "observedAt": "2026-10-11T07:15:18.910536+00:00",
+        "location": "Retained J24USDO-api-observations.json exact BSC controller; original observation clock retained",
+        "excerpt": "Exact AegisMinting controller ABI contains mintPaused/redeemPaused/crossChainPaused/yusd getters, checked in retained same-pin state artifact."
+      }
+    },
+    {
+      "_order": 3325,
+      "id": "source:20525c499fb06517afc11788",
+      "value": {
+        "label": "Exact BSC token verified ABI and deployment",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xab3dbcd9b096c3ff76275038bf58eac10d22c61f?fields=abi,deployment",
+        "observedAt": "2026-10-11T07:15:18.769628+00:00",
+        "location": "J24USDO-api-observations.json exact BSC response; original observation retained",
+        "excerpt": "Sourcify match/runtimeMatch match; chain56 exact token creation txe5356514..., block47949492; ABI exposes account blacklist/minter/ownership but no global pause."
+      }
+    },
+    {
+      "_order": 3326,
+      "id": "source:49d7ca3f5083fd1d1622e944",
+      "value": {
+        "label": "Issuer incident exposure and response controls",
+        "url": "https://www.linkedin.com/posts/aegis-im_defi-stablecoins-security-activity-7452079576286982144-a4_6",
+        "observedAt": "2026-10-11T10:34:36Z",
+        "location": "Primary issuer post retrieved in this lane",
+        "excerpt": "Aegis had zero exposure to Drift April1 or rsETH April18; mint and redemption can be paused independently."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 852,
+      "id": "surface:af749e1ebb2f6ff1de99684c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.linkedin.com/posts/aegis-im_defi-stablecoins-security-activity-7452079576286982144-a4_6",
+        "finding": "Issuer says zero exposure to Apr1 Drift and Apr18 rsETH events and describes independent mint/redemption pauses; no exact YUSD bridge incident found in retrieved issuer searches. Docs/llms403 and X ten-post boundary retained, not complete lifetime declaration. LinkedIn relative time/media-upload date not fabricated as publication timestamp."
+      }
+    },
+    {
+      "_order": 853,
+      "id": "surface:0ebe2452e2c745847986efa3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowtrace.io/address/0xca2671dcd031a72359f456c212f62a9bda737cd7#transactions",
+        "finding": "Displayed433 transactions; bounded activity view, not full event-topic census. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels."
+      }
+    },
+    {
+      "_order": 854,
+      "id": "surface:277583d99fba0cccf01483b0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xf07781182b47e728b040f9e35321260e359ff9f7/logs",
+        "finding": "First displayed decoded rows Transfer at block511963401 Oct5 15:28:35Z; bounded returned page. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels."
+      }
+    },
+    {
+      "_order": 855,
+      "id": "surface:68678e6803cf921802619c3b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xca2671dcd031a72359f456c212f62a9bda737cd7/logs",
+        "finding": "First displayed decoded rows Transfer onAug25 andMay1, then EnforcedOptionSet Apr22; bounded page, not zero emergency-event assertion. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels."
+      }
+    },
+    {
+      "_order": 856,
+      "id": "surface:056fa748870b411d67e42ccf",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://katanascan.com/address/0xca2671dcd031a72359f456c212f62a9bda737cd7#code",
+        "finding": "Displayed14 transactions include peer/enforced-option configuration, ownership, user send/approve; current exact-match verified source, bounded activity. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels."
+      }
+    },
+    {
+      "_order": 857,
+      "id": "surface:8af8c332a4f4a5ec16729ab5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0xca2671dcd031a72359f456c212f62a9bda737cd7#code",
+        "finding": "Displayed8 transactions include creation/owner/peer/enforced-option configuration. Local exact-match verified source supersedes old research-cache unresolved-source diagnosis only for this reviewed incident facet. Exact chain-local verified YUSDOFT ABI/source has no global pause/freeze or rate-limiter state getter; getBlackListStatus(address)/isBlackListed(address) are individual compliance restrictions, not a global emergency boolean. No false global pause value or blanket no-blacklist conclusion authored; no cross-chain ABI substitution. No known exact-control compromise/unbacked mint/theft/stuck/lost supply or active suspension identified on retrieved page and issuer/tracker/provider surfaces. LayerZero Kelp report explicitly excludes other OApps/channels."
+      }
+    },
+    {
+      "_order": 858,
+      "id": "surface:f681058b0122512390734b97",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a#transactions",
+        "finding": "Exact Ethereum YUSD page as displayed Oct11 06:11:17UTC lists1841 transactions; creation receipt initial OwnershipTransferred at block21687269 Jan23 2025 12:43:59UTC. Bounded displayed activity, not lifetime event absence. Native token does not expose global pause; exact cross-chain adapter 0xaf12b0ae5a72d7b8a8ec675f3e76e2db56143565 calls local AegisMinting controller 0xc4df68e592245ca5202fe8b7c438d2b799820fc2. Direct pinned controller mintPaused(), redeemPaused(), crossChainPaused() all false at Ethereum block26167113 (2026-10-11T05:27:35Z). Individual blacklist reads not claimed globally unfrozen. No known exact-control adverse incident or current suspension in retrieved named searches; LayerZero Kelp report excludes other OApps."
+      }
+    },
+    {
+      "_order": 1255,
+      "id": "surface:b9acd42e31e763285a9e694d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.linkedin.com/posts/aegis-im_defi-stablecoins-security-activity-7452079576286982144-a4_6",
+        "finding": "Issuer states zero exposure to Drift April1 and rsETH April18; reviewed alongside prior I25UTY/I25UTYb issuer disclosures. No exact YUSD bridge mint/supply failure or unresolved adverse event found. Issuer mint/redemption pause controls are not assumed to apply to an OFT on another chain."
+      }
+    },
+    {
+      "_order": 1257,
+      "id": "surface:90d9f9e6bdea5611951a116e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Provider rsETH/Kelp postmortem explicitly states No other OApps, channels or transactions were compromised; no YUSD affected-scope link found. Exclusion is scoped to that event, not a blanket lifetime certificate."
+      }
+    },
+    {
+      "_order": 1258,
+      "id": "surface:03d711039598a0a63a71b3fc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://starkscan.co/v1/SN_MAIN/contract/0x01a507e10aa772ee87bf0d075aee6c5420deaad03731789b9d0b8c7b63ebce86/events?limit=100",
+        "finding": "Recovered same-explorer JSON event surface: exact token returned four events with nextCursor=null (initialization and minter/burner role grants to adapter015084fb98a9fe079176bf51928dd0cd6ed45e4dfe5607a4df8b343c4cccefcb). Creation transaction succeeded/accepted L1 at block9452047, 2026-05-04T16:36:45Z. Both exact token and adapter is_paused=false at numeric pin16130981/hash0x34b64c7506a5433f1dc8ec3b8dd57095a1de5d61a2c8076c092e628556f4af6/timestamp2026-10-09T15:21:18Z; observations on October11. No exact adverse supply/bridge event found on the bounded reviewed surface. No lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1259,
+      "id": "surface:fba1e9afba468603847f8e4f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://plasmascan.to/txs?a=0xf07781182b47e728b040f9e35321260e359ff9f7",
+        "finding": "Displayed exact-address activity returned nine completed transactions including creation: six SetPeer, SetEnforcedOptions, TransferOwnership, and creation. Exact first activity is deploymentblock2831409 on2025-10-06T14:23:11Z. No adverse event observed in these bounded displayed calls; not a lifetime event census. Official Aegis deployment commitf8190b190ed27618624c03d93f5c553e4c96838f binds this chain-specific YUSDOFT ABI to exact address and exact creation transaction; not a sibling ABI. Issuer source/runtime dispatch selector cross-check supplies source-based emergency-getter disposition: no global pause/freeze/rate-limit getter; per-account blacklisting exists. Not an independently verified cryptographic bytecode/source match (deployment record bytecode/source hashes empty). Zero-address blacklist is also pinned false, so no effective mint/burn stop through blacklistingzero; not an all-account unblacklisted claim. Pinned block34762833, hash0xc116fce5c43ac39719835fd50dc6dbcbf641c7e57a2030db4c857a040d3b2691, timestamp2026-10-11T07:35:57.000Z."
+      }
+    },
+    {
+      "_order": 1260,
+      "id": "surface:090d4c9aebdef9d39846ca07",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.mirrornode.hedera.com/api/v1/contracts/0.0.10018963/results/logs?limit=100&order=asc",
+        "finding": "Same-explorer Mirror Node JSON logs returned one creation OwnershipTransferred event, links.next=null; creation results bind tx64c6dc76ffa340e1a95bbbfaff98e2405a0375f909e10ebf5dbcf8c9354dac4e and entity0.0.10018963 to exact EVMaddressf07781182b47e728b040f9e35321260e359ff9f7. First activity2025-10-06T14:28:26.173538001Z (window uses enclosing second). No adverse event observed on the bounded returned surface; not lifetime absence proof. Official Aegis deployment commitf8190b190ed27618624c03d93f5c553e4c96838f binds this chain-specific YUSDOFT ABI to exact address and exact creation transaction; not a sibling ABI. Issuer source/runtime dispatch selector cross-check supplies source-based emergency-getter disposition: no global pause/freeze/rate-limit getter; per-account blacklisting exists. Not an independently verified cryptographic bytecode/source match (deployment record bytecode/source hashes empty). Zero-address blacklist is also pinned false, so no effective mint/burn stop through blacklistingzero; not an all-account unblacklisted claim. Pinned block100985871, hash0xeba2b2123527e5b06241362d5817fa1973c86d32abcdb77033f4b84f2ccb770e1b12c484ec876171a225970cecf5a9a9, timestamp2026-10-11T07:36:33.000Z."
+      }
+    },
+    {
+      "_order": 1608,
+      "id": "surface:e5ac298ad0e043a0bb7c9fdd",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.linkedin.com/posts/aegis-im_defi-stablecoins-security-activity-7452079576286982144-a4_6",
+        "finding": "Issuer declares zero exposure to Drift April1 and rsETH April18 and describes independently pausable mint/redemption controls. No exact BSC YUSD bridge compromise/unbacked mint/theft/stuck or lost supply or unresolved adverse disclosure found in named issuer searches; current exact controller and token stop states were read, not inferred from this statement."
+      }
+    },
+    {
+      "_order": 1612,
+      "id": "surface:61f219acd890843565ac4fef",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact BSC YUSD 0xab3dbcd9b096c3ff76275038bf58eac10d22c61f and its local AegisMinting controller 0x02bf8f0e046f471709e578b1e633077096ce65cf. Wave F(3)+H(6): successful pinned creation receipt tx0xe53565143cc64b8301bce2212470f5498f5341bb55b1acab2bee8971658a3753 at block47949492/hash0x11022a8fda452d56d583156781830bad7fd6b804518dd8e6a8a5d74bcc43aa48/time2025-03-31T14:10:51Z/status0x1/contractAddress exact token. Retained exact token/controller verified-ABI topic scan covers126927939-126977938 inclusive50000 blocks in100 serialized500-block chunks; no selected blacklist/ownership/minter/role/pause/configuration events. Ending block126977938/hash0xaf36578f58cca872a3f210d94facdb9e02884f7c1a472085272dec7aacc8ac23/time2026-10-11T07:14:58Z. Same-pin controller mintPaused/redeemPaused/crossChainPaused all false; yusd() identifies exact token. Newly observed same-pin token isBlackListed(0)false excludes effective mint/burn stop via zero blacklist, not a claim every account is unblacklisted. No exposed token global pause/rate-limit getter invented. Empty logs remain empty-result-not-proof-of-absence; bounded surface combined with issuer/tracker/provider review establishes only no-known-incident, not a lifetime census."
+      }
+    }
+  ]
+}

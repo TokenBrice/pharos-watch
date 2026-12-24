@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { TelegramWebAppSdk } from "./telegram-sdk";
 import { normalizeTelegramTheme } from "./telegram-theme";
 
@@ -21,6 +21,17 @@ export function useTelegramMainButton(args: UseTelegramMainButtonArgs): void {
   const { webApp, text, handler, visible, active, color, textColor, progress } = args;
   const resolvedVisible = Boolean((visible ?? (text != null && handler != null)) && text);
   const resolvedActive = active ?? true;
+  const [themeRevision, setThemeRevision] = useState(0);
+
+  // Re-sync the native MainButton palette whenever Telegram switches theme mid-session.
+  useEffect(() => {
+    if (!webApp?.onEvent) return;
+    const onThemeChanged = () => setThemeRevision((revision) => revision + 1);
+    webApp.onEvent("themeChanged", onThemeChanged);
+    return () => {
+      webApp.offEvent?.("themeChanged", onThemeChanged);
+    };
+  }, [webApp]);
 
   // Update button label, activity and normalized palette in place without hide/show flicker.
   useEffect(() => {
@@ -43,7 +54,7 @@ export function useTelegramMainButton(args: UseTelegramMainButtonArgs): void {
       ...(buttonColor ? { color: buttonColor } : {}),
       ...(buttonTextColor ? { text_color: buttonTextColor } : {}),
     });
-  }, [webApp, resolvedVisible, text, resolvedActive, progress, color, textColor]);
+  }, [webApp, resolvedVisible, text, resolvedActive, progress, color, textColor, themeRevision]);
 
   // Separate visibility/unmount lifecycle so label or state changes never flicker the bar.
   useEffect(() => {

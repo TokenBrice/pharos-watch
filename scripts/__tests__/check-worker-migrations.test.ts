@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 
 import {
+  MAX_ACTIVE_MIGRATION_TAIL,
   REQUIRED_DATA_MIGRATION_MODE,
   REQUIRED_ROLLOUT_SAFETY_MODE,
   ROLLOUT_SAFETY_ENFORCEMENT_PREFIX,
@@ -62,6 +63,9 @@ const manifestText = `
 `;
 
 describe("validateManifestMigrationParity", () => {
+  /** Parity check over `files` against `manifest`, defaulting to the shared manifest text. */
+  const parity = (files: string[], manifest = manifestText) => validateManifestMigrationParity(files, manifest);
+
   it("rejects squashed manifest rows whose files are still checked in", () => {
     const squashedManifest = `
 ## Individual Migrations (current active files)
@@ -82,60 +86,34 @@ None. The next migration starts at sequence 0228.
 
 ## Known Anomalies
 `;
-    expect(validateManifestMigrationParity([baselineSql], squashedManifest)).toEqual({
-      activeManifestCount: 0,
-      retiredManifestCount: 1,
-    });
-    expect(() =>
-      validateManifestMigrationParity([baselineSql, launchSql], squashedManifest),
-    ).toThrow(/squashed manifest rows still have checked-in migration files|missing from the active manifest table/);
+    expect(parity([baselineSql], squashedManifest)).toEqual({ activeManifestCount: 0, retiredManifestCount: 1 });
+    expect(() => parity([baselineSql, launchSql], squashedManifest))
+      .toThrow(/squashed manifest rows still have checked-in migration files|missing from the active manifest table/);
   });
 
   it("accepts one active manifest row per checked-in post-baseline migration", () => {
-    expect(
-      validateManifestMigrationParity(
-        activeFiles,
-        manifestText,
-      ),
-    ).toEqual({
-      activeManifestCount: 2,
-      retiredManifestCount: 1,
-    });
+    expect(parity(activeFiles)).toEqual({ activeManifestCount: 2, retiredManifestCount: 1 });
   });
 
   it("fails when a checked-in migration is missing from the active manifest table", () => {
-    expect(() =>
-      validateManifestMigrationParity(
-        [...activeFiles, "0074_cron_slot_executions.sql"],
-        manifestText,
-      ),
-    ).toThrow("migration files missing from active manifest table: 0074_cron_slot_executions.sql");
+    expect(() => parity([...activeFiles, "0074_cron_slot_executions.sql"]))
+      .toThrow("migration files missing from active manifest table: 0074_cron_slot_executions.sql");
   });
 
   it("fails when an active manifest row has no checked-in migration file", () => {
-    expect(() =>
-      validateManifestMigrationParity([baselineSql, launchSql], manifestText),
-    ).toThrow("active manifest rows without migration files: 0073_price_cache_provenance.sql");
+    expect(() => parity([baselineSql, launchSql])).toThrow("active manifest rows without migration files: 0073_price_cache_provenance.sql");
   });
 
   it("fails when a retired migration file remains checked in or its prefix is reused", () => {
-    expect(() =>
-      validateManifestMigrationParity(
-        [...activeFiles, "0086_treasury_stable_exposure_history.sql"],
-        manifestText,
-      ),
-    ).toThrow("retired manifest rows still have checked-in migration files");
-    expect(() => validateManifestMigrationParity(
+    expect(() => parity([...activeFiles, "0086_treasury_stable_exposure_history.sql"])).toThrow("retired manifest rows still have checked-in migration files");
+    expect(() => parity(
       [...activeFiles, "0086_reused.sql"],
       manifestText.replace(retiredHeader, `| 0086 | \`0086_reused.sql\` | Reuse |\n\n${retiredHeader}`),
     )).toThrow("active migrations reuse a squashed or retired sequence prefix: 0086_reused.sql");
   });
 
   it("requires the baseline independently of post-baseline parity", () => {
-    expect(() => validateManifestMigrationParity(
-      [launchSql, provenanceSql],
-      manifestText,
-    )).toThrow("must include 0000_baseline.sql");
+    expect(() => parity([launchSql, provenanceSql])).toThrow("must include 0000_baseline.sql");
   });
 
   it("rejects a duplicate active row even when the filename sets match", () => {
@@ -143,10 +121,7 @@ None. The next migration starts at sequence 0228.
       retiredHeader,
       "| 0072 | `0072_telegram_launch_alerts.sql` | Duplicate |\n\n## Retired Individual Migrations",
     );
-    expect(() => validateManifestMigrationParity(
-      activeFiles,
-      duplicate,
-    )).toThrow("duplicate active manifest rows: 0072_telegram_launch_alerts.sql");
+    expect(() => parity(activeFiles, duplicate)).toThrow("duplicate active manifest rows: 0072_telegram_launch_alerts.sql");
   });
 
   it("rejects sequence mismatches independently in every manifest section", () => {
@@ -154,42 +129,41 @@ None. The next migration starts at sequence 0228.
       retiredHeader,
       "## Squashed Individual Migrations\n\n| 0060 | `0060_old.sql` | Squashed |\n\n## Retired Individual Migrations",
     );
-    const files = activeFiles;
-    expect(validateManifestMigrationParity(files, withSquashed)).toEqual({
-      activeManifestCount: 2, retiredManifestCount: 1,
-    });
+    expect(parity(activeFiles, withSquashed)).toEqual({ activeManifestCount: 2, retiredManifestCount: 1 });
     for (const [section, sequence, filename] of [
       ["active", "0072", launchSql],
       ["retired", "0086", "0086_treasury_stable_exposure_history.sql"],
       ["squashed", "0060", "0060_old.sql"],
     ]) {
-      expect(() => validateManifestMigrationParity(
-        files,
-        withSquashed.replace(`| ${sequence} |`, "| 0999 |"),
-      )).toThrow(`${section} manifest sequence/filename mismatches: 0999 -> ${filename}`);
+      expect(() => parity(activeFiles, withSquashed.replace(`| ${sequence} |`, "| 0999 |")))
+        .toThrow(`${section} manifest sequence/filename mismatches: 0999 -> ${filename}`);
     }
   });
 
   it("identifies an active migration also listed as retired", () => {
-    expect(() => validateManifestMigrationParity(
-      activeFiles,
-      manifestText.replace(
-        "## Reviewed Data Migrations",
-        "| 0072 | `0072_telegram_launch_alerts.sql` | Retired |\n\n## Reviewed Data Migrations",
-      ),
-    )).toThrow("migration rows listed as both active and retired: 0072_telegram_launch_alerts.sql");
+    expect(() => parity(activeFiles, manifestText.replace(
+      "## Reviewed Data Migrations",
+      "| 0072 | `0072_telegram_launch_alerts.sql` | Retired |\n\n## Reviewed Data Migrations",
+    ))).toThrow("migration rows listed as both active and retired: 0072_telegram_launch_alerts.sql");
   });
 });
 
 describe("validateDuplicatePrefixes", () => {
   it("rejects duplicate migration prefixes", () => {
-    expect(() => validateDuplicatePrefixes(["0070_new_feature.sql", "0070_followup.sql"])).toThrow(
-      "Duplicate migration sequence numbers: 0070",
-    );
+    expect(() => validateDuplicatePrefixes(["0070_new_feature.sql", "0070_followup.sql"])).toThrow("Duplicate migration sequence numbers: 0070");
   });
 });
 
 describe("parseDataMigrationManifestRows", () => {
+  it("rejects placeholder bookmarks and tail growth before replay", async () => {
+    const rows = parseDataMigrationManifestRows("## Reviewed Data Migrations\n| 0244 | \`0244_cleanup.sql\` | p | c | TBD | b |\n");
+    expect(() => validateDataMigrationManifestRows(rows, ["0244_cleanup.sql"], new Map())).toThrow(/rollbackBookmark/);
+    const dir = mkdtempSync(join(tmpdir(), "migration-tail-"));
+    try {
+      for (let i = 0; i <= MAX_ACTIVE_MIGRATION_TAIL; i++) writeFileSync(join(dir, i + ".sql"), "");
+      await expect(validateWorkerMigrations({ migrationsDir: dir })).rejects.toThrow(/baseline squash/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
   it.each(["predicate", "oldWorkerCompatibility", "rollbackBookmark", "expectedRowBounds"] as const)(
     "rejects empty and whitespace-only mandatory %s review cells",
     (field) => {
@@ -221,7 +195,7 @@ describe("parseDataMigrationManifestRows", () => {
       .toThrow("has a malformed row: 0244 |");
     expect(() => parseDataMigrationManifestRows(`${head}| 0244 | \`0244_cleanup.sql\` | p | c |\n`))
       .toThrow("has a malformed row: | 0244 |");
-    const stale = parseDataMigrationManifestRows(`${head}| 0244 | \`0244_cleanup.sql\` | p | c | r | b |\n`);
+    const stale = parseDataMigrationManifestRows(`${head}| 0244 | \`0244_cleanup.sql\` | p | c | Time Travel bookmark before deploy | b |\n`);
     expect(() => validateDataMigrationManifestRows(stale, [baselineSql], new Map()))
       .toThrow("reviewed data-migration row has no active migration file: 0244_cleanup.sql");
   });
@@ -245,9 +219,7 @@ it("enforces one PSI row per computed_at on fresh migration replay", () => {
 
 describe("schema object manifest", () => {
   it("rejects checked-in manifest drift with both sides of the diff", () => {
-    expect(() =>
-      validateSchemaObjectManifest("table\tnew_table\n", "table\texpected_table\n"),
-    ).toThrow(
+    expect(() => validateSchemaObjectManifest("table\tnew_table\n", "table\texpected_table\n")).toThrow(
       "unexpected fresh-replay objects: table\tnew_table\n- expected objects missing from fresh replay: table\texpected_table",
     );
   });
@@ -255,57 +227,33 @@ describe("schema object manifest", () => {
 
 describe("validateRolloutSafetyPolicy", () => {
   it("accepts the frozen rollout-safety policy", () => {
-    expect(() =>
-      validateRolloutSafetyPolicy({
-        enforcementPrefix: ROLLOUT_SAFETY_ENFORCEMENT_PREFIX,
-        requiredMode: REQUIRED_ROLLOUT_SAFETY_MODE,
-      }),
-    ).not.toThrow();
+    expect(() => validateRolloutSafetyPolicy({ enforcementPrefix: ROLLOUT_SAFETY_ENFORCEMENT_PREFIX, requiredMode: REQUIRED_ROLLOUT_SAFETY_MODE })).not.toThrow();
   });
 
   it("rejects rollout-safety cutoff drift", () => {
-    expect(() =>
-      validateRolloutSafetyPolicy({
-        enforcementPrefix: "0072",
-        requiredMode: REQUIRED_ROLLOUT_SAFETY_MODE,
-      }),
-    ).toThrow("rollout-safety enforcement must stay frozen");
+    expect(() => validateRolloutSafetyPolicy({ enforcementPrefix: "0072", requiredMode: REQUIRED_ROLLOUT_SAFETY_MODE })).toThrow("rollout-safety enforcement must stay frozen");
   });
 });
 
 describe("validateNoSqliteDotCommands", () => {
+  const sql = (...lines: string[]) => lines.join("\n");
+
   it("rejects sqlite3 shell dot-commands before migration replay", () => {
-    expect(() =>
-      validateNoSqliteDotCommands(
-        "0071_shell_command.sql",
-        [
-          requiredHeader,
-          "CREATE TABLE example (id INTEGER PRIMARY KEY);",
-          ".shell echo migration-rce",
-        ].join("\n"),
-      ),
-    ).toThrow("contains a sqlite3 shell dot-command line");
+    expect(() => validateNoSqliteDotCommands("0071_shell_command.sql", sql(
+      requiredHeader, "CREATE TABLE example (id INTEGER PRIMARY KEY);", ".shell echo migration-rce",
+    ))).toThrow("contains a sqlite3 shell dot-command line");
   });
 
   it("accepts regular SQL and comments", () => {
-    expect(() =>
-      validateNoSqliteDotCommands(
-        "0071_safe.sql",
-        [
-          requiredHeader,
-          "-- .shell in a comment is documentation, not a sqlite3 metacommand",
-          "CREATE TABLE example (id INTEGER PRIMARY KEY);",
-        ].join("\n"),
-      ),
-    ).not.toThrow();
+    expect(() => validateNoSqliteDotCommands("0071_safe.sql", sql(
+      requiredHeader, "-- .shell in a comment is documentation, not a sqlite3 metacommand", "CREATE TABLE example (id INTEGER PRIMARY KEY);",
+    ))).not.toThrow();
   });
 });
 
 describe("validateRolloutSafetyAnnotation", () => {
   it("does not require rollout-safety metadata for historical migrations before the cutoff", () => {
-    expect(() =>
-      validateRolloutSafetyAnnotation("0070_existing.sql", "CREATE TABLE example (id INTEGER);"),
-    ).not.toThrow();
+    expect(() => validateRolloutSafetyAnnotation("0070_existing.sql", "CREATE TABLE example (id INTEGER);")).not.toThrow();
   });
 
   it("requires the rollout-safety header for new migrations", () => {
@@ -315,41 +263,32 @@ describe("validateRolloutSafetyAnnotation", () => {
   });
 
   it("rejects unsupported rollout-safety modes", () => {
-    expect(() =>
-      validateRolloutSafetyAnnotation("0071_cleanup.sql", "-- rollout-safety: cleanup\nDROP TABLE old_table;\n"),
-    ).toThrow('only allow "backward-compatible" migrations');
+    expect(() => validateRolloutSafetyAnnotation("0071_cleanup.sql", "-- rollout-safety: cleanup\nDROP TABLE old_table;\n"))
+      .toThrow('only allow "backward-compatible" migrations');
   });
 
   it.each([
     ["DROP TABLE old_table;", "DROP TABLE"],
     ["ALTER TABLE example RENAME TO renamed;", "ALTER TABLE ... RENAME TO"],
     ["ALTER TABLE example RENAME COLUMN old TO renamed;", "ALTER TABLE ... RENAME COLUMN"],
+    ["ALTER TABLE example RENAME old TO renamed;", "ALTER TABLE ... RENAME COLUMN"],
+    ["ALTER TABLE example DROP old;", "ALTER TABLE ... DROP COLUMN"],
+    ["ALTER TABLE example ADD value INTEGER NOT NULL DEFAULT NULL;", "NOT NULL without DEFAULT"],
     ["ALTER TABLE example DROP COLUMN old;", "ALTER TABLE ... DROP COLUMN"],
-  ])("rejects the independently destructive operation %s", (sql, operation) => {
-    expect(() =>
-      validateRolloutSafetyAnnotation(
-        "0071_replace_table.sql",
-        withSafety(sql),
-      ),
-    ).toThrow(operation);
+  ])("rejects the independently destructive operation %s", (statement, operation) => {
+    expect(() => validateRolloutSafetyAnnotation("0071_replace_table.sql", withSafety(statement))).toThrow(operation);
   });
 
   it("rejects DROP INDEX in new migrations with the coordinated cleanup path", () => {
-    expect(() =>
-      validateRolloutSafetyAnnotation(
-        "0231_drop_index.sql",
-        withSafety("DROP INDEX IF EXISTS idx_old_path;"),
-      ),
-    ).toThrow("separate rollout path and coordinated cleanup process");
+    expect(() => validateRolloutSafetyAnnotation("0231_drop_index.sql", withSafety("DROP INDEX IF EXISTS idx_old_path;")))
+      .toThrow("separate rollout path and coordinated cleanup process");
   });
 
   it("grandfathers DROP INDEX through the migration that introduced the gate", () => {
-    expect(() =>
-      validateRolloutSafetyAnnotation(
-        `${String(DROP_INDEX_GRANDFATHER_THROUGH_SEQUENCE).padStart(4, "0")}_existing_drop_index.sql`,
-        withSafety("DROP INDEX IF EXISTS idx_old_path;"),
-      ),
-    ).not.toThrow();
+    expect(() => validateRolloutSafetyAnnotation(
+      `${String(DROP_INDEX_GRANDFATHER_THROUGH_SEQUENCE).padStart(4, "0")}_existing_drop_index.sql`,
+      withSafety("DROP INDEX IF EXISTS idx_old_path;"),
+    )).not.toThrow();
   });
 
   it("rejects new NOT NULL columns that would break still-live writes without a default", () => {
@@ -376,6 +315,8 @@ describe("validateRolloutSafetyAnnotation", () => {
       ["REPLACE", "  INTO cron_runs (id, job, started_at, duration_ms, status)", "  VALUES (1, 'x', 1, 0, 'ok');"].join("\n"),
       "INSERT OR REPLACE",
     ],
+    ["UPDATE cron_runs AS c SET status = 'ok';", "UPDATE"],
+    ["INSERT INTO cron_runs(job) VALUES ('a;b') ON CONFLICT DO UPDATE SET job='c';", "INSERT ... ON CONFLICT ... DO UPDATE"],
     ["UPDATE main.cron_runs SET status = 'ok' WHERE id = 1;", "UPDATE"],
     ["UPDATE OR REPLACE cron_runs SET status = 'ok' WHERE id = 1;", "UPDATE"],
     [
@@ -405,9 +346,7 @@ describe("validateRolloutSafetyAnnotation", () => {
     const sql = `-- rollout-safety: backward-compatible\nINSERT INTO cache VALUES (${literal}); DELETE FROM cache;`;
     expect(findDestructiveDataStatements(sql)).toEqual(["DELETE FROM"]);
     expect(findDataMigrationTargets(sql)).toEqual(["cache"]);
-    expect(() => validateRolloutSafetyAnnotation("0244_literal.sql", sql)).toThrow(
-      "requires a Reviewed Data Migrations manifest row",
-    );
+    expect(() => validateRolloutSafetyAnnotation("0244_literal.sql", sql)).toThrow("requires a Reviewed Data Migrations manifest row");
   });
 
   it("keeps actual comments inert without merging executable SQL tokens", () => {
@@ -420,9 +359,7 @@ describe("validateRolloutSafetyAnnotation", () => {
     expect(stripSqlComments(sql)).toContain("'-- /* */ it''s literal'");
     expect(findDestructiveDataStatements(sql)).toEqual(["DELETE FROM"]);
     expect(findDataMigrationTargets(sql)).toEqual(["cache"]);
-    expect(() => validateRolloutSafetyAnnotation("0244_comments.sql", sql)).toThrow(
-      "requires a Reviewed Data Migrations manifest row",
-    );
+    expect(() => validateRolloutSafetyAnnotation("0244_comments.sql", sql)).toThrow("requires a Reviewed Data Migrations manifest row");
     expect(findDestructiveDataStatements("-- DELETE FROM cache;\n/* UPDATE cache SET value = 1; */")).toEqual([]);
   });
 
@@ -435,24 +372,17 @@ describe("validateRolloutSafetyAnnotation", () => {
     ].join("\n");
     expect(findDestructiveDataStatements(sql)).toEqual(["DELETE FROM"]);
     expect(findDataMigrationTargets(sql)).toEqual(["cache"]);
-    expect(() => validateRolloutSafetyAnnotation("0244_block_literals.sql", sql)).toThrow(
-      "requires a Reviewed Data Migrations manifest row",
-    );
+    expect(() => validateRolloutSafetyAnnotation("0244_block_literals.sql", sql)).toThrow("requires a Reviewed Data Migrations manifest row");
   });
 
   it("accepts additive migrations with the required rollout-safety header", () => {
-    expect(() =>
-      validateRolloutSafetyAnnotation(
-        "0071_new_table.sql",
-        [
-          "-- cleanup later: DROP TABLE old_table",
-          requiredHeader,
-          "CREATE TABLE example (id INTEGER PRIMARY KEY, value TEXT);",
-          "ALTER TABLE example ADD COLUMN display_name TEXT NOT NULL DEFAULT '';",
-          "CREATE INDEX idx_example_value ON example(value);",
-        ].join("\n"),
-      ),
-    ).not.toThrow();
+    expect(() => validateRolloutSafetyAnnotation("0071_new_table.sql", [
+      "-- cleanup later: DROP TABLE old_table",
+      requiredHeader,
+      "CREATE TABLE example (id INTEGER PRIMARY KEY, value TEXT);",
+      "ALTER TABLE example ADD COLUMN display_name TEXT NOT NULL DEFAULT '';",
+      "CREATE INDEX idx_example_value ON example(value);",
+    ].join("\n"))).not.toThrow();
   });
 });
 
@@ -467,18 +397,19 @@ describe("findDataMigrationTargets", () => {
   });
 
   it("extracts the upsert target but leaves insert-only and DO NOTHING statements untracked", () => {
-    expect(
-      findDataMigrationTargets(
-        "INSERT INTO cron_runs (id, job) VALUES (1, 'x') ON CONFLICT (id) DO UPDATE SET job = excluded.job;",
-      ),
-    ).toEqual(["cron_runs"]);
-    expect(
-      findDataMigrationTargets("INSERT INTO cron_runs (id, job) VALUES (1, 'x') ON CONFLICT (id) DO NOTHING;"),
-    ).toEqual([]);
+    expect(findDataMigrationTargets(
+      "INSERT INTO cron_runs (id, job) VALUES (1, 'x') ON CONFLICT (id) DO UPDATE SET job = excluded.job;",
+    )).toEqual(["cron_runs"]);
+    expect(findDataMigrationTargets("INSERT INTO cron_runs (id, job) VALUES (1, 'x') ON CONFLICT (id) DO NOTHING;")).toEqual([]);
   });
 });
 
 describe("seeded data-migration replay", () => {
+  /** The two cron_runs fixtures share one reviewed manifest row shape. */
+  const reviewedFixture = (filename: string, description: string) => ({
+    sequence: "0071", filename, description, predicate: "fixture job only",
+    compatibility: "old Worker does not require fixture rows", bounds: "zero or one fixture row",
+  });
   it.each<[
     name: string, manifest: {
       sequence: string; filename: string; description: string; predicate: string; compatibility: string; bounds: string;
@@ -486,26 +417,12 @@ describe("seeded data-migration replay", () => {
   ]>([
     [
       "rejects an unannotated DELETE and accepts its reviewed manifest entry against existing rows",
-      {
-        sequence: "0071",
-        filename: "0071_delete_cron_runs.sql",
-        description: "Reviewed fixture cleanup",
-        predicate: "fixture job only",
-        compatibility: "old Worker does not require fixture rows",
-        bounds: "zero or one fixture row",
-      },
+      reviewedFixture("0071_delete_cron_runs.sql", "Reviewed fixture cleanup"),
       "DELETE FROM cron_runs WHERE job = 'migration-gate-fixture';",
     ],
     [
       "gates REPLACE INTO through reviewed metadata and the seeded cron_runs fixture",
-      {
-        sequence: "0071",
-        filename: "0071_replace_cron_runs.sql",
-        description: "Reviewed fixture replacement",
-        predicate: "fixture job only",
-        compatibility: "old Worker does not require fixture rows",
-        bounds: "zero or one fixture row",
-      },
+      reviewedFixture("0071_replace_cron_runs.sql", "Reviewed fixture replacement"),
       "REPLACE INTO cron_runs (id, job, started_at, duration_ms, status) VALUES (1, 'migration-gate-fixture', 1, 0, 'ok');",
     ],
     [
@@ -561,26 +478,13 @@ describe("seeded data-migration replay", () => {
     const migrationPath = join(migrationsDir, filename);
 
     try {
-      writeFileSync(
-        migrationPath,
-        `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}\n${sql}\n`,
-      );
-      await expect(
-        validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }),
-      ).rejects.toThrow(`-- data-migration: ${REQUIRED_DATA_MIGRATION_MODE}`);
+      writeFileSync(migrationPath, `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}\n${sql}\n`);
+      await expect(validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }))
+        .rejects.toThrow(`-- data-migration: ${REQUIRED_DATA_MIGRATION_MODE}`);
 
-      writeFileSync(
-        migrationPath,
-        [
-          requiredHeader,
-          `-- data-migration: ${REQUIRED_DATA_MIGRATION_MODE}`,
-          sql,
-          "",
-        ].join("\n"),
-      );
-      await expect(
-        validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }),
-      ).resolves.toMatchObject({ dataMigrationFixtureCheckedCount: 1 });
+      writeFileSync(migrationPath, [requiredHeader, `-- data-migration: ${REQUIRED_DATA_MIGRATION_MODE}`, sql, ""].join("\n"));
+      await expect(validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }))
+        .resolves.toMatchObject({ dataMigrationFixtureCheckedCount: 1 });
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }

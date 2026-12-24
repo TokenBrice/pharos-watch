@@ -5,7 +5,7 @@ import { DEFILLAMA_COINS } from "../../lib/constants";
 import { DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES, fetchTextWithRetry } from "../../lib/fetch-retry";
 import { createRequestBodyObserver, getCachedRequest } from "./request";
 import type { AdapterContext } from "./types";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import { reserveDegradedWarning } from "./warnings";
 
 const DEFILLAMA_PRICE_CHAIN_ALIASES: Record<string, string> = { hyperevm: "hyperliquid" };

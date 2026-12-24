@@ -1,0 +1,44 @@
+{
+  "overlays": [
+    {
+      "_order": 97,
+      "assetId": "ustb-superstate",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Superstate USTB fund and holdings disclosure",
+          "url": "https://superstate.com/assets/ustb"
+        },
+        {
+          "label": "Superstate Invesco USTB investor documentation (short-duration T-bill mandate, continuously accruing NAV, liquidity each market day, immediate USDC redemption subject to available liquidity)",
+          "url": "https://docs.superstate.com/investors/tokenized-funds/ustb"
+        },
+        {
+          "label": "Superstate USTB on-chain NAV oracle 0x289B5036cd942e619E1Ee48670F98d214E745AAC (eth_call latestAnswer 11.147936 USD, updatedAt 2026-07-19T18:14:35Z)",
+          "url": "https://etherscan.io/address/0x289B5036cd942e619E1Ee48670F98d214E745AAC"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the eth_call NAV oracle read at block 25572019",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Superstate documents USTB as a direct Delaware statutory-trust fund interest and names BNY Mellon, NAV Fund Services, PwC, daily liquidity, and live holdings; those direct fund and service-provider disclosures support limited fund claim and seniority and limited NAV valuation because the holdings are expressly unaudited and no current independent itemized attestation exists. New on 2026-07-20: Superstate's investor documentation establishes a short-duration U.S. Treasury-bill mandate with a continuously accruing NAV per share from $10.000000 and purchases and redemptions in USD or USDC with liquidity each market day, immediate for USDC payout subject to available liquidity and same-day for USD wires, supporting limited duration and liquidity since no current WAM or duration table is published and the portfolio is unaudited. Verified on-chain via eth_call to the Superstate NAV oracle 0x289B5036cd942e619E1Ee48670F98d214E745AAC at Ethereum block 25572019: latestAnswer returned 11.147936 USD at 6 decimals with updatedAt 2026-07-19T18:14:35Z; the named independent administrator NAV Fund Services calculating recurring NAV, PwC's fund auditor role, and the live on-chain NAV publication support adequate lossRecoveryDesign as this archetype's assurance-and-reconciliation control, without asserting a legal loss waterfall. Still not established: PwC audit reports are not public, no itemized reserve attestation or WAM table exists, and legal loss-allocation and seniority terms were not evidenced.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "entries": [
+    {
+      "_order": 94,
+      "id": "uw-usdp-parallel-5913ac1c04c2fc36",
+      "assetId": "usdp-parallel",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:07665c3d3fb171af707d3029",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R37)",
+      "sourcesRefs": [
+        "source:a265922f956f7056c6854c11",
+        "source:7160dd1e3f451acf2f10cfd8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8b8ae11a92e7bf9b445c1485",
+        "surface:0d64c57a37b4d75511077370",
+        "surface:00e0e446fb16f32c0c152a0d",
+        "surface:b24e96169418eb7974bf2a54",
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ecf675c14f535fc1cb2bf0e2",
+        "surface:eb6ac6db398913164a5737b2",
+        "surface:6c9a15167520d7d07c7ebc62"
+      ],
+      "rationale": "The exact entire grouped Ethereum plus HyperEVM sUSDe slice realization horizon is unpublished. Canonical cooldown is a USDe release condition, not a bound for the wrapped branch, market sale or final liquidation. Parallel publishes branch eligibility/oracles, and Ethena publishes cooldown mechanics and market non-guarantees; neither publishes a whole grouped-position realization SLA."
+    },
+    {
+      "_order": 95,
+      "id": "uw-usdp-parallel-5479456c6cfc4a76",
+      "assetId": "usdp-parallel",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:42eee272ff9eb0b562ddca5d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R37)",
+      "sourcesRefs": [
+        "source:80fa378dbb31a40675c2bc9a",
+        "source:af008229d35ace108b3e9be7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0d64c57a37b4d75511077370",
+        "surface:00e0e446fb16f32c0c152a0d",
+        "surface:b24e96169418eb7974bf2a54",
+        "surface:44294a7b6a53e86982bd9933",
+        "surface:80fa4059ad4847c018a94625",
+        "surface:6703087dfc5f9f07de777dd2"
+      ],
+      "rationale": "The exact whole ygamiUSDC position liquidityHorizon is unpublished. Parallel identifies this as a Silo position wrapped in Yearn; verified exact source services withdrawals subject to strategy maxRedeem, unrealized-loss constraints and optional withdrawal limits. No clock guarantees realization of the entire position. Instant-call interfaces and third-party instant labels cannot provide that bound."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 134,
+      "id": "source:a265922f956f7056c6854c11",
+      "value": {
+        "url": "https://docs.ethena.fi/technical-design/staking-usde.md",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "Quick Answers / secondary market",
+        "excerpt": "there can therefore be no guarantee that such market will exist.",
+        "assertion": "Cooldown-to-USDe and a possible secondary sale do not bound entire combined Ethereum/HyperEVM realization."
+      }
+    },
+    {
+      "_order": 135,
+      "id": "source:7160dd1e3f451acf2f10cfd8",
+      "value": {
+        "url": "https://docs.parallel.best/security/risks.md",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "Collateral and backing risk",
+        "excerpt": "If one loses its peg, is hacked, or has withdrawals frozen, the collateral ratio can drop below 100%;",
+        "assertion": "Issuer identifies withdrawal-freeze exposure without a whole grouped sUSDe liquidation horizon."
+      }
+    },
+    {
+      "_order": 136,
+      "id": "source:80fa378dbb31a40675c2bc9a",
+      "value": {
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x9fd32fd5e32c6b95483d36c5e724c5c5250ce010",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "Yearn V3 Vault _max_withdraw",
+        "excerpt": "IStrategy(strategy).maxRedeem(self)",
+        "assertion": "The exact vault caps realization by each strategy’s redeemable balance, without a maximum waiting interval."
+      }
+    },
+    {
+      "_order": 137,
+      "id": "source:af008229d35ace108b3e9be7",
+      "value": {
+        "url": "https://docs.yearn.fi/developers/v3/vault_management",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "Debt Updates",
+        "excerpt": "Debt updates will also respect the strategies specific maxRedeem and maxDeposit.",
+        "assertion": "Protocol documentation describes state-dependent withdrawal limits rather than a fixed liquidity horizon."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 305,
+      "id": "surface:8b8ae11a92e7bf9b445c1485",
+      "value": "https://docs.parallel.best/llms.txt"
+    },
+    {
+      "_order": 306,
+      "id": "surface:0d64c57a37b4d75511077370",
+      "value": "https://docs.parallel.best/products/parallel-v3/stablecoins-and-savings/usdp-and-susdp/implementation.md"
+    },
+    {
+      "_order": 307,
+      "id": "surface:00e0e446fb16f32c0c152a0d",
+      "value": "https://docs.parallel.best/security/risks.md"
+    },
+    {
+      "_order": 308,
+      "id": "surface:b24e96169418eb7974bf2a54",
+      "value": "https://app.parallel.best/transparency"
+    },
+    {
+      "_order": 310,
+      "id": "surface:ecf675c14f535fc1cb2bf0e2",
+      "value": "https://docs.ethena.fi/technical-design/staking-usde.md"
+    },
+    {
+      "_order": 313,
+      "id": "surface:44294a7b6a53e86982bd9933",
+      "value": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x9fd32fd5e32c6b95483d36c5e724c5c5250ce010"
+    },
+    {
+      "_order": 315,
+      "id": "surface:6703087dfc5f9f07de777dd2",
+      "value": "https://gov.parallel.best/"
+    }
+  ]
+}

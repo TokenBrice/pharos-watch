@@ -1,0 +1,297 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 204,
+      "reviewId": "i36thusdb-pusd-plume-d494559e82d5cc4045ab-20261011",
+      "assetId": "pusd-plume",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+        "controlIds": [
+          "ethereum-layerzero-owner",
+          "ethereum-nest-layerzero",
+          "ethereum-teller-layerzero"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:10:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I36THUSDb)",
+      "windowStartSec": 1733807339,
+      "windowEndSec": 1791699008,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ca7f77e5ee1d508ab7631d23",
+        "surface:e1f08e9b4984e0335c245904",
+        "surface:6afb9fb35d712515de29da55",
+        "surface:535261c7a6fab23ddb53b429",
+        "surface:ac6d16df85be4340b88c0ffb",
+        "surface:0bdff03c504d2b74593318cc"
+      ],
+      "sourcesRefs": [
+        "source:eb2b612476e2119eabb8abf8",
+        "source:7f667cd6b81535f47b6e755c",
+        "source:84a1642df8a2db78cbb860ee",
+        "source:7cc8e12462086c077824fb64",
+        "source:4e4581d414667c9fbae80505",
+        "source:e032c546268de51a66556516",
+        "source:dfe062eae3b78b370f964182",
+        "source:8c01670b21e67a0fd19a5236",
+        "source:896f5c1ffa8c393f57793075",
+        "source:a1aeac81d9cfc5a0d49309be",
+        "source:24277f96c752c93afe2ae51c"
+      ]
+    },
+    {
+      "_order": 205,
+      "reviewId": "i36thusdb-pusd-plume-a590c28a5e786a3163d7-20261011",
+      "assetId": "pusd-plume",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+        "controlIds": [
+          "plume-layerzero-owner",
+          "plume-nest-layerzero",
+          "plume-teller-layerzero"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:10:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I36THUSDb)",
+      "windowStartSec": 1741402843,
+      "windowEndSec": 1791699008,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ca7f77e5ee1d508ab7631d23",
+        "surface:fd9e159bedf1892b54d44ad4",
+        "surface:8afca1b6be5e6b5e7ad96712",
+        "surface:535261c7a6fab23ddb53b429",
+        "surface:ac6d16df85be4340b88c0ffb",
+        "surface:0bdff03c504d2b74593318cc"
+      ],
+      "sourcesRefs": [
+        "source:7f667cd6b81535f47b6e755c",
+        "source:409d34bc831e9c058e7e681a",
+        "source:28de11a3dec197fcde8f3683",
+        "source:42e2c6d558028508baf020d0",
+        "source:63c3c20953d5ca974f8c499e",
+        "source:214d8cfcde07245abc9fbdbc",
+        "source:8c01670b21e67a0fd19a5236",
+        "source:896f5c1ffa8c393f57793075",
+        "source:a1aeac81d9cfc5a0d49309be",
+        "source:24277f96c752c93afe2ae51c",
+        "source:fc4f78b97cc1f224f57ae3d8"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 904,
+      "id": "source:eb2b612476e2119eabb8abf8",
+      "value": {
+        "label": "pUSD ethereum recent numbered-block pause",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:30:33.768Z",
+        "location": "Successful eth_call0xb187bd26",
+        "excerpt": "isPaused() false at26167093,hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963,timestamp2026-10-11T05:23:35Z; original retained successful artifact observation2026-10-11T05:30:33.768Z."
+      }
+    },
+    {
+      "_order": 905,
+      "id": "source:84a1642df8a2db78cbb860ee",
+      "value": {
+        "label": "pUSD ethereum bounded Teller log page",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x16424edf021697e34b800e1d98857536b0f2287b/logs",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "50 returned decoded logs with continuation; newest26019802 at2026-09-20T16:04:11Z; BulkWithdraw/MessageReceived. No Paused/Unpaused in displayed50."
+      }
+    },
+    {
+      "_order": 906,
+      "id": "source:7cc8e12462086c077824fb64",
+      "value": {
+        "label": "pUSD ethereum native vault creation binding",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "creation_transaction_hash0x1b6bd14bfb1387085046aa6e79a3be368b346cbffeb6cf1df2776c46d333a972 for exact native pUSD BoringVault."
+      }
+    },
+    {
+      "_order": 907,
+      "id": "source:4e4581d414667c9fbae80505",
+      "value": {
+        "label": "pUSD ethereum exact Teller verified source",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x16424edf021697e34b800e1d98857536b0f2287b",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "MultiChainLayerZeroTellerWithMultiAssetSupport constructor binds pUSD BoringVault; inherited ABI isPaused/pause/unpause and Paused/Unpaused."
+      }
+    },
+    {
+      "_order": 908,
+      "id": "source:e032c546268de51a66556516",
+      "value": {
+        "label": "pUSD ethereum exact vault verified source",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "BoringVault; no dedicated named pause/frozen emergency getter. Privileged manage arbitrary-call is not absence of indirect authority."
+      }
+    },
+    {
+      "_order": 909,
+      "id": "source:dfe062eae3b78b370f964182",
+      "value": {
+        "label": "pUSD ethereum exact native vault creation",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x1b6bd14bfb1387085046aa6e79a3be368b346cbffeb6cf1df2776c46d333a972",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Address API links exact BoringVault creation tx; timestamp2024-12-10T05:08:59Z. Transaction created_contractnull because factory path; identity comes from address API."
+      }
+    },
+    {
+      "_order": 910,
+      "id": "source:896f5c1ffa8c393f57793075",
+      "value": {
+        "label": "Plume issuer blog and bounded incident search",
+        "url": "https://plume.org/blog",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "First10 displayed blog entries and targeted pUSD/bridge/chain adverse searches found no exact-control incident notice."
+      }
+    },
+    {
+      "_order": 911,
+      "id": "source:a1aeac81d9cfc5a0d49309be",
+      "value": {
+        "label": "Plume operational incident assertion",
+        "url": "https://plume.org/blog/plumes-letter-on-asset-tokenization-to-the-bermuda-monetary-authority",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Jan12 2026 Q53a discusses deposit/mint-only pausing;Q64a says zero material incidents. General assertions, not address-linked current state."
+      }
+    },
+    {
+      "_order": 912,
+      "id": "source:409d34bc831e9c058e7e681a",
+      "value": {
+        "label": "pUSD plume bounded Teller log page",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x16424edf021697e34b800e1d98857536b0f2287b/logs",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "50 returned decoded logs with continuation; newest98688845 at2026-10-11T03:07:52Z; Deposit. No Paused/Unpaused in displayed50."
+      }
+    },
+    {
+      "_order": 913,
+      "id": "source:28de11a3dec197fcde8f3683",
+      "value": {
+        "label": "pUSD plume native vault creation binding",
+        "url": "https://explorer.plume.org/api/v2/addresses/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "creation_transaction_hash0xabb9974eb01002d0b3f2a3c81c32fd27f5bc54f6f36398fd49af8108db789fd8 for exact native pUSD BoringVault."
+      }
+    },
+    {
+      "_order": 914,
+      "id": "source:42e2c6d558028508baf020d0",
+      "value": {
+        "label": "pUSD plume exact Teller verified source",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x16424edf021697e34b800e1d98857536b0f2287b",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "MultiChainLayerZeroTellerWithMultiAssetSupport constructor binds pUSD BoringVault; inherited ABI isPaused/pause/unpause and Paused/Unpaused."
+      }
+    },
+    {
+      "_order": 915,
+      "id": "source:63c3c20953d5ca974f8c499e",
+      "value": {
+        "label": "pUSD plume exact vault verified source",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "BoringVault; no dedicated named pause/frozen emergency getter. Privileged manage arbitrary-call is not absence of indirect authority."
+      }
+    },
+    {
+      "_order": 916,
+      "id": "source:214d8cfcde07245abc9fbdbc",
+      "value": {
+        "label": "pUSD plume exact native vault creation",
+        "url": "https://explorer.plume.org/api/v2/transactions/0xabb9974eb01002d0b3f2a3c81c32fd27f5bc54f6f36398fd49af8108db789fd8",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Address API links exact BoringVault creation tx; timestamp2025-03-08T03:00:43Z. Transaction created_contractnull because factory path; identity comes from address API."
+      }
+    },
+    {
+      "_order": 917,
+      "id": "source:fc4f78b97cc1f224f57ae3d8",
+      "value": {
+        "label": "pUSD plume recent numbered-block pause",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-10-11T05:30:34.288Z",
+        "location": "Successful eth_call0xb187bd26",
+        "excerpt": "isPaused() false at98709781,hash0xc6af3211c938d7c7996fc61091808a64a8c9b4eb942728769513d0e20b4e1b97,timestamp2026-10-11T05:30:10Z; original retained successful artifact observation2026-10-11T05:30:34.288Z."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 491,
+      "id": "surface:ca7f77e5ee1d508ab7631d23",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://plume.org/blog",
+        "finding": "Displayed first10 blog entries and official pUSD/Plume USD+bridge/chain+incident/exploit/pause/emergency searches found no exact adverse disclosure. Deleted Statuspage is not used as healthy evidence; blog is the issuer surface. Jan12 2026 issuer zero-material-incidents assertion is general, not exact-contract historical proof."
+      }
+    },
+    {
+      "_order": 492,
+      "id": "surface:e1f08e9b4984e0335c245904",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x16424edf021697e34b800e1d98857536b0f2287b/logs",
+        "finding": "Exact chain-local Teller50 displayed decoded logs, continuation present; newest26019802 at2026-09-20T16:04:11Z; BulkWithdraw/MessageReceived. No Paused/Unpaused event in returned50. Verified Teller links exact native pUSD BoringVault, exposes isPaused/pause/unpause. Vault has no dedicated named pause/frozen/rate-limit getter; authority-gated manage arbitrary-call remains, so no assertion of unrestricted privileged capability. Creation window starts exact native vault creation, conservatively before Teller creation; Plume March creation precedes June publicmainnet announcement and is preserved as explorer chronology."
+      }
+    },
+    {
+      "_order": 493,
+      "id": "surface:6afb9fb35d712515de29da55",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "finding": "Exact ethereum Teller isPaused()=false at block26167093,hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963,timestamp2026-10-11T05:23:35Z. Successful source-mapped selector0xb187bd26, not an empty log probe. Other unmapped retained selectors are not interpreted."
+      }
+    },
+    {
+      "_order": 494,
+      "id": "surface:535261c7a6fab23ddb53b429",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Final LayerZero report expressly excludes all other OApps/channels/transactions beyond compromised Kelp rsETH; no pUSD compromise inferred."
+      }
+    },
+    {
+      "_order": 495,
+      "id": "surface:fd9e159bedf1892b54d44ad4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x16424edf021697e34b800e1d98857536b0f2287b/logs",
+        "finding": "Exact chain-local Teller50 displayed decoded logs, continuation present; newest98688845 at2026-10-11T03:07:52Z; Deposit. No Paused/Unpaused event in returned50. Verified Teller links exact native pUSD BoringVault, exposes isPaused/pause/unpause. Vault has no dedicated named pause/frozen/rate-limit getter; authority-gated manage arbitrary-call remains, so no assertion of unrestricted privileged capability. Creation window starts exact native vault creation, conservatively before Teller creation; Plume March creation precedes June publicmainnet announcement and is preserved as explorer chronology."
+      }
+    },
+    {
+      "_order": 496,
+      "id": "surface:8afca1b6be5e6b5e7ad96712",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.plume.org",
+        "finding": "Exact plume Teller isPaused()=false at block98709781,hash0xc6af3211c938d7c7996fc61091808a64a8c9b4eb942728769513d0e20b4e1b97,timestamp2026-10-11T05:30:10Z. Successful source-mapped selector0xb187bd26, not an empty log probe. Other unmapped retained selectors are not interpreted."
+      }
+    }
+  ]
+}

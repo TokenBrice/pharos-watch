@@ -1,0 +1,37 @@
+{
+  "overlays": [
+    {
+      "_order": 432,
+      "assetId": "xauh-herculis",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-12-07T01:22:10Z",
+      "sources": [
+        {
+          "label": "Herculis Gold Coin (XAUH) Terms and Conditions v1.1, effective 2026-09-24 (sections 2.1-2.6, 3.1-3.7, 7.3, 9.1-9.9, Schedules 1-2)",
+          "url": "https://www.xauh.gold/xauh-terms-and-conditions.pdf"
+        },
+        {
+          "label": "Herculis Gold Coin White Paper v4.0 (2026-05-21; sections 4.3, 5.2, 5.4 and 7, including the non-binding Important Notice)",
+          "url": "https://www.xauh.gold/whitepaper.pdf"
+        },
+        {
+          "label": "KPMG SA Report of Factual Findings as of August 26, 2026 (PS 920 / NAS 920; signed Neuchatel, August 28, 2026; Schedule 1 of 18 PX Precinox SA certificates)",
+          "url": "https://xauh.gold/audit-reports/08-28-2026.pdf"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:22:10Z against the Herculis Terms and Conditions v1.1 (effective 2026-09-24), White Paper v4.0 (2026-05-21) and the KPMG SA PS 920 / NAS 920 report of factual findings signed August 28, 2026; no new on-chain read was taken in this review. titleAndAllocation is limited: Terms 2.1-2.2 covenant not less than one gram of Eligible Reserve Gold per Valid XAUH in Circulation and forbid issuance before the corresponding gold is received, verified and recorded, Terms 2.4 permit pooled bars that the issuer and custodian may reallocate in the ordinary course, and Terms 2.3 state that XAUH evidences the Holder's contractual rights against Herculis while the proprietary, beneficial, co-ownership, trust or bailment character of any interest in the Gold Reserve 'is only as specified in the executed custody documentation'; Terms 3.2 likewise leave allocation, segregation, title and insolvency treatment to the final custody documents and Applicable Law, none of which are published. The White Paper describes the reserve as segregated Swiss custody held for the benefit of holders outside the Company's bankruptcy estate, but it is expressly non-binding. KPMG's August 26, 2026 procedures compared the 18 PX Precinox SA certificates (15.5 kg of 999.9 fine gold) with the stored bars and serial numbers in a secure Swiss vault and traced purchase invoices for 15.49845 kg to one entity of the group, which anchors serial-level existence and allocation as a group-owned asset but expresses no assurance, links no token liability and names no vault operator. custodyContinuity is limited: Terms 3.3 prohibit sale, lending, pledge, rehypothecation or encumbrance except for a defined Permitted Reserve Action, Terms 2.3 covenant preservation of segregation and cooperation with the custodian, insolvency office-holder or successor operator on an Insolvency Event, and Terms 3.1 name Herculis House, Brink's and Loomis as Swiss custody or vault providers described as subject to the executed custody agreements. Not established: provider-level shares, which vault KPMG inspected, the custody agreements themselves, the insurance terms that Terms 3.5 defer to the Reserve and Custody Policy, successor-custody mechanics beyond Terms 3.4's 'reasonable advance notice where practicable', and insolvency remoteness, which Terms 2.3 leave subject to Swiss and Panamanian law. physicalRedemption is limited: Terms 9.1-9.3 give a KYC-Verified Customer a redemption right from 500 XAUH at a 3% fee for 500 grams or 1% for one kilogram or more plus delivery, insurance, customs and taxes, Terms 9.8 limit refusal or delay to enumerated compliance and suspension grounds, Terms 9.5 permit delivery of different bars, 9.7 make processing times estimates only, 9.9 make sub-minimum balances non-redeemable and 7.3 deny automatic redemption eligibility to secondary-market acquirers; the KPMG report does not examine redemption execution. The registry's November 27, 2026 review recorded 15,500 XAUH reported circulating against 15.5 kg inspected and 10,638.9898 XAUH tracked across Ethereum, TON and Tron; that unreconciled difference is a reconciliation fact that no grade here resolves. assuranceAndReconciliation is intentionally not curated: the coin's verified proofOfReserves.latestReport (KPMG SA, period end 2026-08-26, published 2026-08-28, agreed-upon-procedures, assets-only) already auto-resolves that component through the compiler, and a curated row would shadow it. No reserve report date, on-chain supply fact or mint-authority finding is renewed.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

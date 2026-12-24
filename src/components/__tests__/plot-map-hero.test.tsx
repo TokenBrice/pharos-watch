@@ -3,8 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import postcss, { AtRule } from "postcss";
-import type { ComponentType } from "react";
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,14 +26,12 @@ import { PlotMapRecordCard } from "../cemetery/plot-map-record-card";
 import { PLOT_VIEWPORT_BANDS, PlotMapScene, desktopPlotLayout } from "../cemetery/plot-map-scene";
 import { PLOT_PORTRAIT_QUERY } from "../cemetery/use-plot-layout";
 
-// vi.mock factories are hoisted above the imports, so the helper loads lazily inside it.
 vi.mock("next/link", async () => {
   const { createNextLinkMock } = await import("@/test-utils/frontend");
   return createNextLinkMock();
 });
 vi.mock("@/lib/fonts/digest", () => ({ digestDisplay: { className: "digest-font" } }));
-// The phone layer has its own suite; here it must not register a pin handler of its own, except in the phone
-// hand-off test, which mounts the real layer inside the hero.
+// Mount the real phone layer only for handoff and portrait tests.
 const portrait = vi.hoisted(() => ({ real: false }));
 vi.mock("../cemetery/plot-map-portrait-slot", async (importOriginal) => {
   const actual = (await importOriginal()) as { PlotMapPortraitSlot: ComponentType<PlotMapPortraitSlotProps> };
@@ -47,8 +44,6 @@ vi.mock("@/hooks/use-prefers-reduced-motion", () => ({ usePrefersReducedMotion: 
 const selection = vi.hoisted(() => ({
   selectedId: null,
   real: false,
-  heroPin: null,
-  setHeroPin: vi.fn(),
   pinGrave: vi.fn(),
   revealRecord: vi.fn(),
   registerPinGrave: vi.fn(),
@@ -87,16 +82,9 @@ const clickGrave = (id: string) => fireEvent.click(grave(id));
 const recordCard = (row: (typeof rows)[number], variant: "sheet" | "inspector") => (
   <PlotMapRecordCard row={row} flowers={0} onLeaveFlower={() => {}} onReadRegister={() => {}} onClose={() => {}} variant={variant} />
 );
-function CemeteryScene() {
-  return (
-    <CemeterySelectionProvider knownIds={rows.map((r) => r.id)}>
-      <CemeteryHero rows={rows} stats={stats} asOf={asOf} atlas={atlas} portraitAspectRatio="269.6 / 1057.5" />
-    </CemeterySelectionProvider>
-  );
-}
 const rowById = new Map(rows.map((r) => [r.id, r]));
 const time = (id: string) => {
-  const [y, m, d] = (rowById.get(id)?.deathDate ?? "").split("-").map(Number);
+  const [y, m, d] = rowById.get(id)!.deathDate.split("-").map(Number);
   return Date.UTC(y, (m || 1) - 1, d || 15);
 };
 
@@ -157,12 +145,27 @@ function renderHero(heroRows = rows, heroAsOf = asOf, heroLayout = layout) {
   return screen.getByRole("region", { name: "Stablecoin Cemetery" });
 }
 
-// Only the keyboard census needs every grave. Keep pinning and handoff tests small.
-const pinCohortRows = [...rows.slice(0, 12), ...rows.filter((row) =>
-  row.id === UST || row.id === "mim-abracadabra")]
-  .filter((row, index, all) => all.findIndex((candidate) => candidate.id === row.id) === index);
-const pinCohortLayout = desktopPlotLayout(buildCemeteryPlotMap(toPlotMapInput(pinCohortRows), { asOf, preset: "desktop" }));
+// Keep interactive renders small; the SSR, keyboard census and layout checks use the whole catalog.
+const pinIds = new Set([
+  UST, "mim-abracadabra", "usdn-neutrino-usd-2022-04", "busd-binance-usd-2023-02",
+  rows[0].id, rows.at(-1)!.id, rows.find((r) => !r.tracked)!.id,
+  ...[2018, 2021].map((year) => rows.find((r) => r.deathDate.startsWith(String(year)))!.id),
+]);
+const pinCohortRows = rows.filter((row) => pinIds.has(row.id));
+const cohortMap = buildCemeteryPlotMap(toPlotMapInput(pinCohortRows), { asOf, preset: "desktop" });
+const pinCohortLayout = desktopPlotLayout(cohortMap);
 const renderPinCohort = () => renderHero(pinCohortRows, asOf, pinCohortLayout);
+
+function CohortScene() {
+  return (
+    <CemeterySelectionProvider knownIds={pinCohortRows.map((r) => r.id)}>
+      <PlotMapHero rows={pinCohortRows} asOf={asOf} atlas={atlas} layout={pinCohortLayout} portraitAspectRatio="292 / 1100">
+        <h1 id="cemetery-title">Stablecoin Cemetery</h1>
+      </PlotMapHero>
+      <PlotMapLegend firstYear={cohortMap.firstYear} lastYear={cohortMap.lastYear} />
+    </CemeterySelectionProvider>
+  );
+}
 
 describe("PlotMapHero keyboard model", () => {
   it("gives the plan one tab stop on the newest grave and keeps the hero within eight stops", () => {
@@ -175,14 +178,15 @@ describe("PlotMapHero keyboard model", () => {
   });
 
   it("walks a section chronologically with ←/→, crosses sections at the nearest date with ↑/↓, and jumps with Home/End", () => {
-    renderHero();
+    renderPinCohort();
     // Need both a peer and a later occupied lane.
-    const sectionIndex = map.keyboard.sections.findIndex((s, index) =>
-      s.ids.length > 1 && map.keyboard.sections.slice(index + 1).some((other) => other.ids.length > 0),
+    const { sections } = cohortMap.keyboard;
+    const sectionIndex = sections.findIndex((s, index) =>
+      s.ids.length > 1 && sections.slice(index + 1).some((other) => other.ids.length > 0),
     );
     expect(sectionIndex).toBeGreaterThanOrEqual(0);
-    const section = map.keyboard.sections[sectionIndex];
-    const next = map.keyboard.sections.slice(sectionIndex + 1).find((s) => s.ids.length > 0)!;
+    const section = sections[sectionIndex];
+    const next = sections.slice(sectionIndex + 1).find((s) => s.ids.length > 0)!;
     const startId = section.ids[section.ids.length - 1];
     const start = grave(startId);
     act(() => start.focus());
@@ -223,7 +227,7 @@ describe("PlotMapHero pinning", () => {
     fireEvent.keyDown(ust, { key: "Escape" });
     expect(ust.getAttribute("aria-pressed")).toBe("false");
     expect(selection.setRecordHash).toHaveBeenLastCalledWith(null);
-    expect(screen.queryByRole("article", { name: /TerraUSD/ })?.hasAttribute("data-preview") ?? true).toBe(true);
+    expect(screen.queryByRole("article", { name: /TerraUSD/ })).toBeNull();
   });
 
   it("hands 'Read in the register' to the register's reveal", () => {
@@ -234,7 +238,7 @@ describe("PlotMapHero pinning", () => {
   });
 
   it("owns the selection's pin handler only while the desktop plan is the live layer", () => {
-    renderHero();
+    renderPinCohort();
     expect(selection.registerPinGrave).toHaveBeenCalledTimes(1);
     act(() => pinHandler!("mim-abracadabra", "register"));
     expect(grave("mim-abracadabra").getAttribute("aria-pressed")).toBe("true");
@@ -279,13 +283,7 @@ describe("PlotMapHero responsive selection continuity", () => {
   function renderResponsive() {
     selection.real = true;
     portrait.real = true;
-    return render(
-      <CemeterySelectionProvider knownIds={pinCohortRows.map((row) => row.id)}>
-        <PlotMapHero rows={pinCohortRows} asOf={asOf} atlas={atlas} layout={pinCohortLayout} portraitAspectRatio="292 / 1100">
-          <h1 id="cemetery-title">Stablecoin Cemetery</h1>
-        </PlotMapHero>
-      </CemeterySelectionProvider>,
-    );
+    return render(<CohortScene />);
   }
 
   it("restores the live pin across layouts without replaying focus or scroll and never resurrects a dismissed pin", () => {
@@ -384,7 +382,7 @@ describe("PlotMapHero beam motion", () => {
 
   it("under reduced motion aims at once and adds no transition", () => {
     motion.reduced = true;
-    const hero = renderHero();
+    const hero = renderPinCohort();
     fireEvent.pointerOver(grave("mim-abracadabra"));
     expect(hero.querySelector("[data-plot-beam]")?.getAttribute("data-beam")).toBe("aim");
     expect(hero.querySelector<SVGGElement>("[data-plot-beam] > g")?.style.getPropertyValue("transition")).toBe("");
@@ -452,7 +450,11 @@ describe("desktopPlotLayout and SSR contracts", () => {
     portrait.real = true;
     selection.real = true;
 
-    const heroHtml = renderToStaticMarkup(<CemeteryScene />);
+    const heroHtml = renderToStaticMarkup(
+      <CemeterySelectionProvider knownIds={rows.map((r) => r.id)}>
+        <CemeteryHero rows={rows} stats={stats} asOf={asOf} atlas={atlas} portraitAspectRatio="269.6 / 1057.5" />
+      </CemeterySelectionProvider>,
+    );
     for (const token of [
       'aria-label="Stablecoin Cemetery plot map"', "data-plot-strata-divider", "cem-world-clip",
       "cem-sea-fade", "cem-g-col-dim", "cem-g-sea", `id="grave-${UST}"`, "data-plot-portrait-skeleton",
@@ -544,7 +546,7 @@ describe("desktopPlotLayout and SSR contracts", () => {
 describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", () => {
   it("avoids hover strobing (no plan-wide dim on plain pointer hover), activates spotlight on keyboard focus and pin, and composes E9 lenses with zoom & Escape", () => {
     selection.real = true;
-    const { container } = render(<CemeteryScene />);
+    const { container } = render(<CohortScene />);
     const svg = container.querySelector<SVGSVGElement>("[data-plot-svg]")!;
     const focusLayer = svg.querySelector("[data-plot-layer='focus']")!;
     expect(svg.querySelector("[data-plot-layer='hits']")).toBeTruthy();
@@ -552,7 +554,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     expect(focusLayer.querySelector("[data-focus-copy]")).toBeNull();
 
     // F4: plain pointer hover shows compact tag + focus redraw + hot ring WITHOUT dimming the field.
-    const usdn = document.getElementById("grave-usdn-neutrino-usd-2022-04") as HTMLElement;
+    const usdn = grave("usdn-neutrino-usd-2022-04");
     fireEvent.pointerOver(usdn);
     const tag = container.querySelector<HTMLElement>("[data-plot-tag]")!;
     expect(tag.getAttribute("data-on")).toBe("true");
@@ -594,10 +596,10 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     expect(container.querySelector("[data-plot-status]")?.textContent).toMatch(/Highlighting Pharos archive page:/);
 
     // F17: pointer-hovering a non-archived ghosted grave while the archived lens is active must not pop it to focus.
-    const unarchived = map.graves.find((g) => !g.archived && g.id !== UST)!;
-    fireEvent.pointerOver(document.getElementById(`grave-${unarchived.id}`)!);
+    const unarchived = cohortMap.graves.find((g) => !g.archived && g.id !== UST)!;
+    fireEvent.pointerOver(grave(unarchived.id));
     expect(focusLayer.querySelector(`[data-focus-copy='${unarchived.id}']`)).toBeNull();
-    fireEvent.pointerOut(document.getElementById(`grave-${unarchived.id}`)!);
+    fireEvent.pointerOut(grave(unarchived.id));
 
     fireEvent.click(container.querySelector("[data-plot-signpost='algorithmic-failure']")!);
     expect(container.querySelector("[data-plot-lens-clear]")).toBeTruthy();
@@ -605,10 +607,10 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     expect(svg.getAttribute("data-dim")).toBe("lens");
 
     // F17 while zoomed: pointer-hovering a ghosted non-member (regulatory) must not pop it to focus.
-    const regGrave = map.graves.find((g) => g.cause === "regulatory")!;
-    fireEvent.pointerOver(document.getElementById(`grave-${regGrave.id}`)!);
+    const regGrave = cohortMap.graves.find((g) => g.cause === "regulatory")!;
+    fireEvent.pointerOver(grave(regGrave.id));
     expect(focusLayer.querySelector(`[data-focus-copy='${regGrave.id}']`)).toBeNull();
-    fireEvent.pointerOut(document.getElementById(`grave-${regGrave.id}`)!);
+    fireEvent.pointerOut(grave(regGrave.id));
 
     pressDocument("Escape");
     expect(screen.queryByRole("article")).toBeNull();
@@ -626,7 +628,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     phone = true;
     portrait.real = true;
     selection.real = true;
-    const { container } = render(<CemeteryScene />);
+    const { container } = render(<CohortScene />);
     expect(container.querySelector("[data-plot-svg]")).toBeNull();
     const portraitSvg = container.querySelector<SVGSVGElement>("[data-plot-portrait-svg]")!;
     expect(portraitSvg).toBeTruthy();
@@ -641,7 +643,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     expect(document.querySelector("[data-plot-sheet]")?.getAttribute("data-open")).toBe("true");
     const ustRing = container.querySelector("[data-plot-portrait-ring='ust-terrausd-2022-05']")!;
     expect(ustRing).toBeTruthy();
-    const ustPortrait = portraitMap.graves.find((g) => g.id === UST)!;
+    const ustPortrait = buildCemeteryPlotMap(toPlotMapInput(pinCohortRows), { asOf, preset: "portrait" }).graves.find((g) => g.id === UST)!;
     const ustPad = lotPadCell(ustPortrait.cell);
     const padPts = [
       project(PLOT_PROJECTIONS.portrait, ustPad.i0, ustPad.j0, 0),

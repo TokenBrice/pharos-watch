@@ -1,10 +1,6 @@
-import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
-
 export interface CdpMeasurementTargetBase {
   assetId: string;
   chain: { key: string; evmChainId: number };
-  /** Tried in order; a failure restarts the whole measurement on the next endpoint, never mixing sources in one file. */
-  rpcs: readonly string[];
   overlaySources: readonly { label: string; url: string }[];
 }
 
@@ -161,12 +157,6 @@ export type CdpMeasurementTarget =
   | WrapperMechanismMeasurementTarget
   | ResupplyMeasurementTarget;
 
-const ETHEREUM_RPCS = [
-  "https://ethereum-rpc.publicnode.com",
-  "https://eth.llamarpc.com",
-  "https://1rpc.io/eth",
-] as const;
-const CELO_RPCS = ["https://forno.celo.org"] as const;
 const MENTO_COUNTER_TOKEN = "0x765de816845861e75a25fca122bb6898b8b1282a";
 const MENTO_BIPOOL_MANAGER = "0x22d9db95e6ae61c104a7b6f6c78d7993b94ec901";
 const MENTO_SOURCES = [
@@ -192,7 +182,6 @@ const MENTO_BROKER_TARGETS: readonly MentoBrokerMeasurementTarget[] = [
   family: "mento-conversion-evidence-v1",
   mode: "broker-pool",
   chain: { key: "celo", evmChainId: 42220 },
-  rpcs: CELO_RPCS,
   contracts: { token, counterToken: MENTO_COUNTER_TOKEN, biPoolManager: MENTO_BIPOOL_MANAGER },
   maxExchangeIds: 64,
   overlaySources: MENTO_SOURCES,
@@ -203,7 +192,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "cdp-enosys",
     family: "liquity-v2-enumerated-v1",
     chain: { key: "flare", evmChainId: 14 },
-    rpcs: ["https://flare-api.flare.network/ext/C/rpc"],
     contracts: {
       token: "0x6cd3a5ba46fa254d4d2e3c2b37350ae337e94a0f",
       collateralRegistry: "0x9474206bc035d03d142264fd9913d1d51246d3ac",
@@ -254,7 +242,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "usdq-quill",
     family: "liquity-v2-enumerated-v1",
     chain: { key: "scroll", evmChainId: 534352 },
-    rpcs: ["https://rpc.scroll.io"],
     contracts: {
       token: "0xdb9e8f82d6d45fff803161f2a5f75543972b229a",
       collateralRegistry: "0x358d90036e70542ae24b3813c0efecc1f8811442",
@@ -305,7 +292,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "gbpm-mento",
     family: "liquity-v2-enumerated-v1",
     chain: { key: "celo", evmChainId: 42220 },
-    rpcs: CELO_RPCS,
     contracts: {
       token: "0xccf663b1ff11028f0b19058d0f7b674004a40746",
       collateralRegistry: "0x1bedd4334335522b0a0e8e610d326b16b0a605fb",
@@ -338,7 +324,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     family: "mento-conversion-evidence-v1",
     mode: "fpmm-pool",
     chain: { key: "celo", evmChainId: 42220 },
-    rpcs: CELO_RPCS,
     contracts: {
       token: "0xc45ecf20f3cd864b32d9794d6f76814ae8892e20",
       counterToken: MENTO_COUNTER_TOKEN,
@@ -351,7 +336,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     family: "mento-conversion-evidence-v1",
     mode: "fpmm-pool",
     chain: { key: "celo", evmChainId: 42220 },
-    rpcs: CELO_RPCS,
     contracts: {
       token: "0xb55a79f398e759e43c95b979163f30ec87ee131d",
       counterToken: MENTO_COUNTER_TOKEN,
@@ -363,7 +347,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "cjpy-yamato",
     family: "yamato-system-v1",
     chain: { key: "ethereum", evmChainId: 1 },
-    rpcs: ETHEREUM_RPCS,
     contracts: {
       token: "0x1cfa5641c01406ab8ac350ded7d735ec41298372",
       yamato: "0x02fe72b2e9ff717ebf3049333b184e9cd984f257",
@@ -384,7 +367,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "gho-aave",
     family: "gho-facilitator-evidence-v1",
     chain: { key: "ethereum", evmChainId: 1 },
-    rpcs: ETHEREUM_RPCS,
     contracts: { token: "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f" },
     trackedGsms: ["0x3a3868898305f04bec7fea77becff04c13444112", "0x882285e62656b9623af136ce3078c6bdcc33f5e3"],
     maxFacilitators: 32,
@@ -400,7 +382,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "fxusd-f-x-protocol",
     family: "fx-protocol-v1",
     chain: { key: "ethereum", evmChainId: 1 },
-    rpcs: ["https://eth.blockscout.com/api/eth-rpc", ...ETHEREUM_RPCS],
     contracts: {
       token: "0x085780639cc2cacd35e474e71f4d000e2405d8f6",
       poolManager: "0x250893ca4ba5d05626c785e8da758026928fcd24",
@@ -433,7 +414,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "fxsave-f-x-protocol",
     family: "wrapper-mechanism-v1",
     chain: { key: "ethereum", evmChainId: 1 },
-    rpcs: ETHEREUM_RPCS,
     contracts: {
       wrapper: "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
       expectedAsset: "0x65c9a641afceb9c0e6034e558a319488fa0fa3be",
@@ -458,7 +438,6 @@ const ADDITIONAL_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "reusd-resupply",
     family: "resupply-pairs-v1",
     chain: { key: "ethereum", evmChainId: 1 },
-    rpcs: ETHEREUM_RPCS,
     contracts: {
       token: "0x57ab1e0003f623289cd798b1824be09a793e4bec",
       registry: "0x10101010e0c3171d894b71b3400668af311e7d94",
@@ -486,7 +465,6 @@ export const CDP_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "bd-basedollar",
     family: "liquity-v2",
     chain: { key: "base", evmChainId: 8453 },
-    rpcs: ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.llamarpc.com"],
     contracts: {
       token: "0x252d36f435582ecb01686448d21e8c9ea0b2ca65",
       collateralRegistry: "0x7551ebfc8340b7f91874942be9c653733d4fb04f",
@@ -514,7 +492,6 @@ export const CDP_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "bold-liquity",
     family: "liquity-v2",
     chain: { key: "ethereum", evmChainId: 1 },
-    rpcs: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://1rpc.io/eth"],
     contracts: {
       token: "0x6440f144b7e50d6a8439336510312d2f54beb01d",
       collateralRegistry: "0xf949982b91c8c61e952b3ba942cbbfaef5386684",
@@ -547,7 +524,6 @@ export const CDP_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "feusd-felix",
     family: "liquity-v2",
     chain: { key: "hyperevm", evmChainId: 999 },
-    rpcs: [HYPEREVM_HISTORY_RPC_URL],
     contracts: {
       token: "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70",
       collateralRegistry: "0x9de1e57049c475736289cb006212f3e1dce4711b",
@@ -575,7 +551,6 @@ export const CDP_MEASUREMENT_TARGETS: readonly CdpMeasurementTarget[] = [
     assetId: "lusd-liquity",
     family: "liquity-v1",
     chain: { key: "ethereum", evmChainId: 1 },
-    rpcs: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://1rpc.io/eth"],
     contracts: {
       token: "0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
       troveManager: "0xa39739ef8b0231dbfa0dcda07d7e29faabcf4bb2",

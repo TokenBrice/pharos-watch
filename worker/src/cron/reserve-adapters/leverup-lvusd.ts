@@ -1,12 +1,10 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
-import { createAdapterIoLimiter } from "./concurrency";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { createAdapterIoLimiter } from "../../lib/reserve-observation/concurrency";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { fetchEvmBranchBalancesReserves } from "./evm-branch-balances";
 import { makeOnchainCallers, requireOnchainInput } from "./helpers";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 const ADAPTER_KEY = "leverup-lvusd";
@@ -41,12 +39,7 @@ const BRANCH_PARAMS = {
 };
 
 /** The LVUSD-only registry is authoritative; LVMON and MON staking are excluded. */
-export async function fetchLeverupLvusdReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchLeverupLvusdReserves: AdapterFn = async (coin, config, signal, ctx) => {
   parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   if (coin.id !== "lvusd-leverup" || input.chain !== "monad" ||
@@ -83,4 +76,4 @@ export async function fetchLeverupLvusdReserves(
       details: { ...result.metadata?.details, reserveIssuer: ISSUER, transparency: TRANSPARENCY, designatedVault: VAULT },
     },
   };
-}
+};

@@ -1,0 +1,303 @@
+{
+  "entries": [
+    {
+      "_order": 136,
+      "id": "uw-weusd-picwe-5bdd18b60a5fb6bc",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
+      "sourcesRefs": [
+        "source:399b2e9629c695f70d167282",
+        "source:248e660f6ef36ce51f22f8a0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1a9d165779d9ba27577fcaba",
+        "surface:7856066dfe0873f98f3a20e7",
+        "surface:12e7ae60171a0e9d54daca6a",
+        "surface:08b206ac6b0248f9c9aee4a5",
+        "surface:279677230b0ae2f77642cdab",
+        "surface:540c1561055bde1aa8256b01",
+        "surface:87fab9aee6a2ae891bc0449f",
+        "surface:667e8050efdb6b1c567a3977",
+        "surface:5cf9a07e8937f0937163b0a1"
+      ],
+      "rationale": "Current docs claim USDC backing and reserve-lock minting but publish no dated measured whole-WEUSD book/denominator or recurring common-clock reconciliation covering all native deployments, mint/burn and cross-chain reserves/deficits. Security audits, transaction monitoring and local reserve getter ABIs do not establish that financial scope. Prior conflicting basket descriptions remain unresolved; no 100% USDC composition or favorable reconciliation is invented."
+    },
+    {
+      "_order": 137,
+      "id": "uw-weusd-picwe-60a64c405e7394b7",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
+      "sourcesRefs": [
+        "source:399b2e9629c695f70d167282",
+        "source:248e660f6ef36ce51f22f8a0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1a9d165779d9ba27577fcaba",
+        "surface:7856066dfe0873f98f3a20e7",
+        "surface:12e7ae60171a0e9d54daca6a",
+        "surface:08b206ac6b0248f9c9aee4a5",
+        "surface:279677230b0ae2f77642cdab",
+        "surface:540c1561055bde1aa8256b01",
+        "surface:87fab9aee6a2ae891bc0449f",
+        "surface:667e8050efdb6b1c567a3977",
+        "surface:5cf9a07e8937f0937163b0a1"
+      ],
+      "rationale": "Current docs claim USDC backing and reserve-lock minting but publish no dated measured whole-WEUSD book/denominator or recurring common-clock reconciliation covering all native deployments, mint/burn and cross-chain reserves/deficits. Security audits, transaction monitoring and local reserve getter ABIs do not establish that financial scope. Prior conflicting basket descriptions remain unresolved; no 100% USDC composition or favorable reconciliation is invented."
+    },
+    {
+      "_order": 1518,
+      "id": "rs049-weusd-picwe-assurance-reconciliation-20261029",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:15:00Z",
+      "reviewer": "Research sprint RS-049 (2026-10-29)",
+      "sourcesRefs": [
+        "source:5cbb66b874fcab8fa829c57b",
+        "source:c7edf69a5cd4b2a2cc0be490",
+        "source:75d230d6429d8afd66925f65",
+        "source:bf901e959ac1f73ab6c54609",
+        "source:bd746c9a2904aac23cc02f73"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7856066dfe0873f98f3a20e7",
+        "surface:12e7ae60171a0e9d54daca6a",
+        "surface:08b206ac6b0248f9c9aee4a5",
+        "surface:279677230b0ae2f77642cdab",
+        "surface:667e8050efdb6b1c567a3977",
+        "surface:3dbae4f434558c5a790de0f1"
+      ],
+      "rationale": "Re-read the complete PicWe documentation corpus on 2026-10-29 (docs index, What is WEUSD, Mint & Redeem, FAQ, Security). PicWe still publishes only a category claim — 'Current Collateral | 100% USDC (Phase 1)' with 'On-chain reserves / Real-time auditability' — and repeats it in the FAQ. No dated reserve-to-whole-liability reconciliation, examination, attestation or reserve report exists: the Security page's only audit is 'Core contracts | Completed - Audited by Movebit', a smart-contract review whose scope excludes reserves. The corpus is internally inconsistent on fee terms ('No protocol fees for minting, redeeming, or cross-chain transfers' in the FAQ versus '100 WEUSD in → 99 USDC out (after 1% redemption fee)' on the Mint & Redeem page), so it cannot serve as a reconciliation basis. The June-August 2026 pinned observation that the published mint contract holds far less USDC than BSC supply remains a scoped observation, not a whole-book census. assuranceAndReconciliation stays unpublished and bounded."
+    },
+    {
+      "_order": 1519,
+      "id": "rs049-weusd-picwe-claim-and-segregation-20261029",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:claimAndSegregation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:claimAndSegregation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:15:00Z",
+      "reviewer": "Research sprint RS-049 (2026-10-29)",
+      "sourcesRefs": [
+        "source:c7edf69a5cd4b2a2cc0be490",
+        "source:75d230d6429d8afd66925f65",
+        "source:5cbb66b874fcab8fa829c57b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7856066dfe0873f98f3a20e7",
+        "surface:12e7ae60171a0e9d54daca6a",
+        "surface:08b206ac6b0248f9c9aee4a5",
+        "surface:279677230b0ae2f77642cdab",
+        "surface:667e8050efdb6b1c567a3977",
+        "surface:3dbae4f434558c5a790de0f1"
+      ],
+      "rationale": "Re-read the PicWe documentation corpus on 2026-10-29. Mint & Redeem describes custody purely mechanically — 'Contract locks USDC in reserve' then mints equal WEUSD and burns WEUSD to release USDC — and publishes no governing legal holder claim, no named trust or segregated account, no security interest and no insolvency priority. The FAQ asserts the opposite governance posture from the same corpus ('No central authority controls fund movements or pricing' beside 'Critical contracts can be paused in emergencies' and documented upgradeable proxies), and no terms-of-service or product-terms document was located on the docs site. Because claim, segregation and seniority are issuer-publishable and none is published, the claimAndSegregation datum remains unpublished rather than defaulting to unsecured or secured."
+    },
+    {
+      "_order": 1520,
+      "id": "rs049-weusd-picwe-custody-continuity-20261029",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:15:00Z",
+      "reviewer": "Research sprint RS-049 (2026-10-29)",
+      "sourcesRefs": [
+        "source:c7edf69a5cd4b2a2cc0be490",
+        "source:bf901e959ac1f73ab6c54609",
+        "source:5cbb66b874fcab8fa829c57b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7856066dfe0873f98f3a20e7",
+        "surface:12e7ae60171a0e9d54daca6a",
+        "surface:08b206ac6b0248f9c9aee4a5",
+        "surface:279677230b0ae2f77642cdab",
+        "surface:667e8050efdb6b1c567a3977",
+        "surface:3dbae4f434558c5a790de0f1"
+      ],
+      "rationale": "Re-read the PicWe documentation corpus on 2026-10-29. Documented custody is issuer-operated smart-contract infrastructure with no named bank, trust or qualified custodian, no upstream USDC custody provider, no rehypothecation or anti-rehypothecation term and no successor-custody mechanics: the Mint & Redeem page only says 'Contract locks USDC in reserve'. The Security page's operational controls are generic rows ('Multi-sig | Critical operations require multiple signatures', 'Timelocks | Delayed execution for sensitive changes', 'Monitoring | Real-time transaction monitoring') that identify no controller, threshold, delay or failure-domain. Custody continuity and provider allocation are issuer-publishable and unpublished, so the component stays bounded-unknown."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 175,
+      "id": "source:399b2e9629c695f70d167282",
+      "value": {
+        "url": "https://docs.picwe.org/what-is-weusd",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": "2026-04-27",
+        "location": "Definition and Core Properties",
+        "excerpt": "Today, WEUSD is minted 1:1 against USDC.",
+        "assertion": "A design/backing claim, not a dated whole-asset reserve inventory or supply-to-backing reconciliation cadence."
+      }
+    },
+    {
+      "_order": 176,
+      "id": "source:248e660f6ef36ce51f22f8a0",
+      "value": {
+        "url": "https://docs.picwe.org/developers/security",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": "2026-04-27",
+        "location": "Operational Security",
+        "excerpt": "Real-time transaction monitoring",
+        "assertion": "Transaction/security monitoring does not establish all-chain token liabilities reconciled to reserves on a common clock."
+      }
+    },
+    {
+      "_order": 1959,
+      "id": "source:5cbb66b874fcab8fa829c57b",
+      "value": {
+        "url": "https://docs.picwe.org/what-is-weusd",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-04-27",
+        "location": "Core Properties / Key Features, Decentralized & Transparent",
+        "excerpt": "Current Collateral | 100% USDC (Phase 1) … Smart contract managed / On-chain reserves / Real-time auditability / No central point of failure",
+        "assertion": "PicWe's standing WEUSD claim is a 100% USDC category with 'on-chain reserves' and 'real-time auditability'; no inventory, attestation, engagement or reconciliation procedure is published."
+      }
+    },
+    {
+      "_order": 1960,
+      "id": "source:75d230d6429d8afd66925f65",
+      "value": {
+        "url": "https://docs.picwe.org/faq",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2026-04-27",
+        "location": "FAQ — General / WEUSD / Security",
+        "excerpt": "No central authority controls fund movements or pricing. … No protocol fees for minting, redeeming, or cross-chain transfers. … Critical contracts can be paused in emergencies",
+        "assertion": "The FAQ simultaneously claims no central authority and no protocol fees while the mint/redeem page charges a 1% redemption fee and both pages document pause and upgradeable proxies, so the corpus states no coherent or binding holder claim."
+      }
+    },
+    {
+      "_order": 1961,
+      "id": "source:bd746c9a2904aac23cc02f73",
+      "value": {
+        "url": "https://github.com/Picwe/picwe-docs",
+        "observedAt": "2026-10-29T19:14:30Z",
+        "datumAsOf": null,
+        "location": "Repository file listing — src/content",
+        "excerpt": "src/content/faq.mdx … src/content/fees.mdx … src/content/mint-and-redeem.mdx … src/content/developers/security.mdx … src/content/developers/contracts.mdx",
+        "assertion": "The complete official documentation repository's content tree holds product, fee, mint/redeem, FAQ, security and developer pages only: no reserve, transparency, attestation, audit-report, proof-of-reserves or terms-of-service document exists in the issuer's documentation corpus."
+      }
+    },
+    {
+      "_order": 1962,
+      "id": "source:bf901e959ac1f73ab6c54609",
+      "value": {
+        "url": "https://docs.picwe.org/developers/security",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2026-04-27",
+        "location": "Audit Status / Operational Security",
+        "excerpt": "Core contracts | Completed - Audited by Movebit … Multi-sig | Critical operations require multiple signatures … Timelocks | Delayed execution for sensitive changes",
+        "assertion": "The only published audit is a Movebit smart-contract security review, which does not cover reserve accounting; multi-sig, timelock and monitoring claims name no controller, threshold or delay."
+      }
+    },
+    {
+      "_order": 1963,
+      "id": "source:c7edf69a5cd4b2a2cc0be490",
+      "value": {
+        "url": "https://docs.picwe.org/mint-and-redeem",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": "2026-04-27",
+        "location": "Redeem WEUSD — On-Chain Flow / Fee Structure",
+        "excerpt": "Contract locks USDC in reserve … 100 WEUSD in → 99 USDC out (after 1% redemption fee)",
+        "assertion": "Documented custody is an issuer-operated mint contract that locks USDC, and the same page prices redemption at 1% while asserting instant, unconditional redemption; no custodian, trust, segregation or successor-custody term appears."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 397,
+      "id": "surface:1a9d165779d9ba27577fcaba",
+      "value": "https://www.picwe.org/en"
+    },
+    {
+      "_order": 398,
+      "id": "surface:7856066dfe0873f98f3a20e7",
+      "value": "https://docs.picwe.org/"
+    },
+    {
+      "_order": 399,
+      "id": "surface:12e7ae60171a0e9d54daca6a",
+      "value": "https://docs.picwe.org/what-is-weusd"
+    },
+    {
+      "_order": 400,
+      "id": "surface:08b206ac6b0248f9c9aee4a5",
+      "value": "https://docs.picwe.org/mint-and-redeem"
+    },
+    {
+      "_order": 401,
+      "id": "surface:279677230b0ae2f77642cdab",
+      "value": "https://docs.picwe.org/faq"
+    },
+    {
+      "_order": 402,
+      "id": "surface:540c1561055bde1aa8256b01",
+      "value": "https://docs.picwe.org/developers/contracts"
+    },
+    {
+      "_order": 403,
+      "id": "surface:87fab9aee6a2ae891bc0449f",
+      "value": "https://docs.picwe.org/developers/api-reference"
+    },
+    {
+      "_order": 404,
+      "id": "surface:667e8050efdb6b1c567a3977",
+      "value": "https://docs.picwe.org/developers/security"
+    },
+    {
+      "_order": 405,
+      "id": "surface:5cf9a07e8937f0937163b0a1",
+      "value": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/module/weusd_mint_redeem"
+    },
+    {
+      "_order": 3071,
+      "id": "surface:3dbae4f434558c5a790de0f1",
+      "value": "https://github.com/Picwe/picwe-docs"
+    }
+  ]
+}

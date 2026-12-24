@@ -170,6 +170,7 @@ export function buildExecutableRedemptionCapacityTelemetry(
 export function finalizeErc4626RedemptionCapacity(input: {
   supplyAssetsRaw: bigint;
   idleCapacityRaw: bigint | null;
+  diagnosticIdleBalanceRaw?: bigint | null;
   configured: Erc4626CapacityObservation | null;
   pause: Erc4626CapacityPauseProbe;
 }): RedemptionCapacityTelemetry | null {
@@ -181,6 +182,7 @@ export function finalizeErc4626RedemptionCapacity(input: {
   if (configured.source === "fraxtal-hop-withdrawable" && configured.route.settlementBoundUnproven) return null;
 
   const { supplyAssetsRaw, idleCapacityRaw, pause } = input;
+  const diagnosticIdleRaw = input.diagnosticIdleBalanceRaw !== undefined ? input.diagnosticIdleBalanceRaw : idleCapacityRaw;
   const underlyingDecimals = configured.underlyingDecimals;
   if (configured.source === "erc4626-atomic-full-backing") {
     const capacityUsd = decimalNumberFromBigInt(supplyAssetsRaw, underlyingDecimals);
@@ -191,7 +193,7 @@ export function finalizeErc4626RedemptionCapacity(input: {
       capacityRaw: supplyAssetsRaw.toString(),
       capacitySource: "erc4626-atomic-full-backing",
       ...configured.route,
-      ...(idleCapacityRaw != null ? { idleUnderlyingBalanceRaw: idleCapacityRaw.toString() } : {}),
+      ...(diagnosticIdleRaw != null ? { idleUnderlyingBalanceRaw: diagnosticIdleRaw.toString() } : {}),
       underlyingDecimals,
       ...(capacityRatioOfSupply != null ? { capacityRatioOfSupply } : {}),
       ...resolveRouteOpenness("erc4626-atomic-full-backing", supplyAssetsRaw, pause),
@@ -199,10 +201,12 @@ export function finalizeErc4626RedemptionCapacity(input: {
   }
 
   const idleRaw = idleCapacityRaw ?? 0n;
-  // These source-bound routes cannot use wallet cash as an executable floor.
+  // Source-bound routes and vaults whose wallet cash is excluded from
+  // redemption accounting cannot use wallet cash as an executable floor.
   // MetaMorpho V1/V1.1 ordinary withdrawals source market claims, not donations.
   // stUSDS's vault balance is first-loss capital encumbered by Lockstake debt.
-  const sourceBound = configured.source === "fraxtal-hop-withdrawable" ||
+  const sourceBound = idleCapacityRaw == null ||
+    configured.source === "fraxtal-hop-withdrawable" ||
     configured.source === "morpho-vault-v1-liquidity" ||
     configured.source === "stusds-unused-funds";
   let capacitySource: Erc4626CapacitySource = sourceBound ? configured.source : "erc4626-idle-underlying";
@@ -271,7 +275,7 @@ export function finalizeErc4626RedemptionCapacity(input: {
     capacityRaw: capacityRaw.toString(),
     capacitySource,
     freshnessKind: provenance.freshnessKind,
-    ...(idleCapacityRaw != null ? { idleUnderlyingBalanceRaw: idleCapacityRaw.toString() } : {}),
+    ...(diagnosticIdleRaw != null ? { idleUnderlyingBalanceRaw: diagnosticIdleRaw.toString() } : {}),
     underlyingDecimals,
     ...(capacityRatioOfSupply != null ? { capacityRatioOfSupply } : {}),
     ...routeOpenness,

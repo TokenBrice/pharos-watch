@@ -1,0 +1,75 @@
+{
+  "overlays": [
+    {
+      "_order": 49,
+      "assetId": "m-m0",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "M0 protocol roles and independent Validator attestations (30-hour collateral update interval)",
+          "url": "https://docs.m0.org/protocol/roles"
+        },
+        {
+          "label": "M0 MinterGateway collateral verification and expiry rules (expired collateral counts as zero; deactivated-minter collateral backs inactiveOwedM)",
+          "url": "https://docs.m0.org/protocol/minting-burning"
+        },
+        {
+          "label": "M0 current collateral-composition API recipe",
+          "url": "https://docs.m0.org/api-reference/protocol/recipes/collateral-composition"
+        },
+        {
+          "label": "M0 Protocol API GraphQL endpoint (CollateralCurrent queried 2026-07-20)",
+          "url": "https://protocol-api.m0.org/graphql"
+        },
+        {
+          "label": "M0 Foundation research on approved collateral structures for Minters, 2024-11-20 (short-term T-bill eligibility bound; CrossLend / Asset Repository S.a r.l. / DEKA Bank custody structure)",
+          "url": "https://research.m0.org/research/expanding-available-collateral-structures-for-minters"
+        },
+        {
+          "label": "Complete M0 collateral and debt comparison at Ethereum26236763, 2026-10-20",
+          "url": "https://eth.blockscout.com/block/26236763"
+        },
+        {
+          "label": "AUD05 current independently operated Chronicle M0 Proof of Asset, verified five-minter signatures and collateral/supply view, retrieved 2026-10-21",
+          "url": "https://chroniclelabs.org/dashboard/proof-of-asset/m-by-m0"
+        },
+        {
+          "label": "AUD05 Chronicle source-level Proof of Asset verification methodology and M0 scope, retrieved 2026-10-21",
+          "url": "https://docs.chroniclelabs.org/Products/proofOfAsset/proofOfAssetOverview"
+        }
+      ],
+      "notes": "Prior finding stands: M0 requires threshold signatures from independent permissioned Validators that directly verify each Minter's off-chain collateral, binds signatures to fresh timestamps and retrieval proposals, treats expired collateral as zero for protocol calculations, and exposes the resulting composition through the Protocol API, supporting adequate loss-recovery design as an assurance and reconciliation control without asserting a separate legal recovery waterfall. New on 2026-07-20: the M0 Foundation research post of 2024-11-20 establishes that the only eligible asset is short-term U.S. T-Bills (then a 90-day maximum with a governance proposal to extend to 180 days whose final disposition was not re-verified) custodied on behalf of the protocol through named securitization structures — CrossLend GmbH (investment manager, Germany), Asset Repository S.a r.l (Luxembourg SPV), DEKA Bank (custodian, Germany) — with bankruptcy-remoteness and asset transparency as required properties; that structure plus the minting-burning rule that a deactivated minter's collateral remains to back its inactiveOwedM supports limited fund claim and seniority, because no public security agreement gives M holders a documented direct legal claim or seniority over SPV assets and current per-minter structure adoption is unpublished. NAV valuation is curated limited as a par-token analog: M carries no fund NAV; collateral value is validator-attested on a 30-hour cadence (roles page: update collateral interval is 30 hours) with expiry-to-zero enforcement and a 99.5% mint ratio bounding debt below attested value, but the measured validator threshold is 1, the off-chain valuation methodology is not public, and there is no independent fund administrator. Duration and liquidity is limited: the short-term T-bill policy bound is documented and the Protocol API queried 2026-07-20 returned totalTreasuries 0 and remainingTerm 0 with eligibleTokenCollateral of 256,307,653,183,830 raw 6-decimal units (approximately $256.3M, i.e. composition now dominated by tokenized T-bill fund collateral), but no current per-structure WAM is published, the 90-to-180-day extension status is unverified, and holder-level redemption liquidity is not protocol-guaranteed because minting and burning are permissioned-minter functions. AUD05 adversarial audit 2026-10-21 restores only adequate lossRecoveryDesign using the recovered current independently operated Chronicle M0 Proof of Asset oracle. Its technical-verification disclaimer is retained: no audit or attestation of underlying records/assets is claimed. The C27 statement that no current independent component oracle was established is superseded; original July20 global start and historical observations remain unchanged.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-21",
+            "reviewer": "AUD05 downgrade audit 2026-10-21",
+            "rationale": "RESTORE: the overnight conclusion missed a current independently operated Chronicle Proof of Asset oracle, an expressly admissible adequate evidence class. The public M0 feed verification completed Asset verified on 2026-10-21 and exposed EIP-712 signatures for all five minters in the retained complete native book, with observations 2026-10-20 11:07 through 2026-10-21 10:40 and no pending collateral retrieval IDs. It separately displays native M supply and custodian-sourced portfolio holdings. This establishes current independent component-scoped oracle verification, not a financial audit, guarantee of underlying records/assets, whole-wM assurance, executable redemption capacity or a synchronized collateralization measurement. Dashboard portfolio market value and signed nominal collateral use different bases; no ratio is inferred. Original July20 global review start, all historical pins, other component qualities, and D33 periodic/unknown supervision remain unchanged.",
+            "sources": [
+              {
+                "label": "AUD05 current independently operated Chronicle M0 Proof of Asset, verified five-minter signatures and collateral/supply view, retrieved 2026-10-21",
+                "url": "https://chroniclelabs.org/dashboard/proof-of-asset/m-by-m0"
+              },
+              {
+                "label": "AUD05 Chronicle source-level Proof of Asset verification methodology and M0 scope, retrieved 2026-10-21",
+                "url": "https://docs.chroniclelabs.org/Products/proofOfAsset/proofOfAssetOverview"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

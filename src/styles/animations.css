@@ -1,0 +1,351 @@
+@layer base {
+  /* Live data change indicators */
+  @keyframes pharos-flash-up {
+    0% {
+      background-color: oklch(0.7 0.15 145 / 0.3);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+
+  @keyframes pharos-flash-up-alt {
+    0% {
+      background-color: oklch(0.7 0.15 145 / 0.3);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+
+  @keyframes pharos-flash-down {
+    0% {
+      background-color: oklch(0.7 0.15 25 / 0.3);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+
+  @keyframes pharos-flash-down-alt {
+    0% {
+      background-color: oklch(0.7 0.15 25 / 0.3);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+
+  .pharos-data-fresh-up {
+    animation: pharos-flash-up 1.5s ease-out;
+  }
+
+  .pharos-data-fresh-up-b {
+    animation-name: pharos-flash-up-alt;
+  }
+
+  .pharos-data-fresh-down {
+    animation: pharos-flash-down 1.5s ease-out;
+  }
+
+  .pharos-data-fresh-down-b {
+    animation-name: pharos-flash-down-alt;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pharos-data-fresh-up,
+    .pharos-data-fresh-down {
+      animation: none;
+    }
+  }
+}
+
+@layer components {
+  .pharos-stagger-entrance > * {
+    animation: pharos-fade-in-up var(--motion-duration-entrance) var(--motion-ease-standard) both;
+    animation-delay: calc(var(--stagger-index, 0) * 60ms);
+  }
+
+  .pharos-grade-pop {
+    animation: pharos-grade-pop 400ms var(--motion-ease-spring) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pharos-grade-pop,
+    .pharos-stagger-entrance > * {
+      animation: none;
+    }
+  }
+
+  /* Copy-confirmation emerald ring (M16). A faint emerald ring expands
+     from the icon center after a 40ms hold, fades over 200ms. */
+  @keyframes pharos-copy-ring {
+    0% {
+      transform: translate(-50%, -50%) scale(0.6);
+      opacity: 0;
+    }
+    16% {
+      opacity: 0.45;
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(1.85);
+      opacity: 0;
+    }
+  }
+
+  .pharos-copy-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    pointer-events: none;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    border: 1.5px solid oklch(0.72 0.16 152);
+    transform: translate(-50%, -50%) scale(0.6);
+    animation: pharos-copy-ring 240ms var(--motion-ease-decelerate) 40ms both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pharos-copy-ring {
+      animation: none;
+      display: none;
+    }
+  }
+
+  /* Copy icon cross-fade (M16): 140ms fade between Copy and Check icons. */
+  .pharos-copy-icon {
+    transition: opacity 140ms var(--motion-ease-standard);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pharos-copy-icon {
+      transition: none;
+    }
+  }
+
+  /* Skeleton → content crossfade overlay (M7). Both layers share the same
+     box so opacity transitions don't cause layout reflow. */
+
+  .pharos-crossfade-layer {
+    transition: opacity 180ms var(--motion-ease-decelerate);
+  }
+
+  .pharos-crossfade-layer[data-fading-out="true"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pharos-crossfade-layer {
+      transition: none;
+    }
+  }
+
+  /* Filter chip animations */
+  @keyframes pharos-chip-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.9) translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+
+  .pharos-chip-animate-in {
+    animation: pharos-chip-enter 200ms var(--motion-ease-spring) both;
+  }
+
+
+  /* Score card grid entrance */
+  .pharos-card-enter {
+    animation: pharos-fade-in 200ms var(--motion-ease-standard) both;
+  }
+
+  /* Grade section header entrance */
+  .pharos-section-enter {
+    animation: pharos-fade-in-up 300ms var(--motion-ease-standard) both;
+  }
+}
+
+@layer utilities {
+  /* Command palette spring-in entrance (M12). 180ms with 4% overshoot.
+     Lives in the utilities layer so it overrides the tw-animate-css
+     `data-[state=open]:animate-in zoom-in-95` shorthand on DialogContent.
+     Scoped to ≥640px — mobile palette is full-screen and keeps the fade. */
+  @keyframes pharos-palette-spring-in {
+    0% {
+      opacity: 0;
+      scale: 0.98;
+    }
+    100% {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .pharos-palette-spring-in[data-state="open"] {
+      animation: pharos-palette-spring-in 180ms var(--motion-ease-standard) both;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) and (min-width: 640px) {
+    .pharos-palette-spring-in[data-state="open"] {
+      animation: pharos-fade-in 120ms linear both;
+    }
+  }
+
+  /* --- Experience Elevation: motion primitives --- */
+
+  .animate-fade-in {
+    animation: pharos-fade-in 200ms var(--motion-ease-standard) both;
+  }
+  @keyframes pharos-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes pharos-fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes pharos-grade-pop {
+    0% {
+      transform: scale(0);
+      opacity: 0;
+    }
+    60% {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes pharos-slide-in-right {
+    from {
+      transform: translateX(20px);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [style*="pharos-slide-in-right"] {
+      animation: none !important;
+    }
+  }
+
+  @keyframes pharos-risk-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 oklch(0.7 0.2 25 / 0.25);
+    }
+    50% {
+      box-shadow: 0 0 0 4px oklch(0.7 0.2 25 / 0);
+    }
+  }
+
+  @keyframes pharos-regime-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+  }
+
+  .animate-risk-pulse {
+    animation: pharos-risk-pulse 2s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-risk-pulse {
+      animation: none;
+    }
+  }
+
+  /* ── DEWS Radar animations ─────────────────────────────────────────────── */
+  @keyframes dews-sweep-rotate {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes dews-glow {
+    0%,
+    100% {
+      opacity: 0.1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes dews-center-pulse {
+    0%,
+    100% {
+      opacity: 0.65;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dews-sweep-g {
+      animation-play-state: paused !important;
+    }
+    .dews-glow-r {
+      animation: none !important;
+      opacity: 0.15;
+    }
+    .dews-center-r {
+      animation: none !important;
+      opacity: 0.8;
+    }
+  }
+
+  /* Shimmer loading effect for skeletons */
+  @keyframes pharos-shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, var(--skeleton-base) 0%, var(--skeleton-highlight) 50%, var(--skeleton-base) 100%);
+    background-size: 200% 100%;
+    animation: pharos-shimmer 1.5s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-shimmer {
+      animation: none;
+      background: var(--skeleton-base);
+    }
+  }
+}

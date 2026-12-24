@@ -1,0 +1,98 @@
+{
+  "overlays": [
+    {
+      "_order": 394,
+      "assetId": "syrupusdg-maple",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Maple syrupUSDG legal claim and risk disclosures",
+          "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"
+        },
+        {
+          "label": "Maple syrupUSDG defaults and impairments",
+          "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-defaults-and-impairments.md"
+        },
+        {
+          "label": "Maple pool accounting and impairment authority",
+          "url": "https://docs.maple.finance/technical-resources/pools/accounting/pool-accounting.md"
+        },
+        {
+          "label": "Verified deployed contract 0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a"
+        },
+        {
+          "label": "Verified deployed contract 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
+        },
+        {
+          "label": "Ethereum block 26197300, 2026-10-15T10:25:11Z: native share, complete strategy-list census and accounting",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Chainlink exact syrupUSDG deployments and pools",
+          "url": "https://docs.chain.link/ccip/directory/mainnet/token/syrupUSDG"
+        },
+        {
+          "label": "The Network Firm dashboard explicitly covers sibling syrupUSDC and syrupUSDT only",
+          "url": "https://dashboard.ledgerlens.io/c/maple"
+        },
+        {
+          "label": "Maple security architecture / audits overview, not financial assurance",
+          "url": "https://docs.maple.finance/technical-resources/security"
+        },
+        {
+          "label": "Cayman General Registry: portfolio segregation does not create separate legal personality",
+          "url": "https://www.ciregistry.ky/companies-register/types-of-companies/segregated-portfolio-company/"
+        }
+      ],
+      "notes": "Rev_SyrupusdgMaple primary-evidence review, 2026-10-15. Exact syrupUSDG pooled-credit claim, pro-rata loss allocation, mutable accounting and liquidity-dependent FIFO exit remain supported. At Ethereum block 26197300 (2026-10-15T10:25:11Z), asset() is USDG, decimals() is 6, totalSupply() is 216014803.093997 and totalAssets() is 219249755.996068 USDG. Complete strategyListLength()/strategyList(0) census identifies one LoanManager with 213043086.307244 USDG accounting AUM, plus 6206669.688824 idle pool USDG; neither balance establishes borrower-quality or collateral custody. The October 13 independent LedgerLens dashboard still identifies syrupUSDC/syrupUSDT only, despite Maple's broader syrupUSDG launch-article Proof of Reserves statement. No syrupUSDG-specific financial report, complete borrower quality, maturity ladder, independent valuation cadence or custodian census was retrieved. The legal issuer is Maple International Operations SPC acting for Maple USDG Segregated Portfolio 1; Cayman General Registry states that a portfolio is not a separate legal entity. Ring-fenced recourse does not guarantee bankruptcy immunity or recoveries. Current risk section 4.1 names Spearbit, Three Sigma and 0xMacro as technical auditors, not financial attestors. Existing component assessments and unavailable metrics remain unchanged. Product launch is July 1, 2026; May 25 is earlier contract deployment and supplies no earlier product track record.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "Exact-product disclosures describe institutional lending and supporting strategies without a current weighted-average maturity or complete maturity ladder. No sibling metric is copied.",
+          "sourceUrl": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"
+        },
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "Deterministic share accounting is observable, but exact-product disclosures and pool accounting provide no independently reconciled current syrupUSDG valuation/impairment cadence in days.",
+          "sourceUrl": "https://docs.maple.finance/technical-resources/pools/accounting/pool-accounting.md"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "unavailable",
+          "rationale": "No current complete borrower ratings, concentrations, loan-level collateral quality or delinquency/loss series was retrieved for syrupUSDG; generic overcollateralized-loan language does not establish current credit-book quality.",
+          "sourceUrl": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "applicability": "unavailable",
+          "rationale": "The conversion model is disclosed and code-anchored, but current credit-book valuation timing and impairment-recognition cadence remain unmeasured; no independent NAV administrator or token-specific reconciliation is established.",
+          "sourceUrl": "https://docs.maple.finance/technical-resources/pools/accounting/pool-accounting.md"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "applicability": "unavailable",
+          "rationale": "The issuer is identified but complete current syrupUSDG custodians, provider allocations, reuse safeguards and failure-continuity terms are not disclosed. The reviewed sibling dashboard supplies no USDG coverage.",
+          "sourceUrl": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

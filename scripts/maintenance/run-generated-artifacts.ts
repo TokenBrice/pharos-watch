@@ -6,11 +6,14 @@ import {
   createExecutionUnit,
   runExecutionUnit,
   runShellCommand,
+  runSpawnCommand,
   type CommandImplementation,
 } from "../lib/command-runner.mts";
-import { buildGeneratedArtifactPhases } from "../lib/automation-registry.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
-import { CliUsageError } from "../lib/cli-args.mjs";
+import { buildGeneratedArtifactPhases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
+import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
+import { collectChangedFiles, collectGitPaths, collectStagedFiles } from "../lib/changed-files.mts";
+import { DRIFT_PREFIX } from "../lib/generated-artifacts";
+import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
 
 // Artifacts run through a topological ready-queue DAG scheduler respecting
@@ -20,6 +23,7 @@ import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
 export const GENERATED_ARTIFACTS_MAX_PARALLEL = 4;
 
 interface GeneratedArtifactOptions {
+  automatic?: boolean;
   bootstrap?: boolean;
   buildLifecycles?: readonly string[];
   check?: boolean;
@@ -60,6 +64,7 @@ interface ArtifactExecutionPhase {
 }
 
 interface RunnerUnitResult {
+  output?: string;
   status: number;
   failedCmd: string | null;
   aborted: boolean;
@@ -143,6 +148,7 @@ function buildOverlapRunAfter(artifacts: readonly GeneratedArtifactDefinition[])
 }
 
 function planGeneratedArtifactExecutionPhases({
+  automatic = false,
   bootstrap = false,
   buildLifecycles = [],
   check = false,
@@ -166,6 +172,18 @@ function planGeneratedArtifactExecutionPhases({
     only: [...only],
     phases: [...phases],
   });
+  if (!automatic && only.length > 0 && registryPhases.length === 0) {
+    const filters = [
+      check && "--check",
+      bootstrap && "--bootstrap",
+      buildLifecycles.length && `--build-lifecycle=${buildLifecycles.join(",")}`,
+      phases.length && `--phase=${phases.join(",")}`,
+    ].filter(Boolean).join(" ");
+    const runner = check ? "npm run check:generated-artifacts --" : "node --import tsx scripts/maintenance/run-generated-artifacts.ts";
+    throw new CliUsageError(
+      `--only=${only.join(",")} selects no artifacts with ${filters}. Try ${runner} --only=${only.join(",")}.`,
+    );
+  }
   const runAfterById = buildOverlapRunAfter(registryPhases.flatMap(({ artifacts }) => artifacts));
 
   const skippedIds: string[] = [];
@@ -264,150 +282,67 @@ export function buildGeneratedArtifactExecutionPhases(options: GeneratedArtifact
 }
 
 function parseListValue(value: string): string[] {
-  return value
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const list = value.split(",").map((item) => item.trim());
+  if (list.includes("")) throw new CliUsageError("Expected a comma-separated list of non-empty values");
+  return list;
+}
+
+function parseOnly(value: string | undefined): string[] {
+  const ids = (value ?? "").split(",").map((item) => item.trim());
+  if (ids.some((id) => !id || id.startsWith("-"))) {
+    throw new CliUsageError("--only requires a comma-separated list of non-empty artifact IDs");
+  }
+  return ids;
 }
 
 function parsePhaseList(value: string): number[] {
   return parseListValue(value).map((phase) => {
     if (!/^\d+$/.test(phase)) {
-      throw new Error(`Invalid generated artifact phase: ${phase}`);
+      throw new CliUsageError(`Invalid generated artifact phase: ${phase}`);
     }
     return Number.parseInt(phase, 10);
   });
 }
 
-export function parseGeneratedArtifactsArgs(argv: readonly string[] = []): {
-  bootstrap: boolean;
-  buildLifecycles: string[];
-  check: boolean;
-  includeHistory: boolean;
-  integrityOnly: boolean;
-  continueOnError: boolean;
-  dryRun: boolean;
-  help: boolean;
-  only: string[];
-  phases: number[];
-  skipExistingDeps: boolean;
-} {
-  const options: {
-    bootstrap: boolean;
-    buildLifecycles: string[];
-    check: boolean;
-    includeHistory: boolean;
-    integrityOnly: boolean;
-    continueOnError: boolean;
-    dryRun: boolean;
-    help: boolean;
-    only: string[];
-    phases: number[];
-    skipExistingDeps: boolean;
-  } = {
-    bootstrap: false,
-    buildLifecycles: [],
-    check: false,
-    includeHistory: false,
-    integrityOnly: false,
-    continueOnError: false,
-    dryRun: false,
-    help: false,
-    only: [],
-    phases: [],
-    skipExistingDeps: false,
-  };
-
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === "--bootstrap") {
-      options.bootstrap = true;
-      continue;
-    }
-    if (arg === "--include-history") {
-      options.includeHistory = true;
-      continue;
-    }
-    if (arg === "--check") {
-      options.check = true;
-      continue;
-    }
-    if (arg === "--integrity-only") {
-      options.integrityOnly = true;
-      continue;
-    }
-    if (arg === "--build-lifecycle") {
-      const value = argv[index + 1];
-      if (!value) throw new Error("Missing value for --build-lifecycle");
-      options.buildLifecycles.push(...parseListValue(value));
-      index += 1;
-      continue;
-    }
-    if (arg.startsWith("--build-lifecycle=")) {
-      options.buildLifecycles.push(...parseListValue(arg.slice("--build-lifecycle=".length)));
-      continue;
-    }
-    if (arg === "--continue-on-error") {
-      options.continueOnError = true;
-      continue;
-    }
-    if (arg === "--dry-run") {
-      options.dryRun = true;
-      continue;
-    }
-    if (arg === "--skip-existing-deps") {
-      options.skipExistingDeps = true;
-      continue;
-    }
-    if (arg === "--help" || arg === "-h") {
-      options.help = true;
-      continue;
-    }
-    if (arg === "--only") {
-      const value = argv[index + 1];
-      if (!value) throw new Error("Missing value for --only");
-      options.only.push(...parseListValue(value));
-      index += 1;
-      continue;
-    }
-    if (arg.startsWith("--only=")) {
-      options.only.push(...parseListValue(arg.slice("--only=".length)));
-      continue;
-    }
-    if (arg === "--phase") {
-      const value = argv[index + 1];
-      if (!value) throw new Error("Missing value for --phase");
-      options.phases.push(...parsePhaseList(value));
-      index += 1;
-      continue;
-    }
-    if (arg.startsWith("--phase=")) {
-      options.phases.push(...parsePhaseList(arg.slice("--phase=".length)));
-      continue;
-    }
-
-    throw new Error(`Unknown generated-artifacts option: ${arg}`);
-  }
-
-  if (options.integrityOnly && !options.check) throw new CliUsageError("--integrity-only requires --check");
-  if (options.includeHistory && (options.check || !options.bootstrap)) {
+export function parseGeneratedArtifactsArgs(argv: readonly string[] = []) {
+  const flag = { type: "boolean" } as const;
+  const list = { type: "string", multiple: true } as const;
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      bootstrap: flag, "include-history": flag, check: flag, "integrity-only": flag,
+      "continue-on-error": flag, "dry-run": flag, "skip-existing-deps": flag,
+      "build-lifecycle": list, phase: list, only: list, changed: flag, staged: flag,
+      base: { type: "string" }, fix: flag, json: flag,
+    },
+    conflicts: [["changed", "staged", "only"], ["base", "staged", "only"], ["fix", "bootstrap"], ["fix", "integrity-only"]],
+  });
+  const check = values.check === true || values.fix === true;
+  const bootstrap = !check && values.bootstrap === true;
+  const includeHistory = values["include-history"] === true;
+  const integrityOnly = values["integrity-only"] === true;
+  if (integrityOnly && !check) throw new CliUsageError("--integrity-only requires --check");
+  if (includeHistory && !bootstrap) {
     throw new CliUsageError("--include-history requires --bootstrap (and cannot be combined with --check)");
   }
-  if (options.check) {
-    // Check mode remains the authoritative freshness mode by default; it ignores
-    // bootstrap narrowing unless the caller provides explicit --only/--phase filters.
-    options.bootstrap = false;
-  }
-
-  options.only = [...new Set(options.only)];
-  options.buildLifecycles = [...new Set(options.buildLifecycles)];
-  options.phases = [...new Set(options.phases)].sort((left, right) => left - right);
-  return options;
+  const base = typeof values.base === "string" ? values.base : undefined;
+  if (base?.startsWith("-")) throw new CliUsageError("Invalid --base ref");
+  const strings = (name: string) => (values[name] ?? []) as string[];
+  return {
+    check, bootstrap, includeHistory, integrityOnly, base,
+    changed: values.changed === true, staged: values.staged === true,
+    fix: values.fix === true, json: values.json === true,
+    help: values.help === true, dryRun: values["dry-run"] === true,
+    skipExistingDeps: values["skip-existing-deps"] === true,
+    continueOnError: values["continue-on-error"] === true,
+    only: [...new Set(strings("only").flatMap(parseOnly))],
+    buildLifecycles: [...new Set(strings("build-lifecycle").flatMap(parseListValue))],
+    phases: [...new Set(strings("phase").flatMap(parsePhaseList))].sort((a, b) => a - b),
+  };
 }
 
 export function printGeneratedArtifactsHelp(log = console.log) {
   log(
-    "Usage: npm run prebuild -- [--bootstrap [--include-history]|--check [--integrity-only]] [--build-lifecycle name[,name]] [--continue-on-error] [--skip-existing-deps] [--only id[,id]] [--phase n[,n]] [--dry-run|--help]",
+    "Usage: node --import tsx scripts/maintenance/run-generated-artifacts.ts [--bootstrap [--include-history]|--check [--integrity-only]] [--build-lifecycle name[,name]] [--continue-on-error] [--skip-existing-deps] [--only id[,id]|--changed|--staged|--base ref] [--phase n[,n]] [--fix] [--json] [--dry-run|--help]",
   );
   log("");
   log("Options:");
@@ -421,6 +356,11 @@ export function printGeneratedArtifactsHelp(log = console.log) {
   log("                       (also enabled by PHAROS_GENERATED_SKIP_EXISTING_DEPS=1; ignored in --check mode).");
   log("  --only <ids>         Run one or more artifact ids and their declared dependencies.");
   log("  --phase <phases>     Run artifacts in one or more numeric dependency phases.");
+  log("  --changed            Select working tree changes (including staged and untracked paths).");
+  log("  --staged             Select index changes only.");
+  log("  --base <ref>         Select changes from the merge base of <ref> and HEAD to HEAD.");
+  log("  --fix                Diagnose, regenerate confirmed drift and recheck the selection.");
+  log("  --json               Report status, drifted paths and per-artifact commands as JSON.");
   log("  --dry-run            Print the resolved command plan without executing commands.");
   log("  --help, -h           Print this help text.");
 }
@@ -437,11 +377,13 @@ async function runGeneratedArtifactDag(
     continueOnError,
     label,
     maxParallel,
+    quiet,
     runCommandImpl,
   }: {
     continueOnError: boolean;
     label: string;
     maxParallel: number;
+    quiet: boolean;
     runCommandImpl: CommandImplementation;
   },
 ): Promise<GeneratedArtifactsResult> {
@@ -495,7 +437,7 @@ async function runGeneratedArtifactDag(
     for (const controller of activeControllers) controller.abort();
   };
 
-  console.log(`[${label}] Running ${scheduled.length} generated artifact(s) with max parallel ${concurrency}.`);
+  if (!quiet) console.log(`[${label}] Running ${scheduled.length} generated artifact(s) with max parallel ${concurrency}.`);
 
   await new Promise<void>((resolveDag, rejectDag) => {
     let settled = false;
@@ -538,6 +480,7 @@ async function runGeneratedArtifactDag(
 
         void runExecutionUnit(item.unit, {
           label: unitLabel,
+          reporter: quiet ? {} : undefined,
           runCommandImpl,
           signal: controller.signal,
         }).then((result) => {
@@ -561,7 +504,7 @@ async function runGeneratedArtifactDag(
             if (!result.aborted) {
               failedArtifactIds.add(item.unit.id);
               failures.push(artifactResult);
-              console.error(
+              if (!quiet) console.error(
                 `[${unitLabel}] FAILED: ${result.failedCmd} exited with status ${result.status}${result.error ? `: ${result.error.message}` : ""}`,
               );
             }
@@ -619,12 +562,46 @@ async function runGeneratedArtifactDag(
   };
 }
 
+// Capture both streams so children cannot corrupt a JSON document on stdout.
+function artifactCommand(capture: boolean): CommandImplementation {
+  return (command, env, options) => {
+    if (!capture) return runShellCommand(command, env, options);
+    return runSpawnCommand({ cmd: command, executable: "bash", args: ["-c", command], captureOutput: true },
+      { ...env, PHAROS_REPORT_ARTIFACT_DRIFT: "1" }, options);
+  };
+}
+
+function describeFailure({ id, output = "", error }: ArtifactRunResult) {
+  const marker = output.split("\n").find((line) => line.startsWith(DRIFT_PREFIX));
+  const declared: string[] = GENERATED_ARTIFACT_REGISTRY.find((entry) => entry.id === id)?.outputPaths ?? [];
+  // Legacy checkers report their own file names. Never turn a runtime failure
+  // into a repair or present an entire output glob as a measured difference.
+  const drift = !!marker || /(?:is|are) (?:stale|out of date)\b|mirrors failed validation|Run node --import tsx scripts\/maintenance\/generate-doc-contracts/.test(output);
+  let paths: string[] = [];
+  if (marker) paths = JSON.parse(marker.slice(DRIFT_PREFIX.length));
+  else if (drift && !output.includes(", or ")) {
+    paths = declared.filter((path) => !OUTPUT_GLOB_PATTERN.test(path) && (declared.length === 1 || output.includes(path)));
+    if (id === "public-datasets" && /latest\.json points to|rewrite|retired public route redirects/.test(output)) {
+      paths.push("public/_redirects");
+    }
+    for (const [file] of output.matchAll(/public\/(?:datasets|logos\/compact|chains\/compact)\/[\w./-]+/g)) {
+      if (declared.some((pattern) => cachedGlobMatcher(pattern)(file))) paths.push(file);
+    }
+  }
+  return {
+    id, drift, paths: [...new Set(paths)],
+    checkCommand: `npm run check:generated-artifacts -- --only=${id}`,
+    repairCommand: `npm run generated:write -- --only=${id}`,
+    ...(!marker ? { reason: error?.message ?? (output.trim() || "Command failed without output") } : {}),
+  };
+}
+
 export async function runGeneratedArtifacts({
   argv = process.argv.slice(2),
   cwd = process.cwd(),
   env = process.env,
   log = console.log,
-  runCommandImpl = runShellCommand,
+  runCommandImpl,
 }: {
   argv?: readonly string[];
   cwd?: string;
@@ -632,90 +609,88 @@ export async function runGeneratedArtifacts({
   log?: (message: string) => unknown;
   runCommandImpl?: CommandImplementation;
 } = {}): Promise<GeneratedArtifactsResult> {
-  const {
-    bootstrap,
-    buildLifecycles,
-    check,
-    includeHistory,
-    integrityOnly,
-    continueOnError: cliContinueOnError,
-    dryRun,
-    help,
-    only,
-    phases,
-    skipExistingDeps: cliSkipExistingDeps,
-  } = parseGeneratedArtifactsArgs(argv);
-  const continueOnError = cliContinueOnError || env.GENERATED_ARTIFACTS_CONTINUE_ON_ERROR === "1";
-  const skipExistingDeps = cliSkipExistingDeps || env.PHAROS_GENERATED_SKIP_EXISTING_DEPS === "1";
-  if (help) {
+  const options = parseGeneratedArtifactsArgs(argv);
+  const empty = { status: 0, failedCmd: null, aborted: false };
+  if (options.help) {
     printGeneratedArtifactsHelp(log);
-    return { status: 0, failedCmd: null, aborted: false, failures: [], results: [] };
+    return { ...empty, failures: [], results: [] };
   }
 
-  const label = check
-    ? "generated-artifacts:check"
-    : bootstrap
-      ? "generated-artifacts:bootstrap"
-      : "generated-artifacts";
-  const { executionPhases, skippedIds } = planGeneratedArtifactExecutionPhases({
-    bootstrap,
-    buildLifecycles,
-    check,
-    cwd,
-    includeHistory,
-    integrityOnly,
-    only,
-    phases,
-    skipExistingDeps,
-  });
-
-  if (skippedIds.length > 0) {
+  const { bootstrap, check, json, dryRun, fix, staged, changed, base } = options;
+  const automatic = changed || staged || !!base;
+  if (automatic) {
+    const files = staged ? collectStagedFiles({ cwd })
+      : base ? collectChangedFiles({ base, cwd })
+      : collectGitPaths({ kind: "working", noRenames: true, includeUntracked: true }, { cwd });
+    const selected = selectChangedGeneratedArtifactIds(files);
+    options.only = check ? selectCheckableArtifactIds(selected) : selected;
+  }
+  const { executionPhases, skippedIds } = automatic && !options.only.length
+    ? { executionPhases: [], skippedIds: [] }
+    : planGeneratedArtifactExecutionPhases({
+      ...options, cwd, automatic, skipExistingDeps: options.skipExistingDeps || env.PHAROS_GENERATED_SKIP_EXISTING_DEPS === "1",
+    });
+  const units = executionPhases.flatMap(({ units }) => units);
+  const selected = units.map(({ id }) => id);
+  if (!json && skippedIds.length) {
     log(`[generated-artifacts] Skipping ${skippedIds.length} existing transitive dependency artifact(s): ${skippedIds.join(", ")}`);
   }
-
-  if (executionPhases.length === 0) {
-    log("[generated-artifacts] No eligible generated artifacts selected; skipping (no checks executed).");
-    return { status: 0, failedCmd: null, aborted: false, failures: [], results: [] };
-  }
-
-  if (dryRun) {
-    const commandCount = executionPhases.reduce((sum, phase) => sum + phase.units.length, 0);
-    log(`[generated-artifacts] Dry run enabled; ${commandCount} command(s) will not execute.`);
-    log("[generated-artifacts] Command plan:");
-    for (const { phase, units } of executionPhases) {
-      log(`phase ${phase}:`);
-      for (const [index, unit] of units.entries()) {
-        log(`  ${index + 1}. ${unit.commands[0]}`);
+  if (!units.length || dryRun) {
+    if (json) {
+      const plan = units.map(({ id, commands }) => ({ id, commands }));
+      log(JSON.stringify({ status: 0, aborted: false, selected, skippedIds, dryRun, drifted: [], repaired: false, failures: [], plan }));
+    } else if (!units.length) log("[generated-artifacts] No eligible generated artifacts selected; skipping (no checks executed).");
+    else {
+      log(`[generated-artifacts] Dry run enabled; ${units.length} command(s) will not execute.`);
+      log("[generated-artifacts] Command plan:");
+      for (const { phase, units } of executionPhases) {
+        log(`phase ${phase}:`);
+        units.forEach((unit, i) => log(`  ${i + 1}. ${unit.commands[0]}`));
       }
     }
-    return { status: 0, failedCmd: null, aborted: false, failures: [], results: [] };
+    return { ...empty, failures: [], results: [] };
   }
 
-  return runGeneratedArtifactDag(executionPhases, {
-    continueOnError,
-    label,
+  const diagnose = check && (json || fix);
+  const run = (phases: ArtifactExecutionPhase[], checking: boolean) => runGeneratedArtifactDag(phases, {
+    continueOnError: (checking && diagnose) || options.continueOnError || env.GENERATED_ARTIFACTS_CONTINUE_ON_ERROR === "1",
+    label: checking ? "generated-artifacts:check" : bootstrap ? "generated-artifacts:bootstrap" : "generated-artifacts",
     maxParallel: GENERATED_ARTIFACTS_MAX_PARALLEL,
-    runCommandImpl,
+    quiet: json,
+    runCommandImpl: runCommandImpl ?? artifactCommand(json || (checking && fix)),
   });
-}
-
-async function runDirect(): Promise<void> {
-  try {
-    const result = await runGeneratedArtifacts();
-    if (result.status !== 0 && result.failedCmd?.match(/generate-(?:sitemap-dates|docs-metadata)\.ts(?:\s|$)/)) {
-      console.error(
-        `[generated-artifacts] ${result.failedCmd} targets a build-time, Git-history-derived artifact marked checkable: false. ` +
-          "This is expected when the checkout is shallow or required history is missing. " +
-          "Fetch full Git history, then run `npm run bootstrap:generated:history`; do not retry the same history-derived check until history is available.",
-      );
+  const failures = (result: GeneratedArtifactsResult) => result.results
+    .filter((item) => item.status !== 0 && !item.aborted).map(describeFailure);
+  let result = await run(executionPhases, check);
+  const initial = failures(result);
+  let finalFailures = initial;
+  const drifted = check ? initial.filter(({ drift }) => drift) : [];
+  let repaired = false;
+  if (fix && !result.aborted && drifted.length && drifted.length === initial.length) {
+    const only = drifted.map(({ id }) => id);
+    result = await run(buildGeneratedArtifactExecutionPhases({ only, cwd }), false);
+    if (!result.status) {
+      result = await run(executionPhases, true);
+      repaired = result.status === 0;
     }
-    process.exitCode = result.status;
-  } catch (error) {
-    console.error(`[generated-artifacts] FAILED: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = error instanceof CliUsageError ? 2 : 1;
+    finalFailures = failures(result);
   }
+  if (json) {
+    log(JSON.stringify({ status: result.status, aborted: result.aborted, selected, skippedIds, dryRun, drifted, repaired, failures: finalFailures }));
+  } else if (fix) {
+    for (const failure of finalFailures) log(failure.reason ?? failure.repairCommand);
+  }
+  return result;
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runDirect();
-}
+runDirectCli(import.meta.url, async () => {
+  const result = await runGeneratedArtifacts();
+  if (result.status !== 0 && result.failedCmd?.match(/generate-(?:sitemap-dates|docs-metadata)\.ts(?:\s|$)/)) {
+    console.error(
+      `[generated-artifacts] ${result.failedCmd} targets a build-time, Git-history-derived artifact marked checkable: false. ` +
+        "This is expected when the checkout is shallow or required history is missing. " +
+        "Fetch full Git history, then run `npm run bootstrap:generated:history`; do not retry the same history-derived check until history is available.",
+    );
+  }
+  process.exitCode = result.status;
+}, { label: "[generated-artifacts] FAILED" });

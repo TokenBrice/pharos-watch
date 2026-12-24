@@ -1,0 +1,1084 @@
+{
+  "entries": [
+    {
+      "_order": 606,
+      "id": "uw-xgld-unitas-2b1ba1fab8c5d001",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "componentKey": "access:transfer",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:transfer",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:c9e60fec1a5ff35622a5d928"
+      ]
+    },
+    {
+      "_order": 607,
+      "id": "uw-xgld-unitas-f006d06d792080e5",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "componentKey": "economic-control:oracle",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:oracle",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T00:01:49Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R42)",
+      "sourcesRefs": [
+        "source:44a85cf01b670f3c49d4aa30",
+        "source:7c1387e82d9b67c6d03357e0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:67fffed17367ad2a87d1ccf5",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:8c904f78ca9ea89d166297bd",
+        "surface:0bbfc6814290394fbf097152",
+        "surface:8bcfdb293efa8ca007c1ca37",
+        "surface:7dd27074199e13cdcf76f8db",
+        "surface:489037b9301b75063a663388"
+      ],
+      "rationale": "The indispensable XGLD-specific off-chain borrower/account and price-sensitive branch census is not disclosed. Issuer docs name BYBIT Stake & Borrow while the transparency book labels Binance; neither binds loan-account product/tier, feed/fallback, liquidation thresholds or bad-debt obligations. Public generic Bybit Index Price/LTV terms are not an XGLD account certificate. Preserve the known privileged NAV path and OFT exemption; classify the missing complete oracle review, not a fabricated oracleless or no-debt finding."
+    },
+    {
+      "_order": 623,
+      "id": "uw-xgld-unitas-2a23121b3ee490f8",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R69)",
+      "sourcesRefs": [
+        "source:a7cac0be72027eb4d0b41fc0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:0bbfc6814290394fbf097152",
+        "surface:deae69cf3a5efe7df9ca2c34",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:2053a65c74deab5e4d5a0624",
+        "surface:bdceaa93eca832c1afc23aab",
+        "surface:8c904f78ca9ea89d166297bd",
+        "surface:95b7abd7dcdf52881e795e82",
+        "surface:489037b9301b75063a663388"
+      ],
+      "rationale": "The complete current XGLD debt-netted reserve composition is not disclosed: docs describe XAUt plus borrowed USDT strategy capital, while Accountable exposes gross venue totals/supply. No full position census, borrowed liabilities or net weights supports an admitted full composition."
+    },
+    {
+      "_order": 624,
+      "id": "uw-xgld-unitas-1ea37d8ff37663ad",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R69)",
+      "sourcesRefs": [
+        "source:a7cac0be72027eb4d0b41fc0",
+        "source:1708c400e7e75ec049846961"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:0bbfc6814290394fbf097152",
+        "surface:deae69cf3a5efe7df9ca2c34",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:2053a65c74deab5e4d5a0624",
+        "surface:bdceaa93eca832c1afc23aab",
+        "surface:8c904f78ca9ea89d166297bd",
+        "surface:95b7abd7dcdf52881e795e82",
+        "surface:489037b9301b75063a663388"
+      ],
+      "rationale": "XGLD-specific complete custody/escrow protections and capital-reuse correlation remain undisclosed. USDu OES documentation cannot establish XGLD legal custodian identity, segregation, bankruptcy remoteness, or the full borrowed-USDT reuse book."
+    },
+    {
+      "_order": 625,
+      "id": "uw-xgld-unitas-98ed98cdc8bfcd83",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R69)",
+      "sourcesRefs": [
+        "source:a7cac0be72027eb4d0b41fc0",
+        "source:1708c400e7e75ec049846961"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:0bbfc6814290394fbf097152",
+        "surface:deae69cf3a5efe7df9ca2c34",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:2053a65c74deab5e4d5a0624",
+        "surface:bdceaa93eca832c1afc23aab",
+        "surface:8c904f78ca9ea89d166297bd",
+        "surface:95b7abd7dcdf52881e795e82",
+        "surface:489037b9301b75063a663388"
+      ],
+      "rationale": "XGLD-specific complete custody/escrow protections and capital-reuse correlation remain undisclosed. USDu OES documentation cannot establish XGLD legal custodian identity, segregation, bankruptcy remoteness, or the full borrowed-USDT reuse book."
+    },
+    {
+      "_order": 626,
+      "id": "uw-xgld-unitas-fa582c5df3ee3f53",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R69)",
+      "sourcesRefs": [
+        "source:a7cac0be72027eb4d0b41fc0",
+        "source:61d61064f3df225f6382a6fb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:0bbfc6814290394fbf097152",
+        "surface:deae69cf3a5efe7df9ca2c34",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:2053a65c74deab5e4d5a0624",
+        "surface:bdceaa93eca832c1afc23aab",
+        "surface:8c904f78ca9ea89d166297bd",
+        "surface:95b7abd7dcdf52881e795e82",
+        "surface:489037b9301b75063a663388"
+      ],
+      "rationale": "The current whole-allocation XGLD leverage bound is undisclosed. April design states 70% collateral LTV; current docs say conservative LTV. Neither binds maximum current gross leverage or downstream strategy leverage across the entire book."
+    },
+    {
+      "_order": 627,
+      "id": "uw-xgld-unitas-bcfc059b9b50829d",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R69)",
+      "sourcesRefs": [
+        "source:a7cac0be72027eb4d0b41fc0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:0bbfc6814290394fbf097152",
+        "surface:deae69cf3a5efe7df9ca2c34",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:2053a65c74deab5e4d5a0624",
+        "surface:bdceaa93eca832c1afc23aab",
+        "surface:8c904f78ca9ea89d166297bd",
+        "surface:95b7abd7dcdf52881e795e82",
+        "surface:489037b9301b75063a663388",
+        "surface:31f252f246640782ea91a9b5"
+      ],
+      "rationale": "No XGLD whole-supply-to-net-backing reconciliation procedure/cadence is published. Gross Accountable reserves versus token supply omit borrowed-USDT liabilities; published HT Digital reports are scoped to sibling USDu Solana, not XGLD."
+    },
+    {
+      "_order": 628,
+      "id": "uw-xgld-unitas-6dc7f904df075e7d",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R69)",
+      "sourcesRefs": [
+        "source:40a44806e08dc73433498c87",
+        "source:a7cac0be72027eb4d0b41fc0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:0bbfc6814290394fbf097152",
+        "surface:deae69cf3a5efe7df9ca2c34",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:2053a65c74deab5e4d5a0624",
+        "surface:bdceaa93eca832c1afc23aab",
+        "surface:8c904f78ca9ea89d166297bd",
+        "surface:95b7abd7dcdf52881e795e82",
+        "surface:489037b9301b75063a663388"
+      ],
+      "rationale": "Applicable XGLD issuer supervision is undisclosed: no XGLD legal issuing entity, regulator, licence or claim-specific assurance regime is identified. Singapore-law platform terms cover USDu/sUSDu; sibling custodians or USDu reports do not establish XGLD supervision."
+    },
+    {
+      "_order": 1259,
+      "id": "campaign-lane43-v9g-a33b118ae154ba63",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:30059c726eb61225a98df83a",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Bnb_smartchain is a location label. The gross location bucket can include collateral and strategy positions; primary surfaces do not identify an exact complete instrument census that permits assigning this exposure an economic asset class. The disclosed whole-strategy envelope cannot be copied into both gross venue slices."
+    },
+    {
+      "_order": 1260,
+      "id": "campaign-lane43-v9g-58a64a68698af71a",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:30059c726eb61225a98df83a",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Bnb_smartchain is a location label. The gross location bucket can include collateral and strategy positions; primary surfaces do not identify an exact complete instrument census that permits assigning this exposure an economic asset class. The disclosed whole-strategy envelope cannot be copied into both gross venue slices."
+    },
+    {
+      "_order": 1261,
+      "id": "campaign-lane43-v9g-f7c9caee3eae7b5c",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:30059c726eb61225a98df83a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Primary XGLD surfaces do not disclose the realization horizon or current withdrawable liquidity for the full Bnb_smartchain location bucket. The seven-day holder redemption cooldown does not establish liquidity of the reserve instruments or venue."
+    },
+    {
+      "_order": 1262,
+      "id": "campaign-lane43-v9g-c6e030e5f38f0a58",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:30059c726eb61225a98df83a",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Primary XGLD surfaces do not identify the full Bnb_smartchain economic instruments or their binding contractual maturities. A gold collateral narrative and unspecified borrowing/strategies cannot prove maturity not applicable, open-endedness, or a numerical maturity maximum for this mixed location bucket."
+    },
+    {
+      "_order": 1263,
+      "id": "campaign-lane43-v9g-0f1a612a0817c004",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:30059c726eb61225a98df83a",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Primary XGLD surfaces do not identify the complete economic issuer/obligor census of Bnb_smartchain. Binance is an execution location in the Accountable response; OES mirrors collateral. BNB is a chain location. Neither label proves the legal custodian, underlying token issuer or entire strategy counterparty set."
+    },
+    {
+      "_order": 1264,
+      "id": "campaign-lane43-v9g-496d8f621a4fd56b",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:d89c02532998c8774b1eeeed",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Binance is a location label. The gross location bucket can include collateral and strategy positions; primary surfaces do not identify an exact complete instrument census that permits assigning this exposure an economic asset class. The disclosed whole-strategy envelope cannot be copied into both gross venue slices."
+    },
+    {
+      "_order": 1265,
+      "id": "campaign-lane43-v9g-d66d642d0e7eeea4",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:d89c02532998c8774b1eeeed",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Binance is a location label. The gross location bucket can include collateral and strategy positions; primary surfaces do not identify an exact complete instrument census that permits assigning this exposure an economic asset class. The disclosed whole-strategy envelope cannot be copied into both gross venue slices."
+    },
+    {
+      "_order": 1266,
+      "id": "campaign-lane43-v9g-1c9b6b538ebe2668",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d89c02532998c8774b1eeeed",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Primary XGLD surfaces do not disclose the realization horizon or current withdrawable liquidity for the full Binance location bucket. The seven-day holder redemption cooldown does not establish liquidity of the reserve instruments or venue."
+    },
+    {
+      "_order": 1267,
+      "id": "campaign-lane43-v9g-0509b21b976a376d",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:d89c02532998c8774b1eeeed",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Primary XGLD surfaces do not identify the full Binance economic instruments or their binding contractual maturities. A gold collateral narrative and unspecified borrowing/strategies cannot prove maturity not applicable, open-endedness, or a numerical maturity maximum for this mixed location bucket."
+    },
+    {
+      "_order": 1268,
+      "id": "campaign-lane43-v9g-6b2d3618556dc6ef",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:d89c02532998c8774b1eeeed",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:98cbbed54b7b80349a3dfc91",
+        "source:ac62d83cc21dcba70c79daa3",
+        "source:f0640b1f56699a15990317a3",
+        "source:f943b3a0a422d37e30ef1800",
+        "source:f8e372eb2876948877e5e116"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0bbfc6814290394fbf097152",
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:878f953e7bf6a499d8ffaa36"
+      ],
+      "rationale": "Primary XGLD surfaces do not identify the complete economic issuer/obligor census of Binance. Binance is an execution location in the Accountable response; OES mirrors collateral. BNB is a chain location. Neither label proves the legal custodian, underlying token issuer or entire strategy counterparty set."
+    },
+    {
+      "_order": 1269,
+      "id": "campaign-lane43-wrapper-contract-mutability",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "contractMutability",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "contractMutability"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:31:22Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane43Unitas)",
+      "sourcesRefs": [
+        "source:a940a4c5d373667d1cc080c8"
+      ]
+    },
+    {
+      "_order": 1933,
+      "id": "rs2-044-xgld-unitas-mint-authority-20261030",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:00:00Z",
+      "reviewer": "RS2-044 mint-authority research 2026-10-30 (Unitas docs and Sourcify observed 10:52-10:58Z)",
+      "sourcesRefs": [
+        "source:95fb8cd8e61983d2cc42403c",
+        "source:be17cb7bcd81286cbecf1d1c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:62be4f000c86670846a1c434",
+        "surface:d3a51b9a06ec817f4524cbb8"
+      ],
+      "rationale": "The required datum is the whole-token mint authority for XGLD: who may issue it, under which cap or rate limit, with which approval and delay semantics. The issuer's own XGLD page describes only whitelisted minting through XAUt deposit with a CEX mirroring step, lists 'Multisig controls for key actions' as a control narrative, and names no minting principal, threshold, signer set, per-transaction or whole-supply cap, approval cadence, delay or revocation rule; the backing/custody overview describes the USDu stack and publishes no XGLD mint authority either. The residual on-chain surface cannot close it from public primary sources today: Sourcify returns no verified source for the second BNB native minter 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e, so that contract's mint logic and downstream authority remain unrecoverable. Whole-supply reconciliation and financial supervision for this asset are already classified as researched non-disclosure, so the mint authority review stays undisclosed rather than inferred from the multisig narrative."
+    },
+    {
+      "_order": 1934,
+      "id": "rs2-044-xgld-unitas-bridge-routes-20261030",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:00:00Z",
+      "reviewer": "RS2-044 bridge-route research 2026-10-30 (Unitas docs observed 10:52-10:56Z)",
+      "sourcesRefs": [
+        "source:ab197d76347149234c590029",
+        "source:2203edba443cbd343c3ee209"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:62be4f000c86670846a1c434"
+      ],
+      "rationale": "The required datum is a reviewed economic-control route table: which representations carry the claim, who may mint or burn on each, and which administrative changes (peer, delegate, verifier configuration) can move supply. The issuer's XGLD page documents only BNB Chain native minting and redemption and a Base LayerZero OFT described as powered by USDT0 and XAUt0, and the backing/custody overview publishes no bridge route, verifier, peer or administrator-change disclosure for XGLD. No issuer surface binds the Ethereum and Mantle OFT deployments that exist in the registry to the documented product, states route materiality, or describes revocation and post-incident conservation semantics. On-chain route identity, peer and verifier observations retained by the risk-review sidecar stay bounded facts; they are not an issuer-published economic-control route table, so the bridge economic-control review remains undisclosed."
+    },
+    {
+      "_order": 2220,
+      "id": "xgld-unitas-collateral-redeem-exit-settlement-20261124",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:xgld-unitas:collateral-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:3dd58b8c66e297a8405b0714",
+        "source:543282142f6e8da067a875d5",
+        "source:ea0af387e814f71c3407a6c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:c437effa4642e242b84f1bc4",
+        "surface:24b85e3ded8237ef1c6f57d2",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:62be4f000c86670846a1c434",
+        "surface:2b21e91058a7b0ebac3a3307"
+      ],
+      "rationale": "No unconditional end-to-end redemption completion SLA is publicly disclosed for Unitas XGLD. Although docs.unitas.so/overview/xgld.md describes a 7-day cooldown before claiming XAUt, fulfillment requires off-chain unwinding of OES / Bybit Stake & Borrow positions and release of XAUt into an unpublished Redemption Contract (neither overview/xgld.md nor mainnet-program-and-address-index.md publishes the Redemption Contract address). off-exchange-settlement.md explicitly notes OES provider degradation 'may temporarily slow hedging or settlement workflows', and Terms of Service (2026-08-27) subject redemptions to unspecified 'protocol rules and throttles' and provide services 'AS IS' without warranty."
+    },
+    {
+      "_order": 2261,
+      "id": "xgld-unitas-collateral-redeem-exit-capacity-20261124",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:xgld-unitas:collateral-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T08:35:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R1/F1, owner ruling 3 live re-verification)",
+      "sourcesRefs": [
+        "source:b463e4e38c9dc3effd7b726e",
+        "source:35817d3a558615e3e0e561c5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:00f8f6efcd743fe321e1a808",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:c437effa4642e242b84f1bc4",
+        "surface:24b85e3ded8237ef1c6f57d2",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:1bf399e91d1cda41555442c1"
+      ],
+      "rationale": "No committed or immediately executable XAUt redemption capacity bound is publicly disclosed for Unitas XGLD. Per owner ruling 3, XGLD redemption is a 7-day queued off-chain OES + Bybit Stake & Borrow unwind (\"Strategy exposure is reduced as needed\" before \"XAUt is released through the Redemption Contract\"), not an atomic on-chain route. Live docs.unitas.so/overview/xgld.md (re-verified 2026-11-24) publishes only the BSC XGLD, BSC XAUt, and Base XGLD token addresses, and mainnet-program-and-address-index.md publishes Solana USDu-side program, Fund Vault (multisig), and Collateral Ops (Mint/Redeem executor) identities only — neither publishes an XGLD-specific Fund Vault or Redemption Contract address, any numeric collateral deployment limit, or any committed XAUt redemption liquidity buffer, and the platform Terms of Service (2026-08-27) cover USDu/sUSDu only and do not address XGLD."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 642,
+      "id": "source:c9e60fec1a5ff35622a5d928",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/56/0xe60106a5cab7e7c64830919d36ab20caaf50ac91?fields=sources,abi,proxyResolution",
+        "observedAt": "2026-10-09T10:31:22Z",
+        "datumAsOf": null,
+        "location": "XGLDToken.sol and inherited ERC20 transfer/_update",
+        "excerpt": "function burn(uint256 amount) external onlyBurner { _burn(msg.sender, amount); }",
+        "assertion": "Current exact source has no local holder-transfer whitelist/pause/freeze hook. All four registered immutable token runtimes are bound to this source by the retained October 5 equality pins. Complete transfer overlay now includes the previously omitted Ethereum and Mantle legs; economic materiality still belongs to the producer."
+      }
+    },
+    {
+      "_order": 643,
+      "id": "source:44a85cf01b670f3c49d4aa30",
+      "value": {
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-10-03T23:54:18Z",
+        "datumAsOf": null,
+        "location": "Yield Distribution, item 3 and Risk Controls",
+        "excerpt": "USDT is borrowed against XAUt through BYBIT Stake & Borrow",
+        "assertion": "Names a price-sensitive off-chain borrower path, but publishes no XGLD loan-account identity, selected product/tier, account-bound feed/fallback configuration, liquidation thresholds or shutdown/bad-debt scope."
+      }
+    },
+    {
+      "_order": 644,
+      "id": "source:7c1387e82d9b67c6d03357e0",
+      "value": {
+        "url": "https://api-accountable.unitas.so/v1/dashboard?type=xgld",
+        "observedAt": "2026-10-03T23:54:18Z",
+        "datumAsOf": null,
+        "location": "data.reserves.reserves_split",
+        "excerpt": "\"reserves_split\":[{\"value\":11883211.63,\"name\":\"Binance\"},{\"value\":616646.09,\"name\":\"Bnb_smartchain\"}]",
+        "assertion": "Current transparency response discloses aggregate venue buckets, not the account/product identity and complete oracle/liquidation inventory required to bind the documented borrowing path."
+      }
+    },
+    {
+      "_order": 661,
+      "id": "source:a7cac0be72027eb4d0b41fc0",
+      "value": {
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-10-03T23:03:06Z",
+        "datumAsOf": null,
+        "location": "Overview",
+        "excerpt": "XGLD uses XAUt as collateral, borrows USDT against it and deploys the borrowed USDT into Unitas strategies.",
+        "assertion": "Discloses XAUt collateral and borrowing, not a debt-netted current allocation or comprehensive leverage constraint."
+      }
+    },
+    {
+      "_order": 662,
+      "id": "source:1708c400e7e75ec049846961",
+      "value": {
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-10-03T23:03:06Z",
+        "datumAsOf": null,
+        "location": "Yield Distribution",
+        "excerpt": "XAUt is held by the XGLD Fund Vault",
+        "assertion": "Names a functional vault, not immediate legal custodians, insolvency segregation, contractual remoteness or full-book capital-reuse terms."
+      }
+    },
+    {
+      "_order": 663,
+      "id": "source:61d61064f3df225f6382a6fb",
+      "value": {
+        "url": "https://paragraph.com/@unitaslabs/unitas-introduces-xgld.md",
+        "observedAt": "2026-10-03T23:09:22Z",
+        "datumAsOf": "2026-04-24",
+        "location": "Asset Flow",
+        "excerpt": "The XAUt collateral is then used to borrow stablecoins at 70% LTV",
+        "assertion": "A dated design LTV is disclosed, but not a current exhaustive strategy-book leverage cap accounting for all borrowings and downstream reuse."
+      }
+    },
+    {
+      "_order": 664,
+      "id": "source:40a44806e08dc73433498c87",
+      "value": {
+        "url": "https://docs.unitas.so/resources/terms-of-service.md",
+        "observedAt": "2026-10-03T23:03:03Z",
+        "datumAsOf": "2026-08-27",
+        "location": "Opening scope",
+        "excerpt": "the associated smart-contract systems that issue and manage the USDu and sUSDu digital tokens",
+        "assertion": "Dated platform terms explicitly scope USDu/sUSDu, not an identified XGLD issuing entity or prudential authorization."
+      }
+    },
+    {
+      "_order": 1395,
+      "id": "source:98cbbed54b7b80349a3dfc91",
+      "value": {
+        "url": "https://api-accountable.unitas.so/v1/dashboard?type=xgld",
+        "observedAt": "2026-10-09T10:31:22Z",
+        "datumAsOf": "2026-10-09T10:16:07Z",
+        "location": "data.reserves.reserves_split",
+        "excerpt": "Binance; Bnb_smartchain",
+        "assertion": "The XGLD-specific endpoint exposes gross USD venue/location values, not economic instrument identities, debtor census, maturity dates or liquidation terms."
+      }
+    },
+    {
+      "_order": 1396,
+      "id": "source:ac62d83cc21dcba70c79daa3",
+      "value": {
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-10-09T10:31:22Z",
+        "datumAsOf": null,
+        "location": "Yield Distribution and Redemption Flow",
+        "excerpt": "XAUt is held by the XGLD Fund Vault; USDT is borrowed against XAUt through BYBIT Stake & Borrow; USDT is deployed into a basket of delta-neutral strategies.",
+        "assertion": "The strategy envelope is disclosed, but no exact reserve-location holdings, net borrowing book or per-location contractual maturity/realization schedule is stated."
+      }
+    },
+    {
+      "_order": 1397,
+      "id": "source:f0640b1f56699a15990317a3",
+      "value": {
+        "url": "https://docs.unitas.so/resources/terms-of-service.md",
+        "observedAt": "2026-10-09T10:31:22Z",
+        "datumAsOf": "2026-08-27",
+        "location": "Opening scope and Key Token Definitions",
+        "excerpt": "associated smart-contract systems that issue and manage the USDu and sUSDu digital tokens",
+        "assertion": "These August 27 platform terms do not bind an XGLD issuing entity or immediate custody/obligor census."
+      }
+    },
+    {
+      "_order": 1398,
+      "id": "source:f943b3a0a422d37e30ef1800",
+      "value": {
+        "url": "https://docs.unitas.so/mainnet-program-and-address-index.md",
+        "observedAt": "2026-10-09T10:31:22Z",
+        "datumAsOf": null,
+        "location": "Core Programs, Fund & Custody and MultiSign Address List",
+        "excerpt": "USDu Program; sUSDu Program; Fund Custodian; Fund Vault (multisig)",
+        "assertion": "The published Solana USDu/sUSDu addresses do not identify the economic holdings or legal obligors of either XGLD venue slice."
+      }
+    },
+    {
+      "_order": 1399,
+      "id": "source:f8e372eb2876948877e5e116",
+      "value": {
+        "url": "https://docs.unitas.so/backing-custody-and-security/off-exchange-settlement-oes-in-unitas.md",
+        "observedAt": "2026-10-09T10:31:22Z",
+        "datumAsOf": null,
+        "location": "How OES Works and Why It Matters",
+        "excerpt": "the protocol can hedge USDu with delta-neutral shorts while keeping user assets in segregated cold storage",
+        "assertion": "The USDu-context Copper/Ceffu and liquidity statements are not an exact XGLD venue/instrument assignment."
+      }
+    },
+    {
+      "_order": 1400,
+      "id": "source:a940a4c5d373667d1cc080c8",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/56/0xe60106a5cab7e7c64830919d36ab20caaf50ac91?fields=sources,abi,proxyResolution",
+        "observedAt": "2026-10-09T10:31:22Z",
+        "datumAsOf": null,
+        "location": "proxyResolution and contracts/XGLDToken.sol",
+        "excerpt": "\"isProxy\": false; contract XGLDToken is OFT",
+        "assertion": "The exact token root is immutable. Existing October 5 source-bound whole-runtime equality pins in the risk sidecar cover Ethereum and Mantle as well as BNB/Base. Native-only mint upgrade deploymentRefs leave the bridge roots out of buildAllocationScopeIdentityReview; no bridge ref is misfiled into native mint authority."
+      }
+    },
+    {
+      "_order": 2646,
+      "id": "source:95fb8cd8e61983d2cc42403c",
+      "value": {
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "Sections 'Minting Flow', 'Fees' and 'Risk Controls'",
+        "excerpt": "Whitelisted users can mint XGLD on BNB Chain. ... Minting and redemption require whitelisting. ... Key controls include: ... Multisig controls for key actions ... Real-time monitoring by the Unitas trading team",
+        "assertion": "The issuer describes a whitelisted mint flow and generic multisig control of key actions without naming any minting principal, threshold, cap, rate limit, approval cadence or delay."
+      }
+    },
+    {
+      "_order": 2647,
+      "id": "source:be17cb7bcd81286cbecf1d1c",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/56/0x6e705a2e978a30dc92df69b428a333f6b82c0c0e?fields=sources,abi",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Sourcify v2 contract lookup for the BNB native XGLD minter",
+        "excerpt": "{\"match\":null,\"creationMatch\":null,\"runtimeMatch\":null,\"chainId\":\"56\",\"address\":\"0x6E705A2e978A30dC92df69b428a333f6b82c0C0E\"}",
+        "assertion": "No verified source is published for this BNB native XGLD minter, so its mint logic and downstream authority cannot be established from public primary sources."
+      }
+    },
+    {
+      "_order": 2648,
+      "id": "source:ab197d76347149234c590029",
+      "value": {
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "Section 'Supported Chains'",
+        "excerpt": "XGLD is live on BNB Chain with native minting and redemption. Base deployments use LayerZero OFT, powered by USDT0 and XAUt0.",
+        "assertion": "Only BNB Chain native issuance and Base LayerZero OFT are documented; no route table, verifier configuration, administrator-change policy or materiality is published, and the Ethereum and Mantle OFT deployments are not mentioned."
+      }
+    },
+    {
+      "_order": 2649,
+      "id": "source:2203edba443cbd343c3ee209",
+      "value": {
+        "url": "https://docs.unitas.so/backing-custody-and-security/overview.md",
+        "observedAt": "2026-10-30T10:56:00Z",
+        "datumAsOf": null,
+        "location": "Sections 'Backing Mechanism', 'Custody Model', 'Transparency & Reporting'",
+        "excerpt": "Unitas is dedicated to delivering a secure, transparent, and yield-bearing dollar stack. USDu, our core stablecoin, targets a robust 1 USD soft-peg through on-chain collateral plus a basket of delta-neutral strategies.",
+        "assertion": "The backing, custody and security overview addresses the USDu/sUSDu stack and publishes no XGLD bridge route, verifier, peer or administrator-change control."
+      }
+    },
+    {
+      "_order": 3156,
+      "id": "source:3dd58b8c66e297a8405b0714",
+      "value": {
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "XGLD — Redemption Flow & Yield Distribution",
+        "excerpt": "1. User initiates redemption 2. Redemption enters a 7-day cooldown 3. Strategy exposure is reduced as needed 4. XAUt is released through the Redemption Contract 5. User claims XAUt after the cooldown.",
+        "assertion": "XGLD docs describe a 7-day cooldown paired with off-chain strategy unwinding and XAUt release through an unpublished Redemption Contract, without publishing an unconditional maximum end-to-end claim deadline."
+      }
+    },
+    {
+      "_order": 3157,
+      "id": "source:543282142f6e8da067a875d5",
+      "value": {
+        "url": "https://docs.unitas.so/resources/terms-of-service.md",
+        "observedAt": "2026-11-24T01:50:00Z",
+        "datumAsOf": "2026-08-27",
+        "location": "Terms of Service — Sections 2.4, 5, and 7 (Disclaimers)",
+        "excerpt": "Redeem: Burn USDu to withdraw the pro-rata share of underlying collateral, subject to protocol rules and throttles. ... We may suspend or terminate your access to all or part of the Services — including our websites, dashboards, APIs, and any interfaces we operate — without prior notice ... THE SERVICES ARE PROVIDED \"AS IS\" AND \"AS AVAILABLE,\" WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED.",
+        "assertion": "Terms of Service subject redemptions to unspecified protocol rules and throttles, permit suspension without notice, and disclaim all warranties, establishing no binding maximum settlement SLA."
+      }
+    },
+    {
+      "_order": 3158,
+      "id": "source:ea0af387e814f71c3407a6c4",
+      "value": {
+        "url": "https://docs.unitas.so/off-exchange-settlement.md",
+        "observedAt": "2026-11-24T01:50:00Z",
+        "datumAsOf": null,
+        "location": "Off Exchange Settlement — Risk Management (1. Accessibility and Availability)",
+        "excerpt": "Unitas depends on OES providers for timely deposit, withdrawal, and delegation of collateral to/from exchanges. Any degradation in this process may temporarily slow hedging or settlement workflows.",
+        "assertion": "Unitas explicitly discloses that OES custodian degradation can slow redemption settlement workflows, with no published maximum completion ceiling."
+      }
+    },
+    {
+      "_order": 3169,
+      "id": "source:b463e4e38c9dc3effd7b726e",
+      "value": {
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-11-24T08:31:00Z",
+        "datumAsOf": null,
+        "location": "XGLD — Yield Distribution, Redemption Flow & Risk Controls",
+        "excerpt": "1. XAUt is held by the XGLD Fund Vault 2. XAUt is mirrored for CEX execution through OES 3. USDT is borrowed against XAUt through BYBIT Stake & Borrow ... 3. Strategy exposure is reduced as needed 4. XAUt is released through the Redemption Contract ... Strategy deployment only occurs within defined collateral limits and can be reduced as market conditions change.",
+        "assertion": "XGLD redemption is a 7-day queued off-chain OES and Bybit Stake & Borrow unwind; live overview/xgld.md publishes only token addresses (BSC XGLD, BSC XAUt, Base XGLD) and discloses neither the XGLD Fund Vault address, the Redemption Contract address, numeric collateral limits, nor any committed XAUt redemption capacity buffer."
+      }
+    },
+    {
+      "_order": 3170,
+      "id": "source:35817d3a558615e3e0e561c5",
+      "value": {
+        "url": "https://docs.unitas.so/mainnet-program-and-address-index.md",
+        "observedAt": "2026-11-24T08:31:00Z",
+        "datumAsOf": null,
+        "location": "Mainnet Program & Address Index",
+        "excerpt": "Core Programs: Guardian Program ... USDu Program ... sUSDu Program ... Vault Program",
+        "assertion": "Live Unitas Mainnet Program & Address Index publishes Solana USDu-side program, Fund Vault (multisig), and Collateral Ops (Mint/Redeem executor) identities only, and publishes no XGLD-specific Fund Vault or Redemption Contract address."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1727,
+      "id": "surface:00f8f6efcd743fe321e1a808",
+      "value": "https://docs.unitas.so/overview/xgld.md"
+    },
+    {
+      "_order": 1733,
+      "id": "surface:8c904f78ca9ea89d166297bd",
+      "value": "https://paragraph.com/@unitaslabs/unitas-introduces-xgld.md"
+    },
+    {
+      "_order": 1734,
+      "id": "surface:0bbfc6814290394fbf097152",
+      "value": "https://api-accountable.unitas.so/v1/dashboard?type=xgld"
+    },
+    {
+      "_order": 1735,
+      "id": "surface:8bcfdb293efa8ca007c1ca37",
+      "value": "https://www.bybit.com/en/help-center/article/Loan-to-Value-Ratio-and-Liquidation-Crypto-Loans"
+    },
+    {
+      "_order": 1736,
+      "id": "surface:7dd27074199e13cdcf76f8db",
+      "value": "https://api.github.com/repos/UnipayFI/unitas-evm-contract/git/trees/main?recursive=1"
+    },
+    {
+      "_order": 1737,
+      "id": "surface:489037b9301b75063a663388",
+      "value": "https://sourcify.dev/server/v2/contract/56/0x2a9e3ea72575e05337a7703c8fad65a82a5b5865?fields=sources,abi"
+    },
+    {
+      "_order": 1790,
+      "id": "surface:95b7abd7dcdf52881e795e82",
+      "value": "https://sourcify.dev/server/v2/contract/56/0xe60106a5cab7e7c64830919d36ab20caaf50ac91?fields=sources,abi,proxyResolution"
+    },
+    {
+      "_order": 3459,
+      "id": "surface:d3a51b9a06ec817f4524cbb8",
+      "value": "https://sourcify.dev/server/v2/contract/56/0x6e705a2e978a30dc92df69b428a333f6b82c0c0e?fields=sources,abi"
+    },
+    {
+      "_order": 3773,
+      "id": "surface:c437effa4642e242b84f1bc4",
+      "value": "https://docs.unitas.so/guides/how-to-buy-xgld.md"
+    },
+    {
+      "_order": 3774,
+      "id": "surface:24b85e3ded8237ef1c6f57d2",
+      "value": "https://docs.unitas.so/guides/how-to-bridge-xgld.md"
+    }
+  ]
+}

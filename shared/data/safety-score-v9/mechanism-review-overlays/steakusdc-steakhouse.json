@@ -1,0 +1,69 @@
+{
+  "overlays": [
+    {
+      "_order": 258,
+      "assetId": "steakusdc-steakhouse",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-21",
+      "sources": [
+        {
+          "label": "Steakhouse Prime USDC Morpho Vault V2",
+          "url": "https://app.morpho.org/ethereum/vault/0xbeef088055857739c12cd3765f20b7679def0f51/steakhouse-prime-instant"
+        },
+        {
+          "label": "Verified VaultV2 source for the exact deployed contract",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef088055857739c12cd3765f20b7679def0f51"
+        },
+        {
+          "label": "Steakhouse Financial DeFi Vaults Terms of Use (Carniceria Tropical Inc.) — non-custodial curator role, no fiduciary/custodian relationship, smart contracts govern fund distribution",
+          "url": "https://steakhouse.financial/docs/documents/disclaimers/vaults.md"
+        },
+        {
+          "label": "Morpho Vault V2 repository README — immutable non-custodial vaults, roles, timelocks, in-kind redemptions via forceDeallocate",
+          "url": "https://github.com/morpho-org/vault-v2"
+        },
+        {
+          "label": "Steakhouse Vault Setup and Controls documentation — owner multisig, 7-day action timelocks, Aragon DAO guardian veto",
+          "url": "https://steakhouse.financial/docs/risk-management/monitoring/vault-setup-and-controls.md"
+        },
+        {
+          "label": "Steakhouse Supervisor v2 documentation — permanent Sentinel role, guardian veto over material owner actions, Ethereum deployment 0x4D7bd498Bb24098Ca281C05519629c605407f71d, Cantina audit",
+          "url": "https://steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
+        },
+        {
+          "label": "Ethereum PublicNode RPC — fixed-block eth_call reads of the steakUSDC vault at block 25572050",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Morpho ordinary/in-kind exit and market-liquidity limits, retrieved in C04/C13/C17 on 2026-10-20",
+          "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+        },
+        {
+          "label": "Curator terms/disclaimer; retrieved in C04/C13 on 2026-10-20; not an independent financial attestation",
+          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        }
+      ],
+      "notes": "Content as of 2026-10-20: C13 rechecked exact Ethereum VaultV2 0xbeef088055857739c12cd3765f20b7679def0f51 at block 26236622, hash 0x942fd9743fc8fc922b4b1ef4058834d2a5254ce8dba3037cf1ad33f999e80fe5, 2026-10-20T21:55:35Z. Runtime correspondence and zero permanently abdicated share gates establish exact local mechanics, not whole-book financial assurance. Historical block 25572050 reports totalAssets 75851755.50 USDC against totalSupply 73962369.69 shares; those are historical operational figures, not refreshed current balances. Limited holderClaim, liabilityConservation and positionCustody identify the residual code-enforced ERC-4626 NAV claim, share accounting and immediate immutable vault/adapter contracts. Strategy interest, configured fee-share accrual and borrower losses affect NAV; direct withdrawal and in-kind deallocation remain utilization-dependent, not guaranteed USDC settlement. Limited defaultRecovery describes those source-defined loss/realization mechanics only. Governing terms disclaim custody/fiduciary duties and do not establish legal segregation, competing-creditor allocation, insolvency priority or funded whole-holder recovery. Parent Circle assurance/freeze exposure remains separate. No fiat-cash oracle exemption or ultimate-custodian guarantee is retained.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The exact contract claim and curator disclosures do not establish enforceable whole-holder allocation, all competing-creditor claims, legal encumbrance or insolvency priority. Intentional strategy lending is not legal repledging permission.",
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

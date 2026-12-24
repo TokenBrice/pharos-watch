@@ -169,17 +169,16 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Retired Monad representation with 23.772 yzUSD total supply and zero peers at block 88919965. The transparent proxy uses implementation 0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38; ProxyAdmin 0xd7b4cdf9a7646ded1af7d6ba756e3aa45859269e and the OFT are both controlled without delay by no-code EOA 0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae. The route is reviewed for control completeness but remains retired and immaterial.",
+        "reviewNote": "Retired Monad representation with 23.772 yzUSD total supply and zero peers at block 88919965. The transparent proxy uses implementation 0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38; at block 133136506, owner() of both ProxyAdmin 0xd7b4cdf9a7646ded1af7d6ba756e3aa45859269e and the OFT is the zero address and the LayerZero endpoint delegate is unset, so this representation can no longer be upgraded or re-peered. The route is reviewed for control completeness but remains retired and immaterial.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
-        "observedBlock": 88919965,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133136506,
         "controllerChain": "monad",
         "controllerAddress": "0xd7b4cdf9a7646ded1af7d6ba756e3aa45859269e",
         "failureDomainKeys": [
           "protocol:layerzero-v2",
           "contract:monad:0x9dcb0d17edde04d27f387c89fecb78654c373858",
-          "contract:monad:0xd7b4cdf9a7646ded1af7d6ba756e3aa45859269e",
-          "eoa:evm:0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae"
+          "contract:monad:0xd7b4cdf9a7646ded1af7d6ba756e3aa45859269e"
         ],
         "sources": [
           {

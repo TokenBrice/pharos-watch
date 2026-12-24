@@ -1,0 +1,767 @@
+{
+  "entries": [
+    {
+      "_order": 389,
+      "id": "uw-nect-beraborrow-f02f28e770f6406e",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2bb4f6fb77609e4b22e6cbd3",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:58Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R44)",
+      "sourcesRefs": [
+        "source:32df27bbc12868f8d0dcfeda",
+        "source:bcb1bb39e7d86609ffbeddab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fb0fa5f733ea625272f17bc1",
+        "surface:97615e9579b42e6af04f3d49",
+        "surface:173b0d8a7af4d139397be7f4",
+        "surface:95564b94ab6f4d3864eb68db",
+        "surface:8de741313cab22240f94dd86",
+        "surface:76de419cc05e257febde10b9",
+        "surface:b165bc2dc8641763a6194701",
+        "surface:77e1c2a4904b3baf534d0752",
+        "surface:0562d32e611ab41db93061ea"
+      ],
+      "rationale": "The exact Kodiak scoped collateral liquidityHorizon remains undisclosed as an end-to-end whole-position realization bound. Registry, collateral descriptions, risk-parameter methodology, in-kind NECT redemption terms and native withdrawal/implementation documentation explain mechanics but publish no complete per-slice realization maximum or funded instant guarantee. In-kind receipt withdrawability and typical settlement are not proof of immediate whole-slice USD liquidity."
+    },
+    {
+      "_order": 390,
+      "id": "uw-nect-beraborrow-61a1342b81c113b5",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:646b1f4492cd11e423abcf59",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:58Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R44)",
+      "sourcesRefs": [
+        "source:32df27bbc12868f8d0dcfeda",
+        "source:bcb1bb39e7d86609ffbeddab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fb0fa5f733ea625272f17bc1",
+        "surface:97615e9579b42e6af04f3d49",
+        "surface:173b0d8a7af4d139397be7f4",
+        "surface:95564b94ab6f4d3864eb68db",
+        "surface:8de741313cab22240f94dd86",
+        "surface:76de419cc05e257febde10b9",
+        "surface:b165bc2dc8641763a6194701",
+        "surface:77e1c2a4904b3baf534d0752",
+        "surface:0562d32e611ab41db93061ea"
+      ],
+      "rationale": "The exact Kodiak scoped collateral liquidityHorizon remains undisclosed as an end-to-end whole-position realization bound. Registry, collateral descriptions, risk-parameter methodology, in-kind NECT redemption terms and native withdrawal/implementation documentation explain mechanics but publish no complete per-slice realization maximum or funded instant guarantee. In-kind receipt withdrawability and typical settlement are not proof of immediate whole-slice USD liquidity."
+    },
+    {
+      "_order": 391,
+      "id": "uw-nect-beraborrow-cd3e0445f866b7b7",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:674c86bbe81b7659ef6d17d7",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:58Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R44)",
+      "sourcesRefs": [
+        "source:32df27bbc12868f8d0dcfeda",
+        "source:bcb1bb39e7d86609ffbeddab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fb0fa5f733ea625272f17bc1",
+        "surface:97615e9579b42e6af04f3d49",
+        "surface:173b0d8a7af4d139397be7f4",
+        "surface:95564b94ab6f4d3864eb68db",
+        "surface:8de741313cab22240f94dd86",
+        "surface:76de419cc05e257febde10b9",
+        "surface:b165bc2dc8641763a6194701",
+        "surface:77e1c2a4904b3baf534d0752",
+        "surface:0562d32e611ab41db93061ea"
+      ],
+      "rationale": "The exact Kodiak scoped collateral liquidityHorizon remains undisclosed as an end-to-end whole-position realization bound. Registry, collateral descriptions, risk-parameter methodology, in-kind NECT redemption terms and native withdrawal/implementation documentation explain mechanics but publish no complete per-slice realization maximum or funded instant guarantee. In-kind receipt withdrawability and typical settlement are not proof of immediate whole-slice USD liquidity."
+    },
+    {
+      "_order": 392,
+      "id": "rs036-nect-beraborrow-beraeth-liquidity-20261029",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:607968cd426b1b59f3f97e1a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS036 research sprint 2026-10-29 (RS-036)",
+      "rationale": "The required datum is a maximum whole-position cash-realization interval for the beraETH slice, the Berachain representation of Dinero/Redacted pxETH held in the Beraborrow collateral vault. On 2026-10-29 the issuer's only live surface is a withdraw-only wind-down notice: after the Plume acquisition minting is closed and pxETH, including bridged pxETH on any chain, is redeemable 1:1 for stETH, with the final ETH leg left to a swap or Lido's withdrawal queue described only as usually a few days. No settlement deadline, maximum completion interval or Berachain-specific unwind term is published, and a wind-down redemption promise into a variable queue does not bound the whole slice. The formerly cited dinero.xyz/docs/pirex-eth-sol page now returns HTTP 404 and the docs corpus is retired, so this replacement records the current issuer surface. Replaces uw-nect-beraborrow-c37f80a1a9707638.",
+      "sourcesRefs": [
+        "source:c11242dfddfba89df613f450",
+        "source:edde621765f1c6951e770891",
+        "source:d99bfaca1a7178a596c84c13"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a66d4bb3e1651c21a0506829",
+        "surface:1ebacb0151a6427df51c10e9",
+        "surface:9cdf8ecac5879291d2f7018c",
+        "surface:95564b94ab6f4d3864eb68db"
+      ]
+    },
+    {
+      "_order": 393,
+      "id": "uw-nect-beraborrow-6b309fc09d8f3633",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c26dee587597ad303f87df33",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:58Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R44)",
+      "sourcesRefs": [
+        "source:0e1cf20a4b6ddba88756fe52",
+        "source:bcb1bb39e7d86609ffbeddab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fb0fa5f733ea625272f17bc1",
+        "surface:97615e9579b42e6af04f3d49",
+        "surface:173b0d8a7af4d139397be7f4",
+        "surface:95564b94ab6f4d3864eb68db",
+        "surface:03217db59a4db3b59b0efe38",
+        "surface:76de419cc05e257febde10b9",
+        "surface:a1d39f1c5696edf62d992865",
+        "surface:a4e2cf87a0009f15fba83807",
+        "surface:d00239f964a15d385f1886c9"
+      ],
+      "rationale": "The exact Stakestone ETH scoped collateral liquidityHorizon remains undisclosed as an end-to-end whole-position realization bound. Registry, collateral descriptions, risk-parameter methodology, in-kind NECT redemption terms and native withdrawal/implementation documentation explain mechanics but publish no complete per-slice realization maximum or funded instant guarantee. In-kind receipt withdrawability and typical settlement are not proof of immediate whole-slice USD liquidity."
+    },
+    {
+      "_order": 708,
+      "id": "uw-nect-beraborrow-03f2fa9f7717355f",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:168d6818dc14a90450b053ee",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R05)",
+      "sourcesRefs": [
+        "source:57f19ced42d8d0385a877e12",
+        "source:cd63b7bc1b63b967f23832fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fb0fa5f733ea625272f17bc1",
+        "surface:0897d58603d07a40cc4ad334",
+        "surface:7b6ea22b73bf094079f45e53",
+        "surface:219a36a9e4bcddafa7d7c07d",
+        "surface:cce76fa7dcdcf08d8e231907",
+        "surface:e6258c56e36cbcc2450a064a",
+        "surface:bcf86526dc1ef6fbd5869d34"
+      ],
+      "rationale": "At Berachain block 27028385 the exact collateral vault asset is 0x4186bfc76e2e237523cbc30fd220fe055156b41f, named KelpDao Restaked ETH. Registry and native bridge/withdrawal documents identify the position, but publish no contractual horizon covering the whole Beraborrow position, bridge leg and native withdrawal. Ethereum's standard 15–21 days and fund-conditional instant mode are nearby disclosed terms, not a Berachain whole-slice realization promise. No unpublished current capacity is invented."
+    },
+    {
+      "_order": 709,
+      "id": "uw-nect-beraborrow-3ad4e68617a0770b",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:464451dfc1126bb79a4e7eef",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R05)",
+      "sourcesRefs": [
+        "source:614008e72972d64ed3079202",
+        "source:ee79c1b58f90f03fcb67711b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fb0fa5f733ea625272f17bc1",
+        "surface:23635b7cde48842e85b86261",
+        "surface:828c3ec19ff58c5e4822b8a7",
+        "surface:58764c305331dfbfcd3d8e12",
+        "surface:52d1986751b053656c195284",
+        "surface:0b9e98ddacfbcdf859985a3f",
+        "surface:46a9ac430044642f107e9d0a",
+        "surface:36b3e2bccfbe47c4f66902ea",
+        "surface:bcf86526dc1ef6fbd5869d34"
+      ],
+      "rationale": "Exact vault asset() at block 27028385 resolves to 0x1fcca65fb6ae3b2758b9b2b394cb227eae404e1e, named pumpBTC.bera, not CIAN's ylpumpBTC.bera receipt. Primary key addresses, withdrawal/bridge design, transparency and legal terms disclose no guaranteed complete realization horizon for this Berachain collateral position. Native operator-mediated T+10 and pending-stake instant withdrawals cannot establish the bridge-plus-whole-position bound. The predeposit receipt's three-month lockup is a different claim."
+    },
+    {
+      "_order": 710,
+      "id": "uw-nect-beraborrow-7beba7218865c83c",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:62207df8244cb1dcae85ef60",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R05)",
+      "sourcesRefs": [
+        "source:b75e0d2c017f8d0f33384a2b",
+        "source:efe1dc4dfa942fd47ef76a55"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fb0fa5f733ea625272f17bc1",
+        "surface:391202d4c4d01b4332a539cc",
+        "surface:9114498c75f8590265031294",
+        "surface:86cdb54375633071f90f4e88",
+        "surface:edb2de0926988d6771ebfbfa",
+        "surface:8c3a4126b85e2afd2480f88c",
+        "surface:235da4283227c4db3dd429f6",
+        "surface:bcf86526dc1ef6fbd5869d34"
+      ],
+      "rationale": "Pinned block 27028385 resolves the actual Beraborrow vault's asset to 0xa958090601e21a82e9873042652e35891d945a8c, name CIAN yield layer stETH, symbol ylstETH, eliminating wave 1's YieldNest identity blocker. The owned obligor metadata is corrected to CIAN. CIAN's contract roster, withdrawal instructions, Berachain pages and legal terms publish no unconditional complete-position Berachain realization horizon; ~5 days is an estimate for the native withdrawal flow, not a whole cross-chain bound."
+    },
+    {
+      "_order": 711,
+      "id": "uw-nect-beraborrow-f9332f27caa88753",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:92b34ac6af29410721ae4d60",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R05)",
+      "sourcesRefs": [
+        "source:69f89180294199c4637f8e9f",
+        "source:3c4ea6eccddc01cd356e9558"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fb0fa5f733ea625272f17bc1",
+        "surface:0d249b43eaed717bbc93c41e",
+        "surface:1c4af2c3fa72d7a6aa88e3a3",
+        "surface:5bad65019bf97a77bbc362a0",
+        "surface:e8fb2f6aade35db21b2a65da",
+        "surface:fe3399a2a8d5f60f18d5016b",
+        "surface:bcf86526dc1ef6fbd5869d34"
+      ],
+      "rationale": "The exact vault asset() at block 27028385 is 0xc3827a4bc8224ee2d116637023b124ced6db6e90, uniBTC. Unlike wave 1, the issuer's bridge matrix now supplies the Berachain-to-Ethereum route, but expressly constrains bridging by available quotas and EOA eligibility. The native exit lists Ethereum/Bitlayer caps and eight-day processing, with no cumulative whole-position bridge-and-withdrawal realization horizon. Legal and contract docs do not publish that exact complete-slice bound."
+    },
+    {
+      "_order": 817,
+      "id": "uw-nect-beraborrow-07d835c70486a638",
+      "assetId": "nect-beraborrow",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f7f9343b61974652762cc551",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:25:59Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R38)",
+      "sourcesRefs": [
+        "source:ca7cffcac3aad8af056ac1e3",
+        "source:0f00f8de54df6bec1b634298"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5f88aee9c4d37e8dfbf319b1",
+        "surface:e019ae0c5a5c202653d24d66",
+        "surface:e5b01fa50aab67b63db134db",
+        "surface:9a2d6b548119f100ee56c30b",
+        "surface:f11cdcca01c37424ef6808f7",
+        "surface:68b9a1bf75c73fb7fbb07c12",
+        "surface:39f96dbc603e2a6416b6b886",
+        "surface:4bc33860932e681b28ddbd6f",
+        "surface:d8062adc2f456b2f9f3c8ecc",
+        "surface:fbdfcca17b81928a3e8e1eff"
+      ],
+      "rationale": "Recovered full issuer product documentation and governing legal terms overcome the prior 403 blocker. The previously pinned exact collateral is xSolvBTC. Instant conversion produces SolvBTC, not final USD; subsequent BTC redemption follows next-Monday/holiday processing, without an assured complete realization maximum. The xSolvBTC supported-chain table also omits Berachain. No exact whole-position liquidityHorizon for this Beraborrow collateral is published in the reviewed product, legal, bridge and collateral surfaces."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 451,
+      "id": "source:32df27bbc12868f8d0dcfeda",
+      "value": {
+        "url": "https://documentation.kodiak.finance/protocol/islands.md",
+        "observedAt": "2026-10-03T22:53:15Z",
+        "datumAsOf": null,
+        "location": "Island redemption semantics",
+        "excerpt": "These tokens can be freely transferred, traded, or redeemed for the underlying assets at any time.",
+        "assertion": "Whole Island withdrawal is a basket in-kind claim; transferable/redeemable receipt does not establish full-slice realization at known value."
+      }
+    },
+    {
+      "_order": 452,
+      "id": "source:bcb1bb39e7d86609ffbeddab",
+      "value": {
+        "url": "https://beraborrow.gitbook.io/docs/nect-stablecoin/redemptions.md",
+        "observedAt": "2026-10-03T22:54:58Z",
+        "datumAsOf": null,
+        "location": "Process",
+        "excerpt": "For an x amount of `$NECT`, users receive an x dollar worth of `Collateral` in return.",
+        "assertion": "NECT redemption discloses in-kind collateral and algorithmic fee, not end-to-end whole-collateral liquidity completion."
+      }
+    },
+    {
+      "_order": 454,
+      "id": "source:0e1cf20a4b6ddba88756fe52",
+      "value": {
+        "url": "https://docs.stakestone.io/stakestone/stone-eth/how-it-works/unstake-and-omnichain-withdrawal/request",
+        "observedAt": "2026-10-03T22:53:17Z",
+        "datumAsOf": null,
+        "location": "Withdrawal/redemption implementation documentation",
+        "excerpt": "The requested ETH will be available to claim after the next settlement, which typically occurs a few days later depending on the total amount of ETH requested.",
+        "assertion": "Typical request settlement is amount-dependent, not a maximum full-slice liquidity horizon."
+      }
+    },
+    {
+      "_order": 755,
+      "id": "source:57f19ced42d8d0385a877e12",
+      "value": {
+        "url": "https://kerneldao.gitbook.io/kernel/getting-started/kelp/restaking-guide.md",
+        "observedAt": "2026-10-03T23:50:38Z",
+        "datumAsOf": null,
+        "location": "Withdrawing Your Stake",
+        "excerpt": "You can only withdraw your rsETH as ETH, ETHx, or stETH on the Ethereum chain.",
+        "assertion": "Native withdrawal terms apply to Ethereum, not a guaranteed whole-position Berachain unwind."
+      }
+    },
+    {
+      "_order": 756,
+      "id": "source:cd63b7bc1b63b967f23832fc",
+      "value": {
+        "url": "https://kerneldao.gitbook.io/kernel/getting-started/kelp/restaking-guide/instant-withdrawals.md",
+        "observedAt": "2026-10-03T23:52:27Z",
+        "datumAsOf": null,
+        "location": "Instant withdrawal timing footnote",
+        "excerpt": "Subject to availability of funds",
+        "assertion": "The fast alternative is conditional; no unconditional entire Beraborrow rsETH slice realization horizon is disclosed."
+      }
+    },
+    {
+      "_order": 757,
+      "id": "source:614008e72972d64ed3079202",
+      "value": {
+        "url": "https://pumpbtc.gitbook.io/pumpbtc/step-by-step-guides/how-to-withdraw-usdpumpbtc-on-the-ethereum-mainnet.md",
+        "observedAt": "2026-10-03T23:54:24Z",
+        "datumAsOf": null,
+        "location": "Opening withdrawal instruction",
+        "excerpt": "If you want to withdraw your $pumpBTC assets, make sure you hold $pumpBTC on the Ethereum chain.",
+        "assertion": "The actual withdrawal instruction is Ethereum-scoped; it provides no whole Berachain position realization bound."
+      }
+    },
+    {
+      "_order": 758,
+      "id": "source:ee79c1b58f90f03fcb67711b",
+      "value": {
+        "url": "https://raw.githubusercontent.com/pumpbtc/pumpBTC-contract/main/README.md",
+        "observedAt": "2026-10-03T23:50:38Z",
+        "datumAsOf": null,
+        "location": "Contract Overview / Theory",
+        "excerpt": "Users can also request an instant unstake, receiving Wrapped BTC immediately from other users' stakes that have not yet been exchanged for BTC, subject to an extra fee.",
+        "assertion": "Instant liquidity is a finite pending-stake pool, not an entire-position guarantee."
+      }
+    },
+    {
+      "_order": 759,
+      "id": "source:b75e0d2c017f8d0f33384a2b",
+      "value": {
+        "url": "https://docs.cian.app/yieldlayer/for-users-quick-start/core-concepts-and-yield-layer-page-overview.md",
+        "observedAt": "2026-10-03T23:46:34Z",
+        "datumAsOf": null,
+        "location": "How to Withdraw; How to check my position",
+        "excerpt": "it is estimated that the user will receive the withdrawn assets in \\~5 days.",
+        "assertion": "The timing is expressly an estimate, not an unconditional bound covering the whole Berachain collateral position."
+      }
+    },
+    {
+      "_order": 760,
+      "id": "source:efe1dc4dfa942fd47ef76a55",
+      "value": {
+        "url": "https://docs.cian.app/term-of-use.md",
+        "observedAt": "2026-10-03T23:52:27Z",
+        "datumAsOf": null,
+        "location": "Services / informational resource",
+        "excerpt": "we cannot guarantee the accuracy, completeness, or timeliness of the information provided.",
+        "assertion": "Legal terms do not convert estimated operational withdrawal timing into a guaranteed full-position horizon."
+      }
+    },
+    {
+      "_order": 761,
+      "id": "source:69f89180294199c4637f8e9f",
+      "value": {
+        "url": "https://docs.bedrock.technology/multi-asset-liquid-staking/unibtc/bridge.md",
+        "observedAt": "2026-10-03T23:52:26Z",
+        "datumAsOf": null,
+        "location": "Cap",
+        "excerpt": "The cap will be reflected in real-time in the UI, the bridge request will be rejected if exceeding the available cap.",
+        "assertion": "The Berachain-to-Ethereum bridge exists but is quota-limited, without a whole-slice settlement horizon."
+      }
+    },
+    {
+      "_order": 762,
+      "id": "source:3c4ea6eccddc01cd356e9558",
+      "value": {
+        "url": "https://docs.bedrock.technology/multi-asset-liquid-staking/unibtc/unstaking.md",
+        "observedAt": "2026-10-03T23:46:34Z",
+        "datumAsOf": null,
+        "location": "Supported networks and wrapped BTCs",
+        "excerpt": "The initial network supported for unstaking is the Ethereum Mainnet.",
+        "assertion": "Eight-day native processing and daily caps do not certify the complete Berachain branch."
+      }
+    },
+    {
+      "_order": 902,
+      "id": "source:ca7cffcac3aad8af056ac1e3",
+      "value": {
+        "url": "https://docs.solv.finance/llms-full.txt",
+        "observedAt": "2026-10-05T00:08:14Z",
+        "datumAsOf": null,
+        "location": "xSolvBTC / Minting, Redemption & Rebalancing; SolvBTC / Minting & Redemption",
+        "excerpt": "Processing occurs the next Monday—shifts to the following business day if Monday is a holiday.",
+        "assertion": "The accessible issuer documentation describes xSolvBTC-to-SolvBTC conversion and subsequent scheduled redemption, not a maximum whole-position USD realization horizon for Beraborrow's Berachain collateral."
+      }
+    },
+    {
+      "_order": 903,
+      "id": "source:0f00f8de54df6bec1b634298",
+      "value": {
+        "url": "https://r.jina.ai/https://docs.solv.finance/legal/terms-of-use",
+        "observedAt": "2026-10-05T00:08:57Z",
+        "datumAsOf": "2024-07-05",
+        "location": "Terms of Use, section 1, Liquidity Risk",
+        "excerpt": "Virtual Asset may have limited liquidity which may make it difficult or impossible for you to sell or exit a position when you wish to do so.",
+        "assertion": "Recovered governing terms remove the previous legal-access blocker and expressly preserve liquidity uncertainty; they supply no exact Berachain whole-position realization maximum."
+      }
+    },
+    {
+      "_order": 1911,
+      "id": "source:c11242dfddfba89df613f450",
+      "value": {
+        "url": "https://dinero.xyz/",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Withdraw-only wind-down notice (pxETH redemption)",
+        "excerpt": "pxETH and other ecosystem tokens are now in a sunset phase following our acquisition by Plume. pxETH is in a withdraw-only wind-down: minting is closed and pxETH can be redeemed 1:1 for stETH (Lido staked ETH).",
+        "assertion": "The issuer's live notice converts the beraETH slice into a redeemable claim on stETH and publishes no settlement deadline, maximum completion interval or Berachain-specific unwind term."
+      }
+    },
+    {
+      "_order": 1912,
+      "id": "source:edde621765f1c6951e770891",
+      "value": {
+        "url": "https://dinero.xyz/",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Redemption route guidance (stETH to ETH)",
+        "excerpt": "To turn it into ETH, swap it on any exchange or use Lido's withdrawal queue (usually a few days).",
+        "assertion": "The final ETH leg is left to a secondary-market swap or a variable withdrawal queue described only as usually a few days; no maximum interval is published."
+      }
+    },
+    {
+      "_order": 1913,
+      "id": "source:d99bfaca1a7178a596c84c13",
+      "value": {
+        "url": "https://beraborrow.gitbook.io/docs/nect-stablecoin/redemptions.md",
+        "observedAt": "2026-10-29T19:01:00Z",
+        "datumAsOf": null,
+        "location": "Process",
+        "excerpt": "For an x amount of `$NECT`, users receive an x dollar worth of `Collateral` in return.",
+        "assertion": "NECT redemption remains an in-kind collateral claim with an algorithmic fee and fixes no realization horizon for the collateral it delivers."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1121,
+      "id": "surface:fb0fa5f733ea625272f17bc1",
+      "value": "https://beraborrow.gitbook.io/docs/additional-resources/contract-addresses.md"
+    },
+    {
+      "_order": 1122,
+      "id": "surface:97615e9579b42e6af04f3d49",
+      "value": "https://beraborrow.gitbook.io/docs/borrowing/understanding-collateral/collateral-screening-and-parameter-methodology.md"
+    },
+    {
+      "_order": 1123,
+      "id": "surface:173b0d8a7af4d139397be7f4",
+      "value": "https://beraborrow.gitbook.io/docs/borrowing/understanding-collateral/eth-and-btc-based-derivatives.md"
+    },
+    {
+      "_order": 1124,
+      "id": "surface:95564b94ab6f4d3864eb68db",
+      "value": "https://beraborrow.gitbook.io/docs/nect-stablecoin/redemptions.md"
+    },
+    {
+      "_order": 1125,
+      "id": "surface:8de741313cab22240f94dd86",
+      "value": "https://documentation.kodiak.finance/protocol/islands.md"
+    },
+    {
+      "_order": 1126,
+      "id": "surface:76de419cc05e257febde10b9",
+      "value": "https://beraborrow.gitbook.io/docs/audits/audits.md"
+    },
+    {
+      "_order": 1127,
+      "id": "surface:b165bc2dc8641763a6194701",
+      "value": "https://documentation.kodiak.finance/informational/terms-of-use.md"
+    },
+    {
+      "_order": 1128,
+      "id": "surface:77e1c2a4904b3baf534d0752",
+      "value": "https://documentation.kodiak.finance/developers/kodiak-islands/smart-contract-reference/kodiak-island.md"
+    },
+    {
+      "_order": 1129,
+      "id": "surface:0562d32e611ab41db93061ea",
+      "value": "https://beraborrow.gitbook.io/docs/borrowing/understanding-collateral/kodiak-islands-as-collateral.md"
+    },
+    {
+      "_order": 1130,
+      "id": "surface:1ebacb0151a6427df51c10e9",
+      "value": "https://dinero.xyz/docs/pirex-eth-sol"
+    },
+    {
+      "_order": 1133,
+      "id": "surface:03217db59a4db3b59b0efe38",
+      "value": "https://docs.stakestone.io/stakestone/stone-eth/how-it-works/unstake-and-omnichain-withdrawal/request"
+    },
+    {
+      "_order": 1134,
+      "id": "surface:a1d39f1c5696edf62d992865",
+      "value": "https://docs.stakestone.io/stakestone/additionals/terms-of-service.md"
+    },
+    {
+      "_order": 1135,
+      "id": "surface:a4e2cf87a0009f15fba83807",
+      "value": "https://docs.stakestone.io/stakestone/stone-eth/how-it-works/unstake-and-omnichain-withdrawal/instant.md"
+    },
+    {
+      "_order": 1136,
+      "id": "surface:d00239f964a15d385f1886c9",
+      "value": "https://docs.stakestone.io/stakestone/stone-eth/how-it-works/bridging.md"
+    },
+    {
+      "_order": 2008,
+      "id": "surface:0897d58603d07a40cc4ad334",
+      "value": "https://beraborrow.gitbook.io/docs/borrowing/understanding-collateral.md"
+    },
+    {
+      "_order": 2009,
+      "id": "surface:7b6ea22b73bf094079f45e53",
+      "value": "https://kerneldao.gitbook.io/kernel/llms.txt"
+    },
+    {
+      "_order": 2010,
+      "id": "surface:219a36a9e4bcddafa7d7c07d",
+      "value": "https://kerneldao.gitbook.io/kernel/getting-started/kelp/restaking-guide.md"
+    },
+    {
+      "_order": 2011,
+      "id": "surface:cce76fa7dcdcf08d8e231907",
+      "value": "https://kerneldao.gitbook.io/kernel/getting-started/kelp/restaking-guide/instant-withdrawals.md"
+    },
+    {
+      "_order": 2012,
+      "id": "surface:e6258c56e36cbcc2450a064a",
+      "value": "https://kerneldao.gitbook.io/kernel/getting-started/kelp/smart-contracts.md"
+    },
+    {
+      "_order": 2014,
+      "id": "surface:23635b7cde48842e85b86261",
+      "value": "https://pumpbtc.gitbook.io/pumpbtc/llms.txt"
+    },
+    {
+      "_order": 2015,
+      "id": "surface:828c3ec19ff58c5e4822b8a7",
+      "value": "https://pumpbtc.gitbook.io/pumpbtc/key-address.md"
+    },
+    {
+      "_order": 2016,
+      "id": "surface:58764c305331dfbfcd3d8e12",
+      "value": "https://pumpbtc.gitbook.io/pumpbtc/tech-specs/how-does-pumpbtc-work.md"
+    },
+    {
+      "_order": 2017,
+      "id": "surface:52d1986751b053656c195284",
+      "value": "https://pumpbtc.gitbook.io/pumpbtc/tech-specs/mint-and-burn-process.md"
+    },
+    {
+      "_order": 2018,
+      "id": "surface:0b9e98ddacfbcdf859985a3f",
+      "value": "https://pumpbtc.gitbook.io/pumpbtc/resources/term-of-service.md"
+    },
+    {
+      "_order": 2019,
+      "id": "surface:46a9ac430044642f107e9d0a",
+      "value": "https://pumpbtc.gitbook.io/pumpbtc/custody-and-security/transparency-dashboard.md"
+    },
+    {
+      "_order": 2020,
+      "id": "surface:36b3e2bccfbe47c4f66902ea",
+      "value": "https://pumpbtc.gitbook.io/pumpbtc/pumpbtc-berachain-pre-deposit-vault-guideline.md"
+    },
+    {
+      "_order": 2021,
+      "id": "surface:391202d4c4d01b4332a539cc",
+      "value": "https://docs.cian.app/llms.txt"
+    },
+    {
+      "_order": 2022,
+      "id": "surface:9114498c75f8590265031294",
+      "value": "https://docs.cian.app/yieldlayer/for-users-quick-start/core-concepts-and-yield-layer-page-overview.md"
+    },
+    {
+      "_order": 2023,
+      "id": "surface:86cdb54375633071f90f4e88",
+      "value": "https://docs.cian.app/yieldlayer/for-builders-developer-documentation/yield-layer-contracts.md"
+    },
+    {
+      "_order": 2024,
+      "id": "surface:edb2de0926988d6771ebfbfa",
+      "value": "https://docs.cian.app/resources/contracts/yield-layer.md"
+    },
+    {
+      "_order": 2025,
+      "id": "surface:8c3a4126b85e2afd2480f88c",
+      "value": "https://docs.cian.app/resources/contracts/berachain-pre-deposit-vault.md"
+    },
+    {
+      "_order": 2026,
+      "id": "surface:235da4283227c4db3dd429f6",
+      "value": "https://docs.cian.app/term-of-use.md"
+    },
+    {
+      "_order": 2027,
+      "id": "surface:0d249b43eaed717bbc93c41e",
+      "value": "https://docs.bedrock.technology/llms.txt"
+    },
+    {
+      "_order": 2028,
+      "id": "surface:1c4af2c3fa72d7a6aa88e3a3",
+      "value": "https://docs.bedrock.technology/multi-asset-liquid-staking/unibtc/bridge.md"
+    },
+    {
+      "_order": 2029,
+      "id": "surface:5bad65019bf97a77bbc362a0",
+      "value": "https://docs.bedrock.technology/multi-asset-liquid-staking/unibtc/unstaking.md"
+    },
+    {
+      "_order": 2030,
+      "id": "surface:e8fb2f6aade35db21b2a65da",
+      "value": "https://docs.bedrock.technology/security/smart-contracts/unibtc.md"
+    },
+    {
+      "_order": 2031,
+      "id": "surface:fe3399a2a8d5f60f18d5016b",
+      "value": "https://docs.bedrock.technology/legal/terms-of-use.md"
+    },
+    {
+      "_order": 2290,
+      "id": "surface:5f88aee9c4d37e8dfbf319b1",
+      "value": "https://solv.finance/"
+    },
+    {
+      "_order": 2291,
+      "id": "surface:e019ae0c5a5c202653d24d66",
+      "value": "https://docs.solv.finance/llms.txt"
+    },
+    {
+      "_order": 2292,
+      "id": "surface:e5b01fa50aab67b63db134db",
+      "value": "https://docs.solv.finance/llms-full.txt"
+    },
+    {
+      "_order": 2293,
+      "id": "surface:9a2d6b548119f100ee56c30b",
+      "value": "https://docs.solv.finance/key-products/xsolvbtc/supported-blockchains"
+    },
+    {
+      "_order": 2294,
+      "id": "surface:f11cdcca01c37424ef6808f7",
+      "value": "https://docs.solv.finance/key-products/xsolvbtc/xsolvbtc-asset-flow/deposit-and-withdraw-process"
+    },
+    {
+      "_order": 2295,
+      "id": "surface:68b9a1bf75c73fb7fbb07c12",
+      "value": "https://docs.solv.finance/legal/terms-of-use"
+    },
+    {
+      "_order": 2296,
+      "id": "surface:39f96dbc603e2a6416b6b886",
+      "value": "https://r.jina.ai/https://docs.solv.finance/legal/terms-of-use"
+    },
+    {
+      "_order": 2297,
+      "id": "surface:4bc33860932e681b28ddbd6f",
+      "value": "https://beraborrow.gitbook.io/docs/llms-full.txt"
+    },
+    {
+      "_order": 2298,
+      "id": "surface:d8062adc2f456b2f9f3c8ecc",
+      "value": "https://beraborrow.gitbook.io/docs/additional-resources/contract-addresses"
+    },
+    {
+      "_order": 2299,
+      "id": "surface:fbdfcca17b81928a3e8e1eff",
+      "value": "https://berascan.com/address/0xe357b38f9871da3f8320e132e272d93721aa6582"
+    },
+    {
+      "_order": 3036,
+      "id": "surface:a66d4bb3e1651c21a0506829",
+      "value": "https://dinero.xyz/"
+    },
+    {
+      "_order": 3037,
+      "id": "surface:9cdf8ecac5879291d2f7018c",
+      "value": "https://dinero.xyz/docs/px-eth-architecture"
+    }
+  ]
+}

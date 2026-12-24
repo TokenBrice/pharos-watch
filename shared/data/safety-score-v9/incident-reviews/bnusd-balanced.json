@@ -1,0 +1,793 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 295,
+      "reviewId": "i40weusdb-bnusd-balanced-12102f9cc1977d238183-20261011",
+      "assetId": "bnusd-balanced",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x78b7cd9308287deb724527d8703c889e2d6c3708",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:20:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1714991487,
+      "windowEndSec": 1791699608,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:03fb201a679a8a82ae13599e",
+        "surface:4a7c18b5c7bb5a3d08af5c6a",
+        "surface:0e3cc69ba509de6fa57b3847",
+        "surface:ab60debfaa7c37494f1116f6",
+        "surface:6f05331a6355470149620776",
+        "surface:5b80f5d1c2fb292e0fd12bfc"
+      ],
+      "sourcesRefs": [
+        "source:4d5488a8e9b6ce93129d02d6",
+        "source:fc1fa6d73950802783de84c4",
+        "source:5aad5bf368c815f111c206a1",
+        "source:f418fd1a8eb660b94bf840fb",
+        "source:927dae9319f6edf1760ade95",
+        "source:2f251552974ceda8b60f9bb9",
+        "source:8fce560602d027bbd6c54864",
+        "source:8d2d606e66788ca841a44dd5",
+        "source:b91eaf51806c1edbab829b56",
+        "source:e2bd3deda7b445c21ff78b20"
+      ]
+    },
+    {
+      "_order": 296,
+      "reviewId": "i40weusdb-bnusd-balanced-83afbad2c2f1071f39e9-20261011",
+      "assetId": "bnusd-balanced",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xa67f4b09eed22f8201ee0637cbe9d654e63f946e",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:20:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1714999340,
+      "windowEndSec": 1791699608,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:439217872f8ab49902a20187",
+        "surface:4a7c18b5c7bb5a3d08af5c6a",
+        "surface:0e3cc69ba509de6fa57b3847",
+        "surface:ab60debfaa7c37494f1116f6",
+        "surface:6f05331a6355470149620776",
+        "surface:d40863b17f7776a3a2a791cf"
+      ],
+      "sourcesRefs": [
+        "source:4d5488a8e9b6ce93129d02d6",
+        "source:36bbbb33b7c32778dec52a70",
+        "source:7ea8ea72f06fd248e0d16fbe",
+        "source:b266af16e8e806346e0cd8a4",
+        "source:cedca688192c96df6371693c",
+        "source:23eb1082f4c48d0e319eb0c4",
+        "source:8fce560602d027bbd6c54864",
+        "source:8d2d606e66788ca841a44dd5",
+        "source:b91eaf51806c1edbab829b56",
+        "source:e2bd3deda7b445c21ff78b20"
+      ]
+    },
+    {
+      "_order": 297,
+      "reviewId": "i40weusdb-bnusd-balanced-b5c165235d3b4e919d14-20261011",
+      "assetId": "bnusd-balanced",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0xdccd213951d8214fbaca720728474e2cef9d247b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:20:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1719489979,
+      "windowEndSec": 1791699608,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:68c33c723688da05525ab2ca",
+        "surface:4a7c18b5c7bb5a3d08af5c6a",
+        "surface:0e3cc69ba509de6fa57b3847",
+        "surface:ab60debfaa7c37494f1116f6",
+        "surface:6f05331a6355470149620776",
+        "surface:3a6d07e2cedaaa30f987bbf7"
+      ],
+      "sourcesRefs": [
+        "source:4d5488a8e9b6ce93129d02d6",
+        "source:e559f33b82d4166240d6c012",
+        "source:5b29b5a62c7394ae643e8a28",
+        "source:a414cd602be03c1a83d09bd3",
+        "source:c4506c520262b2d72c28004a",
+        "source:dad5ba036ab76a0a1dc6d214",
+        "source:8fce560602d027bbd6c54864",
+        "source:8d2d606e66788ca841a44dd5",
+        "source:b91eaf51806c1edbab829b56",
+        "source:e2bd3deda7b445c21ff78b20"
+      ]
+    },
+    {
+      "_order": 548,
+      "reviewId": "j35weusd-bnusd-balanced-95dd709fb3f14933617b-20261011",
+      "assetId": "bnusd-balanced",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0xdbdd50997361522495ecfe57ebb6850da0e4c699",
+        "controlId": "*"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J35WEUSD)",
+      "windowStartSec": 1705388605,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:03fb201a679a8a82ae13599e",
+        "surface:1ea01447f92af2ccc6ce351d",
+        "surface:70d26a58128bae77ee79a8fc",
+        "surface:d1ffa0dd10fc745abc513e26",
+        "surface:a21da4eb663c1efed5f6d8f2",
+        "surface:3e42cf3ab141af99dfe0eef4",
+        "surface:270f287a8efec8a467382996"
+      ],
+      "sourcesRefs": [
+        "source:dd50d07333441e1d8a85d0e5",
+        "source:d6662435c382fa279fa48d66",
+        "source:3325606d010a9dcfd080028a",
+        "source:b3d3740b5689ba05be8401c6",
+        "source:ab9801ff2c060c4dc54def0f",
+        "source:3b8dc2577feacf50d055141c",
+        "source:2d79bda4e20802e9d5dd36b5",
+        "source:3d060ef39582caa3cb15b62f",
+        "source:603cdcbe9af537c6b6284bb0",
+        "source:51afc407ecd81c79cd9e329b",
+        "source:ce6f08eeed2f61448e56f0ee",
+        "source:520c57db287775ef35a9743d",
+        "source:18ffb94b67d7bb2cb4d0c209",
+        "source:2650380d82aa70f5f02fa982",
+        "source:098e0584f6d30fd0606d5395",
+        "source:99334cb6e21b7d2854c55309",
+        "source:201dc361cd07fa20d3c2764d",
+        "source:8a0523707e5f8337a5a5938e",
+        "source:44a69eb9a6b661eded39a527",
+        "source:49c66dc97681454f763629df",
+        "source:2f251552974ceda8b60f9bb9",
+        "source:cd5a0950748985224a1ef7cd",
+        "source:b9116fc0e1867ae6d2d2cd0e",
+        "source:db3d4ff8ddb47520c04f36e0",
+        "source:8d86c1d05b32a164b9534bbf"
+      ],
+      "reviewedAt": "2026-10-11T07:51:09Z",
+      "windowEndSec": 1791705069
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1429,
+      "id": "source:4d5488a8e9b6ce93129d02d6",
+      "value": {
+        "label": "DefiLlama full-record text search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:28:10Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Full serialized1299-record text search for Balanced/bnUSD/xCall and chain names did not identify exact-control report. Primary issuer incidents reviewed separately; silence is bounded, not absence proof."
+      }
+    },
+    {
+      "_order": 1430,
+      "id": "source:fc1fa6d73950802783de84c4",
+      "value": {
+        "label": "Exact bnUSD displayed paginated events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x78b7cd9308287deb724527d8703c889e2d6c3708/logs",
+        "observedAt": "2026-10-11T06:12:33.661038Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact base bnUSD proxy displayed paginated token events; newest shown Transfer burn block46203117 /2026-05-19T12:59:41Z. This is a bounded displayed page, not a lifetime census and not proof of no subsequent activity. Verified BalancedDollar implementation and exact XCallManager implementation have no paused/pause/unpause emergency API; no nonexistent pause boolean queried. getProtocols is ordinary route configuration, not an emergency-state flag, and was not read. No adverse event identified in displayed exact page."
+      }
+    },
+    {
+      "_order": 1431,
+      "id": "source:5aad5bf368c815f111c206a1",
+      "value": {
+        "label": "Verified BalancedDollar emergency interface",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x806d35736c4d7a144db8fdb14cba9633c4284ee6",
+        "observedAt": "2026-10-11T06:09:34.705453Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Verified token ABI/source has no paused/pause/unpause function or Pausable mix-in."
+      }
+    },
+    {
+      "_order": 1432,
+      "id": "source:f418fd1a8eb660b94bf840fb",
+      "value": {
+        "label": "Verified exact XCallManager emergency interface",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xa3e6E49B5eDceb922f3729D2Ef8efd1c42aFFF0e",
+        "observedAt": "2026-10-11T06:09:34.705453Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Verified manager ABI/source exposes getProtocols/verifyProtocols ordinary route configuration, not paused/pause/unpause or an emergency-state flag."
+      }
+    },
+    {
+      "_order": 1433,
+      "id": "source:927dae9319f6edf1760ade95",
+      "value": {
+        "label": "Exact bnUSD token creation",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xfb5272e8177cdba92f8d4a48f886edcbf7f6ef1eba23db7f52c94be8787e53b6",
+        "observedAt": "2026-10-11T06:09:34.705453Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact token proxy creation 2024-05-06T10:31:27Z."
+      }
+    },
+    {
+      "_order": 1434,
+      "id": "source:2f251552974ceda8b60f9bb9",
+      "value": {
+        "label": "Balanced issuer asset and chain announcement",
+        "url": "https://blog.balanced.network/base-connection/",
+        "observedAt": "2026-10-11T06:05:27.617548Z",
+        "location": "Issuer/adverse research batch UTC anchor via timeapi; agent://I40WEUSDb-2.BnusdPractical/report",
+        "excerpt": "Searched Balanced/ICON issuer bridge/chain announcements and primary incident reports. June2023 exploit is ICON DEX LP accounting before xCall debut, not these remote controls. August2025 Solana report expressly says no other spoke-chains/assets such as bnUSD were impacted. August2026 replay report scopes foundation-held bnUSD to ICON/Sonic migration Asset Manager, reports fully recovered and restarted; no target remote token address match. No exact-control incident or unresolved target pause identified. These exclusions are scope-specific, not lifetime guarantees."
+      }
+    },
+    {
+      "_order": 1435,
+      "id": "source:8fce560602d027bbd6c54864",
+      "value": {
+        "label": "Balanced June2023 exact incident scope",
+        "url": "https://gov.balanced.network/t/balanced-exploit-post-mortem-june-2023/993",
+        "observedAt": "2026-10-11T06:05:27.617548Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "DEX LP accounting exploit; Loans collateral unaffected, transfers stopped and resumed June30. Remote xCall first use-case December2023; no fanout."
+      }
+    },
+    {
+      "_order": 1436,
+      "id": "source:8d2d606e66788ca841a44dd5",
+      "value": {
+        "label": "Rekt bounded incident index",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T01:50:07Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Retained displayed index and site-qualified asset/rail searches found no exact assigned-asset article; bounded/indexed search, not lifetime proof."
+      }
+    },
+    {
+      "_order": 1437,
+      "id": "source:b91eaf51806c1edbab829b56",
+      "value": {
+        "label": "ICON explicit Solana incident exclusion",
+        "url": "https://www.icon.foundation/blog/2025/post-mortem-analysis-solana-asset-manager-exploit",
+        "observedAt": "2026-10-11T06:05:27.617548Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Primary report explicitly excludes other spoke-chains and bnUSD; not these controls."
+      }
+    },
+    {
+      "_order": 1438,
+      "id": "source:e2bd3deda7b445c21ff78b20",
+      "value": {
+        "label": "ICON scoped migration replay incident",
+        "url": "https://www.icon.foundation/blog/2026/icon-network-replay-exploit-post-mortem",
+        "observedAt": "2026-10-11T06:05:27.617548Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Primary report scopes affected foundation-held bnUSD to ICON/Sonic migration Asset Manager; fully recovered, remediation/restart reported. Distinct remote xCall deployments not implicated absent an exact join."
+      }
+    },
+    {
+      "_order": 1439,
+      "id": "source:36bbbb33b7c32778dec52a70",
+      "value": {
+        "label": "Exact bnUSD displayed paginated events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xa67f4b09eed22f8201ee0637cbe9d654e63f946e/logs",
+        "observedAt": "2026-10-11T06:12:33.661038Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact arbitrum bnUSD proxy displayed paginated token events; newest shown Transfer mint block459326224 /2026-05-04T14:50:12Z. This is a bounded displayed page, not a lifetime census and not proof of no subsequent activity. Verified BalancedDollar implementation and exact XCallManager implementation have no paused/pause/unpause emergency API; no nonexistent pause boolean queried. getProtocols is ordinary route configuration, not an emergency-state flag, and was not read. No adverse event identified in displayed exact page."
+      }
+    },
+    {
+      "_order": 1440,
+      "id": "source:7ea8ea72f06fd248e0d16fbe",
+      "value": {
+        "label": "Verified exact XCallManager emergency interface",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x52158e3f6c24b4c5b4e8948326bb73b5bd7317d1",
+        "observedAt": "2026-10-11T06:09:34.705453Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Verified manager ABI/source exposes getProtocols/verifyProtocols ordinary route configuration, not paused/pause/unpause or an emergency-state flag."
+      }
+    },
+    {
+      "_order": 1441,
+      "id": "source:b266af16e8e806346e0cd8a4",
+      "value": {
+        "label": "Verified BalancedDollar emergency interface",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x806d35736c4d7a144db8fdb14cba9633c4284ee6",
+        "observedAt": "2026-10-11T06:09:34.705453Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Verified token ABI/source has no paused/pause/unpause function or Pausable mix-in."
+      }
+    },
+    {
+      "_order": 1442,
+      "id": "source:cedca688192c96df6371693c",
+      "value": {
+        "label": "Exact bnUSD token creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0xee09736b8dddf725d94a0c6b36f927722964e3a94e253dc25431745d7525ea21",
+        "observedAt": "2026-10-11T06:09:34.705453Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact token proxy creation 2024-05-06T12:42:20Z."
+      }
+    },
+    {
+      "_order": 1443,
+      "id": "source:23eb1082f4c48d0e319eb0c4",
+      "value": {
+        "label": "Balanced issuer asset and chain announcement",
+        "url": "https://blog.balanced.network/arb-bnb-connection/",
+        "observedAt": "2026-10-11T06:05:27.617548Z",
+        "location": "Issuer/adverse research batch UTC anchor via timeapi; agent://I40WEUSDb-2.BnusdPractical/report",
+        "excerpt": "Searched Balanced/ICON issuer bridge/chain announcements and primary incident reports. June2023 exploit is ICON DEX LP accounting before xCall debut, not these remote controls. August2025 Solana report expressly says no other spoke-chains/assets such as bnUSD were impacted. August2026 replay report scopes foundation-held bnUSD to ICON/Sonic migration Asset Manager, reports fully recovered and restarted; no target remote token address match. No exact-control incident or unresolved target pause identified. These exclusions are scope-specific, not lifetime guarantees."
+      }
+    },
+    {
+      "_order": 1444,
+      "id": "source:e559f33b82d4166240d6c012",
+      "value": {
+        "label": "Balanced issuer asset and chain announcement",
+        "url": "https://blog.balanced.network/optimism-connection/",
+        "observedAt": "2026-10-11T06:05:27.617548Z",
+        "location": "Issuer/adverse research batch UTC anchor via timeapi; agent://I40WEUSDb-2.BnusdPractical/report",
+        "excerpt": "Searched Balanced/ICON issuer bridge/chain announcements and primary incident reports. June2023 exploit is ICON DEX LP accounting before xCall debut, not these remote controls. August2025 Solana report expressly says no other spoke-chains/assets such as bnUSD were impacted. August2026 replay report scopes foundation-held bnUSD to ICON/Sonic migration Asset Manager, reports fully recovered and restarted; no target remote token address match. No exact-control incident or unresolved target pause identified. These exclusions are scope-specific, not lifetime guarantees."
+      }
+    },
+    {
+      "_order": 1445,
+      "id": "source:5b29b5a62c7394ae643e8a28",
+      "value": {
+        "label": "Exact bnUSD displayed paginated events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xdccd213951d8214fbaca720728474e2cef9d247b/logs",
+        "observedAt": "2026-10-11T06:12:33.661038Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact optimism bnUSD proxy displayed paginated token events; newest shown Approval block145524305 /2025-12-25T07:23:07Z. This is a bounded displayed page, not a lifetime census and not proof of no subsequent activity. Verified BalancedDollar implementation and exact XCallManager implementation have no paused/pause/unpause emergency API; no nonexistent pause boolean queried. getProtocols is ordinary route configuration, not an emergency-state flag, and was not read. No adverse event identified in displayed exact page."
+      }
+    },
+    {
+      "_order": 1446,
+      "id": "source:a414cd602be03c1a83d09bd3",
+      "value": {
+        "label": "Verified BalancedDollar emergency interface",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0x806d35736c4d7a144db8fdb14cba9633c4284ee6",
+        "observedAt": "2026-10-11T06:09:34.705453Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Verified token ABI/source has no paused/pause/unpause function or Pausable mix-in."
+      }
+    },
+    {
+      "_order": 1447,
+      "id": "source:c4506c520262b2d72c28004a",
+      "value": {
+        "label": "Verified exact XCallManager emergency interface",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0xF560fca8295d305db78853B93a414375889EDE0f",
+        "observedAt": "2026-10-11T06:09:34.705453Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Verified manager ABI/source exposes getProtocols/verifyProtocols ordinary route configuration, not paused/pause/unpause or an emergency-state flag."
+      }
+    },
+    {
+      "_order": 1448,
+      "id": "source:dad5ba036ab76a0a1dc6d214",
+      "value": {
+        "label": "Exact bnUSD token creation",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0x2768d3acd91c411219fc066d998de15cee6eb2dd4bc6db86150022ba11013916",
+        "observedAt": "2026-10-11T06:09:34.705453Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact token proxy creation 2024-06-27T12:06:19Z."
+      }
+    },
+    {
+      "_order": 2955,
+      "id": "source:dd50d07333441e1d8a85d0e5",
+      "value": {
+        "label": "Pinned live Avalanche controller identity",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T07:32:12.296Z",
+        "location": "eth_call at block 97260687; research/J35WEUSD-bnusd-avalanche-controller-identity.json",
+        "excerpt": "Exact bnUSD xCall()=0xfc83a3f252090b26f92f91dfb9dc3eb710adaf1b; xCallManager()=0xdccd213951d8214fbaca720728474e2cef9d247b. Identity only, not an emergency-state boolean."
+      }
+    },
+    {
+      "_order": 2956,
+      "id": "source:d6662435c382fa279fa48d66",
+      "value": {
+        "label": "Reused issuer/provider/tracker named surface",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:28:10Z",
+        "location": "Prior I40WEUSD/I40WEUSDb retrieved evidence; timestamps retained, not renewed",
+        "excerpt": "Reuse full serialized-field 1299-row search observed 2026-10-11T05:28:10Z, I40WEUSDb-hacks-fulltext.json. Balanced/bnUSD/xCall searches are bounded discovery evidence, not alone absence proof."
+      }
+    },
+    {
+      "_order": 2957,
+      "id": "source:3325606d010a9dcfd080028a",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=txlist&address=0xdbdd50997361522495ecfe57ebb6850da0e4c699&page=1&offset=10&sort=asc",
+        "observedAt": "2026-10-11T07:33:05.628080Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Exact token txlist creation 2024-04-04T07:46:37Z at block 43764713; constructor initialization identifies linked XCall and XCallManager."
+      }
+    },
+    {
+      "_order": 2958,
+      "id": "source:b3d3740b5689ba05be8401c6",
+      "value": {
+        "label": "Exact linked controller first activity",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=txlist&address=0xdccd213951d8214fbaca720728474e2cef9d247b&page=1&offset=1&sort=asc",
+        "observedAt": "2026-10-11T07:35:13.077323Z",
+        "location": "Exact explorer address txlist ascending creation entry",
+        "excerpt": "Successful exact linked controller deployment at block 41402158, Unix timestamp 1707382081. This earlier creation boundary is included in the review window."
+      }
+    },
+    {
+      "_order": 2959,
+      "id": "source:ab9801ff2c060c4dc54def0f",
+      "value": {
+        "label": "Exact linked controller first activity",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=txlist&address=0xfc83a3f252090b26f92f91dfb9dc3eb710adaf1b&page=1&offset=1&sort=asc",
+        "observedAt": "2026-10-11T07:35:12.255701Z",
+        "location": "Exact explorer address txlist ascending creation entry",
+        "excerpt": "Successful exact linked controller deployment at block 40428048, Unix timestamp 1705388605. This earlier creation boundary is included in the review window."
+      }
+    },
+    {
+      "_order": 2960,
+      "id": "source:3b8dc2577feacf50d055141c",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getabi&address=0x9facb830f519b597cd87b2e48d8eda39091b7e39",
+        "observedAt": "2026-10-11T07:33:05.732490Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Exact verified implementation ABI has no pause/freeze/emergency getter; ordinary route/ownership configuration is not a pause flag."
+      }
+    },
+    {
+      "_order": 2961,
+      "id": "source:2d79bda4e20802e9d5dd36b5",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getabi&address=0xcb1657b8e8f1909dfafa8dea4a07f94d860eb42f",
+        "observedAt": "2026-10-11T07:33:05.629489Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Exact verified implementation ABI has no pause/freeze/emergency getter; ordinary route/ownership configuration is not a pause flag."
+      }
+    },
+    {
+      "_order": 2962,
+      "id": "source:3d060ef39582caa3cb15b62f",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getabi&address=0xe0abba5a51ac6a77c4178857929948f098757a64",
+        "observedAt": "2026-10-11T07:33:05.734892Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Exact verified implementation ABI has no pause/freeze/emergency getter; ordinary route/ownership configuration is not a pause flag."
+      }
+    },
+    {
+      "_order": 2963,
+      "id": "source:603cdcbe9af537c6b6284bb0",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xdbdd50997361522495ecfe57ebb6850da0e4c699",
+        "observedAt": "2026-10-11T07:33:05.629100Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Exact proxy source identifies implementation 0xCb1657B8e8f1909dFAFA8dEa4A07f94D860Eb42F; verified implementation ABI retrieved separately."
+      }
+    },
+    {
+      "_order": 2964,
+      "id": "source:51afc407ecd81c79cd9e329b",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xdccd213951d8214fbaca720728474e2cef9d247b",
+        "observedAt": "2026-10-11T07:33:05.733187Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Exact proxy source identifies implementation 0xE0AbbA5A51Ac6a77c4178857929948f098757a64; verified implementation ABI retrieved separately."
+      }
+    },
+    {
+      "_order": 2965,
+      "id": "source:ce6f08eeed2f61448e56f0ee",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xfc83a3f252090b26f92f91dfb9dc3eb710adaf1b",
+        "observedAt": "2026-10-11T07:33:05.731126Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Exact proxy source identifies implementation 0x9FaCb830F519B597cD87b2E48d8eDa39091b7E39; verified implementation ABI retrieved separately."
+      }
+    },
+    {
+      "_order": 2966,
+      "id": "source:520c57db287775ef35a9743d",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=97210687&toBlock=97260687&address=0xdbdd50997361522495ecfe57ebb6850da0e4c699&topic0=0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+        "observedAt": "2026-10-11T07:33:05.858809Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Exact verified-ABI topic window blocks 97210687–97260687, pinned 2026-10-11T06:55:03Z header, returned []; this bounded empty observation is not absence of historical incidents."
+      }
+    },
+    {
+      "_order": 2967,
+      "id": "source:18ffb94b67d7bb2cb4d0c209",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=97210687&toBlock=97260687&address=0xfc83a3f252090b26f92f91dfb9dc3eb710adaf1b&topic0=0x69e53ea70fdf945f6d035b3979748bc999151691fb1dc69d66f8017f8840ae28",
+        "observedAt": "2026-10-11T07:33:05.871449Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Exact verified-ABI topic window blocks 97210687–97260687, pinned 2026-10-11T06:55:03Z header, returned []; this bounded empty observation is not absence of historical incidents."
+      }
+    },
+    {
+      "_order": 2968,
+      "id": "source:2650380d82aa70f5f02fa982",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=proxy&action=eth_getBlockByNumber&tag=0x5cc148f&boolean=false",
+        "observedAt": "2026-10-11T07:33:05.628697Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Explicit numbered header 97260687, hash 0x4732e476f6ed08014c9c189ca62e984fdcaa542726fa991ac8c194a635e4feba, timestamp 2026-10-11T06:55:03Z."
+      }
+    },
+    {
+      "_order": 2969,
+      "id": "source:098e0584f6d30fd0606d5395",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=proxy&action=eth_getTransactionReceipt&txhash=0x1c4c3706c34995bbdd2350b72da95052dff4a6c99d60716f171fb9c67b18c562",
+        "observedAt": "2026-10-11T07:33:05.764452Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Successful exact proxy creation receipt; contractAddress 0xdbdd50997361522495ecfe57ebb6850da0e4c699; authenticated initialization/upgrade/ownership events."
+      }
+    },
+    {
+      "_order": 2970,
+      "id": "source:99334cb6e21b7d2854c55309",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=proxy&action=eth_getTransactionReceipt&txhash=0x2304360420d40646e75f43cfe89f519482e5849e2da519b5ff693058c7bbb1be",
+        "observedAt": "2026-10-11T07:33:05.825918Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Successful executeRollback receipt includes exact bnUSD mint refund from zero and matching XCall rollback event. Resolved displayed request, not unresolved loss."
+      }
+    },
+    {
+      "_order": 2971,
+      "id": "source:201dc361cd07fa20d3c2764d",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=proxy&action=eth_getTransactionReceipt&txhash=0x2743967e5b5b61e03ac1170c619b9bb425dbb685be7805d7a0ff2497ec200002",
+        "observedAt": "2026-10-11T07:33:05.809812Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Successful executeRollback receipt includes exact bnUSD mint refund from zero and matching XCall rollback event. Resolved displayed request, not unresolved loss."
+      }
+    },
+    {
+      "_order": 2972,
+      "id": "source:8a0523707e5f8337a5a5938e",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=proxy&action=eth_getTransactionReceipt&txhash=0x60338f66939a20c799f8e15f263420e50fa113e6b53b71ae605b22a2b3fc81eb",
+        "observedAt": "2026-10-11T07:33:05.839096Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Successful crossTransfer receipt includes exact bnUSD burn Transfer and XCall CallMessageSent, sequence 0x142e; binds exact token to controller."
+      }
+    },
+    {
+      "_order": 2973,
+      "id": "source:44a69eb9a6b661eded39a527",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=proxy&action=eth_getTransactionReceipt&txhash=0x7087f68e9ae2bbdebf800b5518e2995be16929a809564dcb862ace7d5bc119f9",
+        "observedAt": "2026-10-11T07:33:05.775507Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Successful exact proxy creation receipt; contractAddress 0xfc83a3f252090b26f92f91dfb9dc3eb710adaf1b; authenticated initialization/upgrade/ownership events."
+      }
+    },
+    {
+      "_order": 2974,
+      "id": "source:49c66dc97681454f763629df",
+      "value": {
+        "label": "Exact Avalanche explorer JSON evidence",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=proxy&action=eth_getTransactionReceipt&txhash=0x8697632bfa27b24de0db1994a42003184b558312b79885b467f6b8af56ffd528",
+        "observedAt": "2026-10-11T07:33:05.796340Z",
+        "location": "Raw successful response retained in research/J35WEUSD-bnusd-avalanche-explorer.json",
+        "excerpt": "Successful exact proxy creation receipt; contractAddress 0xdccd213951d8214fbaca720728474e2cef9d247b; authenticated initialization/upgrade/ownership events."
+      }
+    },
+    {
+      "_order": 2975,
+      "id": "source:cd5a0950748985224a1ef7cd",
+      "value": {
+        "label": "Reused issuer/provider/tracker named surface",
+        "url": "https://gov.balanced.network/t/balanced-exploit-post-mortem-june-2023/993",
+        "observedAt": "2026-10-11T06:05:27.617548Z",
+        "location": "Prior I40WEUSD/I40WEUSDb retrieved evidence; timestamps retained, not renewed",
+        "excerpt": "June 2023 liquidity-pool exploit and temporary transfers/ICON Bridge suspension predate exact Avalanche controller/token first activity. Scope is DEX accounting, not this later token-control failure."
+      }
+    },
+    {
+      "_order": 2976,
+      "id": "source:b9116fc0e1867ae6d2d2cd0e",
+      "value": {
+        "label": "Reused issuer/provider/tracker named surface",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T01:50:07Z",
+        "location": "Prior I40WEUSD/I40WEUSDb retrieved evidence; timestamps retained, not renewed",
+        "excerpt": "Reuse retrieved prior Rekt/indexed asset-plus-xCall searches documented in I40WEUSD/I40WEUSDb. No exact assigned-control report found; index/search not a lifetime archive assurance."
+      }
+    },
+    {
+      "_order": 2977,
+      "id": "source:db3d4ff8ddb47520c04f36e0",
+      "value": {
+        "label": "Reused issuer/provider/tracker named surface",
+        "url": "https://www.icon.foundation/blog/2025/post-mortem-analysis-solana-asset-manager-exploit",
+        "observedAt": "2026-10-11T06:05:27.617548Z",
+        "location": "Prior I40WEUSD/I40WEUSDb retrieved evidence; timestamps retained, not renewed",
+        "excerpt": "Provider Solana Asset Manager postmortem explicitly excludes bnUSD/other spokes. Not fanned onto exact Avalanche token."
+      }
+    },
+    {
+      "_order": 2978,
+      "id": "source:8d86c1d05b32a164b9534bbf",
+      "value": {
+        "label": "Reused issuer/provider/tracker named surface",
+        "url": "https://www.icon.foundation/blog/2026/icon-network-replay-exploit-post-mortem",
+        "observedAt": "2026-10-11T06:05:27.617548Z",
+        "location": "Prior I40WEUSD/I40WEUSDb retrieved evidence; timestamps retained, not renewed",
+        "excerpt": "Provider ICON/Sonic replay event concerns distinct migration Asset Manager; recovery/restart reported. No target address/control match established."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 748,
+      "id": "surface:03fb201a679a8a82ae13599e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.balanced.network/base-connection/",
+        "finding": "Searched Balanced/ICON issuer bridge/chain announcements and primary incident reports. June2023 exploit is ICON DEX LP accounting before xCall debut, not these remote controls. August2025 Solana report expressly says no other spoke-chains/assets such as bnUSD were impacted. August2026 replay report scopes foundation-held bnUSD to ICON/Sonic migration Asset Manager, reports fully recovered and restarted; no target remote token address match. No exact-control incident or unresolved target pause identified. These exclusions are scope-specific, not lifetime guarantees."
+      }
+    },
+    {
+      "_order": 749,
+      "id": "surface:4a7c18b5c7bb5a3d08af5c6a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full serialized1299-record text search for Balanced/bnUSD/xCall and chain names did not identify exact-control report. Primary issuer incidents reviewed separately; silence is bounded, not absence proof."
+      }
+    },
+    {
+      "_order": 750,
+      "id": "surface:0e3cc69ba509de6fa57b3847",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retained displayed index and site-qualified asset/rail searches found no exact assigned-asset article; bounded/indexed search, not lifetime proof."
+      }
+    },
+    {
+      "_order": 751,
+      "id": "surface:ab60debfaa7c37494f1116f6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.icon.foundation/blog/2025/post-mortem-analysis-solana-asset-manager-exploit",
+        "finding": "Primary report explicitly excludes other spoke-chains and bnUSD; not these controls."
+      }
+    },
+    {
+      "_order": 752,
+      "id": "surface:6f05331a6355470149620776",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.icon.foundation/blog/2026/icon-network-replay-exploit-post-mortem",
+        "finding": "Primary report scopes affected foundation-held bnUSD to ICON/Sonic migration Asset Manager; fully recovered, remediation/restart reported. Distinct remote xCall deployments not implicated absent an exact join."
+      }
+    },
+    {
+      "_order": 753,
+      "id": "surface:5b80f5d1c2fb292e0fd12bfc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x78b7cd9308287deb724527d8703c889e2d6c3708/logs",
+        "finding": "Exact base bnUSD proxy displayed paginated token events; newest shown Transfer burn block46203117 /2026-05-19T12:59:41Z. This is a bounded displayed page, not a lifetime census and not proof of no subsequent activity. Verified BalancedDollar implementation and exact XCallManager implementation have no paused/pause/unpause emergency API; no nonexistent pause boolean queried. getProtocols is ordinary route configuration, not an emergency-state flag, and was not read. No adverse event identified in displayed exact page."
+      }
+    },
+    {
+      "_order": 754,
+      "id": "surface:439217872f8ab49902a20187",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.balanced.network/arb-bnb-connection/",
+        "finding": "Searched Balanced/ICON issuer bridge/chain announcements and primary incident reports. June2023 exploit is ICON DEX LP accounting before xCall debut, not these remote controls. August2025 Solana report expressly says no other spoke-chains/assets such as bnUSD were impacted. August2026 replay report scopes foundation-held bnUSD to ICON/Sonic migration Asset Manager, reports fully recovered and restarted; no target remote token address match. No exact-control incident or unresolved target pause identified. These exclusions are scope-specific, not lifetime guarantees."
+      }
+    },
+    {
+      "_order": 755,
+      "id": "surface:d40863b17f7776a3a2a791cf",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xa67f4b09eed22f8201ee0637cbe9d654e63f946e/logs",
+        "finding": "Exact arbitrum bnUSD proxy displayed paginated token events; newest shown Transfer mint block459326224 /2026-05-04T14:50:12Z. This is a bounded displayed page, not a lifetime census and not proof of no subsequent activity. Verified BalancedDollar implementation and exact XCallManager implementation have no paused/pause/unpause emergency API; no nonexistent pause boolean queried. getProtocols is ordinary route configuration, not an emergency-state flag, and was not read. No adverse event identified in displayed exact page."
+      }
+    },
+    {
+      "_order": 756,
+      "id": "surface:68c33c723688da05525ab2ca",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.balanced.network/optimism-connection/",
+        "finding": "Searched Balanced/ICON issuer bridge/chain announcements and primary incident reports. June2023 exploit is ICON DEX LP accounting before xCall debut, not these remote controls. August2025 Solana report expressly says no other spoke-chains/assets such as bnUSD were impacted. August2026 replay report scopes foundation-held bnUSD to ICON/Sonic migration Asset Manager, reports fully recovered and restarted; no target remote token address match. No exact-control incident or unresolved target pause identified. These exclusions are scope-specific, not lifetime guarantees."
+      }
+    },
+    {
+      "_order": 757,
+      "id": "surface:3a6d07e2cedaaa30f987bbf7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xdccd213951d8214fbaca720728474e2cef9d247b/logs",
+        "finding": "Exact optimism bnUSD proxy displayed paginated token events; newest shown Approval block145524305 /2025-12-25T07:23:07Z. This is a bounded displayed page, not a lifetime census and not proof of no subsequent activity. Verified BalancedDollar implementation and exact XCallManager implementation have no paused/pause/unpause emergency API; no nonexistent pause boolean queried. getProtocols is ordinary route configuration, not an emergency-state flag, and was not read. No adverse event identified in displayed exact page."
+      }
+    },
+    {
+      "_order": 1453,
+      "id": "surface:1ea01447f92af2ccc6ce351d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.balanced.network/t/balanced-exploit-post-mortem-june-2023/993",
+        "finding": "June 2023 liquidity-pool exploit and temporary transfers/ICON Bridge suspension predate exact Avalanche controller/token first activity. Scope is DEX accounting, not this later token-control failure."
+      }
+    },
+    {
+      "_order": 1454,
+      "id": "surface:70d26a58128bae77ee79a8fc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.icon.foundation/blog/2025/post-mortem-analysis-solana-asset-manager-exploit",
+        "finding": "Provider Solana Asset Manager postmortem explicitly excludes bnUSD/other spokes. Not fanned onto exact Avalanche token."
+      }
+    },
+    {
+      "_order": 1455,
+      "id": "surface:d1ffa0dd10fc745abc513e26",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.icon.foundation/blog/2026/icon-network-replay-exploit-post-mortem",
+        "finding": "Provider ICON/Sonic replay event concerns distinct migration Asset Manager; recovery/restart reported. No target address/control match established."
+      }
+    },
+    {
+      "_order": 1456,
+      "id": "surface:a21da4eb663c1efed5f6d8f2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reuse full serialized-field 1299-row search observed 2026-10-11T05:28:10Z, I40WEUSDb-hacks-fulltext.json. Balanced/bnUSD/xCall searches are bounded discovery evidence, not alone absence proof."
+      }
+    },
+    {
+      "_order": 1457,
+      "id": "surface:3e42cf3ab141af99dfe0eef4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Reuse retrieved prior Rekt/indexed asset-plus-xCall searches documented in I40WEUSD/I40WEUSDb. No exact assigned-control report found; index/search not a lifetime archive assurance."
+      }
+    },
+    {
+      "_order": 1458,
+      "id": "surface:270f287a8efec8a467382996",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=txlist&address=0xdbdd50997361522495ecfe57ebb6850da0e4c699&page=1&offset=10&sort=asc",
+        "finding": "Exact RouteScan transaction/receipt surfaces establish bnUSD creation and crossTransfer burn+CallMessageSent binding. Two displayed executeRollback receipts return minted exact-token refunds to the same caller; these resolved refunds are not stuck/lost supply. Explicit 50,001-block [97210687,97260687] token Transfer/XCall CallMessageSent topic windows return empty, which is not lifetime absence. Header 97260687 hash 0x4732e476f6ed08014c9c189ca62e984fdcaa542726fa991ac8c194a635e4feba at 2026-10-11T06:55:03Z. Verified token/XCall/manager implementation ABIs expose no pause/freeze/emergency getter; no fabricated paused=false read. Live numbered-pin xCall/XCallManager identity getters match the reviewed controls."
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD,
@@ -21,11 +21,7 @@ const ambiguousSymbolConfig = MINT_BURN_CONFIGS.find(
 )!;
 
 function rowCountTable(rowCount: number | null) {
-  return {
-    match: "SELECT COUNT(*) AS rowCount FROM mint_burn_events",
-    rows: [],
-    first: rowCount == null ? null : { rowCount },
-  };
+  return matchFirst("SELECT COUNT(*) AS rowCount FROM mint_burn_events", rowCount == null ? null : { rowCount });
 }
 
 function activityTable(rows: Record<string, unknown>[] = []) {
@@ -157,10 +153,7 @@ describe("runMintBurnGrowthWatchdog", () => {
     const db = mockD1(
       [
         rowCountTable(100_000),
-        {
-          match: "mint_burn_publication_policy",
-          rows: [{ disabled_keys: JSON.stringify([yusdKey]), paused_keys: "[]" }],
-        },
+        matchRows("mint_burn_publication_policy", [{ disabled_keys: JSON.stringify([yusdKey]), paused_keys: "[]" }]),
         activityTable([{
           stablecoin_id: ambiguousSymbolConfig.stablecoinId,
           chain_id: ambiguousSymbolConfig.chain.chainId,
@@ -185,12 +178,8 @@ describe("runMintBurnGrowthWatchdog", () => {
   it("names the disabled-policy read as the unavailable input, not the activity baseline", async () => {
     const db = mockD1(
       [
-        rowCountTable(100_000),
-        {
-          match: "mint_burn_publication_policy",
-          throwError: new Error("D1 unavailable"),
-          rows: [],
-        },
+        rowCountTable(MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD),
+        matchRows("mint_burn_publication_policy", [], { throwError: new Error("D1 unavailable") }),
       ],
       { strictSql: false },
     );
@@ -200,12 +189,13 @@ describe("runMintBurnGrowthWatchdog", () => {
     });
 
     expect(result.status).toBe("degraded");
-    expect(result.itemCount).toBe(100_000);
+    expect(result.itemCount).toBe(MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD);
     const metadata = JSON.parse(String(result.metadata));
     expect(metadata).toMatchObject({
       reason: "mint-burn-disabled-policy-unavailable",
-      rowCount: 100_000,
+      rowCount: MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD,
       disabledPolicyUnavailable: true,
+      firedRuleIds: ["mint-burn-row-growth"],
     });
     expect(metadata).not.toHaveProperty("activityBaselineUnavailable");
     expect(db.getHistory().some(({ sql }) => sql.includes("pharos:mint-burn-activity-collapse")))

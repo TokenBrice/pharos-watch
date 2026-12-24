@@ -7,6 +7,7 @@ import {
   type ValuedNetFlow24h,
 } from "../../lib/mint-burn-scoring";
 import { loadActiveSafetyScoreIndex } from "../../lib/safety-score-index";
+import type { ActiveSafetyScoreCohort } from "../../lib/safety-score-active-source";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
 
 export interface DigestMintBurnCoinNet extends ValuedNetFlow24h {
@@ -36,6 +37,8 @@ export async function computeDigestMintBurnFtqFlows(
   db: D1Database,
   coinNets: DigestMintBurnCoinNet[],
   publication: FlightToQualityPublicationScope | null,
+  /** The run's already-read canonical cohort; omitted callers read the index once. */
+  preloaded?: ActiveSafetyScoreCohort,
 ): Promise<DigestMintBurnFtqFlows> {
   const unavailable = (reason: string, safetyScoreIdentity: SafetyScorePublicationIdentity | null) => ({
     kind: "unavailable" as const,
@@ -45,9 +48,9 @@ export async function computeDigestMintBurnFtqFlows(
     reason,
     safetyScoreIdentity,
   });
-  let source: Awaited<ReturnType<typeof loadActiveSafetyScoreIndex>>;
+  let source: Awaited<ReturnType<typeof loadActiveSafetyScoreIndex>> | ActiveSafetyScoreCohort;
   try {
-    source = await loadActiveSafetyScoreIndex(db);
+    source = preloaded ?? await loadActiveSafetyScoreIndex(db);
   } catch {
     return unavailable("cache-read-failed", null);
   }

@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "GBP cash in Griffin Bank designated trust account",
-      "pct": 18.318298,
+      "pct": 18.577301,
       "risk": "low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Griffin Bank",
@@ -18,7 +18,7 @@
     },
     {
       "name": "GBP State Street money-market fund reserve holdings",
-      "pct": 81.681702,
+      "pct": 81.422699,
       "risk": "low",
       "assetClass": "money-market-fund",
       "issuerOrObligor": "State Street; exact fund and underlying obligors undisclosed",
@@ -34,16 +34,16 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-19",
-    "reviewer": "GLM reserve renewal 2026-11-19 (stale-composition drain)",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "GBPA reserve renewal 2026-12-23",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Nephos GBPA proof-of-reserves report as of October 30, 2026 (signed PDF)",
-        "url": "https://www.nephosgroup.com/wp-content/uploads/2026/11/Final-Agant_GBPA_Proof_of_Reserves_30_October_2026-Signed.pdf"
+        "label": "Nephos GBPA proof-of-reserves report as of November 30, 2026 (signed PDF)",
+        "url": "https://www.nephosgroup.com/wp-content/uploads/2026/12/Final-Agant_GBPA_Proof_of_Reserves_30_November_2026-Signed.pdf"
       },
       {
-        "label": "Nephos Group GBPA monthly attestation-report archive, June-October 2026",
+        "label": "Nephos Group GBPA monthly attestation-report archive, June-November 2026",
         "url": "https://www.nephosgroup.com/agant-reports/"
       },
       {
@@ -51,9 +51,9 @@
         "url": "https://security.agant.io/resources"
       }
     ],
-    "rationale": "Renewal from the October 30, 2026 Nephos report, published November 4, 2026. The retrieved reserve-account balance table identifies GBP 338,518.14 cash at Griffin Bank and GBP 1,509,459.98 State Street MMF holdings, totaling GBP 1,847,978.12 against 1,840,346.940355 issued GBPA across five networks (surplus GBP 7,631.18). Percentages divide each reported balance by that reserve total and round to six decimals. Versus September 30, the Griffin cash share fell from 31.392169 to 18.318298 percent: Griffin cash fell GBP 259,193.18 and State Street MMF holdings rose GBP 203,157.21 while total reserves declined; the two-account category set is unchanged. Balances were confirmed by direct bank-statement observation, but the report's no-formal-assurance disclaimer conflicts with its ISAE 3000 examination opening, and its summary sentence states the surplus as GBP 7,631.17 versus GBP 7,631.18 in the table; composition is retained without audit-grade assurance. Low legacy risk is conservative for named regulated bank/MMF exposure with incomplete legal and fund details.",
-    "compositionBasis": "October 30, 2026 Nephos reserve-account balance table, normalized to GBP 1,847,978.12",
-    "compositionAsOf": "2026-10-30",
+    "rationale": "Renewal from the November 30, 2026 Nephos report, published December 1, 2026. The retrieved reserve-account balance table identifies GBP 343,163.80 cash at Griffin Bank and GBP 1,504,057.17 State Street MMF holdings, totaling GBP 1,847,220.97 against 1,844,376.12024 issued GBPA across five networks (surplus GBP 2,844.85). Percentages divide each reported balance by that reserve total and round to six decimals. Versus October 30, the Griffin cash share rose from 18.318298 to 18.577301 percent; the two-account category set is unchanged. Balances were confirmed by direct bank-statement observation, but the report's no-formal-assurance disclaimer conflicts with its ISAE 3000 examination opening; composition is retained without audit-grade assurance. Low legacy risk is conservative for named regulated bank/MMF exposure with incomplete legal and fund details.",
+    "compositionBasis": "November 30, 2026 Nephos reserve-account balance table, normalized to GBP 1,847,220.97",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
     "knownUnknownExposure": "Both reported asset classes and immediate providers are identified. Exact State Street fund/share class, underlying securities, maturities, redemption horizon, custody succession and enforceable insolvency priority remain undisclosed.",
     "knownUnknownExposurePct": 0,
@@ -61,14 +61,14 @@
       {
         "reserveIndex": 0,
         "reserveName": "GBP cash in Griffin Bank designated trust account",
-        "pct": 18.318298,
+        "pct": 18.577301,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Off-chain GBP bank deposits do not create a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 1,
         "reserveName": "GBP State Street money-market fund reserve holdings",
-        "pct": 81.681702,
+        "pct": 81.422699,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Off-chain GBP MMF holdings do not create a tracked stablecoin dependency."
       }
@@ -79,13 +79,13 @@
       {
         "name": "Griffin Bank",
         "role": "bank",
-        "sharePct": 31.392169,
+        "sharePct": 18.577301,
         "jurisdiction": "United Kingdom"
       },
       {
         "name": "State Street",
         "role": "other",
-        "sharePct": 68.607831
+        "sharePct": 81.422699
       }
     ],
     "segregation": "segregated",
@@ -106,8 +106,12 @@
       {
         "label": "Agant public monthly reserve-report archive",
         "url": "https://security.agant.io/resources"
+      },
+      {
+        "label": "Nephos GBPA proof-of-reserves report as of November 30, 2026 (signed PDF)",
+        "url": "https://www.nephosgroup.com/wp-content/uploads/2026/12/Final-Agant_GBPA_Proof_of_Reserves_30_November_2026-Signed.pdf"
       }
     ],
-    "uncertainty": "Provider percentages reflect the September 30 report, not a live feed. The October 15 public archive lists June-September 2026 reports with no newer period. Nephos describes holder-benefit trust accounts segregated from operating funds and calls the designated reserve accounts unencumbered. Griffin is identified as the bank; State Street is identified only as the MMF provider, without an exact fund/share class, legal custody entity or underlying custody chain. The whole-book custody tier therefore remains unknown rather than institutional-regulated. No public trust deed, full Holder Terms, successor-custody agreement or independent legal insolvency opinion was retrieved; report language alone is not proof of bankruptcy remoteness."
+    "uncertainty": "Provider percentages reflect the November 30 report, not a live feed. The attestor archive read on December 23, 2026 lists June-November 2026 reports. Nephos describes holder-benefit trust accounts segregated from operating funds and calls the designated reserve accounts unencumbered. Griffin is identified as the bank; State Street is identified only as the MMF provider, without an exact fund/share class, legal custody entity or underlying custody chain. The whole-book custody tier therefore remains unknown rather than institutional-regulated. No public trust deed, full Holder Terms, successor-custody agreement or independent legal insolvency opinion was retrieved; report language alone is not proof of bankruptcy remoteness."
   }
 }

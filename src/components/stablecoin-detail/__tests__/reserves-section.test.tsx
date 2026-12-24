@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { ReserveResult } from "@shared/lib/reserve-templates";
 import { ReservesSection, type ReservesSectionProps } from "../reserves-section";
@@ -54,7 +55,7 @@ const STALE_USDC = makeReserves({
 });
 
 const section = (props: Partial<ReservesSectionProps>) =>
-  <ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={SUMMARY} {...props} />;
+  <ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={SUMMARY} reviewedDrivesScore {...props} />;
 const renderSection = (props: Partial<ReservesSectionProps> = {}) => render(section(props));
 const figureLabel = () => screen.getByRole("figure").getAttribute("aria-label");
 const expectText = (text: string) => expect(screen.getByText(text)).toBeDefined();
@@ -79,16 +80,16 @@ function liquidityValue(): HTMLElement {
   return value;
 }
 
-beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+beforeEach(installNoopResizeObserver);
+afterEach(cleanupFrontendTest);
 
 describe("ReservesSection", () => {
-  it("labels the three verified USDU claims in the ranked reserve rows", () => {
+  it("labels the two verified USDU claims in the ranked reserve rows", () => {
     const coin = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("usdu-usdu-finance")!);
     renderSection({ coin, qualitySummary: coin.reserveQualitySummary });
     const labels = rankedList().getAllByText(/^Self-referential claim \(/);
     expect(labels.map((l) => l.textContent)).toEqual(coin.reserves!.filter((r) => r.name.startsWith("Self-referential claim (")).map((r) => r.name));
-    expect(labels).toHaveLength(3);
+    expect(labels).toHaveLength(2);
   });
 
   it.each(["zaru-blocktower", "stusd-stoneyield"])("keeps selected historical slices contextual rather than whole-basket quality (%s)", (id) => {
@@ -344,7 +345,7 @@ describe("ReservesSection", () => {
       expect(document.body.textContent?.split("Checked ").length).toBe(2);
       expect(figureLabel()).not.toContain("49.9");
       cleanup();
-      renderSection({ reserves: STALE_USDC, scoreAdmissionNote: "Why." });
+      renderSection({ reserves: STALE_USDC, scoreAdmissionNote: "Why.", reviewedDrivesScore: false });
       expect(document.body.textContent).toContain("Not used by the Safety Score. Why.");
       expect(document.body.textContent).toContain("above, which the Safety Score does not use.");
       cleanup();

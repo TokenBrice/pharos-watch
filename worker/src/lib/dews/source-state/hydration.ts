@@ -159,7 +159,6 @@ async function loadPreviousStressSignalRows(ctx: HydrationContext): Promise<{
 }> {
   let generationUnavailableReason: string | null = null;
   const rows = await loadPreviousStressSignalCurrentRows(ctx.db, ctx.nowSec, {
-    staleAfterSec: DEWS_PREVIOUS_SIGNAL_SMOOTHING_MAX_AGE_SEC,
     // Smoothing is an optional self-produced input: an unreadable previous
     // pointer withholds the previous reading, not this run's publication. The
     // pointer is only rewritten by a publication, so holding here would never
@@ -168,7 +167,7 @@ async function loadPreviousStressSignalRows(ctx: HydrationContext): Promise<{
       generationUnavailableReason = reason;
     },
     onReadError: (error) => {
-      ctx.registerSourceFailure("stress-signals-latest", error);
+      ctx.registerSourceFailure("stress-signals-published", error);
     },
   });
   return { rows, generationUnavailableReason };
@@ -1054,7 +1053,7 @@ export async function hydrateLatestPsiScore(ctx: HydrationContext): Promise<Late
     diagnostics.ageSeconds = age.ageSeconds;
     diagnostics.reason = age.reason != null ? age.reason
       : age.ageSeconds > DEWS_PSI_FRESHNESS_BUDGET_SEC ? "stale-sample"
-      : !Number.isFinite(psiRow.score) ? "invalid-score" : null;
+      : (!Number.isFinite(psiRow.score) || psiRow.score < 0 || psiRow.score > 100) ? "invalid-score" : null;
     // An inadmissible sample only omits the optional amplifier. It must not hold
     // publication: PSI fails closed without a fresh DEWS generation, so holding
     // here deadlocks both producers after a single missed slot.

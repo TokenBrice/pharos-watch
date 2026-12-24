@@ -31,6 +31,8 @@ export interface DigestedDay {
   isToday: boolean;
   isYesterday: boolean;
   totalCount: number;
+  /** More events may still be loaded for this UTC day. */
+  partial?: true;
   classes: DigestedClass[];
 }
 
@@ -324,6 +326,7 @@ export function digestPage(events: readonly TapeEvent[], nowMs: number): PageDig
  */
 export function mergeDigestedPages(
   perPage: readonly (readonly PageDigestedDay[])[],
+  partialDayKey?: string,
 ): DigestedDay[] {
   // First pass: track per-day source pages so we know which days have a seam
   // and which can pass through their pre-digested classes untouched.
@@ -360,5 +363,7 @@ export function mergeDigestedPages(
     });
   }
   out.sort((a, b) => b.dayKey.localeCompare(a.dayKey));
+  const oldest = out.at(-1);
+  if (oldest && oldest.dayKey === partialDayKey) oldest.partial = true;
   return out;
 }

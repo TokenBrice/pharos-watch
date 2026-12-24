@@ -778,7 +778,7 @@ describe("syncYieldData", () => {
     const db = mockD1WithYieldPruneTables(yieldFallbackTableMatches());
     readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai", project: "maker", symbol: "sDAI", apy: 5, apyBase: 5 }),
+        makeDlYieldPool({ pool: "pool-sdai" }),
       ], nowSecs()),
     });
     breakersOpen();
@@ -1147,8 +1147,8 @@ describe("syncYieldData", () => {
     expect(Number(onChainRow?.current_apy)).toBeGreaterThan(0);
 
     expect(rankingProvenance(db, "100")).toEqual(expect.objectContaining({
-      sourceObservedAt: nowSec,
-      sourceAgeSeconds: 0,
+      sourceObservedAt: nowSec - 30,
+      sourceAgeSeconds: 30,
       comparisonAnchorObservedAt: nowSec - 8 * 86400,
       comparisonAnchorAgeSeconds: 8 * 86400,
     }));
@@ -1162,7 +1162,7 @@ describe("syncYieldData", () => {
     const db = makeRatesDb();
     readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U", apy: 5, apyBase: 5 }),
+        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U" }),
       ], nowSecs()),
     });
     offline();
@@ -1259,7 +1259,9 @@ describe("syncYieldData", () => {
     readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec) });
     breakersOpen();
     const testChainRpcs = useEthereumRpcs(["https://rpc.example/primary", "https://rpc.example/fallback"]);
-    mockFetch([]);
+    mockFetch([{ match: "action=eth_getBlockByNumber", body: {
+      jsonrpc: "2.0", id: 1, result: { number: "0x2a", timestamp: "0x" + nowSec.toString(16), hash: "0x" + "ab".repeat(32) },
+    } }]);
     const rawRpcSpy = vi.spyOn(evmRpcModule, "fetchEvmUint256AtBlock").mockResolvedValue(null);
     const etherscanSpy = vi
       .spyOn(evmRpcModule, "fetchEtherscanUint256AtBlock")
@@ -1284,7 +1286,7 @@ describe("syncYieldData", () => {
       1,
       "0x83F20F44975D03b1b09e64809B757c47f942BEeA",
       expect.stringMatching(/^0x07a2d13a/),
-      "latest",
+      42,
       expect.objectContaining({ apiKey: "etherscan-key" }),
     );
 
@@ -1300,12 +1302,12 @@ describe("syncYieldData", () => {
     readCaches({
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U", apy: 5, apyBase: 5 }),
+        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U" }),
       ], nowSec),
     });
     breakersOpen();
     const testChainRpcs = useEthereumRpcs(["https://rpc.example/primary", "https://rpc.example/fallback"]);
-    mockFetch([]);
+    mockFetch([{ match: "rpc.example", respond: makeEthereumRpcHandler([]) }]);
     vi.spyOn(evmRpcModule, "fetchEvmUint256AtBlock").mockResolvedValue(null);
     vi.spyOn(evmRpcModule, "fetchEtherscanUint256AtBlock").mockResolvedValue(null);
 

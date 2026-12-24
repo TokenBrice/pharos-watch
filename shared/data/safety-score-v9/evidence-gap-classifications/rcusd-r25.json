@@ -1,0 +1,86 @@
+{
+  "entries": [
+    {
+      "_order": 2134,
+      "id": "rcusd-r25-queue-redeem-exit-settlement-20261223",
+      "assetId": "rcusd-r25",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:rcusd-r25:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-23T10:07:20Z",
+      "reviewer": "Pharos rcUSD redemption route review 2026-12-23",
+      "sourcesRefs": [
+        "source:55a151176757b21cdb491f5b",
+        "source:af60e198f7f47153af50caa9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a8b47224b1897784e9f2bda3",
+        "surface:5fbeb5f8469393aac09bc5d2",
+        "surface:b98712132888a956514512c6",
+        "surface:29f1b4b086dab3e52afee54f",
+        "surface:279ecf8cb3727c10be0cc820"
+      ],
+      "rationale": "R25's Sui vault matures claim tickets at 07:00 UTC the next day, or a day later for requests made at or after 07:00 UTC, but payment depends on vault funding, and the redemption agreement (dated 2025-10-15) binds no payout deadline."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3046,
+      "id": "source:55a151176757b21cdb491f5b",
+      "value": {
+        "url": "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": "2025-10-15",
+        "location": "rcUSD Redemption Agreement (Last Updated: October 15, 2025), Sections 1.2, 1.3 and 6.3",
+        "excerpt": "Subject to (i) the terms and conditions of this Redemption Agreement and the R25 T&C, (ii) receipt of the Redeemed Tokens delivered to IssuerCo in accordance with Section 1.2 hereof to the satisfaction of IssuerCo in its sole discretion and (iii) completion of all due diligence ('know your client') checks on Holder to the satisfaction of IssuerCo in its sole discretion, IssuerCo shall pay the Aggregate Redemption Payment to Holder",
+        "assertion": "The governing rcUSD Redemption Agreement conditions payout on token delivery and KYC checks 'to the satisfaction of IssuerCo in its sole discretion' and omits any maximum payout deadline, T+N business-day limit, or completion SLA."
+      }
+    },
+    {
+      "_order": 3292,
+      "id": "source:af60e198f7f47153af50caa9",
+      "value": {
+        "url": "https://suiscan.xyz/mainnet/object/0xa3e3a3b7d65a72aeb89f49547d770f0320e4fc3c61e03915c258f3efc489202c",
+        "observedAt": "2026-12-23T10:04:30Z",
+        "datumAsOf": "2026-12-23T10:04:30Z",
+        "location": "R25 Sui whitelist vault; package 0x4dea4916aa61f522aca69c4e7265b8e3bdd65d3947f4fb9aaa6d87e0dfac35fd, module whitelist_vault_inner, functions is_claim_ready and claim, read at Sui checkpoint 359051991",
+        "excerpt": "public(friend) is_claim_ready(Arg0: u64, Arg1: u64): bool",
+        "assertion": "A claim ticket becomes ready at 07:00 UTC the next day, or a day later for requests made at or after 07:00 UTC. Payment also requires enough USDC in the vault, otherwise the claim call aborts, and the code sets no deadline for funding it."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3704,
+      "id": "surface:a8b47224b1897784e9f2bda3",
+      "value": "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf"
+    },
+    {
+      "_order": 3705,
+      "id": "surface:5fbeb5f8469393aac09bc5d2",
+      "value": "https://docs.r25.xyz/docs"
+    },
+    {
+      "_order": 3706,
+      "id": "surface:b98712132888a956514512c6",
+      "value": "https://docs.r25.xyz/docs/security/terms-of-use"
+    },
+    {
+      "_order": 3707,
+      "id": "surface:29f1b4b086dab3e52afee54f",
+      "value": "https://docs.r25.xyz/docs/security/risk-disclaimer"
+    },
+    {
+      "_order": 3900,
+      "id": "surface:279ecf8cb3727c10be0cc820",
+      "value": "https://suiscan.xyz/mainnet/object/0xa3e3a3b7d65a72aeb89f49547d770f0320e4fc3c61e03915c258f3efc489202c"
+    }
+  ]
+}

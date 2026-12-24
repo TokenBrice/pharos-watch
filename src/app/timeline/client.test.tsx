@@ -55,7 +55,7 @@ const noPages = { pages: undefined, dataUpdatedAt: 0 } as const;
 const metaOf = (status: ApiMeta["status"], extra: Record<string, unknown> = {}): ApiMeta =>
   (status === "unknown" ? { updatedAt: null, ageSeconds: null, status, ...extra } : { updatedAt: T0, ageSeconds: 0, status, ...extra }) as ApiMeta;
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers(); });
+afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });
 beforeEach(() => { useEventsMock.mockReset(); useLatestMock.mockReset(); useActiveMock.mockReset(); setActive([]); setUrl("/timeline/"); setLatest([]); });
 
 function setLatest(events: TapeEvent[] | undefined, error: Error | null = null) {
@@ -380,6 +380,22 @@ describe("TimelineClient", () => {
     refresh();
     for (const t of ["2 events", "last 7 days", "Notice+ severity"]) hasT(t);
     noT(/Showing 2 of 5 events|rows rejected/);
+  });
+
+  it("shows the cut boundary day as a floor count and never collapses it as a quiet day", () => {
+    const yest = Date.now() - 86_400_000;
+    const two = [
+      tape({ id: "evt-b1", ts: yest, type: "psi.shifted_up", coinId: "usdt-tether", title: "PSI band up" }),
+      tape({ id: "evt-b2", ts: yest - 60_000, type: "score.upgraded", coinId: "dai-makerdao", title: "DAI upgraded" }),
+    ];
+    const { refresh } = mount(two, { total: 9, hasNextPage: true, data: { events: two, nextCursor: "cursor-2" } });
+    hasT(/2\+ EVT/);
+    expect(q("details")).toBeNull();
+
+    setEvents(two, { total: 2 });
+    refresh();
+    noT(/2\+ EVT/);
+    expect(q("details")).not.toBeNull();
   });
 
   it("hides operational yield advisories, keeps Load More on filtered-empty pages, and publishes visible total only after traversal", () => {

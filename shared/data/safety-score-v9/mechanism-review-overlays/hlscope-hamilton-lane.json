@@ -1,0 +1,73 @@
+{
+  "overlays": [
+    {
+      "_order": 335,
+      "assetId": "hlscope-hamilton-lane",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Hamilton Lane SCOPE current strategy page (monthly valuation and liquidity; 2026-06-30 performance snapshot)",
+          "url": "https://www.hamiltonlane.com/en-us/strategies/evergreen/global/senior-credit-opportunities-fund"
+        },
+        {
+          "label": "Hamilton Lane SCOPE April 2026 monthly report (first-lien share, company LTV, floating-rate exposure and liquidity)",
+          "url": "https://www.hamiltonlane.com/getContentAsset/bf3418cc-3f0c-4056-82e3-f81b13eb5211/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Hamilton-Lane-SCOPE-Monthly-Report-Accumulating-AUD-April-2026.pdf?language=en-US"
+        },
+        {
+          "label": "Securitize HLSCOPE regulated feeder and onchain redemption/NAV route, 2025-11-05",
+          "url": "https://investors.securitize.io/news/news-details/2025/Hamilton-Lane-and-Securitizes-SCOPE-Gains-Instant-RLUSD-Liquidity-by-integrating-with-VBILLs-Onchain-Facility-11-05-2025/default.aspx"
+        },
+        {
+          "label": "Hamilton Lane SCOPE S.A. SICAV-RAIF private placement memorandum dated December 2025 (fund share rights, BBH depositary duties, liability, and replacement)",
+          "url": "https://www.hamiltonlane.com/getContentAsset/f266e02e-c9a9-42f7-a85a-4d5ece6100bf/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/HL-SCOPE-SA-SICAV-RAIF-PPM-December-2025.pdf?language=en-US"
+        },
+        {
+          "label": "SEC Form D/A for Hamilton Lane SCOPE Securitize Tokenized Feeder, LP dated 1 August 2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/1976710/000197671025000002/primary_doc.xml"
+        },
+        {
+          "label": "RedStone HLScope FUNDAMENTAL Ethereum feed (24-hour delivery heartbeat)",
+          "url": "https://app.redstone.finance/push-feeds/HLScope_FUNDAMENTAL/ethereumMultiFeed"
+        }
+      ],
+      "notes": "Reviewed 2026-08-11. Hamilton Lane's current page states monthly valuation by its valuation team with valuation-committee approval and monthly liquidity; the dated April 2026 report shows 99% first-lien senior-secured exposure, 42% weighted company-level LTV, and 100% floating-rate exposure. Those issuer materials support limited credit quality, seniority, valuation cadence, and maturity/liquidity, but do not provide independent portfolio verification or a measured stressed-redemption test. RedStone's 24-hour feed heartbeat is transport cadence, not a fresh underlying appraisal, so valuationCadenceDays remains 30. The December 2025 SCOPE main-fund memorandum names Brown Brothers Harriman (Luxembourg) S.C.A. as AIFMD depositary and administrator; enumerates custody, ownership-verification, cash-monitoring and share-issuance duties; assigns depositary liability; and requires orderly replacement while preserving shareholder interests. This supports limited custody quality because the separate Delaware tokenized feeder's custody of its main-fund interest is not publicly documented. The same memorandum gives each issued share equal participation in its class assets on liquidation, while the SEC Form D/A independently identifies Hamilton Lane SCOPE Securitize Tokenized Feeder, LP as a Delaware limited partnership with Securitize Capital, LLC as general partner and a Section 3(c)(7) offering. Together these establish the fund/feeder legal stack and a holder economic path, supporting limited legal enforceability, but no public feeder LPA, subscription agreement, governing priority waterfall, or enforceability opinion supports a higher grade. No HLSCOPE-specific recovery waterfall is public, so recovery remains unavailable. Round2 legal research recovered exact feeder SEC filings and the MainFund PPM, but no authenticated feeder recovery instrument; the existing unavailable component and original evidence date remain unchanged.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 30
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "SCOPE is a private-credit fund, but neither the current strategy page nor the dated April 2026 report publishes a portfolio WAM, WAL, or maturity ladder; floating-rate status and monthly liquidity cannot be converted into maturity.",
+          "sourceUrl": "https://www.hamiltonlane.com/getContentAsset/bf3418cc-3f0c-4056-82e3-f81b13eb5211/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/Hamilton-Lane-SCOPE-Monthly-Report-Accumulating-AUD-April-2026.pdf?language=en-US"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "Current primary MainFund PPM and issuer feeder disclosures rechecked on2026-10-01. MainFund liquidation, depositary and shareholder rights are documented, but the issuer expressly distinguishes the separate HLSCOPE feeder offering. No authenticated feeder LP agreement/PPM or HLSCOPE holder-specific workout loss allocation was obtained; no recovery-quality grade is inferred from the MainFund terms or from missing disclosure.",
+          "sourceUrl": "https://www.hamiltonlane.com/en-us/strategies/evergreen/global/senior-credit-opportunities-fund"
+        }
+      }
+    }
+  ]
+}

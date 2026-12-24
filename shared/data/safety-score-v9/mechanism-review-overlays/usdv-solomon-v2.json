@@ -1,0 +1,55 @@
+{
+  "overlays": [
+    {
+      "_order": 344,
+      "assetId": "usdv-solomon-v2",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Solomon replacement USDv reserves and peg stability",
+          "url": "https://docs.solomonlabs.org/usdv/peg-stability-and-reserves/"
+        },
+        {
+          "label": "Solomon approved-counterparty redemption and holder access limits",
+          "url": "https://docs.solomonlabs.org/usdv/acquiring-and-redeeming/"
+        },
+        {
+          "label": "Solomon current risk and transparency disclosures",
+          "url": "https://docs.solomonlabs.org/usdv/transparency-and-risk"
+        },
+        {
+          "label": "Solomon program-security audit scopes (not financial reserve assurance)",
+          "url": "https://docs.solomonlabs.org/usdv/audits-and-security"
+        },
+        {
+          "label": "Independent finalized atomic replacement mint and selected reserve accounts, slot 452223792",
+          "url": "https://api.mainnet-beta.solana.com"
+        },
+        {
+          "label": "Solomon main-website terms; expressly exclude separate redemption arrangements",
+          "url": "https://solomonlabs.org/terms-of-use"
+        }
+      ],
+      "notes": "Independently reviewed current replacement-USDv reserve, redemption, risk, program-security and main-website legal disclosures on 2026-10-01. Atomic finalized Solana slot 452223792 shows selected USDC/USDG accounts and USDv supply, with 1.542288 nominal units unreconciled. These locations do not establish complete financial reserve/liability assurance, enforceable holder reserve title/segregation, or insolvency-continuity terms. Main-website terms expressly exclude separate redemption arrangements; no inference of product rights is made from those terms. Program-security audits are not reserve examinations. Unavailable components retain bounded unknown and grant no qualitative quality score.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "Issuer docs restrict direct mint/redeem to approved counterparties; holding USDv is not direct redemption entitlement. Reviewed documents do not establish enforceable holder reserve title, legal segregation or insolvency priority.",
+          "sourceUrl": "https://docs.solomonlabs.org/usdv/acquiring-and-redeeming/"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "On-chain PDAs and live role controllers are observable, but reviewed issuer risk disclosures do not provide product-specific legal custody, bankruptcy-remoteness or continuity terms for the complete reserve.",
+          "sourceUrl": "https://docs.solomonlabs.org/usdv/transparency-and-risk"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The selected USDC/USDG account inventory and token supply can be read atomically, with a small unreconciled nominal-unit gap. Published audit scopes concern programs and controls, not an independent complete reserve/liability examination.",
+          "sourceUrl": "https://docs.solomonlabs.org/usdv/audits-and-security"
+        }
+      }
+    }
+  ]
+}

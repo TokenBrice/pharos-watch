@@ -1,0 +1,53 @@
+{
+  "overlays": [
+    {
+      "_order": 51,
+      "assetId": "usdai-usd-ai",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "USD.AI Terms of Service, last modified June 4, 2026 (service description: deposit supported digital currency for USDai; redeem USDai 'subject to Protocol liquidity and applicable redemption terms'; no reserve trust, segregation, or bankruptcy-remoteness provisions for base USDai)",
+          "url": "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service"
+        },
+        {
+          "label": "USD.AI technical protocol overview (USDai is a PYUSD-backed stablecoin; KYC'ed institutions mint by depositing PYUSD and burn USDai to withdraw PYUSD; base yield escrow and loan deployment belong to the separate sUSDai layer)",
+          "url": "https://docs.usd.ai/technical-overview/technical-protocol-overview"
+        },
+        {
+          "label": "USD.AI March 2026 mint and redeem upgrade (every USDai fully backed 1:1 by PYUSD; contract-level mint and redeem restricted to KYC'd whitelisted market makers and approved institutional depositors from April 6; 10 bps redemption fee; no private key minting)",
+          "url": "https://usd.ai/insights/usdai-mint-redeem-upgrade"
+        },
+        {
+          "label": "USDai Arbitrum hub implementation, verified source via Blockscout API (immutable baseToken, deposit/withdraw, bridgedSupply accounting)",
+          "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x2af577d7e3baa01a991509f7f218dea1ff7d5bc4"
+        },
+        {
+          "label": "Arbitrum One public RPC endpoint used for the fixed-block assets-and-liabilities reconciliation",
+          "url": "https://arbitrum-one-rpc.publicnode.com"
+        },
+        {
+          "label": "Review 2026-10-20: issuer October 1 reversal of the earlier whitelist restriction",
+          "url": "https://usd.ai/blog/usdai-mint-redeem-upgrade"
+        },
+        {
+          "label": "Exact native v1.7 source; implementation pinned at Arbitrum block 516733430, 2026-10-20T22:32:22Z",
+          "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xe6ee2cd3e4f2b3844689aa1be176e4dff744a6f9"
+        }
+      ],
+      "notes": "Source-scoped correction; source review 2026-10-20 corrects only the obsolete access premise. The original July 20 review start, component qualities and historical reconciliation pin are retained. CLAIM AND SEGREGATION remains limited because no trust structure, bankruptcy-remoteness provision, segregated-account wording or direct retail legal claim on the underlying PYUSD reserve was established. The issuer's October 1 update explicitly reverses the April whitelist/KYC restriction. Native v1.7 implementation 0xe6ee2cd3e4f2b3844689aa1be176e4dff744a6f9, pinned at Arbitrum block 516733430 (hash 0xff1fe090f9551d1e174be90e7705db7e58b5e1edd5d0bef700528351657076f8, 2026-10-20T22:32:22Z), has holder-callable deposit/withdraw with no whitelist and no issuer withdrawal fee, subject to pause, blacklist, decimal rounding and available PYUSD. The older source labels above describe historical restrictions and are superseded on this point, not evidence for today's access. This does not establish a new legal reserve claim. CUSTODY CONTINUITY remains limited: canonical PYUSD is held by the Arbitrum hub contract; no complete successor-custody arrangement was established. The prior July review's 48-hour admin and 3-of-3 Safe observations remain historical, not renewed by this access correction. ASSURANCE AND RECONCILIATION remains adequate on the original historical measurement, not a new October 20 financial assurance: at Arbitrum block 485757582, baseToken was PYUSD 0x46850aD61C2B7d64d08c9C754F45254596696984, totalSupply was 200750740.926947878099813249 USDai, bridgedSupply was 2135653.492985 USDai (raw 2135653492985000000000000), complete base-token liabilities were 202886394.419932878099813249, and PYUSD balanceOf(hub) was 202886394.432337, a surplus of approximately 0.0124 PYUSD. This on-chain book proof is not an independent financial-statement audit and does not reconcile the separate sUSDai GPU-loan strategy portfolio. No component quality is changed by the access correction.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

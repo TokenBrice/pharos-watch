@@ -1,4 +1,7 @@
-import { linePattern, type CompilerProfile } from "./shared";
+import { linePattern, MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
+
+const XSGD_CHAINS = ["ERC20", "ZRC2", "POS", "HTS", "AVAX", "ARB", "XRP", "LAT", "BASE", "SOL", "XLAYER", "MONAD"] as const;
+const XUSD_CHAINS = ["ERC20", "BEP20", "POS", "SOL", "MONAD"] as const;
 
 export function straitsxProfile(
   product: "XSGD" | "XUSD",
@@ -31,28 +34,11 @@ export function straitsxProfile(
           { code: "fixed-deposits", label: "Fixed Deposits", pattern: linePattern("Fixed Deposits") },
           { code: "short-dated-government-or-repo", label: "U.S. Treasury or eligible overnight reverse-repo instruments", pattern: /^\s*Bonds or notes denominated in USD[^\n]*?\s+([0-9][0-9,]*)\s*$/im },
         ],
-    liabilityRows: xsgd
-      ? [
-          { code: "erc20", label: "XSGD ERC20 circulation", pattern: linePattern("XSGD \\(ERC20\\)") },
-          { code: "zrc2", label: "XSGD ZRC2 circulation", pattern: linePattern("XSGD \\(ZRC2\\)") },
-          { code: "pos", label: "XSGD POS circulation", pattern: linePattern("XSGD \\(POS\\)") },
-          { code: "hts", label: "XSGD HTS circulation", pattern: linePattern("XSGD \\(HTS\\)") },
-          { code: "avax", label: "XSGD AVAX circulation", pattern: linePattern("XSGD \\(AVAX\\)") },
-          { code: "arb", label: "XSGD ARB circulation", pattern: linePattern("XSGD \\(ARB\\)") },
-          { code: "xrp", label: "XSGD XRP circulation", pattern: linePattern("XSGD \\(XRP\\)") },
-          { code: "lat", label: "XSGD LAT circulation", pattern: linePattern("XSGD \\(LAT\\)") },
-          { code: "base", label: "XSGD BASE circulation", pattern: linePattern("XSGD \\(BASE\\)") },
-          { code: "sol", label: "XSGD SOL circulation", pattern: linePattern("XSGD \\(SOL\\)") },
-          { code: "xlayer", label: "XSGD XLAYER circulation", pattern: linePattern("XSGD \\(XLAYER\\)") },
-          { code: "monad", label: "XSGD MONAD circulation", pattern: linePattern("XSGD \\(MONAD\\)") },
-        ]
-      : [
-          { code: "erc20", label: "XUSD ERC20 circulation", pattern: linePattern("XUSD \\(ERC20\\)") },
-          { code: "bep20", label: "XUSD BEP20 circulation", pattern: linePattern("XUSD \\(BEP20\\)") },
-          { code: "pos", label: "XUSD POS circulation", pattern: linePattern("XUSD \\(POS\\)") },
-          { code: "sol", label: "XUSD SOL circulation", pattern: linePattern("XUSD \\(SOL\\)") },
-          { code: "monad", label: "XUSD MONAD circulation", pattern: linePattern("XUSD \\(MONAD\\)") },
-        ],
+    liabilityRows: (xsgd ? XSGD_CHAINS : XUSD_CHAINS).map((chain) => ({
+      code: chain.toLowerCase(),
+      label: `${product} ${chain} circulation`,
+      pattern: linePattern(`${product} \\(${chain}\\)`),
+    })),
     requiredText: [
       { label: "KK Yap & Associates", pattern: /KK YAP & ASSOCIATES/i },
       { label: "SSAE 3000", pattern: /SSAE\)?\s*3000/i },
@@ -61,7 +47,7 @@ export function straitsxProfile(
       { label: "favorable StraitsX conclusion", pattern: /in our opinion[\s\S]*fairly stated/i },
     ],
     rejectedText: [
-      { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+      { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
     ],
     reportedTotals: [
       { label: `${product} circulation total`, expected: liabilityTotal.replace(/,/g, ""), pattern: linePattern(`A\\. Total par value1 of ${product} in circulation`) },

@@ -37,7 +37,7 @@ import { resolveDigestSafetyMap } from "../../../lib/digest-safety-map";
 import { getCache } from "../../../lib/db-cache";
 import { recordBudgetSurfaceTelemetry } from "../../../lib/budget-surface-telemetry";
 import { buildTelegramCreds, buildTwitterCreds } from "../../../lib/runtime-credentials";
-import { drainTelegramDigestOutbox } from "../../../telegram/outbox/digest-outbox";
+import { drainTelegramDigestOutbox, type TelegramDigestOutboxDrainSummary } from "../../../telegram/outbox/digest-outbox";
 import { runDigestTriggerPollSlot } from "../digest-trigger-poll";
 import { generateWeeklyRecap } from "../../../cron/weekly-recap";
 
@@ -57,12 +57,31 @@ type DigestForceRunIntent = {
   lastError: string | null;
 };
 
+function drainResult(overrides: Partial<TelegramDigestOutboxDrainSummary> = {}): TelegramDigestOutboxDrainSummary {
+  return {
+    due: 0,
+    attempted: 0,
+    sent: 0,
+    pending: 0,
+    executionUnknown: 0,
+    failedPermanent: 0,
+    skipped: 0,
+    staleSendingReconciled: 0,
+    retainedExecutionUnknown: 0,
+    retainedFailedPermanent: 0,
+    retainedExecutionUnknownTotal: 0,
+    retainedFailedPermanentTotal: 0,
+    prunedSent: 0,
+    ...overrides,
+  };
+}
+
 function buildIntent(
   requestId: string,
   overrides: Partial<DigestForceRunIntent> = {},
 ): DigestForceRunIntent {
   return {
-    requestedAt: 1_700_000_000,
+    requestedAt: Math.floor(Date.now() / 1_000),
     requestId,
     attempts: 0,
     nextAttemptAt: 1_700_000_000,
@@ -80,6 +99,8 @@ describe("runDigestTriggerPollSlot", () => {
   let fixture: ReturnType<typeof fixtures.open>;
 
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-14T12:00:00Z"));
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     runLeasedCron = vi.fn();
@@ -97,21 +118,7 @@ describe("runDigestTriggerPollSlot", () => {
     vi.mocked(buildTwitterCreds).mockReturnValue(null);
     vi.mocked(resumeDailyDigestDelivery).mockResolvedValue({ kind: "no-publishable-digest" });
     vi.mocked(resolveDigestSafetyMap).mockResolvedValue({ kind: "unavailable", reason: "manifest-http-404" });
-    vi.mocked(drainTelegramDigestOutbox).mockResolvedValue({
-      due: 0,
-      attempted: 0,
-      sent: 0,
-      pending: 0,
-      executionUnknown: 0,
-      failedPermanent: 0,
-      skipped: 0,
-      staleSendingReconciled: 0,
-      retainedExecutionUnknown: 0,
-      retainedFailedPermanent: 0,
-      retainedExecutionUnknownTotal: 0,
-      retainedFailedPermanentTotal: 0,
-      prunedSent: 0,
-    });
+    vi.mocked(drainTelegramDigestOutbox).mockResolvedValue(drainResult());
   });
 
   afterEach(() => {
@@ -153,7 +160,7 @@ describe("runDigestTriggerPollSlot", () => {
       cron: "*/5 * * * *",
       scheduleKey: "digestTriggerPoll" as ScheduledRuntimeContext["scheduleKey"],
       scheduledTimeMs: null,
-      slotStartedAt: 0,
+      slotStartedAt: Math.floor(Date.now() / 1_000),
       runLeasedCron: runLeasedCron as unknown as ScheduledRuntimeContext["runLeasedCron"],
     });
   }
@@ -231,21 +238,12 @@ describe("runDigestTriggerPollSlot", () => {
 
   it("surfaces retained terminal rows from the authoritative outbox drain", async () => {
     vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
-    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce({
-      due: 0,
-      attempted: 0,
-      sent: 0,
-      pending: 0,
-      executionUnknown: 0,
-      failedPermanent: 0,
-      skipped: 0,
-      staleSendingReconciled: 0,
+    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce(drainResult({
       retainedExecutionUnknown: 1,
       retainedFailedPermanent: 2,
       retainedExecutionUnknownTotal: 1,
       retainedFailedPermanentTotal: 2,
-      prunedSent: 0,
-    });
+    }));
 
     await runDigestTriggerPollSlot(buildRuntime());
 
@@ -263,21 +261,9 @@ describe("runDigestTriggerPollSlot", () => {
 
   it("keeps the outbox drain surface ok when retained terminal rows are older than the review window", async () => {
     vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
-    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce({
-      due: 0,
-      attempted: 0,
-      sent: 0,
-      pending: 0,
-      executionUnknown: 0,
-      failedPermanent: 0,
-      skipped: 0,
-      staleSendingReconciled: 0,
-      retainedExecutionUnknown: 0,
-      retainedFailedPermanent: 0,
-      retainedExecutionUnknownTotal: 0,
+    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce(drainResult({
       retainedFailedPermanentTotal: 1,
-      prunedSent: 0,
-    });
+    }));
 
     await runDigestTriggerPollSlot(buildRuntime());
 
@@ -294,21 +280,11 @@ describe("runDigestTriggerPollSlot", () => {
 
   it("drains a stored Telegram edition without invoking digest generation", async () => {
     vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
-    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce({
+    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce(drainResult({
       due: 1,
       attempted: 1,
       sent: 1,
-      pending: 0,
-      executionUnknown: 0,
-      failedPermanent: 0,
-      skipped: 0,
-      staleSendingReconciled: 0,
-      retainedExecutionUnknown: 0,
-      retainedFailedPermanent: 0,
-      retainedExecutionUnknownTotal: 0,
-      retainedFailedPermanentTotal: 0,
-      prunedSent: 0,
-    });
+    }));
 
     await runDigestTriggerPollSlot(buildRuntime());
 
@@ -480,6 +456,39 @@ describe("runDigestTriggerPollSlot", () => {
       state: "dead_letter",
       lastError: "validation failed: invalid prompt",
     });
+  });
+
+  it.each(["quality-gate", "anthropic-refusal", "outbox-pending", "queued: sending"])("classifies %s from fields", async (status) => {
+    seedIntent(buildIntent("manual"));
+    const queued = status.includes("pending") || status.startsWith("queued:");
+    const metadata = { reason: queued ? "delivery-not-completed" : status, summary: "D1 timeout 503",
+      channels: { telegram: { status, disposition: "retryable" } } };
+    vi.mocked(generateDailyDigest).mockResolvedValueOnce({ status: "degraded", metadata: JSON.stringify(metadata) });
+    runLeasedCron.mockImplementation(runLeasedJob);
+    await runDigestTriggerPollSlot(buildRuntime());
+    expect(readIntent()).toMatchObject(queued ? { attempts: 0, state: "failed_transient" } : { state: "dead_letter" });
+  });
+
+  it("drains X from stored copy without generation or replay on reply failure", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-12T11:00Z"));
+    const key = "weekly-recap:twitter-sent:2026-10-12", now = Date.now() / 1000;
+    await queueTwitterDigestDelivery(fixture.db, key, null, now);
+    fixture.sqlite.prepare(`INSERT INTO daily_digest (generated_at,digest_text,input_data,digest_meta)
+      VALUES (?, 'Stored', ?, '{"type":"weekly"}')`).run(now, JSON.stringify({
+      safetyContext: { status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null, reason: "omitted" },
+    }));
+    vi.mocked(buildTwitterCreds).mockReturnValue({ apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" });
+    const post = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ data: { id: "7" } }))
+      .mockRejectedValue(new Error("reply failed"));
+    await runDigestTriggerPollSlot(buildRuntime());
+    await runDigestTriggerPollSlot(buildRuntime());
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(post.mock.calls[1][1]?.body))).toEqual({
+      reply: { in_reply_to_tweet_id: "7" }, text: "Full breakdown & interactive data: https://pharos.watch/digest/2026-10-12-weekly/",
+    });
+    expect(readCache(key)).toMatchObject({ state: "sent", attempts: 1 });
+    expect(generateWeeklyRecap).not.toHaveBeenCalled();
   });
 
   it("reports degraded outcome when digest returned status=degraded", async () => {
@@ -659,7 +668,7 @@ describe("runDigestTriggerPollSlot", () => {
     if (state === "queued") await queueTwitterDigestDelivery(fixture.db, "weekly-recap:twitter-sent:2026-10-12", null, requestedAt);
     vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
     vi.mocked(buildTwitterCreds).mockReturnValue({ apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" });
-    if (state !== "published") vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ status: "skipped_neutral", metadata: "weekly-recap-exists" });
+    vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ status: "skipped_neutral", metadata: "weekly-recap-exists" });
     runLeasedCron.mockImplementation(runLeasedJob);
     const runtime = buildRuntime();
     runtime.slotStartedAt = requestedAt;
@@ -668,8 +677,8 @@ describe("runDigestTriggerPollSlot", () => {
 
     expect(runLeasedCron).toHaveBeenCalledWith("weekly-recap", expect.any(Function));
     expect(drainTelegramDigestOutbox).toHaveBeenCalledTimes(1);
-    expect(generateWeeklyRecap).toHaveBeenCalledTimes(Number(state !== "published"));
-    if (state !== "published") expect(vi.mocked(generateWeeklyRecap).mock.calls[0]?.[6]).toBe(requestedAt);
+    expect(generateWeeklyRecap).toHaveBeenCalledOnce();
+    expect(vi.mocked(generateWeeklyRecap).mock.calls[0]?.[6]).toBe(requestedAt);
     expect(generateDailyDigest).not.toHaveBeenCalled();
     expect(resumeDailyDigestDelivery).not.toHaveBeenCalled();
     expect(readCache(CLEARED_INTENT_KEY)).toMatchObject({ kind: "weekly", state: "succeeded", attempts: 1 });
@@ -678,6 +687,16 @@ describe("runDigestTriggerPollSlot", () => {
       requestId: "manual-weekly", kind: "weekly", state: "succeeded", attempts: 1, outcome: "skipped",
     });
     expect(summary.jobs[0]).toMatchObject({ job: "weekly-recap" });
+  });
+
+  it("expires a daily retry after its requested UTC day", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-14T00:01:00Z"));
+    const requestedAt = Date.now() / 1000 - 120;
+    seedIntent(buildIntent("daily-queued", { kind: "daily", requestedAt }));
+    await runDigestTriggerPollSlot(buildRuntime());
+    expect(readIntent()).toMatchObject({ state: "dead_letter", lastError: "daily-edition-expired" });
+    expect(generateDailyDigest).not.toHaveBeenCalled();
   });
 
   it("retains weekly kind across bounded transient retries", async () => {

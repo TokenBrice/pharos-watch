@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { deviationColorClass } from "@/lib/severity-colors";
-import { DEPEG_ARCHIVE_RETIRED_BADGE, DEPEG_AUDIT_DISPUTED_BADGE } from "@shared/lib/classification";
 import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import { isRetiredFromCatalog } from "@shared/lib/stablecoin-lifecycle";
 import { TRACKED_IDS } from "@shared/lib/stablecoins/registry";
@@ -14,13 +12,14 @@ import {
   getPeakDeviationMagnitudeBps,
   hasUnverifiedDepegPeak,
 } from "@/lib/depeg-event-config";
+import { DepegArchiveFilterList } from "@/app/depeg/archive/archive-filter-list";
 import {
-  DepegArchiveFilterList,
+  ArchiveMonthList,
+  groupItemsByMonth,
   type ArchiveEventItem,
-} from "@/app/depeg/archive/archive-filter-list";
+} from "@/app/depeg/archive/archive-month-list";
 
 const MIN_DEVIATION_PCT = (MIN_DEPEG_PAGE_DEVIATION_BPS / 100).toFixed(MIN_DEPEG_PAGE_DEVIATION_BPS % 100 === 0 ? 0 : 1);
-const AUDIT_BADGE_CLASS = "inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-3xs font-medium leading-none";
 
 function monthLabel(startedAt: number): string {
   return new Date(startedAt * 1000).toLocaleDateString("en-US", {
@@ -28,76 +27,6 @@ function monthLabel(startedAt: number): string {
     year: "numeric",
     timeZone: "UTC",
   });
-}
-
-/** Public event count: reviewed disputes stay listed but do not count. */
-function countRecordedEvents(events: readonly DepegEventEntry[]): number {
-  return events.filter((event) => !isDisputedAuditVerdict(event.provenance?.auditVerdict)).length;
-}
-
-/** Group newest-first entries into contiguous month buckets, preserving order. */
-function groupByMonth(events: readonly DepegEventEntry[]): Array<{ label: string; events: DepegEventEntry[] }> {
-  const groups: Array<{ label: string; events: DepegEventEntry[] }> = [];
-  for (const event of events) {
-    const label = monthLabel(event.startedAt);
-    const current = groups[groups.length - 1];
-    if (current && current.label === label) current.events.push(event);
-    else groups.push({ label, events: [event] });
-  }
-  return groups;
-}
-
-function ArchiveMonthGroups({
-  groups,
-}: {
-  groups: readonly { label: string; events: readonly DepegEventEntry[] }[];
-}) {
-  return (
-    <div className="space-y-4">
-      {groups.map((group) => (
-        <div key={group.label} className="space-y-1.5">
-          <h3 className="pharos-label">{group.label}</h3>
-          <ul className="pharos-card-shell divide-y divide-border/60">
-            {group.events.map((event) => {
-              const peakBps = getPeakDeviationMagnitudeBps(event);
-              const direction = event.direction === "above" ? "↑" : "↓";
-              return (
-                <li key={event.slug}>
-                  <Link
-                    href={`/depeg/${event.slug}/`}
-                    className="pharos-focus-ring flex flex-wrap items-baseline gap-x-2 gap-y-1 px-4 py-2.5 text-sm hover:bg-muted/40 sm:gap-x-3"
-                  >
-                    <span className="pharos-numeric text-xs text-muted-foreground">
-                      {formatIsoDate(event.startedAt)}
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {event.symbol}
-                    </span>
-                    {event.retired === true || isRetiredFromCatalog(event.stablecoinId, TRACKED_IDS) ? (
-                      <span className={`${AUDIT_BADGE_CLASS} ${DEPEG_ARCHIVE_RETIRED_BADGE.className}`}>
-                        {DEPEG_ARCHIVE_RETIRED_BADGE.label}
-                      </span>
-                    ) : null}
-                    {isDisputedAuditVerdict(event.provenance?.auditVerdict) ? (
-                      <span className={`${AUDIT_BADGE_CLASS} ${DEPEG_AUDIT_DISPUTED_BADGE.className}`}>
-                        {DEPEG_AUDIT_DISPUTED_BADGE.label}
-                      </span>
-                    ) : null}
-                    <span className={`pharos-numeric text-xs ${deviationColorClass(peakBps)}`}>
-                      {direction} {formatDeviationBps(peakBps)}{event.peakBasis ? " from peer median · Lower confidence" : ""}{hasUnverifiedDepegPeak(event) ? " · Peak unverified" : ""}
-                    </span>
-                    <span className="ml-auto text-xs text-muted-foreground hover:text-foreground">
-                      <span className="hidden sm:inline">View page </span>→
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 function toArchiveItem(event: DepegEventEntry): ArchiveEventItem {
@@ -156,7 +85,7 @@ export function DepegEventArchive() {
  * preview below ten entries without splitting a month across routes.
  */
 export function DepegEventArchivePreview() {
-  const latestGroup = groupByMonth(DEPEG_EVENT_ENTRIES)[0];
+  const latestGroup = groupItemsByMonth(DEPEG_EVENT_ENTRIES.map(toArchiveItem))[0];
 
   if (!latestGroup) return null;
 
@@ -170,11 +99,12 @@ export function DepegEventArchivePreview() {
           Depeg history
         </h2>
         <p className="pharos-meta">
-          {countRecordedEvents(latestGroup.events)} events · {latestGroup.label}
+          {/* Public event count: reviewed disputes stay listed but do not count. */}
+          {latestGroup.items.filter((item) => !item.isDisputed).length} events · {latestGroup.label}
         </p>
       </header>
 
-      <ArchiveMonthGroups groups={[latestGroup]} />
+      <ArchiveMonthList groups={[latestGroup]} />
 
       <p className="pharos-meta text-right">
         <Link

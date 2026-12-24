@@ -13,12 +13,21 @@ import {
   resolveYieldScoreQualification,
 } from "@/lib/yield-constants";
 import {
-  YIELD_SOURCE_POSTURE_DEFINITIONS,
+  formatYieldSourcePosture,
   formatYieldSourceRiskSummary,
   getYieldSourceDepthDisplay,
   isNativeYieldSource,
+  isYieldSourcePostureScoringWindowOnly,
 } from "@/lib/yield-source-risk";
-import { getYieldDecisionReasonLine, getYieldWorkbenchSourceRole } from "@/lib/yield-workbench-row";
+import {
+  getYieldDecisionReasonLine,
+  getYieldRowSourceClockInput,
+  getYieldWorkbenchSourceRole,
+} from "@/lib/yield-workbench-row";
+import {
+  getYieldSourceFreshnessDisplay,
+  type YieldSourceDisplayClock,
+} from "@/lib/yield-source-presentation";
 import { getYieldBenchmarkDisplayLabel } from "@/lib/yield-benchmark";
 import { YieldSafetyBadge } from "@/components/yield/yield-row-metrics";
 import { formatYieldSafetySrLabel } from "@/lib/yield-row-display";
@@ -37,6 +46,7 @@ interface YieldCompareDrawerProps {
   onOpenChange: (open: boolean) => void;
   rows: readonly YieldViewModelRow[];
   logos: LogoMap;
+  sourceClock?: YieldSourceDisplayClock | null;
   updatedAt?: number;
   methodologyLabel?: string;
 }
@@ -50,11 +60,30 @@ interface CompareRowDescriptor {
   key: string;
   label: string;
   align: "left" | "right";
-  render: (row: YieldViewModelRow) => ReactNode;
+  render: (row: YieldViewModelRow, sourceClock: YieldSourceDisplayClock | null) => ReactNode;
 }
 
-function formatSourcePosture(row: YieldViewModelRow): string {
-  return row.sourcePosture ? (YIELD_SOURCE_POSTURE_DEFINITIONS[row.sourcePosture]?.label ?? row.sourcePosture) : "—";
+function formatSourcePosture(row: YieldViewModelRow, sourceClock: YieldSourceDisplayClock | null): string {
+  if (!row.sourcePosture) return "—";
+  const freshness = getYieldSourceFreshnessDisplay({
+    ...getYieldRowSourceClockInput(row),
+    clock: sourceClock,
+  });
+  const scoringWindowOnly = isYieldSourcePostureScoringWindowOnly(
+    {
+      sourceRisk: row.sourceRisk,
+      sourceTvlUsd: row.sourceTvlUsd,
+      sourceDepthLens: row.sourceDepthLens,
+      yieldType: row.yieldType,
+      sourceRole: getYieldWorkbenchSourceRole(row),
+      sourceChanged: row.provenance?.sourceSwitch === true,
+      sourceFreshness: row.provenance?.sourceFreshness,
+      warningSignals: row.warningSignals,
+    },
+    row.sourcePosture,
+    freshness?.status === "stale",
+  );
+  return formatYieldSourcePosture(row.sourcePosture, scoringWindowOnly);
 }
 
 function formatMaterialSourceRisk(row: YieldViewModelRow): string {
@@ -211,6 +240,7 @@ export function YieldCompareDrawer({
   onOpenChange,
   rows,
   logos,
+  sourceClock = null,
   updatedAt: updatedAtProp,
   methodologyLabel = "Pharos Yield Score current",
 }: YieldCompareDrawerProps) {
@@ -342,7 +372,7 @@ export function YieldCompareDrawer({
                               : "break-words text-right text-foreground"
                           }
                         >
-                          {descriptor.render(row)}
+                          {descriptor.render(row, sourceClock)}
                         </dd>
                       </div>
                     ))}
@@ -423,7 +453,7 @@ export function YieldCompareDrawer({
                       </TableCell>
                     );
                   }
-                  const value = descriptor.render(column.row);
+                  const value = descriptor.render(column.row, sourceClock);
                   const cellClass =
                     descriptor.align === "right"
                       ? "px-2 py-2 text-right font-mono tabular-nums text-foreground"

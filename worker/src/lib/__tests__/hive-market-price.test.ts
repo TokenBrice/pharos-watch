@@ -162,7 +162,7 @@ describe("trade and parent clocks", () => {
     mockSample(sample()); const result = await fetchHiveNativeHbdPrice({ ...parent(), observedAt: NOW - age });
     expect(result.diagnostic.parent.ageSec).toBe(age);
     expect(result.diagnostic.rejectionReason).toBe(age > 300 || age < -60 ? "hive_usd_stale" : null);
-    if (age < 0 && result.quote) expect(result.quote.observedAt).toBe(NOW);
+    if (age === -60) expect(result.quote?.observedAt).toBe(NOW);
   });
   it.each([{ id: "hive_dollar" }, { id: "USDT" }, { price: 0 }, { price: NaN }, { observedAt: null }, { observedAtMode: "local_fetch" }])("fails closed without an independently observed exact HIVE/USD parent: %j", async (override) => {
     const fetcher = mockSample(sample());
@@ -265,8 +265,9 @@ describe("bounded serial transport", () => {
   it("rejects stale and regressing heads without accepting fresh order creation as freshness", async () => {
     const data = sample(); data.head.time = date(NOW - 61); mockSample(data);
     expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("head_stale");
+    data.trades[0].date = date(NOW - 901);
     data.head.time = date(NOW); mockSample(data, { ...data.head, head_block_number: 122 });
-    expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("head_stale");
+    expect(await fetchHiveNativeHbdPrice(parent())).toMatchObject({ diagnostic: { rejectionReason: "head_stale" }, vetoMid: null, transportHealthy: false });
   });
   it.each([
     [1.13, 0.93, null, "vetoed"],

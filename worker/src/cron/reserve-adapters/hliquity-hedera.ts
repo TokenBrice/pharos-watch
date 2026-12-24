@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { callHederaContractAtBlock, fetchHederaLatestBlock } from "./hedera-mirror";
 import {
@@ -15,7 +14,7 @@ import {
   reserveInfoWarning,
   slicesFromValues,
 } from "./helpers";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 const ADAPTER_KEY = "hliquity-hedera";
@@ -242,12 +241,7 @@ export function adaptHliquityHederaState(state: HliquityHederaState): AdapterRes
  * System Trove HBAR is valued at the DefiLlama market price and HCHF debt at
  * the ECB CHF/USD reference rate; a missing or stale franc rate fails closed.
  */
-export async function fetchHliquityHederaReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchHliquityHederaReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
   const mirrorBaseUrl = input.url;
   const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1_000);
@@ -317,4 +311,4 @@ export async function fetchHliquityHederaReserves(
     ...result,
     ...(priceWarnings.length > 0 ? { warnings: [...(result.warnings ?? []), ...priceWarnings] } : {}),
   };
-}
+};

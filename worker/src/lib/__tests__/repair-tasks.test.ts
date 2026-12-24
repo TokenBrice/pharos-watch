@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createDeferredPromise } from "./deferred.test-support";
 import { makeSqliteD1, mockRepairD1, type SqliteD1 } from "./repair-tasks.test-support";
 import {
   DDR_REPAIR_RUNNER_BACKOFF_SEC_V1,
@@ -338,6 +339,28 @@ describe("repair tasks", () => {
       .toEqual(Array.from({ length: 5 }, () => ({ state: "deferred", attempt_count: 2 })));
     expect(db.sqlite.prepare("SELECT task_id, state, attempt_count FROM worker_repair_tasks WHERE task_id IN ('protected', 'not-due') ORDER BY task_id").all())
       .toEqual([{ task_id: "not-due", state: "open", attempt_count: 0 }, { task_id: "protected", state: "claimed", attempt_count: 0 }]);
+  });
+
+  it("fences a paused batch and finalizer after another runner takes over", async () => {
+    const db = openDb();
+    seedNaturalPredecessorFixture(db);
+    const batch = db.batch.bind(db);
+    const firstReady = createDeferredPromise(), releaseFirst = createDeferredPromise();
+    const secondReady = createDeferredPromise(), releaseSecond = createDeferredPromise();
+    vi.spyOn(db, "batch")
+      .mockImplementationOnce(async (statements) => { firstReady.resolve(); await releaseFirst.promise; return batch(statements); })
+      .mockImplementationOnce(async (statements) => { secondReady.resolve(); await releaseSecond.promise; return batch(statements); });
+    const first = runRepairs(db);
+    await firstReady.promise;
+    const replacement = runRepairs(db, NOW + 901);
+    await secondReady.promise;
+    const claim = db.sqlite.prepare(READ_TASK_OUTCOME).get(TASK_42);
+    releaseFirst.resolve();
+    await first;
+    expect(db.sqlite.prepare(READ_TASK_OUTCOME).get(TASK_42)).toEqual(claim);
+    expect(countOf(db, "depeg_resolver_event_repair_authorizations WHERE event_id = 42")).toEqual({ count: 0 });
+    releaseSecond.resolve();
+    expectSingleRepair(await replacement, { autoRepairCount: 1, closed: 1, deferred: 0, failed: 0 });
   });
 
   it("selects only the five highest-priority due tasks", async () => {

@@ -1,7 +1,6 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   calculateRawPercentageSumDeviation,
   fetchPrimaryHtmlInput,
@@ -56,7 +55,7 @@ function parsePublishedNumber(raw: string): number | null {
   const cleaned = stripTags(raw).replace(/[\u20ac$\u00a3\s]/g, "");
   const [integerPart, fractionPart, ...extra] = cleaned.split(".");
   if (extra.length > 0 || integerPart == null) return null;
-  const [leadGroup, ...thousandGroups] = integerPart.replace(/^-/, "").split(",");
+  const [leadGroup, ...thousandGroups] = integerPart.split(",");
   if (!/^\d+$/.test(leadGroup ?? "")) return null;
   if (thousandGroups.length > 0 && (leadGroup!.length > 3 || !thousandGroups.every((group) => /^\d{3}$/.test(group)))) {
     return null;
@@ -182,7 +181,7 @@ export function adaptQuantozTransparency(html: string, token: string): AdapterRe
     // the adapter fails closed only past that gate's own error tolerance.
     slices: slicesFromPercentages([
       { sourceKey: "quantoz-transparency:cash", name: "Cash deposits at Tier 1 European banks", pct: cashPct, risk: "very-low" },
-      { sourceKey: "quantoz-transparency:government-bonds", name: "Government bonds (Netherlands, Germany, and US)", pct: governmentBondPct, risk: "very-low" },
+      { sourceKey: "quantoz-transparency:government-bonds", name: token === "USDQ" ? "US Treasuries" : "Government bonds (Netherlands and Germany)", pct: governmentBondPct, risk: "very-low" },
     ], { context: `Quantoz ${token} reserve allocation`, tolerancePct: PCT_SUM_ERROR_TOLERANCE }),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
@@ -203,13 +202,8 @@ export function adaptQuantozTransparency(html: string, token: string): AdapterRe
   };
 }
 
-export async function fetchQuantozTransparencyReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchQuantozTransparencyReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const html = await fetchPrimaryHtmlInput(config, ADAPTER_KEY, signal, ctx);
   const { token } = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   return adaptQuantozTransparency(html, token);
-}
+};

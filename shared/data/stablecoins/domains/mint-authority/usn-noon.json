@@ -4,7 +4,7 @@
     "mintPath": "offchain-attested-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "Ethereum USN minting runs through the verified MinterHandlerV2 contract. Order mints are limited to 10M per block, direct mints to 10M per day, but mintAndRebase only to 25k per call with no aggregate cap; the admin Safe holds MINTER_ROLE and can self-sign zero-collateral orders, a second EOA holding it has made all 44 mintAndRebase calls since 2026-09, and DEFAULT_ADMIN_ROLE sits with a Safe-owned 4-hour timelock. USN owner() is a Safe-owned SelectiveTimelock: setAdmin, rate-limiter, peer and Hyperlane configuration wait 24 hours, while pause and blacklistAccount stay instant and freeze transfers, including the USN leg paid to sUSN withdrawers after their 7-day wait. The transparent proxy upgrades separately through a Safe-owned 48-hour timelock. Three of the Safe's five keys are shared with the 4-of-5 collateral Safe, equal to the admin threshold. These controls cover issuer-originated Ethereum minting only; Noon documents USN on Sophon, zkSync, TAC and Starknet as cross-chain burn/mint representations scored under bridgeRouteRisk.",
+    "summary": "Ethereum USN minting runs through the verified MinterHandlerV2 contract. Direct mints require a whitelisted user and whitelisted collateral and are limited to 10M per block and per day. The only MINTER_ROLE holder is a RebaseMinter contract, operated by a single key, that caps mintAndRebase at 25,000 USN per UTC day; no account can currently submit order mints, and the admin Safe no longer holds MINTER_ROLE. DEFAULT_ADMIN_ROLE, which can grant new minters and change limits, sits with a Safe-owned 48-hour timelock that also owns the RebaseMinter. USN owner() is a Safe-owned SelectiveTimelock: setAdmin (which can replace the minting contract), rate-limiter, peer and Hyperlane configuration wait 24 hours, while pause and blacklistAccount stay instant and freeze transfers, including the USN leg paid to sUSN withdrawers after their 7-day wait. The transparent proxy upgrades separately through a Safe-owned 48-hour timelock. Three of the Safe's five keys are shared with the 4-of-5 collateral Safe, equal to the admin threshold. These controls cover issuer-originated Ethereum minting only; Noon documents USN on Sophon, zkSync, TAC and Starknet as cross-chain burn/mint representations scored under bridgeRouteRisk.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -61,16 +61,16 @@
         ],
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At Ethereum block 26299805 on 2026-10-29, mintLimitPerBlock and directMintLimitPerDay were each 10,000,000 USN and rebaseLimit was 25,000 USN per mintAndRebase call; mintAndRebase has no per-block, per-day or aggregate limit. The handler cannot change its own limits; DEFAULT_ADMIN_ROLE, held by a Safe-owned 4-hour timelock since block 26175472, can.",
-        "observedAt": "2026-10-29",
-        "observedBlock": 26299805,
+        "capDescription": "mintLimitPerBlock and directMintLimitPerDay are each 10,000,000 USN and rebaseLimit is 25,000 USN per mintAndRebase call. The handler itself keeps no daily total for mintAndRebase, but its only MINTER_ROLE holder, RebaseMinter 0x2fa93fdfb729b913b9b70804db38380ff36583c4, caps it at 25,000 USN per UTC day. No MINTER_ROLE holder can currently submit order mints. The handler cannot change its own limits; DEFAULT_ADMIN_ROLE, held by the Safe-owned 48-hour GenericTimelock 0x36857ef0b10a61a68d58c29ee256990fa9699722 since block 26347281, can.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "MinterHandlerV2 implementation",
             "url": "https://sourcify.dev/server/v2/contract/1/0xb91b361ebe4022bb62df0651bdd09b21209ac058?fields=sources"
           }
         ],
-        "evidence": "At Ethereum block 25771119, USN.admin() returned MinterHandlerV2. Verified source shows mint(Order,signature) and mintAndRebase require MINTER_ROLE, while directMint requires a whitelisted user and collateral; mint is limited to 10,000,000 USN per block, directMint to 10,000,000 per day, and mintAndRebase only to 25,000 USN per call with no aggregate accounting. mint requires a whitelisted order.user and a valid EIP-712/ERC-1271 signature, but skips the zero-amount and collateral-mismatch checks when order.user is the minter, so a whitelisted minter can self-sign a zero-collateral order. Limit setters require DEFAULT_ADMIN_ROLE, which the handler itself does not hold. Re-read 2026-10-29 at block 26299805: the three limits are unchanged; DEFAULT_ADMIN_ROLE was granted to the Safe-owned 4-hour GenericTimelockV2 0x398dCDdae394198E6f81d6d8f827CF93b60fB5AE at block 26175472 while the Safe renounced it, and MINTER_ROLE is held by the Safe and by zero-code account 0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE (granted block 25989464)."
+        "evidence": "At Ethereum block 25771119, USN.admin() returned MinterHandlerV2. Verified source shows mint(Order,signature) and mintAndRebase require MINTER_ROLE, while directMint requires a whitelisted user and collateral; mint is limited to 10,000,000 USN per block, directMint to 10,000,000 per day, and mintAndRebase only to 25,000 USN per call with no aggregate accounting. mint requires a whitelisted order.user and a valid EIP-712/ERC-1271 signature, but skips the zero-amount and collateral-mismatch checks when order.user is the minter, so a whitelisted minter can self-sign a zero-collateral order. Limit setters require DEFAULT_ADMIN_ROLE, which the handler itself does not hold. Re-read 2026-10-29 at block 26299805: the three limits are unchanged; DEFAULT_ADMIN_ROLE was granted to the Safe-owned 4-hour GenericTimelockV2 0x398dCDdae394198E6f81d6d8f827CF93b60fB5AE at block 26175472 while the Safe renounced it, and MINTER_ROLE is held by the Safe and by zero-code account 0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE (granted block 25989464). Re-read 2026-12-22 at block 26688430: the three limits are unchanged. MINTER_ROLE is held only by RebaseMinter 0x2fa93fdfb729b913b9b70804db38380ff36583c4 (granted 2026-10-30; the Safe and zero-code account 0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE were revoked on 2026-11-02), and DEFAULT_ADMIN_ROLE only by the Safe-owned 48-hour GenericTimelock 0x36857ef0b10a61a68d58c29ee256990fa9699722."
       },
       {
         "chain": "ethereum",
@@ -78,7 +78,7 @@
         "label": "Noon admin Safe",
         "role": "minter-admin",
         "authorityType": "safe",
-        "directMintAbility": "cap-limited",
+        "directMintAbility": "can-authorize",
         "deploymentRefs": [
           "ethereum:0xda67b4284609d2d48e5d10cfac411572727dc1ed"
         ],
@@ -94,7 +94,7 @@
           "USN.owner() is the Safe-owned SelectiveTimelock 0x064eEd122668fe5031068B7f42B82396A576997A; pause() and blacklistAccount(address) carry a 0-second delay and execute immediately through the timelock's call(), so this Safe can still freeze any holder's USN without notice, including the USN claim leg paid to sUSN withdrawers after their 7-day wait.",
           "Three of this Safe's five owner keys (0xe45Bb0D3cC77702E1310BB621c59c778304A42D0, 0x09CE2d1C37772F7fF666B6447a66a5EBd2833799, 0x8B3641db7737fFab752718fcc772161eC09FaD01) are also owners of the 4-of-5 collateral Safe; that overlap equals this Safe's threshold, so those three keys alone form a valid quorum for every USN admin power."
         ],
-        "capDescription": "The Safe holds MINTER_ROLE and is itself a whitelisted user, so it can self-sign an order with zero collateral, skip the zero-amount and mismatch checks, and mint up to 10,000,000 USN per block; it can also call mintAndRebase at 25,000 USN per call with no aggregate limit. It no longer holds DEFAULT_ADMIN_ROLE: the handler's role admin is the Safe-owned 4-hour GenericTimelockV2 0x398dCDdae394198E6f81d6d8f827CF93b60fB5AE, so cap and role changes wait four hours. The Safe also owns the SelectiveTimelock that is USN's owner of record.",
+        "capDescription": "The Safe no longer holds MINTER_ROLE or DEFAULT_ADMIN_ROLE on MinterHandlerV2, so it cannot mint directly or through self-signed orders. It remains a whitelisted user (directMint with collateral) and owns the 48-hour GenericTimelock 0x36857ef0b10a61a68d58c29ee256990fa9699722, so granting a minter or changing caps on the handler waits 48 hours. It also owns the SelectiveTimelock that is USN's owner of record, through which setAdmin can replace the minting contract after 24 hours.",
         "safe": {
           "threshold": 3,
           "owners": [
@@ -111,8 +111,8 @@
           "observedAt": "2026-10-29",
           "source": "safe-api"
         },
-        "observedAt": "2026-10-29",
-        "observedBlock": 26299805,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Noon admin Safe API",
@@ -123,15 +123,15 @@
             "url": "https://eth.blockscout.com/address/0x1ea169EcCcf7714E7ba04900e1a3357cCA77327f?tab=logs"
           }
         ],
-        "evidence": "At Ethereum block 25771119, this Safe was USN.owner() and MinterHandlerV2 returned true for both DEFAULT_ADMIN_ROLE and MINTER_ROLE. Direct Safe reads and the Safe API returned threshold 3, six current owners, no enabled modules, and a zero guard. Re-read 2026-10-29 at block 26300327: getThreshold()/getOwners() return 3-of-5 with no modules and a zero guard, and MINTER_ROLE is still held; RemovedOwner at block 26246910 (2026-10-22, tx 0xd307a019...) dropped 0xe8241FACB568E4c880490e8Ab4E015F2572e6976. DEFAULT_ADMIN_ROLE is no longer held: the handler granted it to the Safe-owned 4-hour GenericTimelockV2 0x398dCDdae394198E6f81d6d8f827CF93b60fB5AE and the Safe renounced it at block 26175472, while zero-code account 0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE also holds MINTER_ROLE (block 25989464). USN.owner() is now the SelectiveTimelock 0x064eEd122668fe5031068B7f42B82396A576997A, which this Safe has owned since block 26246910; permissionless() is true and paused() is false, and pause/unpause/blacklistAccount keep a zero-second timelock delay while setAdmin and configuration selectors wait 86400 seconds."
+        "evidence": "At Ethereum block 25771119, this Safe was USN.owner() and MinterHandlerV2 returned true for both DEFAULT_ADMIN_ROLE and MINTER_ROLE. Direct Safe reads and the Safe API returned threshold 3, six current owners, no enabled modules, and a zero guard. Re-read 2026-10-29 at block 26300327: getThreshold()/getOwners() return 3-of-5 with no modules and a zero guard, and MINTER_ROLE is still held; RemovedOwner at block 26246910 (2026-10-22, tx 0xd307a019...) dropped 0xe8241FACB568E4c880490e8Ab4E015F2572e6976. DEFAULT_ADMIN_ROLE is no longer held: the handler granted it to the Safe-owned 4-hour GenericTimelockV2 0x398dCDdae394198E6f81d6d8f827CF93b60fB5AE and the Safe renounced it at block 26175472, while zero-code account 0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE also holds MINTER_ROLE (block 25989464). USN.owner() is now the SelectiveTimelock 0x064eEd122668fe5031068B7f42B82396A576997A, which this Safe has owned since block 26246910; permissionless() is true and paused() is false, and pause/unpause/blacklistAccount keep a zero-second timelock delay while setAdmin and configuration selectors wait 86400 seconds. Re-read 2026-12-22 at block 26688430: the Safe is still 3-of-5 with no modules and a zero guard and is still a whitelisted user, but hasRole returns false for both MINTER_ROLE and DEFAULT_ADMIN_ROLE. It owns the 48-hour GenericTimelock 0x36857ef0b10a61a68d58c29ee256990fa9699722 that holds DEFAULT_ADMIN_ROLE."
       },
       {
         "chain": "ethereum",
         "address": "0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE",
-        "label": "USN MINTER_ROLE EOA",
+        "label": "USN RebaseMinter operator EOA",
         "role": "direct-minter",
         "authorityType": "eoa",
-        "directMintAbility": "direct",
+        "directMintAbility": "cap-limited",
         "deploymentRefs": [
           "ethereum:0xda67b4284609d2d48e5d10cfac411572727dc1ed"
         ],
@@ -140,12 +140,12 @@
         "failureDomainKeys": [
           "eoa:ethereum:0x3769feb4bc0bfd6fa94982b7dc5cbb0e567f76ae"
         ],
-        "capDescription": "A zero-code account holding MINTER_ROLE since block 25989464 but not DEFAULT_ADMIN_ROLE and not a whitelisted user. It cannot call mint(Order,signature) or directMint; its unbacked reach is mintAndRebase, which it can call repeatedly at up to 25,000 USN per call with no per-block, per-day or aggregate accounting.",
+        "capDescription": "A zero-code account with no role on MinterHandlerV2. It is the admin of RebaseMinter 0x2fa93fdfb729b913b9b70804db38380ff36583c4, the sole MINTER_ROLE holder, so its unbacked reach is mintAndRebase into sUSN, capped at 25,000 USN per UTC day. Only the 48-hour timelock that owns the RebaseMinter can raise that cap or replace this key.",
         "bypassSurfaces": [
-          "mintAndRebase calls are limited only by the 25,000 USN per-call rebaseLimit; repeated calls in one block or day mint USN without any aggregate cap, and the handler cannot change its own rebaseLimit."
+          "RebaseMinter enforces a 25,000 USN per UTC day ceiling; its owner, a Safe-owned 48-hour timelock, can change the ceiling with no upper bound."
         ],
-        "observedAt": "2026-10-29",
-        "observedBlock": 26300143,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "MinterHandlerV2 implementation",
@@ -160,7 +160,7 @@
             "url": "https://eth.blockscout.com/address/0xB91b361ebE4022Bb62dF0651bDD09b21209ac058?tab=logs"
           }
         ],
-        "evidence": "At Ethereum block 26300143 on 2026-10-29, MinterHandlerV2.hasRole(MINTER_ROLE, this address) returns true and hasRole(DEFAULT_ADMIN_ROLE, this address) returns false; whitelistedUsers(this address) is false and the account has no code. Verified source makes mintAndRebase onlyRole(MINTER_ROLE) with only the per-call amount <= rebaseLimit check (25,000 USN) and no per-block, per-day or aggregate accounting; USN.mint itself has no cap. A MintAndRebase log scan through block 26300143 finds 44 calls since the block 25989464 grant (tx 0xebb2122320942603aac2908e0eb791137390e69f1a03e751af7b77318d6f9d83), every one sent by this EOA, latest tx 0x67f521aeecadd58262c40b01b7119684f95af9a62ec530deef78ac8177da3ca4 at block 26299886."
+        "evidence": "At Ethereum block 26300143 on 2026-10-29, MinterHandlerV2.hasRole(MINTER_ROLE, this address) returns true and hasRole(DEFAULT_ADMIN_ROLE, this address) returns false; whitelistedUsers(this address) is false and the account has no code. Verified source makes mintAndRebase onlyRole(MINTER_ROLE) with only the per-call amount <= rebaseLimit check (25,000 USN) and no per-block, per-day or aggregate accounting; USN.mint itself has no cap. A MintAndRebase log scan through block 26300143 finds 44 calls since the block 25989464 grant (tx 0xebb2122320942603aac2908e0eb791137390e69f1a03e751af7b77318d6f9d83), every one sent by this EOA, latest tx 0x67f521aeecadd58262c40b01b7119684f95af9a62ec530deef78ac8177da3ca4 at block 26299886. Re-read 2026-12-22 at block 26688430: hasRole(MINTER_ROLE, this address) returns false and the account still has no code. It is admin() of RebaseMinter 0x2fa93fdfb729b913b9b70804db38380ff36583c4, whose dailyLimit() is 25,000 USN and whose owner() is the 48-hour GenericTimelock."
       },
       {
         "chain": "ethereum",
@@ -267,6 +267,55 @@
           }
         ],
         "evidence": "At Ethereum block 25771119, the USN proxy implementation slot was 0x961e78b26f6984a2ddac42e4ce5b8014a311608e and the canonical EIP-1967 admin slot 0xb5312768...d6103 returned ProxyAdmin 0x55f39512...8239. The OpenZeppelin v5 transparent-proxy runtime independently embeds the same immutable ProxyAdmin address. ProxyAdmin.owner() returned this verified timelock; delay() returned 172800 seconds and owner() returned the Noon 3-of-6 admin Safe. Verified source requires the owner to schedule an exact upgrade and wait for the delay before execution. Re-read at block 26036288 on 2026-09-22: the timelock's event history shows three UpgradeScheduled and two UpgradeExecuted operations; both 2026-07-31 schedulings (this proxy to 0x961e78b2..., the sUSN vault proxy to 0xEbBcbC66...) were executed on 2026-08-04, and no operation is pending for the USN proxy. Re-read 2026-10-29 at block 26299805: the implementation slot returns 0x79fd7fe2a8ebcae47798321b2ac97107df3de229, the admin slot still returns ProxyAdmin 0x55f39512..., delay() is 172800 and owner() is the Safe. The armed 2026-06-10 operation for the sUSN vault proxy was cancelled on 2026-10-12, as recorded on the susn-noon sidecar."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x2fa93fdfb729b913b9b70804db38380ff36583c4",
+        "label": "USN RebaseMinter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "ethereum:0xda67b4284609d2d48e5d10cfac411572727dc1ed"
+        ],
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Sole MINTER_ROLE holder on MinterHandlerV2 since 2026-11-02. Only its admin, zero-code account 0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE, can call mintAndRebase, capped at 25,000 USN per UTC day. Its owner, the 48-hour GenericTimelock 0x36857ef0b10a61a68d58c29ee256990fa9699722, can change that admin and the daily limit with no upper bound.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "sources": [
+          {
+            "label": "Verified RebaseMinter source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x2fa93fdfb729b913b9b70804db38380ff36583c4?fields=sources"
+          }
+        ]
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x36857ef0b10a61a68d58c29ee256990fa9699722",
+        "label": "Noon 48-hour GenericTimelock (handler admin)",
+        "role": "minter-admin",
+        "authorityType": "timelock",
+        "directMintAbility": "can-authorize",
+        "deploymentRefs": [
+          "ethereum:0xda67b4284609d2d48e5d10cfac411572727dc1ed"
+        ],
+        "timelockDelaySec": 172800,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "safe:ethereum:0x1ea169ecccf7714e7ba04900e1a3357cca77327f",
+          "safe:shared:noon-four-owner-overlap"
+        ],
+        "capDescription": "Verified GenericTimelock owned by the 3-of-5 Noon Safe 0x1ea169EcCcf7714E7ba04900e1a3357cCA77327f, which queues and executes. It is the only DEFAULT_ADMIN_ROLE holder on MinterHandlerV2 (grants minters, changes limits, whitelisted users and collaterals, price feeds and custodial wallet), owns the RebaseMinter, and holds the sUSN WithdrawalHandler admin role. Its delay is 48 hours, which is also the minimum the contract allows.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "sources": [
+          {
+            "label": "Verified GenericTimelock source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x36857ef0b10a61a68d58c29ee256990fa9699722?fields=sources,abi,metadata"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -319,7 +368,7 @@
           "url": "https://etherscan.io/tx/0xd307a0193584e7ae2064db9784cccedabe7dd8b7ad164ebd656ea366b5a1599e"
         }
       ],
-      "evidence": "Mint-path reads at Ethereum block 25771119 identify MinterHandlerV2 as USN's mint admin, the Noon 3-of-6 Safe as handler MINTER_ROLE and DEFAULT_ADMIN_ROLE, and the 4-of-5 collateral Safe as the handler custody destination at that block. The order signer is the whitelisted user, checked through ECDSA or ERC-1271. Upgrade provenance was independently reverified at the same block: the canonical EIP-1967 admin slot and the OpenZeppelin v5 proxy runtime identify implementation 0x961e78b26f6984a2ddac42e4ce5b8014a311608e and ProxyAdmin 0x55f39512...8239, controlled through a verified 48-hour timelock owned by the same admin Safe. Noon documents non-Ethereum USN as burn/mint bridge representations rather than independent issuer mint routes. This review is scoped to issuer-originated Ethereum minting; the live implementation exposes Hyperlane remote-token/ISM configuration and LayerZero Endpoint V2 peer configuration, whose route security controls remain separately reviewed under bridgeRouteRisk. Economic-posture fields remain supportable: Accountable continuously reconciles global USN reserves and supply as an independent attestor and no named prudential regulator is evidenced. The 2026-09-22 re-review at block 26036288 found pause()/blacklistAccount outside the upgrade timelock with no use to date. Re-review 2026-10-29 at block 26299805: implementation is now 0x79fd7fe2a8ebcae47798321b2ac97107df3de229 under the same ProxyAdmin and 48-hour timelock; MinterHandlerV2 limits remain 10,000,000 per block, 10,000,000 direct per day and 25,000 per mintAndRebase with no aggregate mintAndRebase accounting, but DEFAULT_ADMIN_ROLE moved to the Safe-owned 4-hour GenericTimelockV2 0x398dCDdae394198E6f81d6d8f827CF93b60fB5AE at block 26175472 and zero-code account 0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE holds MINTER_ROLE (block 25989464) and has sent all 44 MintAndRebase calls since that grant (latest tx 0x67f521ae... at block 26299886); the Safe is itself whitelisted and can self-sign zero-collateral orders up to the per-block limit. USN.owner() moved from the Safe to the verified SelectiveTimelock 0x064eEd122668fe5031068B7f42B82396A576997A at block 26246910 (tx 0xd307a019...); setAdmin, setRateLimiter, peer configuration and Hyperlane configuration carry 86400-second delays, while pause, blacklist, whitelist and enablePermissionless remain zero-delay. The handler's current custody destination is zero-code account 0x4fD04553468610e5a88a2cffA38E057C954312Da, holding 320,104.49 USDC and 13,185.75 USDT at that block; the 4-of-5 Safe is no longer that destination. Three of the admin Safe's five keys remain shared with that 4-of-5 Safe, an overlap equal to the admin threshold, so a single three-key quorum spans USN administration while one further signer reaches the reserve wallets.",
+      "evidence": "Mint-path reads at Ethereum block 25771119 identify MinterHandlerV2 as USN's mint admin, the Noon 3-of-6 Safe as handler MINTER_ROLE and DEFAULT_ADMIN_ROLE, and the 4-of-5 collateral Safe as the handler custody destination at that block. The order signer is the whitelisted user, checked through ECDSA or ERC-1271. Upgrade provenance was independently reverified at the same block: the canonical EIP-1967 admin slot and the OpenZeppelin v5 proxy runtime identify implementation 0x961e78b26f6984a2ddac42e4ce5b8014a311608e and ProxyAdmin 0x55f39512...8239, controlled through a verified 48-hour timelock owned by the same admin Safe. Noon documents non-Ethereum USN as burn/mint bridge representations rather than independent issuer mint routes. This review is scoped to issuer-originated Ethereum minting; the live implementation exposes Hyperlane remote-token/ISM configuration and LayerZero Endpoint V2 peer configuration, whose route security controls remain separately reviewed under bridgeRouteRisk. Economic-posture fields remain supportable: Accountable continuously reconciles global USN reserves and supply as an independent attestor and no named prudential regulator is evidenced. The 2026-09-22 re-review at block 26036288 found pause()/blacklistAccount outside the upgrade timelock with no use to date. Re-review 2026-10-29 at block 26299805: implementation is now 0x79fd7fe2a8ebcae47798321b2ac97107df3de229 under the same ProxyAdmin and 48-hour timelock; MinterHandlerV2 limits remain 10,000,000 per block, 10,000,000 direct per day and 25,000 per mintAndRebase with no aggregate mintAndRebase accounting, but DEFAULT_ADMIN_ROLE moved to the Safe-owned 4-hour GenericTimelockV2 0x398dCDdae394198E6f81d6d8f827CF93b60fB5AE at block 26175472 and zero-code account 0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE holds MINTER_ROLE (block 25989464) and has sent all 44 MintAndRebase calls since that grant (latest tx 0x67f521ae... at block 26299886); the Safe is itself whitelisted and can self-sign zero-collateral orders up to the per-block limit. USN.owner() moved from the Safe to the verified SelectiveTimelock 0x064eEd122668fe5031068B7f42B82396A576997A at block 26246910 (tx 0xd307a019...); setAdmin, setRateLimiter, peer configuration and Hyperlane configuration carry 86400-second delays, while pause, blacklist, whitelist and enablePermissionless remain zero-delay. The handler's current custody destination is zero-code account 0x4fD04553468610e5a88a2cffA38E057C954312Da, holding 320,104.49 USDC and 13,185.75 USDT at that block; the 4-of-5 Safe is no longer that destination. Three of the admin Safe's five keys remain shared with that 4-of-5 Safe, an overlap equal to the admin threshold, so a single three-key quorum spans USN administration while one further signer reaches the reserve wallets. Handler-role re-read 2026-12-22 at block 26688430: MINTER_ROLE is held only by RebaseMinter 0x2fa93fdfb729b913b9b70804db38380ff36583c4, which caps mintAndRebase at 25,000 USN per UTC day; the Safe and zero-code account 0x3769FEb4Bc0bfd6Fa94982B7dC5CBb0E567f76AE lost the role on 2026-11-02. DEFAULT_ADMIN_ROLE is held only by the Safe-owned 48-hour GenericTimelock 0x36857ef0b10a61a68d58c29ee256990fa9699722 since block 26347281, replacing the 4-hour timelock.",
       "reviewer": "Pharos mint-bridge boundary migration; Codex usn-noon; Pharos WS-H adverse re-review; Claude Noon feedback re-review 2026-10-29 (DeepSeek lane B); Pharos review fixes 2026-10-29 (DeepSeek lane E)",
       "reviewedAt": "2026-10-29",
       "disposition": "scoreable"

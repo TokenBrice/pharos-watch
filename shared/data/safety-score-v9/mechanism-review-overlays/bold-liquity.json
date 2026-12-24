@@ -1,0 +1,65 @@
+{
+  "overlays": [
+    {
+      "_order": 1,
+      "assetId": "bold-liquity",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Liquity V2 protocol stats API (total_coll_value, total_bold_supply, total_sp_deposits)",
+          "url": "https://api.liquity.org/v2/ethereum.json"
+        },
+        {
+          "label": "Liquity V2 documentation (per-branch MCR, Stability Pool liquidation mechanics, branch isolation)",
+          "url": "https://docs.liquity.org/"
+        },
+        {
+          "label": "Liquity V2 borrowing, liquidation, branch-shutdown, and urgent-redemption documentation",
+          "url": "https://docs.liquity.org/v2-faq/borrowing-and-liquidations"
+        },
+        {
+          "label": "Liquity V2 redemption documentation",
+          "url": "https://docs.liquity.org/v2-faq/redemptions-and-delegation"
+        },
+        {
+          "label": "Pinned Liquity V2 protocol implementation and design README",
+          "url": "https://github.com/liquity/bold/blob/c8a5a4ee2e9dc024905856b6698a77d849c68c7e/README.md"
+        },
+        {
+          "label": "Pinned Liquity V2 StabilityPool implementation",
+          "url": "https://github.com/liquity/bold/blob/c8a5a4ee2e9dc024905856b6698a77d849c68c7e/contracts/src/StabilityPool.sol"
+        },
+        {
+          "label": "Pinned Liquity V2 TroveManager implementation",
+          "url": "https://github.com/liquity/bold/blob/c8a5a4ee2e9dc024905856b6698a77d849c68c7e/contracts/src/TroveManager.sol"
+        }
+      ],
+      "notes": "Measured 2026-07-13 from the protocol's own stats API: total collateral value $71,324,392 against total BOLD supply 29,047,740 gives a system collateralization ratio of 2.455; Stability Pool deposits of 19,111,283 BOLD against the same supply give a liquidation capacity ratio of 0.658. The dedicated qualitative review on 2026-07-15 used Liquity's current documentation and implementation pinned at commit c8a5a4ee2e9dc024905856b6698a77d849c68c7e. Each branch has its own Stability Pool; liquidation burns deposited BOLD against debt and redistributes any remainder only among active Troves in that branch. That establishes an adequate two-stage backstop and adequate operational branch isolation, while the shared BOLD claim still exposes holders to unrecovered debt from any branch and prevents a strong rating. A branch can permanently shut down below its SCR or on oracle failure, stop interest and new borrower operations, and enable urgent branch redemptions. Liquity's own risk disclosure nevertheless states that collapsed collateral can leave unbacked BOLD with no unconditional recapitalization facility, so shutdown and bad-debt handling is limited. Any BOLD holder can permissionlessly redeem through the CollateralRegistry for a routed mix of collateral at protocol value, with urgent redemption available after branch shutdown, supporting adequate structural redemption.",
+      "metrics": {
+        "collateralizationRatio": 2.455,
+        "liquidationCapacityRatio": 0.658
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

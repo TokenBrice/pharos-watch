@@ -3,7 +3,7 @@
   "reserves": [
     {
       "sourceKey": "erc4626-single-asset:ethereum:0xb45ad160634c528cc3d2926d9807104fa3157305:deployed",
-      "name": "Inverse Staked DOLA deployed strategy positions",
+      "name": "DOLA deposited in the sDOLA savings wrapper",
       "pct": 100,
       "risk": "high",
       "coinId": "dola-inverse-finance",

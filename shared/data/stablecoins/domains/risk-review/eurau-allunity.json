@@ -30,7 +30,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "All nine authored EURAU contract rows remain issuer-native issuance lanes, not bridge representations, including the Stellar SEP-41 contract. The live customer-facing cross-chain path is AllUnity’s documented mapping bridge (issuer burns source EURAU and mints destination EURAU to a registered wallet). The Oct 2025 Chainlink CCIP/CCT partnership is still announced, not registered: TokenAdminRegistry 1.5.0 getPool(EURAU)=0 on Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, and Tempo as of 2026-08-18, and no pool holds MINTER_ROLE/BURNER_ROLE. Do not treat destination supply as a lock/mint representation of a single canonical chain.",
+    "summary": "All ten authored EURAU contract rows remain issuer-native issuance lanes, not bridge representations, including the Stellar SEP-41 contract. The live customer-facing cross-chain path is AllUnity’s documented mapping bridge (issuer burns source EURAU and mints destination EURAU to a registered wallet). The Oct 2025 Chainlink CCIP/CCT partnership is still announced, not registered: TokenAdminRegistry 1.5.0 getPool(EURAU)=0 on Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, and Tempo as of 2026-08-18, and no pool holds MINTER_ROLE/BURNER_ROLE. Do not treat destination supply as a lock/mint representation of a single canonical chain.",
     "reviewedAt": "2026-08-18",
     "reviewer": "orchestrator follow-up 2026-08-18 (W03 tier decision)",
     "confidence": "manual-review",
@@ -157,7 +157,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on base at block 48861299: EURAU token 0x4933a85b5b5466fbaf179f72d3de273c287ec2c2 is AllUnity's EIP-1967 upgradeable ERC-20 (symbol EURAU, 6 decimals; implementation slot -> 0x56c19aea2192ff0ac5f6b252776480db601a1482, a Blockscout-verified contract named 'AllUnity' on Ethereum, with AccessControl MINTER_ROLE/BURNER_ROLE/PAUSER_ROLE/DEFAULT_ADMIN_ROLE surface). AllUnity (BaFin-licensed EMI, DWS/Flow Traders/Galaxy JV) documents EURAU as natively issued across its supported chains; the deterministic same-address deployment with the identical implementation across six EVM chains confirms the issuer-operated mesh.",
+        "reviewNote": "Verified on base at block 48861299: EURAU token 0x4933a85b5b5466fbaf179f72d3de273c287ec2c2 is AllUnity's EIP-1967 upgradeable ERC-20 (symbol EURAU, 6 decimals; implementation slot -> 0x56c19aea2192ff0ac5f6b252776480db601a1482, a Blockscout-verified contract named 'AllUnity' on Ethereum, with AccessControl MINTER_ROLE/BURNER_ROLE/PAUSER_ROLE/DEFAULT_ADMIN_ROLE surface). AllUnity (BaFin-licensed EMI, DWS/Flow Traders/Galaxy JV) documents EURAU as natively issued across its supported chains; the deterministic same-address deployment with the identical implementation across six EVM chains confirms the issuer-operated mesh. The Base proxy was upgraded at block 52035729 to implementation 0x3e19184fb05135593f403a20b5de67e87e852c38, which has no verified source.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "observedBlock": 48861299,
@@ -234,7 +234,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on Tempo 2026-07-20: TIP-20 token 0x20c0000000000000000000009a4a4b17e0dc6651 reports name()='AllUnity EUR', symbol()='EURAU', 6 decimals, totalSupply 79,999.0. TIP-20 role administration lives in Tempo's precompile interface and owner()/admin() selectors revert, so the admin set is not enumerable via standard EVM calls; identity matches AllUnity's announced Tempo deployment (testnet December 2025, EURAU/USDT0 Uniswap pool April 2026).",
+        "reviewNote": "Verified on Tempo 2026-07-20: TIP-20 token 0x20c0000000000000000000009a4a4b17e0dc6651 reports name()='AllUnity EUR', symbol()='EURAU', 6 decimals, totalSupply 79,999.0. TIP-20 roles are read through hasRole(address,bytes32) and RoleMembershipUpdated logs: DEFAULT_ADMIN, PAUSE and UNPAUSE sit with EOA 0xddaca43e3ae3a1485880a835edbf8924ab142b5f; ISSUER_ROLE sits with EOAs 0xd443f0460c39194faaa06bcd018422fcc70178dd and 0xb1b84dbd56883ffe998ca1fd0b0e2e4beccd37d7. Identity matches AllUnity's announced Tempo deployment (testnet December 2025, EURAU/USDT0 Uniswap pool April 2026).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -285,9 +285,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "AllUnity's Stellar announcement and EURAU product page list Stellar as a live SEP-41 lane, StellarExpert shows this exact Soroban contract deployed on mainnet with 95 invocations and no errors, and CoinGecko's Stellar platform metadata reports 4 decimals (2026-10-30). The contract is issuer-deployed native Soroban issuance, not a bridged representation. Stellar admin keys and supply were not read.",
+        "reviewNote": "AllUnity's Stellar announcement and EURAU product page list Stellar as a live SEP-41 lane. The contract reports 6 decimals. It is upgradeable: GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD holds admin, pauser and upgrader (no ledger account entry at ledger 66136804) and the single-key account GD5UXI6JQ6HJC7SRKA4RUIRVDRBON42PCFSOECD3FAUJMACZSMPVDBC6 holds minter. The contract is issuer-deployed native Soroban issuance, not a bridged representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-30",
+        "observedAt": "2026-12-22",
+        "observedBlock": 66137075,
         "sources": [
           {
             "label": "AllUnity: EURAU launches on Stellar (13 April 2026)",
@@ -298,8 +299,34 @@
             "url": "https://api.stellar.expert/explorer/public/contract/CB44W727WSLHPXJ47A6DHF5D34RKWSOZAMEDXO3CF5TEEEQ2ZX4V3VRI"
           },
           {
-            "label": "CoinGecko allunity-eur platform metadata (Stellar entry, 4 decimals)",
-            "url": "https://api.coingecko.com/api/v3/coins/allunity-eur?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false"
+            "label": "Stellar Soroban RPC contract reads",
+            "url": "https://mainnet.sorobanrpc.com"
+          }
+        ]
+      },
+      {
+        "id": "arc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "destinationChain": "arc",
+        "contractAddress": "0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "protocol": "AllUnity native EURAU",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Arc block 37767816, 0x4933a85b5b5466fbaf179f72d3de273c287ec2c2 reported name AllUnity EUR, symbol EURAU, 6 decimals and zero supply, with implementation 0x56c19aea2192ff0ac5f6b252776480db601a1482 and the same minter and admin accounts as the other EVM deployments. AllUnity lists Arc among EURAU's supported blockchains, so this is issuer-native issuance.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37767816,
+        "sources": [
+          {
+            "label": "AllUnity EURAU supported blockchains",
+            "url": "https://allunity.com/eurau/"
+          },
+          {
+            "label": "EURAU on the Arc explorer",
+            "url": "https://explorer.arc.io/address/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2"
           }
         ]
       }

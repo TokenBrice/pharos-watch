@@ -1,0 +1,185 @@
+{
+  "entries": [
+    {
+      "_order": 712,
+      "id": "uw-gusd-gemini-e5278355986bf3fb",
+      "assetId": "gusd-gemini",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R05)",
+      "sourcesRefs": [
+        "source:96392e667ab8c71751c3edf5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d613a4e615a07572919dac34",
+        "surface:07446407f991c89edb071e4b",
+        "surface:0c2abb7fe73cb5bf7d6d5df3",
+        "surface:7deb8c8abb3f764367005af5",
+        "surface:c6dd4012e72587e19f57cec8",
+        "surface:4c1d86a13811cce209de30aa"
+      ],
+      "rationale": "The full primary archive, not merely the five displayed entries, contains no reserve composition measured within 38 days and no finalized independent examination within 120 days. July 31 and June 30 PDFs are drafts; May 29 is the latest finalized measurement. July discloses cash at State Street and Western Alliance with settlement payables, but neither a current measured composition nor a finalized current report is published. October 2 is publication/draft preparation, not compositionAsOf. This is missing current disclosure, not a failed fetch."
+    },
+    {
+      "_order": 1359,
+      "id": "L19USDT-gusd-gemini-deposit-maturity",
+      "assetId": "gusd-gemini",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:896dc283284d43a54e6f408a",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:37Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L19USDT)",
+      "sourcesRefs": [
+        "source:e6fd72f2262abef1b1fb0968"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ed3c8b94e57ce4f4fc70c9e9",
+        "surface:d613a4e615a07572919dac34"
+      ],
+      "rationale": "The August 31, 2026 BPM examination identifies cash deposits at State Street and Western Alliance Bank but discloses neither the deposit account demand/term conditions nor a contractual maximum maturity. Gemini's dollar disclosure permits cash, funds and Treasuries but does not establish maturityDaysMax for these reported deposit accounts. Cash identity, immediate liquidity metadata and holder redemption rights do not justify a zero-day maturity maximum."
+    },
+    {
+      "_order": 1703,
+      "id": "rs2008-gusd-deployment-controls-20261030",
+      "assetId": "gusd-gemini",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:57Z",
+      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "sourcesRefs": [
+        "source:e749e30593cc75916c829130",
+        "source:b5449207c65a31f2b154edaf",
+        "source:b144f5649b40f20ea6ec8d4a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d613a4e615a07572919dac34",
+        "surface:c6dd4012e72587e19f57cec8",
+        "surface:f60981bb609136eec92803c6"
+      ],
+      "rationale": "Gemini publishes the Ethereum token architecture (ERC20Proxy/ERC20Store/ERC20Impl behind a custodian, with a PrintLimiter ceiling, a burn seizure limit that each burn reduces, and an offline custodian plus an online key) and monthly BPM reserve attestations. It publishes no deployment control inventory: no custodian or online-key identity, no per-deployment mint/upgrade authority, no incident register, and no deployment-scoped reconciliation, cap or materiality semantics for its non-Ethereum (wrapped) deployment. The reviewed control set therefore stays bounded, and the aggregate question remains a non-disclosure rather than a control-free finding."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 763,
+      "id": "source:96392e667ab8c71751c3edf5",
+      "value": {
+        "url": "https://assets.ctfassets.net/jg6lo9a2ukvr/1fSg98ekn9sHoyC1SnjceC/eca615fb0dfcaf8f3cd1541fc4c1c0bd/Gemini-GUSD_Reserves_Report_-July_2026.pdf",
+        "observedAt": "2026-10-03T23:58:44Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Cover, page 1; management schedule, page 4",
+        "excerpt": "DRAFT AS OF 10/2/2026",
+        "assertion": "The latest public archive entry is a July reserve assertion labelled draft, not a new October reserve measurement or finalized examination."
+      }
+    },
+    {
+      "_order": 1553,
+      "id": "source:e6fd72f2262abef1b1fb0968",
+      "value": {
+        "url": "https://assets.ctfassets.net/jg6lo9a2ukvr/7m6P0Or1IDsjF8Nj71yoOY/aff37499c0d462e444c5e614ed065e79/Gemini_Trust_Company__LLC_-_GUSD_RR_August_2026_-_Issued.pdf",
+        "observedAt": "2026-10-10T23:34:37Z",
+        "datumAsOf": "2026-08-31",
+        "location": "PDF page 4, footnote 2 and cash reserve table",
+        "excerpt": "The Gemini dollar reserves are held and maintained as cash deposits at State Street and Western Alliance Bank.",
+        "assertion": "The observed cash accounts are identified, but their contractual maturity maximum and demand/term conditions are not disclosed."
+      }
+    },
+    {
+      "_order": 2382,
+      "id": "source:e749e30593cc75916c829130",
+      "value": {
+        "url": "https://www.gemini.com/dollar",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Gemini dollar > Why GUSD / Transparency builds trust",
+        "excerpt": "Every single GUSD in circulation is fully backed by cash or cash equivalents held across bank accounts, money market funds, and US treasury bills. Gemini customers can always redeem 1 GUSD for $1 on Gemini at any time.",
+        "assertion": "Publishes backing composition, 1:1 Gemini-platform redemption and monthly BPM reserve attestations, and links the token source and a Trail of Bits audit. Publishes no deployment control inventory: no custodian/online-key identities, no role or upgrade authority for the non-Ethereum deployments, no incident register, no deployment-scoped reconciliation, cap or materiality semantics."
+      }
+    },
+    {
+      "_order": 2383,
+      "id": "source:b5449207c65a31f2b154edaf",
+      "value": {
+        "url": "https://www.gemini.com/dollar",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Gemini dollar > Monthly reserve asset attestations",
+        "excerpt": "BPM, an independent accounting firm, performs an examination and collects evidence to test whether that assertion is accurate.",
+        "assertion": "Reserve assurance is a monthly BPM examination of the issuer's own holdings assertion. It is not a control, incident or deployment-materiality disclosure."
+      }
+    },
+    {
+      "_order": 2384,
+      "id": "source:b144f5649b40f20ea6ec8d4a",
+      "value": {
+        "url": "https://raw.githubusercontent.com/gemini/dollar/master/README.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Gemini dollar repository README > Custodianship / Control of the Token Supply",
+        "excerpt": "The online key may increase the supply up to a ceiling, and may burn tokens from an address up to a seizure limit that each burn reduces. Only the custodian can raise the ceiling or the seizure limit; the online key can lower either.",
+        "assertion": "Publishes the Ethereum token architecture (ERC20Proxy/Store/Impl, PrintLimiter ceiling and seizure limits, offline custodian plus online key). Names no key holder, custodian identity, per-deployment authority, incident state or economic-loss scope."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2032,
+      "id": "surface:d613a4e615a07572919dac34",
+      "value": "https://www.gemini.com/dollar"
+    },
+    {
+      "_order": 2033,
+      "id": "surface:07446407f991c89edb071e4b",
+      "value": "https://cdn.contentful.com/spaces/jg6lo9a2ukvr/entries?content_type=gusdAttestation&order=-fields.reportDate&limit=1000"
+    },
+    {
+      "_order": 2034,
+      "id": "surface:0c2abb7fe73cb5bf7d6d5df3",
+      "value": "https://www.gemini.com/legal/user-agreement"
+    },
+    {
+      "_order": 2035,
+      "id": "surface:c6dd4012e72587e19f57cec8",
+      "value": "https://github.com/gemini/dollar"
+    },
+    {
+      "_order": 2036,
+      "id": "surface:4c1d86a13811cce209de30aa",
+      "value": "https://etherscan.io/token/0x056fd409e1d7a124bd7017459dfea2f387b6d5cd"
+    },
+    {
+      "_order": 2820,
+      "id": "surface:ed3c8b94e57ce4f4fc70c9e9",
+      "value": "https://assets.ctfassets.net/jg6lo9a2ukvr/7m6P0Or1IDsjF8Nj71yoOY/aff37499c0d462e444c5e614ed065e79/Gemini_Trust_Company__LLC_-_GUSD_RR_August_2026_-_Issued.pdf"
+    },
+    {
+      "_order": 3320,
+      "id": "surface:f60981bb609136eec92803c6",
+      "value": "https://raw.githubusercontent.com/gemini/dollar/master/README.md"
+    }
+  ]
+}

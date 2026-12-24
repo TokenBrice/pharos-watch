@@ -27,10 +27,7 @@ const NO_SCORING_PATH_LABEL = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.do
   (entry) => entry.reason === "no-scoring-path",
 )!.publicLabel;
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 function makeCoverageRow(index: number, overrides: Partial<Parameters<typeof buildCoverageRow>[0]> = {}) {
   return buildCoverageRow({
@@ -114,10 +111,10 @@ describe("CoverageMatrixCard", () => {
     expect(view.getByRole("status").textContent).toContain("Data n/a");
     expect(view.getByRole("status").textContent).toContain("Backstop");
     expect(
-      view.getAllByLabelText(/Data unavailable\. Redemption backstop coverage data is unavailable/).length,
+      view.getAllByTitle(/Redemption backstop coverage data is unavailable/).length,
     ).toBeGreaterThan(0);
     expect(
-      view.queryByLabelText(/Not covered\. No modeled redemption-backstop route is currently configured/),
+      view.queryByTitle(/No modeled redemption-backstop route is currently configured/),
     ).toBeNull();
   });
 

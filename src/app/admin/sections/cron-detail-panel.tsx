@@ -131,7 +131,12 @@ export function CronDetailPanel({
     ? null
     : detail?.cron.inFlight ?? null;
   const detailErrors = detail ? Object.values(detail.sectionErrors) : [];
-  const metadataSummary = summarizeCronMetadata(row.job, detailLatestRun?.metadata, lastRun?.degradedReason);
+  const authoritativeLatestRun =
+    detailLatestRun && (!lastRun || detailLatestRun.startedAt >= lastRun.startedAt)
+      ? detailLatestRun
+      : lastRun;
+  const authoritativeMetadata = authoritativeLatestRun === detailLatestRun ? detailLatestRun?.metadata : undefined;
+  const metadataSummary = summarizeCronMetadata(row.job, authoritativeMetadata, authoritativeLatestRun?.degradedReason);
   const next = getCronNextExpected(row.cron, nowSeconds, row.job);
   const jobCauses = getCronCauses(row.job, causes);
   const runbooks = getCronRunbooks(row, causes);
@@ -278,13 +283,13 @@ export function CronDetailPanel({
         </p>
       )}
 
-      {(detailLatestRun?.error ?? lastRun?.error) ? (
+      {authoritativeLatestRun?.error ? (
         <details className="mt-4 text-xs">
           <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-state-danger-strong">
             Latest run error
           </summary>
           <pre className="mt-2 max-h-40 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-2 text-xs">
-            {detailLatestRun?.error ?? lastRun?.error}
+            {authoritativeLatestRun.error}
           </pre>
         </details>
       ) : null}
@@ -321,7 +326,7 @@ export function CronDetailPanel({
           {detailErrors.map((error) => (
             <p key={error.code} role="alert" className="mt-4 text-xs text-state-warn-strong">{error.message}</p>
           ))}
-          <CronRunHistoryPanel runs={detail.cron.runs} />
+          <CronRunHistoryPanel runs={detail.cron.runs} telemetryUnknown={detail.cron.telemetryUnknown} />
         </>
       )}
 

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { renderHook, act, cleanup, waitFor } from "@testing-library/react";
-import { useMemo, createElement, type ReactNode } from "react";
+import { cleanupFrontendTest, queryWrapper } from "@/test-utils/frontend";
+import { renderHook, act, waitFor } from "@testing-library/react";
+import { useMemo } from "react";
 import { describe, expect, it, afterEach, vi } from "vitest";
 import { useQuerySlice, type QueryResultLike } from "@/hooks/use-query-slice";
 import type { ApiMeta } from "@/lib/api";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC, DEPENDENCY_SCENARIOS_INTERVAL_MS, type DependencyScenariosResponse } from "@shared/types/dependency-scenarios";
 import { useDependencyScenarios } from "../use-dependency-scenarios";
 import { selectDependencyScenario } from "@/app/dependency-map/dependency-scenario-view";
@@ -124,7 +125,7 @@ describe("caller-local query groups", () => {
 });
 
 describe("Dependency scenarios", () => {
-  afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+  afterEach(() => { cleanupFrontendTest(); vi.restoreAllMocks(); });
 
   it("withdraws cached current numbers at the artifact budget before the next fetch", () => {
     const pollingOptions = vi.spyOn(apiQuery, "createApiPollingQueryOptions");
@@ -133,7 +134,7 @@ describe("Dependency scenarios", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const data: DependencyScenariosResponse = { artifact: { schemaVersion: 2, sourcePublicationGenerationId: "pub", sourceBaseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}`, methodologyVersion: "10.01", evaluationBuildDigest: "b".repeat(64), computedAtSec: 990, cohort: { rootIds: [], selection: "Top direct exposure" }, scenarios: [] }, freshness: { status: "current", reason: null, ageSec: 10, budgetSec: DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC, sourcePublicationGenerationId: "pub", acceptedPublicationGenerationId: "pub" } };
     client.setQueryData(["dependency-scenarios", "v2"], data);
-    function Wrapper({ children }: { children: ReactNode }) { return <QueryClientProvider client={client}>{children}</QueryClientProvider>; }
+    const Wrapper = queryWrapper(client);
     const { result } = renderHook(() => {
       const query = useDependencyScenarios();
       return selectDependencyScenario(query.data, [], "", "pub", query.isError, query.nowSec);
@@ -187,8 +188,7 @@ describe("useYieldRankingsSummary", () => {
     const { yieldRankings, yieldRankingsSummary } = FRONTEND_API_QUERY_DESCRIPTORS;
     queryClient.setQueryData(yieldRankings.queryKey, { data, meta: null });
     queryClient.setQueryData(yieldRankingsSummary.queryKey, { data: projectYieldRankingsSummary(data), meta: null });
-    const wrapper = ({ children }: { children: ReactNode }) =>
-      createElement(QueryClientProvider, { client: queryClient }, children);
+    const wrapper = queryWrapper(queryClient);
     const { result } = renderHook(() => [
       useLiveYieldRankings(useYieldRankings()), useLiveYieldRankings(useYieldRankingsSummary()),
     ] as const, { wrapper });
@@ -230,8 +230,7 @@ describe("useYieldRankingsSummary", () => {
     ], { requireMatch: true });
 
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { children: ReactNode }) =>
-      createElement(QueryClientProvider, { client: queryClient }, children);
+    const wrapper = queryWrapper(queryClient);
     const { result } = renderHook(() => useLiveYieldRankings(useYieldRankingsSummary()), { wrapper });
 
     await waitFor(() => expect(result.current.data?.rankings[0]?.id).toBe("usdc-circle"));

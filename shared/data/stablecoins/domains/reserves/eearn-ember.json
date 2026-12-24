@@ -34,7 +34,7 @@
       },
       {
         "label": "Current verified EmberVault implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
       },
       {
         "label": "Current verified EmberVaultValidator implementation",
@@ -42,7 +42,7 @@
       },
       {
         "label": "Current verified EmberProtocolConfig implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x540db273e41587a748365f01f35adb095b58bfeb"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf65f23f12810b934e7d561c51ebf959b89c73d70"
       },
       {
         "label": "Ethereum PublicNode RPC",
@@ -55,13 +55,17 @@
       {
         "label": "Ethereum PublicNode RPC: pinned reads at block 26282914 (2026-10-27T08:41:47Z)",
         "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Ember eEARN proof of capital (read 2026-12-22)",
+        "url": "https://vaults.api.prod.ember.so/api/v2/vaults/poc/f49fe7d9-d88e-4f44-9d66-75e0a9cd359e"
       }
     ],
     "rationale": "Fresh pinned reads at Ethereum block 26282914 (hash 0x748ac3086a5b99e61d6a72dffd1d57911554c9f144826ad8fc08c72a774cafe0, timestamp 2026-10-27T08:41:47Z): the eEARN proxy implementation remains 0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e; asset() is USDC; totalAssets() is 3,731,595.929583 USDC and the vault's own USDC balance is 0, so the idle share is 0% and 100% of totalAssets() is deployed Ember Earn strategy accounting (previously 0.018665813382% idle at the 2026-09-21 read). Ember's product disclosure identifies eEARN as a USDC-denominated, Ember-managed stablecoin-yield vault using lending, fixed-income, liquidity, and rate-carry strategies. The deployed slice is therefore classified as an Ember protocol position rather than misidentified as direct USDC; its changing constituent positions remain unlinked.",
     "compositionBasis": "Ethereum eEARN vault ERC-4626 totalAssets() versus idle USDC balance at block 26282914; Sui deployment unread",
     "compositionAsOf": "2026-10-27",
     "scope": "classification-only",
-    "knownUnknownExposure": "The 2026-10-27 pinned read finds no idle USDC in the vault, so the entire totalAssets() balance is the Ember-managed deployed strategy position. Ember discloses the strategy families but not a current constituent-by-constituent allocation, so the deployed slice remains a reviewed non-link rather than a direct USDC dependency. On 2026-10-01, the cited eEARN product URL serves a generic Ember landing page; protocol-wide core concepts describe pooled deposits deployed into DeFi, cross-chain, and CeFi strategies, not current eEARN-specific constituents or venue allocations. Sol curation campaign 2026-10-09 (Lane18Ember), observed 2026-10-09T10:30:53Z: the withdrawal FAQ permits strategy-dependent delays beyond the specified withdrawal period. An idle USDC balance therefore does not establish a holder-accessible liquidation horizon for the vault position; liquidity remains unknown.",
+    "knownUnknownExposure": "The 2026-10-27 pinned read finds no idle USDC in the vault, so the entire totalAssets() balance is the Ember-managed deployed strategy position. Ember now publishes a wallet and position-level proof of capital for eEARN. On 2026-12-22 it listed USDC in other Ember products, lending on Suilend, Fluid, Current and Morpho, and leveraged positions on Suilend, Curve LlamaLend, Resupply and Morpho. It is an issuer report, not an independent attestation, so the deployed slice remains a reviewed non-link rather than a direct USDC dependency. On 2026-10-01, the cited eEARN product URL serves a generic Ember landing page; protocol-wide core concepts describe pooled deposits deployed into DeFi, cross-chain, and CeFi strategies, not current eEARN-specific constituents or venue allocations. Sol curation campaign 2026-10-09 (Lane18Ember), observed 2026-10-09T10:30:53Z: the withdrawal FAQ permits strategy-dependent delays beyond the specified withdrawal period. An idle USDC balance therefore does not establish a holder-accessible liquidation horizon for the vault position; liquidity remains unknown.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
@@ -84,6 +88,10 @@
         "name": "Circle USDC",
         "role": "other",
         "jurisdiction": "United States"
+      },
+      {
+        "name": "Ember strategy wallets labelled \"Fordefi 1\" by Ember (0x1Da3dD644DcEAB11e08E0B31B2eeaFEA59cdDaA4 on EVM chains, 0x1cc7c7adcd527b5994c9e49fa67cc2745ea0f830a73731fb3b2a8f7a5debd6a5 on Sui)",
+        "role": "other"
       }
     ],
     "segregation": "mixed",
@@ -103,11 +111,15 @@
       },
       {
         "label": "Current verified EmberVault implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
       },
       {
         "label": "Ethereum PublicNode RPC",
         "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Ember eEARN proof of capital (read 2026-12-22)",
+        "url": "https://vaults.api.prod.ember.so/api/v2/vaults/poc/f49fe7d9-d88e-4f44-9d66-75e0a9cd359e"
       }
     ],
     "uncertainty": "The reviewed sources identify the current onchain Ember vault wrapper over USDC but do not establish a legal custody wrapper, bankruptcy remoteness, provider allocation, or a separate assurance report. Liquidity is therefore left unknown rather than inferred from secondary-market trading."

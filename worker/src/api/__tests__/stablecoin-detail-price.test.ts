@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
@@ -163,7 +164,7 @@ describe("missing detail price enrichment", () => {
     expect(body.currentSupplyObservedAt).toBe(NOW - 7000);
     expect(body.price).toBe(0.997);
     expect(body.tokens).toEqual(tokens);
-    expect(result.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(result);
     expect(result.headers.get("Warning")).toContain("Response is stale");
   });
 
@@ -267,7 +268,7 @@ describe("missing detail price enrichment", () => {
   it("keeps a stale published quote visible while warning and disabling reuse", async () => {
     const result = await ov(makeDb({}, NOW - 6000));
     expect(await result.json()).toMatchObject({ price: 0.997 });
-    expect(result.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(result);
     expect(result.headers.get("Warning")).toContain("Response is stale");
     expect(result.headers.get("X-Data-Age")).toBe("6000");
   });
@@ -297,8 +298,10 @@ describe("missing detail price enrichment", () => {
     } });
     const result = await ov(makeDb(), "usdt-tether", response);
     expect(result.headers.has("Content-Length")).toBe(false);
-    expect(result.headers.get("Cache-Control")).toBe("no-store");
-    expect(result.headers.get("Warning")).toBe('110 - "Historical detail is stale"');
+    expectHeaders(result, {
+      "Cache-Control": "no-store",
+      "Warning": '110 - "Historical detail is stale"',
+    });
     expect(await result.json()).toMatchObject({ price: 0.997, tokens, providerField: "preserved" });
   });
 
@@ -351,32 +354,35 @@ describe("missing detail price enrichment", () => {
       const xautTokens = [{ date: NOW - 3600, totalCirculating: { peggedGOLD: 811_000 }, totalCirculatingUSD: { peggedGOLD: 2_823_700_000 } }];
       expectUnavailable(await ovJson(makeDb({ id: "xaut-tether", pegType: "peggedGOLD", circulating: {}, supplySource: "onchain-supply-withheld", price: 3_500 }), "xaut-tether", resOf({ tokens: xautTokens })), "xaut-tether");
       const hist = JSON.stringify({ tokens: [{ date: NOW - 3600, totalCirculating: { peggedUSD: 1_234_567 }, totalCirculatingUSD: { peggedUSD: 1_234_567 } }] });
+      // 2026-12-23 publications.
+      const leg = (chainId: string, current: number) => ({ chainId, current, circulatingPrevMonth: null });
       const validJ = {
-        id: "jltxx-jpmorgan", circulating: { peggedUSD: 100_000 }, circulatingNative: 100_000, valuationPriceUsd: 1, price: 1,
+        id: "jltxx-jpmorgan", circulating: { peggedUSD: 608_632_057.23 }, circulatingNative: 608_632_057.23, valuationPriceUsd: 1, price: 1,
         supplySource: "onchain-total-supply", supplyObservedAt: NOW - 60,
-        chainCirculating: { Ethereum: { chainId: "ethereum", current: 10_000 }, Solana: { chainId: "solana", current: 90_000 } },
+        chainCirculating: { Ethereum: leg("ethereum", 29_605_443.63), Solana: leg("solana", 579_026_613.6) },
       };
       const validTbill = {
-        id: "tbill-openeden", circulating: { peggedUSD: 285_000 }, circulatingNative: 244_000, supplySource: "onchain-circulating-supply",
-        supplyObservedAt: NOW - 60, price: 1.16,
+        id: "tbill-openeden", circulating: { peggedUSD: 285_054_388.14193183 }, circulatingNative: 244_080_039.7087253,
+        supplySource: "onchain-circulating-supply", supplyObservedAt: NOW - 60, price: 1.16787259,
         chainCirculating: {
-          Ethereum: { chainId: "ethereum", current: 30_000 }, Arbitrum: { chainId: "arbitrum", current: 0 },
-          Solana: { chainId: "solana", current: 0 }, "XRP Ledger": { chainId: "xrpl", current: 5_000 }, BSC: { chainId: "bsc", current: 250_000 },
+          Ethereum: leg("ethereum", 19_067_871.18101063), Arbitrum: leg("arbitrum", 0), Solana: leg("solana", 0),
+          "XRP Ledger": leg("xrpl", 11_458_294.415955704), BSC: leg("bsc", 254_528_222.5449655),
         },
       };
       for (const db of [
         makeDb({ id: "jltxx-jpmorgan", circulating: {}, supplySource: "onchain-supply-withheld", price: 1 }),
         makeDb({ id: "usdt-tether", circulating: { peggedUSD: 100 } }),
-        makeDb({ ...validJ, chainCirculating: { Ethereum: { chainId: "ethereum", current: 100_000 } } }),
-        makeDb({ ...validJ, chainCirculating: { Ethereum: { chainId: "ethereum", current: 10_000 }, Solana: { chainId: "ethereum", current: 90_000 } } }),
+        makeDb({ ...validJ, chainCirculating: { Ethereum: leg("ethereum", 608_632_057.23) } }),
+        makeDb({ ...validJ, chainCirculating: { ...validJ.chainCirculating, Solana: leg("ethereum", 579_026_613.6) } }),
+        makeDb({ ...validJ, chainCirculating: { ...validJ.chainCirculating, Solana: { ...leg("solana", 579_026_613.6), circulatingPrevDay: -1 } } }),
         makeDb({ ...validJ, circulatingNative: 1_234_567 }),
         makeDb({ ...validJ, circulatingNative: undefined, price: 2 }),
         makeDb({ ...validJ, valuationPriceUsd: undefined }),
-        makeDb({ ...validJ, circulating: { peggedMXN: 100_000 } }),
+        makeDb({ ...validJ, circulating: { peggedMXN: 608_632_057.23 } }),
         makeDb({ ...validJ, supplyObservedAt: undefined }),
       ]) expectUnavailable(await ovJson(db, "jltxx-jpmorgan", makeResponse(hist)), "jltxx-jpmorgan");
       const okJ = proj(await ovJson(makeDb(validJ), "jltxx-jpmorgan", makeResponse(hist)), "jltxx-jpmorgan");
-      expect({ circ: okJ.circulating, clock: okJ.supplyObservedAt, native: okJ.nativeSupply.current }).toEqual({ circ: { peggedUSD: 100_000 }, clock: NOW - 60, native: 100_000 });
+      expect({ circ: okJ.circulating, clock: okJ.supplyObservedAt, native: okJ.nativeSupply.current }).toEqual({ circ: validJ.circulating, clock: NOW - 60, native: 608_632_057.23 });
       const dBase = { currentCirculatingUSD: { peggedUSD: 700 }, currentCirculatingNative: 700, currentSupplyValuationPriceUsd: 1, price: 1, currentSupplySource: "onchain-total-supply", currentSupplyObservedAt: NOW - 60 };
       const okDirect = proj(dBase, "jltxx-jpmorgan");
       expect({ circ: okDirect.circulating, clock: okDirect.supplyObservedAt, native: okDirect.nativeSupply.current }).toEqual({ circ: { peggedUSD: 700 }, clock: NOW - 60, native: 700 });
@@ -397,14 +403,14 @@ describe("missing detail price enrichment", () => {
       for (const [id, row] of [
         ["tbill-openeden", { ...validTbill, supplySource: "onchain-total-supply" }],
         ["tbill-openeden", { ...validTbill, supplyObservedAt: NOW + 60 }],
-        ["tbill-openeden", { ...validTbill, chainCirculating: { Ethereum: { chainId: "ethereum", current: 285_000 } } }],
-        ["tbill-openeden", { ...validTbill, chainCirculating: { ...validTbill.chainCirculating, BSC: { chainId: "ethereum", current: 250_000 } } }],
+        ["tbill-openeden", { ...validTbill, chainCirculating: { Ethereum: leg("ethereum", 285_054_388.14193183) } }],
+        ["tbill-openeden", { ...validTbill, chainCirculating: { ...validTbill.chainCirculating, BSC: leg("ethereum", 254_528_222.5449655) } }],
         ["cetes-etherfuse", { id: "cetes-etherfuse", circulating: { peggedMXN: 4_000 }, circulatingNative: 66_000, supplySource: "onchain-total-supply", supplyObservedAt: NOW - 60, price: 0.06, chainCirculating: { Ethereum: { chainId: "ethereum", current: 4_000 } } }],
         ["cetes-etherfuse", { id: "cetes-etherfuse", circulating: { peggedMXN: 4_000 }, circulatingNative: 66_000, supplySource: "onchain-total-supply", supplyObservedAt: undefined, price: 0.06 }],
         ["wtgxx-wisdomtree", { id: "wtgxx-wisdomtree", circulating: { peggedUSD: 675_000 }, circulatingNative: 675_000, supplySource: "onchain-total-supply", supplyObservedAt: NOW - 60, price: 1, chainCirculating: { Ethereum: { chainId: "ethereum", current: 675_000 } } }],
       ] as const) expectUnavailable(await ovJson(makeDb(row), id, makeResponse(hist)), id);
       const okTbill = proj(await ovJson(makeDb(validTbill), "tbill-openeden", makeResponse(hist)), "tbill-openeden");
-      expect({ circ: okTbill.circulating, native: okTbill.nativeSupply.current }).toEqual({ circ: { peggedUSD: 285_000 }, native: 244_000 });
+      expect({ circ: okTbill.circulating, native: okTbill.nativeSupply.current }).toEqual({ circ: validTbill.circulating, native: 244_080_039.7087253 });
       // Pre-cutover CADD list row (undated DefiLlama) and an unclocked native row never take the publication clock.
       const cadd = { id: "cadd-cad-digital", circulating: { peggedCAD: 9_000 }, circulatingNative: 13_000, price: 0.7 };
       for (const supplySource of ["defillama", "onchain-total-supply"]) {
@@ -497,10 +503,12 @@ describe("detail response paths", () => {
     expect({ price: body.price, tokens: body.tokens }).toEqual({ price: 0.997, tokens });
     if (age !== undefined) expect(result.headers.get("X-Data-Updated-At")).toBe(String(NOW - Math.max(age, 60)));
     if (age === 600) {
-      expect(result.headers.get("Cache-Control")).toBe("no-store");
-      expect(result.headers.get("X-Data-Age")).toBe("600");
-      expect(result.headers.get("X-Data-Freshness")).toBe("fresh");
-      expect(result.headers.get("Warning")).toBeNull();
+      expectHeaders(result, {
+        "Cache-Control": "no-store",
+        "X-Data-Age": "600",
+        "X-Data-Freshness": "fresh",
+        "Warning": null,
+      });
     }
     await Promise.all(waits);
   });

@@ -38,6 +38,8 @@ export interface CollectorContext {
   trackedStablecoinIds: ReadonlySet<string>;
   coreAggregateStablecoinAssets: StablecoinData[];
   coreAggregateStablecoinIds: ReadonlySet<string>;
+  /** True only when every active core-universe coin has an admitted non-carried current supply. */
+  coreSupplyCoverageComplete?: boolean;
   stablecoinAssetById: Map<string, StablecoinData>;
   mcapById: Map<string, number>;
   /** Current peg observations under the same authority `/api/peg-summary` uses. */
@@ -57,6 +59,8 @@ export interface CollectorResult<T> {
    * run degraded, which stays reserved for work that did not happen.
    */
   qualityReasons?: string[];
+  /** Deterministic reader caveats (`inputData.dataNotes`); never a degraded source. */
+  dataNotes?: string[];
 }
 
 export interface SafetyScoresResult {
@@ -70,11 +74,13 @@ export function collectorResult<T>(
   value: T,
   degradedReasons: readonly string[] = [],
   qualityReasons: readonly string[] = [],
+  dataNotes: readonly string[] = [],
 ): CollectorResult<T> {
   return {
     value,
     degradedReasons: [...degradedReasons],
     ...(qualityReasons.length > 0 ? { qualityReasons: [...qualityReasons] } : {}),
+    ...(dataNotes.length > 0 ? { dataNotes: [...dataNotes] } : {}),
   };
 }
 
@@ -117,10 +123,6 @@ export interface RollupSummary {
    */
   activeDepegObs: number | null;
   uniqueDepegSignals: number | null;
-  /** @deprecated Weekly blacklist totals come from the event ledger. */
-  blacklistEvents?: null;
-  blacklistUsd?: null;
-  blacklistUnpricedEvents?: null;
   unavailableReasons: Partial<Record<"mcapEnd" | "activeDepegObs" | "uniqueDepegSignals" | "blacklistEvents" | "blacklistUsd" | "gradeTransitions", string[]>>;
   gradeTransitions: number | null;
   gaugeMid: number | null;
@@ -155,10 +157,12 @@ export function rollupDigestInputs(
   const mcapEnd = latestInput?.supplyCoverage?.complete === true && Number.isFinite(latestInput.totalMcapUsd)
     ? latestInput.totalMcapUsd
     : null;
-  const psiBands = inputs.map((d) => d.stabilityIndex?.band).filter((b): b is string => b != null);
+  const psiBands = inputs.flatMap(({ stabilityIndex }) =>
+    stabilityIndex?.band && Number.isFinite(stabilityIndex.score) ? [stabilityIndex.band] : []);
   const bandFreq = new Map<string, number>();
   for (const b of psiBands) bandFreq.set(b, (bandFreq.get(b) ?? 0) + 1);
-  const psiDominantBand = [...bandFreq.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const psiDominantBand = psiBands.length >= 3
+    ? [...bandFreq.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null : null;
   const gauges = aggregateInputs.map((d) => d.mintBurnFlows?.gaugeScore).filter((g): g is number => g != null);
   const depegKeys = new Set<string>();
   for (const input of aggregateInputs) {

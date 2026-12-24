@@ -9,7 +9,7 @@
     "governance": "centralized-dependent"
   },
   "collateral": "Overcollateralized crypto vaults, including bridged and wrapped assets, plus stablecoin PSM liquidity",
-  "pegMechanism": "Borrowers mint MAI against overcollateralized vaults; the PSM mints and redeems 1:1 for USDC after a 3-day wait",
+  "pegMechanism": "Borrowers mint MAI against overcollateralized vaults; the PSM mints MAI 1:1 against USDC (DAI on Linea) and redeems it after a 3-day wait, less a 0.3% fee with a 1-dollar minimum",
   "mechanismArchetype": "cdp",
   "detailProvider": "coingecko",
   "geckoId": "mimatic",
@@ -113,5 +113,24 @@
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "governanceQuality": "multisig",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Polygon zkEVM has shut down",
+      "message": "Polygon zkEVM stopped producing blocks on July 3, 2026, so MAI there can no longer be moved or bridged. Polygon says assets held in ordinary wallets can be claimed on Ethereum until December 31, 2027, but not assets held in smart contracts.",
+      "kind": "deadline",
+      "deadline": "2027-12-31",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Polygon: zkEVM sunset and claims",
+          "url": "https://polygon.technology/polygon-zkevm"
+        }
+      ],
+      "chains": [
+        "polygon-zkevm"
+      ]
+    }
+  ],
   "launchDate": "2021-05-02"
 }

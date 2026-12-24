@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "_order": 423,
+      "id": "uw-gtusdc-gauntlet-0d92ece642cefc02",
+      "assetId": "gtusdc-gauntlet",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:248b155d46bed4dcdd0966af",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R56)",
+      "sourcesRefs": [
+        "source:fc107057b022a4a31433c0e9",
+        "source:032c5b3e312f00e1d3a5f69b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71bc913ff51f1994b2837a1b",
+        "surface:3c7b4d79dfb0f7158ee3ffb2",
+        "surface:046cb35d790da2b6da86b078",
+        "surface:d99d836635560d0d700c0bbd",
+        "surface:7a7ce1e36e700a4a2ba2e863",
+        "surface:b8ac8922178b7aa1e43307bc",
+        "surface:dc425036ed679cdf41260c30",
+        "surface:10505fb0cd6e91499a3b5fae",
+        "surface:311af26cc7d790a1a2831926",
+        "surface:260515aa48b1dd918a504c02",
+        "surface:50ad2589f3fbfab732c78d2e",
+        "surface:761a93eb59ecd410f8af6aca"
+      ],
+      "rationale": "The exact required datum is a liquidityHorizon for the entire deposited strategy slice, not transaction speed or today's idle fraction. Protocol unwind and liquidity terms, exact V2/V1 implementations, curator surface, risk documentation and governing disclaimer publish utilization-dependent access but no maximum full-slice realization interval. Dynamic liquidity cannot honestly be encoded as immediate, one-day or seven-days."
+    }
+  ],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

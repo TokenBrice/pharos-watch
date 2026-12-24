@@ -113,7 +113,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Ethereum creates native staking shares; Monad and Pharos use CCIP burn/mint representations backed by one Ethereum lockbox. Bridge administration is separate from native UUPS authority.",
+    "summary": "Ethereum creates native staking shares; Monad, Pharos, Arbitrum and Solana use CCIP burn/mint representations and Canton has its own lane, all backed by one Ethereum lockbox. Bridge administration is separate from native UUPS authority: a 3-of-5 Safe on Ethereum, Monad and Arbitrum, and single keys on Pharos and Solana. On Solana, a 1-of-2 mint multisig also lets one Tori wallet mint without the pool.",
     "reviewedAt": "2026-10-15",
     "reviewer": "Rev_StrusdTori primary-source and pinned-state review",
     "confidence": "manual-review",
@@ -156,7 +156,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native Ethereum vault creates share liabilities; its CCIP pool locks existing shares. Do not add spoke totalSupply to native supply.",
+        "reviewNote": "Native Ethereum vault creates share liabilities; its CCIP pool locks existing shares. Do not add spoke totalSupply to native supply. The pool also has a Canton lane (selector 2308837218439511688), limited to 100,000 strUSD per direction; at Ethereum block 26688430, 50,160 strUSD was locked on Ethereum for it, net of releases. Tori's contracts page and the Chainlink directory do not list the lane, and Canton-side issuance and administration are unverified. Arbitrum token 0x2f0ef93ce562bd192f13db1acb32d3a8aa324974 and Solana mint GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi are further spokes of the same lockbox. The Arbitrum token, its pool 0xd87d9d4fb4ae0dd438404561f58e99c16dc437f1 and its CCIP token admin sit with the 3-of-5 Safe. On Solana a 1-of-2 multisig lets either the CCIP pool signer or wallet 8RHrLMQQqbgPGUQpvrFW1B9njeynhLP87hhCcFGgoR6H mint, and the pool owner, freeze authority and rate-limit admin are single wallets.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-15",
         "observedBlock": 26197398,
@@ -197,8 +197,8 @@
         "reviewDisposition": "reviewed",
         "reviewNote": "Official token/pool mapping and fresh symbol, decimals, getMinters/getBurners, getToken, owner, typeAndVersion and remote token/pool reads agree. Every spoke share represents a share locked on Ethereum, not a separate native vault.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-15",
-        "observedBlock": 113592633,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133113891,
         "sources": [
           {
             "label": "Tori strUSD staking and unstaking terms",
@@ -218,13 +218,13 @@
           },
           {
             "label": "monad CCIP pool",
-            "url": "https://monadvision.com/address/0x936a28338985b905f7e932af379533666df6d1ec"
+            "url": "https://monadvision.com/address/0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012"
           }
         ],
         "sourceChain": "ethereum",
         "representationId": "strusd-ccip-ethereum-lockbox",
         "controllerChain": "monad",
-        "controllerAddress": "0x936a28338985b905f7e932af379533666df6d1ec",
+        "controllerAddress": "0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012",
         "failureDomainKeys": [
           "bridge:chainlink-ccip-strusd"
         ]
@@ -274,6 +274,78 @@
         "failureDomainKeys": [
           "bridge:chainlink-ccip-strusd"
         ]
+      },
+      {
+        "id": "arbitrum:0x2f0ef93ce562bd192f13db1acb32d3a8aa324974",
+        "destinationChain": "arbitrum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x2f0ef93ce562bd192f13db1acb32d3a8aa324974",
+        "protocol": "Chainlink CCIP",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "BurnMintTokenPool 2.0.0 0xd87d9d4fb4ae0dd438404561f58e99c16dc437f1 is the sole minter and burner. The token owner, pool owner and CCIP token admin are the 3-of-5 Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316; the rate-limit admin is EOA 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. No timelock covers these controls. Every spoke share represents a share locked on Ethereum, not a separate native vault.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535797941,
+        "sources": [
+          {
+            "label": "Tori canonical vault and CCIP deployments",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "arbitrum strUSD token",
+            "url": "https://arbiscan.io/address/0x2f0ef93ce562bd192f13db1acb32d3a8aa324974"
+          },
+          {
+            "label": "arbitrum CCIP pool",
+            "url": "https://arbiscan.io/address/0xd87d9d4fb4ae0dd438404561f58e99c16dc437f1"
+          }
+        ],
+        "sourceChain": "ethereum",
+        "representationId": "strusd-ccip-ethereum-lockbox",
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0xd87d9d4fb4ae0dd438404561f58e99c16dc437f1",
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip-strusd"
+        ]
+      },
+      {
+        "id": "solana:GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi",
+        "destinationChain": "solana",
+        "canonicalChain": "ethereum",
+        "contractAddress": "GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi",
+        "protocol": "Chainlink CCIP (BurnMintTokenPool)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "SPL mint with 9 decimals. Its mint authority is the 1-of-2 SPL multisig GxYnxiKgeRnZVb1uRBbLCpRrK1FLKCi8n2MymAjALZP2, whose signers are the CCIP pool signer and one Tori wallet. The freeze authority is a separate wallet, 93mFTbhULT3qRKA8wRCfnLkbcMPC1DVfJ35CsoNGg7cb. All are single wallets with no on-chain quorum or timelock. Every spoke share represents a share locked on Ethereum, not a separate native vault.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori canonical vault and CCIP deployments",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Solana strUSD mint",
+            "url": "https://solscan.io/token/GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi"
+          }
+        ],
+        "sourceChain": "ethereum",
+        "representationId": "strusd-ccip-ethereum-lockbox",
+        "controllerChain": "solana",
+        "controllerAddress": "2ti55WasSM5WacvdVqUWcPfMP6JB2EQzUmu5zN3LQ8v3",
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip-strusd"
+        ]
       }
     ],
     "controls": [
@@ -294,8 +366,8 @@
         "failureDomainKeys": [
           "bridge:chainlink-ccip-strusd"
         ],
-        "observedAt": "2026-10-30",
-        "observedBlock": 26307437,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688873,
         "sources": [
           {
             "label": "Tori strUSD staking and unstaking terms",
@@ -320,7 +392,7 @@
         ],
         "routeChecks": {
           "lockboxOrEscrow": "Ethereum LockRelease pool 0x63aaefd6e9f8a306ad6ad60f18f882ee7da866b9 holds canonical shares; Monad and Pharos use BurnMint pools.",
-          "trustedPeerOrRemote": "Fresh getSupportedChains, getRemoteToken and getRemotePools agree with the other two authored deployments and pools."
+          "trustedPeerOrRemote": "getSupportedChains returns Monad, Pharos, Arbitrum, Solana and Canton; the Monad remote pool is 0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012 and the Pharos remote pool 0x7305a63323d3171c6311d8f3218c3a7d164f3f0f."
         },
         "evidence": "At Ethereum block 26307437 (2026-10-30), the issuer-listed strUSD LockReleaseTokenPool 2.0.0 0x63aaefd6e9f8a306ad6ad60f18f882ee7da866b9 locks/releases canonical shares via ERC20LockBox 0xc1a9e4bbb58573b8971c9b3c24e17f9851268f86. Old pool 0xb12e0794fb2191672ba7a1811edc9713c8c2c38b holds no strUSD. Escrow is not an exhaustive in-flight liability reconciliation."
       },
@@ -343,8 +415,8 @@
         "failureDomainKeys": [
           "controller:0x0c6bbfd2d5666d44bf28580edeec0263692c8316"
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688873,
         "sources": [
           {
             "label": "Tori strUSD staking and unstaking terms",
@@ -367,8 +439,8 @@
             "url": "https://etherscan.io/address/0x63aaefd6e9f8a306ad6ad60f18f882ee7da866b9"
           }
         ],
-        "capDescription": "Both Ethereum lanes have enabled inbound/outbound capacities of 1500000 shares and refill rates of 69.444444444444444444 shares per second. Verified TokenPool setters authorize the owner or separately appointed rateLimitAdmin to change these configurations immediately; the owner can replace that admin. Current buckets are not immutable issuance ceilings.",
-        "evidence": "At Ethereum block 26197398 (2026-10-15T10:44:47Z), pool owner is the recorded Safe, freshly read 3-of-5 with the same five owners, empty module pagination and zero guard/module-guard slots. getRateLimitAdmin returns separate code-empty 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. No bridge timelock is established.",
+        "capDescription": "The Ethereum lanes to Monad, Pharos, Arbitrum and Solana have enabled inbound/outbound capacities of 1500000 shares and refill rates of 69.444444444444444444 shares per second; the Canton lane is set to 100000 shares and 5.787 per second; fast-finality outbound to Monad, Pharos and Arbitrum is 250000 shares. Verified TokenPool setters authorize the owner or the separately appointed rateLimitAdmin to change these immediately; the owner can replace that admin. Current buckets are not immutable issuance ceilings.",
+        "evidence": "At Ethereum block 26688873 (2026-12-22), the owner of pool 0x63aaefd6e9f8a306ad6ad60f18f882ee7da866b9 and of lockbox 0xc1a9e4bbb58573b8971c9b3c24e17f9851268f86 is the recorded Safe, 3-of-5 with the same five owners, no modules and zero guard. The lockbox authorizes only this pool, and the Safe can change that. getDynamicConfig returns separate code-empty rateLimitAdmin 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. No bridge timelock is established.",
         "threshold": 3,
         "signerCount": 5
       },
@@ -384,14 +456,14 @@
           "peer-config"
         ],
         "controllerChain": "monad",
-        "controllerAddress": "0x936a28338985b905f7e932af379533666df6d1ec",
+        "controllerAddress": "0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "bridge:chainlink-ccip-strusd"
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 113592633,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133113891,
         "sources": [
           {
             "label": "Tori strUSD staking and unstaking terms",
@@ -411,14 +483,14 @@
           },
           {
             "label": "monad CCIP pool",
-            "url": "https://monadvision.com/address/0x936a28338985b905f7e932af379533666df6d1ec"
+            "url": "https://monadvision.com/address/0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012"
           }
         ],
         "routeChecks": {
           "lockboxOrEscrow": "Ethereum LockRelease pool 0x63aaefd6e9f8a306ad6ad60f18f882ee7da866b9 holds canonical shares; Monad and Pharos use BurnMint pools.",
-          "trustedPeerOrRemote": "Fresh getSupportedChains, getRemoteToken and getRemotePools agree with the other two authored deployments and pools."
+          "trustedPeerOrRemote": "The pool has lanes to Ethereum, Pharos, Arbitrum and Solana."
         },
-        "evidence": "At Monad block 113592633 (2026-10-15T10:45:00Z), getToken and BurnMintTokenPool 1.5.1 match the official mapping, and both remote tokens/pools match Ethereum and Pharos. getMinters/getBurners name this pool as sole member. Token owner can change minter/burner authorization; maxSupply=0 means the verified token has no fixed maximum. Representation mint/burn is not new native vault issuance."
+        "evidence": "At Monad block 133113891 (2026-12-22), BurnMintTokenPool 2.0.0 0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012 is the sole getMinters/getBurners member and the registered CCIP pool, with lanes to Ethereum, Pharos, Arbitrum and Solana. It replaced 0x936a28338985b905f7e932af379533666df6d1ec in late October 2026. The token owner (3-of-5 Safe) can change minter and burner authorization; maxSupply=0 means no fixed maximum. Representation mint/burn is not new native vault issuance."
       },
       {
         "id": "strusd-monad-ccip-owner",
@@ -439,8 +511,8 @@
         "failureDomainKeys": [
           "controller:0x0c6bbfd2d5666d44bf28580edeec0263692c8316"
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 113592633,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133137997,
         "sources": [
           {
             "label": "Tori strUSD staking and unstaking terms",
@@ -460,11 +532,11 @@
           },
           {
             "label": "monad CCIP pool",
-            "url": "https://monadvision.com/address/0x936a28338985b905f7e932af379533666df6d1ec"
+            "url": "https://monadvision.com/address/0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012"
           }
         ],
-        "capDescription": "Both Monad lanes have enabled inbound/outbound capacities of 1500000 shares and refill rates of 69.444444444444444444 shares per second. Pool owner and the separate rateLimitAdmin can change bucket configuration; the owner can replace the rateLimitAdmin. Token owner can grant mint/burn roles, so current sole-pool membership is not immutable.",
-        "evidence": "At Monad block 113592633 (2026-10-15T10:45:00Z), pool owner and token owner are the recorded Safe. Chain-local getOwners/getThreshold independently resolve the same five owners and threshold three; module pagination is empty with sentinel 0x1, guard/module-guard slots are zero, and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. These are Monad reads, not inferred from Ethereum. No independent human signer separation or bridge timelock is asserted.",
+        "capDescription": "All four Monad lanes (Ethereum, Pharos, Arbitrum, Solana) have enabled inbound/outbound capacities of 1500000 shares and refill rates of 69.444444444444444444 shares per second; fast-finality inbound from Ethereum is enabled at 250000 shares. Pool owner and the separate rateLimitAdmin can change bucket configuration; the owner can replace the rateLimitAdmin. Token owner can grant mint/burn roles, so current sole-pool membership is not immutable.",
+        "evidence": "At Monad block 113592633 (2026-10-15T10:45:00Z), pool owner and token owner are the recorded Safe. Chain-local getOwners/getThreshold independently resolve the same five owners and threshold three; module pagination is empty with sentinel 0x1, guard/module-guard slots are zero, and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. These are Monad reads, not inferred from Ethereum. No independent human signer separation or bridge timelock is asserted. At Monad block 133137997 (2026-12-22), the current pool 0x52e34c46ce7ce0cbdb8864d7a02fb0a9ae9b3012 returned the same Safe as owner.",
         "threshold": 3,
         "signerCount": 5
       },
@@ -486,8 +558,8 @@
         "failureDomainKeys": [
           "bridge:chainlink-ccip-strusd"
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 20300349,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26307258,
         "sources": [
           {
             "label": "Tori strUSD staking and unstaking terms",
@@ -512,9 +584,9 @@
         ],
         "routeChecks": {
           "lockboxOrEscrow": "Ethereum LockRelease pool 0x63aaefd6e9f8a306ad6ad60f18f882ee7da866b9 holds canonical shares; Monad and Pharos use BurnMint pools.",
-          "trustedPeerOrRemote": "Fresh getRemoteToken and getRemotePools match the two issuer-listed peers. getSupportedChains failed; exhaustive current selector enumeration is not established by this read."
+          "trustedPeerOrRemote": "getSupportedChains returns Ethereum, Monad and Arbitrum, and getRemoteToken and getRemotePools match the issuer-listed tokens and pools on all three; there is no Pharos lane to Solana or Canton."
         },
-        "evidence": "At Pharos block 20300349 (2026-10-15T10:44:57Z), getToken and BurnMintTokenPool 2.0.0 match the official mapping. getRemoteToken/getRemotePools for both known peers match Ethereum and Monad; the attempted getSupportedChains read failed, so no new exhaustive-selector claim is made. getMinters/getBurners name this pool as sole member. The token runtime is byte-identical to verified Monad StakedTrUSDL2; its owner can replace mint/burn roles and maxSupply=0 is uncapped. Pool runtime retrieval failed; no new pool build-equivalence claim is made."
+        "evidence": "At Pharos block 20300349 (2026-10-15T10:44:57Z), getToken and BurnMintTokenPool 2.0.0 match the official mapping. At Pharos block 26307258 (2026-12-22), getSupportedChains returned Ethereum, Monad and Arbitrum. getMinters/getBurners name this pool as sole member. The token runtime is byte-identical to verified Monad StakedTrUSDL2; its owner can replace mint/burn roles and maxSupply=0 is uncapped. Pool runtime retrieval failed; no new pool build-equivalence claim is made."
       },
       {
         "id": "strusd-pharos-ccip-owner",
@@ -535,8 +607,8 @@
         "failureDomainKeys": [
           "controller:0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64"
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 20300349,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26306725,
         "sources": [
           {
             "label": "Tori strUSD staking and unstaking terms",
@@ -559,7 +631,7 @@
             "url": "https://pharosscan.xyz/address/0x7305a63323d3171c6311d8f3218c3a7d164f3f0f"
           }
         ],
-        "capDescription": "Both Pharos lanes' v2.0 getCurrentRateLimiterState(selector,false) return enabled default inbound/outbound capacities of 1500000 shares and refill rates of 69.444444444444444444 shares per second. Fast-finality buckets queried with true are disabled with zero capacity/rate; disabled is not an active zero-capacity limit. getDynamicConfig identifies the separate rateLimitAdmin. These mutable limits are not an immutable issuance ceiling.",
+        "capDescription": "All three Pharos lanes (Ethereum, Monad, Arbitrum) have enabled default inbound/outbound capacities of 1500000 shares and refill rates of 69.444444444444444444 shares per second; fast-finality inbound from Ethereum is enabled at 250000 shares and the other fast-finality buckets are disabled. getDynamicConfig identifies the separate rateLimitAdmin. These mutable limits are not an immutable issuance ceiling.",
         "evidence": "At Pharos block 20300349 (2026-10-15T10:44:57Z), both pool owner and token owner remain 0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64 with empty code. getDynamicConfig returns rateLimitAdmin 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Official CCIP v2 documentation assigns rate-limit updates to owner or rateLimitAdmin. No independent MPC/HSM attestation or timelock is established."
       },
       {
@@ -579,8 +651,8 @@
         "failureDomainKeys": [
           "controller:0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7"
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197398,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688873,
         "sources": [
           {
             "label": "Verified TokenPool rate-limit authorization",
@@ -591,7 +663,7 @@
             "url": "https://api-ethereum-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "getRateLimitAdmin returns this code-empty address. Verified TokenPool setChainRateLimiterConfig/setChainRateLimiterConfigs accept owner or this admin and can change inbound/outbound capacities and refill rates. This is independent rate-limit authority, not native share minting. Key-custody arrangements remain unverified."
+        "evidence": "getDynamicConfig on the live pool returns this code-empty address as rateLimitAdmin. Verified TokenPool setRateLimitConfig accepts owner or this admin, who can change inbound/outbound capacities and refill rates. This is independent rate-limit authority, not native share minting. Key-custody arrangements remain unverified."
       },
       {
         "id": "strusd-monad-ccip-rate-admin",
@@ -610,8 +682,8 @@
         "failureDomainKeys": [
           "controller:0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7"
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 113592633,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133131435,
         "sources": [
           {
             "label": "CCIP rate-limit administrator permissions",
@@ -622,7 +694,7 @@
             "url": "https://api-monad-mainnet-full.n.dwellir.com"
           }
         ],
-        "evidence": "getRateLimitAdmin returns this code-empty address independently of the 3-of-5 owner Safe. CCIP permits owner or rateLimitAdmin to update lane limits. No chain-local multisig, key-custody attestation or mandatory delay is established for this rate-limit role."
+        "evidence": "getDynamicConfig on the live pool returns this code-empty address as rateLimitAdmin independently of the 3-of-5 owner Safe. CCIP permits owner or rateLimitAdmin to update lane limits. No chain-local multisig, key-custody attestation or mandatory delay is established for this rate-limit role."
       },
       {
         "id": "strusd-pharos-ccip-rate-admin",
@@ -654,6 +726,241 @@
           }
         ],
         "evidence": "getDynamicConfig returns this code-empty rateLimitAdmin, distinct from the pool owner. Official CCIP v2.0 documentation authorizes owner or rateLimitAdmin to update lane limits. This source/state review does not establish deployed pool bytecode equivalence, an independent signing quorum or key-custody policy."
+      },
+      {
+        "id": "strusd-arbitrum-ccip-pool",
+        "label": "strUSD arbitrum CCIP pool",
+        "routeRefs": [
+          "arbitrum:0x2f0ef93ce562bd192f13db1acb32d3a8aa324974"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0xd87d9d4fb4ae0dd438404561f58e99c16dc437f1",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip-strusd"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535797941,
+        "sources": [
+          {
+            "label": "Tori canonical vault and CCIP deployments",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "arbitrum strUSD token",
+            "url": "https://arbiscan.io/address/0x2f0ef93ce562bd192f13db1acb32d3a8aa324974"
+          },
+          {
+            "label": "arbitrum CCIP pool",
+            "url": "https://arbiscan.io/address/0xd87d9d4fb4ae0dd438404561f58e99c16dc437f1"
+          }
+        ],
+        "evidence": "At Arbitrum block 535797941 (2026-12-22), getMinters and getBurners on token 0x2f0ef93ce562bd192f13db1acb32d3a8aa324974 name this BurnMintTokenPool 2.0.0 as sole member. Representation mint/burn is not new native vault issuance."
+      },
+      {
+        "id": "strusd-arbitrum-ccip-owner",
+        "label": "strUSD arbitrum CCIP owner",
+        "routeRefs": [
+          "arbitrum:0x2f0ef93ce562bd192f13db1acb32d3a8aa324974"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x0c6bbfd2d5666d44bf28580edeec0263692c8316",
+        "authorityType": "multisig",
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:0x0c6bbfd2d5666d44bf28580edeec0263692c8316"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535797941,
+        "sources": [
+          {
+            "label": "Tori canonical vault and CCIP deployments",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "arbitrum strUSD token",
+            "url": "https://arbiscan.io/address/0x2f0ef93ce562bd192f13db1acb32d3a8aa324974"
+          },
+          {
+            "label": "arbitrum CCIP pool",
+            "url": "https://arbiscan.io/address/0xd87d9d4fb4ae0dd438404561f58e99c16dc437f1"
+          }
+        ],
+        "evidence": "At Arbitrum block 535797941 (2026-12-22), the token owner, pool owner and CCIP token admin are this Safe, 3-of-5 with the same five owners, no modules and zero guard. No bridge timelock is established.",
+        "threshold": 3,
+        "signerCount": 5
+      },
+      {
+        "id": "strusd-arbitrum-ccip-rate-admin",
+        "label": "strUSD Arbitrum CCIP rate-limit admin",
+        "routeRefs": [
+          "arbitrum:0x2f0ef93ce562bd192f13db1acb32d3a8aa324974"
+        ],
+        "capabilities": [
+          "rate-limit"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535797941,
+        "sources": [
+          {
+            "label": "CCIP rate-limit administrator permissions",
+            "url": "https://docs.chain.link/ccip/evm/concepts/cross-chain-token/rate-limits/inspect-current-rate-limits"
+          },
+          {
+            "label": "arbitrum CCIP pool",
+            "url": "https://arbiscan.io/address/0xd87d9d4fb4ae0dd438404561f58e99c16dc437f1"
+          }
+        ],
+        "evidence": "getDynamicConfig returns this code-empty address as rateLimitAdmin, distinct from the 3-of-5 owner Safe. No multisig, key-custody attestation or mandatory delay is established for this rate-limit role."
+      },
+      {
+        "id": "strusd-solana-ccip-pool",
+        "label": "strUSD Solana CCIP pool signer",
+        "routeRefs": [
+          "solana:GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "2ti55WasSM5WacvdVqUWcPfMP6JB2EQzUmu5zN3LQ8v3",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip-strusd"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Solana strUSD mint",
+            "url": "https://solscan.io/token/GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi"
+          }
+        ],
+        "evidence": "This account is the signer of CCIP pool 8dTiKUqd6bKWa5Kc8nUGFUsiZKJLJaCnjfyMR2jPveFy and one of the two signers of the 1-of-2 mint authority multisig GxYnxiKgeRnZVb1uRBbLCpRrK1FLKCi8n2MymAjALZP2. Representation mint/burn is not native Ethereum issuance."
+      },
+      {
+        "id": "strusd-solana-mint-wallet",
+        "label": "strUSD Solana mint wallet",
+        "routeRefs": [
+          "solana:GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "8RHrLMQQqbgPGUQpvrFW1B9njeynhLP87hhCcFGgoR6H",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "controller:8RHrLMQQqbgPGUQpvrFW1B9njeynhLP87hhCcFGgoR6H"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Tori roles and custody disclosure",
+            "url": "https://docs.tori.finance/security/roles.md"
+          },
+          {
+            "label": "Solana strUSD mint",
+            "url": "https://solscan.io/token/GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi"
+          }
+        ],
+        "evidence": "The mint authority is SPL multisig GxYnxiKgeRnZVb1uRBbLCpRrK1FLKCi8n2MymAjALZP2, threshold 1 of 2, whose signers are the CCIP pool signer and this Tori wallet, so the wallet alone can mint without the pool. Tori says its custody policy blocks every transaction; that is not visible on chain."
+      },
+      {
+        "id": "strusd-solana-ccip-owner",
+        "label": "strUSD Solana CCIP pool owner",
+        "routeRefs": [
+          "solana:GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "A2tDj1vNp18qNWymbojcGes57fpDTGTzgMp7Pq2vVCx6",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:A2tDj1vNp18qNWymbojcGes57fpDTGTzgMp7Pq2vVCx6"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Solana strUSD mint",
+            "url": "https://solscan.io/token/GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi"
+          }
+        ],
+        "evidence": "This wallet owns CCIP pool 8dTiKUqd6bKWa5Kc8nUGFUsiZKJLJaCnjfyMR2jPveFy. It is a single wallet with no on-chain quorum or timelock."
+      },
+      {
+        "id": "strusd-solana-ccip-rate-admin",
+        "label": "strUSD Solana CCIP rate-limit admin",
+        "routeRefs": [
+          "solana:GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi"
+        ],
+        "capabilities": [
+          "rate-limit"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "6VnSMKmmt7ei6mfrg76q3D2Wtibwc4hwXuBFzJ334PKT",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:6VnSMKmmt7ei6mfrg76q3D2Wtibwc4hwXuBFzJ334PKT"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Solana strUSD mint",
+            "url": "https://solscan.io/token/GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi"
+          }
+        ],
+        "evidence": "This wallet is the rate-limit admin of CCIP pool 8dTiKUqd6bKWa5Kc8nUGFUsiZKJLJaCnjfyMR2jPveFy. It is a single wallet with no on-chain quorum or timelock."
       }
     ],
     "protocols": [

@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 30,
+      "assetId": "pyusd-paypal",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Paxos stablecoin terms (PYUSD issuer, segregated accounts, bankruptcy treatment, and recorded ownership interest)",
+          "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
+        },
+        {
+          "label": "KPMG PYUSD Redemption Assets Report for May 2026 (cash and overnight-repo reconciliation)",
+          "url": "https://framerusercontent.com/assets/99N5QwJCmGdSIzUsGoGdLXxYI0.pdf"
+        },
+        {
+          "label": "OCC approval of Paxos conversion to a national trust bank",
+          "url": "https://www.occ.gov/news-issuances/news-releases/2025/nr-occ-2025-125e.pdf"
+        },
+        {
+          "label": "Paxos FDIC pass-through insurance disclosures (named stablecoin depositories)",
+          "url": "https://www.paxos.com/terms-and-conditions/fdic-pass-through-insurance-disclosures"
+        }
+      ],
+      "notes": "PYUSD is issued by the OCC-supervised Paxos trust entity. Paxos's terms place reserves in segregated custodial accounts for holders, describe the assets as bankruptcy remote, and provide an opt-in recorded indirect ownership interest in cash deposits. KPMG's May 2026 report itemizes and reconciles approximately $262.4 million of cash and $2.768 billion of overnight reverse repos and states that the Treasury collateral may not be sold or repledged. This regulator-supervised, segregated, and itemized structure supports strong claim and segregation. The banks, broker-dealers, subcustodians, provider shares, and recovery-continuity arrangements are not named, so custody continuity remains uncurated. 2026-07-20 follow-up: KPMG's May 2026 report is an AICPA examination expressing reasonable assurance over PYUSD tokens outstanding, redemption-asset composition, and their comparison (assets-and-liabilities scope, monthly cadence), supporting strong assurance and reconciliation. Paxos's FDIC pass-through disclosure names BMO Bank, BNY Mellon, Customers Bank, State Street Bank and Trust, and Western Alliance Bank as stablecoin depositories plus IntraFi and Reich & Tang placement networks, and the examination confirms segregated, unencumbered accounts held on behalf of holders with repo collateral that may not be sold or repledged; this supports limited custody continuity. The overnight-repo counterparties and the custodian or sub-custodian chain remain anonymized ('Bank 1', 'Bank 2') and cover the majority of reserves, per-coin bank allocations are undisclosed, and no custodian-failure or succession terms were established.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "strong"
+        }
+      }
+    }
+  ]
+}

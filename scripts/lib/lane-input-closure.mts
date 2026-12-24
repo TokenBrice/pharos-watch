@@ -22,6 +22,7 @@
  * `fs`-read blog posts, app file conventions such as `favicon.ico`), and
  * `shared/` and `scripts/` stay closure-narrowed.
  */
+import { AGENT_HARNESS_DIRS } from "./agent-harness-dirs.mjs";
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { extname, resolve } from "node:path";
 
@@ -228,6 +229,7 @@ const PAGES_ARTIFACT_EXACT_PATHS = [
   "scripts/ci/legacy-og-redirects.json",
   "scripts/lib/automation-registry.mjs",
   // The selector is its own input: a change here redefines what the lane builds.
+  "scripts/lib/agent-harness-dirs.mjs",
   "scripts/lib/lane-input-closure.mts",
   "tsconfig.json",
 ] as const;
@@ -257,7 +259,7 @@ export const LANE_TEST_FILE_PATTERNS = [
   /(^|\/)[^/]*test-support\.[cm]?[jt]sx?$/,
 ] as const;
 const PAGES_ARTIFACT_NON_INPUT_PREFIXES = [
-  ".agents/", ".ci/", ".claude/", ".codex/", ".github/", ".impeccable/", ".omp/", "agents/", "docs/", "functions/",
+  ...AGENT_HARNESS_DIRS, ".ci/", ".github/", "agents/", "docs/", "functions/",
   "scripts/", "shared/", "tests/", "worker/",
 ] as const;
 /**
@@ -266,7 +268,7 @@ const PAGES_ARTIFACT_NON_INPUT_PREFIXES = [
  * path selects both lanes, because neither closure can see what it removed.
  */
 export const LANE_DELETION_NON_INPUT_PREFIXES = [
-  ".agents/", ".ci/", ".claude/", ".codex/", ".github/", ".impeccable/", ".omp/", "agents/", "docs/", "tests/",
+  ...AGENT_HARNESS_DIRS, ".ci/", ".github/", "agents/", "docs/", "tests/",
 ] as const;
 
 const pagesArtifactRootCache = new Map<string, string[]>();

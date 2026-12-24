@@ -1,0 +1,382 @@
+{
+  "entries": [
+    {
+      "_order": 63,
+      "id": "rs013-usp-pikudao-reserve-composition-20261029",
+      "assetId": "usp-pikudao",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:06:00Z",
+      "reviewer": "RS-013 usp-pikudao research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:72ce179a7b1c82814e4eb117",
+        "source:fa26cb64064d952f666e3b63",
+        "source:7e3901367d98e0c0ec09a593",
+        "source:4b262415ade11f586b6f59a6",
+        "source:a764cf521ff1c583d8d64f62"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54ff3181541150f05b125c42",
+        "surface:4ca4fbdefe319312d54c4383",
+        "surface:f26d54bca20499aa4082acbc",
+        "surface:3c8da0b532633141ef3002f3",
+        "surface:c489bf011c7ff2ebbcedd258",
+        "surface:35709495281e8981a7e84c32",
+        "surface:6431deffa35cb5726213494d",
+        "surface:b3c250a9ad510fc4ed74833b",
+        "surface:be359f1853d6305f60666aaf"
+      ],
+      "rationale": "Required datum is a complete current whole-USP reserve composition with identified holdings and a reconciled valuation denominator. The issuer's transparency endpoint is now live and reports 13 token rows plus one Aave protocol row whose fractional share fields sum to 1, but the rows name no contract address, chain, custodian or liability scope, their value_usd fields sum to 4877848.19 against the response's own gross 4881295.26 and net 4881294.57 USDC, and the response publishes no reconciliation of that gap; fractional weights inside reported positions are therefore not whole-USP allocation weights. The reserve page still shows only a July 1, 2026 potential-partner table with product TVLs, the wallet page lists addresses without amounts, and the token API carries price, APY and fee only. Composition remains researched-nondisclosure and the 100% unknown strategy envelope is not narrowed; this entry supersedes uw-usp-pikudao-4afd7da443906940 by adding the observed transparency-endpoint evidence and its reconciliation failure."
+    },
+    {
+      "_order": 670,
+      "id": "uw-usp-pikudao-dbfc5d0186db7a37",
+      "assetId": "usp-pikudao",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:29Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R65)",
+      "sourcesRefs": [
+        "source:0944cf08d4d09d7f4ef6bc16",
+        "source:fe40133b4b4922a77ce0038a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b3c250a9ad510fc4ed74833b",
+        "surface:54ff3181541150f05b125c42",
+        "surface:4ca4fbdefe319312d54c4383",
+        "surface:6431deffa35cb5726213494d",
+        "surface:29e12a56d53cc805a04030f7",
+        "surface:45cecf3b74e8b7f18927f303",
+        "surface:5393d85928b079a538350563",
+        "surface:e96f15825c555b6501631178",
+        "surface:3c8da0b532633141ef3002f3"
+      ],
+      "rationale": "Exact independently signed whole-USP asset/liability reconciliation, its financial-assurance scope and cadence are not disclosed. Official terms/docs, wallets, newsletters and Dune publish strategies, wallets, NAV, token supply and TVL; the independently verified BMMF proof is one strategy only, while published Piku audits are contract security scope. Neither substitutes for assurance covering the whole USP backing denominator."
+    },
+    {
+      "_order": 1281,
+      "id": "rs013-usp-pikudao-exit-settlement-20261029",
+      "assetId": "usp-pikudao",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:usp-pikudao:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:06:00Z",
+      "reviewer": "RS-013 usp-pikudao research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:204fdbb3e862db5dd119fe67",
+        "source:c8a1eb583793ee96e9601253",
+        "source:fd85a07caba2d9fb78f57a0e",
+        "source:50da92fc0f429ed59f3e2205"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:13729076f1c3f3d9f773682c",
+        "surface:c144b57677bff1c5f34b08b0",
+        "surface:bfc7aaf6d8fbdcd50238cb10",
+        "surface:12b6fcc7283e33ee1052db49",
+        "surface:e29e063ff9a4abf5917a8a3a",
+        "surface:b3c250a9ad510fc4ed74833b",
+        "surface:be359f1853d6305f60666aaf"
+      ],
+      "rationale": "Required datum is an enforceable settlement maximum for the USP queue-redeem route. The 2026-10-29 read found a 24-hour settlement statement in the redeem guide and, in the governing Terms, section 5.3's efforts standard with 'several business days' plus section 4.5's permission to delay when backing assets are illiquid, unavailable or lost; the queue page makes larger redemptions conditional on backing liquidation. The 2026-10-09 review's 48-hour app statement could not be re-observed this run because piku.co/app returned HTTP 403, so it is not relied on and is omitted from the searched surfaces. Two non-governing processing estimates therefore coexist with a discretionary governing term, and no unconditional maximum interval to completed holder payout is published; settlement stays researched-nondisclosure rather than being encoded as a 24h or 48h SLA. This entry binds the captured routeKey hash c75c4603-75cb-401c-b4c8-0443d02c0a37 (physical route usp-pikudao:queue-redeem) and supersedes campaign-lane47-usp-completed-payout-settlement, whose research-normalized scope is identical but whose recorded routeKey is the retired ebdf5ef5 instance."
+    },
+    {
+      "_order": 2078,
+      "id": "xnd-20261106-usp-pikudao-capacity",
+      "assetId": "usp-pikudao",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usp-pikudao:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:4ecd4009cc3355c86fbeff5c",
+        "source:3ab31b453c2066049264f8e3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bfc7aaf6d8fbdcd50238cb10",
+        "surface:29e12a56d53cc805a04030f7"
+      ],
+      "rationale": "USP queue documentation establishes redemption using liquid balances and liquidation of backing for larger requests; governing terms preserve a contractual right but permit delays for illiquidity and at platform discretion. No quantitative executable allowance, funded buffer size or committed completion bound is published in the re-opened queue docs and terms. Reserves and general buffer descriptions are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 703,
+      "id": "source:0944cf08d4d09d7f4ef6bc16",
+      "value": {
+        "url": "https://piku.co/blog/pikup-vol14",
+        "observedAt": "2026-10-03T23:18:28Z",
+        "datumAsOf": "2026-05-07",
+        "location": "BMMF Proof of Solvency: Live On-Chain",
+        "excerpt": "Every USP holder can now confirm in real time that the largest single piece of their backing is solvent and properly collateralized.",
+        "assertion": "This is solvency verification for one BMMF allocation, not independent reconciliation of all USP backing against circulating USP liabilities."
+      }
+    },
+    {
+      "_order": 704,
+      "id": "source:fe40133b4b4922a77ce0038a",
+      "value": {
+        "url": "https://docs.piku.co/piku/piku-finance/security-and-risks/audits.md",
+        "observedAt": "2026-10-03T23:18:28Z",
+        "datumAsOf": null,
+        "location": "Reports / Omega Security",
+        "excerpt": "Token, Oracle, Funding, and Payment Processor Upgrades",
+        "assertion": "Published audits are contract-security reviews rather than signed financial assurance reconciling the whole USP reserve book and token liabilities."
+      }
+    },
+    {
+      "_order": 1788,
+      "id": "source:204fdbb3e862db5dd119fe67",
+      "value": {
+        "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/minting-and-redemption/redeeming-usp-on-platform.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Step 4: Redemption Queue",
+        "excerpt": "Your request will enter the **Redemption Queue**, and settlement will be finalized **within 24 hours**.",
+        "assertion": "The issuer's redeem guide publishes a 24-hour settlement statement for platform redemptions, stated as a processing outcome rather than a contractual maximum."
+      }
+    },
+    {
+      "_order": 1789,
+      "id": "source:c8a1eb583793ee96e9601253",
+      "value": {
+        "url": "https://docs.piku.co/piku/terms-of-use",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-06-02",
+        "location": "Section 5.3",
+        "excerpt": "The Platform will make commercially reasonable efforts to process a customer request to redeem USP promptly. However, it may take several business days for any redemption to be completed. The Platform reserves the right to delay the redemption or minting of USP by its sole discretion.",
+        "assertion": "Governing terms make prompt processing a commercially-reasonable-efforts standard, allow several business days, and reserve discretionary delay; no unconditional maximum completion interval is published."
+      }
+    },
+    {
+      "_order": 1790,
+      "id": "source:fd85a07caba2d9fb78f57a0e",
+      "value": {
+        "url": "https://docs.piku.co/piku/terms-of-use",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-06-02",
+        "location": "Section 4.5",
+        "excerpt": "PikuDAO reserves the right to delay the redemption or issuing of USP if such delay is necessitated by the illiquidity or unavailability or loss of any assets held by PikuDAO to back the Platform Tokens.",
+        "assertion": "Delay is expressly permitted whenever backing assets are illiquid, unavailable or lost, so elapsed time to completed payout is open-ended."
+      }
+    },
+    {
+      "_order": 1791,
+      "id": "source:50da92fc0f429ed59f3e2205",
+      "value": {
+        "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/minting-and-redemption/redemption-queue.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Redemption Queue",
+        "excerpt": "If the USP redeemed is a larger amount, part of the backing assets will be liquidated to complete the redemption request.",
+        "assertion": "Larger redemptions depend on liquidating backing assets, making completion conditional rather than a committed calendar maximum."
+      }
+    },
+    {
+      "_order": 1792,
+      "id": "source:72ce179a7b1c82814e4eb117",
+      "value": {
+        "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/reserve-backing.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-07-01",
+        "location": "Reserve Backing",
+        "excerpt": "Examples of potential backing partners and tokenized assets include:",
+        "assertion": "The reserve page's only table is a July 1, 2026 list of potential partners with product yields and TVLs, not USP allocation amounts or a whole-USP denominator."
+      }
+    },
+    {
+      "_order": 1793,
+      "id": "source:fa26cb64064d952f666e3b63",
+      "value": {
+        "url": "https://piku.co/api/usp-price",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Backing snapshot token_shares row",
+        "excerpt": "{\"balance\":\"0.000000220015951501\",\"display_name\":\"Yuzu Money yzUSD\",\"expected_share\":\"0\",\"price_usd\":\"0.999830086033785200\",\"price_usdc\":\"1.000000000000000000\",\"protocol\":null,\"share\":\"0.00000000000004509685540404252486631049646\",\"symbol\":\"yzUSD\",\"value_usd\":\"0.0000002199756147183726793981982981\",\"value_usdc\":\"0.0000002200159515010000000000000000\"}",
+        "assertion": "Each reported position row carries balance, display name, price, fractional share and value fields only; rows expose no token contract address, chain, custody location or liability scope."
+      }
+    },
+    {
+      "_order": 1794,
+      "id": "source:7e3901367d98e0c0ec09a593",
+      "value": {
+        "url": "https://piku.co/api/usp-price",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Backing snapshot reported book values",
+        "excerpt": "\"gross_usdc_value\":\"4881295.260390318837128061672\",\"net_usd_value\":\"4880399.655609575299973861977\",\"net_usdc_value\":\"4881294.571258724895311563705\",\"new_usp_price_usdc\":\"1.153501972176751181681410709\",\"open_redemptions\":\"2001.28829\",\"pending_treasury_share_transfer\":\"-4553.0815798563298974400328\",\"protocol_shares\":[{\"display_name\":\"Aave\",\"expected_share\":\"0\",\"protocol\":\"aave\",\"share\":\"0.0000000000002049708445973179995620143863\",\"status\":\"completed\",\"tokens\":[{\"balance\":\"0.000001000000000000\",\"display_name\":\"USDC\",\"price_usd\":\"0.999816664281148100\",\"price_usdc\":\"1.000000000000000000\",\"symbol\":\"USDC\",\"value_usd\":\"0.0000009998166642811481000000000000\",\"value_usdc\":\"0.000001000000000000000000000000000\"}",
+        "assertion": "The snapshot reports gross 4881295.260390318837128061672 and net 4881294.571258724895311563705 USDC while the published position rows' value_usd sum to 4877848.19, a 3447.07 difference the response does not explain."
+      }
+    },
+    {
+      "_order": 1795,
+      "id": "source:4b262415ade11f586b6f59a6",
+      "value": {
+        "url": "https://public-api.piku.co/v1/tokens/usp",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Token API response",
+        "excerpt": "\"redemption_fee_bps\":\"20\"",
+        "assertion": "The token API publishes price, APY and the redemption fee only; it carries no backing holdings or allocation amounts."
+      }
+    },
+    {
+      "_order": 1796,
+      "id": "source:a764cf521ff1c583d8d64f62",
+      "value": {
+        "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/usp-backing-wallets.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Backing wallets",
+        "excerpt": "USP backing wallet addresses where yield is generated, strategies are executed, and key protocol operations take place.",
+        "assertion": "The backing-wallet page publishes three wallet addresses and DeBank links with no balances, positions or amounts."
+      }
+    },
+    {
+      "_order": 2848,
+      "id": "source:4ecd4009cc3355c86fbeff5c",
+      "value": {
+        "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/minting-and-redemption/redemption-queue.md",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "Queue operation and backing liquidation",
+        "excerpt": "If the USP redeemed is a larger amount, part of the backing assets will be liquidated",
+        "assertion": "Issuer docs describe the Funding Manager queue and liquidation of backing for larger redemptions, without a numeric buffer or executable throughput."
+      }
+    },
+    {
+      "_order": 2849,
+      "id": "source:3ab31b453c2066049264f8e3",
+      "value": {
+        "url": "https://docs.piku.co/piku/terms-of-use.md",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": "2026-06-02",
+        "location": "Sections 4.5 and 5.3; updated June 2, 2026",
+        "excerpt": "The Platform reserves the right to delay the redemption or minting of USP by its sole discretion.",
+        "assertion": "Terms establish a contractual redemption right with discretionary and illiquidity-related delays, rather than a firm completed-payout deadline."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 181,
+      "id": "surface:45cecf3b74e8b7f18927f303",
+      "value": "https://piku.co/blog"
+    },
+    {
+      "_order": 182,
+      "id": "surface:5393d85928b079a538350563",
+      "value": "https://piku.co/blog/pikup-vol14"
+    },
+    {
+      "_order": 183,
+      "id": "surface:29e12a56d53cc805a04030f7",
+      "value": "https://docs.piku.co/piku/terms-of-use.md"
+    },
+    {
+      "_order": 184,
+      "id": "surface:54ff3181541150f05b125c42",
+      "value": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/reserve-backing.md"
+    },
+    {
+      "_order": 185,
+      "id": "surface:4ca4fbdefe319312d54c4383",
+      "value": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/usp-backing-wallets.md"
+    },
+    {
+      "_order": 186,
+      "id": "surface:e96f15825c555b6501631178",
+      "value": "https://dune.com/piku_dao/pikudao-usp-analytics"
+    },
+    {
+      "_order": 187,
+      "id": "surface:3c8da0b532633141ef3002f3",
+      "value": "https://public-api.piku.co/v1/tokens/usp"
+    },
+    {
+      "_order": 1891,
+      "id": "surface:b3c250a9ad510fc4ed74833b",
+      "value": "https://docs.piku.co/piku/llms.txt"
+    },
+    {
+      "_order": 1892,
+      "id": "surface:6431deffa35cb5726213494d",
+      "value": "https://docs.piku.co/piku/piku-finance/security-and-risks/audits.md"
+    },
+    {
+      "_order": 2748,
+      "id": "surface:bfc7aaf6d8fbdcd50238cb10",
+      "value": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/minting-and-redemption/redemption-queue.md"
+    },
+    {
+      "_order": 2961,
+      "id": "surface:13729076f1c3f3d9f773682c",
+      "value": "https://docs.piku.co/piku/terms-of-use"
+    },
+    {
+      "_order": 2962,
+      "id": "surface:c144b57677bff1c5f34b08b0",
+      "value": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/minting-and-redemption/redeeming-usp-on-platform.md"
+    },
+    {
+      "_order": 2963,
+      "id": "surface:12b6fcc7283e33ee1052db49",
+      "value": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-vault/minting-and-redemption.md"
+    },
+    {
+      "_order": 2964,
+      "id": "surface:e29e063ff9a4abf5917a8a3a",
+      "value": "https://docs.piku.co/piku/piku-platform/platform-fees.md"
+    },
+    {
+      "_order": 2965,
+      "id": "surface:be359f1853d6305f60666aaf",
+      "value": "https://docs.piku.co/piku"
+    },
+    {
+      "_order": 2966,
+      "id": "surface:f26d54bca20499aa4082acbc",
+      "value": "https://piku.co/api/usp-price"
+    },
+    {
+      "_order": 2967,
+      "id": "surface:c489bf011c7ff2ebbcedd258",
+      "value": "https://docs.piku.co/piku/resources/public-api.md"
+    },
+    {
+      "_order": 2968,
+      "id": "surface:35709495281e8981a7e84c32",
+      "value": "https://docs.piku.co/piku/piku-finance/security-and-risks/risks-and-mitigations.md"
+    }
+  ]
+}

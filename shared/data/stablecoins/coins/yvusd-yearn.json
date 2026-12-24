@@ -1,0 +1,161 @@
+{
+  "id": "yvusd-yearn",
+  "name": "Yearn USD Vault",
+  "symbol": "yvUSD",
+  "oneLiner": "yvUSD is Yearn's Ethereum v3 USDC strategy vault; shares accrue multi-strategy yield at NAV and redeem for USDC from default-queue strategy liquidity.",
+  "flags": {
+    "backing": "crypto-backed",
+    "governance": "centralized-dependent",
+    "yieldBearing": true,
+    "navToken": true
+  },
+  "variantOf": "usdc-circle",
+  "variantKind": "strategy-vault",
+  "pegReferenceId": "usdc-circle",
+  "collateral": "USDC deposited into Yearn's immutable Ethereum v3 USD yVault and allocated across yield strategies. At finalized Ethereum block 26679224 on December 21, 2026, six funded strategies reconciled exactly to totalDebt (12,203,298.26 USDC, zero accounted idle): USDC to yvUSDS-1 Depositor (67.57%), Morpho Yearn OG USDC Compounder (11.07%), Katana yvUSDC Compounder (7.71%), siUSD/USDC Flex Looper (7.57%), USD3 Pendle PT Maxi (5.49%), and stcUSD/USDC Flex Looper (0.58%).",
+  "pegMechanism": "ERC-4626 Yearn v3 vault shares accrue value against USDC as underlying strategies realize yield and absorb strategy losses at NAV; ordinary withdrawals redeem for USDC from accounted idle balance and the vault's default withdrawal queue with no separate exit fee, while off-queue cross-chain, leveraged, and fixed-term positions can constrain larger immediate exits. Locked yvUSD is a separate lock wrapper that also acts as the vault accountant and adds a 10% locker bonus to vault-reported fees, paid as newly minted fee shares out of unlocked holders' realized gains.",
+  "mechanismArchetype": "protocol-position",
+  "archetypeOverride": true,
+  "mechanismArchetypeReview": {
+    "disposition": "resolved",
+    "reviewedAt": "2026-12-21",
+    "reviewer": "Pharos yvUSD primary-source review",
+    "rationale": "The exact Ethereum contract 0x696d02db93291651ed510704c9b286841d506987 is an immutable 45-byte EIP-1167 minimal proxy delegating to Sourcify-verified Yearn VaultV3 v3.0.4 implementation 0xd8063123bba3b480569244ae66bfe72b6c84b00d, not direct ownership of Circle fiat reserves. Creation transaction 0xffd5346353937778b2f23b53470a55a9ea648f74f647ecefedc96e1c133caee8 deployed the vault at Ethereum block 24271831 (2026-01-19T22:33:11Z). At finalized Ethereum block 26679224 (2026-12-21T14:01:59Z; hash 0xde50a8b745df991604b48410236695e9f582cc65d638fe7c4a7ce8e844cbd9f5), asset() resolves to canonical USDC (0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48), share and asset decimals are 6, totalSupply() is 11,653,897.025939 yvUSD, totalAssets() equals totalDebt() at 12,203,298.256015 USDC (totalIdle() is 0), and six funded strategies span Sky yvUSDS-1, Morpho Yearn OG USDC, cross-chain Katana VaultBridge/AggLayer, leveraged Flex loopers (siUSD and stcUSD), and fixed-term Pendle PT-USD3-15JUL2027. Shares convert from accounted vault assets and absorb strategy losses, so the operational holder claim is a multi-strategy protocol position departing from parent usdc-circle's fiat-cash archetype.",
+    "sources": [
+      {
+        "label": "Yearn yvUSD vault product page",
+        "url": "https://yearn.fi/vaults/1/0x696d02Db93291651ED510704c9b286841d506987"
+      },
+      {
+        "label": "Yearn yvUSD architecture and risk documentation",
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+      },
+      {
+        "label": "Yearn yvUSD contract addresses",
+        "url": "https://docs.yearn.fi/developers/addresses/yvusd-contracts/"
+      },
+      {
+        "label": "Sourcify verified VaultV3 v3.0.4 implementation (0xd8063123bba3b480569244ae66bfe72b6c84b00d)",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+      },
+      {
+        "label": "yvUSD vault creation transaction (block 24271831)",
+        "url": "https://etherscan.io/tx/0xffd5346353937778b2f23b53470a55a9ea648f74f647ecefedc96e1c133caee8"
+      },
+      {
+        "label": "Ethereum finalized block 26679224 (2026-12-21T14:01:59Z)",
+        "url": "https://etherscan.io/block/26679224"
+      },
+      {
+        "label": "Ethereum PublicNode RPC pinned reads at block 26679224",
+        "url": "https://ethereum-rpc.publicnode.com"
+      }
+    ]
+  },
+  "detailProvider": "coingecko",
+  "links": [
+    {
+      "label": "Website",
+      "url": "https://yearn.fi/vaults/1/0x696d02Db93291651ED510704c9b286841d506987"
+    },
+    {
+      "label": "Docs",
+      "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+    },
+    {
+      "label": "Contracts",
+      "url": "https://docs.yearn.fi/developers/addresses/yvusd-contracts/"
+    },
+    {
+      "label": "Risk Report",
+      "url": "https://curation.yearn.fi/report/yearn-yvusd/"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/yearn/yearn-vaults-v3"
+    },
+    {
+      "label": "Twitter",
+      "url": "https://x.com/yearnfi"
+    }
+  ],
+  "contracts": [
+    {
+      "chain": "ethereum",
+      "address": "0x696d02db93291651ed510704c9b286841d506987",
+      "decimals": 6
+    }
+  ],
+  "collateralQuality": "alt-lst-bridged-or-mixed",
+  "custodyModel": "unknown",
+  "governanceQuality": "wrapper",
+  "parentBackingInheritance": {
+    "state": "withheld",
+    "reason": "mixed-strategy-without-measured-parent-claim",
+    "reviewedAt": "2026-12-21",
+    "reviewer": "Pharos yvUSD primary-source review",
+    "rationale": "USDC is the vault accounting and redemption asset, while 100% of accounted assets at Ethereum block 26679224 are deployed across six multi-protocol strategies spanning Sky yvUSDS-1 (67.57%), Morpho Yearn OG USDC (11.07%), cross-chain Katana VaultBridge/AggLayer (7.71%), leveraged siUSD and stcUSD Flex loopers (8.15% combined), and fixed-term Pendle PT-USD3-15JUL2027 (5.49%). USDC denomination and withdrawal settlement cannot establish favorable Circle USDC reserve-quality inheritance.",
+    "sources": [
+      {
+        "label": "Yearn yvUSD architecture and risk documentation",
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+      },
+      {
+        "label": "Yearn Curation yvUSD risk report",
+        "url": "https://curation.yearn.fi/report/yearn-yvusd/"
+      },
+      {
+        "label": "Sourcify verified VaultV3 v3.0.4 implementation",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+      },
+      {
+        "label": "Ethereum PublicNode RPC pinned reads at block 26679224",
+        "url": "https://ethereum-rpc.publicnode.com"
+      }
+    ]
+  },
+  "yieldConfig": {
+    "yieldSource": "Yearn v3 yvUSD vault",
+    "yieldType": "lending-vault"
+  },
+  "liveReservesConfig": {
+    "adapter": "erc4626-single-asset",
+    "version": 1,
+    "semantics": "single-asset",
+    "breakerScope": "yvusd-yearn",
+    "display": {
+      "url": "https://yearn.fi/vaults/1/0x696d02Db93291651ED510704c9b286841d506987",
+      "label": "Yearn yvUSD"
+    },
+    "inputs": {
+      "primary": {
+        "kind": "onchain-evm",
+        "chain": "ethereum",
+        "rpcMode": "alchemy"
+      }
+    },
+    "params": {
+      "slice": {
+        "name": "Yearn yvUSD pooled strategy claim",
+        "risk": "high",
+        "expectedAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      },
+      "pooledClaim": {
+        "basis": "At finalized Ethereum block 26679224 (2026-12-21T14:01:59Z), yvUSD totalAssets (12,203,298.256015 USDC) equals totalDebt with zero accounted idle across six active strategies spanning Sky yvUSDS-1 (67.57%), Morpho Yearn OG USDC (11.07%), cross-chain Katana VaultBridge/AggLayer (7.71%), leveraged Flex loopers over siUSD and stcUSD (8.15%), and fixed-term Pendle PT-USD3-15JUL2027 (5.49%). Because cross-chain, leveraged, and nested positions do not yield net USDC look-through weights at live runtime, live reserve telemetry publishes a pooled claim while measuring immediate Yearn v3 default-queue withdrawal capacity separately.",
+        "reviewedAt": "2026-12-21",
+        "sourceUrl": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+      },
+      "walletCashAccounting": {
+        "mode": "excluded",
+        "basis": "Yearn VaultV3 _redeem draws from accounted total_idle and queued strategies, never unsolicited wallet USDC donations.",
+        "reviewedAt": "2026-12-21",
+        "sourceUrl": "https://github.com/yearn/yearn-vaults-v3/blob/v3.0.4/contracts/VaultV3.vy#L571"
+      },
+      "redemptionLiquidity": {
+        "source": "yearn-v3-withdrawable",
+        "settlementDelaySec": 0
+      }
+    }
+  },
+  "launchDate": "2026-01-19"
+}

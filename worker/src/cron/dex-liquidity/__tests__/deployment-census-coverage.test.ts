@@ -68,22 +68,24 @@ function outcome(
   };
 }
 
+type CoverageInput = Parameters<typeof classifyDexPlaceholderCoverage>[0];
+
+function classifyCoverage(deployments: CoverageInput["deployments"], outcomeRows: CoverageInput["outcomeRows"], censusAvailable?: boolean) {
+  return classifyDexPlaceholderCoverage({ deployments, outcomeRows, nowSec: NOW_SEC, censusAvailable });
+}
+
 describe("DEX placeholder deployment-census coverage", () => {
   it("publishes populated 0/0 only for a complete fresh reviewed-empty scope", () => {
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [
+    const classification = classifyCoverage([
         deployment(),
         deployment("base", "0x0000000000000000000000000000000000000002"),
-      ],
-      outcomeRows: [
+      ], [
         outcome(),
         outcome({
           chain: "base",
           contract_address: "0x0000000000000000000000000000000000000002",
         }),
-      ],
-      nowSec: NOW_SEC,
-    });
+      ]);
     // A known-empty census is not a positive route/capability denominator.
     expect(isDexExitRouteCoverageComplete(classification.coverage)).toBe(false);
     expect(isDexExitRouteCoverageWithinRouteBudget(classification.coverage)).toBe(false);
@@ -195,11 +197,7 @@ describe("DEX placeholder deployment-census coverage", () => {
     }),
   ] as const).map(([name, row, state, reason, deployments]) => ({ name, row, state, reason, deployments })))(
     "fails closed for $name", ({ row, state, reason, deployments }) => {
-      const classification = classifyDexPlaceholderCoverage({
-        deployments: deployments ?? [deployment()],
-        outcomeRows: [outcome(row)],
-        nowSec: NOW_SEC,
-      });
+      const classification = classifyCoverage(deployments ?? [deployment()], [outcome(row)]);
       expect(classification.state).toBe(state);
       expect(classification.coverage.status).toBe("unknown");
       expect(classification.coverage.unsupportedReasons[reason]).toBeGreaterThan(0);
@@ -207,15 +205,11 @@ describe("DEX placeholder deployment-census coverage", () => {
   );
 
   it("reports an unsupported-chain remainder without poisoning the reviewed scope", () => {
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [
+    const classification = classifyCoverage([
         deployment(),
         deployment("secret", "secret1unsupported"),
         deployment("tezos", "KT1TEZOSASSET"),
-      ],
-      outcomeRows: [outcome()],
-      nowSec: NOW_SEC,
-    });
+      ], [outcome()]);
 
     expect(classification.state).toBe("complete-empty");
     expect(classification.coverage).toMatchObject({
@@ -237,17 +231,13 @@ describe("DEX placeholder deployment-census coverage", () => {
 
   it("accepts Horizon as the registered provider for an exact Stellar outcome", () => {
     const address = "EURC-GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2";
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [deployment("stellar", address)],
-      outcomeRows: [
+    const classification = classifyCoverage([deployment("stellar", address)], [
         outcome({
           chain: "stellar",
           contract_address: address,
           provider_set_json: JSON.stringify(["horizon"]),
         }),
-      ],
-      nowSec: NOW_SEC,
-    });
+      ]);
 
     expect(classification).toMatchObject({
       state: "complete-empty",
@@ -263,11 +253,7 @@ describe("DEX placeholder deployment-census coverage", () => {
 
   it("treats a Stellar Soroban identity as unsupported method rather than provider outage", () => {
     const address = "CDE57N6XTUPBKYYDGQMXX7E7SLNOLFY3JEQB4MULSMR2AKTSAENGX2HC";
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [deployment("stellar", address)],
-      outcomeRows: [],
-      nowSec: NOW_SEC,
-    });
+    const classification = classifyCoverage([deployment("stellar", address)], []);
 
     expect(classification).toMatchObject({
       state: "unsupported-method",
@@ -287,9 +273,7 @@ describe("DEX placeholder deployment-census coverage", () => {
 
   it("keeps a completed-empty non-exhaustive census fail-closed", () => {
     const address = "CDWOB6T7SVSMMQN5V3P2OPTBAXOP7DAZHGVW3PYTZIKHVFKN6TBSXR6A";
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [deployment("stellar", address)],
-      outcomeRows: [
+    const classification = classifyCoverage([deployment("stellar", address)], [
         outcome({
           chain: "stellar",
           contract_address: address,
@@ -297,9 +281,7 @@ describe("DEX placeholder deployment-census coverage", () => {
           provider_set_json: JSON.stringify(["aquarius"]),
           reason: "Provider census is not exhaustive for this chain",
         }),
-      ],
-      nowSec: NOW_SEC,
-    });
+      ]);
 
     expect(classification).toMatchObject({
       state: "discovery-deferral",
@@ -321,9 +303,7 @@ describe("DEX placeholder deployment-census coverage", () => {
 
   it("retains a real outage alongside a successful non-exhaustive provider check", () => {
     const address = "CDWOB6T7SVSMMQN5V3P2OPTBAXOP7DAZHGVW3PYTZIKHVFKN6TBSXR6A";
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [deployment(), deployment("stellar", address)],
-      outcomeRows: [
+    const classification = classifyCoverage([deployment(), deployment("stellar", address)], [
         outcome({
           outcome: "provider_inaccessible",
           reason: "No registered token-pool provider could complete the direct-token query",
@@ -335,9 +315,7 @@ describe("DEX placeholder deployment-census coverage", () => {
           provider_set_json: JSON.stringify(["aquarius"]),
           reason: "Provider census is not exhaustive for this chain",
         }),
-      ],
-      nowSec: NOW_SEC,
-    });
+      ]);
 
     expect(classification).toMatchObject({
       state: "provider-outage",
@@ -360,12 +338,10 @@ describe("DEX placeholder deployment-census coverage", () => {
     // Before EVM-namespace providers were gated off Kava's native bank rail, an
     // empty CoinGecko scan of the Kava EVM token space certified `usdx` as
     // verified-empty. The row's provider snapshot no longer matches the live
-    // registry (curve + kava-swap), so it is superseded evidence awaiting a
+    // registry (Curve only), so it is superseded evidence awaiting a
     // re-crawl, never a fresh known-empty deployment.
     const address = "usdx";
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [deployment("kava", address)],
-      outcomeRows: [
+    const classification = classifyCoverage([deployment("kava", address)], [
         outcome({
           chain: "kava",
           contract_address: address,
@@ -377,9 +353,7 @@ describe("DEX placeholder deployment-census coverage", () => {
             "kava-swap",
           ]),
         }),
-      ],
-      nowSec: NOW_SEC,
-    });
+      ]);
 
     expect(classification.state).toBe("discovery-deferral");
     expect(classification.coverage.status).toBe("unknown");
@@ -397,9 +371,7 @@ describe("DEX placeholder deployment-census coverage", () => {
     // inaccessible pass minutes before Aquarius coverage shipped, and the
     // windowed crawl has not rotated back to Stellar since.
     const address = "CDGSC6BA4TCAOVSFQCUEHDMOIIHYYVNYBT6YEARS4MX3ITAHUINVGQHX";
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [deployment(), deployment("stellar", address)],
-      outcomeRows: [
+    const classification = classifyCoverage([deployment(), deployment("stellar", address)], [
         outcome(),
         outcome({
           chain: "stellar",
@@ -408,9 +380,7 @@ describe("DEX placeholder deployment-census coverage", () => {
           provider_set_json: "[]",
           reason: "No registered token-pool provider supports this chain",
         }),
-      ],
-      nowSec: NOW_SEC,
-    });
+      ]);
 
     expect(classification.state).toBe("discovery-deferral");
     expect(classification.coverage.status).toBe("unknown");
@@ -425,11 +395,7 @@ describe("DEX placeholder deployment-census coverage", () => {
   });
 
   it("keeps an entirely unsupported footprint poisoned under the same reason key", () => {
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [deployment("secret", "secret1unsupported")],
-      outcomeRows: [],
-      nowSec: NOW_SEC,
-    });
+    const classification = classifyCoverage([deployment("secret", "secret1unsupported")], []);
 
     expect(classification.state).toBe("unsupported-method");
     expect(classification.coverage.status).toBe("unknown");
@@ -439,14 +405,10 @@ describe("DEX placeholder deployment-census coverage", () => {
   });
 
   it("still fails closed when a provider-supported chain is unreviewed", () => {
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [
+    const classification = classifyCoverage([
         deployment(),
         deployment("secret", "secret1unsupported"),
-      ],
-      outcomeRows: [],
-      nowSec: NOW_SEC,
-    });
+      ], []);
 
     expect(classification.state).toBe("discovery-deferral");
     expect(classification.coverage.status).toBe("unknown");
@@ -458,16 +420,12 @@ describe("DEX placeholder deployment-census coverage", () => {
 
   it("does not mistake a case-folded native row for the current deployment", () => {
     const exactAddress = "SoLaNaCaseSensitiveMint";
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [deployment("solana", exactAddress)],
-      outcomeRows: [
+    const classification = classifyCoverage([deployment("solana", exactAddress)], [
         outcome({
           chain: "solana",
           contract_address: exactAddress.toLowerCase(),
         }),
-      ],
-      nowSec: NOW_SEC,
-    });
+      ]);
 
     expect(classification.state).toBe("discovery-deferral");
     expect(classification.census).toMatchObject({
@@ -490,11 +448,7 @@ describe("DEX placeholder deployment-census coverage", () => {
         discovery_last_crawl_at: NOW_SEC - ageSec - 60,
       }),
     );
-    const windowed = classifyDexPlaceholderCoverage({
-      deployments: OVERSIZED_FOOTPRINT,
-      outcomeRows: rows,
-      nowSec: NOW_SEC,
-    });
+    const windowed = classifyCoverage(OVERSIZED_FOOTPRINT, rows);
 
     expect(windowed.state).toBe("complete-empty");
     expect(windowed.census).toMatchObject({
@@ -503,11 +457,7 @@ describe("DEX placeholder deployment-census coverage", () => {
     });
 
     // The same row age on a footprint one crawl finishes is still stale.
-    const singleRun = classifyDexPlaceholderCoverage({
-      deployments: [OVERSIZED_FOOTPRINT[0]!],
-      outcomeRows: [rows[0]!],
-      nowSec: NOW_SEC,
-    });
+    const singleRun = classifyCoverage([OVERSIZED_FOOTPRINT[0]!], [rows[0]!]);
 
     expect(singleRun.state).toBe("discovery-deferral");
     expect(singleRun.census).toMatchObject({
@@ -528,11 +478,7 @@ describe("DEX placeholder deployment-census coverage", () => {
         deployment_fence_attribution_at: latestFence,
       }),
     );
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: OVERSIZED_FOOTPRINT,
-      outcomeRows: rows,
-      nowSec: NOW_SEC,
-    });
+    const classification = classifyCoverage(OVERSIZED_FOOTPRINT, rows);
 
     expect(classification.state).toBe("discovery-deferral");
     expect(classification.census).toMatchObject({
@@ -558,11 +504,7 @@ describe("DEX placeholder deployment-census coverage", () => {
         deployment_fence_attribution_at: legacyFence - 60,
       }),
     );
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: OVERSIZED_FOOTPRINT,
-      outcomeRows: rows,
-      nowSec: NOW_SEC,
-    });
+    const classification = classifyCoverage(OVERSIZED_FOOTPRINT, rows);
 
     expect(classification.state).toBe("discovery-deferral");
     expect(classification.census).toMatchObject({
@@ -572,17 +514,8 @@ describe("DEX placeholder deployment-census coverage", () => {
   });
 
   it("keeps unavailable and unreviewed censuses explicit unknown", () => {
-    const unavailable = classifyDexPlaceholderCoverage({
-      deployments: [deployment()],
-      outcomeRows: [],
-      nowSec: NOW_SEC,
-      censusAvailable: false,
-    });
-    const unreviewed = classifyDexPlaceholderCoverage({
-      deployments: [],
-      outcomeRows: [],
-      nowSec: NOW_SEC,
-    });
+    const unavailable = classifyCoverage([deployment()], [], false);
+    const unreviewed = classifyCoverage([], []);
 
     expect(unavailable).toMatchObject({
       state: "discovery-deferral",
@@ -616,11 +549,7 @@ describe("DEX placeholder deployment-census coverage", () => {
       discovery_consecutive_misses: 10,
       discovery_last_hit_at: null,
     };
-    const classification = classifyDexPlaceholderCoverage({
-      deployments: [deployment()],
-      outcomeRows: [row],
-      nowSec: NOW_SEC,
-    });
+    const classification = classifyCoverage([deployment()], [row]);
 
     expect(classification.state).toBe("discovery-deferral");
     expect(classification.coverage.status).toBe("unknown");

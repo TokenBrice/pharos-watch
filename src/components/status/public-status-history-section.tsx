@@ -34,6 +34,7 @@ export function PublicStatusHistorySection({
           hasMore={historyData.hasMore === true}
           liveOperational={liveOperational}
           publicHistoryStartedAt={historyData.publicHistoryStartedAt ?? null}
+          boundary={historyData.boundary ?? null}
         />
       ) : historyLoading ? (
         <p className="text-sm text-muted-foreground">Loading incident history</p>

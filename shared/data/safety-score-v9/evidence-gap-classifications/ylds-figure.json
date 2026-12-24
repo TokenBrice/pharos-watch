@@ -1,0 +1,183 @@
+{
+  "entries": [
+    {
+      "_order": 828,
+      "id": "uw-ylds-figure-80965002d01a3a28",
+      "assetId": "ylds-figure",
+      "scope": {
+        "componentKey": "mechanism-review:lossRecoveryDesign",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:lossRecoveryDesign",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:19:44Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R42)",
+      "sourcesRefs": [
+        "source:54b205665ce85b2864778bd1",
+        "source:199102a2437ccbf3c8e25d14"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:449c745af60ec2d09b4e3a08",
+        "surface:95c70e80735fa14e64ae3244",
+        "surface:1362f4feaf0b3a12c6a9f852",
+        "surface:19fa735063ceb7d8c1a14458",
+        "surface:7150cc96f9709385e1a5b2c6",
+        "surface:e1da2d83ad83647dafaaf2a6"
+      ],
+      "rationale": "Recovered the previously inaccessible full June 30 10-Q and Exhibit 99.1 via Jina. They disclose itemized qualified assets, unsecured liabilities, paid parent contributions and support through September 2027, not a certificate default waterfall or independently verified funded stress resources. Annual KPMG assurance remains December 2025; the current quarter is unaudited. These disclosures cannot renew expired assurance or establish whole-component recovery quality. Existing report dates and measured siblings are untouched."
+    },
+    {
+      "_order": 1292,
+      "id": "campaign-lane51-ylds-figure-settlement",
+      "assetId": "ylds-figure",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:ylds-figure:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane51Tokenised)",
+      "sourcesRefs": [
+        "source:1de5d26171705eab94497c29"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1362f4feaf0b3a12c6a9f852"
+      ],
+      "rationale": "Issuer-hosted surrender terms distinguish processing from delivery and expressly allow technological delays. Published wire/ACH and stablecoin timelines are conditional stages, not a binding maximum for completed payout at the requested notional. Retain documented days, with no invented 24-hour/five-day/ten-day SLA."
+    },
+    {
+      "_order": 2086,
+      "id": "xnd-20261106-ylds-figure-capacity",
+      "assetId": "ylds-figure",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:ylds-figure:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:15:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:42606430a283ed3244f31a63",
+        "source:5e213fa5e034ceb58b54d089"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:792a76c242ee248f25b5055e",
+        "surface:449c745af60ec2d09b4e3a08"
+      ],
+      "rationale": "The direct YLDS/Figure Certificate Company surrender route is documented in the prospectus supplement. Its processing target expressly permits longer for blockchain congestion or technology; the product page advertises same-day speed and credit-line backing without a facility amount. No executable limit, funded facility size or committed end-to-end completion SLA is published; reserve balances and credit-line marketing do not establish capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 925,
+      "id": "source:54b205665ce85b2864778bd1",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000011/fcc-20260630.htm",
+        "observedAt": "2026-10-05T00:10:55Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Note 1, Basis of Presentation, p.9",
+        "excerpt": "The interim financial information in this report has not been audited.",
+        "assertion": "The recovered quarterly financial schedules are expressly unaudited, not refreshed independent recovery assurance."
+      }
+    },
+    {
+      "_order": 926,
+      "id": "source:199102a2437ccbf3c8e25d14",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000011/fcc-20260630xex991commitme.htm",
+        "observedAt": "2026-10-05T00:10:55Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Exhibit 99.1, parent financial support commitment",
+        "excerpt": "through and including September 30, 2027.",
+        "assertion": "Parent support is published, but not an independently verified funded stress facility or certificate insolvency/default waterfall."
+      }
+    },
+    {
+      "_order": 1438,
+      "id": "source:1de5d26171705eab94497c29",
+      "value": {
+        "url": "https://cdn.figure.com/docs/markets/fcc-prospectus.pdf",
+        "observedAt": "2026-10-09T10:36:27Z",
+        "datumAsOf": "2026-08-06",
+        "location": "August 6, 2026 supplement, Withdrawal (Surrender), PDF pages 2–3",
+        "excerpt": "Surrenders of Certificates will be processed within 24 hours, but surrenders may take longer depending on congestion on the relevant approved blockchain or other technological reasons.",
+        "assertion": "Conditional processing, wire/ACH up-to-five-day wording and stablecoin up-to-ten-day wording do not establish one unconditional end-to-end maximum."
+      }
+    },
+    {
+      "_order": 2867,
+      "id": "source:42606430a283ed3244f31a63",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1974395/000149315226036329/form424b3.htm",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": "2026-08-06",
+        "location": "Section 2 — Withdrawal (Surrender)",
+        "excerpt": "You may request a withdrawal by surrendering your Certificate at any time.",
+        "assertion": "Figure Certificate Company permits surrender at any time; nominal 24-hour processing can take longer for blockchain congestion or technological reasons."
+      }
+    },
+    {
+      "_order": 2868,
+      "id": "source:5e213fa5e034ceb58b54d089",
+      "value": {
+        "url": "https://www.ylds.com/",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": null,
+        "location": "How it works: Redeem",
+        "excerpt": "As fast as same day. Credit-line-backed liquidity.",
+        "assertion": "The current page advertises speed and credit-line backing without publishing the facility size or guaranteed completion period."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1014,
+      "id": "surface:449c745af60ec2d09b4e3a08",
+      "value": "https://www.ylds.com/"
+    },
+    {
+      "_order": 1016,
+      "id": "surface:1362f4feaf0b3a12c6a9f852",
+      "value": "https://cdn.figure.com/docs/markets/fcc-prospectus.pdf"
+    },
+    {
+      "_order": 1017,
+      "id": "surface:19fa735063ceb7d8c1a14458",
+      "value": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000011/fcc-20260630.htm"
+    },
+    {
+      "_order": 1019,
+      "id": "surface:e1da2d83ad83647dafaaf2a6",
+      "value": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000006/fcc-20251231.htm"
+    },
+    {
+      "_order": 2326,
+      "id": "surface:95c70e80735fa14e64ae3244",
+      "value": "https://www.ylds.com/developers-and-ecosystems/"
+    },
+    {
+      "_order": 2327,
+      "id": "surface:7150cc96f9709385e1a5b2c6",
+      "value": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000011/fcc-20260630xex991commitme.htm"
+    },
+    {
+      "_order": 3575,
+      "id": "surface:792a76c242ee248f25b5055e",
+      "value": "https://www.sec.gov/Archives/edgar/data/1974395/000149315226036329/form424b3.htm"
+    }
+  ]
+}

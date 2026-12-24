@@ -11,10 +11,10 @@
     "disposition": "resolved",
     "reviewedAt": "2026-10-15",
     "reviewer": "Pharos batch64 review (Rev_UsdsmStableMint)",
-    "rationale": "Issuer terms define a fixed-par USD electronic-money claim backed by fiat deposits and liquid financial assets, without holder NAV appreciation or borrower collateral positions. This supports fiat-cash classification without claiming itemized current reserves. Current native implementation 0x7089856110b005a40e8d16da1da31313b0f60561 was activated July 22, 2025 in the pinned proxy upgrade event. The retained March 10, 2025 launchDate records native Etherlink proxy creation only; the exact Ethereum proxy was already deployed September 19, 2024 at block 20783871. Neither deployment establishes the original public USDSM product launch, which remains an issuer question rather than an inferred date.",
+    "rationale": "Issuer terms define a fixed-par USD electronic-money claim backed by fiat deposits and liquid financial assets, without holder NAV appreciation or borrower collateral positions. This supports fiat-cash classification without claiming itemized current reserves. The native implementation reviewed on October 15, 2026, 0x7089856110b005a40e8d16da1da31313b0f60561, was activated July 22, 2025 in the pinned proxy upgrade event; it was replaced by 0x985572bf88d45849b9c35bb8712f9b5ac050978f on December 16, 2026 (Etherlink block 60543874). The retained March 10, 2025 launchDate records native Etherlink proxy creation only; the exact Ethereum proxy was already deployed September 19, 2024 at block 20783871. Neither deployment establishes the original public USDSM product launch, which remains an issuer question rather than an inferred date.",
     "sources": [
       {"label": "Fixed-par fiat backing and issuance/redemption terms", "url": "https://stablemint.io/legal/terms-conditions/"},
-      {"label": "Exact current native implementation activation", "url": "https://explorer.etherlink.com/tx/0x79054def2dbd7078c92ef98844d4fbb7fa849db09a03e1cd4d79e8bf0af5bbcf"},
+      {"label": "July 22, 2025 native implementation activation", "url": "https://explorer.etherlink.com/tx/0x79054def2dbd7078c92ef98844d4fbb7fa849db09a03e1cd4d79e8bf0af5bbcf"},
       {"label": "Earlier Ethereum USDSM proxy deployment, September 19, 2024; not a public-launch date", "url": "https://etherscan.io/tx/0x328316077605cd3c9e679fd3cb229ee8f3d7d3fe5c8db5b07708c8ccfaf5a68a"}
     ]
   },
@@ -27,7 +27,7 @@
     { "label": "USDSM whitepaper", "url": "https://stablemintpublicdocs.blob.core.windows.net/docs/StableMint_Whitepaper_USD.html" },
     { "label": "Issuance and redemption terms", "url": "https://stablemint.io/legal/terms-conditions/" },
     { "label": "Native Etherlink deployment, March 10, 2025", "url": "https://explorer.etherlink.com/tx/0xbfa15c8b2e642904be8438a2b73d3c62e1fbe1375f3d422c0021bca316b6a39a" },
-    { "label": "Current implementation activation at Etherlink block 21653650, July 22, 2025", "url": "https://explorer.etherlink.com/tx/0x79054def2dbd7078c92ef98844d4fbb7fa849db09a03e1cd4d79e8bf0af5bbcf" },
+    { "label": "Current implementation activation at Etherlink block 60543874, December 16, 2026", "url": "https://explorer.etherlink.com/tx/0xc827eb7afcdb9e701905ec7015211a64ef80ae7415070cbe9d4cb8ff053e087d" },
     { "label": "Docs", "url": "https://docs.stablemint.io/" },
     { "label": "Bridge deployment and security documentation", "url": "https://docs.stablemint.io/bridge/overview" },
     { "label": "X", "url": "https://x.com/StableMintLtd" },

@@ -91,7 +91,12 @@ describe("show-your-work formatters", () => {
           bonus: 2,
         },
         alternatives: [{ key: "route:orderbook", routeId: "orderbook", lane: "dex", label: "Orderbook", routeFamily: "dex-orderbook", score: 70, included: false, exclusionReason: "unsupported-same-notional-route", confidenceDimensions: null, capacityEvidenceTier: 'unknown' as const, rawSameNotionalCostBps: null, }], },
-        control: { evaluatedScore: 86, publishedScore: 86, aggregationWeight: 0.25, aggregationDisposition: 'included' as const, causeGapRefs: [], limitedEvidenceCauses: [], adjustments: [],
+        control: { evaluatedScore: 86, publishedScore: 70, aggregationWeight: 0.25, aggregationDisposition: 'included' as const, causeGapRefs: [], limitedEvidenceCauses: [], adjustments: [{
+          kind: "dependency-limit",
+          scoreBefore: 86,
+          scoreAfter: 70,
+          delta: -16,
+        }],
         method: "minimum-binding-component",
         components: [
           { key: "mint:authority", label: "Mint authority", kind: "mint", score: 86, binding: true, posture: "centralized", effectiveScoringWeight: 1, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
@@ -120,6 +125,8 @@ describe("show-your-work formatters", () => {
       .toContain("diagnostic");
     expect(table.rows.find((row) => row.label === "Backing adjustment · operational-resilience-credit"))
       .toMatchObject({ value: "83.0 → 88.0", contribution: "+5.0" });
+    expect(table.rows.find((row) => row.label === "Economic Control adjustment · Parent dependency limit"))
+      .toMatchObject({ value: "86.0 → 70.0", contribution: "-16.0" });
   });
 
   it("formats DEWS signals", () => {

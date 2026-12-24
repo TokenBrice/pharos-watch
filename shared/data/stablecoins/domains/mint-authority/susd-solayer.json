@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "Solayer sUSD is minted through the Solayer sUSD Program after USDC/RWA workflow checks. The Token-2022 mint, freeze, interest-rate and metadata authorities resolve to a Solayer program-owned PDA. The upgrade authority is a Squads v4 vault governed by a 3-of-5 multisig with no execution delay.",
+    "summary": "Solayer closed sUSD deposits on August 1, 2026 and the interest rate has been zero since October 23, 2026. The Token-2022 mint, freeze, interest-rate and metadata authorities resolve to a Solayer program-owned PDA. Inside the program a single key sets the interest rate and another single key runs deposit and withdrawal batches. The upgrade authority is a Squads v4 vault governed by a 3-of-5 multisig with no execution delay.",
     "controls": [
       {
         "chain": "solana",
@@ -58,6 +58,44 @@
           }
         ],
         "evidence": "The original finalized slot 452213349 was independently reproduced through Alchemy Account Archive on 2026-10-20: blockhash 61DMYEQauQj4uAaUdke7sqsGbqz6NMkC78j2w5qDyL7r, timestamp 2026-10-01T06:57:47Z. ProgramData 7bzcebKDN8qDkftxobwArKJL8xSGaZ6zBPaY4C4wEhkf records deployment slot 377365741 and upgrade authority 7671j7qpSf9X5KbQDraXReGK8Dxg5xGjr9n913BWhqru. That off-curve address exactly derives as Squads v4 vault index 0, bump 255, for multisig Bwp3EMRE3KfmDnhFEwtZ8hty1EhneKLnMczZAu1MQzry under SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf. Its account discriminator, threshold 3, five on-curve members each with permissions 7, zero time_lock and zero config_authority are decoded at the original pin. The same state is corroborated at slot 458746867 (2orx4E1HrFcBAAyuy9McmZDUGtUADrnFGxVgKB3zQEhU, 2026-10-19T07:16:23Z). Original review and observation starts are preserved. A System Program-owned empty vault is not an EOA proof. Human independence, custody and exhaustive delegated execution remain unestablished; immediate upgrade and economically unbounded reach remain."
+      },
+      {
+        "chain": "solana",
+        "address": "uRwMu2114gN23NZVFxkjM6Dwk1iqSc1LLQsHMmiT6Lr",
+        "label": "Solayer sUSD pool rate authority key",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 484803058,
+        "sources": [
+          {
+            "label": "Solana slot 484803058, read 2026-12-23; sUSD pool and mint accounts",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "At Solana slot 484803058, the sUSD pool account named this key as its rate authority. The rate has been zero since the October 23, 2026 sunset; whether the upgraded program still accepts a rate update was not tested."
+      },
+      {
+        "chain": "solana",
+        "address": "AxnDY6nekRa4hEY1rm1g11A51EPPU29iAXXxh8vAqpM8",
+        "label": "Solayer sUSD pool operator key",
+        "role": "backend-signer",
+        "authorityType": "eoa",
+        "directMintAbility": "unknown",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 484803058,
+        "sources": [
+          {
+            "label": "Solana slot 484803058, read 2026-12-23; sUSD pool and mint accounts",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "At Solana slot 484803058, the sUSD pool account named this key as its operator. It runs the deposit and withdrawal batches; withdrawal batches were still paying holders on December 21, 2026."
       }
     ],
     "economicCapSemantics": "unbounded",

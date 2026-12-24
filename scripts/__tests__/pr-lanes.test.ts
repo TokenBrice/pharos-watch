@@ -6,6 +6,9 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
 import { execFileSync, spawnSync } from "node:child_process";
+import { compactResults, laneLeaf } from "../lib/gate-lanes.mts";
+import { summarize } from "../ci/summarize-pr-failures.ts";
+import { reviewVerdict } from "../ci/cross-model-review-gate.ts";
 import { PR_DOC_COMMANDS, PR_LANES, PR_PREPARE_BUDGET_SECONDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { buildWorkerStablecoinCatalog } from "../build-data/generate-worker-stablecoin-catalog";
@@ -35,6 +38,56 @@ const missingWorkspaceTools = [
 ].filter(Boolean);
 
 describe("PR lane manifest", () => {
+  it("keeps every failing leaf ahead of noisy output within the UTF-8 budget", () => {
+    const log = "\x1b[31mFAIL src/a.test.ts > fails\x1b[0m\n" + "Error: 🔥".repeat(500);
+    const leaf = laneLeaf("tests", "npm test", 2, log);
+    expect(leaf.failedTests).toEqual(["src/a.test.ts > fails"]);
+    expect(laneLeaf("a", "a", 1, Array.from({ length: 40 }, (_, i) => "error " + i).join("\n")).errorLines).toHaveLength(20);
+    const results = Array.from({ length: 10 }, (_, i) => ({
+      lane: "tests-" + i, durationMs: 10, status: "failed" as const, leaves: [leaf],
+    }));
+    for (const output of [compactResults(results), summarize(results, true), summarize(results, false)]) {
+      expect(Buffer.byteLength(output)).toBeLessThan(5000);
+      expect(output).not.toContain("\x1b");
+      expect(output).toContain("tests-9");
+    }
+  });
+
+  it("preserves the shard exit through tee and reads its artifact without a GitHub token", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pr-digest-"));
+    try {
+      writeFileSync(join(dir, "npm"), "#!/bin/sh\necho 'FAIL Example > broken'\necho 'AssertionError: mismatch' >&2\nexit 7\n", { mode: 0o755 });
+      const script = WORKFLOW.jobs.validation.steps.find((step) => step.name === "Run manifest lane")!.run!;
+      const result = spawnSync("bash", ["-e", "-c", script], { encoding: "utf8", env: {
+        NODE_ENV: "test", PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, PR_LANE_ID: "tests", PR_LANE_SHARD: "2", PR_LANE_SHARD_COUNT: "3",
+      } });
+      expect(result.status, result.stderr).toBe(7);
+      const json = execFileSync(process.execPath, ["scripts/ci/summarize-pr-failures.ts", "--dir", dir, "--json"], { encoding: "utf8" });
+      expect(JSON.parse(json)).toMatchObject([{ lane: "tests-2", status: "failed", leaves: [
+        { exitCode: 7, cmd: "npm run test:pr -- --shard=2/3", failedTests: ["Example > broken"] },
+      ] }]);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it("requires distinct known review families for all declared reviews", () => {
+    const files = ["shared/lib/safety-score-v10/index.ts", "worker/migrations/01.sql", "shared/lib/supply.ts",
+      "src/lib/methodology-content.ts", "scripts/ci/guard.ts"];
+    expect(reviewVerdict(files, {}).risks).toHaveLength(5);
+    expect(reviewVerdict(files, {}).status).toBe("advisory");
+    expect(reviewVerdict(files, { enforce: true }).status).toBe("failed");
+    expect(reviewVerdict(["README.md"], { enforce: true }).status).toBe("not-required");
+    for (const reviewer of ["codex", "unknown", "anthropic"]) {
+      expect(reviewVerdict(files, { body: `Cross-Model-Review: ${reviewer} (author: astra) -> APPROVE`, enforce: true }).status)
+        .toBe(reviewer === "anthropic" ? "verified" : "failed");
+    }
+    expect(reviewVerdict(files, { body: "- Cross-model review: claude-opus-5-5 (author: gpt-6.3-astra) -> APPROVE", enforce: true }).status).toBe("verified");
+    expect(reviewVerdict(files, { body: "Cross-Model-Review: opus (author: astra) -> REQUEST_CHANGES", enforce: true }).status).toBe("failed");
+    expect(reviewVerdict(files, { body: "Cross-Model-Review: invalid", enforce: false }).status).toBe("advisory");
+    expect(reviewVerdict([".github/workflows/pull-request-checks.yml"], { enforce: true }).status).toBe("failed");
+    expect(reviewVerdict(files, { author: "neon", reviews: [{ reviewerModel: "opus", verdict: "approved" }], enforce: true }).status).toBe("verified");
+    expect(reviewVerdict(files, { author: "neon", reviews: { reviewerModel: "google", verdict: "approved" }, enforce: true }).status).toBe("failed");
+  });
+
   it("is the workflow matrix source of truth", () => {
     expect(PR_LANES.map((lane) => lane.id)).toEqual([
       "preflight", "v9-resource-guard", "v9-resource-queue", "static-guards", "og-render-check", "tests", "static-compile", "pages-artifact", "gate",
@@ -56,7 +109,10 @@ describe("PR lane manifest", () => {
     expect(validation.needs).toBe("prepare");
     expect(validation.strategy?.matrix).toBe("${{ fromJSON(needs.prepare.outputs.matrix) }}");
     const runner = validation.steps.find((step) => step.env.PR_LANE_ID === "${{ matrix.lane }}");
-    expect(runner?.run).toMatch(/^node [^\n]*generate-pr-workflow-matrix\.ts --run$/);
+    expect(runner?.run).toContain("generate-pr-workflow-matrix.ts --run");
+    expect(runner?.run).toContain("summarize-pr-failures.ts --record");
+    expect(validation.steps.some((step) => String(step.with.name).startsWith("lane-result-"))).toBe(true);
+    expect(WORKFLOW.jobs["pr-gate"].steps.some((step) => step.run?.includes("summarize-pr-failures.ts --dir"))).toBe(true);
     expect(runner?.env.PR_LANE_SHARD).toBe("${{ matrix.shard }}");
     expect(runner?.env.PR_LANE_SHARD_COUNT).toBe("${{ matrix.shardCount }}");
     expect(runner?.env.V9_CONTAGION_REQUIRED).toBe("${{ needs.prepare.outputs.v9_contagion_required }}");
@@ -66,8 +122,8 @@ describe("PR lane manifest", () => {
     expect(buildPrWorkflowMatrix({ docsOnly: true }).include).toEqual([]);
     const docs = WORKFLOW.jobs.prepare.steps.find((step) => step.id === "docs");
     expect(docs?.env).toMatchObject({
-      PR_LANE_ID: "docs-inline", PR_BASE_SHA: "${{ github.event.pull_request.base.sha }}",
-      PR_HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
+      PR_LANE_ID: "docs-inline", PR_BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}",
+      PR_HEAD_SHA: "${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}",
     });
     expect(selectInlineDocCommands(["docs/testing.md"])).toEqual(PR_DOC_COMMANDS);
     expect(selectInlineDocCommands(["docs/doc-ownership.json"])).toEqual([
@@ -75,7 +131,7 @@ describe("PR lane manifest", () => {
       { id: "doc-artifacts", program: "npm", args: ["run", "check:generated-artifacts", "--", "--only=runbook-index"] },
     ]);
     expect(PR_DOC_COMMANDS.map((command) => command.id)).toEqual([
-      "verified-doc-links", "doc-sync",
+      "verified-doc-links", "agent-guides", "doc-corpus-budget", "route-context-budgets", "doc-sync",
       "doc-ownership-invariants",
     ]);
     const invariants = PR_DOC_COMMANDS.find((command) => command.id === "doc-ownership-invariants");

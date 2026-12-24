@@ -8,7 +8,7 @@
     "governance": "centralized-dependent",
     "rwa": true
   },
-  "collateral": "Issuer-reported protocol reserves across Fasanara mGLOBAL and Genesis funds, New Silver private credit, FalconX lending, Pendle PT-reUSD, Cap stcUSD, Spark sUSDC, f(x) fxSAVE, and Morpho lending; composition varies over time",
+  "collateral": "Issuer-reported protocol reserves across Fasanara mGLOBAL, mF-ONE and Genesis funds, New Silver private credit, FalconX lending, Credi receivables, JetStream and TAU trading strategies, Mezzanine OnRe, Pendle PT-stcUSD, Cap stcUSD, Spark sUSDC and Morpho vaults; composition varies over time",
   "pegMechanism": "Mint and redeem against USDC through infiniFi protocol controllers; liquid reserves support instant withdrawals, while redemptions queue when liquid reserves are insufficient",
   "llamaId": "298",
   "detailProvider": "defillama",
@@ -53,6 +53,16 @@
       "chain": "tempo",
       "address": "0x20c000000000000000000000ab02d39df30bd17e",
       "decimals": 6
+    },
+    {
+      "chain": "base",
+      "address": "0xf007ba6d86a46ca9170c387dd316c58d1c457751",
+      "decimals": 18
+    },
+    {
+      "chain": "monad",
+      "address": "0x127066e1982940c33fdc882d9c138296ab15f97f",
+      "decimals": 18
     }
   ],
   "collateralQuality": "exotic",

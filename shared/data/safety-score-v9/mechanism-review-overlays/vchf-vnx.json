@@ -1,0 +1,48 @@
+{
+  "overlays": [
+    {
+      "_order": 68,
+      "assetId": "vchf-vnx",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-17",
+      "sources": [
+        {
+          "label": "VNX Global Terms, current issuer and personal contractual stablecoin redemption right, sections 2.1 and 3.2 (retrieved 2026-10-17)",
+          "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf"
+        },
+        {
+          "label": "VNX Global stablecoins: currency-matched segregated reserves and conditional at-par redemption (retrieved 2026-10-17)",
+          "url": "https://vnx.gitbook.io/vnx-global/institutional/products/stablecoins"
+        },
+        {
+          "label": "VNX Global institutional minting and redemption, eligibility and controls (retrieved 2026-10-17)",
+          "url": "https://vnx.gitbook.io/vnx-global/institutional/products/minting-and-redemption"
+        },
+        {
+          "label": "Apex ISAE 3000 reasonable-assurance examination, period end 2026-08-31, signed 2026-09-08",
+          "url": "https://vnx.io/reports/vnx-attestation-report-2026-08-31.pdf"
+        },
+        {
+          "label": "VNX Global current deployment registry, including Tezos outside the Apex VCHF table (retrieved 2026-10-17)",
+          "url": "https://vnx.gitbook.io/vnx-global/transparency/standards-and-contracts"
+        },
+        {
+          "label": "VNX Global monthly Apex report archive: July and August 2026 only (retrieved 2026-10-17)",
+          "url": "https://vnx.gitbook.io/vnx-global/transparency/audits"
+        }
+      ],
+      "notes": "Pharos VNX correction review (issue #1462), 2026-10-17. Current issuer VNX Global Ltd. is a Bermuda exempted company, registration 202605548, holding a BMA Class M licence under DABA 2018. Global Terms section 3.2 grants a personal contractual redemption right to verified organizations classified as sophisticated customers; section 2.1 prohibits commingling of customer fiat. Current institutional docs describe currency-matched segregated reserves and at-par direct cancellation or liquidity-pool buyback, with CHF 100,000 minimum, customer eligibility and compliance conditions. These current terms supersede the previous whole-token weak claim based on historical VNX Commodities AG FRT terms and the legacy platform suspension: those were a distinct regime, not proof that current Global Stablecoins deny a holder claim. Limited claimAndSegregation recognizes the documented restricted current claim without asserting universal holder eligibility, insolvency priority or migration of every retained legacy deployment. The Apex August examination (2026-08-31 and random 2026-08-14 testing times; signed 2026-09-08) independently reconciles CHF 2,035,934.72 covered liabilities to CHF 2,035,962.35 cash at Bermuda Commercial Bank account ending 5557, separately maintained from operating accounts. It covers Stellar, Ethereum, Solana, ICP, Celo and Base, not Tezos, Arbitrum, Avalanche, Polygon, XRPL or Fraxtal. Named custody and cash composition are established for that covered book, but a complete current legacy-deployment liability/migration join, insolvency priority and bank-failure/successor-custody arrangement are not. custodyContinuity therefore remains unavailable for whole VCHF. assuranceAndReconciliation is omitted: the compiler owns report-scope admission; this overlay grants no whole-token assurance or collateralization measurement. July and August reports are genuine independent attestations, not financial-statement audits; no September report is published in the reviewed archive. Global Terms still permit reserve-related redemption delay and in-kind redemption; the approximate one-business-day flow is not an unconditional settlement bound.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Apex establishes the named Bermuda Commercial Bank CHF reserve account and operating-account separation at August testing times. It does not reconcile all retained VCHF deployments or establish holder insolvency priority, bank-failure continuity or successor-custody terms. These specific whole-component gaps, not an unknown bank or an absent monthly attestation, remain open.",
+          "sourceUrl": "https://vnx.io/reports/vnx-attestation-report-2026-08-31.pdf"
+        }
+      }
+    }
+  ]
+}

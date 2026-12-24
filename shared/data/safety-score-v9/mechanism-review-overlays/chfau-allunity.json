@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 80,
+      "assetId": "chfau-allunity",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "AllUnity CHF AU product disclosure",
+          "url": "https://allunity.com/chfau"
+        },
+        {
+          "label": "AllUnity CHF AU MiCA crypto-asset whitepaper v1.2",
+          "url": "https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf"
+        },
+        {
+          "label": "AllUnity Trust Center",
+          "url": "https://allunity.com/trust-center"
+        }
+      ],
+      "notes": "Reviewed 2026-08-08. The notified MiCA whitepaper identifies AllUnity as a BaFin-supervised electronic-money institution, states that CHF reserves are held in separate accounts at EU CRR credit institutions, describes them as insolvency remote, and records the statutory any-holder 1:1 redemption right under MiCA Article 49. That direct regulatory filing supports adequate claimAndSegregation. The documents do not identify the reserve banks, account allocations, anti-rehypothecation controls, or provider-failure and replacement procedures, so custodyContinuity is unavailable. As of 2026-12-22 the Trust Center lists Deloitte independent auditor reports for July to October 2026; their CHFAU coverage, scope and liability reconciliation have not been reviewed, so assuranceAndReconciliation stays unavailable rather than weak.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Searched https://allunity.com/chfau, https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf, and https://allunity.com/trust-center. They identify only generic EU CRR credit institutions and do not publish bank identities, allocations, anti-rehypothecation controls, or failure, replacement, and successor-custody mechanics.",
+          "sourceUrl": "https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Searched https://allunity.com/trust-center, https://allunity.com/chfau, and the current whitepaper at https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf. As of 2026-12-22 the Trust Center lists Deloitte independent auditor reports for July to October 2026; no independent reserve-to-liability reconciliation has been confirmed for CHFAU.",
+          "sourceUrl": "https://allunity.com/trust-center"
+        }
+      }
+    }
+  ]
+}

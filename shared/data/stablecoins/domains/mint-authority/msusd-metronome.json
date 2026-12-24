@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "All five authored msUSD deployments are native Metronome Synth liabilities. Registered Pool/DebtToken collateral paths mint locally behind each chain's 3-of-5 PoolRegistry governor Safe; each SyntheticToken and its local ProxyAdmin are separately upgradeable, while the LayerZero ProxyOFT caller is scored as bridge machinery rather than native issuance.",
+    "summary": "All five authored msUSD deployments are native Metronome Synth liabilities. Registered Pool/DebtToken collateral paths mint locally behind each chain's 3-of-5 PoolRegistry governor Safe, and a configured AMO address can also issue msUSD without CDP collateral up to governor-set caps: on Ethereum an AMO contract callable by the Safe or any one of three keeper keys, and on Hemi and Plasma the governor Safe itself. Optimism and Base also have an AMO contract, but no vault was configured there when read on 2026-12-22, so it could not mint. Each SyntheticToken and its local ProxyAdmin are separately upgradeable, while the LayerZero ProxyOFT caller is scored as bridge machinery rather than native issuance.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -22,11 +22,11 @@
         "0x29ad7fe4516909b9e498b5a65339e54791293234"
       ],
       "implementationAddresses": [
-        "0x206b88b20d9b2709153ab596add007b21124eb26",
-        "0xe8f4d8cf2cc7fd70d048b6188bc1d17e6a58245e",
-        "0xb0bb44f501fc5d45861086a49361df21164bf644",
-        "0x952a7dfa706806f1d744ff150dd231c0616e33d1",
-        "0x68c87ff1ce2630a180294b211d755e416a681245"
+        "0x6f22b2f9e0a0ea5e0921ce4e1ba82d04fa94f5ba",
+        "0xb9d3b12bd206afa3044b1c34fb709c07826aa548",
+        "0x700cf3d3fffe0d907f814f7107ebaa43bd5877f1",
+        "0xc2f8fa105cc23de703d4e5596f4819f5a7773c10",
+        "0x9924a65521523ce8498da5d10beb82cd36cc4f23"
       ],
       "adminAddresses": [
         "0x2fa85a496a9b79c6d50cef590304bdd36efa2dcc",
@@ -40,8 +40,8 @@
       ],
       "canChangeMintLogic": true,
       "controlRef": "Metronome Ethereum SyntheticToken ProxyAdmin owner",
-      "observedAt": "2026-08-16",
-      "observedBlock": 25770052,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688430,
       "sources": [
         {
           "label": "msUSD token on Etherscan",
@@ -66,7 +66,7 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "Native msUSD minting is accepted from registered Pool/DebtToken collateral paths (and the configured AMO auxiliary path) under governance-set collateral factors; the separate ProxyOFT caller is bridge issuance and is scored under Bridge Risk. There is no direct redemption and no off-protocol issuer minter in the native path.",
+        "capDescription": "Native msUSD minting is accepted from registered Pool/DebtToken collateral paths under governance-set collateral factors, and from the AMO contract, which mints without CDP collateral up to the maxAmoSupply and maxTotalSupply caps when called by the DAO Safe or one of three keeper keys; the separate ProxyOFT caller is bridge issuance and is scored under Bridge Risk. There is no direct redemption.",
         "observedAt": "2026-10-01",
         "observedBlock": 26095807,
         "sources": [
@@ -79,7 +79,7 @@
             "url": "https://raw.githubusercontent.com/autonomoussoftware/metronome-synth-public/main/contracts/SyntheticToken.sol"
           }
         ],
-        "evidence": "Current EIP-1967 reads on 2026-08-16 confirmed the five native SyntheticToken proxy/implementation/admin triples: Ethereum 0xab5e.../0x206b.../0x2fa8... at block 25770052, Optimism 0x9dab.../0xe8f4.../0xc44f... at block 155656872, Base 0x5267.../0xb0bb.../0xf3f1... at block 50061586, Hemi 0x3ea2.../0x952a.../0x51bc... at block 5087156, and Plasma 0x29ad.../0x68c8.../0xd7c7... at block 29972043. The verified SyntheticToken source gates native mint() to registered Pool/DebtToken paths; ProxyOFT minting is a separate bridge capability."
+        "evidence": "Current EIP-1967 reads on 2026-08-16 confirmed the five native SyntheticToken proxy/implementation/admin triples: Ethereum 0xab5e.../0x206b.../0x2fa8... at block 25770052, Optimism 0x9dab.../0xe8f4.../0xc44f... at block 155656872, Base 0x5267.../0xb0bb.../0xf3f1... at block 50061586, Hemi 0x3ea2.../0x952a.../0x51bc... at block 5087156, and Plasma 0x29ad.../0x68c8.../0xd7c7... at block 29972043. The verified SyntheticToken source admits native mint() from registered Pool/DebtToken contracts and from the configured AMO address; ProxyOFT minting is a separate bridge capability."
       },
       {
         "chain": "ethereum",
@@ -90,7 +90,7 @@
         "label": "Metronome DAO multisig (3-of-5 Gnosis Safe)",
         "role": "governor",
         "authorityType": "safe",
-        "directMintAbility": "parameter-only",
+        "directMintAbility": "cap-limited",
         "canRaiseCap": true,
         "threshold": 3,
         "signerCount": 5,
@@ -111,13 +111,15 @@
           "observedBlock": 25290617,
           "source": "safe-api"
         },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Metronome DAO multisig on Etherscan",
             "url": "https://etherscan.io/address/0xd1DE3F9CD4AE2F23DA941a67cA4C739f8dD9Af33"
           }
         ],
-        "evidence": "Ethereum PoolRegistry 0x11eaD85C679eAF528c9C1FE094bF538Db880048A governor() and the SyntheticToken ProxyAdmin owner resolve to this 3-of-5 Safe. Current chain reads found five owners, no enabled modules, zero guard, and no timelock; the governor controls native pool registration, collateral parameters, token activation, and total-supply caps. Bridge caps and ProxyOFT configuration are separately scored under Bridge Risk."
+        "evidence": "Ethereum PoolRegistry 0x11eaD85C679eAF528c9C1FE094bF538Db880048A governor() and the SyntheticToken ProxyAdmin owner resolve to this 3-of-5 Safe. Current chain reads found five owners, no enabled modules, zero guard, and no timelock; the governor controls native pool registration, collateral parameters, token activation, and total-supply caps. Bridge caps and ProxyOFT configuration are separately scored under Bridge Risk. The Safe also governs the AMO: it can mint msUSD through AMO.mintAndDeposit, manages the three keeper keys, and sets the AMO minter and maxAmoSupply."
       },
       {
         "chain": "optimism",
@@ -144,7 +146,7 @@
             "url": "https://raw.githubusercontent.com/autonomoussoftware/metronome-synth-public/main/contracts/SyntheticToken.sol"
           }
         ],
-        "evidence": "At Optimism block 155656872, the EIP-1967 SyntheticToken proxy resolved to implementation 0xe8f4d8cf2cc7fd70d048b6188bc1d17e6a58245e and ProxyAdmin 0xc44f15dde7b39da0e687a86b3201b4c8e8ce8cc3. The verified implementation gates native mint() to registered Pool/DebtToken paths; ProxyOFT minting is separately scored as bridge machinery."
+        "evidence": "At Optimism block 155656872, the EIP-1967 SyntheticToken proxy resolved to implementation 0xe8f4d8cf2cc7fd70d048b6188bc1d17e6a58245e and ProxyAdmin 0xc44f15dde7b39da0e687a86b3201b4c8e8ce8cc3. The verified implementation admits native mint() from registered Pool/DebtToken contracts and from the configured AMO contract 0x2F248e80901aE9e5b2109524546D68d425Df9543, which had no vault configured and could not mint when read on 2026-12-22; ProxyOFT minting is separately scored as bridge machinery."
       },
       {
         "chain": "base",
@@ -171,7 +173,7 @@
             "url": "https://raw.githubusercontent.com/autonomoussoftware/metronome-synth-public/main/contracts/SyntheticToken.sol"
           }
         ],
-        "evidence": "At Base block 50061586, the EIP-1967 SyntheticToken proxy resolved to implementation 0xb0bb44f501fc5d45861086a49361df21164bf644 and ProxyAdmin 0xf3f1b456fb3a61d96024dfbb8ef9be510b689ba6. The verified implementation gates native mint() to registered Pool/DebtToken paths; ProxyOFT minting is separately scored as bridge machinery."
+        "evidence": "At Base block 50061586, the EIP-1967 SyntheticToken proxy resolved to implementation 0xb0bb44f501fc5d45861086a49361df21164bf644 and ProxyAdmin 0xf3f1b456fb3a61d96024dfbb8ef9be510b689ba6. The verified implementation admits native mint() from registered Pool/DebtToken contracts and from the configured AMO contract 0xDb9bD9eb1CdD9AE62A2e9569075A5154296CD632, which had no vault configured and could not mint when read on 2026-12-22; ProxyOFT minting is separately scored as bridge machinery."
       },
       {
         "chain": "hemi",
@@ -185,7 +187,7 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "Registered Hemi Pool/DebtToken collateral paths mint native msUSD under local collateral factors. The Hemi ProxyOFT is a separate bridge caller and is excluded from native Mint Authority posture.",
+        "capDescription": "Registered Hemi Pool/DebtToken collateral paths mint native msUSD under local collateral factors. The Hemi governor Safe is also the AMO address and can mint without collateral up to the maxAmoSupply cap, which it can raise. The Hemi ProxyOFT is a separate bridge caller and is excluded from native Mint Authority posture.",
         "observedAt": "2026-08-16",
         "observedBlock": 5087156,
         "sources": [
@@ -198,7 +200,7 @@
             "url": "https://raw.githubusercontent.com/autonomoussoftware/metronome-synth-public/main/contracts/SyntheticToken.sol"
           }
         ],
-        "evidence": "At Hemi block 5087156, the EIP-1967 SyntheticToken proxy resolved to implementation 0x952a7dfa706806f1d744ff150dd231c0616e33d1 and ProxyAdmin 0x51bc603a29bef7181e9866ed27beaae215865761. The verified implementation gates native mint() to registered Pool/DebtToken paths; ProxyOFT minting is separately scored as bridge machinery."
+        "evidence": "At Hemi block 5087156, the EIP-1967 SyntheticToken proxy resolved to implementation 0x952a7dfa706806f1d744ff150dd231c0616e33d1 and ProxyAdmin 0x51bc603a29bef7181e9866ed27beaae215865761. The verified implementation admits native mint() from registered Pool/DebtToken contracts and from the configured AMO address, which is the Hemi governor Safe 0x468f87db090bc61c690cd86430b5407675b99242; ProxyOFT minting is separately scored as bridge machinery."
       },
       {
         "chain": "plasma",
@@ -212,7 +214,7 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The Plasma SyntheticToken is an authored native deployment, but its current PoolRegistry has no registered collateral pool in the reviewed graph; native Pool/DebtToken minting therefore remains a governed capability distinct from the active bridge and AMO paths.",
+        "capDescription": "The Plasma SyntheticToken is an authored native deployment with no registered collateral pool in the reviewed PoolRegistry graph; native issuance therefore runs through the AMO address, which is the Plasma governor Safe itself and can mint without collateral up to the maxAmoSupply cap, which it can raise. Bridge minting through the ProxyOFT is scored separately.",
         "observedAt": "2026-08-16",
         "observedBlock": 29972043,
         "sources": [
@@ -236,7 +238,7 @@
         "label": "Metronome Optimism PoolRegistry governor Safe (3-of-5)",
         "role": "governor",
         "authorityType": "safe",
-        "directMintAbility": "parameter-only",
+        "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "threshold": 3,
         "signerCount": 5,
@@ -245,12 +247,12 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 155656872,
-          "observedAt": "2026-08-16",
+          "observedBlock": 161207963,
+          "observedAt": "2026-12-23",
           "source": "onchain"
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 155656872,
+        "observedAt": "2026-12-23",
+        "observedBlock": 161207963,
         "sources": [
           {
             "label": "Optimism PoolRegistry",
@@ -261,7 +263,7 @@
             "url": "https://optimistic.etherscan.io/address/0xe01df4ac1e1e57266900e62c37f12c986495a618"
           }
         ],
-        "evidence": "The Optimism PoolRegistry 0xe7C65eAEb1Ca920f0DB73cDFb4915Dd31472a6a1 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock."
+        "evidence": "The Optimism PoolRegistry 0xe7C65eAEb1Ca920f0DB73cDFb4915Dd31472a6a1 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock. At Optimism block 161207963, verified SyntheticToken implementation 0xb9d3b12bd206afa3044b1c34fb709c07826aa548 let this governor set the AMO address and its supply cap (updateAmo and updateMaxAmoSupply), and the AMO address can mint msUSD. The Safe can therefore authorize a new minter."
       },
       {
         "chain": "base",
@@ -272,7 +274,7 @@
         "label": "Metronome Base PoolRegistry governor Safe (3-of-5)",
         "role": "governor",
         "authorityType": "safe",
-        "directMintAbility": "parameter-only",
+        "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "threshold": 3,
         "signerCount": 5,
@@ -281,12 +283,12 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 50061586,
-          "observedAt": "2026-08-16",
+          "observedBlock": 74121668,
+          "observedAt": "2026-12-23",
           "source": "onchain"
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 50061586,
+        "observedAt": "2026-12-23",
+        "observedBlock": 74121668,
         "sources": [
           {
             "label": "Base PoolRegistry",
@@ -297,7 +299,7 @@
             "url": "https://basescan.org/address/0xe01df4ac1e1e57266900e62c37f12c986495a618"
           }
         ],
-        "evidence": "The Base PoolRegistry 0x4372A2b9304296c06197a823f25Cf03119d2Fd82 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock."
+        "evidence": "The Base PoolRegistry 0x4372A2b9304296c06197a823f25Cf03119d2Fd82 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock. At Base block 74121668, verified SyntheticToken implementation 0x700cf3d3fffe0d907f814f7107ebaa43bd5877f1 let this governor set the AMO address and its supply cap (updateAmo and updateMaxAmoSupply), and the AMO address can mint msUSD. The Safe can therefore authorize a new minter."
       },
       {
         "chain": "hemi",
@@ -308,7 +310,7 @@
         "label": "Metronome Hemi PoolRegistry governor Safe (3-of-5)",
         "role": "governor",
         "authorityType": "safe",
-        "directMintAbility": "parameter-only",
+        "directMintAbility": "cap-limited",
         "canRaiseCap": true,
         "threshold": 3,
         "signerCount": 5,
@@ -317,12 +319,12 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 5087156,
-          "observedAt": "2026-08-16",
+          "observedBlock": 6008815,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 5087156,
+        "observedAt": "2026-12-22",
+        "observedBlock": 6008815,
         "sources": [
           {
             "label": "Hemi PoolRegistry",
@@ -333,7 +335,7 @@
             "url": "https://explorer.hemi.xyz/address/0x468f87db090bc61c690cd86430b5407675b99242"
           }
         ],
-        "evidence": "The Hemi PoolRegistry 0xDBd9Cfb0b54C08E75085f8c8844E8054d13Bd39a returns governor 0x468f87db090bc61c690cd86430b5407675b99242. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock."
+        "evidence": "The Hemi PoolRegistry 0xDBd9Cfb0b54C08E75085f8c8844E8054d13Bd39a returns governor 0x468f87db090bc61c690cd86430b5407675b99242. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock. The Safe is also the SyntheticToken amo() address, so it can mint msUSD directly without collateral up to maxAmoSupply (10,000 msUSD when read), which it can raise."
       },
       {
         "chain": "plasma",
@@ -344,7 +346,7 @@
         "label": "Metronome Plasma PoolRegistry governor Safe (3-of-5)",
         "role": "governor",
         "authorityType": "safe",
-        "directMintAbility": "parameter-only",
+        "directMintAbility": "cap-limited",
         "canRaiseCap": true,
         "threshold": 3,
         "signerCount": 5,
@@ -353,12 +355,12 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 29972043,
-          "observedAt": "2026-08-16",
+          "observedBlock": 40996083,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 29972043,
+        "observedAt": "2026-12-22",
+        "observedBlock": 40996083,
         "sources": [
           {
             "label": "Plasma PoolRegistry",
@@ -369,7 +371,7 @@
             "url": "https://plasmascan.to/address/0xe01df4ac1e1e57266900e62c37f12c986495a618"
           }
         ],
-        "evidence": "The Plasma PoolRegistry 0x1c1c67E52942F4dd20a7262a9d17eA2A2e16Acf3 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock; no registered Plasma collateral pool was found in the reviewed graph."
+        "evidence": "The Plasma PoolRegistry 0x1c1c67E52942F4dd20a7262a9d17eA2A2e16Acf3 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock; no registered Plasma collateral pool was found in the reviewed graph. The Safe is also the SyntheticToken amo() address, so it can mint msUSD directly without collateral up to maxAmoSupply (2,000,000 msUSD when read), which it can raise."
       },
       {
         "chain": "ethereum",
@@ -550,6 +552,59 @@
           }
         ],
         "evidence": "At Plasma block 29972043, SyntheticToken ProxyAdmin 0xd7c751fa32590451548b100c4f6442f062c9bc8e owner() returned 0xe01df4ac1e1e57266900e62c37f12c986495a618."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x82Ed3Fc9D93112124B04B6C7B35394A5AbA8af39",
+        "deploymentRefs": [
+          "ethereum:0xab5eb14c09d416f0ac63661e57edb7aecdb9befa"
+        ],
+        "label": "Metronome Ethereum AMO (msUSD auxiliary minter)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The AMO mints msUSD without CDP collateral into the vamsUSD vault 0x4C73F025a1947ec770327B9956Fc61f535F72C22 and holds the vault shares. mintAndDeposit is callable by the DAO Safe or any one of three keeper keys, bounded by the token's maxAmoSupply and maxTotalSupply caps.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "sources": [
+          {
+            "label": "Metronome Ethereum AMO",
+            "url": "https://etherscan.io/address/0x82Ed3Fc9D93112124B04B6C7B35394A5AbA8af39"
+          },
+          {
+            "label": "Verified AMO implementation source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xd33dfae3418fc666958dde0c8f7dee2562ab3ce0?fields=sources"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430, SyntheticToken amo() returned this contract, maxAmoSupply and maxTotalSupply were 35,000,000 msUSD each and amoSupply was 26,866,009 msUSD. governor() is the 3-of-5 Safe 0xd1DE3F9CD4AE2F23DA941a67cA4C739f8dD9Af33, which adds or removes keepers, sets the vault and can sweep tokens. The AMO is an upgradeable proxy: implementation 0xd33dfae3418fc666958dde0c8f7dee2562ab3ce0, ProxyAdmin 0x52b9072b7410c9eaf4d96fa98dc7ef351c1333b9 owned by the same Safe."
+      },
+      {
+        "chain": "ethereum",
+        "deploymentRefs": [
+          "ethereum:0xab5eb14c09d416f0ac63661e57edb7aecdb9befa"
+        ],
+        "label": "Metronome Ethereum AMO keeper EOAs (3, any one can act)",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Any one of the three keeper keys can make the AMO mint msUSD without CDP collateral into its configured vault, up to the maxAmoSupply and maxTotalSupply caps. A keeper cannot choose another recipient, sweep tokens or raise the caps.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "sources": [
+          {
+            "label": "Metronome Ethereum AMO",
+            "url": "https://etherscan.io/address/0x82Ed3Fc9D93112124B04B6C7B35394A5AbA8af39"
+          },
+          {
+            "label": "Verified AMO implementation source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xd33dfae3418fc666958dde0c8f7dee2562ab3ce0?fields=sources"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430, AMO getKeepers() returned 0xdf826ff6518e609E4cEE86299d40611C148099d5 (EIP-7702 delegated EOA), 0xb3983cDdBa4B127960A4cDD531AB989264509e23 (EOA, also an owner of the DAO Safe) and 0x7EEeF54Df0596633dbf6Fa3C88dEB1E3eA85ECE8 (EOA). The verified onlyAuthorized modifier admits a single keeper or the governor, and a simulated mintAndDeposit call succeeded from each keeper and reverted from an unrelated address."
       }
     ],
     "economicCapSemantics": "unbounded",

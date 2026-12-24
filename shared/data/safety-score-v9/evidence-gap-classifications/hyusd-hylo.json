@@ -1,0 +1,560 @@
+{
+  "entries": [
+    {
+      "_order": 487,
+      "id": "uw-hyusd-hylo-386a93e6a2b2571d",
+      "assetId": "hyusd-hylo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ab0086e6ebd87624432e1cfd",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R49)",
+      "sourcesRefs": [
+        "source:9b60237c754d0e3c767ee895"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b8c35588b4f2676cfd3dda55",
+        "surface:29f605141a7adcc3e470a727",
+        "surface:6283dba71d5211e184f10af4",
+        "surface:d8d4b1a8d27d67b5a302850d",
+        "surface:cb3f3a1296d537f5dcbfa742",
+        "surface:b8f29e9eb51216bc078fa102",
+        "surface:1246cf8fc7dd99c959087cef",
+        "surface:9e17b5c399346f336f9eec3b",
+        "surface:16870baf9bdba4522ebabd3e"
+      ],
+      "rationale": "No assured whole-position liquidityHorizon is published for SOL-LST, cbBTC or HYPE. Architecture, routing, risk docs and audit describe assets, pricing and CR-dependent redemption eligibility/fees, USDC availability and stale-price restrictions, not a full scoped position realization maximum. Atomic execution or liquid-token transferability alone does not prove immediate USD liquidity."
+    },
+    {
+      "_order": 488,
+      "id": "uw-hyusd-hylo-623b02a0023b8649",
+      "assetId": "hyusd-hylo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cc514fd522899a4dbe5d4716",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R49)",
+      "sourcesRefs": [
+        "source:9b60237c754d0e3c767ee895"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b8c35588b4f2676cfd3dda55",
+        "surface:29f605141a7adcc3e470a727",
+        "surface:6283dba71d5211e184f10af4",
+        "surface:d8d4b1a8d27d67b5a302850d",
+        "surface:cb3f3a1296d537f5dcbfa742",
+        "surface:b8f29e9eb51216bc078fa102",
+        "surface:1246cf8fc7dd99c959087cef",
+        "surface:9e17b5c399346f336f9eec3b",
+        "surface:16870baf9bdba4522ebabd3e"
+      ],
+      "rationale": "No assured whole-position liquidityHorizon is published for SOL-LST, cbBTC or HYPE. Architecture, routing, risk docs and audit describe assets, pricing and CR-dependent redemption eligibility/fees, USDC availability and stale-price restrictions, not a full scoped position realization maximum. Atomic execution or liquid-token transferability alone does not prove immediate USD liquidity."
+    },
+    {
+      "_order": 489,
+      "id": "uw-hyusd-hylo-d7cef49dabed1938",
+      "assetId": "hyusd-hylo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d130a77c23fae9f60923abce",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R49)",
+      "sourcesRefs": [
+        "source:9b60237c754d0e3c767ee895"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b8c35588b4f2676cfd3dda55",
+        "surface:29f605141a7adcc3e470a727",
+        "surface:6283dba71d5211e184f10af4",
+        "surface:d8d4b1a8d27d67b5a302850d",
+        "surface:cb3f3a1296d537f5dcbfa742",
+        "surface:b8f29e9eb51216bc078fa102",
+        "surface:1246cf8fc7dd99c959087cef",
+        "surface:9e17b5c399346f336f9eec3b",
+        "surface:16870baf9bdba4522ebabd3e"
+      ],
+      "rationale": "No assured whole-position liquidityHorizon is published for SOL-LST, cbBTC or HYPE. Architecture, routing, risk docs and audit describe assets, pricing and CR-dependent redemption eligibility/fees, USDC availability and stale-price restrictions, not a full scoped position realization maximum. Atomic execution or liquid-token transferability alone does not prove immediate USD liquidity."
+    },
+    {
+      "_order": 1238,
+      "id": "lane37-hyusd-usdc-pool-liquidity-nondisclosure",
+      "assetId": "hyusd-hylo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:930c73cba9ea2c05b45750b5",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:04Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane37Reservoir)",
+      "sourcesRefs": [
+        "source:9ff1f3a830f128599efeb53e",
+        "source:1026c48572f98b3ab2ac0e94"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d8d4b1a8d27d67b5a302850d",
+        "surface:cb3f3a1296d537f5dcbfa742",
+        "surface:b8f29e9eb51216bc078fa102",
+        "surface:9c282fdf05ada43f52432dd6",
+        "surface:21fba570a2585f803f4f458b",
+        "surface:1246cf8fc7dd99c959087cef"
+      ],
+      "rationale": "Reviewed exact hyUSD identity and the disclosed USDC pool route, fees, liquidity and oracle prerequisites on 2026-10-09. The primary issuer surfaces do not publish a bounded maximum for realizing the entire protocol-held USDC pool in fiat USD. Public conditional redemption and a one-dollar face-value convention do not prove a same-day or one-day reserve horizon. Preserve liquidityHorizon unknown and current composition weights; classify only this exact missing reserve factor as researched non-disclosure. Existing recent C classifications for SOL LST, cbBTC and HYPE are untouched."
+    },
+    {
+      "_order": 2093,
+      "id": "nd2-20261106-hyusd-hylo-liquidityHorizon-1",
+      "assetId": "hyusd-hylo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:7b798c35431173eb578d871f",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:75b0ad1eab0554ea717b4521",
+        "source:a8a9d523bed71484bc2ff8b7",
+        "source:1d42d06889a865ebd82a2ad7",
+        "source:a3eee6b3c543dda5c1d82b51",
+        "source:d7ddcebf08885d6dfcb161b8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cb3f3a1296d537f5dcbfa742",
+        "surface:22c5d21990321fa851e81843",
+        "surface:822c3eb5e4fbfeed5f4a777a",
+        "surface:6c82b5f6aec37e86c7f11b34",
+        "surface:5db954ba0d4d1a0bf1b3c44b"
+      ],
+      "rationale": "The official pinned SDK and current primary token API independently bind ZEC to exact Solana mint A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS. Public Hylo mechanics, bridge descriptions and API terms do not disclose a legal backing obligor or maximum whole-claim final-USD realization horizon for this mint. Generic route operators, token labels and conditional paths cannot be promoted into those facts."
+    },
+    {
+      "_order": 2126,
+      "id": "hyusd-hylo-exit-cost-20261123",
+      "assetId": "hyusd-hylo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:hyusd-hylo:collateral-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:de9c020103afcf4c2c08f9b1",
+        "source:bf8ca66db1fa34f849fdfe17"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cb3f3a1296d537f5dcbfa742",
+        "surface:d8d4b1a8d27d67b5a302850d",
+        "surface:c97329eb060a9de2a8195a84",
+        "surface:b8f29e9eb51216bc078fa102",
+        "surface:1246cf8fc7dd99c959087cef"
+      ],
+      "rationale": "No fixed or capped same-notional redemption cost bound is published for Hylo hyUSD. Dynamic collateral routing documentation states the USDC pool redeem fee is configurable ('currently 0.2%') and available only while Pyth USDC/USD stays within a configurable par tolerance (at most $0.001) and USDC is present, while volatile pools (SOL, BTC, HYPE) charge piecewise-linear CR-dependent fees without publishing numeric control points or a hard maximum fee cap, and reject redemptions above the upper CR domain."
+    },
+    {
+      "_order": 2127,
+      "id": "hyusd-hylo-exit-output-20261123",
+      "assetId": "hyusd-hylo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:hyusd-hylo:collateral-redeem",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:13876f99bc0a53312db0bf68",
+        "source:ff098d9b14be6a61236d713f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d8d4b1a8d27d67b5a302850d",
+        "surface:cb3f3a1296d537f5dcbfa742",
+        "surface:1246cf8fc7dd99c959087cef",
+        "surface:6283dba71d5211e184f10af4"
+      ],
+      "rationale": "No complete deployed redemption output set is published for Hylo hyUSD. While V2 architecture docs describe dynamic routing across a mutable SOL LST registry (currently jitoSOL and hyloSOL), cbBTC, HYPE, and overflow USDC pools, Hylo's official mainnet address directory still marks V2 xBTC as [TBD] and does not publish complete V2 pool/exchange contract bindings."
+    },
+    {
+      "_order": 2153,
+      "id": "resv0-20261123-hyusd-hylo-onyc-pool-liquidity",
+      "assetId": "hyusd-hylo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:95ba00778f9f1880e9934457",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:30:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+      "sourcesRefs": [
+        "source:09fe70f564b9d97962af9fcb",
+        "source:8ba0cefb01e5a06d4be0408c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a99931ef323a9ddbfcf54509",
+        "surface:6fc140282d6c05f4fca38638",
+        "surface:5c67ee6cab7de7d18f51c2f6",
+        "surface:ef78f06f649d318bf3499d1e",
+        "surface:f7fdf31e6b45f9c00626c590",
+        "surface:33093bb56b3140c3cc516d17",
+        "surface:ce8334907eac9eedd0fb83fd"
+      ],
+      "rationale": "No assured whole-position liquidityHorizon is published for Hylo ONYC pool collateral (hylo-solana:onyc-pool). Consistent with Hylo sibling pools (CR-dependent redemption and stale-price gates), OnRe primary ONyc redemption is KYC-gated, draws from a management-discretionary ~15% redemption vault with utilization-dependent haircuts, and sets no maximum full-position cash realization interval."
+    },
+    {
+      "_order": 2154,
+      "id": "resv0-20261123-hyusd-hylo-onyc-pool-maturity",
+      "assetId": "hyusd-hylo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:95ba00778f9f1880e9934457",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:30:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+      "sourcesRefs": [
+        "source:8ba0cefb01e5a06d4be0408c",
+        "source:26dc823bdcbb0a27d950caec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a99931ef323a9ddbfcf54509",
+        "surface:6fc140282d6c05f4fca38638",
+        "surface:5c67ee6cab7de7d18f51c2f6",
+        "surface:ef78f06f649d318bf3499d1e",
+        "surface:f7fdf31e6b45f9c00626c590",
+        "surface:33093bb56b3140c3cc516d17",
+        "surface:ce8334907eac9eedd0fb83fd"
+      ],
+      "rationale": "Hylo ONYC pool collateral is classified as fund-share (On Re SAC Ltd segregated account reinsurance share). Public OnRe docs describe short-duration reinsurance/ILW deals and supporting collateral qualitatively, without publishing a governing legal prospectus establishing open-ended share applicability or a contractual maximum maturityDaysMax for ONyc or its underlying reinsurance/collateral book."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 544,
+      "id": "source:9b60237c754d0e3c767ee895",
+      "value": {
+        "url": "https://docs.hylo.so/protocol-overview/dynamic-collateral-routing.md",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": null,
+        "location": "High CR Pool",
+        "excerpt": "Low mint fee, and no redemptions above 150% CR. Attracts inflows, stops outflows.",
+        "assertion": "SOL-LST, cbBTC and HYPE redemption is state-gated, with no guaranteed whole-slice realization time."
+      }
+    },
+    {
+      "_order": 1349,
+      "id": "source:9ff1f3a830f128599efeb53e",
+      "value": {
+        "url": "https://docs.hylo.so/protocol-overview/dynamic-collateral-routing.md",
+        "observedAt": "2026-10-09T10:33:04Z",
+        "datumAsOf": null,
+        "location": "Volatile Pools / Redeem Fee Curve",
+        "excerpt": "Redemptions stay available through any pool below the target, and through the USDC pool while it holds enough USDC and USDC is within its par tolerance.",
+        "assertion": "Issuer discloses conditional USDC redemption and par gating, without a maximum whole-position fiat-USD realization horizon for the protocol-held USDC reserve exposure."
+      }
+    },
+    {
+      "_order": 1350,
+      "id": "source:1026c48572f98b3ab2ac0e94",
+      "value": {
+        "url": "https://docs.hylo.so/protocol-overview/multi-asset-architecture.md",
+        "observedAt": "2026-10-09T10:33:04Z",
+        "datumAsOf": null,
+        "location": "USDC Pool",
+        "excerpt": "The USDC pool is the other side of all collateral rebalancing routes",
+        "assertion": "The USDC inventory supports redemptions and rebalancing; an unstaked USDC label alone does not evidence unrestricted whole-position cash realization under all program gates."
+      }
+    },
+    {
+      "_order": 2962,
+      "id": "source:75b0ad1eab0554ea717b4521",
+      "value": {
+        "url": "https://docs.hylo.so/protocol-overview/dynamic-collateral-routing.md",
+        "observedAt": "2026-11-06T21:00:38Z",
+        "datumAsOf": null,
+        "location": "Redeem Fee Curve; USDC Pool",
+        "excerpt": "that pool does not quote the redemption",
+        "assertion": "Describes collateral-ratio and liquidity-conditional redemption paths without a maximum for realizing the entire exact ZEC collateral claim into final USD."
+      }
+    },
+    {
+      "_order": 2963,
+      "id": "source:a8a9d523bed71484bc2ff8b7",
+      "value": {
+        "url": "https://raw.githubusercontent.com/hylo-so/sdk/35707b6477c7459f9429067527e48b65d021d342/hylo-idl/src/tokens.rs",
+        "observedAt": "2026-11-06T21:00:38Z",
+        "datumAsOf": null,
+        "location": "hylo-idl/src/tokens.rs; impl TokenMint for ZEC",
+        "excerpt": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+        "assertion": "Binds the exact configured collateral mint to the ZEC token label; it names no legal issuer, economic obligor, complete backing promise or redemption horizon."
+      }
+    },
+    {
+      "_order": 2964,
+      "id": "source:1d42d06889a865ebd82a2ad7",
+      "value": {
+        "url": "https://1click.chaindefuser.com/v0/tokens",
+        "observedAt": "2026-11-06T21:00:38Z",
+        "datumAsOf": null,
+        "location": "Solana ZEC row for the exact Hylo SDK mint",
+        "excerpt": "1cs_v1:sol:spl:A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+        "assertion": "Corroborates the exact ZEC mint identity, but supplies neither a legal backing obligor nor complete realization terms; priceUpdatedAt dates pricing, not the instrument."
+      }
+    },
+    {
+      "_order": 2965,
+      "id": "source:a3eee6b3c543dda5c1d82b51",
+      "value": {
+        "url": "https://docs.near-intents.org/integration/bridging/overview.md",
+        "observedAt": "2026-11-06T21:00:38Z",
+        "datumAsOf": null,
+        "location": "Omni, POA and HOT bridge descriptions",
+        "excerpt": "Each bridge handles a different set of chains and has its own trust model.",
+        "assertion": "Describes generic bridge infrastructure and supported chains; it does not bind a whole backing obligation or cash-realization deadline to the exact ZEC mint."
+      }
+    },
+    {
+      "_order": 2966,
+      "id": "source:d7ddcebf08885d6dfcb161b8",
+      "value": {
+        "url": "https://docs.near-intents.org/security-compliance/terms-of-service.md",
+        "observedAt": "2026-11-06T21:01:52Z",
+        "datumAsOf": "2026-10-07",
+        "location": "Last Updated: October 7, 2026; What the 1Click Service Is Not",
+        "excerpt": "does not pool user funds, act as counterparty, or provide financial guarantees",
+        "assertion": "The terms identify the API operator and delimit the routing service; that entity is not established as the backing obligor of the exact ZEC mint."
+      }
+    },
+    {
+      "_order": 3031,
+      "id": "source:de9c020103afcf4c2c08f9b1",
+      "value": {
+        "url": "https://docs.hylo.so/protocol-overview/dynamic-collateral-routing.md",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "USDC Pool: Flat Fees & Volatile Pools: Fee Curves",
+        "excerpt": "It applies a flat mint fee and a flat redeem fee, each configured separately and independent of CR. The mint fee is currently 0% and the redeem fee is 0.2%. ... For volatile collateral pools (SOL, BTC, HYPE), Hylo uses two independent piecewise fee curves, one for minting and one for redemption.",
+        "assertion": "Hylo's USDC redeem fee is described as 'currently 0.2%' (separately configurable) and volatile pools use piecewise CR-dependent curves whose numeric fee caps/parameters are not published."
+      }
+    },
+    {
+      "_order": 3032,
+      "id": "source:bf8ca66db1fa34f849fdfe17",
+      "value": {
+        "url": "https://docs.hylo.so/technical-addendum/hylo-equations.md",
+        "observedAt": "2026-11-23T23:22:00Z",
+        "datumAsOf": null,
+        "location": "Dynamic Collateral Routing — Piecewise-Linear Fee Curves",
+        "excerpt": "Each curve is defined as a set of (CR, fee) control points with linear interpolation between them. ... Redeem fee curve: Shape: monotonically increasing; fee is zero at the lower CR bound, rising to maximum at the upper bound ... Above domain: redemption is rejected (no valid fee)",
+        "assertion": "Hylo's technical equations publish no numeric maximum redemption fee bound or control-point table for either the USDC pool or the volatile pools."
+      }
+    },
+    {
+      "_order": 3033,
+      "id": "source:13876f99bc0a53312db0bf68",
+      "value": {
+        "url": "https://docs.hylo.so/protocol-overview/multi-asset-architecture.md",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "Collateral Pools — SOL, BTC, HYPE, USDC",
+        "excerpt": "The SOL collateral pool consists of Liquid Staking Tokens (LSTs) supported in Hylo's LST registry, currently consisting of jitoSOL and hyloSOL. ... The BTC collateral pool consists of cbBTC ... The HYPE collateral pool consists of HYPE",
+        "assertion": "Hylo V2 docs describe a multi-pool architecture with a registry-mutable LST list plus cbBTC, HYPE, and overflow USDC pools, routed dynamically to whichever pool quotes the lowest fee."
+      }
+    },
+    {
+      "_order": 3034,
+      "id": "source:ff098d9b14be6a61236d713f",
+      "value": {
+        "url": "https://docs.hylo.so/security/onchain-addresses.md",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "V2 Token Mints",
+        "excerpt": "| xBTC | `[TBD]` | Leveraged BTC token |",
+        "assertion": "Hylo's official mainnet address directory still lists V2 xBTC as [TBD] and omits V2 exchange/pool program addresses, leaving the deployed production collateral output set incomplete."
+      }
+    },
+    {
+      "_order": 3075,
+      "id": "source:09fe70f564b9d97962af9fcb",
+      "value": {
+        "url": "https://docs.onre.finance/technical-resources/redemptions-and-onchain-liquidity.md",
+        "observedAt": "2026-11-23T23:25:48Z",
+        "datumAsOf": null,
+        "location": "Redeeming ONyc / Redemption Pricing / Redemption Liquidity",
+        "excerpt": "Eligible holders are only those whose wallets have been verified through the application onboarding process... OnRe targets this portion to be about 15% of the capital. This figure is subject to change... unit price itself is discounted according to a convex power curve.",
+        "assertion": "OnRe primary ONyc redemptions are KYC-gated, funded from a management-discretionary ~15% liquidity carve-out with a utilization-based haircut curve, and establish no guaranteed full-position liquidityHorizon."
+      }
+    },
+    {
+      "_order": 3076,
+      "id": "source:8ba0cefb01e5a06d4be0408c",
+      "value": {
+        "url": "https://docs.onre.finance/introduction/onre-tokenized-reinsurance-onyc.md",
+        "observedAt": "2026-11-23T23:25:48Z",
+        "datumAsOf": null,
+        "location": "OnRe Tokenized Reinsurance (ONyc)",
+        "excerpt": "ONyc is an onchain yield-bearing asset that represents a proportional share of a regulated segregated account used for underwriting short-duration insurance and reinsurance contracts... It is not a stablecoin, is not intended to behave like one, and is not corporate credit or a tokenized hedge fund.",
+        "assertion": "OnRe describes ONyc as a segregated-account reinsurance fund share without publishing a legal prospectus establishing open-ended share status or a contractual maturityDaysMax for the token or underlying reinsurance contracts."
+      }
+    },
+    {
+      "_order": 3077,
+      "id": "source:26dc823bdcbb0a27d950caec",
+      "value": {
+        "url": "https://docs.onre.finance/reinsurance-framework/portfolio-makeup.md",
+        "observedAt": "2026-11-23T23:27:38Z",
+        "datumAsOf": null,
+        "location": "Portfolio Makeup / Portfolio Structure",
+        "excerpt": "Our portfolio is built around a balanced mix of specialty insurance programs and property catastrophe Industry Loss Warranties (ILWs)... short-duration, and resilient across market cycles.",
+        "assertion": "Qualitative short-duration language without an itemized contract maturity schedule or contractual maximum maturity cap does not establish maturityDaysMax."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1420,
+      "id": "surface:b8c35588b4f2676cfd3dda55",
+      "value": "https://hylo.so/"
+    },
+    {
+      "_order": 1421,
+      "id": "surface:29f605141a7adcc3e470a727",
+      "value": "https://docs.hylo.so/llms.txt"
+    },
+    {
+      "_order": 1422,
+      "id": "surface:6283dba71d5211e184f10af4",
+      "value": "https://docs.hylo.so/product-guide/stablecoin.md"
+    },
+    {
+      "_order": 1423,
+      "id": "surface:d8d4b1a8d27d67b5a302850d",
+      "value": "https://docs.hylo.so/protocol-overview/multi-asset-architecture.md"
+    },
+    {
+      "_order": 1424,
+      "id": "surface:cb3f3a1296d537f5dcbfa742",
+      "value": "https://docs.hylo.so/protocol-overview/dynamic-collateral-routing.md"
+    },
+    {
+      "_order": 1425,
+      "id": "surface:b8f29e9eb51216bc078fa102",
+      "value": "https://docs.hylo.so/protocol-overview/risk-management.md"
+    },
+    {
+      "_order": 1426,
+      "id": "surface:1246cf8fc7dd99c959087cef",
+      "value": "https://docs.hylo.so/security/onchain-addresses.md"
+    },
+    {
+      "_order": 1427,
+      "id": "surface:9e17b5c399346f336f9eec3b",
+      "value": "https://docs.hylo.so/security/audits.md"
+    },
+    {
+      "_order": 1428,
+      "id": "surface:16870baf9bdba4522ebabd3e",
+      "value": "https://hylo-audits.s3.us-east-2.amazonaws.com/Accretion-HyloV2-July2026.pdf"
+    },
+    {
+      "_order": 2717,
+      "id": "surface:9c282fdf05ada43f52432dd6",
+      "value": "https://docs.hylo.so/developer-resources.md"
+    },
+    {
+      "_order": 2718,
+      "id": "surface:21fba570a2585f803f4f458b",
+      "value": "https://github.com/hylo-so/sdk/blob/30373ffe5f22b54eeae1edc5d11b9fc642b357e3/hylo-core/src/par_tolerance.rs"
+    },
+    {
+      "_order": 3628,
+      "id": "surface:22c5d21990321fa851e81843",
+      "value": "https://raw.githubusercontent.com/hylo-so/sdk/35707b6477c7459f9429067527e48b65d021d342/hylo-idl/src/tokens.rs"
+    },
+    {
+      "_order": 3629,
+      "id": "surface:822c3eb5e4fbfeed5f4a777a",
+      "value": "https://1click.chaindefuser.com/v0/tokens"
+    },
+    {
+      "_order": 3630,
+      "id": "surface:6c82b5f6aec37e86c7f11b34",
+      "value": "https://docs.near-intents.org/integration/bridging/overview.md"
+    },
+    {
+      "_order": 3631,
+      "id": "surface:5db954ba0d4d1a0bf1b3c44b",
+      "value": "https://docs.near-intents.org/security-compliance/terms-of-service.md"
+    },
+    {
+      "_order": 3696,
+      "id": "surface:c97329eb060a9de2a8195a84",
+      "value": "https://docs.hylo.so/technical-addendum/hylo-equations.md"
+    },
+    {
+      "_order": 3722,
+      "id": "surface:a99931ef323a9ddbfcf54509",
+      "value": "https://docs.onre.finance/introduction/onre-tokenized-reinsurance-onyc.md"
+    },
+    {
+      "_order": 3723,
+      "id": "surface:5c67ee6cab7de7d18f51c2f6",
+      "value": "https://docs.onre.finance/reinsurance-framework/portfolio-makeup.md"
+    },
+    {
+      "_order": 3725,
+      "id": "surface:ce8334907eac9eedd0fb83fd",
+      "value": "https://github.com/hylo-so/sdk/tree/c5f358dcf367c62ba2c97cefbe8cb76079dd1b75"
+    }
+  ]
+}

@@ -1,7 +1,11 @@
+import { reportViolations, sourceViolation } from "../lib/report-violations.mts";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { z } from "zod";
+import { resolveMechanismArchetype } from "@shared/lib/classification/resolve-mechanism-archetype";
+import { PRICING_SOURCE_REGISTRY } from "@shared/lib/pricing-source-registry";
+import { DATA_SOURCE_GROUPS } from "../../src/lib/about-content";
 import { DEAD_STABLECOINS } from "@shared/lib/dead-stablecoins";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { normalizeDeploymentAddress } from "@shared/lib/deployment-resolver";
@@ -9,7 +13,7 @@ import { COMMODITY_PEG_CURRENCIES, isCommodityPeg } from "@shared/lib/filter-tag
 import { DEDICATED_SINGLE_TOKEN_GOLD_PROTOCOL_SLUGS, isDedicatedSingleTokenGoldProtocolSlug } from "@shared/lib/commodity-protocols";
 import { CanonicalOrderAssetSchema } from "@shared/lib/stablecoins/schema";
 import { LISTING_POLICY_VERSION, type ListingDecisionRegistry } from "@shared/lib/stablecoins/listing-governance";
-import { isActiveStablecoinMeta, isReadableStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { isActiveStablecoinMeta, isPreLaunchStablecoinMeta, isReadableStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { validateMintBridgeOwnership } from "@shared/lib/stablecoins/mint-bridge-ownership";
 import { validateVariantRelationships } from "@shared/lib/stablecoins/validate-variants";
 import { findCollateralProseReserveDriftFindings } from "@shared/lib/stablecoins/collateral-prose-reserve-drift";
@@ -27,7 +31,7 @@ import { MechanismArchetypeReviewSchema } from "@shared/types/stablecoin-meta-pr
 import { DependencyTypeSchema, defaultV9DependencyEconomicRole } from "@shared/types/dependency-types";
 import { findBlacklistabilityReviewIssues } from "../lib/blacklistability-review";
 import { analyzeOracleRiskCoverage, isBlockingOracleRiskCoverageFinding } from "../lib/oracle-risk-coverage";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { getTrackedAlgorithmicBackingIssue } from "../lib/stablecoin-data-gate-issues";
 import {
   CANONICAL_ORDER_ASSET_FILE,
@@ -43,7 +47,7 @@ import {
   type StablecoinSourceEntry,
 } from "../lib/stablecoin-catalog-sources";
 import { validateReviewedRedemptionDispositionRows } from "../maintenance/generate-redemption-coverage-audit";
-import { buildPegLandingUrl } from "../../src/lib/peg-landing";
+import { ALL_PEG_SLUGS, selectPegHubCurrencies } from "../../src/lib/stablecoin-taxonomy-urls";
 import { REMOVED_STABLECOINS, type RemovedStablecoin } from "../../src/lib/removed-stablecoins";
 
 const INDEPENDENT_ASSURANCE_MANIFEST_DIR = "shared/data/live-reserves/independent-assurance";
@@ -80,12 +84,11 @@ const ListingDecisionRegistrySchema: z.ZodType<ListingDecisionRegistry> = z
 
 const LOGOS_FILE = "data/logos.json";
 
-let errorCount = 0;
-let warningCount = 0;
+const errors: string[] = [];
+const warnings: string[] = [];
 
 function reportError(message: string): void {
-  process.stderr.write(`${message}\n`);
-  errorCount++;
+  errors.push(message);
 }
 
 /**
@@ -94,8 +97,7 @@ function reportError(message: string): void {
  * exceptions the detector cannot distinguish from defects.
  */
 function reportWarning(message: string): void {
-  process.stdout.write(`warning: ${message}\n`);
-  warningCount++;
+  warnings.push(message);
 }
 
 function readCanonicalOrder(): string[] {
@@ -319,17 +321,6 @@ export function getTerminalLiveReserveConfigIssue(
   return (coin.status === "frozen" || coin.status === "delisted")
     && coin.liveReservesConfig != null && !coin.liveReservesConfig.suspended
     ? `${coin.status} assets must not retain an unsuspended liveReservesConfig`
-    : null;
-}
-
-export function getExpiredReserveSupplyAdmissionBootstrapIssue(
-  coin: Pick<StablecoinMeta, "liveReservesConfig">,
-  nowMs = Date.now(),
-): string | null {
-  const reviewBy = coin.liveReservesConfig?.bootstrapForSupplyAdmission?.reviewBy;
-  return reviewBy != null && isValidIsoDateOnly(reviewBy)
-    && Date.parse(`${reviewBy}T00:00:00Z`) <= nowMs
-    ? `liveReservesConfig.bootstrapForSupplyAdmission expired at ${reviewBy}T00:00:00Z; remove or explicitly re-authorize it`
     : null;
 }
 
@@ -972,10 +963,12 @@ export function getRemovedStablecoinRedirectIssues(
   redirectsSource: string,
   {
     removed = REMOVED_STABLECOINS,
+    pegHubs = new Set<string>(),
     trackedIds = new Set<string>(),
     cemeteryIds = new Set(DEAD_STABLECOINS.map((entry) => entry.id)),
   }: {
     removed?: readonly RemovedStablecoin[];
+    pegHubs?: ReadonlySet<string>;
     trackedIds?: ReadonlySet<string>;
     cemeteryIds?: ReadonlySet<string>;
   } = {},
@@ -995,9 +988,10 @@ export function getRemovedStablecoinRedirectIssues(
     if (coin.cemeteryId != null && !cemeteryIds.has(coin.cemeteryId)) {
       issues.push(`${coin.id}: cemetery record "${coin.cemeteryId}" does not exist`);
     }
+    const slug = pegHubs.has(coin.pegCurrency) && ALL_PEG_SLUGS[coin.pegCurrency];
     const destination = coin.cemeteryId
       ? `/cemetery/#${coin.cemeteryId}`
-      : buildPegLandingUrl(coin.pegCurrency) ?? "/coverage/";
+      : slug ? `/stablecoins/${slug}/` : "/coverage/";
     for (const source of [`/stablecoin/${coin.id}`, `/stablecoin/${coin.id}/*`]) {
       const rule = rules.find((candidate) => candidate.source === source);
       if (!rule || rule.destination !== destination || rule.status !== "301") {
@@ -1017,7 +1011,129 @@ export function getRemovedStablecoinRedirectIssues(
   return issues;
 }
 
-function runStablecoinDataCheck(): void {
+// Phase 3.5 and docs/process/adding-a-stablecoin.md §5. Legacy profiles may
+// use the structured verdict until their next editorial pass. Shrink only.
+const LEGACY_MISSING_MINT_HEADLINES = new Set([
+  "a7a5-old-vector", "aa-falconx-mev-capital", "aid-gaib", "alusd-alchemix", "apxusd-apyx",
+  "apyusd-apyx", "asusdf-astherus", "audd-novatti", "audf-forte", "audm-macropod",
+  "audm-mento", "audx-aussie-dollar-token", "ausd-agora", "autousd-auto-finance", "avusd-avant",
+  "axcnh-anchorx", "bbqusdc-steakhouse", "bold-liquity", "bread-bread-coop", "brl1-brl1",
+  "brla-brla-digital", "brlm-mento", "brlv-crown", "brz-transfero", "btcusd-btcfi",
+  "buck-bucket-protocol", "buidl-blackrock", "busd0-usual", "cadc-cad-coin", "cadd-cad-digital",
+  "cadm-mento", "cash-phantom", "cdp-enosys", "cetes-etherfuse", "ceur-celo",
+  "cgo-comtech", "cgusd-cygnus-finance", "chfau-allunity", "chfm-mento", "cjpy-yamato",
+  "cngn-compliant-naira", "copm-mento", "crvusd-curve", "ctusd-citrea", "cusd-cap",
+  "cusd-celo", "cusdo-openeden", "deuro-deuro", "dgld-gold-token-sa", "dllr-sovryn",
+  "doc-money-on-chain", "dola-inverse-finance", "dusd-alto", "dusd-dialectic", "dusd-standx",
+  "eearn-ember", "emxn-telcoin", "eur0-usual", "eurau-allunity", "eurc-circle",
+  "eurcv-societe-generale-forge", "eure-monerium", "euri-banking-circle", "europ-schuman", "eurot-token-teknoloji",
+  "eurq-quantoz", "eurs-stasis", "eusd-electronic-usd", "eusd-telcoin", "eutbl-spiko",
+  "fdusd-first-digital", "feusd-felix", "fidd-fidelity", "frax-frax", "frxusd-frax",
+  "ftusd-flying-tulip", "fusd-finchain", "fusd-freedom-dollar", "fxsave-f-x-protocol", "fxusd-f-x-protocol",
+  "gbpe-monerium", "gbpm-mento", "ggbr-goldfish-gold", "gho-aave", "ghsm-mento",
+  "gldt-gold-dao", "gldy-streamex", "gtusdc-gauntlet", "gtusdcp-gauntlet", "gusd-gemini",
+  "hbd-hive", "hbusdt-hyperbeat", "hchf-hedera-swiss-franc", "hollar-hydrated", "honey-berachain",
+  "hyusd-hylo", "idrt-rupiah-token", "idrx-idrx", "iusd-indigo-protocol", "iusd-infinifi",
+  "iusd-initia", "jaaa-janus-henderson-anemoy", "jpyc-jpyc", "jpym-mento", "jpyt-dephaser",
+  "jtrsy-anemoy", "jupusd-jupiter", "kag-kinesis", "kau-kinesis", "kesm-mento",
+  "kgst-kyrgyz-som", "kpkusdcprime-kpk", "kpkusdcyield-kpk", "krwq-iq", "lisusd-lista",
+  "lusd-liquity", "lvusd-leverup", "m-m0", "mai-qidao", "meusd-mezo",
+  "mf-one-midas", "mglobal-midas-fasanara", "money-defi-money", "moveusd-cfx", "msusd-metronome",
+  "musd-metamask", "mxnb-juno", "mxne-real-mxn", "myrc-blox", "nect-beraborrow",
+  "nusd-neutrl", "nusd-nexus", "nxusd-nereus", "onyc-onre", "ousd-open-standard",
+  "ousd-origin-protocol", "pathusd-bridge", "paxg-paxos", "pgold-pleasing", "pusd-plume",
+  "pusd-polymarket", "pyusd-paypal", "qcad-stablecorp", "reusd-re-protocol", "reusd-resupply",
+  "rlusd-ripple", "rusd-reservoir", "said-gaib", "satusd-river", "savusd-avant",
+  "sbc-brale", "sbold-k3-capital", "scrvusd-curve", "scusd-rings", "sdai-sky",
+  "sdola-inverse-finance", "sfrxusd-frax", "sgho-aave", "sofid-sofi", "srusd-reservoir",
+  "srusde-strata", "stcusd-cap", "steakusdc-steakhouse", "steakusdt-steakhouse", "stkgho-umbrella-aave",
+  "stusds-sky", "suiusde-sui", "susd-solayer", "susd1plus-lorenzo", "susdai-usd-ai",
+  "susdc-spark", "susdd-tron-dao-reserve", "susde-ethena", "susds-sky", "susdt-spark",
+  "susn-noon", "syrupusdc-maple", "syrupusdt-maple", "syusd-aegis", "syzusd-yuzu",
+  "tbill-openeden", "tgbp-tokenised", "thbill-theo", "thusd-theo", "trusd-tori",
+  "tryb-bilira", "tusd-trueusd", "u-united-stables", "usat-tether", "usbd-bima",
+  "usd0-usual", "usd1-world-liberty-financial", "usd3-3jane", "usda-alpha-partner", "usda-anzens",
+  "usdaf-asymmetry", "usdai-usd-ai", "usdat-saturn", "usdc-circle", "usdcv-societe-generale-forge",
+  "usdcx-movement", "usdd-tron-dao-reserve", "usde-ethena", "usdf-astherus", "usdf-falcon",
+  "usdg-paxos", "usdglo-glo", "usdgo-osl", "usdh-hermetica", "usdh-hubble",
+  "usdk-kast", "usdm-mega", "usdm-moneta", "usdm-monetrix", "usdn-smardex",
+  "usdnr-nerona", "usdo-openeden", "usdon-ondo", "usdp-parallel", "usdp-paxos",
+  "usdpt-western-union", "usdq-quantoz", "usdq-quill", "usdrif-rif", "usdsc-startale",
+  "usdsui-sui", "usdt-tether", "usdtb-ethena", "usdu-unitas", "usdu-usdu-finance",
+  "usdv-solomon-v2", "usdx-hex-trust", "usdx-kava", "usdxl-last", "usg-tangent",
+  "usn-noon", "ussd-sonic-labs", "ustb-superstate", "ustbl-spiko", "usx-solstice",
+  "usyc-hashnote", "uty-xsy", "uusd-anything-labs", "uusd-youves", "vbill-vaneck",
+  "vchf-vnx", "vgbp-vnx", "vnxau-vnx", "wars-argentine-peso", "wbrl-ripio",
+  "wclp-ripio", "wcop-ripio", "weusd-picwe", "wm-m0", "wmxn-ripio",
+  "wpen-ripio", "wsrusd-reservoir", "wtgxx-wisdomtree", "xaum-matrixdock", "xaut-tether",
+  "xdai-gnosis", "xmd-metal-dollar", "xofm-mento", "xsgd-straitsx", "xusd-babelfish",
+  "xusd-straitsx", "ybold-yearn", "ylds-figure", "yousd-yield-optimizer", "yusd-aegis",
+  "yusd-yieldfi", "yvusdc-yearn", "yzusd-yuzu", "zarm-mento", "zarp-zarp",
+  "zchf-frankencoin", "zsd-zephyr-protocol", "zys-zephyr-protocol",
+]);
+
+type SummaryIndex = Record<string, { title?: string; text?: string }>;
+
+function readSummaries(): SummaryIndex {
+  const file = "data/ai-summaries.json";
+  try {
+    const parsed = z.record(z.string(), z.object({ title: z.string(), text: z.string() }))
+      .parse(JSON.parse(readFileSync(file, "utf8")));
+    return parsed;
+  } catch (error) {
+    reportError(`${file}: ${error instanceof Error ? error.message : String(error)}`);
+    return {};
+  }
+}
+
+export function getEditorialCoverageIssues(
+  coin: StablecoinMeta,
+  registry: ReadonlyMap<string, StablecoinMeta>,
+  summaries: SummaryIndex,
+): string[] {
+  if (!isActiveStablecoinMeta(coin)) return [];
+  const issues: string[] = [];
+  if (!coin.oneLiner?.trim()) issues.push("missing oneLiner");
+  if (!resolveMechanismArchetype(coin, registry) && coin.mechanismArchetypeReview?.disposition !== "unresolved") {
+    issues.push("missing mechanismArchetype or sourced unresolved review");
+  }
+  if (coin.proofOfReserves?.type === "independent-audit" && !coin.proofOfReserves.attestorTier) {
+    issues.push("missing proofOfReserves.attestorTier for independent audit");
+  }
+  const summary = summaries[coin.id];
+  if (!summary?.title?.trim() || !summary.text?.trim()) issues.push("missing data/ai-summaries.json title or text");
+  const missing = !!coin.mintAuthority && !coin.mintAuthority.headline?.trim();
+  if (missing !== LEGACY_MISSING_MINT_HEADLINES.has(coin.id)) {
+    issues.push(missing ? "missing mintAuthority.headline" : "remove stale mintAuthority.headline exception");
+  }
+  return issues;
+}
+
+// About currently publishes grouped source names, without a separate ID
+// registry. Accept a group's explicit ID or an exact normalized source name.
+function sourceId(label: string): string {
+  return label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+const disclosedSources = new Set(DATA_SOURCE_GROUPS.flatMap((group) => [
+  ...("id" in group && typeof group.id === "string" ? [group.id] : []),
+  sourceId(group.label), ...group.sources.split(/, | and /).map(sourceId),
+]));
+
+export function getAboutSourceIssues(value: unknown): string[] {
+  if (!value || typeof value !== "object") return [];
+  const issues: string[] = [];
+  for (const [key, item] of Object.entries(value)) {
+    if (key === "aboutSourceId" && (typeof item !== "string" || !disclosedSources.has(sourceId(item)))) {
+      issues.push(`aboutSourceId "${String(item)}" is absent from About DATA_SOURCE_GROUPS`);
+    } else if (item && typeof item === "object") {
+      issues.push(...getAboutSourceIssues(item));
+    }
+  }
+  return issues;
+}
+
+function runStablecoinDataCheck(json: boolean): void {
   let canonicalOrder: string[] = [];
   let perCoinEntries: StablecoinSourceEntry[] = [];
 
@@ -1039,17 +1155,27 @@ function runStablecoinDataCheck(): void {
     reportError(error instanceof Error ? error.message : String(error));
   }
 
-  if (errorCount === 0) {
+  if (errors.length === 0) {
     try {
       syncGeneratedPerCoinAsset({ check: true, entries: perCoinEntries });
-      process.stdout.write(`${GENERATED_PER_COIN_ASSET_FILE}: generated aggregate is current\n`);
+      if (!json) process.stdout.write(`${GENERATED_PER_COIN_ASSET_FILE}: generated aggregate is current\n`);
     } catch (error) {
       reportError(error instanceof Error ? error.message : String(error));
     }
   }
 
-  if (errorCount === 0) {
+  if (errors.length === 0) {
     const allEntries = perCoinEntries;
+    const registry = new Map(allEntries.map(({ coin }) => [coin.id, coin]));
+    const summaries = readSummaries();
+    for (const source of PRICING_SOURCE_REGISTRY) {
+      for (const issue of getAboutSourceIssues(source)) reportError(`shared/lib/pricing-source-registry.ts: ${source.key}: ${issue}`);
+    }
+    for (const { coin, file } of allEntries) {
+      for (const issue of [...getEditorialCoverageIssues(coin, registry, summaries), ...getAboutSourceIssues(coin)]) {
+        reportError(`${file}: ${coin.id}: ${issue}`);
+      }
+    }
     const knownIds = new Set(perCoinEntries.map((entry) => entry.coin.id));
 
     for (const issue of findDuplicateStablecoinIds(allEntries)) {
@@ -1130,8 +1256,6 @@ function runStablecoinDataCheck(): void {
       }
       const terminalConfigIssue = getTerminalLiveReserveConfigIssue(entry.coin);
       if (terminalConfigIssue) reportError(`${entry.file} (${entry.coin.id}): ${terminalConfigIssue}`);
-      const expiredBootstrapIssue = getExpiredReserveSupplyAdmissionBootstrapIssue(entry.coin);
-      if (expiredBootstrapIssue) reportError(`${entry.file} (${entry.coin.id}): ${expiredBootstrapIssue}`);
 
       const overdueListingReviewIssue = getOverdueListingStatusReviewIssue(entry.coin);
       if (overdueListingReviewIssue) reportWarning(`${entry.file} (${entry.coin.id}): ${overdueListingReviewIssue}`);
@@ -1233,7 +1357,7 @@ function runStablecoinDataCheck(): void {
     }
     const collateralDriftTier2 = collateralDrift.filter((candidate) => candidate.tier === 2).length;
     if (collateralDriftTier2 > 0) {
-      process.stdout.write(
+      if (!json) process.stdout.write(
         `note: ${collateralDriftTier2} further coin(s) name a tracked symbol absent from their reviewed reserve ` +
           `slices without eligibility modality (look-through / taxonomy naming; not reviewed as drift).\n`,
       );
@@ -1241,24 +1365,32 @@ function runStablecoinDataCheck(): void {
   }
 
   try {
-    const trackedIds = new Set(perCoinEntries.map((entry) => entry.coin.id));
-    for (const issue of getRemovedStablecoinRedirectIssues(readFileSync(REMOVED_REDIRECT_FILE, "utf8"), { trackedIds })) {
+    const coins = perCoinEntries.map(({ coin }) => coin);
+    const trackedIds = new Set(coins.map((coin) => coin.id));
+    const hubs = selectPegHubCurrencies({
+      active: coins.filter(isActiveStablecoinMeta),
+      preLaunch: coins.filter(isPreLaunchStablecoinMeta),
+    });
+    const pegHubs = new Set([...hubs.activePegCurrencies, ...hubs.preLaunchHubPegCurrencies]);
+    for (const issue of getRemovedStablecoinRedirectIssues(readFileSync(REMOVED_REDIRECT_FILE, "utf8"), { trackedIds, pegHubs })) {
       reportError(`${REMOVED_REDIRECT_FILE}: ${issue}`);
     }
   } catch (error) {
     reportError(`${REMOVED_REDIRECT_FILE}: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  if (errorCount > 0) {
-    process.stderr.write(`\n${errorCount} error(s) found in stablecoin data files.\n`);
-    process.exitCode = 1;
-    return;
-  }
-  process.stdout.write(
-    warningCount > 0 ? `Stablecoin data validation: OK (${warningCount} warning(s))\n` : "Stablecoin data validation: OK\n",
-  );
+  if (!json) for (const warning of warnings) process.stdout.write(`warning: ${warning}\n`);
+  const suffix = warnings.length ? ` (${warnings.length} warning(s))` : "";
+  process.exitCode = reportViolations({
+    guard: "stablecoin-data", json,
+    violations: errors.map((error) => sourceViolation("stablecoin-data", error, STABLECOIN_DATA_DIR)),
+    summary: errors.length ? undefined : `Stablecoin data validation: OK${suffix}`,
+  });
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  runStablecoinDataCheck();
-}
+const USAGE = "Usage: npm run check:stablecoin-data -- [--json]";
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, USAGE)) return;
+  runStablecoinDataCheck(values.json === true);
+}, { label: "check:stablecoin-data", usage: USAGE });

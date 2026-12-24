@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import YieldAnalysisClient, { YieldCoinWorkbench } from "@/components/stablecoin-detail/yield-analysis-client";
@@ -130,9 +131,9 @@ describe("YieldAnalysisClient", () => {
     expect(await screen.findByText("Protocol paused")).toBeTruthy();
     expect(document.title).toBe("USDN Yield Workbench | Pharos");
     open("id=missing");
-    expect(screen.getByText("Stablecoin not found.")).toBeTruthy();
+    expectText("Stablecoin not found.");
     open("id=usdc-circle");
-    expect(screen.getByText("No yield data available")).toBeTruthy();
+    expectText("No yield data available");
     open("id=usdn-smardex&sources=alt-source");
     expect(screen.getByTestId("yield-history-chart").getAttribute("data-external-source-keys")).toBe("alt-source");
     view.unmount();
@@ -151,7 +152,7 @@ describe("YieldAnalysisClient", () => {
     expect(chart.getAttribute("data-external-source-keys")).toBe("alt-source");
     expect(chart.getAttribute("data-benchmark-rate")).toBe("0.031");
     expect(chart.getAttribute("data-median-apy")).toBe("0.04");
-    expect(screen.getByRole("button", { name: "Reset to all sources" })).toBeTruthy();
+    expectRole("button", { name: "Reset to all sources" });
   });
 
   it("withholds expired cached PYS on mount before timers run", () => {
@@ -206,10 +207,10 @@ describe("YieldAnalysisClient", () => {
   it("retains the workbench without reader notices for refresh errors and quality advisories (ADR-42)", () => {
     setRankingsQuery({ data: makeResponse([makeRanking()]), error: new Error("refresh failed"), meta: { warning: "Required input quality degraded" }, refetch: vi.fn() });
     renderWorkbench();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByText("Required input quality degraded")).toBeNull();
+    expectNoRole("status");
+    expectNoText("Required input quality degraded");
     expect(screen.getByTestId("yield-history-chart")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expectNoRole("button", { name: "Retry" });
   });
 
   it.each([false, true])("keeps the fallback or workbench when optional metadata rejects (ranking: %s)", async (ready) => {
@@ -218,9 +219,9 @@ describe("YieldAnalysisClient", () => {
     loadClientStablecoinDetailMock.mockRejectedValueOnce(new Error("detail import failed"));
     render(<YieldAnalysisClient id={id} staticCoin={staticCoin(id, id, id, true)} />);
     const alert = "Exploited: vault paused, do not deposit";
-    if (ready) expect(screen.getByText(alert)).toBeTruthy();
+    if (ready) expectText(alert);
     await act(async () => {});
-    if (ready) expect(screen.getByText(alert)).toBeTruthy();
+    if (ready) expectText(alert);
     expect(ready
       ? screen.getByTestId("yield-history-chart")
       : screen.getByText("Yield tracking is expected for this stablecoin, but the latest ranking snapshot is not available yet.")
@@ -238,7 +239,7 @@ describe("YieldAnalysisClient", () => {
     setRankingsQuery();
     render(<YieldAnalysisClient id={id} staticCoin={staticCoin(id, name, symbol, yieldBearing)} />);
     expect([`/stablecoin/${id}`, `/stablecoin/${id}/`]).toContain(screen.getByRole("link", { name: "Dossier" }).getAttribute("href"));
-    await waitFor(() => expect(screen.getByText(expected)).toBeTruthy());
+    await waitFor(() => expectText(expected));
   });
 
   it("labels NAV tokens with their reference asset but keeps the peer cohort on its own peg", () => {
@@ -272,8 +273,8 @@ describe("YieldAnalysisClient", () => {
     setRankingsQuery({ data: undefined, error: new Error("yield rankings failed") });
     renderWorkbench();
     expect(screen.getByRole("link", { name: "Dossier" }).getAttribute("href")).toMatch(/^\/stablecoin\/usdn-smardex\/?$/);
-    expect(screen.getByRole("status")).toBeTruthy();
-    expect(screen.getByText("yield rankings failed")).toBeTruthy();
+    expectRole("status");
+    expectText("yield rankings failed");
   });
 
   it("withholds the all-clear when the fetched warning evidence is unreadable", () => {
@@ -373,8 +374,8 @@ describe("YieldAnalysisClient", () => {
       expect(within(card).getByText("yield history failed")).toBeTruthy();
       fireEvent.click(within(card).getByRole("button", { name: /Retry/ }));
     }
-    expect(screen.queryByText(/No warning signals recorded/)).toBeNull();
-    expect(screen.queryByText(/No source switches recorded/)).toBeNull();
+    expectNoText(/No warning signals recorded/);
+    expectNoText(/No source switches recorded/);
     expect(refetch).toHaveBeenCalledTimes(2);
   });
 
@@ -389,22 +390,22 @@ describe("YieldAnalysisClient", () => {
     const [warnings, switches] = timelineCards();
     expect(warnings.querySelector("li")!.textContent).toContain("Alt Source at 0.00%");
     expect(switches.querySelector("li")!.textContent).toContain("Primary Source → Alt Source");
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByText("history refresh failed")).toBeNull();
+    expectNoRole("status");
+    expectNoText("history refresh failed");
   });
 
   it("keeps the bounded empty-history copy when a refresh fails over a saved empty history", () => {
     readyWorkbench([], { error: new Error("history refresh failed") });
-    expect(screen.getByText(/No warning signals recorded/)).toBeTruthy();
-    expect(screen.getByText(/No source switches recorded/)).toBeTruthy();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectText(/No warning signals recorded/);
+    expectText(/No source switches recorded/);
+    expectNoRole("status");
   });
 
   it("shows skeletons only while the initial history read has no data", () => {
     readyWorkbench([], { data: undefined, isLoading: true });
     for (const card of timelineCards()) expect(card.querySelector("li, [role='status']")).toBeNull();
-    expect(screen.queryByText(/No warning signals recorded/)).toBeNull();
-    expect(screen.queryByText(/No source switches recorded/)).toBeNull();
+    expectNoText(/No warning signals recorded/);
+    expectNoText(/No source switches recorded/);
   });
 
   it.each([
@@ -413,10 +414,10 @@ describe("YieldAnalysisClient", () => {
     ["degraded clock", { meta: { updatedAt: Date.now() / 1000, status: "degraded", reason: "yield-publication-age" } }],
   ] as const)("keeps %s history advisories operator-only with the success empty copy (ADR-42)", (_case, overrides) => {
     readyWorkbench([], overrides);
-    expect(screen.queryByText(/Source history incomplete|freshness lookup failed/)).toBeNull();
-    expect(screen.getByText(/No warning signals recorded/)).toBeTruthy();
-    expect(screen.getByText(/No source switches recorded/)).toBeTruthy();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoText(/Source history incomplete|freshness lookup failed/);
+    expectText(/No warning signals recorded/);
+    expectText(/No source switches recorded/);
+    expectNoRole("status");
   });
 
   it.each([
@@ -442,7 +443,7 @@ describe("YieldAnalysisClient", () => {
       meta: { updatedAt: updatedAtSec, status: "degraded", freshBudgetSec: 1_800, degradedBudgetSec },
     });
     await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(useYieldHistoryMock.mock.results.every((r) => r.value.refetch.mock.calls.length === 0)).toBe(true);
@@ -453,7 +454,7 @@ describe("YieldAnalysisClient", () => {
     renderWorkbench();
     expect(screen.getByTestId("pys-breakdown")).toBeTruthy();
     expect(screen.getByTestId("yield-history-chart")).toBeTruthy();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
   });
 
   it("shows asset-wide deadlines above the workbench and omits chain-scoped deadlines", () => {
@@ -465,7 +466,7 @@ describe("YieldAnalysisClient", () => {
         { type: "warning", kind: "deadline", deadline: "2026-12-15", chains: ["abstract"], title: "Abstract shutdown", message: "Bridge off Abstract." },
       ],
     });
-    expect(screen.getByText("Global sunset")).toBeTruthy();
-    expect(screen.queryByText("Abstract shutdown")).toBeNull();
+    expectText("Global sunset");
+    expectNoText("Abstract shutdown");
   });
 });

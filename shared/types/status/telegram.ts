@@ -1,3 +1,4 @@
+import type { TelegramHealthSummary } from "./public-health";
 import { z } from "zod";
 import { ReportCardGradeSchema } from "../report-card-grade";
 import {
@@ -452,19 +453,13 @@ export type ReserveAlertSourceState = (typeof RESERVE_ALERT_SOURCE_STATE_VALUES)
  * The four nullable safety-alert source fields shared by the Telegram dispatch
  * cron result, cron metadata and Telegram health summary surfaces.
  */
-export interface SafetyAlertFieldsNullable {
-  safetyAlertSourceState: SafetyAlertSourceState | null;
-  safetyAlertSourceAgeSeconds: number | null;
-  safetyAlertsSuppressed: boolean | null;
-  safetyAlertSourceGeneration: string | null;
-}
+export type SafetyAlertFieldsNullable = Required<Pick<
+  TelegramHealthSummary, Extract<keyof TelegramHealthSummary, `safetyAlert${string}`>
+>>;
 
-export interface ReserveAlertFieldsNullable {
-  reserveAlertSourceState: ReserveAlertSourceState | null;
-  reserveAlertSourceAgeSeconds: number | null;
-  reserveAlertsSuppressed: boolean | null;
-  reserveAlertSourceGeneration: string | null;
-}
+export type ReserveAlertFieldsNullable = Required<Pick<
+  TelegramHealthSummary, Extract<keyof TelegramHealthSummary, `reserveAlert${string}`>
+>>;
 
 export interface TelegramDispatchCronResult extends SafetyAlertFieldsNullable, ReserveAlertFieldsNullable {
   subscribersNotified: number;
@@ -509,39 +504,15 @@ type ParsedTelegramDispatchEventsDetected = {
   [K in keyof TelegramDispatchEventsDetected]: number | null;
 };
 
-export interface TelegramDispatchCronMetadata extends SafetyAlertFieldsNullable, ReserveAlertFieldsNullable {
-  subscribersNotified: number | null;
-  messagesSent: number | null;
-  blockedUsersCleanedUp: number | null;
-  blockedUsersCleanupFailed: number | null;
-  cappedAtLimit: boolean | null;
-  snapshotSeeded: boolean | null;
-  eventlessFastPath: boolean | null;
-  skipped: string | null;
+export type TelegramDispatchCronMetadata = {
+  [Field in keyof TelegramDispatchCronResult]-?: Required<TelegramDispatchCronResult>[Field] | null;
+} & {
   /** Durable freeze recipient work considered this run; null for legacy metadata. */
   freezeTargetCount: number | null;
-  pendingAttempted: number | null;
-  pendingDrained: number | null;
-  pendingRetryQueued: number | null;
-  pendingDropped: number | null;
-  pendingDroppedTtlExpired: number | null;
-  pendingDroppedPermanentFailure: number | null;
-  pendingDroppedMaxAttemptsFallback: number | null;
-  pendingDeferred: number | null;
-  pendingRateLimited: boolean | null;
-  pendingRetryAfterSec: number | null;
-  pendingEnqueued: number | null;
-  pendingExpired: number | null;
-  chatsWithActiveSnooze: number | null;
-  presetQueryFailures: number | null;
-  presetResolutionFailures: number | null;
-  presetFailure: boolean | null;
-  suppressedSafetyChangesAtSeed: number | null;
-  eventsDetected: ParsedTelegramDispatchEventsDetected | null;
   /** Row-backed workload for the source evaluated by this dispatch run. */
   authoritativePlanning: {
     sourceEventId: string | null;
     sourceEventFamilies: TelegramAlertType[] | null;
     plannedTargetCount: number | null;
   } | null;
-}
+};

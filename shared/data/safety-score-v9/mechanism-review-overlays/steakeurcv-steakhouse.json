@@ -1,0 +1,69 @@
+{
+  "overlays": [
+    {
+      "_order": 387,
+      "assetId": "steakeurcv-steakhouse",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Morpho exact Steakhouse Prime EURCV deployment",
+          "url": "https://app.morpho.org/ethereum/vault/0xbeef0C075Da5D01112AE5cF34d257074fB5DDB2f"
+        },
+        {
+          "label": "Exact verified VaultV2 source (ethereum, 0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f)",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f?fields=all"
+        },
+        {
+          "label": "Morpho current vault identity and asset API",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Steakhouse DeFi vault governing terms",
+          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        },
+        {
+          "label": "Morpho Vault V2 holder exit and adapter mechanics",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Exact adapter verified ABI and source",
+          "url": "https://sourcify.dev/server/v2/contract/1/0x5e3aca36fe2361e1866752ad74cb429f64cdcf1a?fields=all"
+        },
+        {
+          "label": "Pinned archive RPC; block 26107702",
+          "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
+        },
+        {
+          "label": "Immutable Morpho Vault V2 accounting implementation",
+          "url": "https://github.com/morpho-org/vault-v2/blob/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Ethereum block 26197300, 2026-10-15T10:25:11Z; exact vault, roles, Safe and adapter census",
+          "url": "https://etherscan.io/block/26197300"
+        }
+      ],
+      "notes": "Reviewed 2026-10-15 against source-matched immutable VaultV2 and MorphoMarketV1AdapterV2 runtime at Ethereum block 26197300, hash 0xcc2d6fe52717666f3a8700dbef29e3c77c5657a006aaac60c928cba68a12ab03, timestamp 2026-10-15T10:25:11.000Z. Exact asset is EURCV, with 18-decimal shares and underlying. Sole adapter 0x5e3aca36fe2361e1866752ad74cb429f64cdcf1a has nine funded lender positions; engine market parameters identify only EURCV loans and all adapter positions have zero borrowShares and zero posted collateral. Sum expectedSupplyAssets 36688867074060704535651111 plus idle EURCV 97413204485849894142539451 exactly reconciles real holdings 134102071559910598678190562; totalAssets 134035944336494731221690720 is rate-capped below real holdings by 66127223415867456499842 raw units. User share mint pulls deposited EURCV first; fee-share accrual and realized borrower loss alter NAV; ordinary exit burns shares for available EURCV. Source-defined caps constrain allocation, not arbitrary minting. Current fees are zero, force-deallocation penalty is 0.001%, and transfer/withdrawal gate setters remain permanently abdicated. At Ethereum block 26688800 the curator is a 3-of-8 Safe and the Supervisor owner a 5-of-9 Safe. The Guardian can revoke curator submissions through the Supervisor, which is the vault Sentinel; Supervisor ownership/Guardian-removal actions wait fourteen days, curator replacement is immediate. Signed whole-liability reconciliation, insolvency priority, custody safeguards and funded stressed recovery remain unestablished. Component qualities are unchanged; technical reconciliation is not financial assurance.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Verified exit and loss-recognition code supports ordinary holder withdrawals and NAV losses. It does not establish enforceable insolvency priority, independently verified funded recovery resources or full-supply stressed realization; the curator disclaims a fiduciary role.",
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        }
+      }
+    }
+  ]
+}

@@ -139,6 +139,7 @@ describe("getAlchemyBlockNumber", () => {
 
   it("returns null when budget exhausted", async () => {
     expect(await getAlchemyBlockNumber(url, createBudget(0))).toBeNull();
+    expect(await getAlchemyBlockNumber(url, createBudget(1), undefined, Date.now())).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -246,7 +247,7 @@ describe("single-URL JSON-RPC transport contracts", () => {
     trace.length = 0;
     failure = terminalFailure;
     denyRetry = failure === "network";
-    const demoted = failure === "network" || (failure === "timeout" && mode !== "single");
+    const demoted = failure === "network";
     const pending = invoke();
     await vi.runAllTimersAsync();
     if (failure === "network") {
@@ -262,7 +263,7 @@ describe("single-URL JSON-RPC transport contracts", () => {
     expect(await invoke()).toEqual(mode === "single" ? 16 : ["0x10", "0x10"]);
     expect(trace).toEqual(demoted ? fallbackTrace(true) : mode === "noBatch" ? [...admitted(1), ...admitted(2)] : admitted(1));
     expect(network).toHaveBeenCalledTimes(mode === "noBatch"
-      ? terminalFailure === "network" ? 6 : terminalFailure === "body" ? 8 : 7
+      ? terminalFailure === "network" ? 6 : 8
       : terminalFailure === "network" ? 5 : 6);
   });
 });
@@ -316,11 +317,19 @@ describe("getAlchemyTransactionContextBatchMany", () => {
       .mockResolvedValueOnce({ status: "transport-error", error: new Error("socket closed") });
     const receipt = { transactionHash: "0xaaa", to: null, logs: [] };
     fetchMock.mockResolvedValueOnce(Response.json([
-      { id: 0, error: { code: -32000, message: "batch not executed" } }, { id: 1, result: receipt },
+      { id: 0, error: { code: -32000, message: "batch was rejected" } }, { id: 1, result: receipt },
     ]));
     const result = await getAlchemyTransactionContextBatchMany("https://rpc.invalid", ["0xaaa"], createBudget(10));
     expect(result.get("0xaaa")).toEqual({ tx: null, receipt });
     expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("retains a healthy receipt beside a malformed error", async () => {
+    const receipt = { transactionHash: "0xaaa", to: null, logs: [] };
+    fetchMock.mockResolvedValueOnce(jsonResp([{ id: 0, error: { code: -32000, message: 2 } }, { id: 1, result: receipt }]));
+    expect((await getAlchemyTransactionContextBatchMany(url, ["0xaaa"], createBudget(10))).get("0xaaa"))
+      .toEqual({ tx: null, receipt });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("batches transaction and receipt lookups into one HTTP request", async () => {
@@ -684,10 +693,29 @@ describe("Dwellir raw log transport", () => {
     expect(new Headers(fetcher.mock.calls[0][1].headers).get("X-Api-Key")).toBe("test-key");
   });
 
-  it.each([-32005, -32000])("splits HTTP-200 %s range failures sequentially", async (code) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(rpcErr(code, "block range limit exceeded"))
-      .mockResolvedValueOnce(rpcRes([])).mockResolvedValueOnce(rpcRes([])));
+  it.each([[-32005, "block range limit exceeded"], [-32000, "block range limit exceeded"],
+    [-32005, "eth_getLogs range of 10001 blocks exceeds the 10000-block limit"]])("splits HTTP-200 %s range (%s)", async (code, msg) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(rpcErr(code, msg)).mockResolvedValueOnce(rpcRes([])).mockResolvedValueOnce(rpcRes([])));
     expect(await dwellirLogs(1, 100)).toMatchObject({ complete: true, scannedToBlock: 100, calls: 3 });
+  });
+
+  it.each([["429", () => new Response("Too Many Requests", { status: 429 })], ["503", () => rpcErr(-32000, "upstream unavailable", 503)],
+    ["-32005 rate", () => rpcErr(-32005, "Rate limit exceeded")]])("fails over %s without splitting", async (_l, respond) => {
+    const fetcher = vi.fn(async () => respond());
+    vi.stubGlobal("fetch", fetcher);
+    expect(await dwellirLogs(1, 100)).toMatchObject({ complete: false, scannedToBlock: 0, calls: 1, failureReason: "provider-error" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips credit when observer denies and labels Dwellir diagnostics", async () => {
+    const meter = vi.spyOn(rpcCredits, "recordDwellirCredits"), fetcher = vi.fn().mockResolvedValue(rpcErr(-32602, "invalid filter"));
+    vi.stubGlobal("fetch", fetcher);
+    await withRpcRequestObserver({ beforeRequest: () => false, onOutcome: vi.fn() }, () => dwellirLogs(1, 100));
+    expect(fetcher).not.toHaveBeenCalled(); expect(meter).not.toHaveBeenCalled();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await dwellirLogs(1, 100);
+    expect(meter.mock.calls).toEqual([[1]]);
+    expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({ event: "alchemy_json_rpc_error", provider: "dwellir", message: "Dwellir JSON-RPC returned an error" });
   });
 
   it("does not advance the proven frontier over a failed page", async () => {

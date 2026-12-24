@@ -1,11 +1,13 @@
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { z } from "zod";
 import { ETHERSCAN_V2_BASE } from "./constants";
 import { decimalNumberFromBigInt, parseQuantityHex } from "./bigint";
 import { fetchJsonWithRetry } from "./fetch-retry";
 import { logWorkerEvent } from "./structured-log";
-import { throwIfAborted } from "./abort";
+import { FetchRequestNotStartedError, throwIfAborted } from "./abort";
 
-const MAX_RECURSION_DEPTH = 8;
+/** A request started at this depth never splits: past the result cap it reports `max-recursion-depth`. */
+export const MAX_RECURSION_DEPTH = 8;
 const ETHERSCAN_MAX_RESULTS = 1000;
 
 /** Etherscan v2 proxy replies are raw JSON-RPC envelopes; only the hex quantity is read here. */
@@ -26,6 +28,12 @@ export interface SubrequestBudget {
 
 export function createBudget(limit = 900): SubrequestBudget {
   return { count: 0, limit };
+}
+
+export function admitSubrequest(budget: SubrequestBudget): boolean {
+  if (budgetExhausted(budget)) return false;
+  budget.count++;
+  return true;
 }
 
 export function budgetExhausted(budget: SubrequestBudget): boolean {
@@ -68,11 +76,6 @@ export function decodeAddress(topicOrData: string): string {
   return "0x" + cleaned.slice(24).toLowerCase();
 }
 
-export function decodeUint256(hexData: string, decimals: number): number {
-  const cleaned = hexData.startsWith("0x") ? hexData.slice(2) : hexData;
-  return decimalNumberFromBigInt(BigInt("0x" + cleaned), decimals);
-}
-
 export function decodeUint256Word(hexData: string | null | undefined, decimals: number): number | null {
   if (typeof hexData !== "string") return null;
   const cleaned = hexData.startsWith("0x") ? hexData.slice(2) : hexData;
@@ -105,6 +108,7 @@ export async function getEvmBlockNumber(
   rateLimit: RateLimitedFetch,
   budget: SubrequestBudget,
   signal?: AbortSignal,
+  deadlineMs?: number,
 ): Promise<number | null> {
   if (budgetExhausted(budget)) return null;
 
@@ -116,13 +120,12 @@ export async function getEvmBlockNumber(
   if (apiKey) params.set("apikey", apiKey);
 
   try {
-    budget.count++;
     const json = await rateLimit(async () => {
       const result = await fetchJsonWithRetry<unknown>(
         `${ETHERSCAN_V2_BASE}?${params}`,
         { signal },
         0,
-        { returnFinalResponse: true, maxResponseBytes: 256 * 1024 },
+        { deadlineMs, beforeRequest: () => admitSubrequest(budget), returnFinalResponse: true, maxResponseBytes: 256 * 1024 },
       );
       if (!result?.response.ok) return null;
       const envelope = EtherscanBlockNumberSchema.safeParse(result.body);
@@ -131,8 +134,9 @@ export async function getEvmBlockNumber(
     const parsed = parseQuantityHex(json?.result);
     if (parsed == null) return null;
     const parsedNumber = Number(parsed);
-    return Number.isFinite(parsedNumber) ? parsedNumber : null;
+    return Number.isSafeInteger(parsedNumber) ? parsedNumber : null;
   } catch {
+    throwIfAborted(signal);
     return null;
   }
 }
@@ -148,7 +152,6 @@ export interface EtherscanLogEntry {
   logIndex: string;
 }
 
-const EVM_ADDRESS_HEX_RE = /^0x[0-9a-fA-F]{40}$/;
 const EVM_TOPIC_HEX_RE = /^0x[0-9a-fA-F]{64}$/;
 const EVM_HASH_HEX_RE = /^0x[0-9a-fA-F]{64}$/;
 const EVM_QUANTITY_HEX_RE = /^0x[0-9a-fA-F]+$/;
@@ -166,7 +169,7 @@ function isEtherscanLogEntry(value: unknown): value is EtherscanLogEntry {
   if (!value || typeof value !== "object") return false;
   const log = value as Record<string, unknown>;
   return typeof log.address === "string"
-    && EVM_ADDRESS_HEX_RE.test(log.address)
+    && isEvmAddress(log.address)
     && Array.isArray(log.topics)
     && log.topics.length > 0
     && log.topics.every((topic) => typeof topic === "string" && EVM_TOPIC_HEX_RE.test(topic))
@@ -254,13 +257,14 @@ export async function fetchEvmLogsForTopicWithCompleteness(
   }
 
   let calls = 0;
-  let timedOut = false;
+  let unavailableReason: string | null = null;
   const json = await rateLimit(async () => {
     throwIfAborted(signal);
     const remainingMs = deadlineMs == null ? timeoutMs : Math.min(timeoutMs, deadlineMs - Date.now());
-    if (budgetExhausted(budget) || remainingMs <= 0) return null;
-    budget.count++;
-    calls++;
+    if (budgetExhausted(budget) || remainingMs <= 0) {
+      unavailableReason = budgetExhausted(budget) ? "budget-exhausted" : "runtime-budget";
+      return null;
+    }
     const timeout = AbortSignal.timeout(remainingMs);
     let result: Awaited<ReturnType<typeof fetchJsonWithRetry<unknown>>>;
     try {
@@ -270,12 +274,20 @@ export async function fetchEvmLogsForTopicWithCompleteness(
           signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         },
         indexedTopic ? 0 : 1,
-        { deadlineMs },
+        { deadlineMs, beforeRequest: () => {
+          if (!admitSubrequest(budget)) return false;
+          calls++;
+          return true;
+        } },
       );
     } catch (error) {
       throwIfAborted(signal);
+      if (error instanceof FetchRequestNotStartedError) {
+        unavailableReason = error.reason === "deadline-exceeded" ? "runtime-budget" : "budget-exhausted";
+        return null;
+      }
       if (timeout.aborted) {
-        timedOut = true;
+        unavailableReason = "etherscan-timeout";
         logWorkerEvent({ scope: "lib", level: "warn", event: "etherscan_logs_timeout", message: "Etherscan log request timed out", provider: "etherscan", metadata: { chainId: evmChainId, timeoutMs: remainingMs } });
         return null;
       }
@@ -308,7 +320,7 @@ export async function fetchEvmLogsForTopicWithCompleteness(
       scannedToBlock: unscannedBlock,
       calls,
       maxDepth: depth,
-      failureReason: timedOut ? "etherscan-timeout" : (json?.message ?? "etherscan-api-error"),
+      failureReason: unavailableReason ?? json?.message ?? "etherscan-api-error",
     };
   }
 
@@ -340,21 +352,11 @@ export async function fetchEvmLogsForTopicWithCompleteness(
 
     // Sequential splits to avoid fanning out into 2^depth concurrent connections.
     // Matches the sequential pattern in alchemy-logs.ts.
-    const first = await fetchEvmLogsForTopicWithCompleteness(
-      evmChainId,
-      contractAddress,
-      topicHash,
-      apiKey,
-      fromBlock,
-      mid,
-      depth + 1,
-      rateLimit,
-      budget,
-      signal,
-      timeoutMs,
-      indexedTopic,
-      deadlineMs,
+    const scanHalf = (start: number, end: number) => fetchEvmLogsForTopicWithCompleteness(
+      evmChainId, contractAddress, topicHash, apiKey, start, end, depth + 1,
+      rateLimit, budget, signal, timeoutMs, indexedTopic, deadlineMs,
     );
+    const first = await scanHalf(fromBlock, mid);
     if (!first.complete) {
       return {
         ...first,
@@ -362,21 +364,7 @@ export async function fetchEvmLogsForTopicWithCompleteness(
         maxDepth: Math.max(depth, first.maxDepth),
       };
     }
-    const second = await fetchEvmLogsForTopicWithCompleteness(
-      evmChainId,
-      contractAddress,
-      topicHash,
-      apiKey,
-      mid + 1,
-      toBlock,
-      depth + 1,
-      rateLimit,
-      budget,
-      signal,
-      timeoutMs,
-      indexedTopic,
-      deadlineMs,
-    );
+    const second = await scanHalf(mid + 1, toBlock);
     return {
       logs: [...first.logs, ...second.logs],
       complete: second.complete,

@@ -7,6 +7,7 @@ import {
   isTelegramBlockedFailureClass,
   isTelegramSnoozeActive,
 } from "@shared/lib/telegram-delivery-policy";
+import { DEFAULT_QUIET_END_HOUR, DEFAULT_QUIET_START_HOUR } from "@shared/lib/telegram-mini-app-contract";
 import {
   DAILY_CHANGES_HOUR,
   SNOOZE_DURATION_LABELS,
@@ -83,8 +84,8 @@ export function SettingsScreen({
   onInvalid,
 }: SettingsScreenProps) {
   const quiet = state.subscriber.quietHours;
-  const start = quiet.startHourUtc ?? 22;
-  const end = quiet.endHourUtc ?? 7;
+  const start = quiet.startHourUtc ?? DEFAULT_QUIET_START_HOUR;
+  const end = quiet.endHourUtc ?? DEFAULT_QUIET_END_HOUR;
   const controlsDisabled = !canEdit || busy;
   const pendingQuiet = pendingOperation?.kind === "set-quiet-hours" ? pendingOperation : null;
   const [detectedTimezone, setDetectedTimezone] = useState<string | null>(null);

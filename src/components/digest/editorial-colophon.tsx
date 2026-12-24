@@ -29,7 +29,7 @@ export function EditorialColophon({
   className,
 }: EditorialColophonProps) {
   const citationLine = citation
-    ? `Pharos, "${citation.title}," ${citation.canonicalUrl}${
+    ? `Pharos, "${citation.title}"${
         citation.accessedDate ? `, accessed ${citation.accessedDate}` : ""
       }`
     : null;

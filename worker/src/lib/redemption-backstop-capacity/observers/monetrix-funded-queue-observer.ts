@@ -1,8 +1,6 @@
 import { observerFields, queueCapacity } from "./executable-redemption-observer-helpers";
 import { parseAbi } from "viem/utils";
-import { readStateWithPlan, type ExecutableRedemptionObserverDescriptor, type ExecutableRedemptionReadClient } from "./executable-redemption-read-client";
-import type { EvmRpcOptions } from "../../evm-rpc";
-import type { ReserveObservationContext } from "../../reserve-observation/types";
+import { readStateWithPlan, type ExecutableRedemptionObserverDescriptor } from "./executable-redemption-read-client";
 
 const VAULT = "0x5586c2c8223c73ec0b41d6352748e6c173372e11";
 const CONFIG = "0x01313e95c0dd7fd4ad67edc39823b079f6734cee";
@@ -25,7 +23,6 @@ const ABI = parseAbi([
   "function redeemCooldown() view returns (uint256)", "function totalOwed() view returns (uint256)",
   "function shortfall() view returns (uint256)", "function decimals() view returns (uint8)",
   "function balanceOf(address) view returns (uint256)",
-  "function redeemRequests(uint256) view returns (address,uint64,uint256)",
 ]);
 const field = observerFields(ABI);
 export const observeMonetrixFundedQueue: ExecutableRedemptionObserverDescriptor["observe"] = async (blockNumber, blockTimestamp, rpcOptions, client, ctx, signal) => {
@@ -62,36 +59,3 @@ export const observeMonetrixFundedQueue: ExecutableRedemptionObserverDescriptor[
       escrowFundsUsedAsNewHolderCapacity: false, observedBlockHash: rpcOptions.stateBlockHash ?? null },
   };
 };
-
-export interface MonetrixRequestObservationInput {
-  requestId: bigint;
-  owner: string;
-  blockNumber: number;
-  blockTimestamp: number;
-  rpcOptions: EvmRpcOptions;
-  client: ExecutableRedemptionReadClient;
-  ctx?: ReserveObservationContext;
-  signal: AbortSignal;
-}
-
-/** Exact request diagnostics use its stored deadline, never today's new-request config. */
-export async function observeMonetrixRedeemRequest(input: MonetrixRequestObservationInput) {
-  if (input.requestId < 0n || !/^0x[0-9a-fA-F]{40}$/.test(input.owner)) throw new Error("Invalid Monetrix request identity");
-  const { values: s } = await readStateWithPlan("usdm-monetrix", "monetrix-exact-request", [
-    field("request", VAULT, "redeemRequests", [input.requestId]),
-    field("cooldown", CONFIG, "redeemCooldown"), field("paused", VAULT, "paused"),
-  ], IDENTITIES, input.blockNumber, input.rpcOptions, input.client, input.ctx, input.signal);
-  const [owner, cooldownEnd, amount] = s.request as readonly [string, bigint, bigint];
-  const present = owner.toLowerCase() !== "0x0000000000000000000000000000000000000000" && amount > 0n;
-  if (present && owner.toLowerCase() !== input.owner.toLowerCase()) throw new Error("Monetrix request owner identity mismatch");
-  return {
-    requestId: input.requestId.toString(), owner: present ? owner.toLowerCase() : null,
-    status: present ? "outstanding" : "absent-or-completed",
-    storedCooldownEnd: present ? cooldownEnd.toString() : null,
-    currentNewRequestCooldownSec: Number(s.cooldown as bigint),
-    cooldownMatured: present && cooldownEnd <= BigInt(input.blockTimestamp),
-    holderLanePaused: s.paused as boolean,
-    amountRaw: amount.toString(), capacityState: "unquantified" as const,
-    claimCompletionGuaranteed: false, blockNumber: input.blockNumber, sourceTimestamp: input.blockTimestamp,
-  };
-}

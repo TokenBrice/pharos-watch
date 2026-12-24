@@ -17,11 +17,12 @@
  * identity belong to `docs/testing.md#scheduled-validation`.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import { argv as processArgv, env, execPath } from "node:process";
 import { fileURLToPath } from "node:url";
 import {
+  parseCliInteger,
   parseStrictCliArgs,
   requireCliString,
   runDirectCli,
@@ -39,7 +40,7 @@ import {
 } from "../lib/change-contract-routing.ts";
 import { PR_LANES, PR_PREPARE_BUDGET_SECONDS } from "../lib/pr-lanes.mts";
 
-const USAGE = `Usage: node --experimental-strip-types scripts/maintenance/report-ci-weekly.ts --runs <runs.json> --jobs <jobs.json> --since <ISO> [--timings <test-timings.json>] [--added-test-log <git-log.txt>] [--issues <issues.json>] [--until <ISO>] [--run-url <url>] [--repo-root <dir>] [--output <report.md>]
+const USAGE = `Usage: node --import tsx scripts/maintenance/report-ci-weekly.ts --runs <runs.json> --jobs <jobs.json> --since <ISO> [--expected-runs <N>] [--max-runs <N>] [--timings <test-timings.json>] [--added-test-log <git-log.txt>] [--issues <issues.json>] [--until <ISO>] [--run-url <url>] [--repo-root <dir>] [--output <report.md>] [--json]
 
 Renders the weekly CI report from inputs the weekly workflow already fetched.
 --runs/--jobs are the GitHub runs and jobs of "Pull Request Checks"; --timings
@@ -51,18 +52,28 @@ optional inputs render as unavailable evidence, never as zero.`;
 
 /** Per-file budget: a test file slower than this on the nightly run is flagged. */
 export const SLOW_TEST_FILE_SECONDS = 10;
+export const MAX_WEEKLY_RUNS = 400;
 const REPORTED_SLOW_FILES = 10;
 const REPORTED_ADDED_FILES = 10;
 const CODE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
 const FAILED_RUN_CONCLUSIONS = new Set(["failure", "timed_out", "startup_failure"]);
-const STANDING_TRACKER_LABELS = new Set(["ci:weekly-report", "ci:nightly-red", "ci:weekly-red"]);
-const STANDING_TRACKER_TITLES = new Set([
-  "Safety Score curation expiry sweep",
-  "Agent maintenance candidates",
-  "Worker capacity headroom",
-  "Scheduled delivery incident",
-  "Post-deploy first-execution failure",
-]);
+const STANDING_TRACKER_LABELS = new Set(["ops:tracker", "ci:weekly-report", "ci:nightly-red", "ci:weekly-red"]);
+
+// Older snapshots predate ops:tracker. Read the producers' literal titles only
+// for that transition, keeping each workflow authoritative for its own title.
+function legacyTrackerTitles() {
+  const dir = resolve(REPO_ROOT, ".github/workflows");
+  const titles = new Set<string>();
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".yml"))) {
+    const source = readFileSync(resolve(dir, file), "utf8");
+    const title = /gh issue create --title (["'])([^"'$\n]+)\1/.exec(source)?.[2];
+    if (title && (source.includes("issue list") || source.includes(".title =="))) titles.add(title);
+    for (const match of source.matchAll(/uses:\s*[^\n]*upsert-incident-issue[\s\S]*?\btitle:\s*["']?([^"'\n]+)["']?/g)) {
+      if (match[1]?.trim()) titles.add(match[1].trim());
+    }
+  }
+  return titles;
+}
 const CALENDAR_DEFER_WINDOW_MS = 7 * 86_400_000;
 const TRACKED_ISSUE_LABELS = [
   "ops:followup",
@@ -244,6 +255,52 @@ function isConcludedRun(run: WeeklyRun): boolean {
   return run.conclusion === "success" || FAILED_RUN_CONCLUSIONS.has(run.conclusion ?? "");
 }
 
+/** Skipped, cancelled, and unfinished jobs are not lane-latency samples. */
+function isConcludedJob(job: WeeklyJob): boolean {
+  return job.conclusion === "success" || FAILED_RUN_CONCLUSIONS.has(job.conclusion ?? "");
+}
+
+export function validateWeeklyWindow(
+  runs: readonly WeeklyRun[],
+  jobs: readonly WeeklyJob[],
+  since: string,
+  until: string,
+  expectedRuns?: number,
+  maxRuns = MAX_WEEKLY_RUNS,
+): void {
+  const sinceMs = Date.parse(since);
+  const untilMs = Date.parse(until);
+  if (!Number.isFinite(sinceMs) || !Number.isFinite(untilMs) || untilMs < sinceMs) {
+    throw new Error("weekly report window must have valid ascending --since/--until timestamps");
+  }
+  if (runs.length > maxRuns) {
+    throw new Error(`Incomplete run window: ${runs.length} runs exceed the ${maxRuns}-run budget`);
+  }
+  if (expectedRuns !== undefined && runs.length !== expectedRuns) {
+    throw new Error(`Incomplete run window: expected ${expectedRuns} run(s) but received ${runs.length}`);
+  }
+  const seenRunIds = new Set<number>();
+  for (const run of runs) {
+    if (seenRunIds.has(run.id)) {
+      throw new Error(`Incomplete run window: duplicate run id ${run.id}`);
+    }
+    seenRunIds.add(run.id);
+    const createdMs = Date.parse(run.createdAt);
+    if (!Number.isFinite(createdMs) || createdMs < sinceMs || createdMs > untilMs) {
+      throw new Error(`Incomplete run window: run ${run.id} createdAt (${run.createdAt}) is outside ${since}..${until}`);
+    }
+  }
+  const jobRunIds = new Set(jobs.map((job) => job.runId));
+  for (const run of runs) {
+    if (
+      (run.conclusion === "success" || run.conclusion === "failure" || run.conclusion === "timed_out")
+      && !jobRunIds.has(run.id)
+    ) {
+      throw new Error(`Incomplete jobs window: concluded run ${run.id} has no jobs`);
+    }
+  }
+}
+
 export function buildLaneBudgets(runs: readonly WeeklyRun[], jobs: readonly WeeklyJob[]): {
   rows: LaneBudgetRow[];
   excludedLaneJobs: number;
@@ -255,7 +312,7 @@ export function buildLaneBudgets(runs: readonly WeeklyRun[], jobs: readonly Week
     const lane = laneOfJobName(job.name);
     if (budgetSecondsForLane(lane) === null) continue;
     const duration = jobDurationSeconds(job);
-    if (!concluded.has(job.runId) || duration === null) {
+    if (!concluded.has(job.runId) || !isConcludedJob(job) || duration === null) {
       excludedLaneJobs += 1;
       continue;
     }
@@ -525,10 +582,10 @@ function dedupeByNumber<T extends { number: number }>(items: readonly T[]): T[] 
   return unique;
 }
 
-function isStandingTracker(issue: OpenIssueSnapshot): boolean {
+function isStandingTracker(issue: OpenIssueSnapshot, legacy: Set<string>): boolean {
   return (
     issue.labels.some((label) => STANDING_TRACKER_LABELS.has(label)) ||
-    STANDING_TRACKER_TITLES.has(issue.title.trim())
+    legacy.has(issue.title.trim())
   );
 }
 
@@ -549,6 +606,7 @@ export function summarizeIssueHygiene(
   const opened = dedupeByNumber(data.openedInWindow).filter((issue) => inWindow(issue.createdAt)).length;
   const closed = dedupeByNumber(data.closedInWindow).filter((issue) => inWindow(issue.closedAt)).length;
   const openIssues = dedupeByNumber(data.openNow);
+  const legacy = legacyTrackerTitles();
   let standingTrackers = 0;
   let calendarOpen = 0;
   let upstreamWaitOpen = 0;
@@ -566,7 +624,7 @@ export function summarizeIssueHygiene(
     }
     const dueMs = issue.due ? Date.parse(`${issue.due}T00:00:00Z`) : Number.NaN;
     const isDeferredCalendar = labels.has("ops:calendar") && Number.isFinite(dueMs) && dueMs > untilMs + CALENDAR_DEFER_WINDOW_MS;
-    if (isStandingTracker(issue)) {
+    if (isStandingTracker(issue, legacy)) {
       standingTrackers += 1;
     } else if (isDeferredCalendar) {
       calendarOpen += 1;
@@ -757,7 +815,7 @@ export function renderWeeklyReport(report: WeeklyReport): string {
     "",
     "## Method",
     "",
-    `Per-job durations come from the GitHub jobs feed of \`Pull Request Checks\` (${report.excludedLaneJobs} reported-lane job(s) excluded: cancelled or still running). Percentiles are nearest-rank over per-job samples, so a lane's p50 is not a per-run wall time. Failure attribution counts each failed lane once per run. No category is inferred from job names beyond the matrix name → lane mapping.`,
+    `Per-job durations come from the GitHub jobs feed of \`Pull Request Checks\` (${report.excludedLaneJobs} reported-lane job(s) excluded: skipped, cancelled or still running). Percentiles are nearest-rank over per-job samples, so a lane's p50 is not a per-run wall time. Failure attribution counts each failed lane once per run. No category is inferred from job names beyond the matrix name → lane mapping.`,
   );
   for (const note of report.notes) lines.push("", note);
   return `${lines.join("\n")}\n`;
@@ -823,8 +881,11 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
   const { values } = parseStrictCliArgs(argv, {
     options: {
       "added-test-log": { type: "string" },
+      "expected-runs": { type: "string" },
+      "max-runs": { type: "string" },
       issues: { type: "string" },
       jobs: { type: "string" },
+      json: { type: "boolean" },
       "measure-route-budgets": { type: "boolean" },
       output: { type: "string" },
       "repo-root": { type: "string" },
@@ -842,6 +903,12 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
   }
   const since = requireCliString(values.since, "--since");
   const until = typeof values.until === "string" && values.until ? values.until : new Date().toISOString();
+  const maxRuns = values["max-runs"] === undefined
+    ? MAX_WEEKLY_RUNS
+    : parseCliInteger(values["max-runs"], { name: "--max-runs", min: 1, max: 5_000 });
+  const expectedRuns = values["expected-runs"] === undefined
+    ? undefined
+    : parseCliInteger(values["expected-runs"], { name: "--expected-runs", min: 0, max: maxRuns });
   const root = typeof values["repo-root"] === "string" && values["repo-root"] ? resolve(values["repo-root"]) : process.cwd();
   const unavailable: UnavailableInput[] = [];
   const notes: string[] = [];
@@ -850,6 +917,7 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
   const jobsText = requireCliString(values.jobs, "--jobs");
   const runs = parseWeeklyRuns(JSON.parse(readFileSync(resolve(runsText), "utf8")));
   const jobs = parseWeeklyJobs(JSON.parse(readFileSync(resolve(jobsText), "utf8")));
+  validateWeeklyWindow(runs, jobs, since, until, expectedRuns, maxRuns);
 
   let timings: WeeklyReportInput["timings"] = null;
   const timingsInput = readOptionalInput(typeof values.timings === "string" ? values.timings : undefined, "test-timings");
@@ -931,9 +999,9 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
     unavailable,
     notes,
   });
-  const markdown = renderWeeklyReport(report);
-  if (typeof values.output === "string" && values.output) writeFileResolved(values.output, markdown);
-  else process.stdout.write(markdown);
+  const output = values.json ? JSON.stringify(report) + "\n" : renderWeeklyReport(report);
+  if (typeof values.output === "string" && values.output) writeFileResolved(values.output, output);
+  else process.stdout.write(output);
   return 0;
 }
 

@@ -24,13 +24,13 @@
         "url": "https://s1.ripple.com:51234/"
       }
     ],
-    "evidence": "Re-reviewed 2026-10-19. RLUSD supply is split Ethereum 57.90% and XRPL 42.10%. On Ethereum, the proxy at 0x8292bb45bf1ee4d140127049757c2e0ff06317ed resolves implementation 0x9747a0d261c2d56eb93f542068e5d1e23170fa9e (verified StablecoinUpgradeableV2). At Ethereum block 26224803, paused() returned false; PAUSER_ROLE and CLAWBACKER_ROLE were both held by MultiSign 0x83f7f1c6a1547afe2841943f428cf6ff28541fa9. The verified token source exposes pauseAccounts(address[]), unpauseAccount(address), accountPaused(address), _update and permit checks that reject paused accounts, and clawback(address,uint256); the verified MultiSign execute() calls an arbitrary destination with supplied calldata after a signature-weight quorum. That multisig can therefore freeze or claw back named holders, an active holder-targeted control on the material Ethereum deployment. On XRPL the issuer account rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De had Flags 2174353408 at validated ledger 107,756,018: lsfNoFreeze and lsfGlobalFreeze are unset, but lsfDisableMaster is set and no RegularKey, SignerList or Delegate exists, so the ledger-level freeze capability is not currently exercisable and is not counted. Ripple's user terms section 11.5 independently reserve blacklist, freeze and burn rights. Status is Yes on the Ethereum pause/clawback controls.",
+    "evidence": "Re-reviewed 2026-10-19. RLUSD supply is split Ethereum 57.90% and XRPL 42.10%. On Ethereum, the proxy at 0x8292bb45bf1ee4d140127049757c2e0ff06317ed resolves implementation 0x9747a0d261c2d56eb93f542068e5d1e23170fa9e (verified StablecoinUpgradeableV2). At Ethereum block 26224803, paused() returned false; PAUSER_ROLE and CLAWBACKER_ROLE were both held by MultiSign 0x83f7f1c6a1547afe2841943f428cf6ff28541fa9. The verified token source exposes pauseAccounts(address[]), unpauseAccount(address), accountPaused(address), _update and permit checks that reject paused accounts, and clawback(address,uint256); the verified MultiSign execute() calls an arbitrary destination with supplied calldata after a signature-weight quorum. That multisig can therefore freeze or claw back named holders, an active holder-targeted control on the material Ethereum deployment. On XRPL the issuer account rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De had Flags 2174353408 at validated ledger 107,756,018: lsfNoFreeze and lsfGlobalFreeze are unset and lsfAllowTrustLineClawback is set. At validated ledger 109,172,865 lsfDisableMaster was set and no RegularKey existed, but a SignerList (quorum 25 over 26 entries weighted 24 or 1, so two signatures can suffice) controlled the account, so the ledger-level freeze and clawback capability is exercisable by that multisig. Ripple's user terms section 11.5 independently reserve blacklist, freeze and burn rights. Status is Yes on the Ethereum pause/clawback controls.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "RLUSD remains native Ripple/SCTC issuance on Ethereum, XRPL, Base, Optimism, Ink and Unichain. The five reviewed EVM token deployments additionally authorize a Wormhole NTT manager to burn and mint RLUSD. Each pinned manager is in burning mode, with one Wormhole transceiver, threshold one, Guardian set 7 containing 19 addresses, and issuer-controlled weighted MultiSign administration. Native issuance is not a third-party wrapped reserve claim, but external message validation and issuer upgrade/peer/rate-limit authority are real control risks; neither native status nor small sampled balances removes them. XRPL issued-currency issuance remains separate from the XRPL EVM peer.",
+    "summary": "RLUSD remains native Ripple/SCTC issuance on Ethereum, XRPL, Base, Optimism, Ink and Unichain. The five reviewed EVM token deployments additionally authorize a Wormhole NTT manager to burn and mint RLUSD. Each pinned manager is in burning mode, with one Wormhole transceiver, threshold one, the current 19-member Wormhole Guardian set, and issuer-controlled weighted MultiSign administration. Native issuance is not a third-party wrapped reserve claim, but external message validation and issuer upgrade/peer/rate-limit authority are real control risks; neither native status nor small sampled balances removes them. XRPL issued-currency issuance remains separate from the XRPL EVM peer. Ripple also lists a native Robinhood Chain deployment, which had no supply on 2026-12-22 and whose controllers have not been reviewed.",
     "reviewedAt": "2026-10-01",
     "reviewer": "Sol curation pass 2026-10-01 (R2WRipple)",
     "confidence": "verified",
@@ -317,6 +317,32 @@
           "bridge:wormhole-guardians",
           "bridge:rlusd-ntt"
         ]
+      },
+      {
+        "id": "robinhood:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+        "destinationChain": "robinhood",
+        "contractAddress": "0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+        "protocol": "Ripple native RLUSD",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Ripple's token-address page lists Robinhood Chain as a native RLUSD network at this address. At Robinhood Chain block 144418045 (2026-12-22) the token returned symbol RLUSD, 18 decimals, zero supply and paused false, with EIP-1967 implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7. Its minters, administrators and any Wormhole manager authorization were not read, so the route tier stays unknown.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144418045,
+        "sources": [
+          {
+            "label": "Ripple RLUSD mainnet token addresses",
+            "url": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+          },
+          {
+            "label": "Robinhood Chain RLUSD token",
+            "url": "https://robinhoodchain.blockscout.com/address/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258"
+          }
+        ]
       }
     ],
     "protocols": [
@@ -327,7 +353,7 @@
         "bridgeTypes": [
           "burnAndMint"
         ],
-        "note": "Issuer-selected NTT is live at the pinned EVM blocks: separate native multisig minters and a burning-mode NTT minter coexist. One registered Wormhole transceiver is not one Guardian signature; current core Guardian set 7 has 19 members and standard VAA quorum 13."
+        "note": "Issuer-selected NTT is live at the pinned EVM blocks: separate native multisig minters and a burning-mode NTT minter coexist. One registered Wormhole transceiver is not one Guardian signature; the current core Guardian set has 19 members and standard VAA quorum 13."
       }
     ],
     "controls": [
@@ -470,7 +496,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "base (id 30):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; optimism (id 24):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; ink (id 46):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; unichain (id 44):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0x98f3c9e6e3face36baad05fe09d375ef1464288b current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0x98f3c9e6e3face36baad05fe09d375ef1464288b current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 15000000 RLUSD; inbound per peer: base:5000000, optimism:1000000, ink:1000000, unichain:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x863c8754c298d3efec3863f2a46f1c71a355ce6c; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",
@@ -807,7 +833,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "base (id 30):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; optimism (id 24):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; ink (id 46):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; unichain (id 44):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0x98f3c9e6e3face36baad05fe09d375ef1464288b current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0x98f3c9e6e3face36baad05fe09d375ef1464288b current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 15000000 RLUSD; inbound per peer: base:5000000, optimism:1000000, ink:1000000, unichain:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x863c8754c298d3efec3863f2a46f1c71a355ce6c; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",
@@ -984,7 +1010,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "ethereum (id 2):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; optimism (id 24):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; ink (id 46):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; unichain (id 44):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xbebdb6c8ddc678ffa9f8748f85c815c556dd8ac6 current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xbebdb6c8ddc678ffa9f8748f85c815c556dd8ac6 current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 1000000 RLUSD; inbound per peer: ethereum:5000000, optimism:1000000, ink:1000000, unichain:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",
@@ -1325,7 +1351,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "ethereum (id 2):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; optimism (id 24):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; ink (id 46):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; unichain (id 44):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xbebdb6c8ddc678ffa9f8748f85c815c556dd8ac6 current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xbebdb6c8ddc678ffa9f8748f85c815c556dd8ac6 current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 1000000 RLUSD; inbound per peer: ethereum:5000000, optimism:1000000, ink:1000000, unichain:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",
@@ -1510,7 +1536,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "ethereum (id 2):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; base (id 30):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; ink (id 46):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; unichain (id 44):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xee91c335eab126df5fdb3797ea9d6ad93aec9722 current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xee91c335eab126df5fdb3797ea9d6ad93aec9722 current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 1000000 RLUSD; inbound per peer: ethereum:5000000, base:5000000, ink:1000000, unichain:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",
@@ -1851,7 +1877,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "ethereum (id 2):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; base (id 30):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; ink (id 46):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; unichain (id 44):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xee91c335eab126df5fdb3797ea9d6ad93aec9722 current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xee91c335eab126df5fdb3797ea9d6ad93aec9722 current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 1000000 RLUSD; inbound per peer: ethereum:5000000, base:5000000, ink:1000000, unichain:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",
@@ -2036,7 +2062,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "ethereum (id 2):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; base (id 30):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; optimism (id 24):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; unichain (id 44):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 1000000 RLUSD; inbound per peer: ethereum:5000000, base:5000000, optimism:1000000, unichain:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",
@@ -2377,7 +2403,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "ethereum (id 2):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; base (id 30):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; optimism (id 24):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; unichain (id 44):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 1000000 RLUSD; inbound per peer: ethereum:5000000, base:5000000, optimism:1000000, unichain:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",
@@ -2562,7 +2588,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "ethereum (id 2):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; base (id 30):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; optimism (id 24):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; ink (id 46):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 1000000 RLUSD; inbound per peer: ethereum:5000000, base:5000000, optimism:1000000, ink:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",
@@ -2903,7 +2929,7 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "ethereum (id 2):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; base (id 30):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; optimism (id 24):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; ink (id 46):0x2a71afb11f4633a2681eaa19a01c47990f67e938, token decimals 18; xrpl-evm (id 57):0x3800918c28f43af600a974275daa2df678e7d6cb, token decimals 18",
-          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d current Guardian set 7 has 19 members; standard VAA quorum is 13.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089; Wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d current Guardian set has 19 members; standard VAA quorum is 13.",
           "signingModel": "Wormhole Guardian-signed VAA, registered remote NTT-manager and remote-transceiver peer checks; issuer owner may reconfigure the validator/peer set.",
           "rateLimits": "Rolling refill duration 86400 seconds. Current outbound limit 1000000 RLUSD; inbound per peer: ethereum:5000000, base:5000000, optimism:1000000, ink:1000000, xrpl-evm:5000000. These are owner-adjustable operational transfer limits, not immutable issuance caps.",
           "pausersAdminsUpgraders": "Manager and transceiver owner/pauser 0x395886e76217ae8ac89340a51083667582d68722 is an NttProxyOwner execution gateway, owned by 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395; MultiSign weighted quorum 7 over 11 signers, minimum 3 signatures. No independent-human inference or enforced delay.",

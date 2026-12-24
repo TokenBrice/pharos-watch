@@ -678,8 +678,6 @@ export function runGitleaksConfigSelfTest(
     const unreviewedApiKey = ["ph_live_9f8e7d6c5b4a3210_", "Q7mK2xR9pL4vN8tB3wZ6yH1cJ5dF0gSe"].join("");
     const solanaMint = ["Cfuy5T6osdazUeLego5LF", "ycBQebm9PP3H7VNdCndXXEN"].join("");
     const gitbookUuid = ["54e9714e-c65f-4b0c", "-8bcf-c7869956dd20"].join("");
-    const tronUsdt = ["TR7NHqjeKQxGTCi8q8", "ZY4pL8otSzgjLj6t"].join("");
-    const tronUsdtHex = ["a614f803b6fd780986a42", "c78ec9c7f77e6ded13c"].join("");
     const legacyUsdvPool = ["DmXXwEcK2c7fuVoW6TBzF5", "UDByhuQBHZS1qHnwprvHFH"].join("");
     const spikoAuthority = ["GhRFGntEPkDi3ass8HYPqd", "qWMZQ4F4hs8a3QfNtT622h"].join("");
     const midasProspectusUuid = ["d80ceabb-07a6-4dc4", "-9020-70ec86b4f42f"].join("");
@@ -722,6 +720,7 @@ export function runGitleaksConfigSelfTest(
     const supplyAttributionSlotKey = ["v9Supply", "AttributionOffset"].join("");
     const incidentPaths = [
       "shared/data/safety-score-v9/incident-reviews-v1.json",
+      "shared/data/safety-score-v9/incident-reviews/gldt-gold-dao.json",
       "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
     ];
     const incidentGldtReviewIds = [
@@ -740,6 +739,14 @@ export function runGitleaksConfigSelfTest(
       ".github/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
     ];
     const publicControls = [
+      {
+        path: "scripts/lib/script-catalog-manifest.mjs",
+        value: { "check:cloudflare-account-state": ["CLOUDFLARE_ACCOUNT", "STATE_DRIFT_API_TOKEN"].join("_") },
+      },
+      {
+        path: "shared/data/safety-score-v9/mechanism-review-overlays/susdat-saturn.json",
+        value: { url: `https://3131394583-files.gitbook.io/a.pdf?alt=media&token=${["1249bd80-ea7f-4447", "-a7f3-ba2b5e21fd9d"].join("")}` },
+      },
       // Keep unrelated credentials detectable in every scheduleKey owner.
       ...[
         "shared/lib/cron-jobs.ts",
@@ -769,14 +776,6 @@ export function runGitleaksConfigSelfTest(
       {
         path: "worker/src/lib/__tests__/v9-slot-window.test.ts",
         value: { currentSlotKey: supplyAttributionSlotKey },
-      },
-      {
-        path: "worker/scripts/repair-tron-blacklist-amounts.ts",
-        value: { token: tronUsdt, tokenHex: tronUsdtHex },
-      },
-      {
-        path: "worker/scripts/__tests__/repair-tron-blacklist-amounts.test.ts",
-        value: { token: tronUsdt },
       },
       {
         path: "worker/src/lib/__tests__/fixtures/usdv-jupiter-quotes.json",

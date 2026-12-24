@@ -1,13 +1,28 @@
-import { encodeFunctionData, formatUnits, isHex, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
+import { encodeFunctionData, formatUnits, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
 import type { Address, Hex } from "viem";
-import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue, ScenarioCheckVerdict } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckVerdict } from "./context";
+import {
+  compareEvidence,
+  comparePublishedFigure,
+  memoizeRead,
+  paginateScenarioSafeModules,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
+  requireScenarioChain,
+  requireScenarioStorageWord,
+  scenarioDocumentWatch,
+  scenarioRecordedExposureMatch,
+  scenarioRecordedFigure,
+  scenarioSourceAddress,
+  scenarioSourceBlock,
+  simulateScenarioCall,
+} from "./context";
 
 const implementationSlot: Hex = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const adminSlot: Hex = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
 const guardSlot: Hex = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
 const singletonSlot: Hex = toHex(0n, { size: 32 });
-const sentinel: Address = "0x0000000000000000000000000000000000000001";
 const probeRecipient: Address = "0x00000000000000000000000000000000000a77ac";
 const probeStranger: Address = "0x000000000000000000000000000000000000dead";
 const bscWhitelistedRecipient: Address = "0xeea8c1f90d6aa43a2b7adfffb9dda655cbdfb921";
@@ -55,124 +70,24 @@ const evmChains = [
 ] as const;
 type EvmChain = (typeof evmChains)[number];
 
-function baselineBlock(context: ScenarioCheckContext, chain: EvmChain): bigint {
-  const source = context.record.sources.find((entry) => entry.id === chain.tokenSourceId);
-  if (source?.block === undefined) throw new Error(`FDUSD ${chain.tokenSourceId} evidence block is missing`);
-  return BigInt(source.block);
-}
-
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string) {
-  return {
-    verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" as const : "changed" as const,
-    observed,
-    recorded,
-    reason,
-  };
-}
-
-function isExecutionRevert(error: unknown): boolean {
-  let current: unknown = error;
-  const visited = new Set<unknown>();
-  while (current && typeof current === "object" && !visited.has(current)) {
-    visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; cause?: unknown };
-    if (entry.name === "ExecutionRevertedError" || entry.code === 3 || /execution reverted/i.test(entry.details ?? "")) return true;
-    current = entry.cause;
-  }
-  return false;
-}
-
-async function storageWord(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  slot: Hex,
-  blockNumber: bigint,
-): Promise<Hex> {
-  const { client } = requireScenarioChain(context, chainId);
-  const value = await client.getStorageAt({ address, slot, blockNumber });
-  if (!value || !/^0x[0-9a-fA-F]{64}$/.test(value)) {
-    throw new Error(`Storage word unavailable at ${address}, slot ${slot}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return value.toLowerCase() as Hex;
-}
-
-async function storedAddress(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  slot: Hex,
-  blockNumber: bigint,
-): Promise<Address> {
-  const word = await storageWord(context, chainId, address, slot, blockNumber);
-  if (!/^0x0{24}[0-9a-f]{40}$/.test(word)) {
-    throw new Error(`Address storage word malformed at ${address}, slot ${slot}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return `0x${word.slice(-40)}` as Address;
-}
-
-async function codeHash(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<Hex> {
-  const { client } = requireScenarioChain(context, chainId);
-  const code = await client.getBytecode({ address, blockNumber });
-  if (!isHex(code, { even: true }) || code === "0x") {
-    throw new Error(`Bytecode unavailable at ${address}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return keccak256(code);
-}
-
-async function codeBytes(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<number> {
-  const { client } = requireScenarioChain(context, chainId);
-  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-  const code = await client.getBytecode({ address, blockNumber });
-  if (code === undefined || code === "0x") return 0;
-  if (typeof code !== "string" || !isHex(code, { even: true })) {
-    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return (code.length - 2) / 2;
-}
-
-async function simulate(
-  context: ScenarioCheckContext,
-  chainId: number,
-  account: Address,
-  to: Address,
-  data: Hex,
-  blockNumber: bigint,
-): Promise<"call succeeded" | "execution reverted"> {
-  const { client } = requireScenarioChain(context, chainId);
-  try {
-    await client.call({ account, to, data, blockNumber });
-    return "call succeeded";
-  } catch (error) {
-    if (!isExecutionRevert(error)) throw error;
-    return "execution reverted";
-  }
-}
-
 async function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, chainId);
   const threshold = await client.readContract({ address: safe, abi: safeAbi, functionName: "getThreshold", blockNumber });
   if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} reported invalid zero threshold`);
   const owners = await client.readContract({ address: safe, abi: safeAbi, functionName: "getOwners", blockNumber });
   if (owners.length === 0) throw new Error(`Safe ${safe} on chain ${chainId} reported empty signer roster`);
-  const guard = await storageWord(context, chainId, safe, guardSlot, blockNumber);
-  const modules: string[] = [];
-  let cursor: Address = sentinel;
-  const seen = new Set<string>();
-  do {
-    if (seen.has(cursor.toLowerCase())) throw new Error(`Safe module pagination cycles at ${safe} on chain ${chainId}`);
-    seen.add(cursor.toLowerCase());
-    const [page, next] = await client.readContract({
+  const guard = await requireScenarioStorageWord(context, chainId, safe, guardSlot, blockNumber);
+  const modules = await paginateScenarioSafeModules(
+    (cursor) => client.readContract({
       address: safe, abi: safeAbi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber,
-    });
-    modules.push(...page.map((entry) => entry.toLowerCase()));
-    cursor = next;
-  } while (cursor.toLowerCase() !== sentinel);
-  const singleton = await storedAddress(context, chainId, safe, singletonSlot, blockNumber);
+    }),
+    { cycleMessage: `Safe module pagination cycles at ${safe} on chain ${chainId}` },
+  );
+  const singleton = await readScenarioStoredAddress(context, chainId, safe, singletonSlot, blockNumber);
   const sortedOwners = [...owners].map((address) => address.toLowerCase() as Address).sort();
   const ownerEntries: { address: string; codeBytes: number }[] = [];
   for (const address of sortedOwners) {
-    ownerEntries.push({ address, codeBytes: await codeBytes(context, chainId, address, blockNumber) });
+    ownerEntries.push({ address, codeBytes: await readScenarioCodeBytes(context, chainId, address, blockNumber) });
   }
   return {
     threshold: threshold.toString(),
@@ -180,9 +95,9 @@ async function safeState(context: ScenarioCheckContext, chainId: number, safe: A
     owners: ownerEntries,
     modules: modules.sort(),
     guard,
-    safeCodeHash: await codeHash(context, chainId, safe, blockNumber),
+    safeCodeHash: await readScenarioCodeHash(context, chainId, safe, blockNumber, keccak256),
     singleton,
-    singletonCodeHash: await codeHash(context, chainId, singleton, blockNumber),
+    singletonCodeHash: await readScenarioCodeHash(context, chainId, singleton, blockNumber, keccak256),
   };
 }
 
@@ -191,8 +106,8 @@ function readControlPlane(context: ScenarioCheckContext, chain: EvmChain, blockN
     const { client } = requireScenarioChain(context, chain.chainId);
     const token = scenarioSourceAddress(context.record, chain.tokenSourceId).toLowerCase() as Address;
     const expectedSafe = scenarioSourceAddress(context.record, "owner-safe").toLowerCase() as Address;
-    const implementation = await storedAddress(context, chain.chainId, token, implementationSlot, blockNumber);
-    const proxyAdmin = await storedAddress(context, chain.chainId, token, adminSlot, blockNumber);
+    const implementation = await readScenarioStoredAddress(context, chain.chainId, token, implementationSlot, blockNumber);
+    const proxyAdmin = await readScenarioStoredAddress(context, chain.chainId, token, adminSlot, blockNumber);
     const [tokenOwnerRaw, pendingOwnerRaw, paused, proxyAdminOwnerRaw] = await Promise.all([
       client.readContract({ address: token, abi: tokenAbi, functionName: "owner", blockNumber }),
       client.readContract({ address: token, abi: tokenAbi, functionName: "pendingOwner", blockNumber }),
@@ -207,11 +122,11 @@ function readControlPlane(context: ScenarioCheckContext, chain: EvmChain, blockN
       : null;
     return {
       token,
-      proxyCodeHash: await codeHash(context, chain.chainId, token, blockNumber),
+      proxyCodeHash: await readScenarioCodeHash(context, chain.chainId, token, blockNumber, keccak256),
       implementation,
-      implementationCodeHash: await codeHash(context, chain.chainId, implementation, blockNumber),
+      implementationCodeHash: await readScenarioCodeHash(context, chain.chainId, implementation, blockNumber, keccak256),
       proxyAdmin,
-      proxyAdminCodeHash: await codeHash(context, chain.chainId, proxyAdmin, blockNumber),
+      proxyAdminCodeHash: await readScenarioCodeHash(context, chain.chainId, proxyAdmin, blockNumber, keccak256),
       tokenOwner,
       pendingOwner,
       paused,
@@ -225,8 +140,8 @@ function readBscSafeMint(context: ScenarioCheckContext, blockNumber: bigint) {
   return memoizeRead(context, `fdusd:56:${blockNumber}:safemint`, async () => {
     const { client } = requireScenarioChain(context, 56);
     const moduleAddress = scenarioSourceAddress(context.record, "bsc-safemint").toLowerCase() as Address;
-    const implementation = await storedAddress(context, 56, moduleAddress, implementationSlot, blockNumber);
-    const proxyAdmin = await storedAddress(context, 56, moduleAddress, adminSlot, blockNumber);
+    const implementation = await readScenarioStoredAddress(context, 56, moduleAddress, implementationSlot, blockNumber);
+    const proxyAdmin = await readScenarioStoredAddress(context, 56, moduleAddress, adminSlot, blockNumber);
     const [ownerRaw, pendingOwnerRaw, operatorRaw, safeAddrRaw, stableTokenRaw, mintLimit, paused, proxyAdminOwnerRaw] = await Promise.all([
       client.readContract({ address: moduleAddress, abi: safeMintAbi, functionName: "owner", blockNumber }),
       client.readContract({ address: moduleAddress, abi: safeMintAbi, functionName: "pendingOwner", blockNumber }),
@@ -240,16 +155,16 @@ function readBscSafeMint(context: ScenarioCheckContext, blockNumber: bigint) {
     const operator = operatorRaw.toLowerCase() as Address;
     return {
       moduleAddress,
-      proxyCodeHash: await codeHash(context, 56, moduleAddress, blockNumber),
+      proxyCodeHash: await readScenarioCodeHash(context, 56, moduleAddress, blockNumber, keccak256),
       implementation,
-      implementationCodeHash: await codeHash(context, 56, implementation, blockNumber),
+      implementationCodeHash: await readScenarioCodeHash(context, 56, implementation, blockNumber, keccak256),
       proxyAdmin,
-      proxyAdminCodeHash: await codeHash(context, 56, proxyAdmin, blockNumber),
+      proxyAdminCodeHash: await readScenarioCodeHash(context, 56, proxyAdmin, blockNumber, keccak256),
       proxyAdminOwner: proxyAdminOwnerRaw.toLowerCase() as Address,
       owner: ownerRaw.toLowerCase() as Address,
       pendingOwner: pendingOwnerRaw.toLowerCase() as Address,
       operator,
-      operatorCodeBytes: await codeBytes(context, 56, operator, blockNumber),
+      operatorCodeBytes: await readScenarioCodeBytes(context, 56, operator, blockNumber),
       safeAddress: safeAddrRaw.toLowerCase() as Address,
       stableToken: stableTokenRaw.toLowerCase() as Address,
       mintLimit: mintLimit.toString(),
@@ -258,34 +173,8 @@ function readBscSafeMint(context: ScenarioCheckContext, blockNumber: bigint) {
   });
 }
 
-function comparePublished(amount: bigint, figure: string, decimals = 18): ScenarioCheckVerdict {
-  const match = figure.match(/^(\d+)\.(\d+)([BM])?\b/);
-  if (!match) throw new Error(`Cannot parse recorded numeric figure: ${figure}`);
-  const exponent = decimals + (match[3] === "B" ? 9 : match[3] === "M" ? 6 : 0) - match[2].length;
-  if (exponent < 0) throw new Error(`Recorded figure exceeds available token precision: ${figure}`);
-  const unit = 10n ** BigInt(exponent);
-  const expected = BigInt(match[1] + match[2]);
-  const rounded = (amount + unit / 2n) / unit;
-  return {
-    verdict: rounded === expected ? "holds" : "changed",
-    observed: formatUnits(amount, decimals),
-    recorded: figure,
-    reason: "Compared at published rounding precision; routine supply movement is informational.",
-  };
-}
-
-function recordedFigure(context: ScenarioCheckContext, label: string): string {
-  const figure = context.record.keyFigures.find((entry) => entry.label === label)?.value;
-  if (!figure) throw new Error(`Missing recorded key figure: ${label}`);
-  return figure;
-}
-
-function recordedExposureFigure(context: ScenarioCheckContext, label: string, expression: RegExp): string {
-  const detail = context.record.exposure.find((entry) => entry.label === label)?.detail;
-  const match = detail?.match(expression)?.[1];
-  if (!match) throw new Error(`Cannot parse recorded exposure figure for ${label}`);
-  return match;
-}
+const comparePublished = (amount: bigint, figure: string, decimals = 18) =>
+  comparePublishedFigure(amount, figure, decimals, formatUnits, "Compared at published rounding precision; routine supply movement is informational.");
 
 const chainChecks: readonly ScenarioCheck[] = evmChains.flatMap((chain): ScenarioCheck[] => [
   {
@@ -294,7 +183,7 @@ const chainChecks: readonly ScenarioCheck[] = evmChains.flatMap((chain): Scenari
     async run(context): Promise<ScenarioCheckVerdict> {
       const { blockNumber } = requireScenarioChain(context, chain.chainId);
       const observed = await readControlPlane(context, chain, blockNumber);
-      const baseline = await readControlPlane(context, chain, baselineBlock(context, chain));
+      const baseline = await readControlPlane(context, chain, scenarioSourceBlock(context, chain.tokenSourceId));
       if (!baseline.safe) {
         return { verdict: "unavailable", reason: `Pinned ${chain.name} baseline Safe state is unavailable.` };
       }
@@ -321,12 +210,12 @@ const chainChecks: readonly ScenarioCheck[] = evmChains.flatMap((chain): Scenari
       const freezeData = encodeFunctionData({ abi: tokenAbi, functionName: "freeze", args: [probeRecipient] });
       const upgradeData = encodeFunctionData({ abi: adminAbi, functionName: "upgrade", args: [observed.token, observed.implementation] });
       const simulations = {
-        safeMint: await simulate(context, chain.chainId, observed.tokenOwner, observed.token, mintData, blockNumber),
-        strangerMint: await simulate(context, chain.chainId, probeStranger, observed.token, mintData, blockNumber),
-        safePause: await simulate(context, chain.chainId, observed.tokenOwner, observed.token, pauseData, blockNumber),
-        safeFreeze: await simulate(context, chain.chainId, observed.tokenOwner, observed.token, freezeData, blockNumber),
-        safeUpgrade: await simulate(context, chain.chainId, observed.proxyAdminOwner, observed.proxyAdmin, upgradeData, blockNumber),
-        strangerUpgrade: await simulate(context, chain.chainId, probeStranger, observed.proxyAdmin, upgradeData, blockNumber),
+        safeMint: await simulateScenarioCall(context, chain.chainId, observed.tokenOwner, observed.token, mintData, blockNumber),
+        strangerMint: await simulateScenarioCall(context, chain.chainId, probeStranger, observed.token, mintData, blockNumber),
+        safePause: await simulateScenarioCall(context, chain.chainId, observed.tokenOwner, observed.token, pauseData, blockNumber),
+        safeFreeze: await simulateScenarioCall(context, chain.chainId, observed.tokenOwner, observed.token, freezeData, blockNumber),
+        safeUpgrade: await simulateScenarioCall(context, chain.chainId, observed.proxyAdminOwner, observed.proxyAdmin, upgradeData, blockNumber),
+        strangerUpgrade: await simulateScenarioCall(context, chain.chainId, probeStranger, observed.proxyAdmin, upgradeData, blockNumber),
       };
       const thresholdOk = BigInt(observed.safe.threshold) <= 4n;
       const guardZero = observed.safe.guard === zeroHash;
@@ -370,7 +259,7 @@ const chainChecks: readonly ScenarioCheck[] = evmChains.flatMap((chain): Scenari
     async run(context): Promise<ScenarioCheckVerdict> {
       const { blockNumber } = requireScenarioChain(context, chain.chainId);
       const observed = await readControlPlane(context, chain, blockNumber);
-      const baseline = await readControlPlane(context, chain, baselineBlock(context, chain));
+      const baseline = await readControlPlane(context, chain, scenarioSourceBlock(context, chain.tokenSourceId));
       const sameOwner = observed.tokenOwner === observed.proxyAdminOwner;
       const sameImpl = observed.implementationCodeHash === baseline.implementationCodeHash;
       if (!sameImpl) {
@@ -412,12 +301,12 @@ const chainChecks: readonly ScenarioCheck[] = evmChains.flatMap((chain): Scenari
     label: `${chain.name} Safe signers, modules, pending owner, and contract code hashes`,
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, chain.chainId);
-      const baseline = baselineBlock(context, chain);
+      const baseline = scenarioSourceBlock(context, chain.tokenSourceId);
       const snapshot = async (at: bigint) => ({
         controlPlane: await readControlPlane(context, chain, at),
         ...(chain.chainId === 56 ? { safeMint: await readBscSafeMint(context, at) } : {}),
       });
-      return compare(
+      return compareEvidence(
         await snapshot(blockNumber),
         await snapshot(baseline),
         `Re-pin trigger: records any drift in ${chain.name} signer rosters, modules, pendingOwner, or contract runtimes.`,
@@ -432,7 +321,7 @@ const bscSafeMintCheck: ScenarioCheck = {
   async run(context): Promise<ScenarioCheckVerdict> {
     const { client, blockNumber } = requireScenarioChain(context, 56);
     const bscChain = evmChains[1];
-    const baseline = baselineBlock(context, bscChain);
+    const baseline = scenarioSourceBlock(context, bscChain.tokenSourceId);
     const plane = await readControlPlane(context, bscChain, blockNumber);
     const observed = await readBscSafeMint(context, blockNumber);
     const recorded = await readBscSafeMint(context, baseline);
@@ -486,8 +375,8 @@ const bscSafeMintCheck: ScenarioCheck = {
     const overLimitData = encodeFunctionData({
       abi: safeMintAbi, functionName: "mint", args: [bscWhitelistedRecipient, mintLimit + 1n, currentNonce, 56n],
     });
-    const atLimitSim = await simulate(context, 56, observed.operator, observed.moduleAddress, atLimitData, blockNumber);
-    const overLimitSim = await simulate(context, 56, observed.operator, observed.moduleAddress, overLimitData, blockNumber);
+    const atLimitSim = await simulateScenarioCall(context, 56, observed.operator, observed.moduleAddress, atLimitData, blockNumber);
+    const overLimitSim = await simulateScenarioCall(context, 56, observed.operator, observed.moduleAddress, overLimitData, blockNumber);
     return {
       verdict: atLimitSim === "call succeeded" && overLimitSim === "execution reverted" ? "holds" : "changed",
       observed: {
@@ -587,7 +476,7 @@ const figureChecks: readonly ScenarioCheck[] = [
           blockNumber,
         });
       }
-      return comparePublished(total, recordedFigure(context, "EVM FDUSD contract supply"));
+      return comparePublished(total, scenarioRecordedFigure(context, "EVM FDUSD contract supply"));
     },
   },
   {
@@ -603,7 +492,7 @@ const figureChecks: readonly ScenarioCheck[] = [
         functionName: "totalSupply",
         blockNumber,
       });
-      return comparePublished(amount, recordedExposureFigure(context, "Ethereum contract supply", /(\d+\.\d+M) FDUSD/));
+      return comparePublished(amount, scenarioRecordedExposureMatch(context, "Ethereum contract supply", /(\d+\.\d+M) FDUSD/));
     },
   },
   {
@@ -619,7 +508,7 @@ const figureChecks: readonly ScenarioCheck[] = [
         functionName: "totalSupply",
         blockNumber,
       });
-      return comparePublished(amount, recordedExposureFigure(context, "BNB Chain contract supply", /(\d+\.\d+M) FDUSD/));
+      return comparePublished(amount, scenarioRecordedExposureMatch(context, "BNB Chain contract supply", /(\d+\.\d+M) FDUSD/));
     },
   },
   {
@@ -631,7 +520,7 @@ const figureChecks: readonly ScenarioCheck[] = [
       const { blockNumber } = requireScenarioChain(context, 56);
       const observed = await readBscSafeMint(context, blockNumber);
       const formatted = `${Number(formatUnits(BigInt(observed.mintLimit), 18)).toLocaleString("en-US", { maximumFractionDigits: 0 })} FDUSD`;
-      return compare(formatted, recordedFigure(context, "BNB Chain SafeMint per-call limit"));
+      return compareEvidence(formatted, scenarioRecordedFigure(context, "BNB Chain SafeMint per-call limit"));
     },
   },
 ];

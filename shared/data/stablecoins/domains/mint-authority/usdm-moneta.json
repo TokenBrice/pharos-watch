@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "USDM is centrally issued on Cardano by Moneta and NBX against stated segregated reserves; the mint is enforced on-chain by a PlutusV2 policy gated on a one-shot state-thread token whose counter datum reconciles cumulative supply, but the validator that guards the controlling token has not been decompiled, so the terminal signer set remains unattributed.",
+    "summary": "USDM is issued on Cardano by Moneta and NBX against separate reserves. A policy gated on a one-shot counter token mints it; the control datum requires 2-of-3 keys to mint or burn and 5-of-7 keys to change the protocol after a 14-day delay. Since May 2026 the reserve value read at mint has been a fixed 100 million USD entry set by the minting keys.",
     "controls": [
       {
         "label": "Moneta / NBX issuance backend",
@@ -13,11 +13,11 @@
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "evidence": "Moneta (USA) and NBX (EEA) operate the centralized 1:1 mint/redeem for USDM against segregated reserves; a Charli3 oracle attests reserve backing on-chain before each mint, but issuance remains issuer-controlled with no permissionless route.",
+        "evidence": "Moneta (USA) and NBX (EEA) operate the 1:1 mint and redeem for USDM against separate reserves. Since 8 May 2026 the reserve value the mint reads is a fixed 100,000,000 entry held by a 2-of-3 native script (59607e564f796b426e13e2add2b1ceca5274509fabef6a10d2367fe9) with the same keys as the on-chain minter; no independent oracle attests reserves before mint. Issuance remains issuer-controlled with no permissionless route.",
         "sources": [
           {
-            "label": "Charli3 USDM reserves feed",
-            "url": "https://portal.charli3.io/dev/feeds/usdm-reserves?network=Mainnet"
+            "label": "Koios asset_utxos: USDM_ORACLE entry",
+            "url": "https://api.koios.rest/api/v1/asset_utxos"
           }
         ]
       },
@@ -57,8 +57,8 @@
         "directMintAbility": "unknown",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "Holds the single USDM_COUNT token whose inline datum carries the cumulative minted supply; the validator is parameterized by a USDM_CONTROL token and a USDM_ORACLE token, but its spending conditions were not decompiled.",
-        "observedAt": "2026-07-20",
+        "capDescription": "Holds the USDM_COUNT token whose datum carries the current supply. Mints read a USDM_ORACLE datum held by a 2-of-3 native script (59607e564f796b426e13e2add2b1ceca5274509fabef6a10d2367fe9, same keys as the minter), fixed at 100,000,000 since 8 May 2026, so any ceiling it imposes is set by those keys. The trailing script parameter 1209600000 is the 14-day upgrade delay in milliseconds.",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Koios address_utxos for addr1wy6ahmv…344aq9tmcsd (USDM_COUNT UTxO)",
@@ -69,17 +69,72 @@
             "url": "https://api.koios.rest/api/v1/script_info"
           }
         ],
-        "evidence": "Read 2026-07-20. The USDM_COUNT one-shot token (policy e319d8e6629ff7991c8ae4f8aec2e0f10463ebdf29b57d26d34914f6, supply 1) sits at script address addr1wy6ahmv4nku72dxrymvxd9dqqzm3l7ympczr0unnqn344aq9tmcsd, which bech32-decodes to header 0x71 and script hash 35dbed959db9e534c326d86695a000b71ff89b0e0437f27304e35af4 (PlutusV2, 5,148 bytes). Its inline datum d879821b000008b018e50ad0d87980 decodes to constr0(int 9552424930000, constr0()), exactly matching the on-chain USDM fungible supply, the counter is reconciled on-chain per mint. The validator's appended parameters name the USDM_CONTROL token under the same one-shot policy and a USDM_ORACLE token under policy 59607e564f796b426e13e2add2b1ceca5274509fabef6a10d2367fe9, corroborating that the Charli3 reserve feed is enforced as a mint precondition on-chain rather than only by issuer policy. The single USDM_CONTROL token is itself locked at script address addr1w94newr03thfkht4fwn6luava2vx99lgx02j4u9spmlr03c266alt (script hash 6b3cb86f8aee9b5d754ba7aff3acea986297e833d52af0b00efe37c7, PlutusV2, 3,649 bytes) with no inline datum, so no signer set, threshold, or recovery path is attributable without decompiling that validator."
+        "evidence": "Read 2026-07-20. The USDM_COUNT one-shot token (policy e319d8e6629ff7991c8ae4f8aec2e0f10463ebdf29b57d26d34914f6, supply 1) sits at script address addr1wy6ahmv4nku72dxrymvxd9dqqzm3l7ympczr0unnqn344aq9tmcsd, which bech32-decodes to header 0x71 and script hash 35dbed959db9e534c326d86695a000b71ff89b0e0437f27304e35af4 (PlutusV2, 5,148 bytes). Its inline datum d879821b000008b018e50ad0d87980 decodes to constr0(int 9552424930000, constr0()), exactly matching the on-chain USDM fungible supply, the counter is reconciled on-chain per mint. The validator's appended parameters name the USDM_CONTROL token under the same one-shot policy and a USDM_ORACLE token under policy 59607e564f796b426e13e2add2b1ceca5274509fabef6a10d2367fe9, so each mint reads that entry; since 8 May 2026 it is a fixed value held by the minting keys, not an independent feed. The single USDM_CONTROL token is itself locked at script address addr1w94newr03thfkht4fwn6luava2vx99lgx02j4u9spmlr03c266alt (script hash 6b3cb86f8aee9b5d754ba7aff3acea986297e833d52af0b00efe37c7, PlutusV2, 3,649 bytes) whose datum carries the owner and minter quorums recorded in the separate quorum controls.",
+        "observedBlock": 14364003
+      },
+      {
+        "chain": "cardano",
+        "label": "USDM minter quorum (USDM_CONTROL datum)",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 14364003,
+        "sources": [
+          {
+            "label": "Koios asset_utxos: USDM_CONTROL datum",
+            "url": "https://api.koios.rest/api/v1/asset_utxos"
+          },
+          {
+            "label": "Sundae Labs Mehen audit",
+            "url": "https://cdn.sundaeswap.finance/audits/mehen.pdf"
+          }
+        ],
+        "evidence": "The USDM_CONTROL datum at validator 6b3cb86f8aee9b5d754ba7aff3acea986297e833d52af0b00efe37c7 requires 2 of 3 key hashes to mint or burn: 1c2b5727227ef7da2f9a78ff6637b21abcd9a778f70ae0ea1549162b, 08b7b1500e530a57be20b2dd0f4563c29022eba94f10899350cda877, 18eac70a202b800e97475b1f1a6aff159035bec4c2670bd4b1826a3d. The same three keys hold the reserve entry that mints read."
+      },
+      {
+        "chain": "cardano",
+        "label": "USDM owner quorum (USDM_CONTROL datum)",
+        "role": "minter-admin",
+        "authorityType": "multisig",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "threshold": 5,
+        "signerCount": 7,
+        "timelockDelaySec": 1209600,
+        "modulesOrGuardsStatus": "not-applicable",
+        "bypassSurfaces": [
+          "A completed upgrade places the control token under one key until it is locked in a new validator"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 14364003,
+        "sources": [
+          {
+            "label": "Koios asset_utxos: USDM_CONTROL datum",
+            "url": "https://api.koios.rest/api/v1/asset_utxos"
+          },
+          {
+            "label": "Sundae Labs Mehen audit",
+            "url": "https://cdn.sundaeswap.finance/audits/mehen.pdf"
+          }
+        ],
+        "evidence": "The USDM_CONTROL datum requires 5 of 7 key hashes to upgrade the control and count validators, after a 14-day delay: 45e259b60879ac5bc7c0c36d2b36f17f01093c21373925cab57dfcf3, cdb7928e0cc0069cbca2d6574bb9e2361bcdd2011c340888cf7b8fa5, 67e80e830d70516219249c73519eea5940c061d6d793665f2db59a80, 86e3812c3c2e2c7fc80e3a62907780ba2749479de01585d2383735f3, 683a928888b527c039e2387771e8c22ff429f26cb80ad9ea22bdd6bf, ed734492011873ab619c458200627116038ecaaf90ce6f12940f3d94, b76b08f8ef7c83db566282e84e5ffe9b1ded66f70fa054fed1bfb3c1. Key holders are not named. An upgrade of the USDM_CONTROL validator was started on 5 December 2026 and became executable on 19 December 2026 16:37 UTC. If the owner quorum completes it, the control token moves to the single key hash aa0d00832d77eedcb62f465432940029beb47d51a7b1326f16511b1b, which is also the distributor. The count token passed briefly through the same key on 9 February and 8 May 2026 before reaching a new validator. The upgrade was unexecuted at Cardano block 14364003 on 22 December 2026."
       }
     ],
     "economicCapSemantics": "unknown",
-    "reconciliation": "continuous",
-    "supervision": "attestation-only",
+    "reconciliation": "periodic",
+    "supervision": "unknown",
     "upgradeability": {
-      "model": "immutable",
-      "canChangeMintLogic": false,
-      "observedAt": "2026-07-28",
-      "observedBlock": 13733605,
+      "model": "custom",
+      "canChangeMintLogic": true,
+      "delaySec": 1209600,
+      "controlRef": "USDM owner quorum (USDM_CONTROL datum)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 14364003,
       "sources": [
         {
           "label": "Koios script_info: USDM minting policy PlutusV2 c48cbb3d…47ad",
@@ -88,11 +143,19 @@
         {
           "label": "Aiken glossary: PolicyId is the minting-policy script hash",
           "url": "https://aiken-lang.org/glossary"
+        },
+        {
+          "label": "Koios asset_txs: USDM_COUNT validator changes",
+          "url": "https://api.koios.rest/api/v1/asset_txs"
+        },
+        {
+          "label": "Sundae Labs Mehen audit: delayed owner upgrades",
+          "url": "https://cdn.sundaeswap.finance/audits/mehen.pdf"
         }
       ]
     },
     "review": {
-      "evidence": "Historical control observations retain their original review start of 2026-08-15. The July 20 first pass used an invalid Cardano asset-unit query as a policy hash; the corrected 56-character policy query returned the PlutusV2 policy c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad. July 28 Koios script_info at block 13733605 identified its 392-byte script and creation transaction c6b0831fa16e101ae18de65c2a0c8825cebffe17ccfe38385e711c900f62d261. Policy identity is immutable because changing the mint-policy bytes changes the native asset ID; USDM_COUNT/USDM_CONTROL spending conditions remain separate from replacing that policy. NBX has named Finanstilsynet registry material, but the reviewed evidence does not establish a complete prudential supervisor for the combined Moneta/NBX USDM issuance path, so supervision is not promoted. Re-reviewed 2026-07-27 (Kimi data review): no new issuer admin-control inventory has been published since the 2026-07-20 structural read. Moneta's launch-delay statement (carried by Cardano Feed) describes integrated multi-signature controls and time-delay mechanisms for significant protocol modifications, consistent with the script-gated mint structure already recorded. Upgradeability resolved 2026-07-28 (Grok wave-8 controls): write-time re-open of Koios script_info at Cardano tip block 13733605 returns policy id c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad as PlutusV2 size 392 created in tx c6b0831fa16e101ae18de65c2a0c8825cebffe17ccfe38385e711c900f62d261, and Koios asset_info confirms fungible USDM under that exact policy. On Cardano the policy ID is the minting-policy script hash (Aiken glossary PolicyId / Minting policy entries; Intersect Plutus script-hash docs), so any change to the minting-script bytes yields a different policy ID and a non-fungible successor asset, there is no proxy/admin path to replace mint logic while retaining the same USDM asset identity. Upgradeability is therefore model immutable with canChangeMintLogic false. Operational mint path remains issuer-controlled via the USDM_COUNT/USDM_CONTROL script gates already recorded; those control who may satisfy the fixed policy, they do not upgrade it. Confidence stays manual-review because two operational unknowns remain without decompiling validators or issuer disclosure: (1) the signer set, threshold, and recovery path of the USDM_CONTROL validator 6b3cb86f8aee9b5d754ba7aff3acea986297e833d52af0b00efe37c7; (2) whether the USDM_COUNT validator's third appended parameter (CBOR uint 1209008128) is an enforced supply ceiling, so economicCapSemantics stays unknown; and (3) who may rotate the USDM_ORACLE token under policy 59607e564f796b426e13e2add2b1ceca5274509fabef6a10d2367fe9. Economic-posture fields reviewed 2026-08-15: the Charli3 oracle gates the sole Cardano mint continuously and supports attestation-only supervision, while the compiled cap semantics and complete co-issuer prudential coverage remain unresolved. Wave 2 external research reviewed 2026-08-15: the Sundae Labs audit documents oracle-bounded minting and delayed owner upgrades in the original design, while current Koios datum reads identify 5-of-7 owner and 2-of-3 minter scripts; however, the active count-validator hash differs from the audited validator and remains undecompiled, so its enforced ceiling and terminal control authority are still unknown. The current NBX whitepaper notified 2026-09-24 defines legally distinct Moneta and NBX reserve books with no pooled or cross-backed reserve, excludes NBX own-account tokens from its backing denominator, and describes a reserve-verification oracle for the relevant issuer's post-mint circulation; it does not name the current provider. Moneta's February 19 reserve-architecture article describes daily Moneta-signed reserve data relayed by an oracle, while its current transparency page supplies no matched combined-book liability partition. The original control and review dates are not renewed by this correction.",
+      "evidence": "Historical control observations retain their original review start of 2026-08-15. The July 20 first pass used an invalid Cardano asset-unit query as a policy hash; the corrected 56-character policy query returned the PlutusV2 policy c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad. July 28 Koios script_info at block 13733605 identified its 392-byte script and creation transaction c6b0831fa16e101ae18de65c2a0c8825cebffe17ccfe38385e711c900f62d261. Policy identity is immutable because changing the mint-policy bytes changes the native asset ID; USDM_COUNT/USDM_CONTROL spending conditions remain separate from replacing that policy. NBX has named Finanstilsynet registry material, but the reviewed evidence does not establish a complete prudential supervisor for the combined Moneta/NBX USDM issuance path, so supervision is not promoted. Re-reviewed 2026-07-27 (Kimi data review): no new issuer admin-control inventory has been published since the 2026-07-20 structural read. Moneta's launch-delay statement (carried by Cardano Feed) describes integrated multi-signature controls and time-delay mechanisms for significant protocol modifications, consistent with the script-gated mint structure already recorded. Upgradeability resolved 2026-07-28 (Grok wave-8 controls): write-time re-open of Koios script_info at Cardano tip block 13733605 returns policy id c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad as PlutusV2 size 392 created in tx c6b0831fa16e101ae18de65c2a0c8825cebffe17ccfe38385e711c900f62d261, and Koios asset_info confirms fungible USDM under that exact policy. On Cardano the policy ID is the minting-policy script hash (Aiken glossary PolicyId / Minting policy entries; Intersect Plutus script-hash docs), so any change to the minting-script bytes yields a different policy ID and a non-fungible successor asset, there is no proxy/admin path to replace mint logic while retaining the same USDM asset identity. The policy itself is fixed, but it defers to the USDM_COUNT validator, which the 5-of-7 owner quorum can replace after a 14-day delay and did replace in February and May 2026, so canChangeMintLogic is true. Confidence stays manual-review because the active count validator is not decompiled and the key holders are not named, so economicCapSemantics stays unknown. Economic-posture fields reviewed 2026-08-15: the review assumed a live Charli3 gate, which was replaced on 8 May 2026 by a fixed entry held by the minting keys; the compiled cap semantics and complete co-issuer prudential coverage remain unresolved. Wave 2 external research reviewed 2026-08-15: the Sundae Labs audit documents oracle-bounded minting and delayed owner upgrades in the original design, while current Koios datum reads identify 5-of-7 owner and 2-of-3 minter scripts; however, the active count-validator hash differs from the audited validator and remains undecompiled, so its enforced ceiling is still unknown. The current NBX whitepaper notified 2026-09-24 defines legally distinct Moneta and NBX reserve books with no pooled or cross-backed reserve, excludes NBX own-account tokens from its backing denominator, and describes a reserve-verification oracle for the relevant issuer's post-mint circulation; it does not name the current provider. Moneta's February 19 reserve-architecture article describes daily Moneta-signed reserve data relayed by an oracle, while its current transparency page supplies no matched combined-book liability partition. The original control and review dates are not renewed by this correction. Supervision corrected 2026-12-23: Moneta's transparency page publishes its own monthly reserve snapshots and names no independent examiner, and no supervisor is established for the combined Moneta and NBX issuance, so attestation-only is not supported.",
       "reviewer": "Grok wave-8 controls research; Sol economic-posture batch 2026-08-15; Sol Wave 2 external research 2026-08-15",
       "reviewedAt": "2026-08-15",
       "disposition": "scoreable",

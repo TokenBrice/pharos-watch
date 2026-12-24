@@ -1,0 +1,264 @@
+{
+  "entries": [
+    {
+      "_order": 811,
+      "id": "uw-usdfc-secured-finance-632809a5ff70300b",
+      "assetId": "usdfc-secured-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:36402232aa97e2110c2025f6",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:10:00Z",
+      "reviewer": "SprintRS008 research sprint 2026-10-29 (RS-008)",
+      "sourcesRefs": [
+        "source:e5aafa556f7c8c15118ee8ea",
+        "source:22c55710943a2ed9a5b4987d",
+        "source:0ca155d798888dc876b7d4b6",
+        "source:ed37ee1c2628be387d1571da"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c461f8727ff04bdab8324559",
+        "surface:4dd020430a2e4fd406a29b4b",
+        "surface:c82ee3a8c251e28e893433ad",
+        "surface:63433f829fbc46327b420a3a",
+        "surface:447e0c60c2735ab5057f1ca2",
+        "surface:e54a15647ba27dbb638090ab"
+      ],
+      "rationale": "Re-opened 2026-10-29 for the 100% Native FIL ActivePool/DefaultPool slice: current issuer pages still publish no maximum interval for realizing the whole position as USD. Redemption pays out FIL, not USD, only while the whole-system collateral ratio is at or above 110%, stops at the 200 USDFC net-debt floor with the remainder left unprocessed, and its Base Rate plus 0.5% fee is uncapped so waves of redemption become progressively costlier and can revert. Recovery Mode blocks Trove closure outright and the legal surfaces disclaim availability without any liquidation deadline. Native FIL transfer speed and oracle-priced FIL delivery are not an all-position USD realization maximum, so liquidityHorizon stays unknown and compositionAsOf/scope are unchanged. This replaces the 2026-10-04 uw-usdfc-secured-finance-632809a5ff70300b classification with a fresh dated search; the older reasoning reached the same conclusion."
+    },
+    {
+      "_order": 890,
+      "id": "uw-usdfc-secured-finance-97e6abdf22247f6b",
+      "assetId": "usdfc-secured-finance",
+      "scope": {
+        "componentKey": "control:mint-meta:usdfc-secured-finance:64f231a10265f0186544",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:8a4ee96ba97ce7969bb97c7b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c4f1fa0fb4de0df5bc493536",
+        "surface:3f1e976551b38451494c5f0d",
+        "surface:e54a15647ba27dbb638090ab",
+        "surface:ae1b2e70b527406cc38aeb03",
+        "surface:70f2c72d0959f3f25234cb7a",
+        "surface:9f4a7556fe4988e21b81b69c",
+        "surface:bca4410ce48b5eac20f76924"
+      ],
+      "rationale": "Rebind the prior custody-only proof to the exact 2-of-3 owner/ProxyAdmin-owner Safe keyCustody factor. Published Safe-executed upgrades and enumerated onchain owners/quorum disclose authority, not beneficial signer identities, independent custody safeguards or signing policy. Prior issuer/docs/legal/source research addresses these undisclosed offchain facts; no executable-delay or incident gap is classified C."
+    },
+    {
+      "_order": 2098,
+      "id": "nd2-20261106-usdfc-secured-finance-supervision-1",
+      "assetId": "usdfc-secured-finance",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "supervision",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "supervision"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:121a67ed98426f96f2c852a3",
+        "source:e422d49747fc830412878ccd",
+        "source:27615d060a2eb27b55980d3c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:47750505a280d4aa046ee76b",
+        "surface:1079837b80f15d99966b5752",
+        "surface:c4f1fa0fb4de0df5bc493536"
+      ],
+      "rationale": "USDFC Filecoin identity is explicit in Contracts and Security. The February 20, 2025 registration denial concerns the interface operator; section 1.3 distinguishes it from USDFC contracts. The overview and security page publish mint mechanics and technical-audit scopes, without prudential, attestation-only or expressly absent supervision for the exact mint-control path. Assigning none from the interface disclaimer would extend beyond its scope."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 967,
+      "id": "source:8a4ee96ba97ce7969bb97c7b",
+      "value": {
+        "url": "https://docs.secured.finance/usdfc-stablecoin/deployed-contracts/contract-upgrade-history.md",
+        "observedAt": "2026-10-03T22:56:04Z",
+        "datumAsOf": "2026-09-25",
+        "location": "Execution status",
+        "excerpt": "Both transactions were successfully executed through the Safe multisig wallet on Filecoin.",
+        "assertion": "Discloses exercised Safe upgrade authority, not beneficial signer identities, independence, key custody or a signing policy for the identified 2-of-3 controller."
+      }
+    },
+    {
+      "_order": 1756,
+      "id": "source:e5aafa556f7c8c15118ee8ea",
+      "value": {
+        "url": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/redemption",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "How it works - partial redemption stop",
+        "excerpt": "A redemption cannot leave a Trove’s net debt below the 200 USDFC minimum. If the next partial redemption would do so, the redemption stops there: whatever was already processed goes through, and the unprocessed USDFC stays in the redeemer’s wallet.",
+        "assertion": "Redemption can terminate before the requested amount, so the issuer publishes no maximum interval for realizing the whole Native FIL slice as USD."
+      }
+    },
+    {
+      "_order": 1757,
+      "id": "source:22c55710943a2ed9a5b4987d",
+      "value": {
+        "url": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/redemption",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Redemption Fee - uncapped escalation",
+        "excerpt": "Unlike the borrowing fee, the redemption fee is not capped at 5% (the technical ceiling is 100%, at which point the redemption reverts), so a wave of redemptions makes further redemptions progressively more expensive.",
+        "assertion": "Large redemptions become progressively costlier and can revert, so the published fee schedule bounds no whole-position USD realization interval."
+      }
+    },
+    {
+      "_order": 1758,
+      "id": "source:0ca155d798888dc876b7d4b6",
+      "value": {
+        "url": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/recovery-mode",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": null,
+        "location": "Recovery Mode - what to do as a borrower, Not available",
+        "excerpt": "Not available: closing your Trove. Closing returns collateral to you, so it is blocked until Recovery Mode ends — you can repay debt down to the 200 USDFC minimum in the meantime.",
+        "assertion": "Collateral realization through Trove closure is suspended in Recovery Mode, with no published maximum suspension interval."
+      }
+    },
+    {
+      "_order": 1759,
+      "id": "source:ed37ee1c2628be387d1571da",
+      "value": {
+        "url": "https://docs.secured.finance/resources/legal/risk-disclaimer",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": null,
+        "location": "No Guarantee or Advice",
+        "excerpt": "SF is provided on an “as-is” and “as-available” basis, without any warranties — express or implied — of reliability, accuracy, or suitability for any purpose.",
+        "assertion": "The issuer disclaims service availability rather than publishing a collateral liquidation or USD-settlement deadline."
+      }
+    },
+    {
+      "_order": 2979,
+      "id": "source:121a67ed98426f96f2c852a3",
+      "value": {
+        "url": "https://2995566130-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2F5n2yKWdxy0II5Sd3ZIQL%2Fuploads%2Fgit-blob-51e9aaaa0eb2e8b9bedd31b3c13895a64654e51f%2FSecured%20Finance%20-%20Terms%20of%20Use_20250220.pdf?alt=media",
+        "observedAt": "2026-11-06T21:00:23Z",
+        "datumAsOf": "2025-02-20",
+        "location": "PDF pages 1–2 and page 5 section 8.2",
+        "excerpt": "We are not registered with any regulatory agency",
+        "assertion": "The terms identify the interface operator SFF Holdings S.A. and deny its registration, while distinguishing it from USDFC smart contracts. They specify no exact mint-path supervision classification."
+      }
+    },
+    {
+      "_order": 2980,
+      "id": "source:e422d49747fc830412878ccd",
+      "value": {
+        "url": "https://docs.secured.finance/usdfc-stablecoin/overview.md",
+        "observedAt": "2026-11-06T21:00:23Z",
+        "datumAsOf": null,
+        "location": "Opening and How it works in brief",
+        "excerpt": "A decentralized, over-collateralized stablecoin backed by FIL",
+        "assertion": "The overview discloses FIL-collateralized issuance without naming a prudential or reserve-attestation mint supervisor."
+      }
+    },
+    {
+      "_order": 2981,
+      "id": "source:27615d060a2eb27b55980d3c",
+      "value": {
+        "url": "https://docs.secured.finance/usdfc-stablecoin/deployed-contracts.md",
+        "observedAt": "2026-11-06T21:00:23Z",
+        "datumAsOf": null,
+        "location": "Audit reports table",
+        "excerpt": "EIP-3009 / EIP-2612 token upgrade",
+        "assertion": "The listed engagements review protocol code and a token upgrade; no ongoing financial-attestation or prudential-supervision mandate is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2253,
+      "id": "surface:c461f8727ff04bdab8324559",
+      "value": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/redemption"
+    },
+    {
+      "_order": 2255,
+      "id": "surface:63433f829fbc46327b420a3a",
+      "value": "https://docs.secured.finance/resources/legal/risk-disclaimer"
+    },
+    {
+      "_order": 2256,
+      "id": "surface:447e0c60c2735ab5057f1ca2",
+      "value": "https://docs.secured.finance/resources/legal/terms-of-use"
+    },
+    {
+      "_order": 2257,
+      "id": "surface:e54a15647ba27dbb638090ab",
+      "value": "https://docs.secured.finance/llms.txt"
+    },
+    {
+      "_order": 2415,
+      "id": "surface:c4f1fa0fb4de0df5bc493536",
+      "value": "https://docs.secured.finance/usdfc-stablecoin/deployed-contracts.md"
+    },
+    {
+      "_order": 2416,
+      "id": "surface:3f1e976551b38451494c5f0d",
+      "value": "https://docs.secured.finance/usdfc-stablecoin/deployed-contracts/contract-upgrade-history.md"
+    },
+    {
+      "_order": 2417,
+      "id": "surface:ae1b2e70b527406cc38aeb03",
+      "value": "https://docs.secured.finance/resources/legal/risk-disclaimer.md"
+    },
+    {
+      "_order": 2418,
+      "id": "surface:70f2c72d0959f3f25234cb7a",
+      "value": "https://secured.finance"
+    },
+    {
+      "_order": 2419,
+      "id": "surface:9f4a7556fe4988e21b81b69c",
+      "value": "https://api.node.glif.io/rpc/v1"
+    },
+    {
+      "_order": 2420,
+      "id": "surface:bca4410ce48b5eac20f76924",
+      "value": "https://sourcify.dev/server/v2/contract/314/0x584c1fa4ab299ae8f7154fce5b1bea7bddacfd0b?fields=compilation,sources,proxyResolution"
+    },
+    {
+      "_order": 2943,
+      "id": "surface:4dd020430a2e4fd406a29b4b",
+      "value": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/protocol-fees"
+    },
+    {
+      "_order": 2944,
+      "id": "surface:c82ee3a8c251e28e893433ad",
+      "value": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/recovery-mode"
+    },
+    {
+      "_order": 3638,
+      "id": "surface:47750505a280d4aa046ee76b",
+      "value": "https://2995566130-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2F5n2yKWdxy0II5Sd3ZIQL%2Fuploads%2Fgit-blob-51e9aaaa0eb2e8b9bedd31b3c13895a64654e51f%2FSecured%20Finance%20-%20Terms%20of%20Use_20250220.pdf?alt=media"
+    },
+    {
+      "_order": 3639,
+      "id": "surface:1079837b80f15d99966b5752",
+      "value": "https://docs.secured.finance/usdfc-stablecoin/overview.md"
+    }
+  ]
+}

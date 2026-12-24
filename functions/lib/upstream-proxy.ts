@@ -1,12 +1,11 @@
-import { bufferReadableStream, createCappedReadableStream, parseDeclaredLength } from "@shared/lib/bounded-stream";
-import { createTimeoutSignal, type TimeoutSignalHandle } from "@shared/lib/timeout-signal";
+import { declaredLengthExceeds } from "@shared/lib/http-response";
+import { V9_PUBLIC_REPRESENTATION_MAX_BYTES } from "@shared/types/report-cards-v9-materialization";
+import { createCappedReadableStream } from "@shared/lib/bounded-stream";
+import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { jsonError, summarizeFetchError } from "./proxy-utils";
 
 export const DEFAULT_PROXY_TIMEOUT_MS = 10_000;
-// Matches V9_PUBLIC_REPRESENTATION_MAX_BYTES (24 MiB, ADR-26 Release 1) so the
-// Pages same-origin site-data proxy stays above expanded /api/report-cards/v9
-// responses as the active cohort scales from 343 toward 560 assets.
-export const MAX_PROXY_RESPONSE_BODY_BYTES = 24 * 1024 * 1024;
+export const MAX_PROXY_RESPONSE_BODY_BYTES = V9_PUBLIC_REPRESENTATION_MAX_BYTES;
 
 /** Fetch-only capability shared by Pages service bindings and transport tests. */
 export interface ProxyServiceBinding {
@@ -20,60 +19,18 @@ class ProxyResponseTooLargeError extends Error {
   }
 }
 
-async function rejectDeclaredOversizeBody(body: ReadableStream<Uint8Array>, headers: Headers): Promise<void> {
-  const declaredLength = parseDeclaredLength(headers.get("Content-Length"));
-  if (
-    (declaredLength.status === "valid" && declaredLength.value > MAX_PROXY_RESPONSE_BODY_BYTES) ||
-    (declaredLength.status === "invalid" && declaredLength.reason === "unsafe")
-  ) {
-    await body.cancel(new ProxyResponseTooLargeError());
-    throw new ProxyResponseTooLargeError();
+function cappedResponseBody(body: ReadableStream<Uint8Array>, headers: Headers, signal: AbortSignal, onTerminate?: () => void) {
+  if (declaredLengthExceeds(headers, MAX_PROXY_RESPONSE_BODY_BYTES)) {
+    const error = new ProxyResponseTooLargeError();
+    void body.cancel(error).catch(() => {});
+    throw error;
   }
-}
-
-async function bufferUpstreamResponse(response: Response, signal: AbortSignal): Promise<Response> {
-  if (response.body === null) {
-    return response;
-  }
-
-  await rejectDeclaredOversizeBody(response.body, response.headers);
-
-  const { bytes: body } = await bufferReadableStream(response.body, {
+  return createCappedReadableStream(body, {
     maxBytes: MAX_PROXY_RESPONSE_BODY_BYTES,
     signal,
+    onTerminate,
     createOverflowError: () => new ProxyResponseTooLargeError(),
     overflowCancelReason: (error) => error,
-  });
-
-  return new Response(body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers: response.headers,
-  });
-}
-
-/**
- * Streaming phase two: headers are already committed, so a cap overflow, the
- * shared deadline, or a client abort errors the body stream (the client sees a
- * truncated read) instead of becoming a 502/504. The stream owns the deadline
- * and disposes it on its first terminal event.
- */
-async function streamUpstreamResponse(
-  body: ReadableStream<Uint8Array>,
-  response: Response,
-  timeout: TimeoutSignalHandle,
-): Promise<Response> {
-  await rejectDeclaredOversizeBody(body, response.headers);
-  return new Response(createCappedReadableStream(body, {
-    maxBytes: MAX_PROXY_RESPONSE_BODY_BYTES,
-    signal: timeout.signal,
-    onTerminate: timeout.dispose,
-    createOverflowError: () => new ProxyResponseTooLargeError(),
-    overflowCancelReason: (error) => error,
-  }), {
-    status: response.status,
-    statusText: response.statusText,
-    headers: response.headers,
   });
 }
 
@@ -139,14 +96,13 @@ export async function fetchUpstreamProxy(request: Request, {
     const response = serviceBinding
       ? await serviceBinding.fetch(new Request(upstreamUrl, init))
       : await fetch(upstreamUrl, init);
-    if (streamBody) {
-      // Bodyless responses (304/204) release the deadline in `finally` at once.
-      if (response.body === null) return { ok: true, response };
-      const streamed = await streamUpstreamResponse(response.body, response, timeout);
-      streamOwnsTimeout = true;
-      return { ok: true, response: streamed };
-    }
-    return { ok: true, response: await bufferUpstreamResponse(response, timeout.signal) };
+    if (!response.body) return { ok: true, response };
+    const capped = cappedResponseBody(response.body, response.headers, timeout.signal, streamBody ? timeout.dispose : undefined);
+    const result = new Response(streamBody ? capped : await new Response(capped).arrayBuffer(), {
+      status: response.status, statusText: response.statusText, headers: response.headers,
+    });
+    streamOwnsTimeout = streamBody;
+    return { ok: true, response: result };
   } catch (error) {
     const summary = summarizeFetchError(error);
     console.warn(`[${logPrefix}] upstream fetch failed (${summary.kind}): ${summary.message}`);

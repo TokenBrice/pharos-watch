@@ -7,13 +7,18 @@ export interface DetailEvidence {
   meta: Extract<ApiMeta, { updatedAt: number }>;
 }
 
+function producerClocks(evidence: DetailEvidence): number[] {
+  return [evidence.meta.updatedAt, evidence.data.priceUpdatedAt, evidence.data.priceObservedAt,
+    evidence.data.priceSyncedAt, evidence.data.supplyObservedAt].filter((ts): ts is number => ts != null);
+}
+
+export function detailEvidenceExpiryMs(evidence: DetailEvidence): number {
+  return Math.min(...producerClocks(evidence)) * 1000 + RETAINED_EVIDENCE_MAX_AGE_MS + 1;
+}
+
 export function isRetainableDetailEvidence(evidence: DetailEvidence, nowMs: number): boolean {
-  const at = evidence.meta.updatedAt;
-  return at != null && at > 0 && nowMs >= at * 1000
-    && nowMs - at * 1000 <= RETAINED_EVIDENCE_MAX_AGE_MS
-    && [evidence.data.priceUpdatedAt, evidence.data.priceObservedAt, evidence.data.priceSyncedAt,
-      evidence.data.supplyObservedAt].every((clock) => clock == null || (clock > 0 && clock * 1000 <= nowMs
-        && nowMs - clock * 1000 <= RETAINED_EVIDENCE_MAX_AGE_MS));
+  return evidence.meta.updatedAt != null && producerClocks(evidence).every((ts) => ts > 0 && ts * 1000 <= nowMs)
+    && nowMs < detailEvidenceExpiryMs(evidence);
 }
 
 /** An equal aggregate clock is not an immutable payload identity: current overlays win. */

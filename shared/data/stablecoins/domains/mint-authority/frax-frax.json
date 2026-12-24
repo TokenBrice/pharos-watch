@@ -264,7 +264,7 @@
           "url": "https://api.safe.global/tx-service/eth/api/v1/safes/0xB1748C79709f4Ba2Dd82834B8c82D4a505003f27/"
         },
         {
-          "label": "Legacy FRAX current balance-sheet ledger (retrieved 2026-10-20)",
+          "label": "Frax combined balance-sheet ledger, legacy FRAX and frxUSD (retrieved 2026-10-20)",
           "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
         },
         {

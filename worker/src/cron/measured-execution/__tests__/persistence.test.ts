@@ -17,7 +17,6 @@ import {
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
 import {
-  DEX_MEASURED_CURRENT_EVIDENCE_PAGE_SIZE,
   isOperationalDexMeasuredFailure,
   loadLatestPublishedDexMeasuredQuoteEvidence,
   materializeDexMeasuredQuoteProfile,
@@ -406,9 +405,9 @@ describe("measured execution durable publication", () => {
     }
   });
 
-  it("loads all identities across current keyset pages with deferred profiles", async () => {
+  it("loads all identities across multi-coin cohorts with deferred profiles", async () => {
     const { db } = databases.open();
-    const targets = targetBatch("test-chain", DEX_MEASURED_CURRENT_EVIDENCE_PAGE_SIZE * 2 + 1);
+    const targets = targetBatch("test-chain", 65);
     const inventory = await publishedInventory(db, targets);
     const profiles = targets.map((target) => profileFor(inventory, target));
     await publishQuotes(db, "quote-generation", inventory, 1_060,
@@ -420,6 +419,34 @@ describe("measured execution durable publication", () => {
       expect(entry.profile).toBeNull();
       expect(materializeDexMeasuredQuoteProfile(entry)).toEqual(profiles[index]);
     }
+  });
+
+  it("rejects failed or candidate historical target generations during LKG recovery", async () => {
+    for (const badState of ["failed", "candidate"] as const) {
+      const target = ethereumTarget();
+      const { db, sqlite } = evidenceDb({ target, latest: failedQuote("rpc-failure"), historical: lastKnownGood(target) });
+      sqlite.prepare("UPDATE surface_publication_generations SET state = ? WHERE generation_id = 'target-generation-lkg'")
+        .run(badState);
+      const evidence = await loadEvidenceAt2010(db);
+      expect(entryFor(evidence, target)).toMatchObject({
+        status: "failed",
+        resolution: "latest",
+        failureReason: "rpc-failure",
+      });
+    }
+  });
+
+  it("blocks concurrent first target publications from admitting two published generations", async () => {
+    const { db, sqlite, target } = openEthereum();
+    const results = await Promise.allSettled([
+      publishTargets(db, [target], 1_000),
+      publishTargets(db, [target], 1_001),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+    expect(
+      sqlite.prepare("SELECT COUNT(*) AS n FROM surface_publication_generations WHERE surface = 'dex-measured-execution-targets' AND state = 'published'").get(),
+    ).toEqual({ n: 1 });
   });
 
   it("rejects duplicate target inventories without replacing the published inventory", async () => {

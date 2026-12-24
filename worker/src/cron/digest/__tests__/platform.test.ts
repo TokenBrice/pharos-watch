@@ -2,12 +2,12 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   classifyDigestChannelStatus,
-  didDigestChannelDeliver,
   insertDigestRecord,
   markDigestMetaBlocked,
   runDigestChannelDelivery,
 } from "../platform";
 import { requestDigestCopy, resolveDigestLlmConfig } from "../llm-request";
+import { buildTweetText } from "../../../lib/twitter-digest-text";
 import { readTwitterDigestDeliveryStatus } from "../../../lib/twitter-digest-ledger";
 import { publishDigestEdition } from "../publish";
 import { mapTelegramDigestPermittedDelivery, runTelegramDigestDeliveryWithPermit } from "../telegram-transport";
@@ -639,6 +639,12 @@ describe("markDigestMetaBlocked", () => {
 });
 
 describe("digest channel status", () => {
+  it("tags only verified subjects without stripping decimal prefixes", () => {
+    expect(buildTweetText("$1", "$1.01 net U.S. USD1 USDE", 7, "See the map.", { coins: ["USD1", "USDe"] }))
+      .toBe("$1\n\n$1.01 net U.S. USD1 $USDe");
+    expect(buildTweetText("", "NET USDT", 1, "Map: 2 Jun")).toBe("NET USDT\n\nMap: 2 Jun");
+  });
+
   it.each([
     ["ok", "delivered"],
     ["ok+appendix(cemetery=1)", "delivered"],
@@ -663,7 +669,6 @@ describe("digest channel status", () => {
     ["outbox-failed_permanent", "terminal-unsent"],
     ["outbox-sent", "delivered"],
     ["skipped: no-creds", "not-configured"],
-    ["no-creds", "not-configured"],
   ] as const)("classifies %s as %s", (status, disposition) => {
     expect(classifyDigestChannelStatus(status)).toBe(disposition);
   });
@@ -673,10 +678,6 @@ describe("digest channel status", () => {
     expect(classifyDigestChannelStatus("something-unrecognized")).toBe("terminal-unsent");
   });
 
-  it("treats already-sent as delivered for lifecycle metadata", () => {
-    expect(didDigestChannelDeliver("skipped: already-sent")).toBe(true);
-    expect(didDigestChannelDeliver("skipped: execution-unknown")).toBe(false);
-  });
 });
 
 describe("runDigestChannelDelivery", () => {
@@ -915,7 +916,7 @@ describe("mapTelegramDigestPermittedDelivery", () => {
     [{ outcome: "sent", state: "sent", errorClass: null }, "ok"],
     [{ outcome: "skipped", state: "sent", errorClass: null }, "skipped: already-sent"],
     [{ outcome: "skipped", state: "sending", errorClass: null }, "queued: sending"],
-    [{ outcome: "pending", state: "pending", errorClass: "rate_limit" }, "failed: Telegram digest pending: rate_limit"],
+    [{ outcome: "pending", state: "pending", errorClass: "rate_limit" }, "queued: pending"],
   ] as const)("maps %o to %s", (delivery, expected) => {
     expect(mapTelegramDigestPermittedDelivery(delivery, labels)).toBe(expected);
   });

@@ -1,0 +1,126 @@
+{
+  "overlays": [
+    {
+      "_order": 94,
+      "assetId": "tbill-openeden",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "OpenEden TBILL product structuring disclosure",
+          "url": "https://docs.openeden.com/tbill/product-structuring"
+        },
+        {
+          "label": "OpenEden TBILL trust and transparency disclosure",
+          "url": "https://docs.openeden.com/tbill/trust-and-transparency"
+        },
+        {
+          "label": "OpenEden Treasury Bills Vault introduction",
+          "url": "https://docs.openeden.com/treasury-bills-vault/introduction"
+        },
+        {
+          "label": "OpenEden TBILL risk disclosure",
+          "url": "https://docs.openeden.com/tbill/risks"
+        },
+        {
+          "label": "OpenEden TBILL live portfolio positions API (read 2026-12-07T01:39:03Z; 13 U.S. T-Bills maturity 2026-12-08 to 2027-03-04 plus Dreyfus MMF; computed WAM 37.22 days, max residual maturity 86 days)",
+          "url": "https://prod-gw.openeden.com/v3/vault/positions"
+        },
+        {
+          "label": "OpenEden TBILL live vault aggregates API (read 2026-12-07T01:40:19Z; TVL $285,293,821.81, closing NAV $285,282,568.04, free instant liquidity $499.96, utilization 99.9996%)",
+          "url": "https://prod-gw.openeden.com/v3/vault/aggregates"
+        },
+        {
+          "label": "OpenEden TBILL reports API listing (read 2026-12-07; newest file TBILL Daily NAV Report 02 Dec 2026.pdf uploaded 2026-12-04T07:09:46Z)",
+          "url": "https://prod-gw.openeden.com/v3/vault/reports?folderId=1cHhy4p0iL242Wq6fwuYyczJPoXJiI6Tc"
+        },
+        {
+          "label": "TBILL Daily NAV Report - December 02, 2026 PDF (Treasury Bills Institutional Liquidity Limited; 14 U.S. T-Bill ISINs, $309,880,922.06 gross assets, $24,738,914.09 liabilities, $285,142,007.98 ending equity across 244,691,805.65 TBILL at $1.165311/token)",
+          "url": "https://drive.google.com/file/d/1-uupCPY8YaOed7zAyIgVB4Dzyu9UhgVt/view"
+        },
+        {
+          "label": "OpenEden TBILL transparency page (BVI FSC Registered Professional Fund, BNY custodian/manager, Protege Fund Services administrator, TJ Assurance Partners PAC annual auditor, S&P AA+f/S1+ rating, T+0 subscription / T+2 redemption)",
+          "url": "https://openeden.com/tbill/transparency"
+        },
+        {
+          "label": "OpenEden TBILL redemptions documentation (FIFO redemption queue typically processed next 1 U.S. business day; whitelisted addresses, 1 USDC minimum)",
+          "url": "https://docs.openeden.com/tbill/redemptions.md"
+        },
+        {
+          "label": "OpenEden TBILL off-chain governance and controls documentation (independent third-party fund administrator as multisig co-signer for fund flows and monthly net-asset reporting; BVI FSC regulation)",
+          "url": "https://docs.openeden.com/tbill/off-chain-governance-and-controls-ii.md"
+        }
+      ],
+      "notes": "Issuer documentation describes a BVI-regulated fund, pro-rata redemption at net asset value, BNY management and custody, and Protege Fund Services administration. These direct but issuer-disclosed arrangements support limited fund claim and seniority and limited NAV valuation. No current public administrator NAV report or itemized independent reserve attestation was established, and the stated target WAM is not a current measured maturity table, so duration and liquidity remains uncurated. 2026-12-07T01:41:30Z component completion (W4A-MECH-PARTIAL): Preserves the July 15, 2026 clocks on fundClaimAndSeniority and navValuation. durationAndLiquidity is limited: OpenEden's live positions API (updated 2026-12-07T01:39:03Z) itemizes all 14 portfolio positions — 13 direct U.S. Treasury Bills (ISINs US912797WE35 through US912797WD51, maturing 2026-12-08 to 2027-03-04, 1 to 86 days residual maturity) plus $1.04M in the Dreyfus Institutional Preferred Treasury Obligations MMF — yielding a computed WAM of 37.22 days and 86-day maximum maturity, corroborated by the matching U.S. Treasury ISINs in the December 2, 2026 Daily NAV Report PDF and BNY custody/redemption-queue disclosures (FIFO queue typically processed T+1/T+2 U.S. business days; live aggregates API reports $499.96 instant free liquidity at 99.9996% utilization). Stops at limited because the positions API and balance sheet are unaudited issuer/administrator-hosted disclosures rather than an independent stress/liquidity attestation or regulatory filing. lossRecoveryDesign is limited: OpenEden documents a BVI FSC Registered Professional Fund with BNY custody and management, independent third-party fund administrator Protege Fund Services co-signing fund flows and publishing recurring daily balance sheets reconciling ending investor equity ($285,142,007.98 on December 2, 2026) to total TBILL token supply (244,691,805.65 tokens at $1.165311/TBILL), named annual auditor TJ Assurance Partners PAC, a one-off EY controls procedures review, and an S&P AA+f/S1+ rating. Does not rise to adequate because no signed TJ Assurance Partners PAC financial audit report is publicly published, the daily NAV PDF carries no independent CPA assurance opinion, and no governing offering memorandum or legal insolvency waterfall is public.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:30Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "OpenEden's live positions API (2026-12-07T01:39:03Z) publishes an itemized 14-holding maturity ladder (13 U.S. T-Bills maturing 2026-12-08 to 2027-03-04 plus Dreyfus Treasury MMF; computed WAM 37.22 days, max residual maturity 86 days), corroborated by matching Treasury ISINs in the December 2, 2026 Daily NAV Report PDF and FIFO T+1/T+2 redemption queue terms (aggregates API shows $499.96 free instant liquidity, 99.9996% utilization). Supports limited durationAndLiquidity; does not rise to adequate absent independent liquidity/stress attestation or statutory filing.",
+            "sources": [
+              {
+                "label": "OpenEden TBILL live portfolio positions API (read 2026-12-07T01:39:03Z; 13 U.S. T-Bills maturity 2026-12-08 to 2027-03-04 plus Dreyfus MMF; computed WAM 37.22 days, max residual maturity 86 days)",
+                "url": "https://prod-gw.openeden.com/v3/vault/positions"
+              },
+              {
+                "label": "OpenEden TBILL live vault aggregates API (read 2026-12-07T01:40:19Z; TVL $285,293,821.81, closing NAV $285,282,568.04, free instant liquidity $499.96, utilization 99.9996%)",
+                "url": "https://prod-gw.openeden.com/v3/vault/aggregates"
+              },
+              {
+                "label": "TBILL Daily NAV Report - December 02, 2026 PDF (Treasury Bills Institutional Liquidity Limited; 14 U.S. T-Bill ISINs, $309,880,922.06 gross assets, $24,738,914.09 liabilities, $285,142,007.98 ending equity across 244,691,805.65 TBILL at $1.165311/token)",
+                "url": "https://drive.google.com/file/d/1-uupCPY8YaOed7zAyIgVB4Dzyu9UhgVt/view"
+              },
+              {
+                "label": "OpenEden TBILL redemptions documentation (FIFO redemption queue typically processed next 1 U.S. business day; whitelisted addresses, 1 USDC minimum)",
+                "url": "https://docs.openeden.com/tbill/redemptions.md"
+              },
+              {
+                "label": "OpenEden TBILL transparency page (BVI FSC Registered Professional Fund, BNY custodian/manager, Protege Fund Services administrator, TJ Assurance Partners PAC annual auditor, S&P AA+f/S1+ rating, T+0 subscription / T+2 redemption)",
+                "url": "https://openeden.com/tbill/transparency"
+              }
+            ]
+          }
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:30Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Named independent fund administrator Protege Fund Services co-signs fund flows and publishes daily NAV balance sheets reconciling investor equity ($285,142,007.98 as of December 2, 2026) to total TBILL supply (244,691,805.65 tokens at $1.165311), backed by BNY custody/management in a BVI FSC Registered Professional Fund, named annual auditor TJ Assurance Partners PAC, a one-off EY controls review, and S&P AA+f/S1+ rating. Supports limited lossRecoveryDesign as an operational assurance-and-reconciliation control; not adequate because TJ Assurance Partners PAC audit reports and the governing offering memorandum/insolvency waterfall are not publicly published.",
+            "sources": [
+              {
+                "label": "OpenEden TBILL reports API listing (read 2026-12-07; newest file TBILL Daily NAV Report 02 Dec 2026.pdf uploaded 2026-12-04T07:09:46Z)",
+                "url": "https://prod-gw.openeden.com/v3/vault/reports?folderId=1cHhy4p0iL242Wq6fwuYyczJPoXJiI6Tc"
+              },
+              {
+                "label": "TBILL Daily NAV Report - December 02, 2026 PDF (Treasury Bills Institutional Liquidity Limited; 14 U.S. T-Bill ISINs, $309,880,922.06 gross assets, $24,738,914.09 liabilities, $285,142,007.98 ending equity across 244,691,805.65 TBILL at $1.165311/token)",
+                "url": "https://drive.google.com/file/d/1-uupCPY8YaOed7zAyIgVB4Dzyu9UhgVt/view"
+              },
+              {
+                "label": "OpenEden TBILL transparency page (BVI FSC Registered Professional Fund, BNY custodian/manager, Protege Fund Services administrator, TJ Assurance Partners PAC annual auditor, S&P AA+f/S1+ rating, T+0 subscription / T+2 redemption)",
+                "url": "https://openeden.com/tbill/transparency"
+              },
+              {
+                "label": "OpenEden TBILL off-chain governance and controls documentation (independent third-party fund administrator as multisig co-signer for fund flows and monthly net-asset reporting; BVI FSC regulation)",
+                "url": "https://docs.openeden.com/tbill/off-chain-governance-and-controls-ii.md"
+              },
+              {
+                "label": "OpenEden TBILL trust and transparency disclosure",
+                "url": "https://docs.openeden.com/tbill/trust-and-transparency"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

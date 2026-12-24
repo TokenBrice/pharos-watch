@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const captured = vi.hoisted(() => ({
@@ -76,10 +76,7 @@ function renderChart(
   return captured.charts.at(-1)!;
 }
 
-afterEach(() => {
-  cleanup();
-  captured.charts.length = 0;
-});
+afterEach(() => { captured.charts.length = 0; });
 
 describe("ComparisonChart date labels", () => {
   it("includes the year in tooltip and accessible-table dates on the default multi-year range", () => {

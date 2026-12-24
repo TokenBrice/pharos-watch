@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
-import { act, renderHook, waitFor, cleanup } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { createElement } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useWatchlist, WATCHLIST_STORAGE_KEY } from "@/hooks/use-watchlist";
-import { usePinnedStablecoins } from "@/hooks/use-pinned-stablecoins";
-import { MAX_PINNED_STABLECOINS, PINNED_STABLECOINS_STORAGE_KEY } from "@/lib/pinned-stablecoins";
+import { MAX_PINNED_STABLECOINS, usePinnedStablecoins } from "@/hooks/use-pinned-stablecoins";
 import { CLIENT_ACTIVE_IDS } from "@shared/lib/stablecoins/client-registry";
 import { useCommandPaletteHistory } from "@/hooks/use-command-palette-history";
 import { usePortfolio } from "../use-portfolio";
 import { ALL_COLUMNS } from "@/lib/column-visibility";
 import { DEFAULT_VISIBLE_COLUMNS, MOBILE_DEFAULT_COLUMNS, normalizeVisibleColumns, usePreference } from "@/hooks/use-preferences";
+import { DEFAULT_SHORTCUT_HREFS, useShortcuts } from "@/hooks/use-shortcuts";
 import { useShowWorkMode } from "@/hooks/use-show-work-mode";
 
 const LEGACY_PINNED_KEY = "pharos-pinned-stablecoins";
@@ -107,7 +108,7 @@ describe("usePinnedStablecoins", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("migrates legacy pinned ids into the canonical watchlist", async () => {
-    setJson(PINNED_STABLECOINS_STORAGE_KEY, ["usdc-circle", "usdc-circle", "dai-makerdao"]);
+    setJson(LEGACY_PINNED_KEY, ["usdc-circle", "usdc-circle", "dai-makerdao"]);
     const { result } = renderHook(() => usePinnedStablecoins());
     await waitFor(() => expect(result.current.pinnedIds).toEqual(["usdc-circle", "dai-makerdao"]));
     expect(getJson(WATCHLIST_STORAGE_KEY)).toEqual(["usdc-circle", "dai-makerdao"]);
@@ -118,7 +119,7 @@ describe("usePinnedStablecoins", () => {
     await waitFor(() => expect(result.current.pinnedIds).toEqual([]));
     act(() => result.current.togglePinned("usdt-tether"));
     await waitFor(() => {
-      expect([result.current.isPinned("usdt-tether"), getJson(WATCHLIST_STORAGE_KEY), window.localStorage.getItem(PINNED_STABLECOINS_STORAGE_KEY)])
+      expect([result.current.isPinned("usdt-tether"), getJson(WATCHLIST_STORAGE_KEY), window.localStorage.getItem(LEGACY_PINNED_KEY)])
         .toEqual([true, ["usdt-tether"], null]);
     });
   });
@@ -206,7 +207,7 @@ describe("usePortfolio", () => {
   const mount = (param?: string) => renderHook(() => usePortfolio(param)).result;
   const replay = (key: string | null = KEY) => act(() => { window.dispatchEvent(new StorageEvent("storage", { key })); });
   beforeEach(() => { window.localStorage.clear(); setUrl("/portfolio/"); });
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  afterEach(() => { cleanupFrontendTest(); vi.restoreAllMocks(); });
 
   it("normalizes only for display on load and merges duplicate amounts", () => {
     const rows = [usdc, usdc, { ...usdt, amount: 0 }, { ...usdt, amount: -1 }, { coinId: "1", amount: 2 }, { coinId: "not-a-coin", amount: 5 }];
@@ -341,6 +342,23 @@ describe("normalizeVisibleColumns", () => {
 });
 
 describe("usePreference", () => {
+  it("migrates only unversioned shortcut lists and removes the key on reset", async () => {
+    const key = "pharos-shortcuts";
+    const legacy = ["/chains/", "/upcoming/", "/portfolio/", "/alt-pegs/", "/cemetery/", "https://pharosville.pharos.watch/"];
+    setJson(key, legacy);
+    const first = renderHook(useShortcuts);
+    await waitFor(() => expect(getJson(key)).toEqual({ version: 1, hrefs: DEFAULT_SHORTCUT_HREFS }));
+    act(() => {
+      for (const href of DEFAULT_SHORTCUT_HREFS) first.result.current.remove(href);
+      for (const href of legacy) first.result.current.add(href);
+    });
+    first.unmount();
+    const second = renderHook(useShortcuts);
+    await waitFor(() => expect(second.result.current.hrefs).toEqual(legacy));
+    act(() => second.result.current.reset());
+    expect(window.localStorage.getItem(key)).toBeNull();
+  });
+
   function Probe({ storageKey }: { storageKey: string }) {
     const [columns] = usePreference(storageKey, MOBILE_DEFAULT_COLUMNS, { decode: (raw) => normalizeVisibleColumns(raw, MOBILE_DEFAULT_COLUMNS) });
     return createElement("div", null, columns.join(","));
@@ -365,7 +383,7 @@ describe("useShowWorkMode", () => {
   const KEY = "pharos.show-work";
   let originalUrl: string, originalState: unknown;
   beforeEach(() => { originalUrl = window.location.href; originalState = window.history.state; window.localStorage.clear(); setUrl("/methodology/"); });
-  afterEach(() => { cleanup(); window.localStorage.clear(); window.history.replaceState(originalState, "", originalUrl); });
+  afterEach(() => { window.localStorage.clear(); window.history.replaceState(originalState, "", originalUrl); });
 
   it("lets localStorage override a URL initializer", () => {
     window.localStorage.setItem(KEY, "false");

@@ -12,19 +12,19 @@
         "url": "https://citrea.xyz/"
       },
       {
-        "label": "Verified MYieldToOneForcedTransfer implementation (Citrea)",
-        "url": "https://explorer.mainnet.citrea.xyz/api/v2/smart-contracts/0xf15e4de65adf1d0a5c057f0165a50072fd76804c"
+        "label": "Verified RevenueDirectFromMYieldToOne implementation (Citrea)",
+        "url": "https://explorer.mainnet.citrea.xyz/api/v2/smart-contracts/0xf537c9d6ec994214722d5b9a8ec0360bfcdca351"
       },
       {
         "label": "Citrea proxy",
         "url": "https://explorer.mainnet.citrea.xyz/address/0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d"
       },
       {
-        "label": "Citrea public RPC, block 14144181",
+        "label": "Citrea public RPC, block 16937026",
         "url": "https://rpc.mainnet.citrea.xyz"
       }
     ],
-    "evidence": "ctUSD is a direct freezable M0 extension. At Citrea block 14144181 the proxy 0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d resolves to verified MYieldToOneForcedTransfer implementation 0xf15e4de65adf1d0a5c057f0165a50072fd76804c, exposing FREEZE_MANAGER_ROLE, freeze, freezeAccounts and forced-transfer management. Deployment block 2372833 granted FREEZE_MANAGER_ROLE, PAUSER_ROLE, DEFAULT_ADMIN_ROLE and FORCED_TRANSFER_MANAGER_ROLE to 0x2a5c3c406dee0e2f1936b9791b998974103c1f32, and hasRole(FREEZE_MANAGER_ROLE,0x2a5c...)=true at the pinned block. Citrea holds 100% of reported supply (3,642,538.694184 ctUSD). The active manager can freeze arbitrary holders, so the Yes verdict is direct; the 100% M reserve exposure is secondary.",
+    "evidence": "ctUSD is directly freezable. At Citrea block 16937011 the proxy 0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d resolves to verified RevenueDirectFromMYieldToOne 0xf537c9d6ec994214722d5b9a8ec0360bfcdca351. Its policy 0x057131ef9b87de5dd9d9120d525248a2cc0dcf51 applies pause, freeze and forced transfer of frozen balances from ConfigRegistrar 0xbfd3d11ecd7c1fcbf83b4edc5a62577b040fb662. At block 16937026 0x2a5c3c406dee0e2f1936b9791b998974103c1f32 held the ctUSD pauser, freeze manager and forced-transfer roles, and ctUSD was not paused. ConfigPanel 0x944a5618643c449f8d811cea68c2122a3fe4d705 holds registrar-wide pauser and freeze roles in the explorer event log. 0xd368c7f728b1e05913e1f14fdc9da2b062978e37 is the registrar default admin with no delay and can grant these roles. The token holds no M, so the verdict rests on these direct powers.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },

@@ -1,18 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
 import type { TableSkeletonColumn } from "@/components/table";
 import {
-  MOBILE_COLUMNS_MIN_ROW_HEIGHT_PX,
+  DIRECTORY_PAGE_SIZE,
   OVERVIEW_ICON_SIZE_PX,
   OVERVIEW_PAGE_SIZE,
   OVERVIEW_ROW_HEIGHT_ESTIMATE_PX,
-  OVERSCAN,
   PINNED_COLUMN_MIN_WIDTH_PX,
   SKELETON_WIDTH_BY_COLUMN,
   STABLECOIN_HEADER_DEFS,
-  VIRTUAL_ROW_HEIGHT_ESTIMATE_PX,
   getColumnMinWidthPx,
   getTableMinWidthPx,
   sameColumnSet,
@@ -62,16 +59,8 @@ export function useStablecoinTableColumns({
   showPinnedControls: boolean;
 }) {
   const isOverview = variant === "figmaOverview";
-  const scrollRef = useRef<HTMLDivElement>(null);
   const isMobileColumns = useIsMobile(isOverview ? 768 : 1024);
-  const [measureViewportRef, viewportWidth] = useElementWidth<HTMLDivElement>();
-  const viewportRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      scrollRef.current = node;
-      measureViewportRef(node);
-    },
-    [measureViewportRef],
-  );
+  const [viewportRef, viewportWidth] = useElementWidth<HTMLDivElement>();
   const [density, setDensity] = useTableDensity();
   const densityConfig = DENSITY_CONFIGS[density];
   const deviceDefault = useMemo<ColumnId[]>(() => {
@@ -155,7 +144,6 @@ export function useStablecoinTableColumns({
     isMobileColumns,
     mobileSummary,
     needsHorizontalScroll,
-    scrollRef,
     viewportRef,
     hiddenByFit,
     fitToWidth,
@@ -181,7 +169,6 @@ export function useStablecoinTableRows({
   isMobileColumns,
   density,
   densityConfig,
-  scrollRef,
   surfaceRef,
 }: {
   data: StablecoinData[] | undefined;
@@ -200,10 +187,8 @@ export function useStablecoinTableRows({
   isMobileColumns: boolean;
   density: TableDensity;
   densityConfig: { rowHeight: number; iconSize: number };
-  scrollRef: RefObject<HTMLDivElement | null>;
   surfaceRef?: RefObject<HTMLDivElement | null>;
 }) {
-  const isVirtualized = !isOverview;
   const effectiveSortKey = useMemo(
     () => resolveEffectiveSortKey(sort.key, renderedSet, isMobileColumns),
     [isMobileColumns, renderedSet, sort.key],
@@ -231,21 +216,10 @@ export function useStablecoinTableRows({
   );
   const sortedRankById = useMemo(() => new Map(sorted.map((coin, index) => [coin.id, index + 1] as const)), [sorted]);
   const pinnedStablecoinSet = useMemo(() => new Set(pinnedStablecoinIds), [pinnedStablecoinIds]);
-  const [overviewPageIndex, setOverviewPageIndex] = useState(0);
-  const overviewPageCount = isOverview ? Math.max(1, Math.ceil(displayed.length / OVERVIEW_PAGE_SIZE)) : 1;
+  const pageSize = isOverview ? OVERVIEW_PAGE_SIZE : DIRECTORY_PAGE_SIZE;
+  const [pageIndex, setPageIndex] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(displayed.length / pageSize));
 
-  useEffect(() => {
-    setOverviewPageIndex((current) => Math.min(current, overviewPageCount - 1));
-  }, [overviewPageCount]);
-
-  const overviewPageStart = isOverview ? overviewPageIndex * OVERVIEW_PAGE_SIZE : 0;
-  const overviewPageEnd = isOverview
-    ? Math.min(displayed.length, overviewPageStart + OVERVIEW_PAGE_SIZE)
-    : displayed.length;
-  const displayedRows = useMemo(
-    () => (isOverview ? displayed.slice(overviewPageStart, overviewPageEnd) : displayed),
-    [displayed, isOverview, overviewPageEnd, overviewPageStart],
-  );
   // Navigation belongs to the reader's controls, not refreshed dataset identity.
   // Serialize control values so equivalent newly allocated props do not reset it.
   const eligibilityKey = useMemo(
@@ -261,50 +235,32 @@ export function useStablecoinTableRows({
     effectiveSortKey,
     pinnedStablecoinIds,
   ]);
-  const previousNavigationKeyRef = useRef(navigationKey);
+  const [syncedNavigationKey, setSyncedNavigationKey] = useState(navigationKey);
+  if (syncedNavigationKey !== navigationKey) {
+    setSyncedNavigationKey(navigationKey);
+    if (pageIndex !== 0) setPageIndex(0);
+  }
+  const effectivePageIndex = syncedNavigationKey === navigationKey ? Math.min(pageIndex, pageCount - 1) : 0;
+  if (syncedNavigationKey === navigationKey && effectivePageIndex !== pageIndex) {
+    setPageIndex(effectivePageIndex);
+  }
 
-  useEffect(() => {
-    if (previousNavigationKeyRef.current !== navigationKey) {
-      if (isVirtualized) {
-        scrollRef.current?.scrollTo({ top: 0 });
-      }
-      if (isOverview) setOverviewPageIndex(0);
-    }
-    previousNavigationKeyRef.current = navigationKey;
-  }, [navigationKey, isOverview, isVirtualized, scrollRef]);
+  const pageStart = effectivePageIndex * pageSize;
+  const pageEnd = Math.min(displayed.length, pageStart + pageSize);
+  const displayedRows = useMemo(
+    () => displayed.slice(pageStart, pageEnd),
+    [displayed, pageEnd, pageStart],
+  );
 
-  const virtualDensityConfig = useMemo(
+  const rowDensityConfig = useMemo(
     () => ({
       ...densityConfig,
-      rowHeight: isOverview
-        ? OVERVIEW_ROW_HEIGHT_ESTIMATE_PX[density]
-        : isMobileColumns
-          ? Math.max(densityConfig.rowHeight, MOBILE_COLUMNS_MIN_ROW_HEIGHT_PX)
-          : Math.max(densityConfig.rowHeight, VIRTUAL_ROW_HEIGHT_ESTIMATE_PX[density]),
+      rowHeight: isOverview ? OVERVIEW_ROW_HEIGHT_ESTIMATE_PX[density] : densityConfig.rowHeight,
       iconSize: isOverview ? OVERVIEW_ICON_SIZE_PX : densityConfig.iconSize,
     }),
-    [density, densityConfig, isMobileColumns, isOverview],
+    [density, densityConfig, isOverview],
   );
-  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual is intentional for unpaginated directory tables.
-  const rawVirtualizer = useVirtualizer({
-    count: isVirtualized ? displayedRows.length : 0,
-    getScrollElement: () => (isVirtualized ? scrollRef.current : null),
-    estimateSize: () => virtualDensityConfig.rowHeight,
-    measureElement: (element) => element?.getBoundingClientRect().height ?? virtualDensityConfig.rowHeight,
-    overscan: isVirtualized ? OVERSCAN : 0,
-  });
-  const virtualizer = isVirtualized ? rawVirtualizer : null;
-  const virtualItems = virtualizer ? virtualizer.getVirtualItems() : [];
-  const totalHeight = virtualizer ? virtualizer.getTotalSize() : 0;
-  const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0;
-  const paddingBottom = virtualItems.length > 0 ? totalHeight - virtualItems[virtualItems.length - 1].end : 0;
-  const measureVirtualRow = useCallback(
-    (element: HTMLTableRowElement | null) => {
-      if (!virtualizer || !element || typeof virtualizer.measureElement !== "function") return;
-      virtualizer.measureElement(element);
-    },
-    [virtualizer],
-  );
+
   const handleCsvExport = useCallback(() => {
     exportStablecoinsCsv(
       displayed,
@@ -316,39 +272,33 @@ export function useStablecoinTableRows({
       reportCardsMethodologyVersion,
     );
   }, [dexLiquidity, displayed, pegScores, reportCards, reportCardsMethodologyVersion, sortedRankById, sourceGenerations]);
-  const scrollOverviewTopIntoView = useCallback(() => {
+  const scrollTopIntoView = useCallback(() => {
     const top = surfaceRef?.current?.getBoundingClientRect().top;
     if (top != null && top < 0 && typeof surfaceRef?.current?.scrollIntoView === "function") {
       surfaceRef.current.scrollIntoView({ block: "start" });
     }
   }, [surfaceRef]);
-  const onPreviousOverviewPage = useCallback(() => {
-    setOverviewPageIndex((current) => Math.max(0, current - 1));
-    scrollOverviewTopIntoView();
-  }, [scrollOverviewTopIntoView]);
-  const onNextOverviewPage = useCallback(() => {
-    setOverviewPageIndex((current) => Math.min(overviewPageCount - 1, current + 1));
-    scrollOverviewTopIntoView();
-  }, [overviewPageCount, scrollOverviewTopIntoView]);
+  const onPreviousPage = useCallback(() => {
+    setPageIndex((current) => Math.max(0, current - 1));
+    scrollTopIntoView();
+  }, [scrollTopIntoView]);
+  const onNextPage = useCallback(() => {
+    setPageIndex((current) => Math.min(pageCount - 1, current + 1));
+    scrollTopIntoView();
+  }, [pageCount, scrollTopIntoView]);
 
   return {
-    isVirtualized,
     displayed,
     displayedRows,
     sortedRankById,
     pinnedStablecoinSet,
-    overviewPageIndex,
-    overviewPageCount,
-    overviewPageStart,
-    overviewPageEnd,
-    virtualDensityConfig,
-    virtualizer,
-    virtualItems,
-    paddingTop,
-    paddingBottom,
-    measureVirtualRow: isVirtualized ? measureVirtualRow : undefined,
+    pageIndex: effectivePageIndex,
+    pageCount,
+    pageStart,
+    pageEnd,
+    rowDensityConfig,
     handleCsvExport,
-    onPreviousOverviewPage,
-    onNextOverviewPage,
+    onPreviousPage,
+    onNextPage,
   };
 }

@@ -1,0 +1,596 @@
+{
+  "entries": [
+    {
+      "_order": 152,
+      "id": "uw-ousg-ondo-finance-0033ae758cecad04",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:30bd95d49dd0fb50771e8141",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R06)",
+      "sourcesRefs": [
+        "source:f89bb34dc415916872015e83"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:570f66d857e1b5fed803c350",
+        "surface:2409752077813a4079f16ecc",
+        "surface:df5045e9d008ac996a8b55eb",
+        "surface:c4ff21ccec81964b05a62cb8"
+      ],
+      "rationale": "No maturityDaysMax for the scoped Fidelity fund-share claim is published in the complete current prospectus and summary. The 93-day Treasury mandate is an underlying-security maximum, not a maturity of the OUSG-held fund shares; no maximum share-return term is disclosed. Liquidity timing is a separate datum."
+    },
+    {
+      "_order": 153,
+      "id": "uw-ousg-ondo-finance-b9b94d11f4ed3859",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c62634e1bcfe66eb06c82a34",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R06)",
+      "sourcesRefs": [
+        "source:a7dfd2db3e55717098b5a8bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:570f66d857e1b5fed803c350",
+        "surface:2409752077813a4079f16ecc",
+        "surface:aff40bf55f556850916d41cf"
+      ],
+      "rationale": "The complete current Franklin prospectus describes continuing share ownership, NAV and redemption, but does not publish maturityDaysMax of the fund-share claim held by OUSG. Its underlying security maturity/WAM/WAL limits cannot be copied to that claim. This is the maturity-applicable fund-share schema scope, not a zero-day or structural cash claim."
+    },
+    {
+      "_order": 718,
+      "id": "uw-ousg-ondo-finance-e3e325828f85cd55",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:365cb2c3ccaa289aa89d97c9",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:1f27f7da1c9def00b807a9c5",
+        "source:26d1e0cdb184d817db7fdb53"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:2409752077813a4079f16ecc",
+        "surface:2e8d0dab6664055b7530124c",
+        "surface:0d0a255e87aba1762249934f",
+        "surface:d4ec377df4f691fa7ae85946",
+        "surface:cc84e1db98507ff8eb7b54e0"
+      ],
+      "rationale": "The public OUSG disclosures identify the SVB deposit but publish neither its contractual maturityDaysMax nor a whole-balance liquidityHorizon. Daily account access, fund-level typical next-day redemption and generic bank acquisition terms do not disclose this account's restrictions/term. The conclusion concerns public disclosure only; investor-only statements are not treated as proof of a missing regime."
+    },
+    {
+      "_order": 719,
+      "id": "uw-ousg-ondo-finance-b0403decff0d7b7f",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:365cb2c3ccaa289aa89d97c9",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:1f27f7da1c9def00b807a9c5",
+        "source:26d1e0cdb184d817db7fdb53"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:2409752077813a4079f16ecc",
+        "surface:2e8d0dab6664055b7530124c",
+        "surface:0d0a255e87aba1762249934f",
+        "surface:d4ec377df4f691fa7ae85946",
+        "surface:cc84e1db98507ff8eb7b54e0"
+      ],
+      "rationale": "The public OUSG disclosures identify the SVB deposit but publish neither its contractual maturityDaysMax nor a whole-balance liquidityHorizon. Daily account access, fund-level typical next-day redemption and generic bank acquisition terms do not disclose this account's restrictions/term. The conclusion concerns public disclosure only; investor-only statements are not treated as proof of a missing regime."
+    },
+    {
+      "_order": 720,
+      "id": "uw-ousg-ondo-finance-d6f1af3a82da0447",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7ea3f2b375ff98d742ac867d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:cc4c7f61638590a3517f49fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:2e8d0dab6664055b7530124c",
+        "surface:0d0a255e87aba1762249934f",
+        "surface:d4ec377df4f691fa7ae85946",
+        "surface:cc84e1db98507ff8eb7b54e0"
+      ],
+      "rationale": "Public portfolio footnote, NAV reporting, redemption and legal disclosures do not publish a maximum contractual maturity or whole-position realization bound for this funds-in-transit/net-receivables tail. Fund redemption estimates do not establish settlement of every receivable. No zero/one-day maximum is inferred or measured percentages changed."
+    },
+    {
+      "_order": 721,
+      "id": "uw-ousg-ondo-finance-fc14399810793591",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7ea3f2b375ff98d742ac867d",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:cc4c7f61638590a3517f49fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:2e8d0dab6664055b7530124c",
+        "surface:0d0a255e87aba1762249934f",
+        "surface:d4ec377df4f691fa7ae85946",
+        "surface:cc84e1db98507ff8eb7b54e0"
+      ],
+      "rationale": "Public portfolio footnote, NAV reporting, redemption and legal disclosures do not publish a maximum contractual maturity or whole-position realization bound for this funds-in-transit/net-receivables tail. Fund redemption estimates do not establish settlement of every receivable. No zero/one-day maximum is inferred or measured percentages changed."
+    },
+    {
+      "_order": 722,
+      "id": "uw-ousg-ondo-finance-6e5fd0d1d69dad29",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f0bbc80011d0403333e3e674",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:65f52344af1be97dc11284f7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2e8d0dab6664055b7530124c",
+        "surface:0d0a255e87aba1762249934f",
+        "surface:d4ec377df4f691fa7ae85946",
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:cc84e1db98507ff8eb7b54e0"
+      ],
+      "rationale": "The exact Coinbase Cash Equivalents liquidityHorizon is not publicly disclosed. OUSG docs show a USDC operational buffer and route deposits into Coinbase, while redemption limits explicitly depend on service partners. No account-specific available balance, withdrawal hold policy or entire scoped-position realization bound is published on the searched public surfaces; onchain USDC speed is not that datum."
+    },
+    {
+      "_order": 723,
+      "id": "uw-ousg-ondo-finance-2568faeea6c3ce06",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:30bd95d49dd0fb50771e8141",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:13dbdd041b04cb4867de3d43"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:df5045e9d008ac996a8b55eb",
+        "surface:2e8d0dab6664055b7530124c",
+        "surface:0d0a255e87aba1762249934f",
+        "surface:d4ec377df4f691fa7ae85946",
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:cc84e1db98507ff8eb7b54e0"
+      ],
+      "rationale": "Complete prospectus publishes ordinary cash payment up to seven days but also all-in-kind payment, collection delays and suspension/AML withholding. It publishes no OUSG-account-specific whole-position realization bound accounting for those conditions or for liquidating in-kind proceeds. This C addresses the exact liquidityHorizon, not absence of public redemption terms; seven days is not asserted as final cash availability."
+    },
+    {
+      "_order": 724,
+      "id": "uw-ousg-ondo-finance-e09b79c542e230f2",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c62634e1bcfe66eb06c82a34",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:93ba2291472a4c05b540c8eb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:aff40bf55f556850916d41cf",
+        "surface:2e8d0dab6664055b7530124c",
+        "surface:0d0a255e87aba1762249934f",
+        "surface:d4ec377df4f691fa7ae85946",
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:cc84e1db98507ff8eb7b54e0"
+      ],
+      "rationale": "No exact whole-position liquidityHorizon for the OUSG-held Franklin shares is publicly established. The full prospectus provides seven-day proper-request payment, up-to-ten-day purchase clearing and signature/account requirements; OUSG public reporting does not disclose which conditions apply to all scoped shares. Search of fund and issuer terms does not turn ordinary dealing into an unconditional whole-position realization bound."
+    },
+    {
+      "_order": 1107,
+      "id": "campaign-lane05-ousg-dependency-tail",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "effective-dependencies",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "effective-dependencies",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:23Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane05Ondo)",
+      "sourcesRefs": [
+        "source:26344d9f9dfc66a590ea9cad",
+        "source:78fb843de399cd0e256d7e12"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:2e8d0dab6664055b7530124c"
+      ],
+      "rationale": "The captured live mapping preserves known BUIDL, BENJI and USDC edges and reviewed untracked fund/bank non-links. The Other Assets residual has no public constituent or counterparty allocation on the issuer portfolio or overview, so a complete dependency set cannot be established. No additional edge, weight or holding-date refresh is authored."
+    },
+    {
+      "_order": 1108,
+      "id": "campaign-lane05-ousg-sweep-liquidity",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:696a425dbdf74096acc5133f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:23Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane05Ondo)",
+      "sourcesRefs": [
+        "source:19b821b4f4979c91d6819c0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:43916a40eefc097b6d30671c",
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:2e8d0dab6664055b7530124c"
+      ],
+      "rationale": "SWEEP advertises 24/7 cash management subject to availability of stablecoin in the fund portfolio; the reviewed source discloses neither the availability covering this OUSG holding nor an unconditional realization deadline. No immediate liquidityHorizon can be inferred from trading availability."
+    },
+    {
+      "_order": 1109,
+      "id": "campaign-lane05-ousg-sweep-maturity",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:696a425dbdf74096acc5133f",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:23Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane05Ondo)",
+      "sourcesRefs": [
+        "source:19b821b4f4979c91d6819c0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:43916a40eefc097b6d30671c",
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:2e8d0dab6664055b7530124c"
+      ],
+      "rationale": "The reviewed SWEEP launch disclosure describes a tokenized private liquidity fund but supplies no governing share-maturity clause or maximum contractual maturity for the whole OUSG fund-share exposure. Underlying cash-management assets and optional redemption do not establish maturityDaysMax or open-ended applicability without governing terms."
+    },
+    {
+      "_order": 1110,
+      "id": "campaign-lane05-ousg-buidl-liquidity",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c95b616a43ae080c4981f08f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:23Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane05Ondo)",
+      "sourcesRefs": [
+        "source:a30f50ea073583e023ce9d6f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9cbdf91876c62fd9f87df3b2",
+        "surface:1c9739ca24eba01962ae465a",
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:2e8d0dab6664055b7530124c"
+      ],
+      "rationale": "BUIDL shares are expressly subject to liquidity and transfer restrictions and redemption requirements. The current public disclosure sends investors to confidential offering documents, without an unconditional realization deadline covering OUSG’s whole BUIDL holding. 24/7 transfer/off-ramp marketing does not establish liquidityHorizon."
+    },
+    {
+      "_order": 1111,
+      "id": "campaign-lane05-ousg-buidl-maturity",
+      "assetId": "ousg-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c95b616a43ae080c4981f08f",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:23Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane05Ondo)",
+      "sourcesRefs": [
+        "source:a30f50ea073583e023ce9d6f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9cbdf91876c62fd9f87df3b2",
+        "surface:1c9739ca24eba01962ae465a",
+        "surface:e8ca84b41087e14a7e0cb4e1",
+        "surface:2e8d0dab6664055b7530124c"
+      ],
+      "rationale": "The public BUIDL disclosure identifies a private fund share and directs investors to confidential offering documents. It supplies no governing share-maturity clause or contractual maximum covering this entire exposure. The short-term Treasury mandate is not the maturity of the BUIDL fund share; neither maturityDaysMax nor open-ended applicability is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 194,
+      "id": "source:f89bb34dc415916872015e83",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/917286/000091728626000089/filing12087.htm",
+        "observedAt": "2026-10-03T23:03:37Z",
+        "datumAsOf": "2026-06-29",
+        "location": "June 29 2026 prospectus, Fund Basics / Shareholder Information",
+        "excerpt": "The fund is open for business each day the New York Stock Exchange (NYSE) is open.",
+        "assertion": "Discloses continuing share dealing and underlying Treasury mandate, not a maximum contractual maturity for the Fidelity fund-share claim."
+      }
+    },
+    {
+      "_order": 195,
+      "id": "source:a7dfd2db3e55717098b5a8bd",
+      "value": {
+        "url": "https://www.franklintempleton.com/forms-literature/download-preview/9001-P",
+        "observedAt": "2026-10-03T23:03:37Z",
+        "datumAsOf": "2026-08-01",
+        "location": "August 1 2026 prospectus pp.36-45, selling/transferring shares",
+        "excerpt": "Shares of the Fund are not eligible to exchange for shares of other Franklin Templeton funds.",
+        "assertion": "Fund-share exit rights and underlying maturity limits are disclosed separately; no contractual maximum maturity of the shares is given."
+      }
+    },
+    {
+      "_order": 769,
+      "id": "source:1f27f7da1c9def00b807a9c5",
+      "value": {
+        "url": "https://ondo.finance/ousg",
+        "observedAt": "2026-10-03T23:51:08Z",
+        "datumAsOf": null,
+        "location": "Portfolio and legal footnotes",
+        "excerpt": "Current Value excludes OUSG limited partnership interests represented in book-entry (non-tokenized) form.",
+        "assertion": "Portfolio disclosure is not the bank-account contract, maturity or unrestricted withdrawal bound."
+      }
+    },
+    {
+      "_order": 770,
+      "id": "source:26d1e0cdb184d817db7fdb53",
+      "value": {
+        "url": "https://docs.ondo.finance/qualified-access-products/ousg/trust-and-transparency",
+        "observedAt": "2026-10-03T23:51:08Z",
+        "datumAsOf": null,
+        "location": "Reporting",
+        "excerpt": "our fund administrator (NAV Consulting) has direct, read-only access to all of the Fund's accounts daily.",
+        "assertion": "Daily NAV/account access is disclosed, not account-specific liquidity or maturity."
+      }
+    },
+    {
+      "_order": 771,
+      "id": "source:cc4c7f61638590a3517f49fe",
+      "value": {
+        "url": "https://ondo.finance/ousg",
+        "observedAt": "2026-10-03T23:51:08Z",
+        "datumAsOf": null,
+        "location": "Footnote 4",
+        "excerpt": "Other Assets consists funds in transit, outstanding receivables less payables",
+        "assertion": "Discloses the tail category without constituent contractual maturity or settlement dates."
+      }
+    },
+    {
+      "_order": 772,
+      "id": "source:65f52344af1be97dc11284f7",
+      "value": {
+        "url": "https://docs.ondo.finance/qualified-access-products/ousg/overview.md",
+        "observedAt": "2026-10-03T23:51:08Z",
+        "datumAsOf": null,
+        "location": "How It Works",
+        "excerpt": "Second, it routes your deposited USDC to the Fund's Coinbase account.",
+        "assertion": "The Coinbase operational account is identified, not an unrestricted withdrawal/settlement bound."
+      }
+    },
+    {
+      "_order": 773,
+      "id": "source:13dbdd041b04cb4867de3d43",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/917286/000091728626000089/filing12087.htm",
+        "observedAt": "2026-10-03T23:03:37Z",
+        "datumAsOf": "2026-06-29",
+        "location": "Fidelity Treasury Digital Fund, June 29 prospectus: Selling Shares / Policies Concerning Redemption",
+        "excerpt": "Redemption proceeds may be paid in securities or other property rather than in cash if the Adviser determines it is in the best interests of the fund.",
+        "assertion": "Public next-day/seven-day payment clauses do not certify final realization of the entire OUSG-held position."
+      }
+    },
+    {
+      "_order": 774,
+      "id": "source:93ba2291472a4c05b540c8eb",
+      "value": {
+        "url": "https://www.franklintempleton.com/forms-literature/download-preview/9001-P",
+        "observedAt": "2026-10-03T23:51:08Z",
+        "datumAsOf": "2026-08-01",
+        "location": "August 1 2026 prospectus, p36 Selling Recently Purchased Shares",
+        "excerpt": "If you sell shares recently purchased, we may delay sending you the proceeds until your electronic funds transfer has cleared, which may take ten calendar days.",
+        "assertion": "Seven-day proper-order payment is conditional; the entire OUSG holding's clearing/eligibility state is not disclosed."
+      }
+    },
+    {
+      "_order": 1128,
+      "id": "source:26344d9f9dfc66a590ea9cad",
+      "value": {
+        "url": "https://ondo.finance/ousg",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": null,
+        "location": "Portfolio footnote 4",
+        "excerpt": "Other Assets consists funds in transit, outstanding receivables less payables",
+        "assertion": "The issuer identifies the category without publishing its counterparty/asset allocation."
+      }
+    },
+    {
+      "_order": 1129,
+      "id": "source:78fb843de399cd0e256d7e12",
+      "value": {
+        "url": "https://docs.ondo.finance/qualified-access-products/ousg/overview.md",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": null,
+        "location": "Introduction and How It Works",
+        "excerpt": "The OUSG portfolio is invested in funds issued by leading asset managers such as BlackRock, Franklin Templeton, WisdomTree, Fidelity, and others, along with bank deposits and USDC for liquidity purposes.",
+        "assertion": "Named funds and USDC identify known exposures but do not enumerate the residual receivable and transit counterparties."
+      }
+    },
+    {
+      "_order": 1130,
+      "id": "source:19b821b4f4979c91d6819c0e",
+      "value": {
+        "url": "https://investors.statestreet.com/investor-news-events/press-releases/news-details/2026/State-Street-Investment-Management-and-Galaxy-Digital-Bring-Cash-Management-Onchain/default.aspx",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": "2026-05-05",
+        "location": "SWEEP launch description",
+        "excerpt": "a tokenized private liquidity fund designed to enable 24/7 onchain cash management via stablecoin, subject to availability of stablecoin in the fund’s portfolio",
+        "assertion": "Conditional cash management does not establish this exposure’s unconditional liquidity horizon or contractual share maturity."
+      }
+    },
+    {
+      "_order": 1131,
+      "id": "source:a30f50ea073583e023ce9d6f",
+      "value": {
+        "url": "https://investors.securitize.io/news/news-details/2026/Tempo-expands-onchain-yield-offering-with-BlackRocks-BUIDL-fund/default.aspx",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": "2026-07-30",
+        "location": "Disclosures 2 and 3; footnotes 2 through 4",
+        "excerpt": "Fund shares are not bank deposits, are not FDIC insured, and are subject to fees, expenses, liquidity and transfer restrictions. Investors should review the confidential offering memorandum before investing.",
+        "assertion": "The public current disclosure expressly withholds governing terms in confidential documents and does not state a whole-exposure liquidity deadline or share maturity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 453,
+      "id": "surface:e8ca84b41087e14a7e0cb4e1",
+      "value": "https://ondo.finance/ousg"
+    },
+    {
+      "_order": 454,
+      "id": "surface:570f66d857e1b5fed803c350",
+      "value": "https://docs.ondo.finance/qualified-access-products/ousg/overview"
+    },
+    {
+      "_order": 455,
+      "id": "surface:2409752077813a4079f16ecc",
+      "value": "https://docs.ondo.finance/qualified-access-products/ousg/trust-and-transparency"
+    },
+    {
+      "_order": 456,
+      "id": "surface:df5045e9d008ac996a8b55eb",
+      "value": "https://www.sec.gov/Archives/edgar/data/917286/000091728626000089/filing12087.htm"
+    },
+    {
+      "_order": 457,
+      "id": "surface:c4ff21ccec81964b05a62cb8",
+      "value": "https://content-archive.fast-edgar.com/20260626/AVZ7F222E222D2Z2222M22ZZDDTDZ258B282/"
+    },
+    {
+      "_order": 458,
+      "id": "surface:aff40bf55f556850916d41cf",
+      "value": "https://www.franklintempleton.com/forms-literature/download-preview/9001-P"
+    },
+    {
+      "_order": 2042,
+      "id": "surface:2e8d0dab6664055b7530124c",
+      "value": "https://docs.ondo.finance/qualified-access-products/ousg/overview.md"
+    },
+    {
+      "_order": 2043,
+      "id": "surface:0d0a255e87aba1762249934f",
+      "value": "https://docs.ondo.finance/qualified-access-products/ousg/trust-and-transparency.md"
+    },
+    {
+      "_order": 2044,
+      "id": "surface:d4ec377df4f691fa7ae85946",
+      "value": "https://docs.ondo.finance/qualified-access-products/ousg/redeeming.md"
+    },
+    {
+      "_order": 2648,
+      "id": "surface:43916a40eefc097b6d30671c",
+      "value": "https://investors.statestreet.com/investor-news-events/press-releases/news-details/2026/State-Street-Investment-Management-and-Galaxy-Digital-Bring-Cash-Management-Onchain/default.aspx"
+    },
+    {
+      "_order": 2649,
+      "id": "surface:9cbdf91876c62fd9f87df3b2",
+      "value": "https://investors.securitize.io/news/news-details/2026/Tempo-expands-onchain-yield-offering-with-BlackRocks-BUIDL-fund/default.aspx"
+    }
+  ]
+}

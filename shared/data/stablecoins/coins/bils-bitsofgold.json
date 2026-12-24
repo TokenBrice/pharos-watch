@@ -3,7 +3,7 @@
   "name": "BILS",
   "symbol": "BILS",
   "brand": "Bits of Gold",
-  "oneLiner": "BILS is Bits of Gold's regulator-approved Israeli shekel stablecoin on Solana, backed 1:1 by segregated shekel reserves and pending a gradual limited launch.",
+  "oneLiner": "BILS is Bits of Gold's CMISA-approved Israeli shekel stablecoin on Solana, live on-chain with segregated reserves and awaiting a price lane and ILS support.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "OTHER",
@@ -48,9 +48,24 @@
   ],
   "status": "pre-launch",
   "announcedDate": "2024-03",
-  "expectedLaunchDate": "2026",
-  "launchPhase": "launching-soon",
-  "launchPhaseDetail": "Bits of Gold, a Tel Aviv-based licensed crypto broker/custodian operating since 2013, received full regulatory approval on April 28 2026 from Israel's Capital Market, Insurance and Savings Authority (CMISA) to issue BILS, the first regulated shekel-pegged stablecoin, following a two-year sandbox pilot approved in March 2024. Backed 1:1 by New Israeli Shekels held in segregated dedicated bank accounts within Israel (foreign custody excluded), audited by Ernst & Young, with Fireblocks custody/issuance infrastructure and QEDIT zero-knowledge privacy, issued on Solana via token extensions. The regulator mandates a deliberately gradual, small-scale rollout (likely institutional/qualified participants first) before wide availability; no firm public-launch date set. On November 1 2026 the Solana mint (CDxFUPSRK4dC68jWV7SCPezU1vNYXz87Y6fjhhRvsuhd) still held 100,000 BILS, unchanged since August 6 2026, although 268 transactions touched the mint between October 23 and October 29 2026. A further 100,000 BILS were minted on November 15 2026, the first supply change since August, taking the Solana supply to 200,000 BILS. On November 1 the bils.co.il transparency page showed 100K ILS of BILS in circulation, matching the supply at that time, and 105K ILS in total reserves; its 1.1M figure is a fixed total-supply label on the Solana and Ethereum tabs that neither contract supports. The Ethereum address the site lists, 0x24B3785B4Ec3eBB20Af43Cc3A132D86e0b936171, is a test token named 'Test BILS ETH', so Pharos records no Ethereum deployment. On August 16 2026 Bits of Gold disclosed a breach of up to 250,000 customers' personal details through a third-party analytics provider, reporting it to CMISA with funds unaffected. The transparency page lists the EY Q3 2026 report as pending, and the white paper served as new in September 2026 is internally dated June 2025. CoinGecko carries the mint with no price or tickers. Distinct from Israel's broader Stablecoin Law, which remains in draft/public-comment stage. Pharos tracks the ILS peg as OTHER until shekel peg support is built.",
+  "dateHistory": [
+    {
+      "date": "2026",
+      "setOn": "2026-12-20"
+    }
+  ],
+  "launchDate": "2026-07-01",
+  "launchPhase": "launched",
+  "launchPhaseDetail": "Bits of Gold, a Tel Aviv-based licensed crypto broker and custodian operating since 2013, received full regulatory approval on April 28, 2026 from Israel's Capital Market, Insurance and Savings Authority (CMISA) to issue BILS, the first regulated shekel-pegged stablecoin, following a two-year sandbox pilot approved in March 2024. Backed 1:1 by New Israeli Shekels held in segregated dedicated bank accounts within Israel (foreign custody excluded), audited by Ernst & Young, with Fireblocks custody and issuance infrastructure and QEDIT zero-knowledge privacy, issued on Solana via Token-2022 extensions. Following Bits of Gold's July 1, 2026 move to wide distribution via bils.co.il (where BILS is purchasable by card and bank transfer), the Solana mint (CDxFUPSRK4dC68jWV7SCPezU1vNYXz87Y6fjhhRvsuhd) doubled from 100,000 to 200,000 BILS on November 15, 2026. On December 20, 2026 the mint held 200,000 BILS with near-daily transfers through December 15, no transfer-hook program, and default-unfrozen token accounts (while permanent delegate, pause, and freeze authorities remain enabled). The bils.co.il transparency page read on December 20, 2026 showed 200K ILS in circulation, 201K ILS in reserves, 350K ILS in volume, and removed the earlier 1.1M fixed label, Ethereum test-token tab, and Q3 EY pending entry (now listing only '2026-Q4 Soon'). On August 16, 2026 Bits of Gold disclosed a third-party analytics customer-data breach affecting up to 250,000 users, with funds unaffected. CoinGecko carries the mint with no price or tickers, DefiLlama does not list BILS, and Pharos tracks the ILS peg as OTHER until native shekel support is built.",
+  "listingStatusReview": {
+    "changedAt": "2026-12-20",
+    "reason": "Missing lanes: no admitted price lane or ILS peg reference. Solana mint holds 200,000 BILS (bils.co.il reports 200K ILS circulating and 201K ILS reserves on 2026-12-20); CoinGecko carries no price or tickers and DefiLlama does not list BILS.",
+    "reviewBy": "2027-02-18",
+    "source": {
+      "label": "BILS transparency page",
+      "url": "https://www.bils.co.il/en"
+    }
+  },
   "featuredContent": [
     {
       "type": "blog",

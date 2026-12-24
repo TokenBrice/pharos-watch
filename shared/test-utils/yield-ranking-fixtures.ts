@@ -1,4 +1,18 @@
-import type { AltYieldSource, YieldRanking, YieldRankingProvenance } from "@shared/types/yield";
+import type { AltYieldSource, YieldBenchmarkRegistry, YieldRanking, YieldRankingProvenance } from "@shared/types/yield";
+
+/** USD/EUR registry with caller-supplied clocks; the keys carry the same label, rate and source in every suite. */
+export function makeYieldBenchmarks(
+  { recordDate, fetchedAt, ageSeconds }: { recordDate: string; fetchedAt: number; ageSeconds: number },
+): YieldBenchmarkRegistry {
+  const entry = (key: "USD" | "EUR", label: string, rate: number, source: string) => ({
+    key, label, currency: key, rate, recordDate, fetchedAt, ageSeconds, source,
+    isFallback: false, fallbackMode: null, isProxy: false,
+  });
+  return {
+    USD: entry("USD", "USD 3M T-Bill", 4.25, "fred-dgs3mo"),
+    EUR: entry("EUR", "EUR 3M compounded €STR", 1.94, "ecb-estr-3m"),
+  };
+}
 
 export function makeYieldProvenance(
   overrides: Partial<YieldRankingProvenance> = {},

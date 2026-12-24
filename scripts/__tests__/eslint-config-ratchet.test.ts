@@ -10,7 +10,8 @@ import { readTypedLintPatterns } from "../ci/run-changed-eslint.ts";
 
 const eslint = new ESLint({ cache: false, cwd: process.cwd(), overrideConfigFile: "eslint.config.mjs" });
 // DependencyAudit-1 regression: fs-filename is intentionally off globally;
-// regex and timing rules must still fire on every linted runtime surface.
+// non-literal-regexp and possible-timing-attacks are disabled on scripts/**
+// while unsafe-regex remains active everywhere and all three stay active on runtime paths.
 const SECURITY_PROBE = `import { readFileSync } from "node:fs";
 const target = process.argv[2] ?? "data.json";
 const content = readFileSync(target, "utf8");
@@ -20,7 +21,8 @@ const secret = process.env.PROBE_TOKEN ?? "";
 if (secret === content) console.log("match");
 console.log(unsafe, dynamic);
 `;
-const RETAINED_SECURITY_RULES = ["unsafe-regex", "non-literal-regexp", "possible-timing-attacks"].map((r) => `security/detect-${r}`);
+const RUNTIME_SECURITY_RULES = ["unsafe-regex", "non-literal-regexp", "possible-timing-attacks"].map((r) => `security/detect-${r}`);
+const SCRIPTS_DISABLED_SECURITY_RULES = ["non-literal-regexp", "possible-timing-attacks"].map((r) => `security/detect-${r}`);
 const UNSAFE_RULES = ["assignment", "member-access", "call", "argument", "return"].map((r) => `@typescript-eslint/no-unsafe-${r}`);
 const UNSAFE_EXTERNAL_DATA = `const consume = (value: string): number => value.length;
 export function decode(raw: string) { const payload = JSON.parse(raw); consume(payload); payload.value; payload.run(); return payload; }`;
@@ -50,11 +52,16 @@ describe("ESLint config ratchets", () => {
     "worker/src/__security-probe.ts",
     "src/lib/__security-probe.ts",
     "shared/lib/__security-probe.ts",
-  ])("disables fs-filename while retaining regex and timing rules: %s", async (filePath) => {
+  ])("enforces scoped security rules while disabling fs-filename: %s", async (filePath) => {
     const [result] = await eslint.lintText(SECURITY_PROBE, { filePath });
     const ruleIds = result.messages.map((message) => message.ruleId);
     expect(ruleIds).not.toContain("security/detect-non-literal-fs-filename");
-    expect(ruleIds).toEqual(expect.arrayContaining(RETAINED_SECURITY_RULES));
+    if (filePath.startsWith("scripts/")) {
+      expect(ruleIds).toContain("security/detect-unsafe-regex");
+      for (const disabled of SCRIPTS_DISABLED_SECURITY_RULES) expect(ruleIds).not.toContain(disabled);
+    } else {
+      expect(ruleIds).toEqual(expect.arrayContaining(RUNTIME_SECURITY_RULES));
+    }
   });
 
   // Type-aware parsing only needs the probe member's own type graph. The full
@@ -89,7 +96,50 @@ describe("ESLint config ratchets", () => {
     return rows.map(([name, source, count, filePath = defaultPath]) => ({ rule, name, source, count, filePath }));
   }
 
+  const component = "src/components/__probe.tsx";
+  const cron = "worker/src/cron/__probe.ts";
   const styleProbes = [
+    ...probes("pharos/no-dynamic-tailwind-classes", component, [
+      ["interpolation", 'const A = <div className={cn(`hover:bg-${color}`, `text-${size}`, `border-${tone}`)} />;', 3],
+      ["complete tokens", 'const A = <span className={`text-muted-foreground${ok ? " font-bold" : ""}`} />;', 0],
+      ["static map", 'const A = <div className={ok ? "bg-success" : "bg-danger"} />;', 0],
+    ]),
+    ...probes("pharos/no-mono-uppercase-label", component, [
+      ["heading", 'const A = <h2 className="uppercase font-mono"/>;', 1],
+      ["figure", 'const A = <span className="uppercase font-mono">USD</span>;', 0],
+    ]),
+    ...probes("pharos/no-raw-svg", component, [["svg", "const a = <svg/>;", 1]]),
+    ...probes("pharos/no-raw-table", component, [["table", "const a = <table/>;", 1]]),
+    ...probes("pharos/no-math-random", component, [["random", "Math.random();", 1]]),
+    ...probes("pharos/require-polling-window", "src/hooks/use-fixture.ts", [
+      ["raw times", "useQuery({staleTime: 30_000, refetchInterval: 60 * 1000});", 2],
+      ["derived", "useQuery({...getPollingWindow(interval)});", 0],
+    ]),
+    ...probes("pharos/no-nullable-supply-zero-fallback", "src/lib/a.ts", [
+      ["historical and current", "const a = getPrevMonthRawOrNull(c) ?? 0, b = supply.getCirculatingRawOrNull(c) ?? 0;", 2],
+    ]),
+    ...probes("pharos/no-worker-module-env", cron, [
+      ["env capture", "let cache; function run(env) {cache = env; return process.env.KEY;}", 2],
+      ["per request", "function run(env) {const key = env.KEY; return key;}", 0],
+    ]),
+    ...probes("pharos/require-cron-result-helper", cron, [
+      ["raw results", 'function run(){return {status:"error"}} const f = () => ({status:"degraded"});', 2],
+      ["helper", 'const f = () => createCronResult({status:"degraded",metadata:{reason:"missing"}});', 0],
+    ]),
+    ...probes("pharos/no-unbounded-worker-fanout", "worker/src/lib/x.ts", [
+      ["worker map", "Promise.all(rows.map(fetch)); Promise.all([f(), g()]);", 1],
+    ]),
+    ...probes("pharos/no-dynamic-shared-alias", "shared/lib/a.mts", [
+      ["dynamic", 'void import("@shared/lib/b");', 1],
+      ["static expression", 'void import("@shared/" + "lib/b");', 1, "shared/lib/a.cts"],
+    ]),
+    ...probes("no-restricted-imports", "shared/lib/safety-score-v9/score.ts", [
+      ["composed scoring boundaries", 'import "./documentation"; import "@shared/lib/x"; import "worker/src/x";', 3],
+      ["shared mts", 'import "@shared/lib/x";', 1, "shared/lib/a.mts"],
+    ]),
+    ...probes("no-restricted-syntax", "src/app/layout.tsx", [
+      ["composed layout", 'const A = <script/>; fetch("/api/a");', 2],
+    ]),
     ...probes("pharos/no-raw-palette-colour", "src/components/__state-colour-fixture.tsx", [
       ["text pair", 'export const A = () => <p className="text-amber-700 dark:text-amber-400">x</p>;', 2],
       ["opacity tint", 'export const c = "bg-red-500/10 border-red-500/30";', 2],
@@ -273,7 +323,7 @@ tester.run("pharos/shared-types-imports", pharos("shared-types-imports"), {
   ],
 });
 
-// ADR-2 boundary rules (scripts/lib/eslint-architecture-rules.mjs).
+// ADR-2 boundary rules (scripts/lib/eslint-rules/architecture.mjs).
 tester.run("pharos/require-shared-alias", pharos("require-shared-alias"), {
   valid: at("src/a/b.ts", 'import x from "@shared/lib/x";', 'import x from "../lib/x";'),
   invalid: [
@@ -286,13 +336,11 @@ tester.run("pharos/frontend-dynamic-import-boundaries", pharos("frontend-dynamic
   invalid: bad("worker", "scripts/a.ts", ...forms(["../worker/src/x"], DYNAMIC, REQUIRE, EQUALS, TYPEOF), 'import("worker/src/lib/x");'),
 });
 const lib = "worker/src/lib/a.ts";
-const capped = <T extends object>(cases: T[]) => cases.map((c) => ({ ...c, options: [{ libCronValueImportBaseline: { [lib]: 1 } }] }));
 tester.run("pharos/worker-import-boundaries", pharos("worker-import-boundaries"), {
   valid: [
     ...at(lib, ...forms(["../cron/x"], TYPE, TYPEOF), 'import { type X } from "../cron/x";', 'export type { X } from "../cron/x";', 'import type C = require("../cron/x");'),
     ...at("worker/src/lib/__tests__/a.test.ts", 'import { x } from "../../cron/x";'),
     ...at("worker/src/api/__tests__/a.test.ts", 'import { x } from "../../cron/x";'),
-    ...capped(at(lib, 'import { x } from "../cron/x";')),
   ],
   invalid: [
     ...bad("workerFrontend", lib, ...forms(["@/lib/x"], IMPORT, REQUIRE, TYPEOF)),
@@ -301,8 +349,6 @@ tester.run("pharos/worker-import-boundaries", pharos("worker-import-boundaries")
     ...bad("libCron", lib, 'import { x, type Y } from "../cron/x";', 'export { x } from "../cron/x";',
       'export * from "../cron/x";', 'const x = import("../cron/x");', 'import "../cron/x";', 'require("../cron/x");',
       'const y = import("../cron/" + "sync-redemption-backstops");', 'const z = import(`../cron/${"x"}`);'),
-    ...capped([...bad("libCron", lib, 'import { x } from "../cron/x"; import { y } from "../cron/y";'),
-      ...bad("staleLibCron", lib, 'import type { X } from "../cron/x";')]),
   ],
 });
 tester.run("pharos/no-zero-coercing-supply-helpers", pharos("no-zero-coercing-supply-helpers"), {
@@ -310,11 +356,6 @@ tester.run("pharos/no-zero-coercing-supply-helpers", pharos("no-zero-coercing-su
   invalid: ["getCirculatingRaw", "getPrevDayRaw", "getPrevWeekRaw", "getPrevMonthRaw", "sumPegBuckets"]
     .flatMap((n) => bad("unavailable", "src/a.ts", `${n}(c);`, `supply["${n}"](c);`)),
 });
-it("keeps the lib -> cron value-import baseline drained at zero", async () => {
-  const [, options] = (await eslint.calculateConfigForFile(lib)).rules["pharos/worker-import-boundaries"];
-  expect(Object.values<number>(options.libCronValueImportBaseline).reduce((a, b) => a + b, 0)).toBe(0);
-});
-
 const root = resolve(".");
 const temporary: string[] = [];
 
@@ -352,6 +393,7 @@ describe("lint:changed CLI selection", () => {
     const { run, base } = fixture();
     const result = run(["--file", "good.js", "--file", "unchanged invalid.js"], { PR_BASE_SHA: base, PR_HEAD_SHA: base });
     expect(result.status).toBe(1);
+    expect(result.stdout).toContain("unchanged invalid.js");
     expect(result.stdout).toContain("no-debugger");
   });
 
@@ -359,6 +401,7 @@ describe("lint:changed CLI selection", () => {
     const { run, cwd } = fixture();
     for (const spelling of ["shared/lib/bad.ts", "./shared/lib/bad.ts", join(cwd, "shared/lib/bad.ts")]) {
       const result = run(["--typed", "--file", spelling, "--file", "bad.ts"]);
+      expect(result.stdout).toContain(join(cwd, "shared/lib/bad.ts"));
       expect([result.status, result.stdout], spelling).toEqual([1, expect.stringMatching(/1 file\(s\)[^]*no-debugger/)]);
     }
   });
@@ -366,10 +409,10 @@ describe("lint:changed CLI selection", () => {
   it("includes untracked and staged invalid files in bare local selection", () => {
     const { cwd, git, run } = fixture();
     writeFileSync(join(cwd, "new invalid.js"), "debugger;\n");
-    expect(run().status).toBe(1);
+    expect(run()).toMatchObject({ status: 1, stdout: expect.stringContaining("new invalid.js") });
     git("add", "new invalid.js");
-    expect(run().status).toBe(1);
-    expect(run(["--staged"]).status).toBe(1);
+    expect(run()).toMatchObject({ status: 1, stdout: expect.stringContaining("new invalid.js") });
+    expect(run(["--staged"])).toMatchObject({ status: 1, stdout: expect.stringContaining("new invalid.js") });
   });
 });
 

@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { makeReportCardsV9PipelineGapCard, makeReportCardsV9PartialCard } from "@shared/test-utils/report-cards-v9";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { findD1HistoryEntry } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, matchFirst, findD1HistoryEntry } from "@shared/test-utils/mock-d1";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
 import {
@@ -33,23 +33,12 @@ const STABLECOINS_CACHE_PAYLOAD = {
       id: "usdc-circle",
       symbol: "USDC",
       name: "USD Coin",
-      price: 1.0,
-      pegType: "peggedUSD",
       pegMechanism: "fiat-backed",
       circulating: { peggedUSD: 50_000_000_000 },
       chains: ["Ethereum"],
       chainCirculating: { Ethereum: { current: 50_000_000_000, circulatingPrevDay: null, circulatingPrevWeek: 0 } },
     }),
-    makeSnapshotAsset({
-      id: "usdt-tether",
-      symbol: "USDT",
-      name: "Tether",
-      price: 1.0,
-      pegType: "peggedUSD",
-      pegMechanism: "fiat-backed",
-      circulating: { peggedUSD: 110_000_000_000 },
-      chains: ["Ethereum"],
-    }),
+    makeSnapshotAsset({ pegMechanism: "fiat-backed", circulating: { peggedUSD: 110_000_000_000 }, chains: ["Ethereum"] }),
   ],
 };
 
@@ -122,24 +111,20 @@ const DEX_ROWS = [
 
 function publishedDewsPointer(rows = STRESS_ROWS) {
   const computedAt = rows[0]?.computed_at ?? NOW_SEC - 600;
-  return {
-    match: "FROM cache WHERE key = ?",
-    matchBinds: ["dews:published-generation"],
-    rows: [
-      {
-        key: "dews:published-generation",
-        value: JSON.stringify({
-          updatedAt: computedAt,
-          source: "compute-dews",
-          publishStatus: "published",
-          coverageVersion: 2,
-          expectedRowCount: rows.length,
-          stablecoinIdsDigest: buildDewsStablecoinIdsDigest(rows.map((row) => row.stablecoin_id)),
-        }),
-        updated_at: computedAt,
-      },
-    ],
-  };
+  return matchCacheLookup([
+    {
+      key: "dews:published-generation",
+      value: JSON.stringify({
+        updatedAt: computedAt,
+        source: "compute-dews",
+        publishStatus: "published",
+        coverageVersion: 2,
+        expectedRowCount: rows.length,
+        stablecoinIdsDigest: buildDewsStablecoinIdsDigest(rows.map((row) => row.stablecoin_id)),
+      }),
+      updated_at: computedAt,
+    },
+  ], { matchBinds: ["dews:published-generation"] });
 }
 
 const BASE_CACHE_ROWS = [
@@ -241,9 +226,9 @@ describe("snapshotPublicDataset", () => {
       snapshotCacheRows([
         ...BASE_CACHE_ROWS,
       ]),
-      { match: "FROM stability_index", rows: [], first: {
+      matchFirst("FROM stability_index", {
         ...PSI_ROW, computed_at: slotDayStartedAtSec - 86_400,
-      } },
+      }),
       { match: "FROM stress_signal_publication_rows", rows: STRESS_ROWS },
       { match: "SELECT stablecoin_id, total_tvl_usd", rows: [...DEX_ROWS] },
       { match: "INSERT OR IGNORE INTO public_snapshots", rows: [], runMeta: { changes: 1 } },
@@ -318,15 +303,11 @@ describe("snapshotPublicDataset", () => {
 
   it("skips without recomputing when today's immutable snapshot already exists", async () => {
     const db = mockD1([
-      {
-        match: "FROM public_snapshots WHERE snapshot_date",
-        rows: [],
-        first: {
-          content_hash: "existing-hash",
-          byte_size: 1234,
-          created_at: NOW_SEC - 60,
-        },
-      },
+      matchFirst("FROM public_snapshots WHERE snapshot_date", {
+        content_hash: "existing-hash",
+        byte_size: 1234,
+        created_at: NOW_SEC - 60,
+      }),
     ]);
 
     const result = await snapshotPublicDataset(db);
@@ -644,7 +625,7 @@ describe("snapshotPublicDataset", () => {
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       reason: "public_snapshot_section_read_failed",
       missingSections: ["dews"],
-      ...(kind === "unverified" && { failedSections: [{ error: "dews-coverage-unverified" }] }),
+      ...(kind === "unverified" && { failedSections: [{ error: "invalid-pointer:missing coverage proof" }] }),
     });
     expect(getInsertBinds(db)).toBeUndefined();
   });

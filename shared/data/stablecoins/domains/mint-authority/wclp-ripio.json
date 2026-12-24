@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "On Ethereum, Base, World Chain, BSC, Polygon and Gnosis, the issuer EOA can directly mint and upgrade WCLP. The 4-of-7 Safe administers those tokens and has direct mint and upgrade rights on Arc and HyperEVM. HyperEVM has a different owner roster. The fixed-destination LimitedMinter has a mutable daily limit. The issuer can mint outside it. Bridge operators are assessed separately.",
+    "summary": "On Ethereum, Base, World Chain, BSC, Polygon and Gnosis, the issuer EOA can directly mint and upgrade WCLP. The 4-of-7 Safe administers those tokens and has direct mint and upgrade rights on Arc and HyperEVM. HyperEVM has a different owner roster. On Tempo the Safe administers the TIP-20 token and can grant issuer rights, which a fixed-destination minter and the bridge contracts hold. The fixed-destination LimitedMinter has a mutable daily limit. The issuer can mint outside it. Bridge operators are assessed separately.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -389,6 +389,123 @@
           }
         ],
         "evidence": "At Ethereum 26613790, BSC 138906819, Polygon 98913119, Gnosis 49750010, Arc 35969221, the token granted MINTER_ROLE to LimitedMinter. tokenConfigs confirmed registration, destination and limit. All five facilities were unpaused. getRoleMembers showed 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b on each. The issuer EOA can also call the four original facilities and 0xa5970b0b35f2c1facf55c08bd2be936cdfbfddc2 can call the Ethereum one. On Arc the other callers are the issuer EOA and the Safe. The issuer EOA and the Safe administer the four original facilities. Both also administer the Arc facility."
+      },
+      {
+        "chain": "base",
+        "address": "0xf469ec9debf7f0adeba4d1db2ff5c70707beeb30",
+        "deploymentRefs": [
+          "base:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "label": "Ripio WCLP LimitedMinter issuer facility (Base)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Daily limit of 28,000,000 WCLP, resetting at 00:00 UTC. Token DEFAULT_ADMIN_ROLE holders can change the limit and the fixed destination 0x7e3022272b9d6386eb36569c8e5b7a2457d48d5c with no timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73936979,
+        "sources": [
+          {
+            "label": "LimitedMinter on Base",
+            "url": "https://basescan.org/address/0xf469ec9debf7f0adeba4d1db2ff5c70707beeb30"
+          }
+        ],
+        "evidence": "At Base block 73936979, the token returned hasRole(MINTER_ROLE) = true for this LimitedMinter. Its tokenConfigs entry returned the daily limit and fixed destination. EOAs 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b can call it."
+      },
+      {
+        "chain": "worldchain",
+        "address": "0xde7ec97cfdee9f20f9d256f4a0a0d694479fa2e0",
+        "deploymentRefs": [
+          "worldchain:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "label": "Ripio WCLP LimitedMinter issuer facility (World Chain)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Daily limit of 28,000,000 WCLP, resetting at 00:00 UTC. Token DEFAULT_ADMIN_ROLE holders can change the limit and the fixed destination 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807 with no timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 39321049,
+        "sources": [
+          {
+            "label": "LimitedMinter on World Chain",
+            "url": "https://worldscan.org/address/0xde7ec97cfdee9f20f9d256f4a0a0d694479fa2e0"
+          }
+        ],
+        "evidence": "At World Chain block 39321049, the token returned hasRole(MINTER_ROLE) = true for this LimitedMinter. Its tokenConfigs entry returned the daily limit and fixed destination. EOAs 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b can call it."
+      },
+      {
+        "chain": "tempo",
+        "address": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "deploymentRefs": [
+          "tempo:0x20c000000000000000000000f6af9c68e4c4b6e5"
+        ],
+        "label": "Ripio WCLP Safe multisig (Tempo token administrator)",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-23",
+          "observedBlock": 55228155
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-23",
+        "observedBlock": 55228155,
+        "sources": [
+          {
+            "label": "Tempo role and configuration reads at 55228155",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ],
+        "evidence": "At Tempo 55228155, the 4-of-7 Safe held DEFAULT_ADMIN_ROLE on the TIP-20 token and could grant ISSUER_ROLE, which it did not hold itself. It administers the fixed-destination minter and can change its limit and destination. The module list was empty and the guard slot was zero. The issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b held neither role."
+      },
+      {
+        "chain": "tempo",
+        "address": "0xfbab5dcb1647787ec8402a6509add256fa6c7f9d",
+        "deploymentRefs": [
+          "tempo:0x20c000000000000000000000f6af9c68e4c4b6e5"
+        ],
+        "label": "Ripio WCLP Tempo fixed-destination limited minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Daily limit of 28,000,000 WCLP to 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807. Only the 4-of-7 Safe, its administrator, can change the limit and destination.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 55228155,
+        "sources": [
+          {
+            "label": "Verified Tip20LimitedMinter source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+          },
+          {
+            "label": "Tempo role and configuration reads at 55228155",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ],
+        "evidence": "At Tempo 55228155, the token granted ISSUER_ROLE to this unpaused contract. Its only MINTER_ROLE member was EOA 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b."
       }
     ],
     "economicCapSemantics": "unbounded",

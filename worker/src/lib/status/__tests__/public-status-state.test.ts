@@ -132,7 +132,7 @@ describe("reconcilePublicStatusState", () => {
     expect((await reconcilePublicStatusState(db, NOW + 6300, down)).projection.headline.state).toBe("operational");
   });
 
-  it("serves history without false-outage rows and with quality-only components as notices", async () => {
+  it("serves history with quality-only components demoted to notices", async () => {
     const { db } = fixtures.open();
     await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
     for (const [at, reason] of [[900, "db-unavailable"], [1800, "cache:yield-data:quality:x"], [2700, "cache:yield-data:stale"]] as const) {
@@ -143,8 +143,11 @@ describe("reconcilePublicStatusState", () => {
     }
     const { transitions } = await listPublicStatusTransitions(db, 50, NOW - 1);
     expect(transitions.map(({ at, to, components }) => [at - NOW, to, components?.length]))
-      .toEqual([[2700, "degraded", 1], [1800, "healthy", 0], [0, "healthy", 0]]);
-    expect((await listPublicStatusTransitions(db, 50, NOW + 1000)).boundary).toEqual({ at: NOW, components: [] });
+      .toEqual([[2700, "degraded", 1], [1800, "healthy", 0], [900, "degraded", 1], [0, "healthy", 0]]);
+    expect((await listPublicStatusTransitions(db, 50, NOW + 1000)).boundary).toEqual({
+      at: NOW + 900,
+      components: [{ id: "yield", state: "degraded", reasons: ["db-unavailable"] }],
+    });
   });
 
   it("publishes at once when a legacy record cannot be held faithfully", async () => {

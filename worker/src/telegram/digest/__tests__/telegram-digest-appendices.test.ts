@@ -169,40 +169,13 @@ describe("prepareTelegramDigestAppendices", () => {
       "telegram:tracked-stablecoins-pending": JSON.stringify(["usdt-tether"]),
     });
 
+    const bind = vi.fn(() => ({ first: async () => ({ total: 2 }) }));
     const result = await queuePendingTrackedStablecoinAdditions(
-      {} as D1Database,
-      ["usdt-tether"],
-      ["usdt-tether", "usdx-example"],
+      { prepare: () => ({ bind }) } as unknown as D1Database,
+      ["usdt-tether"], ["usdt-tether", "usdx-example"],
     );
-
-    expect(result).toEqual({
-      queuedIds: ["usdx-example"],
-      totalPending: 2,
-      baselineMissing: false,
-    });
-    expect(mockSetCache).toHaveBeenCalledTimes(1);
-    expect(mockSetCache.mock.calls[0]).toEqual([
-      {},
-      "telegram:tracked-stablecoins-pending",
-      JSON.stringify(["usdt-tether", "usdx-example"]),
-    ]);
-  });
-
-  it.each(["quarantined", "delisted", "frozen"])("consumes a queued %s coin without an empty tracking heading", async (status) => {
-    const coin = TRACKED_STABLECOINS_MOCK[1]!;
-    const previousStatus = coin.status;
-    coin.status = status;
-    try {
-      mockCachedValues({ "telegram:tracked-stablecoins-pending": '["usdx-example"]' });
-      const prepared = await prepareAppendices();
-      expect(prepared.appendixHtml).toBeNull();
-      expect(prepared.metadata).toMatchObject({ hasAppendix: false, trackedDetected: 0 });
-      expect(prepared.successActions).toEqual([
-        { key: "telegram:tracked-stablecoins-consumed", value: '["usdx-example"]' },
-      ]);
-    } finally {
-      coin.status = previousStatus;
-    }
+    expect(result).toEqual({ queuedIds: ["usdx-example"], totalPending: 2, baselineMissing: false });
+    expect(bind).toHaveBeenCalledWith("telegram:tracked-stablecoins-pending", '["usdx-example"]', expect.any(Number));
   });
 
   it("uses queued tracked additions when the tracked snapshot is missing", async () => {
@@ -222,7 +195,7 @@ describe("prepareTelegramDigestAppendices", () => {
       seededSnapshots: ["tracked:first-run", "frozen:first-run"],
     });
     expect(prepared.appendixHtml).toContain("<b>Tracking Changes</b>");
-    expect(prepared.appendixHtml).toContain("<blockquote expandable><code>USDX</code> Example, USD</blockquote>");
+    expect(prepared.appendixHtml).toContain("<code>USDX</code> Example, USD");
     expect(prepared.appendixHtml).toContain("<code>USDX</code> Example, USD");
 
     expect(mockSetCache).toHaveBeenCalledTimes(1);
@@ -288,7 +261,7 @@ describe("prepareTelegramDigestAppendices", () => {
       preLaunchSymbols: ["EURX"],
     });
     expect(prepared.appendixHtml).toContain("<b>New Cemetery Entries</b>");
-    expect(prepared.appendixHtml).toContain("<blockquote expandable><code>EURA</code> Angle, EURA");
+    expect(prepared.appendixHtml).toContain("<code>EURA</code> Angle, EURA");
     expect(prepared.appendixHtml).toContain("<code>EURA</code> Angle, EURA (2026-03; Abandoned)");
     expect(prepared.appendixHtml).toContain("<i>DeFi&#39;s first Euro, last out</i>");
     expect(prepared.appendixHtml).toContain("Peak mcap: $200.00M");
@@ -430,7 +403,7 @@ describe("prepareTelegramDigestAppendices", () => {
       trackedDetected: 0,
     });
     expect(prepared.appendixHtml).toBe(
-      "<b>Launched</b>\n\nNow live after pre-launch:\n\n<blockquote expandable><code>USDX</code> Example, USD</blockquote>",
+      "<blockquote expandable><b>Launched</b>\nNow live after pre-launch:\n<code>USDX</code> Example, USD</blockquote>",
     );
     expect(mockSetCache).not.toHaveBeenCalled();
     expect(prepared.successActions).toEqual([

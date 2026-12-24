@@ -50,7 +50,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Canonical USDai issuance remains native to the PYUSD-backed Arbitrum hub. Ethereum, Base, Plasma, Arc, Ink and X Layer use OToken v1.1 implementations whose mint/burn functions require the constructor-fixed LayerZero V2 OAdapter (burn-mint over external DVNs, not canonical Arbitrum bridge or lock-mint); stored BRIDGE_ADMIN_ROLE grants no longer authorize token minting. Pinned 2026-12-06 reads confirm reciprocal Arbitrum peering, 3-of-3 required ULN DVNs, chain-local Safe adapter owners (3-of-3 with 1 enabled module on Arbitrum/Ethereum/Base; 3-of-4 with zero modules on Plasma/Arc), and 48-hour DVNTimelock proxy upgrades across Ethereum, Base, Plasma and Arc. The December 12 review confirms reciprocal Arbitrum peers and three required DVNs for Ink and X Layer. Ink uses a 48-hour upgrade timelock. The X Layer proxy admin is owned directly by a 3-of-4 Safe. Solana is a verified LayerZero burn-mint representation reciprocally peered with Arbitrum, but its 1-of-2 SPL mint authority admits an autonomous verified Squads 3-of-3 vault independently of the OFT program without an onchain timelock; non-EVM Squads arbitrary-call executionScope remains honestly partial. All satellite transfer controls remain Bridge Risk.",
+    "summary": "Canonical USDai issuance remains native to the PYUSD-backed Arbitrum hub. Ethereum, Base, Plasma, Arc, Ink and X Layer use OToken v1.1 implementations whose mint/burn functions require the constructor-fixed LayerZero V2 OAdapter (burn-mint over external DVNs, not canonical Arbitrum bridge or lock-mint); stored BRIDGE_ADMIN_ROLE grants no longer authorize token minting. Pinned 2026-12-06 reads confirm reciprocal Arbitrum peering, 3-of-3 required ULN DVNs, chain-local Safe adapter owners (3-of-3 with 1 enabled module on Arbitrum/Ethereum/Base; 3-of-4 with zero modules on Plasma/Arc), and 48-hour DVNTimelock proxy upgrades across Ethereum, Base, Plasma and Arc. The December 12 review confirms reciprocal Arbitrum peers and three required DVNs for Ink and X Layer. Ink uses a 48-hour upgrade timelock. The X Layer proxy admin is owned directly by a 3-of-4 Safe. Solana is a verified LayerZero burn-mint representation reciprocally peered with Arbitrum, but its 1-of-2 SPL mint authority admits an autonomous verified Squads 3-of-4 vault with a 48-hour time lock independently of the OFT program, while a separate 3-of-4 Squads vault with the same members and no time lock administers the OFT peers, DVN configuration and rate limits; non-EVM Squads arbitrary-call executionScope remains honestly partial. All satellite transfer controls remain Bridge Risk.",
     "reviewedAt": "2026-12-06",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-5 (lead usd1-world-liberty-financial); Codex 2026-08-16 route-control refresh; Sol curation pass 2026-10-01 (CurA27A7A5); R2WUsdAi Solana follow-up; Sol curation campaign 2026-10-09 (W3ReadmitUsdai); W2B-BRDG-CTRL-A 2026-12-06 pinned verification; Codex 2026-12-12 Ink and X Layer route review",
     "confidence": "verified",
@@ -270,7 +270,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Finalized Solana slot 452346084 binds the six-decimal Token-2022 mint to SPL multisig Arfba7hUdhuVjs4TPfDqkxDCJDajpCzM8eezm46hir3V: threshold 1, signers GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi and OFTStore 5JZFgHYyVYuNk3BXYbKHiSzrk6EEVV9FLFPJmYvuPfis. The store is owned by official Console OFT program BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm; its token_mint matches and oft_type=0 means BurnMint. Arbitrum peer 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5 reciprocally matches at block 510720428 (re-confirmed at Arbitrum block 530906580 and finalized Solana slot 478346368 on 2026-12-06: mintAuthority=Arfba7hU..., OFTStore=5JZFgHYy... owned by BQ7nDFGK..., paused=false, supply=100,591.504335 USDai). Gknz is an off-curve Squads vault PDA, not an EOA: official PDA seeds derive it as vault index 0 of 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj; finalized slot 452350705 decodes that autonomous multisig as 3-of-3 with zero timelock. Its quorum can authorize direct SPL minting independently of OFT/DVN/rate-limit checks and upgrade the program. Default admin/freeze/permanent-delegate 5dnCPcdGKQ5CToUq4AbafWN2aP7aU9UQTENgzbNHjQw8 is vault 0 of CrzPtmcfAGwkCsDfnoEbGHSRsWPiVEiPmryXShy9sfsz (3-of-3, zero timelock); pause authority 9baATD75Nxgeh96dSwJmyctJreYZNRNqFmrU7uXsSYRx is vault 0 of Aht5ivj7NnZvAJVKshuMaoaC9hq2FiBiST4fccYaNAn5 (2-of-3, zero timelock, separately observed at finalized slot 452350848). Each has zero config_authority, requiring normal quorum votes for configuration changes. Offchain member-key custody, non-EVM Squads arbitrary-call executionScope closure, and production circulating-supply materiality remain unknown; prior control observation pins remain unchanged.",
+        "reviewNote": "Finalized Solana slot 452346084 binds the six-decimal Token-2022 mint to SPL multisig Arfba7hUdhuVjs4TPfDqkxDCJDajpCzM8eezm46hir3V: threshold 1, signers GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi and OFTStore 5JZFgHYyVYuNk3BXYbKHiSzrk6EEVV9FLFPJmYvuPfis. The store is owned by official Console OFT program BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm; its token_mint matches and oft_type=0 means BurnMint. Arbitrum peer 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5 reciprocally matches at block 510720428 (re-confirmed at Arbitrum block 530906580 and finalized Solana slot 478346368 on 2026-12-06: mintAuthority=Arfba7hU..., OFTStore=5JZFgHYy... owned by BQ7nDFGK..., paused=false, supply=100,591.504335 USDai). Gknz is an off-curve Squads vault PDA, not an EOA: official PDA seeds derive it as vault index 0 of 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj; a 2026-12-22 read (slot 484754816) decodes that autonomous multisig as 3-of-4 with a 172800-second time lock (fourth member added 2026-10-27, time lock set 2026-11-11). Its quorum can authorize direct SPL minting independently of OFT/DVN/rate-limit checks and upgrade the program. Default admin/freeze/permanent-delegate 5dnCPcdGKQ5CToUq4AbafWN2aP7aU9UQTENgzbNHjQw8 is vault 0 of CrzPtmcfAGwkCsDfnoEbGHSRsWPiVEiPmryXShy9sfsz (3-of-4 since 2026-10-27, zero timelock); as OFT default admin and endpoint delegate it can change peers, DVN configuration, message libraries and rate limits without delay; pause authority 9baATD75Nxgeh96dSwJmyctJreYZNRNqFmrU7uXsSYRx is vault 0 of Aht5ivj7NnZvAJVKshuMaoaC9hq2FiBiST4fccYaNAn5 (2-of-3, zero timelock, separately observed at finalized slot 452350848). Each has zero config_authority, requiring normal quorum votes for configuration changes. Offchain member-key custody, non-EVM Squads arbitrary-call executionScope closure, and production circulating-supply materiality remain unknown; the Solana control observations were re-pinned on 2026-12-22.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "solana",
         "controllerAddress": "4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj",
@@ -448,21 +448,22 @@
         ],
         "controllerChain": "solana",
         "controllerAddress": "4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj",
-        "label": "USDai Solana direct SPL minter via Squads 3-of-3",
+        "label": "USDai Solana direct SPL minter via Squads 3-of-4",
         "authorityType": "multisig",
         "threshold": 3,
-        "signerCount": 3,
-        "timelockDelaySec": 0,
-        "capDescription": "An autonomous Squads 3-of-3 vault can authorize direct Token-2022 minting without collateral, a LayerZero message, or the OFT rate limiter; no economic mint cap or onchain timelock is enforced on this quorum path.",
+        "signerCount": 4,
+        "timelockDelaySec": 172800,
+        "capDescription": "An autonomous Squads 3-of-4 vault can authorize direct Token-2022 minting without collateral, a LayerZero message, or the OFT rate limiter, after a 48-hour multisig time lock; no economic mint cap is enforced on this quorum path. The time lock does not cover the OFT mint path, whose administrator is a separate 3-of-4 Squads vault with the same members and no time lock.",
         "canRaiseCap": true,
         "failureDomainKeys": [
           "multisig:solana:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj"
         ],
         "bypassSurfaces": [
-          "Squads multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj must reach 3-of-3 quorum to sign as vault GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi; that PDA alone then satisfies the outer SPL 1-of-2 threshold independently of OFTStore 5JZFgHYyVYuNk3BXYbKHiSzrk6EEVV9FLFPJmYvuPfis"
+          "Squads multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj must reach 3-of-4 quorum and wait out its 172800-second time lock to sign as vault GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi; that PDA alone then satisfies the outer SPL 1-of-2 threshold independently of OFTStore 5JZFgHYyVYuNk3BXYbKHiSzrk6EEVV9FLFPJmYvuPfis",
+          "Squads multisig CrzPtmcfAGwkCsDfnoEbGHSRsWPiVEiPmryXShy9sfsz (3-of-4, same members, no time lock) signs as vault 5dnCPcdGKQ5CToUq4AbafWN2aP7aU9UQTENgzbNHjQw8, the default admin and endpoint delegate of OFTStore 5JZFgHYyVYuNk3BXYbKHiSzrk6EEVV9FLFPJmYvuPfis; it can change the peer, DVN configuration and rate limits, and the OFTStore alone satisfies the outer SPL 1-of-2 threshold"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 452350705,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484754816,
         "sources": [
           {
             "label": "USD.AI official Solana deployment",
@@ -479,8 +480,8 @@
         ],
         "executionScope": {
           "controllerDeployment": "solana:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj",
-          "reviewedAt": "2026-10-01",
-          "observedAt": "2026-10-01",
+          "reviewedAt": "2026-12-22",
+          "observedAt": "2026-12-22",
           "expiresAt": "2027-10-01",
           "reviewer": "Sol curation pass 2026-10-01 (DataUsdAi)",
           "confidence": "partial",
@@ -499,16 +500,16 @@
             }
           ],
           "pin": {
-            "position": "452398241",
-            "hash": "EcGTF4EWWoKj9QZzJB1i4uF9g1GMocZqaGwUJzQybCX3",
+            "position": "484755967",
+            "hash": "FWrSkiGpbVnHY2ak24FnDvP91T8R8TEAsR8CqaGvSqWq",
             "runtimeIdentity": "solana-program:BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm:sha256:eb5c37bb52c48e0a08371d6f308167dc6002a9f04efbdebb79cac9632aeee1f4",
-            "signerIdentity": "squads-account:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj:sha256:6d1f4ae18831f7a5f4c0580b170d49ff08db9d369673c0070dc4372366131e66"
+            "signerIdentity": "squads-account:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj:sha256:99ce76c1f3afd5382f3927f68cc81e9f9b5d7f5bed62f0cf5cb03c15d9ab2e3e"
           },
           "observedState": {
-            "position": "452398241",
-            "hash": "EcGTF4EWWoKj9QZzJB1i4uF9g1GMocZqaGwUJzQybCX3",
+            "position": "484755967",
+            "hash": "FWrSkiGpbVnHY2ak24FnDvP91T8R8TEAsR8CqaGvSqWq",
             "runtimeIdentity": "solana-program:BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm:sha256:eb5c37bb52c48e0a08371d6f308167dc6002a9f04efbdebb79cac9632aeee1f4",
-            "signerIdentity": "squads-account:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj:sha256:6d1f4ae18831f7a5f4c0580b170d49ff08db9d369673c0070dc4372366131e66"
+            "signerIdentity": "squads-account:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj:sha256:99ce76c1f3afd5382f3927f68cc81e9f9b5d7f5bed62f0cf5cb03c15d9ab2e3e"
           },
           "inventory": "partial",
           "closure": {
@@ -539,7 +540,7 @@
               },
               "claimImpairment": "unbounded",
               "economicLossScope": "deployment",
-              "unavoidableDelaySec": 0,
+              "unavoidableDelaySec": 172800,
               "activation": "active",
               "affectedLiabilityIds": [
                 "usdai-usd-ai"
@@ -556,7 +557,7 @@
             }
           ]
         },
-        "evidence": "Finalized mint snapshot at slot 452346084 gives outer SPL m=1/n=2. Derived Squads vault 0 Gknz from multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj; governance state at slot 452350705 gives threshold=3, three members with permissions=7, time_lock=0 and config_authority=11111111111111111111111111111111. A successful VaultTransactionExecute invocation in transaction 63awK9FLbrXBDfwcoPbhShXC7c2WrfyJ5wjjpyjDyAwvtsjSoYod3bnTAtPi1u6g6pctffjv2DZJzTCHtLFAuXrA identifies the same governing multisig and vault. System-owned vault PDA is not an EOA. Offchain member-key custody remains unknown."
+        "evidence": "Finalized mint snapshot at slot 452346084 gives outer SPL m=1/n=2. Derived Squads vault 0 Gknz from multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj; governance state at slot 452350705 gives threshold=3, three members with permissions=7, time_lock=0 and config_authority=11111111111111111111111111111111. A successful VaultTransactionExecute invocation in transaction 63awK9FLbrXBDfwcoPbhShXC7c2WrfyJ5wjjpyjDyAwvtsjSoYod3bnTAtPi1u6g6pctffjv2DZJzTCHtLFAuXrA identifies the same governing multisig and vault. System-owned vault PDA is not an EOA. Offchain member-key custody remains unknown. A 2026-12-22 read (Solana slot 484754816) shows the same multisig at threshold 3 with four members and a 172800-second time lock."
       },
       {
         "id": "solana-console-oft-upgrade",
@@ -568,17 +569,17 @@
         ],
         "controllerChain": "solana",
         "controllerAddress": "4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj",
-        "label": "USD.AI Console OFT program upgrade via Squads 3-of-3",
+        "label": "USD.AI Console OFT program upgrade via Squads 3-of-4",
         "authorityType": "multisig",
-        "timelockDelaySec": 0,
-        "capDescription": "The BPF upgradeable-loader authority is Squads vault Gknz, controlled by an autonomous 3-of-3 quorum. It can replace the OFT program without an onchain timelock; neither single-key control nor protected offchain custody is inferred.",
+        "timelockDelaySec": 172800,
+        "capDescription": "The BPF upgradeable-loader authority is Squads vault Gknz, controlled by an autonomous 3-of-4 quorum. It can replace the OFT program only after the multisig's 48-hour time lock; neither single-key control nor protected offchain custody is inferred.",
         "canRaiseCap": true,
         "failureDomainKeys": [
           "multisig:solana:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj",
           "program:solana:BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 452350705,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484754816,
         "sources": [
           {
             "label": "USD.AI official Console OFT program",
@@ -591,8 +592,8 @@
         ],
         "executionScope": {
           "controllerDeployment": "solana:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj",
-          "reviewedAt": "2026-10-01",
-          "observedAt": "2026-10-01",
+          "reviewedAt": "2026-12-22",
+          "observedAt": "2026-12-22",
           "expiresAt": "2027-10-01",
           "reviewer": "Sol curation pass 2026-10-01 (DataUsdAi)",
           "confidence": "partial",
@@ -611,16 +612,16 @@
             }
           ],
           "pin": {
-            "position": "452398241",
-            "hash": "EcGTF4EWWoKj9QZzJB1i4uF9g1GMocZqaGwUJzQybCX3",
+            "position": "484755967",
+            "hash": "FWrSkiGpbVnHY2ak24FnDvP91T8R8TEAsR8CqaGvSqWq",
             "runtimeIdentity": "solana-program:BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm:sha256:eb5c37bb52c48e0a08371d6f308167dc6002a9f04efbdebb79cac9632aeee1f4",
-            "signerIdentity": "squads-account:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj:sha256:6d1f4ae18831f7a5f4c0580b170d49ff08db9d369673c0070dc4372366131e66"
+            "signerIdentity": "squads-account:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj:sha256:99ce76c1f3afd5382f3927f68cc81e9f9b5d7f5bed62f0cf5cb03c15d9ab2e3e"
           },
           "observedState": {
-            "position": "452398241",
-            "hash": "EcGTF4EWWoKj9QZzJB1i4uF9g1GMocZqaGwUJzQybCX3",
+            "position": "484755967",
+            "hash": "FWrSkiGpbVnHY2ak24FnDvP91T8R8TEAsR8CqaGvSqWq",
             "runtimeIdentity": "solana-program:BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm:sha256:eb5c37bb52c48e0a08371d6f308167dc6002a9f04efbdebb79cac9632aeee1f4",
-            "signerIdentity": "squads-account:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj:sha256:6d1f4ae18831f7a5f4c0580b170d49ff08db9d369673c0070dc4372366131e66"
+            "signerIdentity": "squads-account:4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj:sha256:99ce76c1f3afd5382f3927f68cc81e9f9b5d7f5bed62f0cf5cb03c15d9ab2e3e"
           },
           "inventory": "partial",
           "closure": {
@@ -650,7 +651,7 @@
               },
               "claimImpairment": "unbounded",
               "economicLossScope": "unknown",
-              "unavoidableDelaySec": 0,
+              "unavoidableDelaySec": 172800,
               "activation": "active",
               "affectedLiabilityIds": [
                 "usdai-usd-ai",
@@ -669,9 +670,49 @@
             }
           ]
         },
-        "evidence": "At finalized slot 452346084, ProgramData BSmpVMLvu8r7nA1Dz4Sb3c8PEEqZagi9qtmYsrmXtbC7 gives deployment slot 438647697 and upgrade authority GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi. This off-curve authority derives exactly as Squads vault 0 of 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj. Governance at slot 452350705 is autonomous 3-of-3 with zero timelock; successful transaction 63awK9FLbrXBDfwcoPbhShXC7c2WrfyJ5wjjpyjDyAwvtsjSoYod3bnTAtPi1u6g6pctffjv2DZJzTCHtLFAuXrA invoked Squads VaultTransactionExecute using that vault and program metadata.",
+        "evidence": "At finalized slot 452346084, ProgramData BSmpVMLvu8r7nA1Dz4Sb3c8PEEqZagi9qtmYsrmXtbC7 gives deployment slot 438647697 and upgrade authority GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi. This off-curve authority derives exactly as Squads vault 0 of 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj. Governance at slot 452350705 is autonomous 3-of-3 with zero timelock; successful transaction 63awK9FLbrXBDfwcoPbhShXC7c2WrfyJ5wjjpyjDyAwvtsjSoYod3bnTAtPi1u6g6pctffjv2DZJzTCHtLFAuXrA invoked Squads VaultTransactionExecute using that vault and program metadata. A 2026-12-22 read (Solana slot 484754816) shows the governing multisig at threshold 3 with four members and a 172800-second time lock; the program has not been redeployed since slot 438647697.",
         "threshold": 3,
-        "signerCount": 3
+        "signerCount": 4
+      },
+      {
+        "id": "solana-usdai-oft-default-admin",
+        "routeRefs": [
+          "solana:USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A"
+        ],
+        "capabilities": [
+          "admin",
+          "peer-config",
+          "rate-limit"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "CrzPtmcfAGwkCsDfnoEbGHSRsWPiVEiPmryXShy9sfsz",
+        "label": "USDai Solana OFT default admin via Squads 3-of-4",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 4,
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "capDescription": "An autonomous Squads 3-of-4 vault with no time lock is the default admin and LayerZero endpoint delegate of the USDai OFTStore. It can change the trusted peer, DVN configuration, message libraries and rate limits that bound OFT minting. The OFTStore alone satisfies the token's 1-of-2 mint authority, so this path does not pass through the 48-hour time lock on direct minting. The same vault is the mint's freeze authority and permanent delegate.",
+        "failureDomainKeys": [
+          "multisig:solana:CrzPtmcfAGwkCsDfnoEbGHSRsWPiVEiPmryXShy9sfsz"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484756987,
+        "sources": [
+          {
+            "label": "USD.AI Console OFT source: set_peer requires the default admin role",
+            "url": "https://github.com/usdai-foundation/solana-oft-deployment/blob/7b3e659e224d06dac703b363df47dbe9f840eb42/dependencies/oapp-solana-contracts/macros/src/instructions/oapp/set_peer.rs"
+          },
+          {
+            "label": "Squads v4 vault PDA seeds and autonomous multisig governance account layout",
+            "url": "https://github.com/Squads-Protocol/v4/blob/main/programs/squads_multisig_program/src/state/multisig.rs"
+          },
+          {
+            "label": "Finalized Solana account reads",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "At finalized slot 484756987, OFTStore 5JZFgHYyVYuNk3BXYbKHiSzrk6EEVV9FLFPJmYvuPfis names 5dnCPcdGKQ5CToUq4AbafWN2aP7aU9UQTENgzbNHjQw8 as current default admin, and its LayerZero endpoint registry names the same key as delegate. 5dnCPcdGKQ5CToUq4AbafWN2aP7aU9UQTENgzbNHjQw8 derives as vault 0 of Squads v4 multisig CrzPtmcfAGwkCsDfnoEbGHSRsWPiVEiPmryXShy9sfsz: threshold 3, four members, time_lock 0, no config authority. The members are the same four keys as multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj. The vault executed SetPeer, SetReceiveLibrary and SetConfig in August 2026 and SetRateLimitConfig on 2026-09-24 through VaultTransactionExecute. Offchain member-key custody remains unknown."
       }
     ]
   }

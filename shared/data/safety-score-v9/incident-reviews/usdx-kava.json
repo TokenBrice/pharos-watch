@@ -1,0 +1,266 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 602,
+      "reviewId": "h25usbd-usdx-kava-1401cd340a5c61c3fd0d-20261011",
+      "assetId": "usdx-kava",
+      "scope": {
+        "kind": "control",
+        "routeId": "osmosis:ibc/C78F65E1648A3DFE0BAEB6C4CDA69CC2A75437F1793C0E6386DFDA26393790AE",
+        "controlIds": [
+          "usdx-kava-ics20-destination-mint-module",
+          "usdx-kava-ics20-light-client-channel",
+          "usdx-kava-ics20-source-escrow"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:43:23Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H25USBD)",
+      "windowStartSec": 1591747200,
+      "windowEndSec": 1791715403,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d84b2d7e8cebe8cef99553de",
+        "surface:eaa52aa61d5f87b7e70619ba",
+        "surface:e906232d5bf051ca8c71a014"
+      ],
+      "sourcesRefs": [
+        "source:dc61a578bfdb21afb31ca483",
+        "source:188dd5f53cf3681335ea4ecb",
+        "source:04c3c259f3dd44c07954e623",
+        "source:852078e32013fef19c508a25",
+        "source:c23572fd93cbb368dddac6c1",
+        "source:ee90d9e0f2fcf8fb396446d1",
+        "source:3c8d5230c0f2ce8eb1115cfb",
+        "source:b6a6156defe77d5a0856036e",
+        "source:e57510632bc38c7b2b4753a5",
+        "source:4f6b9db8ab7ebab8f3a02cb5",
+        "source:48d0b147ecfdad9ca15aafea",
+        "source:ba4f93ac18681a0a4b9e89ff",
+        "source:d8a8d40c736d5596700d46ad",
+        "source:1b89f07b37945585a68f1a91",
+        "source:59221a54c1147c4d62723f57",
+        "source:2c3509eaef53e72b415389e7",
+        "source:a48c0514c35651524faff4c8"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3358,
+      "id": "source:dc61a578bfdb21afb31ca483",
+      "value": {
+        "label": "Full incident tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:39:03.633823+00:00",
+        "location": "All fields of all records; retained query inventory",
+        "excerpt": "All1299 serialized records searched: Kava0,USDX0,ICS200,ICS-200,Dragonberry0,Elderflower0; IBC match Axelar Secret IBC Bridge, Osmosis matches Osmosis and Levana Perps (bridgeHack:false). These names bind other integrations/AMM/oracle contexts, not exact USDX ICS20 channel."
+      }
+    },
+    {
+      "_order": 3359,
+      "id": "source:188dd5f53cf3681335ea4ecb",
+      "value": {
+        "label": "Issuer USDX issuance mechanism",
+        "url": "https://docs.kava.io/docs/faq/basics",
+        "observedAt": "2026-10-11T10:43:23Z",
+        "location": "Native assets; What is a CDP?",
+        "excerpt": "USDX is a native asset and is minted when a Kava CDP is opened."
+      }
+    },
+    {
+      "_order": 3360,
+      "id": "source:04c3c259f3dd44c07954e623",
+      "value": {
+        "label": "Issuer actual mainnet release chronology",
+        "url": "https://docs.kava.io/docs/faq/historic-data/",
+        "observedAt": "2026-10-11T10:43:23Z",
+        "location": "Kava3 row",
+        "excerpt": "Issuer archive table confirms Kava3 started2020-06-10. Together with first-CDP release and USDX issuance binding, establishes native USDX implementation launch-day fallback, not voucher creation/first mint."
+      }
+    },
+    {
+      "_order": 3361,
+      "id": "source:852078e32013fef19c508a25",
+      "value": {
+        "label": "IBC core primary vulnerability disposition",
+        "url": "https://forum.cosmos.network/t/cosmos-sdk-ibc-vulnerability-retrospective-security-advisories-dragonberry-and-elderflower-october-2022/8735",
+        "observedAt": "2026-10-11T10:39:03.700700+00:00",
+        "location": "Retrospective and Next Steps",
+        "excerpt": "Core engineers describe ICS23 timeout forgery and Authz bugs, coordinated patches and explicitly say no funds were lost from Dragonberry or Elderflower. No precise Kava patch block claimed."
+      }
+    },
+    {
+      "_order": 3362,
+      "id": "source:c23572fd93cbb368dddac6c1",
+      "value": {
+        "label": "Issuer first mainnet CDP implementation",
+        "url": "https://github.com/Kava-Labs/kava/releases/tag/v0.8.0",
+        "observedAt": "2026-10-11T10:43:23Z",
+        "location": "Features and Migration",
+        "excerpt": "Canonical kava-2 to kava-3 software; first release including all modules comprising the CDP system. Not a first successful mint receipt."
+      }
+    },
+    {
+      "_order": 3363,
+      "id": "source:ee90d9e0f2fcf8fb396446d1",
+      "value": {
+        "label": "Exact Osmosis native voucher supply",
+        "url": "https://lcd.osmosis.zone/cosmos/bank/v1beta1/supply/by_denom?denom=ibc%2FC78F65E1648A3DFE0BAEB6C4CDA69CC2A75437F1793C0E6386DFDA26393790AE",
+        "observedAt": "2026-10-11T10:32:52.796296+00:00",
+        "location": "LCD REST; request x-cosmos-block-height72325569; response Grpc-Metadata-X-Cosmos-Block-Height72325569",
+        "excerpt": "At requested and echoed height72325569, exact voucher supply908716545 raw. This is state provenance, not a circulating USD override or backing attestation."
+      }
+    },
+    {
+      "_order": 3364,
+      "id": "source:3c8d5230c0f2ce8eb1115cfb",
+      "value": {
+        "label": "Exact Osmosis native block header",
+        "url": "https://lcd.osmosis.zone/cosmos/base/tendermint/v1beta1/blocks/72325569",
+        "observedAt": "2026-10-11T10:32:52.687587+00:00",
+        "location": "LCD REST; request x-cosmos-block-height72325569; response Grpc-Metadata-X-Cosmos-Block-Height72325569",
+        "excerpt": "Explicit block72325569/hash+9IaDzWyk64VU2Q9BL3I5jpOX+JQpyezQ1y3Rx0xFoY=/time2026-10-11T10:32:34.583181139Z. This numbered block, not latest discovery, binds all native state reads."
+      }
+    },
+    {
+      "_order": 3365,
+      "id": "source:b6a6156defe77d5a0856036e",
+      "value": {
+        "label": "Exact Osmosis native channel transactions",
+        "url": "https://lcd.osmosis.zone/cosmos/tx/v1beta1/txs?query=recv_packet.packet_dst_channel%3D%27channel-143%27&pagination.limit=100&order_by=ORDER_BY_DESC",
+        "observedAt": "2026-10-11T10:32:52.899349+00:00",
+        "location": "LCD REST; request x-cosmos-block-height72325569; response Grpc-Metadata-X-Cosmos-Block-Height72325569",
+        "excerpt": "Exact channel143 recv_packet search,99 returned tx rows,total99;17 rows contain actual denom usdx packets, all code0. Latest exact packet688CDF81C0CB2D89912239DDCE8E858B86501BABE65AE63BBD10D7512196D3A1,height72310672,time2026-10-11T05:01:18Z. Oldest returned exact packet is October7,2026, not first activity. Bounded message/tx history, not admin-event or lifetime-incident absence."
+      }
+    },
+    {
+      "_order": 3366,
+      "id": "source:e57510632bc38c7b2b4753a5",
+      "value": {
+        "label": "Exact Osmosis native denom trace",
+        "url": "https://lcd.osmosis.zone/ibc/apps/transfer/v1/denom_traces/C78F65E1648A3DFE0BAEB6C4CDA69CC2A75437F1793C0E6386DFDA26393790AE",
+        "observedAt": "2026-10-11T10:32:52.792698+00:00",
+        "location": "LCD REST; request x-cosmos-block-height72325569; response Grpc-Metadata-X-Cosmos-Block-Height72325569",
+        "excerpt": "At requested and echoed height72325569, exact denom hash traces to transfer/channel143 and base usdx."
+      }
+    },
+    {
+      "_order": 3367,
+      "id": "source:4f6b9db8ab7ebab8f3a02cb5",
+      "value": {
+        "label": "Exact Osmosis native transfer params",
+        "url": "https://lcd.osmosis.zone/ibc/apps/transfer/v1/params",
+        "observedAt": "2026-10-11T10:32:52.895106+00:00",
+        "location": "LCD REST; request x-cosmos-block-height72325569; response Grpc-Metadata-X-Cosmos-Block-Height72325569",
+        "excerpt": "At requested and echoed height72325569, transfer send_enabled=true,receive_enabled=true. No zero-unavailable inference."
+      }
+    },
+    {
+      "_order": 3368,
+      "id": "source:48d0b147ecfdad9ca15aafea",
+      "value": {
+        "label": "Exact Osmosis native channel end",
+        "url": "https://lcd.osmosis.zone/ibc/core/channel/v1/channels/channel-143/ports/transfer",
+        "observedAt": "2026-10-11T10:32:52.687817+00:00",
+        "location": "LCD REST; request x-cosmos-block-height72325569; response Grpc-Metadata-X-Cosmos-Block-Height72325569",
+        "excerpt": "At requested and echoed Cosmos height72325569, channel143 transfer STATE_OPEN, counterparty transfer/channel1, connection1328, ICS20-1."
+      }
+    },
+    {
+      "_order": 3369,
+      "id": "source:ba4f93ac18681a0a4b9e89ff",
+      "value": {
+        "label": "Exact Osmosis native client status",
+        "url": "https://lcd.osmosis.zone/ibc/core/client/v1/client_status/07-tendermint-1735",
+        "observedAt": "2026-10-11T10:32:52.688153+00:00",
+        "location": "LCD REST; request x-cosmos-block-height72325569; response Grpc-Metadata-X-Cosmos-Block-Height72325569",
+        "excerpt": "At requested and echoed height72325569, exact client07-tendermint1735 status Active, not inferred merely from frozen_height0."
+      }
+    },
+    {
+      "_order": 3370,
+      "id": "source:d8a8d40c736d5596700d46ad",
+      "value": {
+        "label": "Exact Osmosis native connection",
+        "url": "https://lcd.osmosis.zone/ibc/core/connection/v1/connections/connection-1328",
+        "observedAt": "2026-10-11T10:32:52.687994+00:00",
+        "location": "LCD REST; request x-cosmos-block-height72325569; response Grpc-Metadata-X-Cosmos-Block-Height72325569",
+        "excerpt": "At requested and echoed height72325569, connection1328 STATE_OPEN, exact client07-tendermint1735 and counterparty connection1."
+      }
+    },
+    {
+      "_order": 3371,
+      "id": "source:1b89f07b37945585a68f1a91",
+      "value": {
+        "label": "Issuer version-pinned launch instructions",
+        "url": "https://raw.githubusercontent.com/Kava-Labs/kava/v0.8.0/contrib/kava-3/migration.md",
+        "observedAt": "2026-10-11T10:43:23Z",
+        "location": "Background; Upgrade Procedure",
+        "excerpt": "Kava-3 adds CDP modules; final kava-2 block scheduled13:00 UTC June10,2020; migrated genesis set2020-06-10T14:00:00Z."
+      }
+    },
+    {
+      "_order": 3372,
+      "id": "source:59221a54c1147c4d62723f57",
+      "value": {
+        "label": "Rekt current index and bounded discovery",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:39:03.634014+00:00",
+        "location": "Current index and indexed exact-name/rail search",
+        "excerpt": "Current index inspected; targeted Kava/USDx/Osmosis/IBC discovery surfaced Nomic,Secret Network,Levana and Gravity, not exact USDX ICS20 adverse attribution. Bounded search is discovery, not lifetime absence."
+      }
+    },
+    {
+      "_order": 3373,
+      "id": "source:2c3509eaef53e72b415389e7",
+      "value": {
+        "label": "Issuer current announcements",
+        "url": "https://www.kava.io/news",
+        "observedAt": "2026-10-11T10:39:03.634161+00:00",
+        "location": "Featured and All Posts",
+        "excerpt": "Inspected displayed12-post issuer index through October5,2026 and targeted Kava/USDx/Osmosis/IBC incident/pause/hack discovery. No exact USDX channel adverse disclosure located; bounded index/search, not complete archive."
+      }
+    },
+    {
+      "_order": 3374,
+      "id": "source:a48c0514c35651524faff4c8",
+      "value": {
+        "label": "Issuer bridge-security commentary",
+        "url": "https://www.kava.io/news/every-bridge-hack-is-an-argument-for-native-issuance",
+        "observedAt": "2026-10-11T10:39:03.692776+00:00",
+        "location": "Article body",
+        "excerpt": "July15,2026 article discusses third-party bridge failures and native USDT architecture. It is not a USDX incident exclusion or an assertion that all Kava routes are safe."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1626,
+      "id": "surface:d84b2d7e8cebe8cef99553de",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.kava.io/news",
+        "finding": "Inspected displayed issuer announcements and targeted USDX/Kava/Osmosis/IBC bridge incident/pause/hack discovery; no exact channel adverse disclosure located. Bounded current index, not complete history. Historical issuer native USDX implementation launch-day fallback June10,2020 is independently bound by first CDP release, migration and actual release chronology; midnight preserves date-only precision and extends rather than narrows the window. Exact Osmosis voucher birth/first mint is not claimed."
+      }
+    },
+    {
+      "_order": 1627,
+      "id": "surface:eaa52aa61d5f87b7e70619ba",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-row all-field search plus Rekt index/targeted discovery: no exact USDX ICS20 control incident identified. Osmosis AMM/Levana,Axelar Secret,Nomic/Gravity and USDX peg/collateral issues are not fanned into this channel. Core primary Dragonberry/Elderflower retrospective states no funds lost and patches released. No universal IBC-clean claim."
+      }
+    },
+    {
+      "_order": 1628,
+      "id": "surface:e906232d5bf051ca8c71a014",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://lcd.osmosis.zone/cosmos/tx/v1beta1/txs?query=recv_packet.packet_dst_channel%3D%27channel-143%27&pagination.limit=100&order_by=ORDER_BY_DESC",
+        "finding": "WaveH5 exact-channel tx search returned99 bounded rows including17 successful usdx packet rows. This is bounded message/transaction flow, not absence of admin events or lifetime incidents. All native reads explicitly request and echo height72325569/time2026-10-11T10:32:34.583181139Z: exact channel STATE_OPEN,connected client Active,trace transfer/channel143/usdx,supply908716545raw,send/receive enabled. No active suspension found at that height."
+      }
+    }
+  ]
+}

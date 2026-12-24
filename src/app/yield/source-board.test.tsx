@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { installNoopResizeObserver } from "@/test-utils/frontend";
 import { YieldCoinIndex } from "@/components/yield/coin-index";
 import { CLIENT_ACTIVE_TOKENIZED_FUND_IDS } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { YieldSourceBoard } from "@/components/yield/yield-source-board";
@@ -24,8 +25,6 @@ function makeBoardRanking(overrides = {}) {
 }
 
 describe("YieldSourceBoard", () => {
-  afterEach(cleanup);
-
   it("keeps source mix visible alongside unavailable Safety coverage", () => {
     const rankings = [makeBoardRanking()];
     render(<>
@@ -46,13 +45,7 @@ describe("YieldSourceBoard", () => {
     expect(referenceRates.queryByText(/^(0|100)%$/)).toBeNull();
   });
 
-  beforeAll(() => {
-    vi.stubGlobal("ResizeObserver", class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    });
-  });
+  beforeAll(installNoopResizeObserver);
 
   afterAll(() => {
     vi.unstubAllGlobals();

@@ -15,7 +15,7 @@ interface EndpointDefinitionProbe {
   probeSemanticKind?: EndpointDefinition["probeSemanticKind"];
 }
 
-export interface StaticEndpointDependencyHydrationPolicy {
+interface StaticEndpointDependencyHydrationPolicy {
   scope: "static";
   key: string;
   path: string;
@@ -49,7 +49,7 @@ const ENDPOINT_DEFINITION_PROBES: readonly EndpointDefinitionProbe[] = ENDPOINT_
   },
 );
 
-export const STATIC_ENDPOINT_DEPENDENCY_HYDRATION_POLICIES: readonly StaticEndpointDependencyHydrationPolicy[] =
+const STATIC_ENDPOINT_DEPENDENCY_HYDRATION_POLICIES: readonly StaticEndpointDependencyHydrationPolicy[] =
   STATIC_ENDPOINT_ROUTE_DEFINITIONS.map((endpoint) => ({
     scope: "static",
     key: endpoint.key,

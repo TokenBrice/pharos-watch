@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { makeChain } from "@/hooks/__tests__/chain-profile-fixtures";
@@ -26,10 +27,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(receivedAt);
 });
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanupFrontendTest);
 
 describe("ChainHero freshness", () => {
   it("keeps NR under a held dependency quiet, then ages the original supply generation into the stale chip", async () => {

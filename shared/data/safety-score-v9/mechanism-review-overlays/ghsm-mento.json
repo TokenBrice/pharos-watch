@@ -1,0 +1,79 @@
+{
+  "overlays": [
+    {
+      "_order": 11,
+      "assetId": "ghsm-mento",
+      "archetype": "shared-reserve",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Explicit reserve backing at commit 53bfb26749fd99fc3bbd3c251064b5eaaa77717d",
+          "url": "https://raw.githubusercontent.com/mento-protocol/mento-analytics-api/53bfb26749fd99fc3bbd3c251064b5eaaa77717d/src/api/v2/config/stablecoin-backing.config.ts"
+        },
+        {
+          "label": "MGP-18: exact legacy FX pool and holder exit",
+          "url": "https://forum.mento.org/t/mgp-18-mento-v2-deprecation/137"
+        },
+        {
+          "label": "Deployed Broker mint/burn source; runtime matched at Celo block 78986505",
+          "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37"
+        },
+        {
+          "label": "Reserve API inspected; no accounting timestamp in served response",
+          "url": "https://mento-analytics-api-12390052758.us-central1.run.app/api/v2/reserve"
+        },
+        {
+          "label": "Stablecoin API inspected; no accounting timestamp in served response",
+          "url": "https://mento-analytics-api-12390052758.us-central1.run.app/api/v2/stablecoins"
+        },
+        {
+          "label": "Pinned immediate reserve address roster including Monad",
+          "url": "https://raw.githubusercontent.com/mento-protocol/mento-analytics-api/53bfb26749fd99fc3bbd3c251064b5eaaa77717d/src/api/v2/config/reserve-addresses.config.ts"
+        },
+        {
+          "label": "Pinned reserve model documentation",
+          "url": "https://raw.githubusercontent.com/mento-protocol/docs/41bf2c2b4295cb6eb625a89c2b781fe5bb8fb850/dive-deeper/the-reserve.md"
+        },
+        {
+          "label": "MGP-10 yield/allocation framework",
+          "url": "https://forum.mento.org/t/mgp-10-restructuring-the-mento-reserve-yield-on-mento-reserve-mento-funding/93"
+        },
+        {
+          "label": "MGP-15 reserve funding authorization",
+          "url": "https://forum.mento.org/t/mgp-15-mento-protocol-foundation-funding-request/104"
+        },
+        {
+          "label": "MGP-19 proposed stewardship and discretionary backstop",
+          "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139"
+        }
+      ],
+      "notes": "Exact GHSm Celo deployment 0xfaea5f3404bba20d3cc2f8c4b0a888f55a3c7313; observation block 78986505. Broker 0x777a8255ca72412f0d706dc03c9d1987306b4cad, provider 0x22d9db95e6ae61c104a7b6f6c78d7993b94ec901, exchange 0x3562f9d29eba092b857480a82b03375839c752346b9ebe93a57ab82410328187. Limited operational claim only; quotes are not executed exits or legal priority. All five shared-reserve components remain applicable. Common scope includes twelve explicitly reserve-backed currencies, including noncatalog PHPm/NGNm, and Celo/Ethereum/Monad custody. Liabilities, custody completeness, allocation/reuse and default recovery retain bounded unknowns; issuer nondisclosure charges, all reserves/percentages/exposure amounts, controls, oracles and supplies are unchanged. First eligible after 2026-10-01 UTC; no backdating.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "applicability": "unavailable",
+          "rationale": "The inspected reserve and stablecoins APIs contain itemized positions and supply decomposition but no served accounting/as-of metadata. Complete matching current liabilities across all deployments, including PHPm/NGNm, reserve-held exclusions and receipt/underlying conservation are not reconciled to one dated external anchor. No collateralization ratio is admitted.",
+          "sourceUrl": "https://mento-analytics-api-12390052758.us-central1.run.app/api/v2/reserve"
+        },
+        "reserveCustody": {
+          "applicability": "unavailable",
+          "rationale": "The pinned address roster and API disclose wallets and protocol positions on Celo, Ethereum and Monad, including Monad Reserve Safe 0x87647780180B8f55980C7D3fFeFe08a9B29e9aE1. A dated complete immediate-holder/custodian inventory anchored across all wallets, Aave, UniV3, FPMM, stability pools and CDP positions is not established by these untimestamped API responses. No whole-component custody grade or segregation protection is inferred.",
+          "sourceUrl": "https://raw.githubusercontent.com/mento-protocol/mento-analytics-api/53bfb26749fd99fc3bbd3c251064b5eaaa77717d/src/api/v2/config/reserve-addresses.config.ts"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "MGP-10, MGP-15 and MGP-19 describe yield strategies, funding authorizations and proposed reserve stewardship. They do not establish a current complete asset/liability inventory with exact other-creditor, allocation, lien and reuse rights for all twelve reserve-backed currencies. Proposed principal restrictions are not proof of current unencumbered holder allocation.",
+          "sourceUrl": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Current Broker/FPMM code establishes ordinary operational swaps. Risk disclosures and MGP-19 do not establish an exact current loss/default procedure with scoped holder priority and externally anchored funded recovery; the proposed Community Fund backstop is discretionary and expressly not reserve collateral.",
+          "sourceUrl": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139"
+        }
+      }
+    }
+  ]
+}

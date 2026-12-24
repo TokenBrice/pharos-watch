@@ -1,5 +1,18 @@
 [
   {
+    "version": "4.70",
+    "title": "Keep excluded ERC-4626 wallet cash out of finalized capacity and enroll yvUSD",
+    "date": "2026-12-21",
+    "effectiveAt": 1797865200,
+    "summary": "Enforces walletCashAccounting exclusion through ERC-4626 redemption-capacity finalization and enrolls Yearn USD Vault (yvUSD) with Yearn v3 withdrawable capacity and an erc4626-instant exit review.",
+    "impact": [
+      "When an ERC-4626 vault declares walletCashAccounting mode excluded, unsolicited underlying tokens sitting in the vault wallet remain diagnostic metadata only and can no longer become fallback redemption capacity when a configured liquidity probe measures zero, falls below the wallet balance, or is unavailable.",
+      "Enrolls yvUSD in stablecoin-redeem with permissionless USDC exits bounded by Yearn v3 default-queue withdrawable liquidity (excluding unsolicited wallet USDC donations) and a pinned erc4626-instant exit-execution review. Weights, score ladders and freshness budgets are unchanged."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.69",
     "title": "Separate GLDT's NFT unlock from a cash exit",
     "date": "2026-12-19",

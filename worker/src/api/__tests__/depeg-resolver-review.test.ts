@@ -1,3 +1,4 @@
+import { expectNoStore, queryRows } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -16,49 +17,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-type LegacyDdrrCachePayload = {
-  _meta: {
-    computedAt: number;
-    expiresAt: number;
-    degraded: boolean;
-    degradedReason: string | null;
-    reviewerVersion: string;
-    publicWarning: string;
-    assessedEventCount: number;
-    reviewedEventCount: number;
-    pendingEventCount: number;
-    durationScoredCount: number;
-    verdictScoredCount: number;
-    assessmentRowLimit: number;
-    assessmentRowsTruncated: boolean;
-    incidentRowLimit: number;
-    incidentRowsTruncated: boolean;
-    publicRowLimit: number;
-    publicRowsTruncated: boolean;
-    methodologyVersions: string[];
-  };
-  summary: Record<string, unknown>;
-  rows: unknown[];
-  methodology: Record<string, unknown>;
-};
-
-type DdrrApiTestBody = {
-  _meta: {
-    degraded: boolean;
-    degradedReason: string | null;
-    reviewerVersion: string;
-  };
-  summary: {
-    headline: {
-      recoveryLikelihoodAccuracyPct: number | null;
-      recoveryLikelihoodScoredCount: number;
-      meanSignedDurationErrorSec: number | null;
-    };
-  };
-  rows: unknown[];
-};
-
-function snapshot(computedAt: number, expiresAt: number): LegacyDdrrCachePayload {
+function snapshot(computedAt: number, expiresAt: number) {
   return {
     _meta: {
       computedAt,
@@ -142,6 +101,11 @@ function snapshot(computedAt: number, expiresAt: number): LegacyDdrrCachePayload
   };
 }
 
+function reviewDb(payload: { _meta: { computedAt: number } }, updatedAt = payload._meta.computedAt, methodologyVersion: string = DDR_METHODOLOGY_VERSION) {
+  const value = JSON.stringify({ generation: DDRR_SNAPSHOT_CACHE_GENERATION, methodologyVersion, reviewerVersion: DDRR_REVIEWER_VERSION, payload });
+  return mockD1([queryRows("FROM cache WHERE key = ?", [{ key: "depeg-resolver-review:snapshot", updated_at: updatedAt, value }])]);
+}
+
 describe("handleDepegResolverReview", () => {
   it.each([-1, 0, 1])("retains current snapshot reviews at expiry offset %s", async (offset) => {
     const row: DdrrRow = {
@@ -166,11 +130,7 @@ describe("handleDepegResolverReview", () => {
     });
     vi.useFakeTimers();
     vi.setSystemTime((payload._meta.expiresAt + offset) * 1000);
-    const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: [{
-      key: "depeg-resolver-review:snapshot", updated_at: payload._meta.computedAt,
-      value: JSON.stringify({ generation: DDRR_SNAPSHOT_CACHE_GENERATION,
-        methodologyVersion: DDR_METHODOLOGY_VERSION, reviewerVersion: DDRR_REVIEWER_VERSION, payload }),
-    }] }]);
+    const db = reviewDb(payload);
     const body = await readJsonResponse<DdrrResponse>(await handleDepegResolverReview(db), 200);
     expect(body.rows).toEqual([row]);
     expect(body._meta.computedAt).toBe(1_998_000);
@@ -183,28 +143,13 @@ describe("handleDepegResolverReview", () => {
     vi.useFakeTimers();
     vi.setSystemTime(2_000_000 * 1000);
     const payload = snapshot(1_998_000, 1_999_000);
-    const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        rows: [
-          {
-            key: "depeg-resolver-review:snapshot",
-            value: JSON.stringify({
-              generation: DDRR_SNAPSHOT_CACHE_GENERATION,
-              methodologyVersion: DDR_METHODOLOGY_VERSION,
-              reviewerVersion: DDRR_REVIEWER_VERSION,
-              payload,
-            }),
-            updated_at: payload._meta.computedAt,
-          },
-        ],
-      },
-    ]);
+    const db = reviewDb(payload);
 
     const res = await handleDepegResolverReview(db);
-    const body = (await readJsonResponse(res, 200)) as DdrrApiTestBody;
+    const body = await readJsonResponse<DdrrResponse>(res, 200);
 
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
+    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
     expect(body._meta.degraded).toBe(true);
     expect(["invalid-payload", "reviewer-version-mismatch"]).toContain(body._meta.degradedReason);
     expect(body._meta.reviewerVersion).toBe(DDRR_REVIEWER_VERSION);
@@ -216,12 +161,13 @@ describe("handleDepegResolverReview", () => {
   it("returns a valid degraded empty payload when no cache exists yet", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(2_000_000 * 1000);
-    const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: [] }]);
+    const db = mockD1([queryRows("FROM cache WHERE key = ?")]);
 
     const res = await handleDepegResolverReview(db);
-    const body = (await readJsonResponse(res, 200)) as DdrrApiTestBody;
+    const body = await readJsonResponse<DdrrResponse>(res, 200);
 
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
+    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
     expect(body._meta.degraded).toBe(true);
     expect(body._meta.degradedReason).toBe("missing-cache");
     expect(body.summary).not.toHaveProperty("byStablecoin");
@@ -236,21 +182,13 @@ describe("handleDepegResolverReview", () => {
     vi.useFakeTimers();
     vi.setSystemTime(2_000_000 * 1000);
     const payload = snapshot(2_000_000, 2_000_600);
-    const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: [{
-      key: "depeg-resolver-review:snapshot",
-      value: JSON.stringify({
-        generation: DDRR_SNAPSHOT_CACHE_GENERATION,
-        methodologyVersion: DDR_METHODOLOGY_VERSION,
-        reviewerVersion: DDRR_REVIEWER_VERSION,
-        payload,
-      }),
-      updated_at: 2_000_120,
-    }] }]);
+    const db = reviewDb(payload, 2_000_120);
 
     const res = await handleDepegResolverReview(db);
-    const body = (await readJsonResponse(res, 200)) as DdrrApiTestBody;
+    const body = await readJsonResponse<DdrrResponse>(res, 200);
 
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
+    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
     expect(body._meta.degraded).toBe(true);
     // The rejected cache clock is named with the shared freshness vocabulary
     // (future- vs invalid-timestamp), never collapsed into "missing-cache".
@@ -263,15 +201,7 @@ describe("handleDepegResolverReview", () => {
       nowSec: 1_998_000, summary: buildEmptyDdrrSummary(), rows: [],
       assessedEventCount: 0, methodologyVersions: ["4.6"],
     });
-    const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: [{
-      key: "depeg-resolver-review:snapshot", updated_at: payload._meta.computedAt,
-      value: JSON.stringify({
-        generation: DDRR_SNAPSHOT_CACHE_GENERATION,
-        methodologyVersion: "4.6",
-        reviewerVersion: DDRR_REVIEWER_VERSION,
-        payload,
-      }),
-    }] }]);
+    const db = reviewDb(payload, payload._meta.computedAt, "4.6");
 
     const body = await readJsonResponse<DdrrResponse>(await handleDepegResolverReview(db), 200);
     expect(body._meta).toMatchObject({ degraded: true, degradedReason: "methodology-mismatch" });
@@ -287,15 +217,7 @@ describe("handleDepegResolverReview", () => {
       nowSec, summary: buildEmptyDdrrSummary(), rows: [],
       assessedEventCount: 0, methodologyVersions: [DDR_METHODOLOGY_VERSION],
     });
-    const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: [{
-      key: "depeg-resolver-review:snapshot", updated_at: nowSec,
-      value: JSON.stringify({
-        generation: DDRR_SNAPSHOT_CACHE_GENERATION,
-        methodologyVersion: DDR_METHODOLOGY_VERSION,
-        reviewerVersion: DDRR_REVIEWER_VERSION,
-        payload,
-      }),
-    }] }]);
+    const db = reviewDb(payload, nowSec);
 
     const body = await readJsonResponse<DdrrResponse>(await handleDepegResolverReview(db), 200);
     expect(body._meta.degraded).toBe(false);

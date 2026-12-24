@@ -1,3 +1,4 @@
+import { expectHeaders } from "./p4-route-response.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createDetailResponseHelpers, getLatestDetailTokenDate, type DetailResponseHelpers } from "../stablecoin-detail/shared";
@@ -13,7 +14,7 @@ const detail: DetailResponseHelpers = {
   createFreshResponseFromTokens: (tokens) => Response.json({ tokens }),
   createFallbackResponseFromTokens: (tokens) => Response.json({ tokens }),
   createResponseFromResolvedTokens: (history) => Response.json({ tokens: history.tokens }),
-  resolveTokensWithSupplyHistoryFallback: async (tokens) => ({ tokens, observedAt: getLatestDetailTokenDate(tokens), fallback: false }),
+  resolveTokensWithSupplyHistoryFallback: async (tokens, { tokensSource }) => ({ tokens, tokensSource, observedAt: getLatestDetailTokenDate(tokens), fallback: false }),
   staleCacheOrError: (status, message) => new Response(message, { status }),
   trySupplyHistoryFallback: async () => null,
   serveWrapperHistory: async () => Response.json({ tokens: [] }),
@@ -70,12 +71,14 @@ describe("cache-backed native supply", () => {
     });
     const response = await handleCacheBackedDetail({ db, stablecoinId: "probe", pegType: "peggedUSD" }, helpers);
     expect(response.status).toBe(200);
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(day));
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(day),
+      "Cache-Control": "no-store",
+    });
     expect(await response.json()).toMatchObject({ tokens: [
       ...(earlierPositive ? [{ date: day - 86400, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 50 } }] : []),
       { date: day, totalCirculatingUSD: { peggedUSD: 0 }, totalCirculating: { peggedUSD: 0 } },
-    ], _meta: { updatedAt: day, status: "stale", reason: "detail-history-fallback" } });
+    ], tokensSource: "stablecoins-cache", _meta: { updatedAt: day, status: "stale", reason: "detail-history-fallback" } });
     expect(waitUntil).not.toHaveBeenCalled();
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'detail:probe'").get()).toBeUndefined();
   });
@@ -115,13 +118,15 @@ describe("cache-backed native supply", () => {
       execCtx: { waitUntil } as unknown as ExecutionContext,
     });
     const response = await handleCacheBackedDetail({ db, stablecoinId: "probe", pegType: "peggedUSD" }, helpers);
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(observedAt));
-    expect(response.headers.get("X-Data-Age")).toBe(String(days * 86400));
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(observedAt),
+      "X-Data-Age": String(days * 86400),
+      "Cache-Control": "no-store",
+    });
     expect(response.headers.get("Warning")).toMatch(/^110 /);
     expect(waitUntil).not.toHaveBeenCalled();
     expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key = 'detail:probe'").get()).toEqual({ updated_at: observedAt - 10 });
-    expect(await response.json()).toMatchObject({ _meta: { updatedAt: observedAt, status: "stale", reason: "detail-history-fallback" } });
+    expect(await response.json()).toMatchObject({ tokensSource: "supply-history", _meta: { updatedAt: observedAt, status: "stale", reason: "detail-history-fallback" } });
   });
 
   it("restores pre-0306 USD native history only from the checkpoint's own complete stock and price evidence", async () => {
@@ -155,11 +160,14 @@ describe("cache-backed native supply", () => {
       execCtx: { waitUntil } as unknown as ExecutionContext,
     });
     const observedAt = now - 40 * 86400;
-    const resolved = await helpers.resolveTokensWithSupplyHistoryFallback([{ date: observedAt }], { emptyReason: "empty", staleReason: "stale" });
+    const resolved = await helpers.resolveTokensWithSupplyHistoryFallback([{ date: observedAt }],
+      { tokensSource: "defillama", emptyReason: "empty", staleReason: "stale" });
     expect(resolved).toMatchObject({ observedAt, fallback: true });
     const response = helpers.createResponseFromResolvedTokens(resolved);
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(observedAt));
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(observedAt),
+      "Cache-Control": "no-store",
+    });
     expect(waitUntil).not.toHaveBeenCalled();
   });
 });

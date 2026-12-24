@@ -1,0 +1,136 @@
+{
+  "entries": [
+    {
+      "_order": 641,
+      "id": "uw-uusd-anything-labs-ddc9f97265ae2913",
+      "assetId": "uusd-anything-labs",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R40)",
+      "sourcesRefs": [
+        "source:7a94a5b24fd85aa17a877370"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b30595157b147c5fa3051af9",
+        "surface:c63c250aa856e4a63dd974e6",
+        "surface:1810644b51c7a3bff3f22c58",
+        "surface:56ac07865ebd7fd2a540b259",
+        "surface:541a3b81b94f971ccd895111",
+        "surface:67a3ae6f84a5edee1e6ef755",
+        "surface:d7d2548fe26fc2494e491be9",
+        "surface:380f72226476931937bc82cf",
+        "surface:da0164a392cd54f000339968",
+        "surface:cfe06cdacdd80e7e62985ec7"
+      ],
+      "rationale": "Neither exact reserve composition nor financial issuer liability/reserve reconciliation is disclosed. The complete official sitemap and linked whitepaper/source/deployment materials disclose infrastructure, mint controls, contract security audit and liquidity claims, but no dated reserve asset allocation, financial attestation, accountant liability reconciliation or legal reserve claim. On-chain balances and security audits do not establish financial backing."
+    },
+    {
+      "_order": 642,
+      "id": "uw-uusd-anything-labs-a63f57009f76fffa",
+      "assetId": "uusd-anything-labs",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R40)",
+      "sourcesRefs": [
+        "source:7a94a5b24fd85aa17a877370"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b30595157b147c5fa3051af9",
+        "surface:c63c250aa856e4a63dd974e6",
+        "surface:1810644b51c7a3bff3f22c58",
+        "surface:56ac07865ebd7fd2a540b259",
+        "surface:541a3b81b94f971ccd895111",
+        "surface:67a3ae6f84a5edee1e6ef755",
+        "surface:d7d2548fe26fc2494e491be9",
+        "surface:380f72226476931937bc82cf",
+        "surface:da0164a392cd54f000339968",
+        "surface:cfe06cdacdd80e7e62985ec7"
+      ],
+      "rationale": "Neither exact reserve composition nor financial issuer liability/reserve reconciliation is disclosed. The complete official sitemap and linked whitepaper/source/deployment materials disclose infrastructure, mint controls, contract security audit and liquidity claims, but no dated reserve asset allocation, financial attestation, accountant liability reconciliation or legal reserve claim. On-chain balances and security audits do not establish financial backing."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 677,
+      "id": "source:7a94a5b24fd85aa17a877370",
+      "value": {
+        "url": "https://uusd.ai/solutions/",
+        "observedAt": "2026-10-03T22:50:49Z",
+        "datumAsOf": null,
+        "location": "Programmable Settlement / Institutional Issuance",
+        "excerpt": "Software systems can authorize, move, and reconcile value without custodial intermediaries or human-scale payment latency.",
+        "assertion": "Transaction reconciliation and audited contract standards are disclosed, not financial liability reconciliation or reserve allocation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1808,
+      "id": "surface:b30595157b147c5fa3051af9",
+      "value": "https://uusd.ai/"
+    },
+    {
+      "_order": 1809,
+      "id": "surface:c63c250aa856e4a63dd974e6",
+      "value": "https://uusd.ai/sitemap.xml"
+    },
+    {
+      "_order": 1810,
+      "id": "surface:1810644b51c7a3bff3f22c58",
+      "value": "https://uusd.ai/solutions/"
+    },
+    {
+      "_order": 1811,
+      "id": "surface:56ac07865ebd7fd2a540b259",
+      "value": "https://uusd.ai/issuance/"
+    },
+    {
+      "_order": 1812,
+      "id": "surface:541a3b81b94f971ccd895111",
+      "value": "https://uusd.ai/developers/"
+    },
+    {
+      "_order": 1813,
+      "id": "surface:67a3ae6f84a5edee1e6ef755",
+      "value": "https://uusd.ai/get/"
+    },
+    {
+      "_order": 1814,
+      "id": "surface:d7d2548fe26fc2494e491be9",
+      "value": "https://uusd.ai/whitepaper.pdf"
+    },
+    {
+      "_order": 1815,
+      "id": "surface:380f72226476931937bc82cf",
+      "value": "https://uusd.ai/launch/"
+    },
+    {
+      "_order": 1816,
+      "id": "surface:da0164a392cd54f000339968",
+      "value": "https://github.com/uusdai/uusd"
+    },
+    {
+      "_order": 1817,
+      "id": "surface:cfe06cdacdd80e7e62985ec7",
+      "value": "https://etherscan.io/address/0x61a10E8556BEd032eA176330e7F17D6a12a10000"
+    }
+  ]
+}

@@ -1,9 +1,6 @@
 // Nightly tier: PR coverage retained by scripts/maintenance/run-pr-static-checks.ts
 // (`check:generated-artifacts --only=compact-logos` runs the registered `--check` on affected PRs).
 import sharp from "sharp";
-import path from "node:path";
-import { runInNewContext } from "node:vm";
-import ts from "typescript";
 import {
   existsSync,
   mkdirSync,
@@ -15,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   checkCompactLogos,
   generateCompactLogos,
@@ -183,26 +180,18 @@ describe("checkCompactLogos", () => {
     expect(result.problems[0].message).toContain("beta.webp");
   });
 
-  it("fails on a compact output whose bytes no longer match its source", async () => {
+  it.each([
+    ["a compact output whose bytes no longer match its source", "alpha.webp", "stale-output"],
+    ["an orphaned compact asset", "orphan.webp", "orphan-output"],
+  ] as const)("fails on %s", async (_title, file, kind) => {
     const { paths } = await makeGeneratedLogoFixture();
 
-    writeFileSync(join(paths.compactDir, "alpha.webp"), Buffer.from([1, 2, 3]));
+    writeFileSync(join(paths.compactDir, file), Buffer.from([1, 2, 3]));
 
     const result = await checkCompactLogos(paths);
     expect(result.ok).toBe(false);
-    expect(result.problems.map((problem) => problem.kind)).toEqual(["stale-output"]);
-    expect(result.problems[0].message).toContain("alpha.webp");
-  });
-
-  it("fails on an orphaned compact asset", async () => {
-    const { paths } = await makeGeneratedLogoFixture();
-
-    writeFileSync(join(paths.compactDir, "orphan.webp"), Buffer.from([1, 2, 3]));
-
-    const result = await checkCompactLogos(paths);
-    expect(result.ok).toBe(false);
-    expect(result.problems.map((problem) => problem.kind)).toEqual(["orphan-output"]);
-    expect(result.problems[0].message).toContain("orphan.webp");
+    expect(result.problems.map((problem) => problem.kind)).toEqual([kind]);
+    expect(result.problems[0].message).toContain(file);
   });
 
   it("fails on basename collisions as well", async () => {
@@ -214,61 +203,4 @@ describe("checkCompactLogos", () => {
     expect(result.ok).toBe(false);
     expect(result.problems.map((problem) => problem.kind)).toEqual(["collision", "collision"]);
   });
-});
-
-it("refreshes logos only from an existing valid seed or an absent file", async () => {
-  const source = readFileSync(new URL("../maintenance/fetch-logos.ts", import.meta.url), "utf8")
-    .replace("import.meta.url", JSON.stringify("file:///fixture/scripts/maintenance/fetch-logos.ts"));
-  const script = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const missing = Object.assign(new Error("missing"), { code: "ENOENT" });
-  const unreadable = Object.assign(new Error("unreadable"), { code: "EACCES" });
-  for (const seed of [JSON.stringify({ manual: "/logos/manual.svg" }), missing, "{broken", unreadable]) {
-    const write = vi.fn();
-    const io = {
-      mkdirSync: vi.fn(), writeFileSync: write,
-      readFileSync: () => { if (seed instanceof Error) throw seed; return seed; },
-    };
-    const request = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ peggedAssets: [{ gecko_id: "fixture-gecko" }, { gecko_id: "canonical-paxg" }] }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => [
-        { id: "fixture-gecko", image: "https://example.test/large/coin.png" },
-        { id: "canonical-paxg", image: "https://example.test/large/paxg.png" },
-        { id: "canonical-xaut", image: "https://example.test/large/xaut.png" },
-      ] });
-    const result = runInNewContext(script, {
-      exports: {}, console: { log: () => {}, error: () => {} }, fetch: request,
-      require: (name: string) => {
-        if (name === "node:fs") return io;
-        if (name === "node:path") return path;
-        if (name === "node:url") return { fileURLToPath: () => "/fixture/scripts/maintenance/fetch-logos.ts" };
-        if (name === "@shared/data/stablecoins/coins.generated.json") return [
-          { id: "fixture", geckoId: "fixture-gecko" },
-          { id: "xaut-tether", geckoId: "canonical-xaut" },
-          { id: "paxg-paxos", geckoId: "canonical-paxg" },
-          { id: "unlisted", geckoId: "unlisted-gecko" },
-        ];
-        throw new Error(`Unexpected import ${name}`);
-      },
-    }) as Promise<void>;
-    if (seed === unreadable || seed === "{broken") {
-      await expect(result).rejects.toThrow(seed === unreadable ? "unreadable" : /JSON/);
-      expect(write).not.toHaveBeenCalled();
-    } else {
-      await result;
-      const expected = {
-        fixture: "https://example.test/small/coin.png",
-        "paxg-paxos": "https://example.test/small/paxg.png",
-        "xaut-tether": "https://example.test/small/xaut.png",
-        ...(seed === missing ? {} : { manual: "/logos/manual.svg" }),
-      };
-      expect(write).toHaveBeenCalledWith("/fixture/data/logos.json", JSON.stringify(expected, null, 2));
-    }
-    // The listed cohort keeps registry order; independent coverage uses the
-    // canonical CoinGecko identity and never reorders an already-listed asset.
-    expect(request.mock.calls[1]?.[0]).toBe(
-      "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=fixture-gecko,canonical-paxg,canonical-xaut&per_page=250&page=1&sparkline=false",
-    );
-  }
 });

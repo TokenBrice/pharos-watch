@@ -4,17 +4,23 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "MXNe is issued by Brale across Base (BraleToken ERC1967 proxy), Solana (SPL mint), and Stellar (issuer account); on each chain a single issuer-controlled EOA/keypair holds all mint and admin rights.",
+    "summary": "MXNe is issued by Brale across Base, Celo, and Polygon (BraleToken ERC1967 proxies), Solana (SPL mint), and Stellar (issuer account); on each chain a single issuer-controlled EOA/keypair holds all mint and admin rights.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
-        "base:0x269cae7dc59803e5c596c95756faeebb6030e0af"
+        "base:0x269cae7dc59803e5c596c95756faeebb6030e0af",
+        "celo:0x5dbe3ff971090450dbe4eac90b1e5580206522f5",
+        "polygon:0x615c2f42919c7fed56a44a5c62d5ef73f748fd0f"
       ],
       "proxyAddresses": [
-        "0x269cae7dc59803e5c596c95756faeebb6030e0af"
+        "0x269cae7dc59803e5c596c95756faeebb6030e0af",
+        "0x5dbe3ff971090450dbe4eac90b1e5580206522f5",
+        "0x615c2f42919c7fed56a44a5c62d5ef73f748fd0f"
       ],
       "implementationAddresses": [
-        "0x2a6c613bd6288b1f7e1c02393f1cf92444eadee5"
+        "0xe636c0398af55e5c1b70ec542edc5afc20395179",
+        "0x560b3b29f899b8e714f835bf4c22a692066771bd",
+        "0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e"
       ],
       "adminAddresses": [
         "0xb180f98037a63a3dca66b6b4ddbf250265b65110"
@@ -22,8 +28,8 @@
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "Brale MINTER_ROLE EOA — Base",
-      "observedAt": "2026-07-21",
-      "observedBlock": 48917714,
+      "observedAt": "2026-12-22",
+      "observedBlock": 73929297,
       "sources": [
         {
           "label": "MXNe Base BraleToken proxy",
@@ -32,6 +38,10 @@
         {
           "label": "Base PublicNode RPC",
           "url": "https://base-rpc.publicnode.com"
+        },
+        {
+          "label": "MXNe Base verified BraleToken implementation",
+          "url": "https://base.blockscout.com/address/0xe636c0398af55e5c1b70ec542edc5afc20395179"
         }
       ]
     },
@@ -49,7 +59,37 @@
         "canRaiseCap": true,
         "observedAt": "2026-10-01",
         "observedBlock": 52024140,
-        "evidence": "At Base block 52024140, hasRole(MINTER_ROLE, 0xb180f98037a63a3dca66b6b4ddbf250265b65110) and hasRole(DEFAULT_ADMIN_ROLE, same address) on 0x269cae7dc59803e5c596c95756faeebb6030e0af both returned true. eth_getCode on the controller returned 0x. The ERC1967 implementation remained 0x2a6c613bd6288b1f7e1c02393f1cf92444eadee5."
+        "evidence": "At Base block 52024140, hasRole(MINTER_ROLE, 0xb180f98037a63a3dca66b6b4ddbf250265b65110) and hasRole(DEFAULT_ADMIN_ROLE, same address) on 0x269cae7dc59803e5c596c95756faeebb6030e0af both returned true. eth_getCode on the controller returned 0x. The ERC1967 implementation remained 0x2a6c613bd6288b1f7e1c02393f1cf92444eadee5. The proxy was upgraded at Base block 52302536 to verified BraleToken implementation 0xe636c0398af55e5c1b70ec542edc5afc20395179."
+      },
+      {
+        "label": "Brale MINTER_ROLE EOA — Celo",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "chain": "celo",
+        "address": "0xb180f98037a63a3dca66b6b4ddbf250265b65110",
+        "deploymentRefs": [
+          "celo:0x5dbe3ff971090450dbe4eac90b1e5580206522f5"
+        ],
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86076469,
+        "evidence": "At Celo block 86076469 (2026-12-22), hasRole returned true for DEFAULT_ADMIN, MINTER, UPGRADER, PAUSER, and MODERATOR, and the address has no code."
+      },
+      {
+        "label": "Brale MINTER_ROLE EOA — Polygon",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "chain": "polygon",
+        "address": "0xb180f98037a63a3dca66b6b4ddbf250265b65110",
+        "deploymentRefs": [
+          "polygon:0x615c2f42919c7fed56a44a5c62d5ef73f748fd0f"
+        ],
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99514468,
+        "evidence": "At Polygon block 99514468 (2026-12-22), hasRole returned true for DEFAULT_ADMIN, MINTER, UPGRADER, PAUSER, and MODERATOR, and the address has no code."
       },
       {
         "label": "Brale mint authority keypair — Solana",

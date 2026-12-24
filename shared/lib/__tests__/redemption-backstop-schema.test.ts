@@ -36,48 +36,32 @@ function settlementReviewConfig(
   };
 }
 
+/** A failed parse whose issue list names `path`: the shape every rejection case asserts. */
+function expectRejectedAt(
+  result: { success: true } | { success: false; error: { issues: { path: PropertyKey[] }[] } },
+  path: readonly PropertyKey[],
+  message: string,
+) {
+  expect(result.success).toBe(false);
+  if (result.success) throw new Error(message);
+  expect(result.error.issues.map((issue) => issue.path)).toContainEqual(path);
+}
+
 describe("redemption backstop entry score coherence", () => {
   const resolvedEntry = {
-    stablecoinId: "alpha",
-    score: 80,
-    dexLiquidityScore: null,
-    accessScore: 80,
-    settlementScore: 80,
-    executionCertaintyScore: 80,
-    capacityScore: 80,
-    outputAssetQualityScore: 80,
-    costScore: 80,
-    routeFamily: "stablecoin-redeem",
-    accessModel: "permissionless-onchain",
-    settlementModel: "atomic",
-    executionModel: "deterministic-onchain",
-    outputAssetType: "stable-single",
-    provider: "Alpha redemption",
-    sourceMode: "dynamic",
-    resolutionState: "resolved",
-    routeStatus: "open",
-    holderEligibility: "any-holder",
-    capacityConfidence: "live-direct",
-    capacitySemantics: "immediate-bounded",
-    feeConfidence: "fixed",
-    feeModelKind: "fixed-bps",
-    modelConfidence: "high",
-    immediateCapacityUsd: 10_000_000,
-    immediateCapacityRatio: 0.25,
-    feeBps: 0,
-    queueEnabled: false,
-    methodologyVersion: "4.3",
-    updatedAt: 1_800_000_000,
+    stablecoinId: "alpha", score: 80, dexLiquidityScore: null, accessScore: 80, settlementScore: 80, executionCertaintyScore: 80,
+    capacityScore: 80, outputAssetQualityScore: 80, costScore: 80, routeFamily: "stablecoin-redeem", accessModel: "permissionless-onchain",
+    settlementModel: "atomic", executionModel: "deterministic-onchain", outputAssetType: "stable-single", provider: "Alpha redemption",
+    sourceMode: "dynamic", resolutionState: "resolved", routeStatus: "open", holderEligibility: "any-holder", capacityConfidence: "live-direct",
+    capacitySemantics: "immediate-bounded", feeConfidence: "fixed", feeModelKind: "fixed-bps", modelConfidence: "high",
+    immediateCapacityUsd: 10_000_000, immediateCapacityRatio: 0.25, feeBps: 0, queueEnabled: false, methodologyVersion: "4.3", updatedAt: 1_800_000_000,
   } as const;
 
   const nonResolvedStates = RedemptionResolutionStateSchema.options.filter((state) => state !== "resolved");
 
   it.each(nonResolvedStates)("requires an unavailable aggregate for %s routes", (resolutionState) => {
     for (const score of [0, 1, 80, 100]) {
-      const result = RedemptionBackstopEntrySchema.safeParse({ ...resolvedEntry, resolutionState, score });
-      expect(result.success).toBe(false);
-      if (result.success) throw new Error("Expected non-resolved score to fail validation");
-      expect(result.error.issues.map((issue) => issue.path)).toContainEqual(["score"]);
+      expectRejectedAt(RedemptionBackstopEntrySchema.safeParse({ ...resolvedEntry, resolutionState, score }), ["score"], "Expected non-resolved score to fail validation");
     }
     expect(RedemptionBackstopEntrySchema.safeParse({ ...resolvedEntry, resolutionState, score: null }).success).toBe(true);
   });
@@ -87,13 +71,15 @@ describe("redemption backstop entry score coherence", () => {
     expect(RedemptionBackstopEntrySchema.safeParse({ ...resolvedEntry, score: null }).success).toBe(true);
     for (const immediateCapacityUsd of [0, 9_999]) {
       expect(RedemptionBackstopEntrySchema.safeParse({
-        ...resolvedEntry,
-        score: 0,
-        capacityScore: 0,
-        immediateCapacityUsd,
-        immediateCapacityRatio: 0,
+        ...resolvedEntry, score: 0, capacityScore: 0, immediateCapacityUsd, immediateCapacityRatio: 0,
       }).success).toBe(true);
     }
+  });
+
+  it("leaves historical details sparse while defaulting full entries", () => {
+    expect(RedemptionBackstopDetailsSchema.parse({})).toStrictEqual({});
+    expect(RedemptionBackstopEntrySchema.parse({ ...resolvedEntry, routeStatus: undefined, holderEligibility: undefined }))
+      .toStrictEqual({ ...resolvedEntry, routeStatus: "unknown", routeStatusSource: "static-config", holderEligibility: "unknown" });
   });
 
   it("preserves inert historical effectiveExitScore without clearing current score coherence", () => {
@@ -102,10 +88,8 @@ describe("redemption backstop entry score coherence", () => {
     const unavailable = { ...historicEntry, resolutionState: "missing-capacity", score: null };
     expect(RedemptionBackstopEntrySchema.parse(unavailable).effectiveExitScore).toBe(42);
     expect(RedemptionBackstopEntrySchema.safeParse({ ...unavailable, score: 80 }).success).toBe(false);
-    expect(RedemptionBackstopDetailsSchema.parse({
-      resolutionState: "missing-capacity",
-      effectiveExitScore: 42,
-    })).toMatchObject({ resolutionState: "missing-capacity", effectiveExitScore: 42 });
+    expect(RedemptionBackstopDetailsSchema.parse({ resolutionState: "missing-capacity", effectiveExitScore: 42 }))
+      .toMatchObject({ resolutionState: "missing-capacity", effectiveExitScore: 42 });
   });
 });
 
@@ -179,11 +163,7 @@ describe("redemption backstop schema", () => {
     expect(computeRedemptionOutputAssetQuality(config.outputAssetType, terms.deliveryTermsUnbounded)).toBe(55);
   });
   it("allows a more conservative reviewed settlement without evidence", () => {
-    expect(
-      RedemptionBackstopConfigSchema.safeParse(
-        settlementReviewConfig("same-day", { settlementModel: "days" }),
-      ).success,
-    ).toBe(true);
+    expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("same-day", { settlementModel: "days" })).success).toBe(true);
   });
 
   it("expires a favorable reviewed settlement while retaining conservative corrections", () => {
@@ -224,10 +204,10 @@ describe("redemption backstop schema", () => {
       { reviewedAt: undefined },
       { docs: [{ label: "Fee terms", url: "https://example.com/fees", supports: ["fees"] }] },
     ]) {
-      const result = RedemptionBackstopConfigSchema.safeParse({ ...valid, ...override });
-      expect(result.success).toBe(false);
-      if (result.success) throw new Error("Expected missing capacity evidence to fail validation");
-      expect(result.error.issues.map((issue) => issue.path)).toContainEqual(["capacityModel", "eventualCapacityModel"]);
+      expectRejectedAt(
+        RedemptionBackstopConfigSchema.safeParse({ ...valid, ...override }),
+        ["capacityModel", "eventualCapacityModel"], "Expected missing capacity evidence to fail validation",
+      );
     }
   });
 
@@ -240,45 +220,24 @@ describe("redemption backstop schema", () => {
     };
     expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", terms)).success).toBe(true);
     for (const field of ["settlementDelaySec", "reviewedAt", "docs"] as const) {
-      const result = RedemptionBackstopConfigSchema.safeParse(
-        settlementReviewConfig("days", { ...terms, [field]: undefined }),
-      );
+      const result = RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", { ...terms, [field]: undefined }));
       expect(result.success, field).toBe(false);
-      if (result.success) throw new Error("Expected missing SLA evidence to fail validation");
-      expect(result.error.issues.map((issue) => issue.path)).toContainEqual(["v9RouteReviewTerms", "settlementModel"]);
+      expectRejectedAt(result, ["v9RouteReviewTerms", "settlementModel"], "Expected missing SLA evidence to fail validation");
     }
   });
 
   it("rejects an uncited explicit reviewed settlement SLA", () => {
-    const result = RedemptionBackstopConfigSchema.safeParse(
-      settlementReviewConfig("days", {
-        settlementModel: "days",
-        settlementDelaySec: 2 * 86_400,
-      }),
+    expectRejectedAt(
+      RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", { settlementModel: "days", settlementDelaySec: 2 * 86_400 })),
+      ["v9RouteReviewTerms", "settlementDelaySec"], "Expected uncited reviewed settlement SLA to fail validation",
     );
-
-    expect(result.success).toBe(false);
-    if (result.success) throw new Error("Expected uncited reviewed settlement SLA to fail validation");
-    expect(result.error.issues.map((issue) => issue.path)).toContainEqual(["v9RouteReviewTerms", "settlementDelaySec"]);
   });
 
   it("admits an unchanged reviewed settlement with an explicit cited SLA", () => {
-    expect(
-      RedemptionBackstopConfigSchema.safeParse(
-        settlementReviewConfig("days", {
-          settlementModel: "days",
-          settlementDelaySec: 2 * 86_400,
-          reviewedAt: "2026-07-29",
-          docs: [
-            {
-              label: "Issuer redemption terms",
-              url: "https://example.com/redemption-terms",
-              supports: ["settlement"],
-            },
-          ],
-        }),
-      ).success,
-    ).toBe(true);
+    expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", {
+      settlementModel: "days", settlementDelaySec: 2 * 86_400, reviewedAt: "2026-07-29",
+      docs: [{ label: "Issuer redemption terms", url: "https://example.com/redemption-terms", supports: ["settlement"] }],
+    })).success).toBe(true);
   });
 
   it("rejects route-only scalar and faster-model claims while preserving explicit missing-settlement diagnostics", () => {
@@ -331,10 +290,7 @@ describe("redemption backstop schema", () => {
     ] as const;
     for (const [valid, invalid, path] of cases) {
       expect(RedemptionBackstopConfigSchema.safeParse({ ...base, ...valid }).success).toBe(true);
-      const result = RedemptionBackstopConfigSchema.safeParse({ ...base, ...invalid });
-      expect(result.success).toBe(false);
-      if (result.success) throw new Error("Expected invalid boundary to fail validation");
-      expect(result.error.issues.map((issue) => issue.path)).toContainEqual(path);
+      expectRejectedAt(RedemptionBackstopConfigSchema.safeParse({ ...base, ...invalid }), path, "Expected invalid boundary to fail validation");
     }
   });
 
@@ -349,10 +305,7 @@ describe("redemption backstop schema", () => {
     ] as const;
     for (const [valid, invalid, path] of cases) {
       expect(RedemptionBackstopConfigSchema.safeParse({ ...base, ...valid }).success).toBe(true);
-      const result = RedemptionBackstopConfigSchema.safeParse({ ...base, ...valid, ...invalid });
-      expect(result.success).toBe(false);
-      if (result.success) throw new Error("Expected incompatible route to fail validation");
-      expect(result.error.issues.map((issue) => issue.path)).toContainEqual(path);
+      expectRejectedAt(RedemptionBackstopConfigSchema.safeParse({ ...base, ...valid, ...invalid }), path, "Expected incompatible route to fail validation");
     }
   });
 
@@ -458,43 +411,28 @@ describe("computeCapacityScore", () => {
   });
 
   it("uses tier-floor scoring for fixed USD capacity when supply is missing", () => {
-    const result = computeCapacityScore({
-      immediateCapacityUsd: 5_000_000,
-      immediateCapacityRatio: null,
-      absoluteOnlyMode: "tier-floor",
-    });
+    const result = computeCapacityScore({ immediateCapacityUsd: 5_000_000, immediateCapacityRatio: null, absoluteOnlyMode: "tier-floor" });
     expect(result.absoluteCapacityScore).toBe(40);
     expect(result.score).toBe(40);
   });
 });
 
 describe("applyCapacityConstraintScoreEffects", () => {
+  const apply = (telemetry: Partial<Parameters<typeof applyCapacityConstraintScoreEffects>[0]> = {}) =>
+    applyCapacityConstraintScoreEffects({ capacityScore: 80, scoringCapacityUsd: 10_000_000, ...telemetry });
+
   it("does not penalize missing optional telemetry", () => {
-    expect(
-      applyCapacityConstraintScoreEffects({
-        capacityScore: 80,
-        scoringCapacityUsd: 10_000_000,
-      }),
-    ).toEqual({ score: 80, capsApplied: [] });
+    expect(apply()).toEqual({ score: 80, capsApplied: [] });
   });
 
   it("penalizes adverse live queue, delay, minimum size, and eligibility telemetry", () => {
-    const result = applyCapacityConstraintScoreEffects({
-      capacityScore: 80,
-      scoringCapacityUsd: 10_000_000,
-      settlementDelaySec: 172_800,
-      queueDepthUsd: 12_000_000,
-      minRedeemUsd: 100_000,
-      liveHolderEligibility: "whitelisted-primary",
+    const result = apply({
+      settlementDelaySec: 172_800, queueDepthUsd: 12_000_000, minRedeemUsd: 100_000, liveHolderEligibility: "whitelisted-primary",
     });
-
     // 80 × .75 × .65 × .9 × .85 = 29.835, rounded only at the end.
     expect(result.score).toBe(30);
     expect(result.capsApplied).toEqual([
-      "settlement-delay-penalty",
-      "queue-depth-penalty",
-      "minimum-size-penalty",
-      "live-holder-eligibility-penalty",
+      "settlement-delay-penalty", "queue-depth-penalty", "minimum-size-penalty", "live-holder-eligibility-penalty",
     ]);
   });
 
@@ -504,9 +442,7 @@ describe("applyCapacityConstraintScoreEffects", () => {
     [86_401, 75, ["settlement-delay-penalty"]],
     [604_801, 60, ["settlement-delay-penalty"]],
   ])("applies delay %s at its band", (settlementDelaySec, score, capsApplied) => {
-    expect(applyCapacityConstraintScoreEffects({
-      capacityScore: 100, scoringCapacityUsd: 10_000_000, settlementDelaySec,
-    })).toEqual({ score, capsApplied });
+    expect(apply({ capacityScore: 100, settlementDelaySec })).toEqual({ score, capsApplied });
   });
 
   it.each([
@@ -514,34 +450,24 @@ describe("applyCapacityConstraintScoreEffects", () => {
     [10_000, 90, ["minimum-size-penalty"]],
     [1_000_000, 75, ["minimum-size-penalty"]],
   ])("applies minimum %s at its band", (minRedeemUsd, score, capsApplied) => {
-    expect(applyCapacityConstraintScoreEffects({
-      capacityScore: 100, scoringCapacityUsd: 10_000_000, minRedeemUsd,
-    })).toEqual({ score, capsApplied });
+    expect(apply({ capacityScore: 100, minRedeemUsd })).toEqual({ score, capsApplied });
   });
 
   it("applies queue depth independently of other telemetry", () => {
-    expect(applyCapacityConstraintScoreEffects({
-      capacityScore: 80, scoringCapacityUsd: 10_000_000, queueDepthUsd: 12_000_000,
-    })).toEqual({ score: 52, capsApplied: ["queue-depth-penalty"] });
+    expect(apply({ queueDepthUsd: 12_000_000 })).toEqual({ score: 52, capsApplied: ["queue-depth-penalty"] });
   });
 
   it("applies holder eligibility independently of other telemetry", () => {
-    expect(applyCapacityConstraintScoreEffects({
-      capacityScore: 80, scoringCapacityUsd: 10_000_000, liveHolderEligibility: "whitelisted-primary",
-    })).toEqual({ score: 68, capsApplied: ["live-holder-eligibility-penalty"] });
+    expect(apply({ liveHolderEligibility: "whitelisted-primary" })).toEqual({ score: 68, capsApplied: ["live-holder-eligibility-penalty"] });
   });
 
   it.each([null, 0])("does not divide queue depth by capacity %s", (scoringCapacityUsd) => {
-    expect(applyCapacityConstraintScoreEffects({
-      capacityScore: 80, scoringCapacityUsd, queueDepthUsd: 12_000_000,
-    })).toEqual({ score: 80, capsApplied: [] });
+    expect(apply({ scoringCapacityUsd, queueDepthUsd: 12_000_000 })).toEqual({ score: 80, capsApplied: [] });
   });
 
   it("preserves an unrated capacity under adverse telemetry", () => {
-    expect(applyCapacityConstraintScoreEffects({
-      capacityScore: null, scoringCapacityUsd: 10_000_000,
-      settlementDelaySec: 172_800, queueDepthUsd: 12_000_000,
-      minRedeemUsd: 100_000, liveHolderEligibility: "whitelisted-primary",
+    expect(apply({
+      capacityScore: null, settlementDelaySec: 172_800, queueDepthUsd: 12_000_000, minRedeemUsd: 100_000, liveHolderEligibility: "whitelisted-primary",
     })).toEqual({ score: null, capsApplied: [] });
   });
 });
@@ -551,18 +477,13 @@ describe("computeRedemptionBackstopScore", () => {
     accessScore: 100, settlementScore: 100, executionCertaintyScore: 100,
     outputAssetQualityScore: 100, costScore: 100,
   };
+  type ScoreArgs = Parameters<typeof computeRedemptionBackstopScore>[0];
+  /** Full-marks stablecoin-redeem route with $1M executable capacity; overrides narrow the case. */
+  const score = (overrides: Partial<ScoreArgs> = {}) =>
+    computeRedemptionBackstopScore({ routeFamily: "stablecoin-redeem", ...fullComponentScores, capacityScore: 100, executableCapacityUsd: 1_000_000, ...overrides });
 
   it("returns null when capacity is null", () => {
-    const result = computeRedemptionBackstopScore({
-      routeFamily: "stablecoin-redeem",
-      accessScore: 100,
-      settlementScore: 100,
-      executionCertaintyScore: 100,
-      capacityScore: null,
-      executableCapacityUsd: 1_000_000,
-      outputAssetQualityScore: 100,
-      costScore: 100,
-    });
+    const result = score({ capacityScore: null });
     expect(result.score).toBeNull();
     expect(result.capsApplied).toEqual([]);
   });
@@ -571,12 +492,9 @@ describe("computeRedemptionBackstopScore", () => {
     "does not score unavailable or invalid executable capacity %s",
     (executableCapacityUsd) => {
       // Exercise untyped/old runtime callers as well as the required typed input.
-      const args = {
-        routeFamily: "stablecoin-redeem" as const,
-        ...fullComponentScores, capacityScore: 100,
-      };
+      const args = { routeFamily: "stablecoin-redeem" as const, ...fullComponentScores, capacityScore: 100 };
       const result = executableCapacityUsd === undefined
-        ? computeRedemptionBackstopScore(args as Parameters<typeof computeRedemptionBackstopScore>[0])
+        ? computeRedemptionBackstopScore(args as ScoreArgs)
         : computeRedemptionBackstopScore({ ...args, executableCapacityUsd });
       expect(result).toEqual({ score: null, capsApplied: [] });
     },
@@ -601,65 +519,34 @@ describe("computeRedemptionBackstopScore", () => {
     ["floors a measured zero-capacity route at zero", 0, 0, "zero-executable-capacity"],
     ["floors capacity below both shared materiality bands at zero", 10, 9_999, "immaterial-executable-capacity"],
   ])("%s", (_name, capacityScore, executableCapacityUsd, cap) => {
-    const result = computeRedemptionBackstopScore({
-      routeFamily: "stablecoin-redeem", ...fullComponentScores, capacityScore,
-      executableCapacityUsd, modeledExitSizeUsd: 1_000_000,
-    });
-    expect(result).toEqual({ score: 0, capsApplied: [cap] });
+    expect(score({ capacityScore, executableCapacityUsd, modeledExitSizeUsd: 1_000_000 })).toEqual({ score: 0, capsApplied: [cap] });
   });
 
   it("admits capacity reaching the shared relative materiality band", () => {
-    const result = computeRedemptionBackstopScore({
-      routeFamily: "stablecoin-redeem",
-      ...fullComponentScores, capacityScore: 20,
-      executableCapacityUsd: 10_000,
-      modeledExitSizeUsd: 1_000_000,
-    });
+    const result = score({ capacityScore: 20, executableCapacityUsd: 10_000, modeledExitSizeUsd: 1_000_000 });
     expect(result.score).toBeGreaterThan(0);
     expect(result.capsApplied).not.toContain("immaterial-executable-capacity");
   });
 
   it("uses the absolute materiality band when supply cannot define a modeled request", () => {
-    const below = computeRedemptionBackstopScore({
-      routeFamily: "stablecoin-redeem",
-      ...fullComponentScores, capacityScore: 10,
-      executableCapacityUsd: 99_999,
-      modeledExitSizeUsd: null,
-    });
-    const atFloor = computeRedemptionBackstopScore({
-      routeFamily: "stablecoin-redeem",
-      ...fullComponentScores, capacityScore: 20,
-      executableCapacityUsd: 100_000,
-      modeledExitSizeUsd: null,
-    });
+    const below = score({ capacityScore: 10, executableCapacityUsd: 99_999, modeledExitSizeUsd: null });
+    const atFloor = score({ capacityScore: 20, executableCapacityUsd: 100_000, modeledExitSizeUsd: null });
     expect(below).toEqual({ score: 0, capsApplied: ["immaterial-executable-capacity"] });
     expect(atFloor.score).toBeGreaterThan(0);
   });
 
   it("does not apply caps when score is below threshold", () => {
-    const result = computeRedemptionBackstopScore({
-      routeFamily: "queue-redeem",
-      accessScore: 10,
-      settlementScore: 20,
-      executionCertaintyScore: 30,
-      capacityScore: 40,
-      outputAssetQualityScore: 50,
-      costScore: 60,
-      executableCapacityUsd: 1_000_000,
+    const result = score({
+      routeFamily: "queue-redeem", accessScore: 10, settlementScore: 20, executionCertaintyScore: 30,
+      capacityScore: 40, outputAssetQualityScore: 50, costScore: 60,
     });
     expect(result.score).toBe(33);
     expect(result.capsApplied).toEqual([]);
   });
 
   it("does not apply route cap to uncapped families", () => {
-    const families = ["stablecoin-redeem", "basket-redeem", "collateral-redeem", "psm-swap"] as const;
-    for (const routeFamily of families) {
-      const result = computeRedemptionBackstopScore({
-        routeFamily,
-        ...fullComponentScores, capacityScore: 100,
-        executableCapacityUsd: 1_000_000,
-      });
-      expect(result.capsApplied).toEqual([]);
+    for (const routeFamily of ["stablecoin-redeem", "basket-redeem", "collateral-redeem", "psm-swap"] as const) {
+      expect(score({ routeFamily }).capsApplied).toEqual([]);
     }
   });
 
@@ -668,26 +555,19 @@ describe("computeRedemptionBackstopScore", () => {
     ["queue-redeem", 71, 70, ["queue-route-cap"]],
     ["offchain-issuer", 65, 65, []],
     ["offchain-issuer", 66, 65, ["offchain-route-cap"]],
-  ] as const)("caps %s at input %s", (routeFamily, input, score, capsApplied) => {
-    expect(computeRedemptionBackstopScore({
-      routeFamily,
-      accessScore: input, settlementScore: input, executionCertaintyScore: input,
+  ] as const)("caps %s at input %s", (routeFamily, input, expected, capsApplied) => {
+    expect(score({
+      routeFamily, accessScore: input, settlementScore: input, executionCertaintyScore: input,
       capacityScore: input, outputAssetQualityScore: input, costScore: input,
-      executableCapacityUsd: 1_000_000,
-    })).toEqual({ score, capsApplied });
+    })).toEqual({ score: expected, capsApplied });
   });
 
   it.each([
     [50, 1_000_000, 50, ["queue-route-cap", "config-cap"]],
     [90, 1_000_000, 70, ["queue-route-cap"]],
     [50, 0, 0, ["zero-executable-capacity"]],
-  ])("resolves config cap %s with executable capacity %s", (totalScoreCap, executableCapacityUsd, score, capsApplied) => {
-    expect(computeRedemptionBackstopScore({
-      routeFamily: "queue-redeem",
-      accessScore: 100, settlementScore: 100, executionCertaintyScore: 100,
-      capacityScore: 100, outputAssetQualityScore: 100, costScore: 100,
-      totalScoreCap, executableCapacityUsd,
-    })).toEqual({ score, capsApplied });
+  ])("resolves config cap %s with executable capacity %s", (totalScoreCap, executableCapacityUsd, expected, capsApplied) => {
+    expect(score({ routeFamily: "queue-redeem", totalScoreCap, executableCapacityUsd })).toEqual({ score: expected, capsApplied });
   });
 });
 

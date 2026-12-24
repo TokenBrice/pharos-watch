@@ -6,10 +6,9 @@ import { YieldRankingsResponseSchema, type YieldRankingsResponse } from "@shared
 import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
 import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
 import { isDefiLlamaDataSource, STALE_THRESHOLD_MS } from "../lib/yield-ranking-helpers";
-import { YIELD_METHODOLOGY_VERSION, YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
 import { addFreshnessHeaders, buildFreshnessMeta } from "../lib/api-freshness";
 import { createCacheHandler } from "../lib/api-cache-read";
-import { buildMethodologyEnvelope } from "../lib/api-methodology";
+import { yieldEnvelope } from "./methodology-envelopes";
 import { errorResponse, jsonResponseWithHeaders } from "../lib/api-response";
 import { loadActiveSafetyScoreIndex, type ActiveSafetyScoreIndex } from "../lib/safety-score-index";
 import { isReviewedPublishedYieldSourceExcluded } from "../lib/yield-config/yield-opportunity-exclusions";
@@ -60,11 +59,14 @@ export function buildYieldRankingsResponse(
   return jsonResponseWithHeaders(
     {
       ...payload,
-      ...(payload.methodology ? { methodology: buildMethodologyEnvelope({
-        ...payload.methodology,
-        currentVersion: YIELD_METHODOLOGY_VERSION,
-        currentVersionLabel: YIELD_METHODOLOGY_VERSION_LABEL,
-      }) } : {}),
+      ...(payload.methodology ? {
+        methodology: yieldEnvelope(
+          payload.methodology.asOf,
+          payload.methodology.version,
+          payload.methodology.versionLabel,
+          payload.methodology.changelogPath,
+        ),
+      } : {}),
       _meta: {
         ...freshness,
         reason: publicationFutureSkewed ? "future-timestamp"

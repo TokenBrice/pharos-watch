@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { cleanupFrontendTest, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { SafetyGradeDistributionBar, type SafetyGradeSupplyMix } from "../safety-scores/safety-grade-distribution-bar";
 import { CoverageLensSummary } from "@/components/coverage/coverage-lens-summary";
 import { buildCoverageRow } from "@/lib/coverage";
@@ -26,26 +26,26 @@ describe("SafetyGradeDistributionBar", () => {
   it("labels the full distribution as assets, including not-rated members", () => {
     render(<SafetyGradeDistributionBar gradeCounts={COUNTS} totalCards={4} />);
 
-    expect(screen.getByText("4 assets")).toBeTruthy();
-    expect(screen.queryByText("4 rated")).toBeNull();
-    expect(screen.getByRole("img", { name: "Safety grade distribution by asset count" })).toBeTruthy();
+    expectText("4 assets");
+    expectNoText("4 rated");
+    expectRole("img", { name: "Safety grade distribution by asset count" });
     expect(document.querySelector('[title="Grade B: 2"]')).toBeTruthy();
     expect(document.querySelector('[title="Grade NR: 1"]')).toBeTruthy();
-    expect(screen.queryByText("By asset count")).toBeNull();
+    expectNoText("By asset count");
   });
 
   it("sets the supply-weighted mix of rated assets under the asset-count row", () => {
     render(<SafetyGradeDistributionBar gradeCounts={COUNTS} totalCards={4} supplyMix={mix()} />);
 
-    expect(screen.getByText("By asset count")).toBeTruthy();
-    expect(screen.getByText("By supply")).toBeTruthy();
-    expect(screen.getByText("$1.00K · 3 rated")).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Safety grade distribution by supply of rated assets" })).toBeTruthy();
-    expect(screen.getByText(">99%")).toBeTruthy();
+    expectText("By asset count");
+    expectText("By supply");
+    expectText("$1.00K · 3 rated");
+    expectRole("img", { name: "Safety grade distribution by supply of rated assets" });
+    expectText(">99%");
     expect(screen.getAllByText("<1%")).toHaveLength(2);
     // Grades without observed supply draw no segment and no legend entry.
     expect(document.querySelector('[title^="Grade D: "]')).toBeNull();
-    expect(screen.queryByText("0%")).toBeNull();
+    expectNoText("0%");
   });
 
   it("discloses rated assets whose supply is unavailable instead of counting them as zero", () => {
@@ -57,10 +57,10 @@ describe("SafetyGradeDistributionBar", () => {
       />,
     );
 
-    expect(screen.getByText("By known supply")).toBeTruthy();
-    expect(screen.getByText("$100.00 · 2 of 3 rated")).toBeTruthy();
-    expect(screen.getByText(/Supply unavailable for 1 rated asset: excluded, not counted as zero/)).toBeTruthy();
-    expect(screen.getByText("60%")).toBeTruthy();
+    expectText("By known supply");
+    expectText("$100.00 · 2 of 3 rated");
+    expectText(/Supply unavailable for 1 rated asset: excluded, not counted as zero/);
+    expectText("60%");
   });
 
   it.each([
@@ -69,9 +69,9 @@ describe("SafetyGradeDistributionBar", () => {
   ])("degrades the supply row to a dashed strip for %s", (_state, overrides, message) => {
     render(<SafetyGradeDistributionBar gradeCounts={COUNTS} totalCards={4} supplyMix={mix(overrides)} />);
 
-    expect(screen.getByText(message)).toBeTruthy();
-    expect(screen.queryByRole("img", { name: /by supply/ })).toBeNull();
-    expect(screen.queryByText("0%")).toBeNull();
+    expectText(message);
+    expectNoRole("img", { name: /by supply/ });
+    expectNoText("0%");
   });
 
   it("wires bar segments and legend items as interactive grade filter toggles", () => {
@@ -85,7 +85,7 @@ describe("SafetyGradeDistributionBar", () => {
       />,
     );
 
-    expect(screen.getByText("Filtered to Grade B")).toBeTruthy();
+    expectText("Filtered to Grade B");
     const segmentB = screen.getByRole("button", { name: "Filter by grade B (2)" });
     expect(segmentB.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(segmentB);
@@ -128,7 +128,7 @@ describe("CoverageLensSummary", () => {
     render(<CoverageLensSummary rows={rows} filteredRows={rows} search="" filter="all" />);
     expect(screen.getByText(/of known market cap/).textContent).toContain("n/a");
     expect(screen.getByText(/in the current result set/).textContent).toContain("n/a");
-    expect(screen.queryByText(/\$0|0%/)).toBeNull();
+    expectNoText(/\$0|0%/);
   });
 
   it("preserves explicit-zero observations without inventing a zero-denominator ratio", () => {
@@ -143,7 +143,7 @@ describe("CoverageLensSummary", () => {
     render(<CoverageLensSummary rows={rows} filteredRows={[rows[1]]} search="unknown" filter="all" />);
     expect(screen.getByText(/of known market cap/).textContent).toContain("n/a");
     expect(screen.getByText(/in the current result set/).textContent).toContain("n/a");
-    expect(screen.queryByText(/\$0|0%/)).toBeNull();
+    expectNoText(/\$0|0%/);
   });
 
   it("does not attach a known-market-cap basis to an empty result set", () => {

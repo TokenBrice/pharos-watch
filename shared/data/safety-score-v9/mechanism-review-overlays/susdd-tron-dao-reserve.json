@@ -1,0 +1,93 @@
+{
+  "overlays": [
+    {
+      "_order": 117,
+      "assetId": "susdd-tron-dao-reserve",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "USDD official live collateral API snapshot read 2026-07-20 (vault collateral, debt, PSM inventory, total collateral, total supply)",
+          "url": "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron"
+        },
+        {
+          "label": "USDD official live Ethereum collateral API",
+          "url": "https://app-api.usdd.io/data-platform/latest-collateral?chain=eth"
+        },
+        {
+          "label": "USDD official live BNB Chain collateral API",
+          "url": "https://app-api.usdd.io/data-platform/latest-collateral?chain=bsc"
+        },
+        {
+          "label": "USDD system architecture (shared Vat accounting, Dutch collateral auctions, debt auctions, and PSM)",
+          "url": "https://docs.usdd.io/system-architecture/system-architecture"
+        },
+        {
+          "label": "USDD collateral-auction user documentation (external bidders stake USDD)",
+          "url": "https://docs.usdd.io/user-guide/collateral-auction"
+        },
+        {
+          "label": "USDD PSM user documentation (1:1 swaps bounded by displayed availability)",
+          "url": "https://docs.usdd.io/user-guide/psm-peg-stability-module"
+        },
+        {
+          "label": "sUSDD Ethereum ERC-4626 wrapper 0xc5d6a7b61d18afa11435a889557b068bb9f29930 (asset, totalAssets, totalSupply, convertToAssets)",
+          "url": "https://etherscan.io/address/0xc5d6a7b61d18afa11435a889557b068bb9f29930#readContract"
+        },
+        {
+          "label": "sUSDD BSC ERC-4626 wrapper 0x8ba9da757d1d66c58b1ae7e2ed6c04087348a82d (asset, totalSupply)",
+          "url": "https://bscscan.com/address/0x8ba9da757d1d66c58b1ae7e2ed6c04087348a82d#readContract"
+        },
+        {
+          "label": "ChainSecurity USDD V2 code assessment hosted by USDD (Vow, Flop, End, ESM, and keeper dependencies)",
+          "url": "https://usdd.io/USDD-V2-audit-report.pdf"
+        }
+      ],
+      "metrics": {
+        "collateralizationRatio": 1.28,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "sUSDD inherits USDD's mechanism: USDD collateral auctions are funded by external bidders staking or supplying USDD, not by a USDD-dedicated pool contractually committed to debt offset, so committed liquidation capacity is structurally absent.",
+          "sourceUrl": "https://docs.usdd.io/user-guide/collateral-auction"
+        }
+      },
+      "analogousMetrics": {
+        "psmUsdtInventoryShare": 0.084657,
+        "ethereumWrapperExchangeRate": 1.059181
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "weak"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      },
+      "notes": "sUSDD is the TRON DAO Reserve's ERC-4626 savings wrapper of USDD; its mechanism risk is USDD's. Reviewed 2026-07-20 against a fresh USDD official live collateral API read and same-day wrapper eth_call reads. USDD's API reported $1,939,267,220.37 total collateral against 1,255,916,497.5127373 USDD supply, a self-reported system collateralization ratio of 1.544105; PSM-USDT-A held 106,321,605.47 USDT (0.084657 of supply), a snapshot of direct PSM redemption inventory, not committed liquidation capital. Wrapper evidence at finalized Ethereum block 25571938 (2026-07-20T05:49:11Z, hash 0xc576392a8d60a76e47f1629b95ace8698e3612f973c31ed63cc1b0e09ca52a47): asset() returned canonical Ethereum USDD 0x4f8e5de400de08b164e7421b3ee387f461becd1a, totalSupply() 184,683,528.649294 sUSDD, totalAssets() 195,613,329.842996 USDD, and convertToAssets(totalSupply) matched totalAssets at displayed precision (exchange rate 1.059181 USDD per sUSDD). The BSC deployment 0x8ba9da757d1d66c58b1ae7e2ed6c04087348a82d is the same Savings USDD wrapper over BSC USDD 0x45e51bc23d592eb2dba86da3985299f7895d66ba with 7,298,997.181709 supply. Component qualities inherit the 2026-07-16 USDD mechanism review: explicit per-ilk minimum ratios, ceilings, delayed oracles, Dog thresholds, and Clip Dutch auctions (adequate collateralization parameters and liquidation mechanics); a weak backstop because ChainSecurity records that V2 Flop cannot mint recapitalization tokens and can only sell deposited JST with a trusted-operator withdrawal path; limited branch isolation because all ilks share Vat accounting and Vow deficit handling; limited shutdown/bad-debt because End and ESM give a defined path but depend on external cage keepers; limited structural redemption because sUSDD first exits to USDD at the wrapper exchange rate and USDD PSM redemption is 1:1 only up to displayed availability. Not established in this pass: a block-pinned on-chain recomputation of USDD's system collateral (the API is issuer self-reported), the current JST inventory actually available to Flop, and the BSC wrapper's totalAssets/convertToAssets reconciliation. 2026-12-22 follow-up: collateralizationRatio now covers Tron, Ethereum and BNB Chain (issuer-reported collateral over on-chain Vat debt net of vice, about 1.28) and supersedes the 2026-07-20 Tron-only 1.544105."
+    }
+  ]
+}

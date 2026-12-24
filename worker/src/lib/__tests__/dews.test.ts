@@ -265,7 +265,8 @@ describe("computeDEWS", () => {
     expect(result.signals.flow.available).toBe(true);
     expect(result.signals.flow.value).toBe(0);
     expect(result.signals.flow.burnSurge).toBe(0);
-    expect(result.signals.flow.burnToMintRatio).toBe(0);
+    expect(result.signals.flow.burnToMintRatio).toBeUndefined();
+    expect(result.signals.flow.burnToMintRatioUnavailableReason).toBe("zero-mint-volume");
   });
 
   it("computes yield anomaly signal from warning strings", () => {

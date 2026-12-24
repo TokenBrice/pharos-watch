@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareXrplIssuedCurrencyAmounts, isFixedDecimalDeployment, parseXrplIssuedCurrencyAmount } from "../deployment-amounts";
+import { isFixedDecimalDeployment, parseXrplIssuedCurrencyAmount } from "../deployment-amounts";
 import { ContractDeploymentSchema } from "../../types/stablecoin-meta-primitives";
 import { resolveTrackedContractConfigCore } from "../stablecoins/tracked-contract-selection";
 const issuer = "rMkEuRii9w9uBMQDnWV5AA43gvYZR9JxVK";
@@ -8,10 +8,10 @@ describe("native XRPL issued-currency exact amounts", () => {
   it("normalizes equivalent spellings without a floating point round trip", () => {
     expect(parse("9007199254740993")).toMatchObject({ coefficient: "9007199254740993", exponent: 0 });
     expect(parse("1.2300e-4")).toMatchObject({ coefficient: "1230000000000000", exponent: -19 });
-    expect(compareXrplIssuedCurrencyAmounts(parse("0.000123"), parse("1.23e-4"))).toBe(0);
+    expect(parse("0.000123")).toMatchObject({ coefficient: "1230000000000000", exponent: -19 });
     expect(parse("-0e99999")).toMatchObject({ coefficient: "0", exponent: 0 });
-    expect(compareXrplIssuedCurrencyAmounts(parse("-0.000001"), parse("0"))).toBe(-1);
-    expect(compareXrplIssuedCurrencyAmounts(parse("+1"), parse("0.9999999999999999"))).toBe(1);
+    expect(parse("-0.000001")).toMatchObject({ coefficient: "-1000000000000000", exponent: -21 });
+    expect(parse("+1")).toMatchObject({ coefficient: "1000000000000000", exponent: -15 });
   });
   it("admits normalized wire exponent boundaries and rejects overprecision or unrepresentable values", () => {
     expect(parse("1000000000000000e-96").exponent).toBe(-96);

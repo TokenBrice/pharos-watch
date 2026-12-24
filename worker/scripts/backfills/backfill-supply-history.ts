@@ -20,6 +20,7 @@ import { toTokenUnits } from "@shared/lib/math";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { SupplyObservationProvenance } from "@shared/types/supply";
 import {
+  getOnchainSupplyHoldReason,
   isKinesisWrapperSupplyId,
   isProviderBackfillFencedByNativeCutover,
   onchainSupplyProbeFamily,
@@ -34,7 +35,7 @@ import { encodeJsonCursor, parseIntParam, parseJsonCursorParam } from "../../src
 import { jsonResponse } from "../../src/lib/api-response";
 import { resolveMarketCap } from "../../src/lib/resolve-market-cap";
 import { selectBackfillCoins } from "../../src/lib/backfill-query";
-import { buildAdminJobSummary, noAdminTargetsResponse } from "../../src/lib/admin-job";
+import { buildAdminJobSummary } from "../../src/lib/admin-job";
 import { fetchJsonWithRetry } from "../../src/lib/fetch-retry";
 import { rethrowIfAborted, throwIfAborted } from "../../src/lib/abort";
 import {
@@ -67,6 +68,38 @@ const HISTORICAL_ONCHAIN_TOTAL_SUPPLY_IDS = new Set([
   "idrt-rupiah-token",
   "mxnb-juno",
 ]);
+
+/** Shared per-day perimeter/cutover fence for CoinGecko supply-history writes. */
+function isCoinGeckoSupplyDayBlocked(stablecoinId: string, snapshotDate: number): boolean {
+  if (isAmbiguousSupplyPerimeterDay(stablecoinId, snapshotDate)) return true;
+  if (isKinesisWrapperSupplyId(stablecoinId)) {
+    return isKinesisWrapperSupplyCutoverActive(stablecoinId, snapshotDate);
+  }
+  return isProviderBackfillFencedByNativeCutover(stablecoinId, snapshotDate);
+}
+
+/**
+ * Single reviewed admission gate for CoinGecko `market_cap` as a supply-history
+ * authority (ADR-8). Excludes DefiLlama-authority assets, assets with reviewed
+ * on-chain/native supply plans (`preferMcap` except pre-cutover Kinesis program
+ * caps, `nativeWorkflow`, excluded-balance plans, or historical on-chain
+ * totalSupply replay), assets under an active supply hold, and cutover-fenced
+ * or ambiguous perimeter days.
+ */
+export function isCoinGeckoSupplyAuthority(
+  meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[number], "id" | "detailProvider">,
+  snapshotDate?: number,
+): boolean {
+  if (HISTORICAL_ONCHAIN_TOTAL_SUPPLY_IDS.has(meta.id)) return false;
+  if (getOnChainSupplyExclusionConfig(meta.id) != null) return false;
+  if (getOnchainSupplyHoldReason(meta.id) != null) return false;
+  const kinesis = isKinesisWrapperSupplyId(meta.id);
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
+  if ((!kinesis && plan?.preferMcap === true) || plan?.nativeWorkflow != null) return false;
+  if (meta.detailProvider !== "coingecko" && meta.detailProvider !== "commodity") return false;
+  if (snapshotDate !== undefined && isCoinGeckoSupplyDayBlocked(meta.id, snapshotDate)) return false;
+  return true;
+}
 // Base Dollar documents direct $1 redemption, so its native supply may use the
 // explicit par policy when no replay-safe historical market price exists.
 const PAR_REDEEMABLE_USD_ASSET_IDS = new Set(["bd-basedollar"]);
@@ -190,15 +223,21 @@ interface SupplyBackfillContinuationCursor {
   requestedStartDay: number | null;
   requestedEndDay: number;
   windowDays: number;
+  /** Resolved coin IDs; a continuation never re-runs the default batch selection. */
+  coinIds: string[];
   dryRun?: boolean;
   mode?: SupplyBackfillMode;
 }
+
+type SupplyBackfillContinuation = Omit<SupplyBackfillContinuationCursor, "coinIds">;
 
 interface ResolvedSupplyBackfillWindow extends SupplyBackfillWindow {
   requestedStartDay: number | null;
   requestedEndDay: number | null;
   windowDays: number | null;
-  continuationCursor: string | null;
+  /** Coin scope stored by the incoming cursor; null when no cursor was supplied. */
+  cursorCoinIds: string[] | null;
+  continuation: SupplyBackfillContinuation | null;
   done: boolean;
   dryRun: boolean;
   mode: SupplyBackfillMode;
@@ -215,6 +254,7 @@ function validateSupplyBackfillCursor(payload: unknown): SupplyBackfillContinuat
   const windowDays = record.windowDays;
   const dryRun = record.dryRun;
   const mode = record.mode;
+  const coinIds = record.coinIds;
   if (typeof nextStartDay !== "number" || !Number.isSafeInteger(nextStartDay) || nextStartDay <= 0) return null;
   if (!(requestedStartDay === null || (typeof requestedStartDay === "number" && Number.isSafeInteger(requestedStartDay)))) return null;
   if (typeof requestedEndDay !== "number" || !Number.isSafeInteger(requestedEndDay) || requestedEndDay <= 0) return null;
@@ -228,11 +268,18 @@ function validateSupplyBackfillCursor(payload: unknown): SupplyBackfillContinuat
   }
   if (dryRun !== undefined && typeof dryRun !== "boolean") return null;
   if (mode !== undefined && mode !== "insert-missing" && mode !== "overwrite" && mode !== "quantity-only" && mode !== "price-clock-only") return null;
+  // Legacy cursors without a coin scope would re-run the default batch selection
+  // (in overwrite mode) over unrelated coins; fail closed instead.
+  if (!Array.isArray(coinIds) || coinIds.length === 0 ||
+      coinIds.some((id) => typeof id !== "string" || id.trim() === "") || new Set(coinIds).size !== coinIds.length) {
+    return null;
+  }
   return {
     nextStartDay,
     requestedStartDay,
     requestedEndDay,
     windowDays,
+    coinIds: coinIds as string[],
     dryRun,
     mode,
   };
@@ -357,7 +404,8 @@ function resolveSupplyBackfillWindow(
       requestedStartDay: null,
       requestedEndDay: null,
       windowDays: null,
-      continuationCursor: null,
+      cursorCoinIds: null,
+      continuation: null,
       done: true,
       dryRun,
       mode,
@@ -392,20 +440,48 @@ function resolveSupplyBackfillWindow(
     requestedStartDay,
     requestedEndDay,
     windowDays,
-    continuationCursor: nextStartDay == null
+    cursorCoinIds: parsedCursor?.coinIds ?? null,
+    continuation: nextStartDay == null
       ? null
-      : buildSupplyBackfillCursor({
+      : {
           nextStartDay,
           requestedStartDay,
           requestedEndDay,
           windowDays,
           dryRun,
           mode,
-        }),
+        },
     done: nextStartDay == null,
     dryRun,
     mode,
   };
+}
+
+function sameCoinScope(coins: readonly { id: string }[], coinIds: readonly string[]): boolean {
+  const ids = new Set(coinIds);
+  return coins.length === ids.size && coins.every((coin) => ids.has(coin.id));
+}
+
+/** A cursor pins its coin scope; an explicit selection may only confirm it, never replace it. */
+function selectSupplyBackfillCoins(
+  url: URL,
+  cursorCoinIds: readonly string[] | null,
+): { coins: (typeof PSI_ELIGIBLE_STABLECOINS)[number][] } | Response {
+  const selection = selectBackfillCoins(url, PSI_ELIGIBLE_STABLECOINS, {
+    defaultBatchSize: DEFAULT_BATCH_SIZE,
+  });
+  const hasSelectionOverride = url.searchParams.has("stablecoin") ||
+    url.searchParams.has("batch") || url.searchParams.has("batchSize");
+  if ("response" in selection && !selection.emptyBatch) return selection.response;
+  if (cursorCoinIds === null) return "response" in selection ? selection.response : selection;
+  if (hasSelectionOverride && ("response" in selection || !sameCoinScope(selection.coins, cursorCoinIds))) {
+    return jsonResponse({ error: "Invalid cursor: coin scope does not match the requested selection" }, { status: 400 });
+  }
+  const coins = cursorCoinIds.map((id) => PSI_ELIGIBLE_META_BY_ID.get(id));
+  if (coins.some((coin) => coin === undefined)) {
+    return jsonResponse({ error: "Invalid cursor: coin scope names an unknown stablecoin" }, { status: 400 });
+  }
+  return { coins: coins as (typeof PSI_ELIGIBLE_STABLECOINS)[number][] };
 }
 
 function selectConfiguredHistoricalOnChainContract(
@@ -813,11 +889,12 @@ async function backfillCommodity(
       const snapshotDate = bucketUnixMillisecondsToUtcDay(ts) / 1000;
       if (seenSnapshotDates.has(snapshotDate)) continue;
       if (!isWithinBackfillWindow(snapshotDate, config.window)) continue;
-      if (kinesis && (isAmbiguousSupplyPerimeterDay(id, snapshotDate) || isKinesisWrapperSupplyCutoverActive(id, snapshotDate))) continue;
-      if (!kinesis && isProviderBackfillFencedByNativeCutover(id, snapshotDate)) {
-        seenSnapshotDates.add(snapshotDate);
-        missingMarketCapDates.delete(snapshotDate);
-        fencedNativeCutoverDays += 1;
+      if (isCoinGeckoSupplyDayBlocked(id, snapshotDate)) {
+        if (!kinesis && isProviderBackfillFencedByNativeCutover(id, snapshotDate)) {
+          seenSnapshotDates.add(snapshotDate);
+          missingMarketCapDates.delete(snapshotDate);
+          fencedNativeCutoverDays += 1;
+        }
         continue;
       }
       const cgMcap = cgMcapByTimestamp.get(ts);
@@ -1019,17 +1096,15 @@ async function executeBackfillSupplyHistory(
     ? countEligibleSupplyRows
     : writeSupplyHistoryBatch;
 
-  const selection = selectBackfillCoins(url, PSI_ELIGIBLE_STABLECOINS, {
-    defaultBatchSize: DEFAULT_BATCH_SIZE,
-  });
-  if ("response" in selection) {
-    return selection.response;
+  const selection = selectSupplyBackfillCoins(url, supplyBackfillWindow.cursorCoinIds);
+  if (selection instanceof Response) {
+    return selection;
   }
   const coins = selection.coins;
 
-  if (coins.length === 0) {
-    return noAdminTargetsResponse();
-  }
+  const continuationCursor = supplyBackfillWindow.continuation == null
+    ? null
+    : buildSupplyBackfillCursor({ ...supplyBackfillWindow.continuation, coinIds: coins.map(({ id }) => id) });
 
   let totalRows = 0;
   let rowsSkippedExisting = 0;
@@ -1280,7 +1355,7 @@ async function executeBackfillSupplyHistory(
         windowDays: supplyBackfillWindow.windowDays,
       },
       done: supplyBackfillWindow.done,
-      continuationCursor: supplyBackfillWindow.continuationCursor,
+      continuationCursor,
     }),
   );
 }

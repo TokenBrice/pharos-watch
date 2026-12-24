@@ -243,7 +243,7 @@ export function useCompareDataModel({
   const flowHistoryById = useMemo(() => new Map(flowHistories.flatMap((query, i) =>
     isUntrackedFlow(flowIds[i], query.error) ? [] : [[flowIds[i], query] as const],
   )), [flowHistories, flowIds]);
-  const flowCoinQueries = Array.from(flowHistoryById.values());
+  const flowCoinQueries = useMemo(() => Array.from(flowHistoryById.values()), [flowHistoryById]);
 
   const detailErrors = useMemo(() => {
     const errors: Record<string, boolean> = {};

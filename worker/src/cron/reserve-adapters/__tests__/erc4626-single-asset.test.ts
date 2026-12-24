@@ -8,7 +8,14 @@ import { computeLiveReserveConfigFingerprint, parseLiveReserveAdapterParams } fr
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
 import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v9/extension-reserves";
 import { computeSafetyScoreV9ReserveExposureKey } from "../../../lib/safety-score-v9/fact-set";
-import { expectValidAdapterOutput, runAdapterWithFakeTimers, type AdapterRpcValue, runAdapter } from "./reserve-adapter.test-support";
+import {
+  expectedSlice,
+  expectAdapterWarning,
+  expectValidAdapterOutput,
+  runAdapterWithFakeTimers,
+  type AdapterRpcValue,
+  runAdapter,
+} from "./reserve-adapter.test-support";
 import { morphoRateLimitCacheKey, persistMorphoRateLimitBackoff } from "../../../lib/morpho-rate-limit";
 import type { RedemptionCapacityTelemetry } from "../erc4626-capacity-observation";
 import { rpowRay } from "../erc4626-capacity-stusds";
@@ -159,9 +166,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
       expect(dependencies.baseSource).toBe("live-unmapped");
       expect(result.metadata).not.toHaveProperty("deployedExposureBasis");
       expect(result.metadata).not.toHaveProperty("deployedPct");
-      if (idleBalance === null) expect(result.warnings).toContainEqual(
-        expect.objectContaining({ code: "erc4626-idle-balance-unavailable", effect: "degraded" }),
-      );
+      if (idleBalance === null) expectAdapterWarning(result, "erc4626-idle-balance-unavailable", "degraded");
     },
   );
 
@@ -176,20 +181,14 @@ describe("fetchErc4626SingleAssetReserves", () => {
     const result = await runTrackedVault("syrupusdc-maple", asUnderlyingFixture);
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "erc4626-single-asset:ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-        name: "Maple syrupUSDC idle underlying",
-        pct: 25,
-        risk: "medium",
-        coinId: "usdc-circle",
-        depType: "wrapper",
-      },
-      {
-        sourceKey: "erc4626-single-asset:ethereum:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b:deployed",
-        name: "Maple syrupUSDC deployed strategy positions",
-        pct: 75,
-        risk: "high",
-      },
+      expectedSlice(
+        "erc4626-single-asset:ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "Maple syrupUSDC idle underlying",
+        25, "medium", "usdc-circle", "wrapper",
+      ),
+      expectedSlice(
+        "erc4626-single-asset:ethereum:0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b:deployed", "Maple syrupUSDC deployed strategy positions",
+        75, "high",
+      ),
     ]);
     expect(nonInfoWarnings(result.warnings)).toEqual([]);
     expect(result.metadata).toMatchObject({
@@ -258,9 +257,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
       convertToAssetsRaw: convertedAssetsRaw.toString(),
       details: { navConsistencyRatio: 1.01 },
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "erc4626-nav-divergence",
-    }));
+    expectAdapterWarning(result, "erc4626-nav-divergence");
   });
 
   it("throws when the vault asset differs from the configured expectation", async () => {
@@ -326,7 +323,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
         totalAssetsRaw: "100000000",
       });
       if (field === "totalSupply" || field === "convertedAssets") {
-        expect(result.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-nav-unavailable" }));
+        expectAdapterWarning(result, "erc4626-nav-unavailable");
         expect(result.metadata?.details).not.toHaveProperty("navConsistencyRatio");
         expect(result.metadata).not.toHaveProperty("convertToAssetsRaw");
         expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 25 });
@@ -379,7 +376,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
     const result = await runTrackedVault("syrupusdc-maple");
 
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-redemption-paused", effect: "degraded" }));
+    expectAdapterWarning(result, "erc4626-redemption-paused", "degraded");
     expect(result.metadata).toMatchObject({
       idleUnderlyingBalanceRaw: "25000000",
       redemption: {
@@ -434,6 +431,33 @@ describe("fetchErc4626SingleAssetReserves", () => {
       : []);
   });
 
+  it.each([0n, 30_000_000n, null] as const)("keeps excluded yvUSD wallet donations out of finalized capacity (%s)", async (totalIdle) => {
+    const vault = "0x696d02db93291651ed510704c9b286841d506987";
+    const emptyQueue = `0x${"20".padStart(64, "0")}${"0".repeat(64)}`;
+    installErc4626Network({
+      vault, asset: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", idleBalance: 50_000_000n, shutdown: 0, paused: 0,
+      extraHandlers: [({ call }) => {
+        if (call?.to?.toLowerCase() !== vault) return undefined;
+        if (call.data === "0x9aa7df94") return totalIdle == null ? null : jsonResponse({ result: uint256Result(totalIdle) });
+        if (call.data === "0xa9bbf1cc") return totalIdle == null ? null : jsonResponse({ result: emptyQueue });
+        return undefined;
+      }],
+    });
+    const { metadata, warnings } = await runTrackedVault("yvusd-yearn");
+    if (totalIdle == null) {
+      expect(metadata).not.toHaveProperty("redemptionCapacityRaw");
+      expect(metadata?.idleUnderlyingBalanceRaw).toBe("50000000");
+      expect(metadata?.redemption).toMatchObject({ capacityKind: "documented-eventual" });
+      expect(nonInfoWarnings(warnings)).toContainEqual(expect.objectContaining({ code: "yearn-v3-withdrawable-unavailable" }));
+    } else {
+      expect(metadata).toMatchObject({
+        idleUnderlyingBalanceRaw: "50000000", redemptionCapacityRaw: totalIdle.toString(),
+        redemptionCapacitySource: "yearn-v3-withdrawable", yearnV3WithdrawableRaw: totalIdle.toString(),
+        redemption: { capacityUsd: Number(totalIdle) / 1e6 },
+      });
+    }
+  });
+
   it.each([
     [0n, "open", "live-direct", "collateral-health gate open"],
     [7_500_001n, "degraded", "documented-bound", "exceeds maxCollInBold"],
@@ -462,10 +486,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
     });
     const result = await runSyrupWith({ source: "sbold-sp-withdrawable" });
 
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "sbold-collateral-health-unavailable",
-      effect: "info",
-    }));
+    expectAdapterWarning(result, "sbold-collateral-health-unavailable", "info");
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 85,
       capacityRatioOfSupply: 0.85,
@@ -489,10 +510,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
       routeStatus: "paused",
       routeStatusSource: "onchain",
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "erc4626-redemption-paused",
-      effect: "degraded",
-    }));
+    expectAdapterWarning(result, "erc4626-redemption-paused", "degraded");
   });
 
   it("withholds sBOLD route openness when the vault pause probe is unreadable", async () => {
@@ -911,7 +929,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
     const result = await runTrackedVault(scenario.id);
 
-    expect(result.slices).toEqual([{ sourceKey: "erc4626-single-asset:plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6:deployed", name: "Staked Yuzu USD deployed strategy positions", pct: 100, risk: "high" }]);
+    expect(result.slices).toEqual([expectedSlice("erc4626-single-asset:plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6:deployed", "Staked Yuzu USD deployed strategy positions", 100, "high")]);
     expect(result.slices[0]).not.toHaveProperty("coinId");
     expect(result.metadata).toMatchObject({
       chain: "plasma",
@@ -934,7 +952,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
     const result = await runTrackedVault(scenario.id);
 
-    expect(result.slices).toEqual([{ sourceKey: "erc4626-single-asset:avalanche:0x06d47f3fb376649c3a9dafe069b3d6e35572219e:deployed", name: "Avant Staked USD deployed strategy positions", pct: 100, risk: "high" }]);
+    expect(result.slices).toEqual([expectedSlice("erc4626-single-asset:avalanche:0x06d47f3fb376649c3a9dafe069b3d6e35572219e:deployed", "Avant Staked USD deployed strategy positions", 100, "high")]);
     expect(result.slices[0]).not.toHaveProperty("coinId");
     expect(result.metadata).toMatchObject({
       chain: "avalanche",
@@ -1141,7 +1159,7 @@ describe("Morpho V2 operational conditions and composition admission", () => {
   it("keeps onchain pause ahead of API liquidity, preserves missing-idle degradation, and separates NAV divergence from route impairment", async () => {
     installTrackedMorphoV2("krusdc-keyrock", { paused: 1 });
     const paused = await runTrackedVault("krusdc-keyrock");
-    expect(paused.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-redemption-paused", effect: "info" }));
+    expectAdapterWarning(paused, "erc4626-redemption-paused", "info");
     expect(paused.metadata?.redemption).toMatchObject({ capacityUsd: 90, routeStatus: "paused", routeStatusSource: "onchain" });
     expect(admission("krusdc-keyrock", paused).eligible).toBe(true);
 
@@ -1149,12 +1167,12 @@ describe("Morpho V2 operational conditions and composition admission", () => {
     const noIdle = await runTrackedVault("krusdc-keyrock");
     expect(noIdle.metadata?.unknownExposurePct).toBe(100);
     expect(noIdle.metadata?.redemption).toMatchObject({ capacityUsd: 90, routeStatus: "open", routeStatusSource: "protocol-api" });
-    expect(noIdle.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-idle-balance-unavailable", effect: "degraded" }));
+    expectAdapterWarning(noIdle, "erc4626-idle-balance-unavailable", "degraded");
     expect(admission("krusdc-keyrock", noIdle).reasons).toContain("degraded-snapshot");
 
     installTrackedMorphoV2("krusdc-keyrock", { convertedAssets: 110_000_000n });
     const nav = await runTrackedVault("krusdc-keyrock");
-    expect(nav.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-nav-divergence", effect: "degraded" }));
+    expectAdapterWarning(nav, "erc4626-nav-divergence", "degraded");
     expect(nav.metadata?.redemption).toMatchObject({ capacityUsd: 90, routeStatus: "open", routeStatusSource: "protocol-api" });
     expect(admission("krusdc-keyrock", nav).reasons).toContain("degraded-snapshot");
   });
@@ -1261,7 +1279,7 @@ describe("ERC4626 redemption locks", () => {
     const result = await runTrackedVault("syrupusdc-maple", withLocks);
     expect(result.metadata?.redemption).toMatchObject({ routeStatus: "paused", settlementDelaySec: 86400 });
     expect(result.slices).toEqual([expect.objectContaining({ pct: 100 })]);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-redemption-paused", effect: "degraded" }));
+    expectAdapterWarning(result, "erc4626-redemption-paused", "degraded");
   });
   it("does not invent a lock when no lock is configured", async () => {
     installErc4626Network({ idleBalance: 100_000_000n });

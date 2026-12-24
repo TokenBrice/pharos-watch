@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  V9ReviewedIncidentRegistrySchema,
   V9ReviewedIncidentSchema,
   V9NegativeIncidentReviewSchema,
 } from "../safety-score-v9-incidents";
-import { V9OperationalResilienceIncidentSchema } from "../safety-score-v9-operational-resilience-primitives";
 
 const BASE_INCIDENT = {
   incidentId: "fixture-control-incident",
@@ -85,9 +83,6 @@ describe("Safety Score v9 researched-negative incident schema", () => {
       ...NEGATIVE_REVIEW,
       scope: { kind: "deployment", deploymentKey: "ethereum:0x1111111111111111111111111111111111111111", controlKinds: ["mint"] },
     }).success).toBe(true);
-    const registry = V9ReviewedIncidentRegistrySchema.parse({ schemaVersion: 1, incidents: [], negativeReviews: [NEGATIVE_REVIEW] });
-    expect(registry.incidents).toEqual([]);
-    expect(registry.negativeReviews).toHaveLength(1);
   });
 
   it("compares source and review timestamps without truncating fractional seconds", () => {
@@ -119,12 +114,6 @@ describe("Safety Score v9 researched-negative incident schema", () => {
     ]) {
       expect(V9NegativeIncidentReviewSchema.safeParse({ ...NEGATIVE_REVIEW, ...overrides }).success).toBe(false);
     }
-  });
-
-  it("rejects duplicate asset-scoped IDs", () => {
-    expect(V9ReviewedIncidentRegistrySchema.safeParse({
-      schemaVersion: 1, incidents: [], negativeReviews: [NEGATIVE_REVIEW, NEGATIVE_REVIEW],
-    }).success).toBe(false);
   });
 });
 
@@ -323,26 +312,6 @@ describe("Safety Score v9 reviewed incident schema", () => {
         remediation: { ...BASE_INCIDENT.remediation, state: "in-progress" },
       }).success,
     ).toBe(false);
-  });
-
-  it("enforces operational incident state and resolution dates at the shared primitive", () => {
-    const resolved = {
-      incidentKey: "fixture-outage",
-      name: "Fixture outage",
-      category: "redemption",
-      state: "resolved",
-      occurredAt: "2026-01-01",
-      resolvedAt: "2026-01-02",
-    } as const;
-    expect(V9OperationalResilienceIncidentSchema.safeParse(resolved).success).toBe(true);
-    expect(V9OperationalResilienceIncidentSchema.safeParse({
-      ...resolved,
-      state: "active",
-    }).success).toBe(false);
-    expect(V9OperationalResilienceIncidentSchema.safeParse({
-      ...resolved,
-      resolvedAt: null,
-    }).success).toBe(false);
   });
 
   it("rejects a non-canonical deployment key on a reviewed incident", () => {

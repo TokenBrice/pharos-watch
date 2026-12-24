@@ -1,4 +1,7 @@
+import { unixNowSec as nowS } from "@shared/lib/time-constants";
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { readJsonResponse as readJson } from "../../test-helpers/__shared/auth";
+import { registerCachedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { YieldRankingsResponseSchema as RespSchema, type YieldRanking, type YieldRankingsResponse } from "@shared/types/yield";
@@ -15,6 +18,7 @@ vi.mock("../../lib/safety-score-index", () => ({ loadActiveSafetyScoreIndex: mId
 
 import { handleYieldRankings as handle } from "../cache-handlers";
 import { buildYieldMethodology } from "../../cron/yield-sync/publication-generation";
+import { YIELD_RANKINGS_VERSION_KEY, YIELD_SERVED_GENERATION_SQL } from "../../lib/yield-rankings-coin-cache";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { conditionalGetResponse, scopeResponseEtag } from "../../lib/api-response";
 import { handleYieldRankingsCoin } from "../yield-rankings-cache";
@@ -27,7 +31,6 @@ import { readEdgeCache } from "../../handlers/http/edge-cache";
 
 const V748_AT = Date.parse("2026-03-13T15:59:30Z") / 1000, V9_VER = "9.0";
 let curId: V9Id | null = null;
-const nowS = () => Math.floor(Date.now() / 1000);
 const usdBench = (at = V748_AT, ex: Record<string, unknown> = {}) => ({ key: "USD" as const, label: "USD 3M T-Bill", currency: "USD", rate: 4.13, recordDate: "2026-03-12", fetchedAt: at, ageSeconds: 0, source: "fred-dgs3mo", isFallback: false, fallbackMode: null, isProxy: false, ...ex });
 const pub = (at: number, generationId = `yield-${at}`) => ({ generationId, updatedAt: at, cutoffAt: at, schemaVersion: 1 as const, status: "published" as const });
 const v9Id = (publicationGenerationId: string): V9Id => ({ model: "v9", schemaVersion: 1, methodologyVersion: V9_VER, policyId: "safety-score-v9", policyDigest: "c".repeat(64), evaluationBuildDigest: "a".repeat(64), baseInputGenerationId: `report-cards-input:v1:${"b".repeat(64)}`, publicationGenerationId });
@@ -81,6 +84,21 @@ describe("handleYieldRankings", () => {
     mIdx.mockReset().mockImplementation(async () => idxSrc([["rated-coin", 66, "B-"], ["ustbl-spiko", 66, "B-"], ["eutbl-spiko", 66, "B-"]], curId, nowS()));
   });
   afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it("selects a generation in SQL only when its publication clocks and identity pass API admission", () => {
+    const { sqlite } = fixtures.open();
+    const set = sqlite.prepare("INSERT OR REPLACE INTO cache VALUES ('yield-rankings', ?, ?)");
+    const select = sqlite.prepare(`SELECT ${YIELD_SERVED_GENERATION_SQL} AS generation`);
+    for (const [at, override] of [[123, {}], [0, {}], [1.5, {}], [123, { cutoffAt: 0 }],
+      [123, { generationId: " \t" }], [123, { schemaVersion: true }], [123, { updatedAt: 124 }]] as const) {
+      const payload = { updatedAt: at, publication: { ...pub(at), ...override } };
+      set.run(JSON.stringify(payload), at);
+      expect(select.get()?.generation).toBe(admitYieldPublication(payload, at)?.generationId ?? null);
+    }
+    const version = { updatedAt: 123, publication: pub(123, "versioned") };
+    sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run(YIELD_RANKINGS_VERSION_KEY, JSON.stringify(version), 123);
+    expect(select.get()?.generation).toBe("versioned");
+  });
 
   it("hydrates live safety scores from the report-card snapshot and falls back to NR defaults for missing cards", async () => {
     const at = nowS() - 30;
@@ -276,8 +294,11 @@ describe("handleYieldRankings", () => {
     expect((await rowOf([{ ...baseRow, decisionLedger: dl }]))?.decisionLedger).toEqual(dl);
   });
 
-  it("returns 503 when cache is empty", async () => {
-    expect((await handle(mockD1([{ match: "SELECT value, updated_at FROM cache WHERE key =", matchBinds: ["yield-rankings:v2", "yield-rankings"], rows: [], first: null }]))).status).toBe(503);
+  registerCachedEndpointContract({
+    name: "yield rankings",
+    invoke: handle,
+    miss: { body: { error: "Data not yet available" }, cacheControl: null },
+    failedRead: { status: 500, body: { error: "Internal Server Error" }, cacheControl: null },
   });
 
   it("keeps the coherent publish-time snapshot when the accepted compact index is held", async () => {
@@ -392,8 +413,10 @@ describe("handleYieldRankings", () => {
       vi.setSystemTime((deadline - 1) * 1000);
       const validated = conditionalGetResponse(request, (await hit())!.clone());
       expect(validated.status).toBe(304);
-      expect(validated.headers.get("Date")).toBe(stored.headers.get("Date"));
-      expect(validated.headers.get("Cache-Control")).toBe(stored.headers.get("Cache-Control"));
+      expectHeaders(validated, {
+        "Date": stored.headers.get("Date"),
+        "Cache-Control": stored.headers.get("Cache-Control"),
+      });
       vi.setSystemTime(deadline * 1000);
       expect(await hit()).toBeNull();
       expect(conditionalGetResponse(request, stored).status).toBe(200);
@@ -412,7 +435,7 @@ describe("handleYieldRankings", () => {
     vi.stubGlobal("caches", { default: { match: vi.fn(async (k: Request) => stored[urls.findIndex((u) => u.href === k.url)]) } });
     for (const r of stored) { expect(r.headers.get("Cache-Control")).toBe("public, s-maxage=30, max-age=30"); expect((await r.clone().json() as YieldRankingsResponse).rankings[0].pharosYieldScore).toEqual(expect.any(Number)); }
     for (const s of [29, 30]) { vi.setSystemTime((at + s) * 1000); for (const [i, u] of urls.entries()) expect(await readEdgeCache({ cacheKey: new Request(u), skipCache: false })).toBe(s === 29 ? stored[i] : null); }
-    const bnd = await handle(db); expect(bnd.headers.get("Cache-Control")).toBe("no-store");
+    const bnd = await handle(db); expectNoStore(bnd);
     expect((await readJson<YieldRankingsResponse>(bnd, 200)).rankings[0]).toMatchObject({ pharosYieldScore: expect.any(Number), pysNullReason: null, warningSignals: expect.arrayContaining(["data-freshness-unknown"]), provenance: { sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown", scoreQualification: "partial" }, sourceRisk: { sourceAgeSeconds: null } });
     vi.setSystemTime((at + 31) * 1000); expect((await getJson(db)).rankings[0]).toMatchObject({ pharosYieldScore: null, pysNullReason: "source-stale" });
   });
@@ -521,7 +544,7 @@ describe("handleYieldRankings", () => {
     for (const [root, publication] of [[old, old], [at, old], [old, at]]) {
       const res = await handle(dbWith([], { updatedAt: root, publication: pub(publication) }, at), new URL("https://x/" + query));
       expect(res.status).toBe(503);
-      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expectNoStore(res);
     }
     expect(mIdx).not.toHaveBeenCalled();
   });
@@ -532,7 +555,7 @@ describe("handleYieldRankings", () => {
     const full = RespSchema.parse(await fRes.json()), sum = SumSchema.parse(await sRes.json());
     expect(full._meta).toEqual(sum._meta);
     expect(full._meta).toMatchObject({ updatedAt: at, ageSeconds: age, assessedAt: at + age, freshBudgetSec: 6 * 3600, degradedBudgetSec: 12 * 3600, status: age === 0 ? "fresh" : age > 12 * 3600 ? "stale" : "degraded" });
-    for (const r of [fRes, sRes]) if (age > 6 * 3600) { expect(full._meta?.reason).toBe("yield-publication-age"); expect(r.headers.get("X-Data-Freshness-Reason")).toBe(full._meta?.reason); expect(r.headers.get("Cache-Control")).toBe("no-store"); expect(r.headers.get("Warning")).toContain("110"); }
+    for (const r of [fRes, sRes]) if (age > 6 * 3600) { expect(full._meta?.reason).toBe("yield-publication-age"); expect(r.headers.get("X-Data-Freshness-Reason")).toBe(full._meta?.reason); expectNoStore(r); expect(r.headers.get("Warning")).toContain("110"); }
   });
 
   it.each([
@@ -584,8 +607,10 @@ describe("handleYieldRankings", () => {
     expect(anchorBody.rankings[0]?.provenance?.sourceFreshness).toBe("unknown");
 
     const pubRes = await handle(dbWith([row], {}, now + 61));
-    expect(pubRes.headers.get("X-Data-Age")).toBe("unavailable");
-    expect(pubRes.headers.get("X-Data-Freshness-Reason")).toBe("future-timestamp");
+    expectHeaders(pubRes, {
+      "X-Data-Age": "unavailable",
+      "X-Data-Freshness-Reason": "future-timestamp",
+    });
     expect(pubRes.headers.get("Warning")).toContain('199 - "Response timestamp is ');
     const pubBody = (await pubRes.json()) as { _meta: { ageSeconds: number | null; reason: string | null } };
     expect(pubBody._meta).toMatchObject({ ageSeconds: null, reason: "future-timestamp" });

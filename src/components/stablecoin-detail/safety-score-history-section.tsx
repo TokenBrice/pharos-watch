@@ -5,10 +5,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ShowAllToggle } from "@/components/stablecoin-detail/disclosure-toggles";
 import { HistorySwitcherSlot } from "@/components/stablecoin-detail/history-tabs";
 import { DetailModuleCard } from "@/components/stablecoin-detail/module-title";
-import { FreshnessIndicator } from "@/components/status/freshness-indicator";
+import { ModuleFreshnessStamp, useModuleDataHealth } from "@/components/stablecoin-detail/module-data-health";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { useSafetyScoreHistoryV2 } from "@/hooks/api-hooks";
+import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { CRON_SAFETY_GRADE_HISTORY } from "@/lib/cron-intervals";
 import { getSafetyGradeMetadata } from "@/lib/report-card-ui";
 import { formatChartDate, formatDuration, formatTrackingSpanDays } from "@shared/lib/format";
@@ -256,8 +257,10 @@ export function SafetyScoreHistorySection({
   const historyIncomplete = legacyUnavailable || malformedRows > 0;
   const [expanded, setExpanded] = useState(false);
 
-  // Computed once per mount — fresh on each page navigation, avoids module-level staleness
-  const [nowSec] = useState(() => Math.floor(Date.now() / 1000));
+  const [mountNowMs] = useState(() => Date.now());
+  const utcDayNowMs = useUtcDayNowMs();
+  // Keep the claim cap advancing across UTC midnight and newer refetches.
+  const nowSec = Math.floor(Math.max(utcDayNowMs ?? mountNowMs, query.dataUpdatedAt ?? 0) / 1000);
 
   const history = useMemo(
     () => mergeGradeHistory(query.data?.legacyHistory ?? [], query.data?.history ?? []),
@@ -347,7 +350,7 @@ export function SafetyScoreHistorySection({
   const hiddenCount = reversed.length - VISIBLE_CAP;
 
   // A retained read's failed refresh stays silent.
-  const laneQueries = [{
+  const laneHealthInput = {
     label: "Safety Score history",
     staleTime: CRON_SAFETY_GRADE_HISTORY,
     dataUpdatedAt: query.dataUpdatedAt ?? 0,
@@ -355,8 +358,16 @@ export function SafetyScoreHistorySection({
     hasData: query.data !== undefined,
     isLoading: query.isLoading,
     meta: query.meta ?? null,
-  }];
+  };
+  const laneQueries = [laneHealthInput];
   const generation = laneGeneration(query);
+  const laneHealth = useModuleDataHealth(
+    {
+      ...laneHealthInput,
+      dataUpdatedAt: generation !== null ? generation * 1000 : laneHealthInput.dataUpdatedAt,
+    },
+    generation !== null,
+  );
 
   const incompleteNote = historyIncomplete ? (
     <p
@@ -379,12 +390,7 @@ export function SafetyScoreHistorySection({
         // The age chip every module header carries; the producer
         // generation stays readable to assistive tech.
         <>
-          <FreshnessIndicator
-            compact
-            updatedAtMs={generation * 1000}
-            staleAfterMs={CRON_SAFETY_GRADE_HISTORY}
-            labelPrefix="Updated"
-          />
+          <ModuleFreshnessStamp health={laneHealth} />
           <span className="sr-only">{`Safety Score history as of ${formatUtcMinute(generation)}`}</span>
         </>
       ) : null}
@@ -486,7 +492,7 @@ export function SafetyScoreHistorySection({
             <TooltipProvider>
               <div
                 className="flex h-3 overflow-hidden rounded-full bg-muted"
-                role="img"
+                role="group"
                 aria-label={`Grade timeline: ${segments.map((seg) => `${seg.grade} for ${formatDuration(seg.start, seg.end)}`).join(", ")}`}
               >
                 {segments.map((seg) => (

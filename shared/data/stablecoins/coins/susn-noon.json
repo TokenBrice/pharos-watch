@@ -142,13 +142,14 @@
   "notices": [
     {
       "type": "info",
-      "title": "Sophon mainnet shut down",
-      "message": "Sophon mainnet shut down on November 30, 2026, after a November 25 recommended withdrawal cutoff. Noon logs stuck Sophon bridge exits on its recovery forum, where claims logged since November 23 still await recovery proposals as of December 4. Deployments on other networks are unaffected.",
+      "title": "Sophon shut down and TAC bridge routes closed",
+      "message": "Sophon mainnet shut down on November 30, 2026, after a November 25 recommended withdrawal cutoff. Noon logs stuck Sophon bridge exits on its recovery forum, where claims logged since November 23 still await recovery proposals as of December 4. Noon had already closed its Sophon and TAC bridge routes on October 1, 2026, so sUSN on TAC can no longer bridge out.",
       "kind": "history",
       "chains": [
-        "sophon"
+        "sophon",
+        "tac"
       ],
-      "asOf": "2026-12-04",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Sophon: shutdown notice",
@@ -157,6 +158,29 @@
         {
           "label": "Noon: bridge recovery log",
           "url": "https://forum.noon.capital/t/bridge-reconciliation-mechanism-process-overview-and-recovery-log/107"
+        },
+        {
+          "label": "Noon: contracts and deprecated chains",
+          "url": "https://docs.noon.capital/6.-resources/contracts-and-oracles.md"
+        }
+      ]
+    },
+    {
+      "type": "warning",
+      "title": "Berachain bridge route closed",
+      "message": "Noon closed the Hyperlane route between Berachain and Ethereum on December 14, 2026, leaving about 1.01 million sUSN on Berachain. Noon is preparing a LayerZero exit, but Ethereum had not enabled it as of December 23, 2026.",
+      "chains": [
+        "berachain"
+      ],
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Etherscan: route limit change",
+          "url": "https://etherscan.io/tx/0x9602ae66c1ef7b02a519beca0e2d87ca1054bfca55a2a3aa91059c8f7df55bd7"
+        },
+        {
+          "label": "Etherscan: sUSN route limiter",
+          "url": "https://etherscan.io/address/0xe8c94FA4FEdFa21B1d0D0Dd78E41bCE9d99d959F"
         }
       ]
     }

@@ -1,0 +1,188 @@
+{
+  "entries": [
+    {
+      "_order": 88,
+      "id": "uw-zkusd-goal3-5f36add224374361",
+      "assetId": "zkusd-goal3",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:53:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R30)",
+      "sourcesRefs": [
+        "source:3497fb28b2423d06f8e15a54",
+        "source:b5676f48be134109c180383a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e37aab12148558970e8839c2",
+        "surface:ebc196b44cab3c358f2e9f95",
+        "surface:b8d62377848f6fe17d8b38c3",
+        "surface:62e5ef8852a78e028fc33160",
+        "surface:839a9002c78a96e6210bc533",
+        "surface:1f3c16dafd05fab5f4cc1b66",
+        "surface:c6f53766c4af30bf9b39d4c2",
+        "surface:10f87dd911b4fb657d8d24c2",
+        "surface:58ae6fd23dbbf9780758a25a",
+        "surface:99a50028f48463d458a155b0",
+        "surface:f49b1d9f922fd417bb3b02d4",
+        "surface:88a04c85741f8b1975e2bc4a"
+      ],
+      "rationale": "Resolved wave-1 archive-access blocker: retrieved the exact-token official technical page plus legal, deposit, withdrawal and security-audit disclosures through Wayback, and searched the complete docs/blog archive indices and verified portal ABI. No published whole-issued-supply/backing reconciliation process and cadence was found. Deposit/mint mechanics, onchain-provability claims and a PeckShield code audit do not establish reserve reconciliation. Historical snapshots are dated as archives, not re-dated operating evidence; no reconciliation:none is authored."
+    },
+    {
+      "_order": 89,
+      "id": "uw-zkusd-goal3-69c5ce256b17b82a",
+      "assetId": "zkusd-goal3",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:53:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R30)",
+      "sourcesRefs": [
+        "source:b86d894f5bf2cdf1c7d76606",
+        "source:548bf92e7b11daf3224acd02"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e37aab12148558970e8839c2",
+        "surface:ebc196b44cab3c358f2e9f95",
+        "surface:b8d62377848f6fe17d8b38c3",
+        "surface:62e5ef8852a78e028fc33160",
+        "surface:839a9002c78a96e6210bc533",
+        "surface:1f3c16dafd05fab5f4cc1b66",
+        "surface:c6f53766c4af30bf9b39d4c2",
+        "surface:10f87dd911b4fb657d8d24c2",
+        "surface:58ae6fd23dbbf9780758a25a",
+        "surface:99a50028f48463d458a155b0",
+        "surface:f49b1d9f922fd417bb3b02d4",
+        "surface:88a04c85741f8b1975e2bc4a"
+      ],
+      "rationale": "Resolved wave-1 archive-access blocker: retrieved official exact-token collateral, legal, deposit, withdrawal and audit disclosures through Wayback; searched docs/blog archive indices and verified treasury/lockdrop interfaces. No published dated whole-zkUSD-reserve denominator with itemized amounts/weights was found. Eligible USDC/ETH deposits and generic sportsbook collateral claims do not measure current allocations or house/betting obligations. Historical claims are not curated as a current 100% USDC book; DNS failure itself is not the basis for C."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 124,
+      "id": "source:3497fb28b2423d06f8e15a54",
+      "value": {
+        "url": "https://web.archive.org/web/20240225012116id_/https://docs.goal3.xyz/sportsbook/technical-overview/usdzkusd",
+        "observedAt": "2026-10-03T23:51:15Z",
+        "datumAsOf": null,
+        "location": "Archived official $zkUSD technical overview, Collateralization; snapshot 2024-02-25",
+        "excerpt": "The liquidity backing `$zkUSD` consists of collateralized assets within the Goal3 sportsbook.",
+        "assertion": "Discloses only a qualitative collateralization claim, not a dated whole-supply backing reconciliation cadence."
+      }
+    },
+    {
+      "_order": 125,
+      "id": "source:b5676f48be134109c180383a",
+      "value": {
+        "url": "https://web.archive.org/web/20240225031524id_/https://docs.goal3.xyz/portal/deposit",
+        "observedAt": "2026-10-03T23:51:15Z",
+        "datumAsOf": null,
+        "location": "Archived official Portal Deposit mechanics; snapshot 2024-02-25",
+        "excerpt": "At the same time, a synthetic version of the collateral (zkUSD or zkETH) is minted and sent into the user's wallet.",
+        "assertion": "Deposit-triggered mint architecture is not a whole-supply reserve reconciliation procedure."
+      }
+    },
+    {
+      "_order": 126,
+      "id": "source:b86d894f5bf2cdf1c7d76606",
+      "value": {
+        "url": "https://web.archive.org/web/20240225012116id_/https://docs.goal3.xyz/sportsbook/technical-overview/usdzkusd",
+        "observedAt": "2026-10-03T23:51:15Z",
+        "datumAsOf": null,
+        "location": "Archived official $zkUSD technical overview, Collateralization; snapshot 2024-02-25",
+        "excerpt": "The liquidity backing `$zkUSD` consists of collateralized assets within the Goal3 sportsbook.",
+        "assertion": "Discloses a qualitative sportsbook collateral claim without a dated whole-book reserve denominator or holdings amounts."
+      }
+    },
+    {
+      "_order": 127,
+      "id": "source:548bf92e7b11daf3224acd02",
+      "value": {
+        "url": "https://web.archive.org/web/20240225031524id_/https://docs.goal3.xyz/portal/deposit",
+        "observedAt": "2026-10-03T23:51:15Z",
+        "datumAsOf": null,
+        "location": "Archived official Portal Deposit mechanics; snapshot 2024-02-25",
+        "excerpt": "At the same time, a synthetic version of the collateral (zkUSD or zkETH) is minted and sent into the user's wallet.",
+        "assertion": "USDC/ETH deposit eligibility is not a measured zkUSD reserve composition or allocation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 274,
+      "id": "surface:e37aab12148558970e8839c2",
+      "value": "https://web.archive.org/web/20240225012116id_/https://docs.goal3.xyz/sportsbook/technical-overview/usdzkusd"
+    },
+    {
+      "_order": 275,
+      "id": "surface:ebc196b44cab3c358f2e9f95",
+      "value": "https://web.archive.org/web/20240225031524id_/https://docs.goal3.xyz/portal/deposit"
+    },
+    {
+      "_order": 276,
+      "id": "surface:b8d62377848f6fe17d8b38c3",
+      "value": "https://web.archive.org/web/20240225011100id_/https://docs.goal3.xyz/portal/withdraw"
+    },
+    {
+      "_order": 277,
+      "id": "surface:62e5ef8852a78e028fc33160",
+      "value": "https://web.archive.org/web/20230402101308id_/https://docs.goal3.xyz/legal/terms-and-conditions"
+    },
+    {
+      "_order": 278,
+      "id": "surface:839a9002c78a96e6210bc533",
+      "value": "https://web.archive.org/web/20240417185743id_/https://docs.goal3.xyz/audit"
+    },
+    {
+      "_order": 279,
+      "id": "surface:1f3c16dafd05fab5f4cc1b66",
+      "value": "https://web.archive.org/cdx/search/cdx?url=docs.goal3.xyz/*&output=json&filter=statuscode:200&collapse=urlkey"
+    },
+    {
+      "_order": 280,
+      "id": "surface:c6f53766c4af30bf9b39d4c2",
+      "value": "https://web.archive.org/cdx/search/cdx?url=blog.goal3.xyz/*&output=json&filter=statuscode:200&collapse=urlkey"
+    },
+    {
+      "_order": 281,
+      "id": "surface:10f87dd911b4fb657d8d24c2",
+      "value": "https://web.archive.org/web/20230319212238id_/https://blog.goal3.xyz/introducing-zkusd-d5b64e5ab86?gi=d3b51d685453"
+    },
+    {
+      "_order": 282,
+      "id": "surface:58ae6fd23dbbf9780758a25a",
+      "value": "https://web.archive.org/web/20230308004916id_/https://blog.goal3.xyz/goal3-smart-contracts-an-introduction-c54ecd9bfa3f?gi=a496499a2ce9"
+    },
+    {
+      "_order": 283,
+      "id": "surface:99a50028f48463d458a155b0",
+      "value": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0xd3227d2b5c616dcf566ace0fec42507afef8e28d"
+    },
+    {
+      "_order": 284,
+      "id": "surface:f49b1d9f922fd417bb3b02d4",
+      "value": "https://goal3.xyz/"
+    },
+    {
+      "_order": 285,
+      "id": "surface:88a04c85741f8b1975e2bc4a",
+      "value": "https://docs.goal3.xyz/"
+    }
+  ]
+}

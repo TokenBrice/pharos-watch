@@ -52,13 +52,13 @@ function buildEmptyStateSuggestions(
 ): YieldEmptyStateSuggestion[] {
   const scored: YieldEmptyStateSuggestion[] = [];
   for (const axis of YIELD_FILTER_AXIS_REGISTRY) {
-    if (!axis.isActive(filters)) continue;
+    if (filters[axis.key] === DEFAULT_FILTERS[axis.key]) continue;
     const relaxed = { ...filters, [axis.key]: DEFAULT_FILTERS[axis.key] } as YieldViewModelFilters;
     const gain = countRowsMatchingFilters(facets, relaxed);
     if (gain > 0) {
       scored.push({
         filterKey: axis.key,
-        targetValue: axis.relaxTargetValue,
+        targetValue: null,
         gain,
         label: axis.describeRelax(filters, options),
       });
@@ -186,7 +186,7 @@ export function buildYieldRiskBudget(
 export function getYieldActiveFilterSummaries(viewModel: YieldViewModel): YieldActiveFilterSummary[] {
   const summaries: YieldActiveFilterSummary[] = [];
   for (const axis of YIELD_FILTER_AXIS_REGISTRY) {
-    if (axis.describeActive && axis.isActive(viewModel.filters)) {
+    if (axis.describeActive && viewModel.filters[axis.key] !== DEFAULT_FILTERS[axis.key]) {
       summaries.push({ key: axis.key, label: axis.describeActive(viewModel.filters, viewModel.options) });
     }
   }

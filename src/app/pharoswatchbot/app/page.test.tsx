@@ -15,13 +15,14 @@ import PharosWatchBotMiniAppPage, { metadata } from "./page";
 import { baseState, makeMiniAppState as mkState } from "@shared/test-utils/telegram-mini-app-state";
 import type { TelegramMiniAppOperation, TelegramMiniAppState } from "./types";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { installMatchMediaMock } from "@/test-utils/frontend";
+import { cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
 import { PharosWatchBotMiniAppClient } from "./client";
 
 type MiniAppWebApp = NonNullable<NonNullable<Window["Telegram"]>["WebApp"]>;
 type MockFn = ReturnType<typeof vi.fn>;
 interface ResLike { ok: boolean; status?: number; headers?: Headers; json(): Promise<unknown>; }
-type RenderOpts = { state?: TelegramMiniAppState; launch?: Partial<MiniAppWebApp>; startParam?: string; fetchImpl?: MockFn };
+type ContextRequest = { kind: string; stablecoinIds?: string[] };
+type RenderOpts = { context?: (request: ContextRequest) => ResLike; state?: TelegramMiniAppState; launch?: Partial<MiniAppWebApp>; startParam?: string; fetchImpl?: MockFn };
 
 const BOT = "https://t.me/PharosWatchBot", INIT = "signed-init-data", NOW = 1_800_000_000;
 const USDC = "usdc-circle", USDT = "usdt-tether", USD0 = "usd0-usual", C_USDC = `coin_${USDC}`, FP = "preview-v1-12-deadbeef";
@@ -35,7 +36,15 @@ const C_USDT = "USDT Tether", C_FOL = "USDC USD Coin, following", C_REM = "USDC 
 const ALL_OFF = { dews: false, depeg: false, safety: false, launch: false, reserve: false, freeze: false } as const;
 const okProv = { status: "ok", source: "s", assessedAt: NOW, observedAt: NOW, generation: "g", budgetSec: 1200 } as const;
 const unavailProv = { status: "unavailable", source: "s", assessedAt: NOW, observedAt: null, generation: null, budgetSec: 1200, reason: "missing" } as const;
+const fixture = vi.hoisted(() => ({ catalog: undefined as TelegramMiniAppState["catalog"] | undefined }));
+vi.mock("@shared/lib/telegram-mini-app-catalog", async (orig) => {
+  const actual = await orig<typeof import("@shared/lib/telegram-mini-app-catalog")>();
+  return { ...actual, get TELEGRAM_MINI_APP_CATALOG() { return fixture.catalog ?? actual.TELEGRAM_MINI_APP_CATALOG; } };
+});
+const proof = { preferenceGeneration: 1, directFingerprint: "direct-v1-10-deadbeef" };
 const ok = (body: unknown) => ({ ok: true, json: async () => body });
+const stateResponse = ({ catalog: _catalog, ...state }: TelegramMiniAppState, extras = {}) =>
+  ok({ ...mkSnap({ directStateProof: state.viewer.chatId ? proof : null, ...state }), ...extras });
 const fail = (status: number, body: unknown = {}) => ({ ok: false, status, json: async () => body });
 const staleFail = () => fail(401, { error: "expired", code: "stale-auth" });
 const ver = (body: Record<string, unknown>) => ({ contractVersion: CON_V, catalogVersion: CAT_V, serverNowSec: NOW, ...body });
@@ -62,12 +71,13 @@ const rankedStale: TelegramMiniAppState = { ...staleState, catalog: rankedCatalo
 const setCoinOp = (patch: Record<string, unknown>, stablecoinId = USDC) => ({ kind: "set-coin", stablecoinId, patch } as TelegramMiniAppOperation);
 const isRes = (v: unknown): v is ResLike => typeof v === "object" && v != null && "ok" in v && typeof v.ok === "boolean" && "json" in v && typeof v.json === "function";
 
-function installFetch(fetchImpl: MockFn): void {
+function installFetch(fetchImpl: MockFn, context: RenderOpts["context"] = (r) => r.kind === "coins" ? coinsCtx([]) : ok(ver({ context: { kind: "presets", provenance: okProv, presets: [] } }))): void {
   mockFetch([{
     match: "/api/telegram-mini-app/",
     respond: async (req) => {
       const u = new URL(req.url), body = req.body == null ? undefined : await req.clone().text();
-      const res: unknown = await (fetchImpl as unknown as (i: string, init: RequestInit) => Promise<unknown>)(`${u.pathname}${u.search}`, { method: req.method, headers: req.headers, body });
+      const request = body && JSON.parse(body).contextRequest;
+      const res: unknown = request ? context(request) : await (fetchImpl as unknown as (i: string, init: RequestInit) => Promise<unknown>)(`${u.pathname}${u.search}`, { method: req.method, headers: req.headers, body });
       if (res instanceof Response) return res;
       if (!isRes(res)) throw new Error("Mini App fetch fixture must return a response-like value");
       return { body: await res.json(), status: res.status ?? (res.ok ? 200 : 500), headers: res.headers == null ? undefined : Object.fromEntries(res.headers) };
@@ -88,8 +98,9 @@ function setTg(launch: Partial<MiniAppWebApp> = {}, startParam?: string): void {
 
 function renderMiniApp(opts: RenderOpts = {}): MockFn {
   setTg(opts.launch, opts.startParam);
-  const fetchMock = opts.fetchImpl ?? vi.fn().mockResolvedValue(ok(opts.state ?? baseState));
-  installFetch(fetchMock);
+  const fetchMock = opts.fetchImpl ?? vi.fn().mockResolvedValue(stateResponse(opts.state ?? baseState));
+  fixture.catalog = opts.context ? undefined : opts.state?.catalog ?? rankedCatalog;
+  installFetch(fetchMock, opts.context);
   render(<PharosWatchBotMiniAppPage />);
   return fetchMock;
 }
@@ -123,20 +134,16 @@ function nativeBtn() {
 }
 
 function mutableState(ov: Parameters<typeof mkState>[0]) { const { catalog: _c, ...m } = mkState(ov); return m; }
-function ctxFetch(m: ReturnType<typeof mutableState>, ctx: (req: { kind: string; stablecoinIds?: string[] }) => unknown, mutate?: () => unknown) {
-  return vi.fn().mockImplementation(async (input: string, init?: RequestInit) => {
-    const parsed = init?.body ? JSON.parse(String(init.body)) as { contextRequest?: { kind: string; stablecoinIds?: string[] } } : {};
-    if (input.includes("/session")) return parsed.contextRequest ? ctx(parsed.contextRequest) : ok(mkSnap(m, NOW));
-    if (mutate && input.includes("/mutate")) return mutate();
-    throw new Error(`Unexpected call: ${input}`);
-  });
+function contextSession(m: ReturnType<typeof mutableState>, context: NonNullable<RenderOpts["context"]>, mutate?: () => ResLike) {
+  const fetchImpl = vi.fn(async (path: string) => path.includes("/mutate") && mutate ? mutate() : ok(mkSnap(m, NOW)));
+  return { fetchImpl, context };
 }
 
 const coinsCtx = (events: unknown[], coinSignals: Record<string, unknown> = {}, provenance: typeof okProv | typeof unavailProv = okProv) =>
   ok(ver({ context: { kind: "coins", activeDepegs: { provenance, events }, coinSignals } }));
-const preview = (adds: string[], removes: string[] = []) => ok({
-  contractVersion: CON_V, catalogVersion: CAT_V,
-  result: { kind: "bulk-watchlist-preview", expectedPreferenceGeneration: 1, previewFingerprint: FP, adds, removes, unchanged: [], sourceImpact: [], undo: { expectedPreferenceGeneration: 2, expectedFingerprint: FP, restoreDirectRows: [], removeStablecoinIds: adds } },
+const applied = (state: TelegramMiniAppState, adds: string[], removes: string[] = []) => stateResponse(state, {
+  bulkResult: { adds, removes, unchanged: [], sourceImpact: [] },
+  undo: { expectedPreferenceGeneration: 2, expectedFingerprint: FP, restoreDirectRows: [], removeStablecoinIds: adds },
 });
 
 const swName = (l: string) => (n: string) => n === l || n.startsWith(`${l}:`);
@@ -181,7 +188,7 @@ function hideFor(ms: number): void {
   document.dispatchEvent(new Event("visibilitychange"));
 }
 
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.sessionStorage.clear(); Reflect.deleteProperty(window, "Telegram"); setPath(""); });
+afterEach(() => { cleanupFrontendTest(); fixture.catalog = undefined; vi.restoreAllMocks(); window.sessionStorage.clear(); Reflect.deleteProperty(window, "Telegram"); setPath(""); });
 
 describe("PharosWatchBotMiniAppPage", () => {
   it("makes forget-me terminal for retained native Back, Settings, and Main callbacks", async () => {
@@ -250,7 +257,7 @@ describe("PharosWatchBotMiniAppPage", () => {
   it("starts hash-based session fetch immediately with late SDK binding, preconnect links, and no-SDK fallback", async () => {
     vi.useFakeTimers();
     setPath(`#tgWebAppData=${INIT}&tgWebAppVersion=9.0&tgWebAppPlatform=tdesktop`);
-    const m = vi.fn().mockResolvedValue(ok(baseState));
+    const m = vi.fn().mockResolvedValue(stateResponse(baseState));
     installFetch(m);
     render(<PharosWatchBotMiniAppPage />);
     for (const s of ['link[rel="preconnect"][href="https://api.pharos.watch"]', 'link[rel="preconnect"][href="https://telegram.org"]', 'script[src="https://telegram.org/js/telegram-web-app.js"]']) expect(document.querySelector(s)).toBeTruthy();
@@ -267,7 +274,7 @@ describe("PharosWatchBotMiniAppPage", () => {
 
     cleanup();
     Reflect.deleteProperty(window, "Telegram");
-    const signed = "auth_date=1800000000&hash=abc&user=%7B%7D", m2 = vi.fn().mockResolvedValue(ok(baseState));
+    const signed = "auth_date=1800000000&hash=abc&user=%7B%7D", m2 = vi.fn().mockResolvedValue(stateResponse(baseState));
     setPath(`#tgWebAppData=${encodeURIComponent(signed)}&tgWebAppVersion=9.0&tgWebAppPlatform=tdesktop`);
     installFetch(m2);
     render(<PharosWatchBotMiniAppPage />);
@@ -295,7 +302,7 @@ describe("PharosWatchBotMiniAppPage", () => {
     await wf(() => hasT("Telegram couldn't confirm this window. Close and reopen it from PharosWatchBot."));
 
     cleanup();
-    const main = nativeBtn(), retry = seq(fail(500, { error: "Unavailable" }), ok(baseState));
+    const main = nativeBtn(), retry = seq(fail(500, { error: "Unavailable" }), stateResponse(baseState));
     renderMiniApp({ fetchImpl: retry, launch: withMain(main) });
     await wf(() => hasT("Couldn't load your alerts. Try again."));
     await mainIs(main, "Try again");
@@ -396,9 +403,9 @@ describe("PharosWatchBotMiniAppPage", () => {
     expect([Boolean(btn("Browse coins")), xMain.isVisible, calls(xFetch)]).toEqual([true, false, 1]);
   });
 
-  it("adds coins through one ranked multi-select, the bulk preview/confirm pair, and a snackbar undo", async () => {
+  it("adds coins through one ranked multi-select, one bulk apply, and a snackbar undo", async () => {
     const [main, back] = [nativeBtn(), nativeBtn()], state = ranked();
-    const m = seq(ok(state), preview([USDT, USD0]), ok(state), ok(state));
+    const m = seq(stateResponse(state), applied(state, [USDT, USD0]), stateResponse(state));
     await renderReady({ fetchImpl: m, launch: { MainButton: main, BackButton: back } });
     tap(L_ADD);
     setInput(searchEl(), "usd");
@@ -419,23 +426,22 @@ describe("PharosWatchBotMiniAppPage", () => {
     tapMain(main);
     await wf(() => hasT("Added 2 coins."));
     const sel = { addStablecoinIds: [USDT, USD0], removeStablecoinIds: [] };
-    expectMut(m, { kind: "preview-bulk-watchlist", ...sel }, 2);
-    expectMut(m, { kind: "confirm-bulk-watchlist", ...sel, expectedPreferenceGeneration: 1, previewFingerprint: FP }, 3);
+    expectMut(m, { kind: "apply-bulk-watchlist", ...sel, expectedPreferenceGeneration: 1, expectedDirectFingerprint: proof.directFingerprint }, 2);
     hasH(H_ON);
 
     tap("Undo");
     disabled(btn("Undo"), true);
-    await waitCalls(m, 4);
+    await waitCalls(m, 3);
     expectMut(m, { kind: "undo-bulk-watchlist", expectedPreferenceGeneration: 2, expectedFingerprint: FP, restoreDirectRows: [], removeStablecoinIds: [USDT, USD0] });
   });
 
-  it.each(["preview", "confirm"])("reconciles snackbar Undo with a draft and retains it after a failed %s", async (failure) => {
+  it("reconciles snackbar Undo with a draft and retains it after a failed apply", async () => {
     const main = nativeBtn(), state = ranked();
     const undo = {
       expectedPreferenceGeneration: 2, expectedFingerprint: FP, removeStablecoinIds: [],
       restoreDirectRows: [{ stablecoinId: USDC, alertDews: true, alertDepeg: true, alertSafety: false, alertLaunch: false, alertReserve: false, overrideDews: false, overrideDepeg: false, overrideSafety: false, overrideLaunch: false, overrideReserve: false, dewsMinBand: "ALERT" as const, safetyMode: null, depegWorseningBpsStep: 250 }],
     };
-    const m = seq(ok(state), ok(ver({ stateRevision: "removed", state: { ...state, subscriptions: [] }, undo })), ok(state));
+    const m = seq(stateResponse(state), stateResponse({ ...state, subscriptions: [] }, { undo }), stateResponse(state));
     await renderReady({ fetchImpl: m, startParam: C_USDC, launch: withMain(main) });
     tap("Use All stablecoins settings for USDC");
     await findT("USDC reset to All stablecoins settings.");
@@ -450,16 +456,14 @@ describe("PharosWatchBotMiniAppPage", () => {
     click(chk(C_FOL));
     await ready(L_SAVE2);
     const sel = { addStablecoinIds: [USD0], removeStablecoinIds: [USDC] };
-    if (failure === "confirm") m.mockResolvedValueOnce(preview(sel.addStablecoinIds, sel.removeStablecoinIds));
     m.mockResolvedValueOnce(fail(500));
     tapMain(main);
     await findT(L_CANT);
-    const fc = failure === "confirm" ? 5 : 4;
-    await ready(L_SAVE2, fc);
+    await ready(L_SAVE2, 4);
     expect([checked(chk(C_REM)), checked(chk(`${C_USD0}, will be added`))]).toEqual(["false", "true"]);
-    m.mockResolvedValueOnce(preview(sel.addStablecoinIds, sel.removeStablecoinIds)).mockResolvedValueOnce(ok(state));
+    m.mockResolvedValueOnce(applied(state, sel.addStablecoinIds, sel.removeStablecoinIds));
     tapMain(main);
-    await wf(() => { expect(calls(m)).toBe(fc + 2); expectMut(m, { kind: "confirm-bulk-watchlist", ...sel, expectedPreferenceGeneration: 1, previewFingerprint: FP }, fc + 2); });
+    await wf(() => { expect(calls(m)).toBe(5); expectMut(m, { kind: "apply-bulk-watchlist", ...sel, expectedPreferenceGeneration: 1, expectedDirectFingerprint: proof.directFingerprint }, 5); });
     await findT("Added 1 coin, removed 1.");
   });
 
@@ -489,7 +493,7 @@ describe("PharosWatchBotMiniAppPage", () => {
   });
 
   it("states a snooze once in the status strip, keeps inline Resume when blocked or without MainButton", async () => {
-    const state = withSnooze(9_000_000_000), m = seq(ok(state), ok(baseState));
+    const state = withSnooze(9_000_000_000), m = seq(stateResponse(state), stateResponse(baseState));
     await renderReady({ fetchImpl: m });
     hasH("Alerts paused");
     noGrp(L_PAUSE);
@@ -540,7 +544,7 @@ describe("PharosWatchBotMiniAppPage", () => {
 
   it("keeps refreshing readable state after the 5-minute edit window and routes edits to reopen", async () => {
     freezeNow();
-    const main = nativeBtn(), m = seq(ok(baseState)).mockResolvedValue(ok(staleState));
+    const main = nativeBtn(), m = seq(stateResponse(baseState)).mockResolvedValue(stateResponse(staleState));
     renderMiniApp({ fetchImpl: m, launch: { MainButton: main, openTelegramLink: vi.fn() } });
     await tick(20);
     once(m);
@@ -559,14 +563,15 @@ describe("PharosWatchBotMiniAppPage", () => {
     expect([main.text, calls(m)]).toEqual([L_REOPEN, 3]);
   });
 
-  it("handles stale-auth on preview reads, expired initial session reads, and mutations without retrying", async () => {
-    const m1 = seq(ok(baseState), staleFail());
+  it("handles stale-auth on bulk applies, expired initial session reads, and mutations without retrying", async () => {
+    const m1 = seq(stateResponse(baseState), staleFail());
     await renderReady({ fetchImpl: m1 });
     tap(L_ADD);
     click(chk(C_USDT));
     tap(L_ADD1);
-    await findH(L_EXP);
-    hideFor(3_600_000);
+    await findH(H_EDIT);
+    await findT("Not saved: Added 1 coin. Reopen to edit.");
+    hideFor(1_000);
     await flush();
     expect(calls(m1)).toBe(2);
 
@@ -584,7 +589,7 @@ describe("PharosWatchBotMiniAppPage", () => {
     once(close);
 
     cleanup();
-    const m3 = await renderReady({ fetchImpl: seq(ok(ranked()), staleFail()), startParam: C_USDC });
+    const m3 = await renderReady({ fetchImpl: seq(stateResponse(ranked()), staleFail()), startParam: C_USDC });
     click(sw(L_USDC_S));
     await findH(H_EDIT);
     hasT(L_UNSAVED);
@@ -594,29 +599,29 @@ describe("PharosWatchBotMiniAppPage", () => {
     expect(calls(m3)).toBe(2);
   });
 
-  it.each(["initial", "refresh", "edit", "preview", "context"])("ends invalid launch on %s without retry or controls", async (p) => {
+  it.each(["initial", "refresh", "edit", "apply", "context"])("ends invalid launch on %s without retry or controls", async (p) => {
     const bad = fail(401, { error: "Invalid Telegram Mini App session", code: "validation-error" }), open = vi.fn();
-    const m = p === "context" ? ctxFetch(mutableState({}), () => bad) : p === "initial" ? seq(bad) : seq(ok(ranked()), bad);
-    renderMiniApp({ fetchImpl: m, startParam: p === "preview" ? undefined : C_USDC, launch: { openTelegramLink: open } });
-    if (p === "preview") { await findH(H_ON); tap(L_ADD); click(chk(C_USDT)); tap(L_ADD1); }
+    const m = p === "initial" ? seq(bad) : seq(stateResponse(ranked()), bad);
+    renderMiniApp({ fetchImpl: m, context: p === "context" ? () => bad : undefined, startParam: p === "apply" ? undefined : C_USDC, launch: { openTelegramLink: open } });
+    if (p === "apply") { await findH(H_ON); tap(L_ADD); click(chk(C_USDT)); tap(L_ADD1); }
     else if (p === "edit" || p === "refresh") { await findH("USDC"); if (p === "edit") click(sw(L_USDC_S)); else hideFor(600_001); }
     await findT("Telegram couldn't confirm this window. Close and reopen it from PharosWatchBot.");
     noBtn("Try again"); noBtn(L_ADD1); expect(screen.queryByRole("switch")).toBeNull();
     hideFor(600_001); await flush();
-    expect(calls(m)).toBe(p === "initial" ? 1 : 2);
+    expect(calls(m)).toBe(p === "initial" || p === "context" ? 1 : 2);
     tap("Reopen Mini App");
-    openWith(open, p === "preview" ? "startapp=setup" : `startapp=${C_USDC}`);
+    openWith(open, p === "apply" ? "startapp=setup" : `startapp=${C_USDC}`);
   });
 
   it("keeps editing available after a 400 validation error", async () => {
-    const m = await renderReady({ startParam: C_USDC, fetchImpl: seq(ok(ranked()), fail(400, { code: "validation-error" })) });
+    const m = await renderReady({ startParam: C_USDC, fetchImpl: seq(stateResponse(ranked()), fail(400, { code: "validation-error" })) });
     click(sw(L_USDC_S));
     await findT("That change wasn't accepted. Nothing was saved.");
     disabled(sw(L_USDC_S), false); noBtn(L_REOPEN); expect(calls(m)).toBe(2);
   });
 
   it("keeps last-known state read-only through a refresh failure until retry", async () => {
-    const state = ranked(), m = seq(ok(state), fail(503, { error: "offline", code: "internal" }), ok(state));
+    const state = ranked(), m = seq(stateResponse(state), fail(503, { error: "offline", code: "internal" }), stateResponse(state));
     await renderReady({ fetchImpl: m, startParam: C_USDC });
     hideFor(600_001);
     await findH(L_REF);
@@ -631,20 +636,20 @@ describe("PharosWatchBotMiniAppPage", () => {
 
   it("wires one mutation through pending to confirmed state and shows inline Refresh on ambiguous failure", async () => {
     const next = withSub({ globalAlerts: { ...baseState.subscriber.globalAlerts, safety: true } });
-    const pending = deferOk(), m = await renderReady({ fetchImpl: seq(ok(baseState)).mockReturnValueOnce(pending.promise) });
+    const pending = deferOk(), m = await renderReady({ fetchImpl: seq(stateResponse(baseState)).mockReturnValueOnce(pending.promise) });
     tap(R_ALL);
     const safety = sw(L_ALL_S);
     click(safety);
     await waitCalls(m, 2);
     expect([checked(safety), safety.getAttribute("aria-busy"), screen.queryByRole("switch", { name: /Launch/ })]).toEqual(["false", "true", null]);
     disabled(sw("All stablecoins Reserve drift"), true);
-    pending.resolve(ok(next));
+    pending.resolve(stateResponse(next));
     await wf(() => expect(checked(sw(L_ALL_S))).toBe("true"));
     hasT("All stablecoins: Safety Score on.");
     expectMut(m, { kind: "set-global", alertType: "safety", enabled: true });
 
     cleanup();
-    const m2 = seq(ok(baseState), fail(500, { error: "x", code: "internal" }), ok(baseState));
+    const m2 = seq(stateResponse(baseState), fail(500, { error: "x", code: "internal" }), stateResponse(baseState));
     await renderReady({ fetchImpl: m2 });
     tap(R_ALL);
     click(sw(L_ALL_S));
@@ -660,7 +665,7 @@ describe("PharosWatchBotMiniAppPage", () => {
   it("keeps same-coin sibling controls interactive while coalescing, guards cross-entity writes, and survives stale-auth repeat & 409 update", async () => {
     const [first, second] = [deferOk(), deferOk()], coinState = ranked(), usdc = coinState.subscriptions[0]!;
     const withUsdc = (on: { safety?: true; reserve?: true }) => ranked({ subscriptions: [{ ...usdc, alertTypes: { ...usdc.alertTypes, ...on }, alertOverrides: { ...ALL_OFF, dews: true, depeg: true, ...on } }] });
-    const m = seq(ok(coinState)).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const m = seq(stateResponse(coinState)).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     await renderReady({ fetchImpl: m, startParam: C_USDC });
     const [safety, reserve] = [sw(L_USDC_S), sw(L_USDC_R)];
     click(safety);
@@ -670,10 +675,10 @@ describe("PharosWatchBotMiniAppPage", () => {
     expect([checked(reserve), reserve.getAttribute("data-queued")]).toEqual(["false", "true"]);
     tap("Back");
     hasT("Saving USDC changes…");
-    await act(async () => { first.resolve(ok(withUsdc({ safety: true }))); await Promise.resolve(); });
+    await act(async () => { first.resolve(stateResponse(withUsdc({ safety: true }))); await Promise.resolve(); });
     await waitCalls(m, 3);
     expectMut(m, setCoinOp({ alertTypes: { reserve: true } }), 3);
-    await act(async () => { second.resolve(ok(withUsdc({ safety: true, reserve: true }))); await Promise.resolve(); });
+    await act(async () => { second.resolve(stateResponse(withUsdc({ safety: true, reserve: true }))); await Promise.resolve(); });
     await wf(() => noT("Saving USDC changes…"));
 
     cleanup();
@@ -690,7 +695,7 @@ describe("PharosWatchBotMiniAppPage", () => {
     cleanup();
     const [main, openTg, close] = [nativeBtn(), vi.fn(), vi.fn()];
     window.sessionStorage.setItem("pharos-mini-app-version-refresh", "99:catalog-v99");
-    await renderReady({ fetchImpl: seq(ok(baseState), fail(409, { error: "v", code: "contract-version-mismatch", contractVersion: "99", catalogVersion: "catalog-v99" })), launch: { MainButton: main, openTelegramLink: openTg, close } });
+    await renderReady({ fetchImpl: seq(stateResponse(baseState), fail(409, { error: "v", code: "contract-version-mismatch", contractVersion: "99", catalogVersion: "catalog-v99" })), launch: { MainButton: main, openTelegramLink: openTg, close } });
     tap(/^All stablecoins/);
     click(sw(L_ALL_S));
     await findH("Update required");
@@ -701,7 +706,7 @@ describe("PharosWatchBotMiniAppPage", () => {
 
     cleanup();
     const dMain = nativeBtn();
-    const dFetch = seq(ok(coinState), fail(409, { error: "stale", code: "stale-bulk-preview" }), ok({ ...coinState, subscriptions: [usdc, { ...usdc, stablecoinId: USDT, symbol: "USDT", name: "Tether" }] }));
+    const dFetch = seq(stateResponse(coinState), fail(409, { error: "stale", code: "stale-bulk-preview" }), stateResponse({ ...coinState, subscriptions: [usdc, { ...usdc, stablecoinId: USDT, symbol: "USDT", name: "Tether" }] }));
     await renderReady({ fetchImpl: dFetch, launch: withMain(dMain) });
     tap(L_ADD);
     click(chk(C_USDT));
@@ -757,7 +762,7 @@ describe("PharosWatchBotMiniAppPage", () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
     const main = nativeBtn(), liveCounts: number[] = [];
     main.onClick.mockImplementation((cb: () => void) => { main.callbacks.push(cb); main.live.add(cb); liveCounts.push(main.live.size); });
-    const m = seq(ok(newUser), ok(withSnooze(9_000_000_000)), ok(withSnooze(null)));
+    const m = seq(stateResponse(newUser), stateResponse(withSnooze(9_000_000_000)), stateResponse(withSnooze(null)));
     await renderReady({ fetchImpl: m, launch: withMain(main) });
     await mainIs(main, `Follow ${L_TOP25}`);
     tapMain(main);
@@ -767,13 +772,13 @@ describe("PharosWatchBotMiniAppPage", () => {
     expect([Math.max(...liveCounts), new Set(main.callbacks).size]).toEqual([1, main.callbacks.length]);
 
     cleanup();
-    const main2 = nativeBtn(), pending = deferOk(), m2 = seq(ok(newUser)).mockReturnValueOnce(pending.promise);
+    const main2 = nativeBtn(), pending = deferOk(), m2 = seq(stateResponse(newUser)).mockReturnValueOnce(pending.promise);
     await renderReady({ fetchImpl: m2, launch: withMain(main2) });
     await mainIs(main2, `Follow ${L_TOP25}`);
     const h = main2.callbacks.at(-1)!;
     act(() => { h(); h(); });
     await waitCalls(m2, 2);
-    pending.resolve(ok(baseState));
+    pending.resolve(stateResponse(baseState));
     await wf(() => hasT("Following USD Top 25: early warnings and depegs."));
     expect(calls(m2)).toBe(2);
   });
@@ -811,8 +816,8 @@ describe("PharosWatchBotMiniAppPage", () => {
     const main = nativeBtn();
     const mutable = mutableState({ viewer: { mutationAuthExpiresAt: NOW + 120 }, directStateProof: { preferenceGeneration: 4, directFingerprint: "direct-v1-10-deadbeef" } });
     const applied = { ...mkSnap(mutable, NOW + 90), bulkResult: { adds: [USDT], removes: [], unchanged: [], sourceImpact: [] }, undo: { expectedPreferenceGeneration: 5, expectedFingerprint: "preview-v1-5-abcdef12", restoreDirectRows: [], removeStablecoinIds: [USDT] } };
-    const m = ctxFetch(mutable, () => coinsCtx([]), () => ok(applied));
-    renderMiniApp({ fetchImpl: m, launch: { MainButton: main, openTelegramLink: vi.fn() } });
+    const session = contextSession(mutable, () => coinsCtx([]), () => ok(applied));
+    const m = renderMiniApp({ ...session, launch: { MainButton: main, openTelegramLink: vi.fn() } });
     await tick(20);
     hasH(H_ON);
 
@@ -841,7 +846,7 @@ describe("PharosWatchBotMiniAppPage", () => {
     const coinsRes = coinsCtx([{ stablecoinId: USDC, direction: "below", peakDeviationBps: -150, currentDeviationBps: -130, priceUsd: 0.9871, pegReference: 1, startedAt: NOW - 600 }], { [USDC]: sig(0.9871, "WARNING", 68, "A-", 86), [USDT]: sig(0.9999, "CALM", 12, "B+", 78), "dai-makerdao": sig(1, "CALM", 10, "A-", 84) });
     const presetsRes = ok(ver({ context: { kind: "presets", provenance: okProv, presets: [{ id: "usd-top25", memberCount: 25, topSymbols: ["USDT", "USDC", "USDS"] }] } }));
     const ctxCalls: unknown[] = [];
-    await renderReady({ fetchImpl: ctxFetch(mutable, (req) => { ctxCalls.push(req); return req.kind === "presets" ? presetsRes : coinsRes; }) });
+    await renderReady({ ...contextSession(mutable, (req) => { ctxCalls.push(req); return req.kind === "presets" ? presetsRes : coinsRes; }) });
 
     await findH("USDC is off its peg");
     hasH("Off peg now");
@@ -861,7 +866,7 @@ describe("PharosWatchBotMiniAppPage", () => {
 
     cleanup();
     const unavailSig = { price: { provenance: unavailProv, priceUsd: null }, dews: { provenance: unavailProv, band: null, score: null }, safety: { provenance: unavailProv, ratingStatus: null, grade: null, score: null, held: false, methodologyVersion: null, publicationId: null } };
-    await renderReady({ fetchImpl: ctxFetch(mutable, () => coinsCtx([], { [USDC]: unavailSig }, unavailProv)) });
+    await renderReady({ ...contextSession(mutable, () => coinsCtx([], { [USDC]: unavailSig }, unavailProv)) });
     await findT("Live peg status unavailable.");
     tap(/^USDC/);
     await findT("Live data unavailable.");
@@ -875,7 +880,7 @@ describe("PharosWatchBotMiniAppPage", () => {
     const cool = () => fail(429, { error: "cool", code: "rate-limited", retryAfterSec: 1 });
     let coinsN = 0, presetsN = 0;
     renderMiniApp({
-      fetchImpl: ctxFetch(mutable, (req) => {
+      ...contextSession(mutable, (req) => {
         if (req.kind === "presets") { presetsN += 1; return cool(); }
         expect(req.kind).toBe("coins");
         if (++coinsN === 1) return cool();
@@ -920,7 +925,7 @@ describe("Mini App confirmed watcher status", () => {
     installMatchMediaMock();
     setTg();
     const ops: unknown[] = [];
-    mockFetch([{ match: "/api/telegram-mini-app/", respond: async (r) => new URL(r.url).pathname.endsWith("/mutate") ? (ops.push((await r.json() as { operation: unknown }).operation), { body: next }) : { body: state } }], { requireMatch: true });
+    installFetch(vi.fn((path, init) => path.includes("/mutate") ? (ops.push(JSON.parse(init.body).operation), stateResponse(next)) : stateResponse(state)));
     render(<PharosWatchBotMiniAppClient />);
     return ops;
   }

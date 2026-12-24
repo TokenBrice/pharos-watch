@@ -1,3 +1,4 @@
+import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import type { StablecoinData } from "@shared/types/supply";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { DatabaseSync } from "node:sqlite";
@@ -74,16 +75,16 @@ interface PsiMetadata {
 
 function makeStabilityAsset(overrides: Partial<StablecoinData> = {}): StablecoinData {
   const nowSec = Math.floor(Date.now() / 1000);
-  return {
+  return makeStablecoin({
     id: "usdt-tether", name: "Tether USD", symbol: "USDT", geckoId: "tether",
-    pegType: "peggedUSD", pegMechanism: "fiat-backed", listingClass: "core-stablecoin", price: 1,
+    listingClass: "core-stablecoin",
     priceSource: "defillama", priceConfidence: "high", priceUpdatedAt: nowSec,
     priceObservedAt: nowSec, priceObservedAtMode: "upstream", priceSyncedAt: nowSec,
-    consensusSources: [], agreeSources: [], supplySource: "defillama",
+    supplySource: "defillama",
     circulating: { peggedUSD: 100_000_000 }, circulatingPrevDay: { peggedUSD: 99_000_000 },
     circulatingPrevWeek: { peggedUSD: 98_000_000 }, circulatingPrevMonth: { peggedUSD: 97_000_000 },
-    chainCirculating: {}, chains: [], ...overrides,
-  };
+    ...overrides,
+  });
 }
 
 function makeUnpricedFalconAsset(): StablecoinData {
@@ -421,7 +422,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
   it.each([
     ["is unavailable", { dewsUnavailable: true }, "", "stress_signal_publication_rows"],
-    ["has unverified legacy coverage", {}, "UPDATE cache SET value = json_remove(value, '$.coverageVersion', '$.expectedRowCount', '$.stablecoinIdsDigest') WHERE key = 'dews:published-generation'", "generation-coverage-unverified"],
+    ["has unverified legacy coverage", {}, "UPDATE cache SET value = json_remove(value, '$.coverageVersion', '$.expectedRowCount', '$.stablecoinIdsDigest') WHERE key = 'dews:published-generation'", "invalid-pointer:missing coverage proof"],
   ] as const)("returns degraded when the DEWS dependency %s", async (_label, options, sql, reason) => {
     const db = makeDb(options);
     if (sql) db.sqlite.exec(sql);
@@ -435,7 +436,8 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("returns degraded when DEWS has no latest rows", async () => {
-    const db = makeDb({ dewsRows: [] });
+    const db = makeDb();
+    db.sqlite.exec("DELETE FROM stress_signal_publication_rows");
 
     const result = await computeAndStoreStabilityIndex(db);
 

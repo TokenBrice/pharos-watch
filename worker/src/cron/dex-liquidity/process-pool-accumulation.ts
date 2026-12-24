@@ -49,7 +49,7 @@ export function accumulatePoolMetrics(
   const balanceRatio =
     (enrichment.hasMeasuredBalance ? curveData?.balanceRatioById?.[stablecoinId] : undefined) ??
     enrichment.balanceRatio;
-  const pairQuality = computePoolPairQuality(poolSymbols, meta.symbol);
+  const pairQuality = computePoolPairQuality(poolSymbols, meta.symbol, stablecoinId, identity.matchedIds);
   // computePoolQualityContribution runs its optimistic balanceHealth=1 path when
   // no measured Curve balance data exists for this pool.
   if (fallbackCounters && !enrichment.hasMeasuredBalance) fallbackCounters.unmeasuredBalanceOptimistic++;
@@ -72,7 +72,7 @@ export function accumulatePoolMetrics(
   );
 
 
-  const poolPrice = curveData?.tokenPrices[meta.symbol.toUpperCase()];
+  const poolPrice = curveData?.tokenPrices[stablecoinId];
   // Preserve the native physical identity after a proven address/unique-token join.
   // A two-token discovery row cannot dedupe a three-token Curve fingerprint.
   const exactCurveAddress = enrichment.curveAddressMatch ? curveData?.poolAddress : undefined;

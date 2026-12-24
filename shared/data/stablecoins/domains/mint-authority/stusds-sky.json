@@ -74,6 +74,46 @@
           }
         ],
         "evidence": "At Ethereum block 26095796, stUSDS.wards(0xbe8e3e3618f7474f8cb1d074a26affef007e98fb) returned 1. PauseProxy.owner() returned DSPause 0xbe286431454714f511008713973d3b053a2d38f3 and delay() returned 172800 seconds. The unchanged implementation source gates _authorizeUpgrade with the wards-based auth modifier."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xbb865f94b8a92e57f79fcc89dfd4dcf0d3fdea16",
+        "label": "stUSDS rate setter facilitator Safe",
+        "role": "cap-admin",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Can raise the stUSDS deposit cap and borrow ceiling up to 1 billion USDS each through the rate setter, at most once every 16 hours. It cannot mint shares without a USDS deposit.",
+        "safe": {
+          "threshold": 2,
+          "owners": [
+            "0x010a0149c8e7df265522feaabc4e3a670e0a900d",
+            "0x3452baf47787a3fad21032df4e04669740e69d4d",
+            "0xf9741468a1594354c78cde204c5a5b2ee22ac6ec"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 26692010,
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691843,
+        "sources": [
+          {
+            "label": "StUsdsRateSetter verified source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x30784615252B13E1DbE2bDf598627eaC297Bf4C5?fields=sources"
+          },
+          {
+            "label": "Facilitator Safe",
+            "url": "https://etherscan.io/address/0xbb865f94b8a92e57f79fcc89dfd4dcf0d3fdea16#readContract"
+          }
+        ],
+        "evidence": "At Ethereum block 26691843, StUsdsRateSetter 0x30784615252B13E1DbE2bDf598627eaC297Bf4C5 was a ward of stUSDS and returned buds = 1 for this Safe, tau = 57600 seconds, maxLine = 1 billion USDS and maxCap = 1 billion USDS. Its set() function, open only to facilitators, files the stUSDS rate, borrow rate, borrow ceiling and deposit cap with no Sky Pause delay. The Safe (v1.4.1) had threshold 2 of 3 owners, no modules and no guard."
       }
     ],
     "economicCapSemantics": "raiseable",

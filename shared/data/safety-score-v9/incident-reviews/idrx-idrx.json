@@ -1,0 +1,1075 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 314,
+      "reviewId": "i04usatb-idrx-idrx-056d61b988eeac59fbc0-20261011",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
+        "controlIds": [
+          "idrx-evm-burnbridge-entrypoint",
+          "idrx-issuer-api-bridge-processor",
+          "idrx-polygon-default-admin",
+          "idrx-polygon-legacy-minter",
+          "idrx-polygon-minter-safe",
+          "idrx-polygon-minter-safe-b",
+          "idrx-polygon-minter-safe-c",
+          "idrx-polygon-upgrader-timelock"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:35:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I04USATb)",
+      "windowStartSec": 1684817175,
+      "windowEndSec": 1791700557,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:08d1debe5b7b9ab891ad3441",
+        "surface:245d40d26be60b63ce080454",
+        "surface:615e616f6fb574f6c0e7f2b0"
+      ],
+      "sourcesRefs": [
+        "source:fa3fbad0a0d26d69bfcc7186",
+        "source:40bf01e5ddabfa8bf4f4c069",
+        "source:82418935d890f34c42a692c4",
+        "source:77f320dbca0bbafa7fb58134",
+        "source:f23401d2df76841094aca4a7",
+        "source:163a6ca6d282eeea69f5f7ef",
+        "source:49905ef6546704ec22d813a2",
+        "source:d3043d3ea37c8e0ec63a32ef",
+        "source:1f30dd98bbdc4397f1d2921d"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "IDRX control correction 2026-12-22",
+        "reason": "The control set changed: legacy minter EOA 0x71275e8fd8249109fb9bf318d4e6dbbf6f08b6d6 lost MINTER_ROLE at Polygon block 96821127 (2026-11-06), and Safe minters idrx-polygon-minter-safe-d and idrx-polygon-minter-safe-e were added on 2026-11-20. The new Safes were not part of this search, so no successor review is claimed."
+      }
+    },
+    {
+      "_order": 315,
+      "reviewId": "i04usatb-idrx-idrx-9db79d621bc23df99fe5-20261011",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "controlIds": [
+          "idrx-base-default-admin",
+          "idrx-base-elevated-minter-burner",
+          "idrx-base-minter-safe-a",
+          "idrx-base-minter-safe-b",
+          "idrx-base-minter-safe-c",
+          "idrx-evm-burnbridge-entrypoint",
+          "idrx-issuer-api-bridge-processor"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:35:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I04USATb)",
+      "windowStartSec": 1730107151,
+      "windowEndSec": 1791700557,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:08d1debe5b7b9ab891ad3441",
+        "surface:25ea89b96012d8ac2965839a",
+        "surface:615e616f6fb574f6c0e7f2b0"
+      ],
+      "sourcesRefs": [
+        "source:e16691abe0fecb7b7632295e",
+        "source:40bf01e5ddabfa8bf4f4c069",
+        "source:0208a2b9a9ba1afa153aaddb",
+        "source:807a1f2d1ccc7c3d8eb00b80",
+        "source:dba7bd6a8401bb143ffd18f2",
+        "source:82418935d890f34c42a692c4",
+        "source:77f320dbca0bbafa7fb58134",
+        "source:1f30dd98bbdc4397f1d2921d"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "IDRX control correction 2026-12-22",
+        "reason": "The control set changed: ElevatedMinterBurner 0xfe328208da684e2da63dc27837869e33507dd0ae lost its token roles at Base block 53731327 (2026-11-06), and Safe minters idrx-base-minter-safe-d and idrx-base-minter-safe-e were added on 2026-11-20. The new Safes were not part of this search, so no successor review is claimed."
+      }
+    },
+    {
+      "_order": 316,
+      "reviewId": "i04usatb-idrx-idrx-9ed1add2d02abbf12ea9-20261011",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "controlIds": [
+          "idrx-evm-burnbridge-entrypoint",
+          "idrx-issuer-api-bridge-processor"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:35:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I04USATb)",
+      "windowStartSec": 1760521700,
+      "windowEndSec": 1791700557,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:08d1debe5b7b9ab891ad3441",
+        "surface:779150e6d10028fe3b297a76",
+        "surface:615e616f6fb574f6c0e7f2b0"
+      ],
+      "sourcesRefs": [
+        "source:11decb1dbd5af262ea0fa0f8",
+        "source:40bf01e5ddabfa8bf4f4c069",
+        "source:82418935d890f34c42a692c4",
+        "source:00f4ba06b7bdb0122bcab6e0",
+        "source:b4a273543f1bcdfa4fd23d88",
+        "source:6bf7cd65148172bf84698b06",
+        "source:77f320dbca0bbafa7fb58134",
+        "source:1f30dd98bbdc4397f1d2921d"
+      ]
+    },
+    {
+      "_order": 542,
+      "reviewId": "j04usdg-idrx-idrx-909755b8ac65ffca9f7d-20261011",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
+        "controlIds": [
+          "idrx-bsc-default-admin",
+          "idrx-bsc-inert-minter-assignment",
+          "idrx-bsc-minter-safe",
+          "idrx-bsc-minter-safe-b",
+          "idrx-bsc-minter-safe-c",
+          "idrx-bsc-upgrader-timelock",
+          "idrx-evm-burnbridge-entrypoint",
+          "idrx-issuer-api-bridge-processor"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:48:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J04USDG)",
+      "windowStartSec": 1689317252,
+      "windowEndSec": 1791704893,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e60059b4d9bb7b3dc7297344",
+        "surface:2dbcb616af04716f95614eb6",
+        "surface:772b38fca470c5ade77dea86",
+        "surface:ece29bd7ebb19492a2dde70e"
+      ],
+      "sourcesRefs": [
+        "source:1449ada4ba696c0355304a7b",
+        "source:5f42a4c2994fd0620d8cec4c",
+        "source:fc54d242e76e39e58abd86a8",
+        "source:135c5b076068c08d806f8a6a",
+        "source:e340554dcc2f14aa589a37fd",
+        "source:dab103b86b90354e61b9b418",
+        "source:31c38712a63821a3c288f826",
+        "source:e08d9b0b62cdd6dcde9f5592",
+        "source:f6491de788f3cf756fc6e3e5",
+        "source:05deeebbe8f8939364c037d3",
+        "source:b95bee9da22141b1780975e9"
+      ],
+      "retired": {
+        "reviewedAt": "2026-11-27T23:40:00Z",
+        "reviewer": "Pharos 2026-11-27 issue-resolution lane L4a (#2362 BSC minter-Safe rotation)",
+        "reason": "The BSC lane's authored contributor set changed on 2026-11-27 (#2362): risk-review control idrx-bsc-inert-minter-assignment (counterfactual Safe 0xf80fdf24, MINTER_ROLE revoked at block 131940931) was removed, idrx-bsc-minter-safe became admin-only after its block 131940992 MINTER_ROLE revocation, and Safe 1.5.0 minters idrx-bsc-minter-safe-d (0x74fc44f2) and idrx-bsc-minter-safe-e (0x691e35e2) were added. This aggregate names the superseded set and no longer matches; retired, not deleted, to keep provenance. Successor review: pharos-2362-idrx-idrx-bsc-20261127."
+      }
+    },
+    {
+      "_order": 543,
+      "reviewId": "pharos-2362-idrx-idrx-bsc-20261127",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
+        "controlIds": [
+          "idrx-bsc-default-admin",
+          "idrx-bsc-minter-safe",
+          "idrx-bsc-minter-safe-b",
+          "idrx-bsc-minter-safe-c",
+          "idrx-bsc-minter-safe-d",
+          "idrx-bsc-minter-safe-e",
+          "idrx-bsc-upgrader-timelock",
+          "idrx-evm-burnbridge-entrypoint",
+          "idrx-issuer-api-bridge-processor"
+        ]
+      },
+      "reviewedAt": "2026-11-27T23:40:00Z",
+      "reviewer": "Pharos 2026-11-27 issue-resolution lane L4a (#2362 BSC minter-Safe rotation)",
+      "windowStartSec": 1689317252,
+      "windowEndSec": 1795821958,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ca5bc5eea72d21aca91da76b",
+        "surface:9464a92cefad86127e811ff5",
+        "surface:cc67a9d55d30c2b6b74d64c4",
+        "surface:8d654cd9e133853917dac31e"
+      ],
+      "sourcesRefs": [
+        "source:899591617bf10a344315415a",
+        "source:889b70089cc4d00576e11108",
+        "source:1b8e4fa8066e7184305ca408",
+        "source:6965e20b31d2cc8e4a4ef2ac",
+        "source:c076c3b22417167da5d7ee56"
+      ]
+    },
+    {
+      "_order": 544,
+      "reviewId": "j04usdg-idrx-idrx-f395636137e0e7dd9364-20261011",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "controlIds": [
+          "idrx-evm-burnbridge-entrypoint",
+          "idrx-issuer-api-bridge-processor",
+          "idrx-worldchain-default-admin",
+          "idrx-worldchain-minter-safe",
+          "idrx-worldchain-minter-safe-b",
+          "idrx-worldchain-minter-safe-c",
+          "idrx-worldchain-upgrader-timelock"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:48:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J04USDG)",
+      "windowStartSec": 1744703549,
+      "windowEndSec": 1791704893,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e60059b4d9bb7b3dc7297344",
+        "surface:2dbcb616af04716f95614eb6",
+        "surface:772b38fca470c5ade77dea86",
+        "surface:2bb74b773b1399d2e09479cf"
+      ],
+      "sourcesRefs": [
+        "source:2be3893e33b07f39b426168d",
+        "source:1449ada4ba696c0355304a7b",
+        "source:dab103b86b90354e61b9b418",
+        "source:31c38712a63821a3c288f826",
+        "source:e08d9b0b62cdd6dcde9f5592",
+        "source:f6491de788f3cf756fc6e3e5",
+        "source:47c700007ee9b07c01f0d8ef",
+        "source:3e7385354a315d0abbe2190b",
+        "source:3ca54c8c8a6ad7f0a226c8ad",
+        "source:5791c1c8e15c4f741614aee1"
+      ]
+    },
+    {
+      "_order": 772,
+      "reviewId": "inc6-idrx-idrx-solana-20261124",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur",
+        "controlIds": [
+          "idrx-issuer-api-bridge-processor",
+          "idrx-solana-current-mint-authority"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1769623767,
+      "windowEndSec": 1795485859,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:03cfc66d97fada527c0c6fa3",
+        "surface:323bdbece99268e2e1e3fdfd",
+        "surface:2a9e9c2e1aacd6af9d78fae6",
+        "surface:76976d9ea56cdfcead71fdda"
+      ],
+      "sourcesRefs": [
+        "source:6b6c14488d9b3c1906a3a791",
+        "source:ea5f75a5aa8cae3bc0322f40",
+        "source:b2a200257a08d38962eecfd8",
+        "source:ddbbd7fd3d96997a9766222e"
+      ]
+    },
+    {
+      "_order": 773,
+      "reviewId": "inc6-idrx-idrx-klaytn-20261124",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "klaytn:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "controlIds": [
+          "idrx-evm-burnbridge-entrypoint",
+          "idrx-issuer-api-bridge-processor"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1758032435,
+      "windowEndSec": 1795485476,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:03cfc66d97fada527c0c6fa3",
+        "surface:323bdbece99268e2e1e3fdfd",
+        "surface:2a9e9c2e1aacd6af9d78fae6",
+        "surface:4936e8689a656de210acfe7f"
+      ],
+      "sourcesRefs": [
+        "source:6b6c14488d9b3c1906a3a791",
+        "source:ea5f75a5aa8cae3bc0322f40",
+        "source:b2a200257a08d38962eecfd8",
+        "source:d4aa8cad83b27814fef0c0e0"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "IDRX control correction 2026-12-22",
+        "reason": "The control set changed: the Kaia review covered two controls, and the corrected record lists six, including the Safe minters, the admin and the upgrade timelock read at Kaia block 235766617. The added controls were not part of this search."
+      }
+    },
+    {
+      "_order": 774,
+      "reviewId": "inc6-idrx-idrx-celo-20261124",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "controlIds": [
+          "idrx-celo-bridge-admin-eoa",
+          "idrx-celo-bridge-admin-safe",
+          "idrx-celo-bridge-minter-safe-a",
+          "idrx-celo-bridge-minter-safe-b",
+          "idrx-celo-bridge-upgrader-timelock"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1788919886,
+      "windowEndSec": 1795485524,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:03cfc66d97fada527c0c6fa3",
+        "surface:323bdbece99268e2e1e3fdfd",
+        "surface:2a9e9c2e1aacd6af9d78fae6",
+        "surface:708a7a5e979ec5bb3c6befa9"
+      ],
+      "sourcesRefs": [
+        "source:6b6c14488d9b3c1906a3a791",
+        "source:ea5f75a5aa8cae3bc0322f40",
+        "source:b2a200257a08d38962eecfd8",
+        "source:3653f8519f9f610b7492c6b1"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-idrx-idrx-celo-20261206 after Wave 2B bridge-control expansion on celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22."
+      }
+    },
+    {
+      "_order": 829,
+      "reviewId": "w2b-r2-idrx-idrx-celo-20261206",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "controlIds": [
+          "idrx-celo-bridge-admin-eoa",
+          "idrx-celo-bridge-admin-safe",
+          "idrx-celo-bridge-minter-safe-a",
+          "idrx-celo-bridge-minter-safe-b",
+          "idrx-celo-bridge-minter-safe-c",
+          "idrx-celo-bridge-minter-safe-d",
+          "idrx-celo-bridge-upgrader-timelock",
+          "idrx-evm-burnbridge-entrypoint"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1788919886,
+      "windowEndSec": 1796595101,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4aef5ef88a5f2a5d6f6432b5",
+        "surface:17f685912a1b7d37c4decbb3",
+        "surface:348ef87a9e39b7b359699516"
+      ],
+      "sourcesRefs": [
+        "source:fa1f2d1fa3c66f1b066c6b9b",
+        "source:b7f0e310d49254cfe66bde23"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1564,
+      "id": "source:fa3fbad0a0d26d69bfcc7186",
+      "value": {
+        "label": "Current exact token pause",
+        "url": "https://api-polygon-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T05:29:34.169Z",
+        "location": "agents/curation-campaign/research/I04USATb-polygon-paused.json; numbered block 95327506; hash 0x2b1858d0b81f90902e5abedd559c08d8cdca3743f00658377cc299c7dc9e81e5; block timestamp 2026-10-11T05:28:30.000Z; actual helper state ok",
+        "excerpt": "paused()=false at artifact numbered block; recent emergency state, not lifetime event absence."
+      }
+    },
+    {
+      "_order": 1565,
+      "id": "source:82418935d890f34c42a692c4",
+      "value": {
+        "label": "IDRX bridge processing specification",
+        "url": "https://docs.idrx.co/integration/processing-bridge-idrx-request",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Source burn to issuer API/nonce to destination mint",
+        "excerpt": "Issuer-operated bridge, not independent external bridge. Private backend nonce history not demanded for practical negative bar."
+      }
+    },
+    {
+      "_order": 1566,
+      "id": "source:77f320dbca0bbafa7fb58134",
+      "value": {
+        "label": "IDRX issuer announcements",
+        "url": "https://idrx.co/en/articles/",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Retrieved article index and Introducing IDRX/Onchain Economy/Fail Safe articles; targeted issuer-chain incident/pause searches",
+        "excerpt": "No exact reviewed Polygon/Base/Gnosis bridge failure or active suspension found. Etherlink active pause is separately retained U; cannot contaminate or exonerate these controls."
+      }
+    },
+    {
+      "_order": 1567,
+      "id": "source:f23401d2df76841094aca4a7",
+      "value": {
+        "label": "Current known issuer account blacklist",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:05:36.170Z",
+        "location": "agents/curation-campaign/research/I04USATb-idrx-polygon-blacklisted-alchemy.json; numbered block 95327506; hash 0x2b1858d0b81f90902e5abedd559c08d8cdca3743f00658377cc299c7dc9e81e5; block timestamp 2026-10-11T05:28:30.000Z; actual helper state ok",
+        "excerpt": "isBlackListed(0x5515be1db2a513888f5cf375bf5c7956ee93c779)=false at same pause pin. This is a sampled relevant actor, not a full-account blacklist census."
+      }
+    },
+    {
+      "_order": 1568,
+      "id": "source:163a6ca6d282eeea69f5f7ef",
+      "value": {
+        "label": "Exact deployed-token activity",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x649a2da7b28e0d54c13d5eff95d3a660652742cc/logs",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Bounded own-chain displayed log page",
+        "excerpt": "Recent displayed ordinary Transfer95327802/2026-10-11T05:35:54Z; no pause/failure found in bounded page."
+      }
+    },
+    {
+      "_order": 1569,
+      "id": "source:49905ef6546704ec22d813a2",
+      "value": {
+        "label": "Exact implementation and ABI",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xfef07b30e5b453bc372f8a088cfca9276ef8dd79",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Own chain proxy-to-implementation and emergency ABI",
+        "excerpt": "Own chain verified IDRX implementation. paused()0x5c975abb and isBlackListed(address)0xe47d6060; no throughput-limit emergency getter."
+      }
+    },
+    {
+      "_order": 1570,
+      "id": "source:d3043d3ea37c8e0ec63a32ef",
+      "value": {
+        "label": "Exact first-activity receipt",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0xa964bd1caab719efb906d26a0f89c77ac331a0c466c60de4875c9d2eb6cdc736",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Token creation",
+        "excerpt": "2023-05-23T04:46:15Z; window starts at known creation."
+      }
+    },
+    {
+      "_order": 1571,
+      "id": "source:e16691abe0fecb7b7632295e",
+      "value": {
+        "label": "Current exact token pause | Current known issuer account blacklist",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:05:27.840Z",
+        "location": "agents/curation-campaign/research/I04USATb-idrx-base-paused.json; numbered block 52440555; hash 0xfc4f64461d3665b180d3ea37b638611008b520374ae8eb75996812a45313ac4b; block timestamp 2026-10-10T22:14:17.000Z; actual helper state ok | agents/curation-campaign/research/I04USATb-idrx-base-blacklisted.json; numbered block 52440555; hash 0xfc4f64461d3665b180d3ea37b638611008b520374ae8eb75996812a45313ac4b; block timestamp 2026-10-10T22:14:17.000Z; actual helper state ok",
+        "excerpt": "paused()=false at artifact numbered block; recent emergency state, not lifetime event absence. | isBlackListed(0x5515be1db2a513888f5cf375bf5c7956ee93c779)=false at same pause pin. This is a sampled relevant actor, not a full-account blacklist census."
+      }
+    },
+    {
+      "_order": 1572,
+      "id": "source:0208a2b9a9ba1afa153aaddb",
+      "value": {
+        "label": "Exact deployed-token activity",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22/logs",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Bounded own-chain displayed log page",
+        "excerpt": "Recent BurnWithAccountNumber/burn Transfer52454435/2026-10-11T05:56:57Z; no failure found in bounded page."
+      }
+    },
+    {
+      "_order": 1573,
+      "id": "source:807a1f2d1ccc7c3d8eb00b80",
+      "value": {
+        "label": "Exact implementation and ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Own chain proxy-to-implementation and emergency ABI",
+        "excerpt": "Own chain verified IDRX implementation. paused()0x5c975abb and isBlackListed(address)0xe47d6060; no throughput-limit emergency getter."
+      }
+    },
+    {
+      "_order": 1574,
+      "id": "source:dba7bd6a8401bb143ffd18f2",
+      "value": {
+        "label": "Exact first-activity receipt",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xc30485f35a852ccd7bcbd50ba9c609fabf392fa3dfe59d9ebcce44112ab003e8",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Token creation",
+        "excerpt": "2024-10-28T09:19:11Z; window starts at known creation."
+      }
+    },
+    {
+      "_order": 1575,
+      "id": "source:11decb1dbd5af262ea0fa0f8",
+      "value": {
+        "label": "Current exact token pause | Current known issuer account blacklist",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T06:05:28.085Z",
+        "location": "agents/curation-campaign/research/I04USATb-idrx-gnosis-paused.json; numbered block 48695619; hash 0x98df7560b0f2bd767f8fc7dc323b6fcd2486a1caf59d74f476d7e9435fba0d98; block timestamp 2026-10-11T04:14:25.000Z; actual helper state ok | agents/curation-campaign/research/I04USATb-idrx-gnosis-blacklisted.json; numbered block 48695619; hash 0x98df7560b0f2bd767f8fc7dc323b6fcd2486a1caf59d74f476d7e9435fba0d98; block timestamp 2026-10-11T04:14:25.000Z; actual helper state ok",
+        "excerpt": "paused()=false at artifact numbered block; recent emergency state, not lifetime event absence. | isBlackListed(0x5515be1db2a513888f5cf375bf5c7956ee93c779)=false at same pause pin. This is a sampled relevant actor, not a full-account blacklist census."
+      }
+    },
+    {
+      "_order": 1576,
+      "id": "source:00f4ba06b7bdb0122bcab6e0",
+      "value": {
+        "label": "Exact deployed-token activity",
+        "url": "https://gnosisscan.io/api/v2/addresses/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22/logs",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Bounded own-chain displayed log page",
+        "excerpt": "Sparse latest displayed ordinary Transfer47886746/2026-08-24T07:46:20Z; explorer synchronization/ongoing traffic not established. Partial verification flag disclosed; own Gnosis ABI identifies getters, not copied Base history."
+      }
+    },
+    {
+      "_order": 1577,
+      "id": "source:b4a273543f1bcdfa4fd23d88",
+      "value": {
+        "label": "Exact implementation and ABI",
+        "url": "https://gnosisscan.io/api/v2/smart-contracts/0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Own chain proxy-to-implementation and emergency ABI",
+        "excerpt": "Gnosis direct ABI is partially verified (is_fully_verified=false); no copied Base authority or history. paused()0x5c975abb and isBlackListed(address)0xe47d6060; no throughput-limit emergency getter."
+      }
+    },
+    {
+      "_order": 1578,
+      "id": "source:6bf7cd65148172bf84698b06",
+      "value": {
+        "label": "Exact first-activity receipt",
+        "url": "https://gnosisscan.io/api/v2/transactions/0xe0fb4f2e77919870991f2b2e824a74c2e4f11556839cb21f1780ea0ffa66207e",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Token creation",
+        "excerpt": "2025-10-15T09:48:20Z; window starts at known creation."
+      }
+    },
+    {
+      "_order": 2917,
+      "id": "source:1449ada4ba696c0355304a7b",
+      "value": {
+        "label": "Retained full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:52:17Z",
+        "location": "Retained predecessor full-feed observation and search",
+        "excerpt": "I04USATb-tracker-search.json:1299 full serialized rows searched across IDRX/issuer/rail/relevant chain terms; IDRX0 matches. Predecessor exact-address search retained. Chain-only/name collisions not assigned; bounded search not proof of absence."
+      }
+    },
+    {
+      "_order": 2918,
+      "id": "source:5f42a4c2994fd0620d8cec4c",
+      "value": {
+        "label": "bsc pinned emergency state",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:44:58.256Z",
+        "location": "Pinned batch provenance agents/curation-campaign/research/J04USDG-idrx-bsc-emergency-alchemy.json",
+        "excerpt": "Exact proxy0x649a2da7b28e0d54c13d5eff95d3a660652742cc; block126980803/hash0x9512f724d9ffe17e0e1c0b2d3aecc9959d24ce200f4404ec90e9be70875093f4/timestamp2026-10-11T07:36:27.000Z; EIP1967 implementation=0x00000000000000000000000020fad183dc35f4ae0d1d125ae2f3c4c43a53bbd0; paused()=false; isBlackListed(0x5515be1db2a513888f5cf375bf5c7956ee93c779)=false. Actual helper state ok; no failure-to-false or all-account inference."
+      }
+    },
+    {
+      "_order": 2919,
+      "id": "source:fc54d242e76e39e58abd86a8",
+      "value": {
+        "label": "bsc exact deployment activity",
+        "url": "https://bnbscan.com/api/v1/addresses/0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Same-explorer BNBScan JSON address API displays bounded exact-token transactions: successful standard transfer126781115/2026-10-10T06:38:14Z; latest successful126980458/2026-10-11T07:33:52Z selector0x880939a1 left undecoded. No claim unknown call benign or no lifetime emergency events. Own-chain verified implementation ABI and pinned current pointer agree. paused=false and isBlackListed(issuer actor)=false at block126980803/2026-10-11T07:36:27Z; actor-specific, not all-user blacklist census. Dwellir unavailable historical state is retained; explicit same-pin Alchemy succeeds."
+      }
+    },
+    {
+      "_order": 2920,
+      "id": "source:135c5b076068c08d806f8a6a",
+      "value": {
+        "label": "BSC exact creation transaction",
+        "url": "https://bnbscan.com/tx/0x0a31926efd533ebde10eb77c42603a03a06b92dc0d70648b515cf566197d6764",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Successful exact target contract creation29948779; source/Sourcify agree on transaction."
+      }
+    },
+    {
+      "_order": 2921,
+      "id": "source:e340554dcc2f14aa589a37fd",
+      "value": {
+        "label": "BSC exact creation block",
+        "url": "https://bscscan.com/block/29948779",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Exact creation block29948779/time2023-07-14T06:47:32Z/hash0x38137712c2807285f46e5fcb4c97b130b047e799d09620261d1ef4da166918fa."
+      }
+    },
+    {
+      "_order": 2922,
+      "id": "source:dab103b86b90354e61b9b418",
+      "value": {
+        "label": "Issuer-operated bridge flow",
+        "url": "https://docs.idrx.co/integration/processing-bridge-idrx-request",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Source burnBridge/burn-hash/chain/amount/nonce request to IDRX API, then issuer destination mint. No independent third-party rail implicated. Private backend lifetime history is not a practical-bar prerequisite."
+      }
+    },
+    {
+      "_order": 2923,
+      "id": "source:31c38712a63821a3c288f826",
+      "value": {
+        "label": "Issuer exact chain identities",
+        "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Exact BNB0x649a2da7b28e0d54c13d5eff95d3a660652742cc and World Chain0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 are distinct issuer-operated native deployments; no same-address sibling state borrowed."
+      }
+    },
+    {
+      "_order": 2924,
+      "id": "source:e08d9b0b62cdd6dcde9f5592",
+      "value": {
+        "label": "IDRX issuer announcements",
+        "url": "https://idrx.co/en/articles/",
+        "observedAt": "2026-10-11T07:48:13Z",
+        "location": "Retrieved article index and explicitly reused predecessor primary extractions; fresh targeted issuer-chain search re-observed at final review",
+        "excerpt": "Retrieved issuer article index through October2,2026 and primary Introducing/Onchain/FailSafe material plus targeted IDRX BNB/BSC/World bridge incident/exploit/pause/loss search. No known exact-control incident identified; unavailable status DNS/security PDF are not absence evidence. Targeted search is bounded, not a lifetime archive."
+      }
+    },
+    {
+      "_order": 2925,
+      "id": "source:f6491de788f3cf756fc6e3e5",
+      "value": {
+        "label": "Rekt independent incident search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:48:13Z",
+        "location": "Explicitly reused retrieved index plus bounded fresh indexed search at final review",
+        "excerpt": "Reused retrieved predecessor Rekt index and fresh site-qualified IDRX bridge/BSC/World Chain search; no direct IDRX article identified. BNB Bridge2022 and deUSD World Chain articles are not this issuer-native IDRX control."
+      }
+    },
+    {
+      "_order": 2926,
+      "id": "source:05deeebbe8f8939364c037d3",
+      "value": {
+        "label": "BSC verified implementation ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x20fad183dc35f4ae0d1d125ae2f3c4c43a53bbd0?fields=all",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Own-chain IDRX implementation creation/runtime exact_match; ABI paused(), isBlackListed(address), pause/unpause. Current pinned EIP1967 pointer matches. Proxy source separately has runtimeMatch=match/creationMatch=null, not claimed exact."
+      }
+    },
+    {
+      "_order": 2927,
+      "id": "source:b95bee9da22141b1780975e9",
+      "value": {
+        "label": "BSC proxy creation metadata",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x649a2da7b28e0d54c13d5eff95d3a660652742cc?fields=all",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Exact-address record names creation29948779/transaction0x0a31926efd533ebde10eb77c42603a03a06b92dc0d70648b515cf566197d6764 and AuctionHouseProxy initial implementation; current implementation independently pinned."
+      }
+    },
+    {
+      "_order": 2928,
+      "id": "source:2be3893e33b07f39b426168d",
+      "value": {
+        "label": "worldchain pinned emergency state",
+        "url": "https://api-worldchain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:44:48.562Z",
+        "location": "Pinned batch provenance agents/curation-campaign/research/J04USDG-idrx-worldchain-emergency.json",
+        "excerpt": "Exact proxy0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22; block36184258/hash0xdffae7dd2598a37651468051c4f6f989a9fafee5fda43900ca9ac3741aa2d0dc/timestamp2026-10-11T07:35:55.000Z; EIP1967 implementation=0x00000000000000000000000036aa37a29378cd3fe12fa67b7e1f0a7558ec8693; paused()=false; isBlackListed(0x5515be1db2a513888f5cf375bf5c7956ee93c779)=false. Actual helper state ok; no failure-to-false or all-account inference."
+      }
+    },
+    {
+      "_order": 2929,
+      "id": "source:47c700007ee9b07c01f0d8ef",
+      "value": {
+        "label": "worldchain exact deployment activity",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22/logs",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Same-explorer exact-address Blockscout JSON logs give bounded Transfer/Approval at36085789/2026-10-09T00:53:37Z/transaction0x5a2ce1525348ac5c5bf28f76ed13830310f409607a78e3e9e46d08a65369cf11. Not a lifetime emergency log census. Own-chain verified IDRX source/ABI and pinned current implementation pointer agree. paused=false and isBlackListed(issuer actor)=false at block36184258/2026-10-11T07:35:55Z; actor-specific, not all-user freeze census."
+      }
+    },
+    {
+      "_order": 2930,
+      "id": "source:3e7385354a315d0abbe2190b",
+      "value": {
+        "label": "World Chain verified own-chain ABI",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Verified contracts/IDRX.sol/compiler0.8.9 includes PausableUpgradeable and public isBlackListed mapping; ABI paused(), isBlackListed(address), pause/unpause. Current implementation pointer matches."
+      }
+    },
+    {
+      "_order": 2931,
+      "id": "source:3ca54c8c8a6ad7f0a226c8ad",
+      "value": {
+        "label": "World Chain exact creation receipt",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/transactions/0x78976cc75ec9776eb66caf88a4ac595067074348b2b8c977c4812d8d06887f67",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Success; exact target contract_creation/token_creation at12683955/time2025-04-15T07:52:29Z."
+      }
+    },
+    {
+      "_order": 2932,
+      "id": "source:5791c1c8e15c4f741614aee1",
+      "value": {
+        "label": "World Chain exact creation events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/transactions/0x78976cc75ec9776eb66caf88a4ac595067074348b2b8c977c4812d8d06887f67/logs",
+        "observedAt": "2026-10-11T07:45:20Z",
+        "location": "Retrieved primary extraction retained by read-only scout and re-observed by parent; not a new remote-fetch claim",
+        "excerpt": "Upgraded to0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693 and RoleGranted to creator. Exact creation observation only."
+      }
+    },
+    {
+      "_order": 4272,
+      "id": "source:6b6c14488d9b3c1906a3a791",
+      "value": {
+        "label": "Complete DefiLlama hacks search for IDRX (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full JSON array (1,375 hack records through 2026-11-22)",
+        "excerpt": "Zero matches for IDRX, PT IDRX, Solana mint idrxZcP8..., or EVM address 0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 across all 1,375 records."
+      }
+    },
+    {
+      "_order": 4273,
+      "id": "source:ea5f75a5aa8cae3bc0322f40",
+      "value": {
+        "label": "Rekt leaderboard incident screen for IDRX (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "Published leaderboard __NEXT_DATA__ index (333 entries)",
+        "excerpt": "Zero matches for IDRX or PT IDRX across 333 entries."
+      }
+    },
+    {
+      "_order": 4274,
+      "id": "source:b2a200257a08d38962eecfd8",
+      "value": {
+        "label": "IDRX official supported chains and issuer bridge documentation (2026-11-24)",
+        "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address",
+        "observedAt": "2026-11-24T02:15:00Z",
+        "location": "IDRX supported chain and contract address registry + bridge docs (HTTP 200)",
+        "excerpt": "Official IDRX documentation lists active Kaia, Celo (0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22), and Solana (idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur) deployments under the issuer-operated API burn/mint bridge with no exploit, unbacked mint, or active pause disclosed on these three routes."
+      }
+    },
+    {
+      "_order": 4275,
+      "id": "source:ddbbd7fd3d96997a9766222e",
+      "value": {
+        "label": "Pinned Solana IDRX SPL mint creation, finalized account state, and recent 100-tx screen",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T02:04:41.887Z",
+        "location": "Solana slots 396532120 (tx 4pZkgPRH...) and 473170313; 100 recent signatures",
+        "excerpt": "Solana IDRX mint idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur created at slot 396532120 (2026-01-28T18:09:27.000Z). At finalized slot 473170313 (2026-11-24T02:04:19.000Z, blockhash GZfTosDkXi...): isInitialized=true, decimals=2, supply=104,073,124.79 IDRX, mintAuthorityOption=1 (Bpqui7hh...), freezeAuthorityOption=0 (no freeze authority). Most recent 100 signatures [471731560..473167422] show 0 failed transactions and no authority compromise."
+      }
+    },
+    {
+      "_order": 4276,
+      "id": "source:d4aa8cad83b27814fef0c0e0",
+      "value": {
+        "label": "Pinned Kaia (Klaytn) IDRX creation, emergency state, and 50k-block log scan",
+        "url": "https://public-en.node.kaia.io",
+        "observedAt": "2026-11-24T01:58:00.496Z",
+        "location": "Kaia (Klaytn) blocks 195966306 and 233281077; eth_getLogs [233231078..233281077]",
+        "excerpt": "Kaia (Klaytn) IDRX 0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 created at block 195966306 (2025-09-16T14:20:35.000Z, hash 0x05fceb01...). At block 233281077 (2026-11-24T01:57:56.000Z, hash 0x347be7f5...): totalSupply=14,267,424,123.31 IDRX, paused()=false. Bounded 50,000-block eth_getLogs returned 31 routine transfer/approval/bridge logs and 0 pause/upgrade/role/ownership admin events."
+      }
+    },
+    {
+      "_order": 4277,
+      "id": "source:3653f8519f9f610b7492c6b1",
+      "value": {
+        "label": "Pinned Celo IDRX creation, emergency state, and 50k-block log scan",
+        "url": "https://forno.celo.org",
+        "observedAt": "2026-11-24T01:58:48.718Z",
+        "location": "Celo blocks 77019128 and 83584766; eth_getLogs [83534767..83584766]",
+        "excerpt": "Celo IDRX 0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 created at block 77019128 (2026-09-09T02:11:26.000Z, hash 0x87b5f541...). At block 83584766 (2026-11-24T01:58:44.000Z, hash 0x159e2624...): totalSupply=9,867,636,557.06 IDRX, paused()=false. Bounded 50,000-block eth_getLogs returned 59 routine transfer/approval/bridge logs and 0 pause/upgrade/role/ownership admin events."
+      }
+    },
+    {
+      "_order": 4356,
+      "id": "source:899591617bf10a344315415a",
+      "value": {
+        "label": "Complete DefiLlama hacks search for IDRX (2026-11-27)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-27T23:29:47Z",
+        "location": "Full JSON array (1,380 hack records through 2026-11-27)",
+        "excerpt": "Zero matches for IDRX, PT IDRX, BSC token 0x649a2da7b28e0d54c13d5eff95d3a660652742cc or any BSC controller address (0xfcdd2816, 0x942ca56d, 0x3274da26, 0x74fc44f2, 0x691e35e2, 0x5515be1d, 0x58aa9720) across all 1,380 records. The 19 records since 2026-09-10 whose chain list includes BSC or Binance name other protocols (for example the 2026-11-22 Endurance Bridge ACE unbacked mint), none this token or its controls."
+      }
+    },
+    {
+      "_order": 4357,
+      "id": "source:889b70089cc4d00576e11108",
+      "value": {
+        "label": "Rekt leaderboard incident screen for IDRX (2026-11-27)",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-11-27T23:30:01Z",
+        "location": "Published leaderboard __NEXT_DATA__ index (334 entries)",
+        "excerpt": "Zero matches for IDRX or PT IDRX across 334 entries."
+      }
+    },
+    {
+      "_order": 4358,
+      "id": "source:1b8e4fa8066e7184305ca408",
+      "value": {
+        "label": "IDRX official supported chains, bridge documentation and article index (2026-11-27)",
+        "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address",
+        "observedAt": "2026-11-27T23:29:47Z",
+        "location": "Supported-chain registry, https://docs.idrx.co/integration/processing-bridge-idrx-request and https://idrx.co/en/articles/ (18 articles through 2026-11-27), all HTTP 200",
+        "excerpt": "The registry lists the BNB Smart Chain deployment 0x649a2da7b28e0d54c13d5eff95d3a660652742cc under the issuer-operated burnBridge/API/mint flow. Pause/unpause appear only as contract ABI entries; neither the docs nor the article index disclose an exploit, compromised key, unauthorized or unbacked mint, or a current pause or bridge halt."
+      }
+    },
+    {
+      "_order": 4359,
+      "id": "source:6965e20b31d2cc8e4a4ef2ac",
+      "value": {
+        "label": "Pinned BSC IDRX emergency state, role holders and role/upgrade event scan",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-11-27T23:30:25.697Z",
+        "location": "BSC block 136126254 (hash 0xcadffc7dea5776189be5832eaf2be8a8ac3dbd8a293df987c33d4a86bd32546b, 2026-11-27T23:25:58Z); paused/totalSupply via https://bnb-mainnet.g.alchemy.com/v2/ at the same pin; eth_getLogs [135641119,136126254] in 98 pinned 5,000-block ranges",
+        "excerpt": "At the pin paused()=false, totalSupply=1,222,493,044 IDRX (0 decimals), EIP-1967 implementation 0x20fad183dc35f4ae0d1d125ae2f3c4c43a53bbd0 with zero admin slot. MINTER_ROLE: Safes 0x942ca56d (2-of-8), 0x3274da26 (2-of-5), 0x74fc44f2 (2-of-6, Safe 1.5.0) and 0x691e35e2 (2-of-7, Safe 1.5.0); DEFAULT_ADMIN_ROLE: Safe 0xfcdd2816 (2-of-3) and EOA 0x5515be1d (also PAUSER/BLACKLIST); UPGRADER_ROLE: TimelockController 0x58aa9720 (getMinDelay=1). Every Safe returned empty module pagination with terminal 0x1 and zero guard slots. The RoleGranted/RoleRevoked/RoleAdminChanged/Upgraded scan since the 2026-11-25 roster pin returned no events (empty results are not lifetime proof)."
+      }
+    },
+    {
+      "_order": 4360,
+      "id": "source:c076c3b22417167da5d7ee56",
+      "value": {
+        "label": "Reviewed BSC role history behind the 2026-11-25 roster (mint-authority profile)",
+        "url": "https://bscscan.com/address/0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
+        "observedAt": "2026-11-25T10:45:26Z",
+        "location": "shared/data/stablecoins/domains/mint-authority/idrx-idrx.json BSC controls; complete RoleGranted/RoleRevoked history from deployment block 29948779 through BSC block 135641119 (hash 0x00aa4f88e8f13d8abc7ecade467ea244f499c8a5068d6884bf3259f534931520)",
+        "excerpt": "32 role events since deployment. The four after the 2026-07-30 review (28 events through block 113086546) are issuer-initiated DEFAULT_ADMIN rotations: MINTER_ROLE revoked from counterfactual Safe 0xf80fdf24 at block 131940931 and from Safe 0xfcdd2816 at block 131940992 (2026-11-06), and granted to Safe 1.5.0 proxies 0x74fc44f2 at block 134627818 and 0x691e35e2 at block 134627897 (2026-11-20). They are enumerated as operational role changes, not as compromise or unauthorized-mint incidents."
+      }
+    },
+    {
+      "_order": 4421,
+      "id": "source:fa1f2d1fa3c66f1b066c6b9b",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (idrx-idrx, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for IDRX / 0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 / burnBridge",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4422,
+      "id": "source:b7f0e310d49254cfe66bde23",
+      "value": {
+        "label": "Pinned Celo IDRX role & Safe reads (block 84694343, 2026-12-06T22:11:41Z)",
+        "url": "https://forno.celo.org",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Celo block 84694343 (hash 0xe3f627af5b1957efc482d69daa31a1d17bfcb739750a98cdb34822b52fe8ed38)",
+        "excerpt": "IDRX UUPS impl 0x36aa37a2..., paused()=false, totalSupply=1,698,542,276.77 IDRX; DEFAULT_ADMIN, 172800s UPGRADER Timelock, and all 4 MINTER Safes (A 2-of-7, B 2-of-5, C 2-of-6, D 2-of-7) verified live."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 826,
+      "id": "surface:08d1debe5b7b9ab891ad3441",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://idrx.co/en/articles/",
+        "finding": "No-known-incident for this exact issuer-operated deployment bridge control under the practical bar. Public issuer and tracker searches plus exact activity/source and current emergency flags reviewed. No exact incident or active pause found on this control. IDRX status DNS/PDF404 and private backend/lifetime history are not absence evidence or additional completion prerequisites."
+      }
+    },
+    {
+      "_order": 827,
+      "id": "surface:245d40d26be60b63ce080454",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x649a2da7b28e0d54c13d5eff95d3a660652742cc/logs",
+        "finding": "Recent displayed ordinary Transfer95327802/2026-10-11T05:35:54Z; no pause/failure found in bounded page. Current exact token paused=false and known issuer EOA not blacklisted at numbered pins."
+      }
+    },
+    {
+      "_order": 828,
+      "id": "surface:25ea89b96012d8ac2965839a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22/logs",
+        "finding": "Recent BurnWithAccountNumber/burn Transfer52454435/2026-10-11T05:56:57Z; no failure found in bounded page. Current exact token paused=false and known issuer EOA not blacklisted at numbered pins."
+      }
+    },
+    {
+      "_order": 829,
+      "id": "surface:779150e6d10028fe3b297a76",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gnosisscan.io/api/v2/addresses/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22/logs",
+        "finding": "Sparse latest displayed ordinary Transfer47886746/2026-08-24T07:46:20Z; explorer synchronization/ongoing traffic not established. Partial verification flag disclosed; own Gnosis ABI identifies getters, not copied Base history. Current exact token paused=false and known issuer EOA not blacklisted at numbered pins."
+      }
+    },
+    {
+      "_order": 1437,
+      "id": "surface:e60059b4d9bb7b3dc7297344",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://idrx.co/en/articles/",
+        "finding": "Retrieved issuer article index through October2,2026 and primary Introducing/Onchain/FailSafe material plus targeted IDRX BNB/BSC/World bridge incident/exploit/pause/loss search. No known exact-control incident identified; unavailable status DNS/security PDF are not absence evidence. Targeted search is bounded, not a lifetime archive. Exact control only; Etherlink active pause is NOT assigned to this deployment."
+      }
+    },
+    {
+      "_order": 1438,
+      "id": "surface:2dbcb616af04716f95614eb6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "I04USATb-tracker-search.json:1299 full serialized rows searched across IDRX/issuer/rail/relevant chain terms; IDRX0 matches. Predecessor exact-address search retained. Chain-only/name collisions not assigned; bounded search not proof of absence. Rekt bounded indexed search separately searched; issuer-native rail needs no invented third-party provider postmortem."
+      }
+    },
+    {
+      "_order": 1439,
+      "id": "surface:772b38fca470c5ade77dea86",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Reused retrieved predecessor Rekt index and fresh site-qualified IDRX bridge/BSC/World Chain search; no direct IDRX article identified. BNB Bridge2022 and deUSD World Chain articles are not this issuer-native IDRX control."
+      }
+    },
+    {
+      "_order": 1440,
+      "id": "surface:ece29bd7ebb19492a2dde70e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnbscan.com/api/v1/addresses/0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
+        "finding": "Same-explorer BNBScan JSON address API displays bounded exact-token transactions: successful standard transfer126781115/2026-10-10T06:38:14Z; latest successful126980458/2026-10-11T07:33:52Z selector0x880939a1 left undecoded. No claim unknown call benign or no lifetime emergency events. Own-chain verified implementation ABI and pinned current pointer agree. paused=false and isBlackListed(issuer actor)=false at block126980803/2026-10-11T07:36:27Z; actor-specific, not all-user blacklist census. Dwellir unavailable historical state is retained; explicit same-pin Alchemy succeeds."
+      }
+    },
+    {
+      "_order": 1441,
+      "id": "surface:2bb74b773b1399d2e09479cf",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22/logs",
+        "finding": "Same-explorer exact-address Blockscout JSON logs give bounded Transfer/Approval at36085789/2026-10-09T00:53:37Z/transaction0x5a2ce1525348ac5c5bf28f76ed13830310f409607a78e3e9e46d08a65369cf11. Not a lifetime emergency log census. Own-chain verified IDRX source/ABI and pinned current implementation pointer agree. paused=false and isBlackListed(issuer actor)=false at block36184258/2026-10-11T07:35:55Z; actor-specific, not all-user freeze census."
+      }
+    },
+    {
+      "_order": 2252,
+      "id": "surface:03cfc66d97fada527c0c6fa3",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address",
+        "finding": "IDRX official supported-chain registry, bridge processing guide (https://docs.idrx.co/integration/processing-bridge-idrx-request), and portal (https://idrx.co/) reviewed on 2026-11-24. Kaia, Celo, and Solana routes are active with zero disclosed contract compromises, unauthorized mints, or active bridge halts (Etherlink is excluded separately because its contract currently returns paused()=true). Bounded public search, not an exhaustive private incident archive."
+      }
+    },
+    {
+      "_order": 2253,
+      "id": "surface:323bdbece99268e2e1e3fdfd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks feed (1,375 records through 2026-11-22) searched for IDRX, PT IDRX, and exact EVM/Solana contract addresses. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2254,
+      "id": "surface:2a9e9c2e1aacd6af9d78fae6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for IDRX and PT IDRX. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2255,
+      "id": "surface:76976d9ea56cdfcead71fdda",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned Alchemy Solana RPC reads for IDRX mint idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur: created at slot 396532120 (2026-01-28T18:09:27.000Z, tx 4pZkgPRHfnThKAUhZsi1poDbtnDFq55exPj1VtFepvitmjtgMUTAJwGdenFnu64SCk4ewALYh3tnKQL2cFMQM4aQ); at finalized slot 473170313 (2026-11-24T02:04:19.000Z) supply=104,073,124.79 IDRX, isInitialized=true, mintAuthority active, freezeAuthority=none; recent 100-signature window [471731560..473167422] had 0 errors (bounded recent window, not lifetime census)."
+      }
+    },
+    {
+      "_order": 2256,
+      "id": "surface:4936e8689a656de210acfe7f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://public-en.node.kaia.io",
+        "finding": "Pinned Kaia (Klaytn) RPC reads for IDRX 0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22: created at block 195966306 (2025-09-16T14:20:35.000Z, hash 0x05fceb01a230017e32835a65f2f901cfa049c9290311c4d5ca4bec77586f73e9); at block 233281077 (2026-11-24T01:57:56.000Z, hash 0x347be7f50b2efedf08a4db9017dc8e89d227f84ef128d4a64ebaa0e5ea69e6f1) totalSupply=14,267,424,123.31 IDRX and paused()=false; bounded 50,000-block eth_getLogs [233231078..233281077] returned 31 normal token/bridge logs and 0 pause/upgrade/role/ownership admin events (bounded window, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2257,
+      "id": "surface:708a7a5e979ec5bb3c6befa9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://forno.celo.org",
+        "finding": "Pinned Celo RPC reads for IDRX 0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22: created at block 77019128 (2026-09-09T02:11:26.000Z, hash 0x87b5f54159245a2ccf1ff7774c07aa63c7de8b26e176a733f6a3325d4c578c55); at block 83584766 (2026-11-24T01:58:44.000Z, hash 0x159e262419673e02225cb0c7417df13dbc4189840a1cbbc8e7eb839029f41623) totalSupply=9,867,636,557.06 IDRX and paused()=false; bounded 50,000-block eth_getLogs [83534767..83584766] returned 59 normal token/bridge logs and 0 pause/upgrade/role/ownership admin events (bounded window, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2335,
+      "id": "surface:ca5bc5eea72d21aca91da76b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://idrx.co/en/articles/",
+        "finding": "IDRX article index (18 articles through 2026-11-27), supported-chain registry and bridge processing guide reviewed on 2026-11-27. No disclosed compromise, unauthorized or unbacked mint, theft, stuck supply, unauthorized upgrade, or current pause on the BSC deployment. Bounded public search, not an exhaustive private incident archive."
+      }
+    },
+    {
+      "_order": 2336,
+      "id": "surface:9464a92cefad86127e811ff5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks feed (1,380 records through 2026-11-27) searched for IDRX, PT IDRX, the BSC token and every BSC controller address. Zero matching entries; BSC-tagged 2026 records name other protocols."
+      }
+    },
+    {
+      "_order": 2337,
+      "id": "surface:cc67a9d55d30c2b6b74d64c4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "Published rekt.news leaderboard (334 entries) searched on 2026-11-27 for IDRX and PT IDRX. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2338,
+      "id": "surface:8d654cd9e133853917dac31e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "Pinned BSC reads at BSC block 136126254 (hash 0xcadffc7dea5776189be5832eaf2be8a8ac3dbd8a293df987c33d4a86bd32546b, 2026-11-27T23:25:58Z): paused()=false; role holders match the reviewed controls (MINTER Safes 0x942ca56d, 0x3274da26, 0x74fc44f2, 0x691e35e2; DEFAULT_ADMIN Safe 0xfcdd2816 and EOA 0x5515be1d; UPGRADER timelock 0x58aa9720). Role/upgrade/admin-change scan [135641119,136126254] returned no events. The complete deployment-to-135641119 history holds 32 role events; the four after the 2026-07-30 review (28 events through block 113086546) are the 2026-11-06 MINTER_ROLE revocations and 2026-11-20 grants, issuer role rotations, not incidents (bounded window, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2408,
+      "id": "surface:4aef5ef88a5f2a5d6f6432b5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for IDRX / 0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 / burnBridge; zero bridge-control, minter, or upgrade compromise records matched across [idrx-celo-bridge-admin-eoa, idrx-celo-bridge-admin-safe, idrx-celo-bridge-minter-safe-a, idrx-celo-bridge-minter-safe-b, idrx-celo-bridge-minter-safe-c, idrx-celo-bridge-minter-safe-d, idrx-celo-bridge-upgrader-timelock, idrx-evm-burnbridge-entrypoint]."
+      }
+    },
+    {
+      "_order": 2409,
+      "id": "surface:17f685912a1b7d37c4decbb3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://forno.celo.org",
+        "finding": "IDRX UUPS impl 0x36aa37a2..., paused()=false, totalSupply=1,698,542,276.77 IDRX; DEFAULT_ADMIN, 172800s UPGRADER Timelock, and all 4 MINTER Safes (A 2-of-7, B 2-of-5, C 2-of-6, D 2-of-7) verified live."
+      }
+    },
+    {
+      "_order": 2410,
+      "id": "surface:348ef87a9e39b7b359699516",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address",
+        "finding": "Official IDRX documentation lists Celo 0x18bc5bcc... as supported native deployment with 0 incidents in DefiLlama 1,395-row hacks query (2026-12-06T23:13Z)."
+      }
+    }
+  ]
+}

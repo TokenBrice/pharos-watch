@@ -1,0 +1,344 @@
+{
+  "entries": [
+    {
+      "_order": 331,
+      "id": "uw-inalpha-nest-68c96dffccd97cf1",
+      "assetId": "inalpha-nest",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:inalpha-nest:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R91)",
+      "sourcesRefs": [
+        "source:c2c90702f1296aeb8ba8551a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b57d5accceb4833f3b1bf799",
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:099557b077c7e6ca49f33cde",
+        "surface:d470f3a876629897afe56faa",
+        "surface:757380569b36bf32a58f24fa",
+        "surface:dc7c38b4835e72cdf1d6c96d",
+        "surface:03a4301799543bd2f6e044fc",
+        "surface:893ed9a11963fa4c101e2fd8",
+        "surface:fe471b146925e145297196d3"
+      ],
+      "rationale": "The exact same-notional queue-redemption settlement maximum for nWISDOM, nTBILL and inALPHA is undisclosed. Public policy provides estimates for most strategies and expressly allows larger/illiquid exits additional time. Current vault directory omits these legacy assets; legal terms and contract/config disclosures publish no completion deadline. Async fulfillment is permissioned and can be partial. No generic estimate is converted into a guaranteed SLA."
+    },
+    {
+      "_order": 1246,
+      "id": "campaign-lane40-inalpha-nest-reserve-composition",
+      "assetId": "inalpha-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane40Tangent)",
+      "sourcesRefs": [
+        "source:93db4c788f4cdef017dac593",
+        "source:e83eb316e15e0e962eb0aae8",
+        "source:2915e1757f1edc05380d2019"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:aef8959c14671b431bd32d29",
+        "surface:101314f4baf1f38c97e4c9bf",
+        "surface:b4ff508cbed9640a3ea3989d"
+      ],
+      "rationale": "The exact inALPHA positions API remains unreconciled and undated while accountant pricing is historical. Current Arc nALPHA directory weights are not identity-bound to Ethereum/Plume 0x64ab176c545bb85eca75d53c3ffcb361deafb855. No current dated full-portfolio denominator or exact-token look-through is disclosed on the reviewed surfaces. Preserve the suspended adapter and do not copy the Arc basket or normalize the 0.410183 position to 100%."
+    },
+    {
+      "_order": 1247,
+      "id": "campaign-lane40-inalpha-nest-queue-cost",
+      "assetId": "inalpha-nest",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:inalpha-nest:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane40Tangent)",
+      "sourcesRefs": [
+        "source:f96471fe9bd6ad79dcac66c3",
+        "source:ad08f5d97c65e59d419e3b9c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:099557b077c7e6ca49f33cde",
+        "surface:757380569b36bf32a58f24fa",
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:aef8959c14671b431bd32d29"
+      ],
+      "rationale": "The general queued-redemption documentation discloses absence of the instant liquidity fee, not a full same-notional cost bound for the legacy inALPHA route including execution and NAV realization. No fixed all-in zero is inferred. The recently reviewed C settlement classification remains unchanged."
+    },
+    {
+      "_order": 2266,
+      "id": "r4-20261124-inalpha-nest-exit-capacity",
+      "assetId": "inalpha-nest",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:inalpha-nest:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T10:15:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:32db3e1d66a85f93c4e718ae",
+        "source:552bf821a60957bc7f6661c0",
+        "source:3560dbb528d8f38700cb2ffb",
+        "source:53047364691a7563f3272ff4",
+        "source:f8192fb572505746422ca405"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32adec4b35d58f4c56fc4566",
+        "surface:ef4a02556e308b3562d49bdf",
+        "surface:0d5be7a2036b8594c754da55",
+        "surface:ec404ddccb2b83d3758137b3",
+        "surface:480f2c69616bec7868c18e01",
+        "surface:68b4fab7ba3c1de88d54145b",
+        "surface:85049a2a6026ed8ac1557c00",
+        "surface:aef8959c14671b431bd32d29",
+        "surface:8a6e13ca74a6da93fbd962ab",
+        "surface:95fe04f47f65224ec55efbb1",
+        "surface:6c8f99d6f3215aec98be7e05",
+        "surface:613f0d9685e5efdbd4b74122",
+        "surface:f3d81f0001e93c4756cc936e",
+        "surface:2f955a6adb3f9024dddaddc2"
+      ],
+      "rationale": "No committed executable redemption capacity, Liquidity Schedule entry, or funded payout bound is published for legacy inALPHA (0x64ab176c545bb85eca75d53c3ffcb361deafb855, slug nest-alpha-lp-vault). While active Nest vaults listed in /v1/vaults (e.g., nest-alpha-vault) do publish a per-date Liquidity Schedule commitment (\"the total dollar value of redemptions Plume commits to fulfilling by then\"), the tracked legacy inALPHA vault is absent from Nest's 14-vault active /v1/vaults list, returns HTTP 404 (\"Liquidity schedule is not configured for vault 'nest-alpha-lp-vault'\") on /v1/vaults/nest-alpha-lp-vault/liquidity-schedule, and returns HTTP 400 (\"Vault 'nest-alpha-lp-vault' does not support Nest redemptions\") on /redemption-windows even when called with valid chainId and redemptionAsset parameters. General Nest documentation describes only a non-binding 3% to 10% target buffer for active vaults, states that \"Instant redemption availability is not guaranteed\", and makes queued settlement \"subject to available liquidity and the vault's operating schedule\", while /positions and /price confirm residual legacy state (1.979688 totalSupply, $1.89 NAV, $0.41 pUSD liquidAssets) with no published redemption commitment."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 389,
+      "id": "source:c2c90702f1296aeb8ba8551a",
+      "value": {
+        "url": "https://docs.nest.credit/about/liquidity-and-redemptions/",
+        "observedAt": "2026-10-03T23:10:17Z",
+        "datumAsOf": null,
+        "location": "Queued (Asynchronous) Redemption",
+        "excerpt": "Larger withdrawals, or redemptions submitted when available liquidity is limited, may require additional time as positions are unwound in an orderly manner.",
+        "assertion": "Generic T+2 to T+5 estimates expressly admit additional time; no binding end-to-end maximum for any of these three legacy vaults is stated."
+      }
+    },
+    {
+      "_order": 1363,
+      "id": "source:93db4c788f4cdef017dac593",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/positions",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": null,
+        "location": "data.vaultAddress / positions / supplyByChain",
+        "excerpt": "vaultAddress: 0x64ab176c545bb85eca75d53c3ffcb361deafb855; pUSD position value: 0.410183; Ethereum supply: 1.979688",
+        "assertion": "The exact legacy token is identified, but this mutable response supplies no holding as-of time, reserve denominator or reconciliation to outstanding NAV."
+      }
+    },
+    {
+      "_order": 1364,
+      "id": "source:e83eb316e15e0e962eb0aae8",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/last-price-update",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": null,
+        "location": "data.lastPriceUpdates",
+        "excerpt": "price: 0.9542; updatedAt: 1771867995 on chain 98866 and 1771867979 on chain 1",
+        "assertion": "The exact legacy accountant reports historical pricing rather than a current coherent portfolio observation."
+      }
+    },
+    {
+      "_order": 1365,
+      "id": "source:2915e1757f1edc05380d2019",
+      "value": {
+        "url": "https://docs.nest.credit/about/available-vaults/",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": null,
+        "location": "nALPHA vault details",
+        "excerpt": "EVM chains: Arc; TVL: $12.57M; Liquid assets: 2.31%; Nest BlackOpal LiquidStone II Vault: 60.3%",
+        "assertion": "The current directory describes an Arc nALPHA portfolio, not a contract-bound portfolio of the tracked Ethereum/Plume inALPHA token."
+      }
+    },
+    {
+      "_order": 1366,
+      "id": "source:f96471fe9bd6ad79dcac66c3",
+      "value": {
+        "url": "https://docs.nest.credit/about/liquidity-and-redemptions/",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": null,
+        "location": "Queued (Asynchronous) Redemption",
+        "excerpt": "This pathway does not incur an instant liquidity fee, and deposited capital continues to accrue yield until settlement occurs.",
+        "assertion": "The queued branch excludes the instant liquidity fee only; an exact same-notional all-in cost/valuation bound for the tracked legacy token is not published."
+      }
+    },
+    {
+      "_order": 1367,
+      "id": "source:ad08f5d97c65e59d419e3b9c",
+      "value": {
+        "url": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": "2026-03-20",
+        "location": "4.1 No Warranties / 4.2 Third-Party Services",
+        "excerpt": "The Protocol is provided \"as is,\" at your own risk, and without warranties of any kind.",
+        "assertion": "These governing terms do not establish a numerical full queued-route fee or execution-cost ceiling."
+      }
+    },
+    {
+      "_order": 3182,
+      "id": "source:32db3e1d66a85f93c4e718ae",
+      "value": {
+        "url": "https://docs.nest.credit/llms.mdx/about/liquidity-and-redemptions",
+        "observedAt": "2026-11-24T08:33:05Z",
+        "datumAsOf": null,
+        "location": "Liquidity & Redemptions — Redemption Windows and Liquidity Management",
+        "excerpt": "The waiting period determines when a request becomes eligible for fulfillment, not when funds are guaranteed to arrive. Actual settlement remains subject to available liquidity and the vault's operating schedule. ... Vaults target keeping a liquidity buffer in the range of 3% - 10% of the vault NAV held in highly liquid assets (stablecoins / tbills) to facilitate redemptions.",
+        "assertion": "Nest docs describe only a non-binding 3%-10% target buffer across vaults and make actual queued settlement contingent on available liquidity rather than a guaranteed capacity floor."
+      }
+    },
+    {
+      "_order": 3183,
+      "id": "source:552bf821a60957bc7f6661c0",
+      "value": {
+        "url": "https://docs.nest.credit/llms.mdx/about/vault-operations-and-valuation",
+        "observedAt": "2026-11-24T08:33:05Z",
+        "datumAsOf": null,
+        "location": "Vault Operations & Valuation — Instant Redemption",
+        "excerpt": "Instant redemption availability is not guaranteed. It depends on current vault liquidity, supported redemption assets, chain-specific balances, and vault configuration.",
+        "assertion": "Nest vault operations documentation explicitly disclaims guaranteed instant redemption capacity."
+      }
+    },
+    {
+      "_order": 3184,
+      "id": "source:3560dbb528d8f38700cb2ffb",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/positions",
+        "observedAt": "2026-11-24T08:31:55Z",
+        "datumAsOf": null,
+        "location": "Nest Core API — nest-alpha-lp-vault positions (legacy 0x64ab176c545bb85eca75d53c3ffcb361deafb855)",
+        "excerpt": "{\"data\":{\"vaultAddress\":\"0x64ab176c545bb85eca75d53c3ffcb361deafb855\",\"positions\":{\"liquidAssets\":[{\"symbol\":\"USDC\",\"position\":{\"value\":0}},{\"symbol\":\"pUSD\",\"position\":{\"value\":0.410183}}]},\"supplyByChain\":{\"1\":{\"supply\":1.979688},\"98866\":{\"supply\":0}}}}",
+        "assertion": "Nest Core API confirms legacy inALPHA (0x64ab176c545bb85eca75d53c3ffcb361deafb855) has only 1.979688 residual shares and $0.410183 liquid pUSD and is absent from the active /v1/vaults list."
+      }
+    },
+    {
+      "_order": 3185,
+      "id": "source:53047364691a7563f3272ff4",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/liquidity-schedule",
+        "observedAt": "2026-11-24T09:59:05Z",
+        "datumAsOf": null,
+        "location": "Nest Core API — GET /v1/vaults/nest-alpha-lp-vault/liquidity-schedule (HTTP 404)",
+        "excerpt": "{\"error\":\"Liquidity schedule is not configured for vault 'nest-alpha-lp-vault'\"}",
+        "assertion": "Unlike active Nest vaults (such as nest-alpha-vault, which returns HTTP 200 dated liquidityUsd commitments), legacy inALPHA has no configured Liquidity Schedule entry and is absent from Nest's active vault list."
+      }
+    },
+    {
+      "_order": 3186,
+      "id": "source:f8192fb572505746422ca405",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/redemption-windows?chainId=1&redemptionAsset=0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "observedAt": "2026-11-24T09:59:29Z",
+        "datumAsOf": null,
+        "location": "Nest Core API — GET /v1/vaults/nest-alpha-lp-vault/redemption-windows with valid Ethereum USDC parameters (HTTP 400)",
+        "excerpt": "{\"error\":\"Vault 'nest-alpha-lp-vault' does not support Nest redemptions\"}",
+        "assertion": "Nest Core API explicitly rejects redemption-window queries for legacy inALPHA (HTTP 400: vault does not support Nest redemptions; identical HTTP 400 body returned for Plume pUSD, and HTTP 400 parameter validation error without query params)."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 952,
+      "id": "surface:b57d5accceb4833f3b1bf799",
+      "value": "https://www.nest.credit/"
+    },
+    {
+      "_order": 954,
+      "id": "surface:099557b077c7e6ca49f33cde",
+      "value": "https://docs.nest.credit/about/liquidity-and-redemptions/"
+    },
+    {
+      "_order": 957,
+      "id": "surface:03a4301799543bd2f6e044fc",
+      "value": "https://raw.githubusercontent.com/plumenetwork/nest-protocol/main/script/deployment-config/vaults/nTBILL.json"
+    },
+    {
+      "_order": 958,
+      "id": "surface:893ed9a11963fa4c101e2fd8",
+      "value": "https://raw.githubusercontent.com/plumenetwork/nest-protocol/main/script/deployment-config/vaults/nWISDOM.json"
+    },
+    {
+      "_order": 959,
+      "id": "surface:fe471b146925e145297196d3",
+      "value": "https://raw.githubusercontent.com/plumenetwork/nest-protocol/main/script/deployment-config/vaults/inALPHA.json"
+    },
+    {
+      "_order": 2728,
+      "id": "surface:aef8959c14671b431bd32d29",
+      "value": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/positions"
+    },
+    {
+      "_order": 2729,
+      "id": "surface:101314f4baf1f38c97e4c9bf",
+      "value": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/last-price-update"
+    },
+    {
+      "_order": 3805,
+      "id": "surface:480f2c69616bec7868c18e01",
+      "value": "https://docs.nest.credit/llms.mdx/security-and-compliance/terms-and-conditions"
+    },
+    {
+      "_order": 3806,
+      "id": "surface:85049a2a6026ed8ac1557c00",
+      "value": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/price"
+    },
+    {
+      "_order": 3807,
+      "id": "surface:8a6e13ca74a6da93fbd962ab",
+      "value": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/liquidity-schedule"
+    },
+    {
+      "_order": 3808,
+      "id": "surface:95fe04f47f65224ec55efbb1",
+      "value": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/redemption-windows"
+    },
+    {
+      "_order": 3809,
+      "id": "surface:6c8f99d6f3215aec98be7e05",
+      "value": "https://api.nest.credit/v1/vaults"
+    },
+    {
+      "_order": 3810,
+      "id": "surface:613f0d9685e5efdbd4b74122",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x64ab176c545bb85eca75d53c3ffcb361deafb855"
+    },
+    {
+      "_order": 3811,
+      "id": "surface:f3d81f0001e93c4756cc936e",
+      "value": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/redemption-windows?chainId=1&redemptionAsset=0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+    },
+    {
+      "_order": 3812,
+      "id": "surface:2f955a6adb3f9024dddaddc2",
+      "value": "https://api.nest.credit/v1/vaults/nest-alpha-vault/liquidity-schedule"
+    }
+  ]
+}

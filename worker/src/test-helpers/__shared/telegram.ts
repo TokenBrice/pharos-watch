@@ -134,6 +134,17 @@ export function mockTelegramD1(
   );
 }
 
+export function mockFirstFollowD1(tables: MockTableConfig[] = [], options: MockTelegramD1Options = {}) {
+  return mockTelegramD1(tables, {
+    ...options,
+    fallbackTables: [
+      ...(options.fallbackTables ?? []),
+      // Store enable batches include the idempotent first-follow claim.
+      { match: "INSERT OR IGNORE INTO telegram_subscribers", rows: [] },
+    ],
+  });
+}
+
 type FetchSpyLike = {
   mock: {
     calls: unknown[][];

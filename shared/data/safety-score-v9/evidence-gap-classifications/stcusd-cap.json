@@ -1,0 +1,36 @@
+{
+  "entries": [
+    {
+      "_order": 518,
+      "id": "uw-stcusd-cap-082a5a3a1f1468d8",
+      "assetId": "stcusd-cap",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:671d0c97b59e85f142a1cc4c",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:04:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R21)",
+      "sourcesRefs": [
+        "source:02c4cb7d75dba33b6af35ba8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d480d0254faa5378e17246a7",
+        "surface:f5d2dc6c0e1bf1cd15a52387",
+        "surface:ca6129b0c705cba94e1c1b28",
+        "surface:e393c55d6f4c2790c46ba015",
+        "surface:09c09d6514ab9dc713ad9a35",
+        "surface:7278b1bca5d44b2dd0f1dcda",
+        "surface:3ffe5416ccf41508696abd13"
+      ],
+      "rationale": "No maximum full-slice liquidation horizon is published for USDC including Aave/operator borrowing, or stcUSD's cUSD/operator-linked reserve claim. Transferability, liquid reserve buffers and local ERC-4626 withdrawal into cUSD do not establish full underlying realization. Protocol mechanics and risk disclosures acknowledge utilization-dependent delay without a completion bound; terms and audit index add no whole-claim SLA. No immediate/day-tier value is inferred."
+    }
+  ],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

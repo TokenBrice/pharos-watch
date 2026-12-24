@@ -1,0 +1,149 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 358,
+      "assetId": "usdrif-rif",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x8eef5ed361c6823156d936209e23a8e0349e5c61",
+        "controlIds": [
+          "usdrif-arbitrum-oft-message-path",
+          "usdrif-arbitrum-oft-owner-safe",
+          "usdrif-rootstock-adapter-owner"
+        ]
+      },
+      "reviewId": "i08xautb-usdrif-rif-3e5687404a0683c81925-20261011",
+      "reviewer": "Sol curation campaign 2026-10-11 (I08XAUTb)",
+      "windowStartSec": 1745600602,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:17dd1183ce9567ad3bb421ef",
+        "surface:109c89916c826017c6479282",
+        "surface:c552937a7bd7c0163462def1"
+      ],
+      "sourcesRefs": [
+        "source:8443669135577a8931aa3a67",
+        "source:89e220373507e24d94142b0b",
+        "source:aab2477218c767df350c294e",
+        "source:fdfe3a0eb68940a20583bf42",
+        "source:0ef68036c44cb274916381e4",
+        "source:d67b34c0278f643913ed4e84",
+        "source:da796a79793d569638a12946",
+        "source:45dc747b45a78a22afe980b1",
+        "source:54c11306f29ef65afa2b0e4d",
+        "source:9f8b9b3af5f545ab779dcf89"
+      ],
+      "reviewedAt": "2026-10-11T06:45:12Z",
+      "windowEndSec": 1791701112
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1775,
+      "id": "source:89e220373507e24d94142b0b",
+      "value": {
+        "label": "Exact USDRIF Arbitrum displayed event page",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x8eef5ed361c6823156d936209e23a8e0349e5c61/logs",
+        "observedAt": "2026-10-11T05:53:51Z",
+        "location": "Descending first50 events, pagination retained",
+        "excerpt": "Transfer/Approval/OFTReceived/OFTSent labels; no displayed Pause/EmergencyStop labels; latest block512973542 Oct8."
+      }
+    },
+    {
+      "_order": 1776,
+      "id": "source:aab2477218c767df350c294e",
+      "value": {
+        "label": "Exact USDRIF MyOFT verified ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x8eef5ed361c6823156d936209e23a8e0349e5c61",
+        "observedAt": "2026-10-11T05:53:51Z",
+        "location": "Fully verified inherited ABI",
+        "excerpt": "No paused/frozen/pause/emergency or named rate-limit getter/event; mutable peer, delegate and options controls remain."
+      }
+    },
+    {
+      "_order": 1777,
+      "id": "source:fdfe3a0eb68940a20583bf42",
+      "value": {
+        "label": "Exact Arbitrum USDRIF creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x94ad7daea62040dfc254b0671c1e686f200442eeafbff0c1f02c641e8879ee41",
+        "observedAt": "2026-10-11T05:53:51Z",
+        "location": "Successful contract creation receipt",
+        "excerpt": "Created MyOFT0x8eef5ed361c6823156d936209e23a8e0349e5c61 at330130682,2025-04-25T17:03:22Z."
+      }
+    },
+    {
+      "_order": 1778,
+      "id": "source:0ef68036c44cb274916381e4",
+      "value": {
+        "label": "Money On Chain native panic report",
+        "url": "https://forum.moneyonchain.com/t/panic-button-activation-incident-report/462",
+        "observedAt": "2026-10-11T05:56:24Z",
+        "location": "Scope of pause and closing",
+        "excerpt": "DOC/BPRO mint/redemption precautionary pause, no exploitation/loss, bug fixed; does not name USDRIF Arbitrum OFT."
+      }
+    },
+    {
+      "_order": 1781,
+      "id": "source:45dc747b45a78a22afe980b1",
+      "value": {
+        "label": "USDRIF issuer V2 announcement",
+        "url": "https://rif.technology/content-hub/usdrif-v2/",
+        "observedAt": "2026-10-11T05:53:51Z",
+        "location": "Native upgrade notice and indexed exact issuer search",
+        "excerpt": "Native protocol upgrade June4 2024, not an Arbitrum bridge security incident."
+      }
+    },
+    {
+      "_order": 1782,
+      "id": "source:54c11306f29ef65afa2b0e4d",
+      "value": {
+        "label": "Exact USDRIF Rootstock adapter displayed events",
+        "url": "https://rootstock.blockscout.com/api/v2/addresses/0xb2ee550266533dc9c989e43bfe7aab6203ee2c7b/logs",
+        "observedAt": "2026-10-11T05:52:43.429Z",
+        "location": "Descending first50 rows, pagination retained",
+        "excerpt": "OFTSent/OFTReceived rows, latest2026-10-05T21:24:50Z; bounded page only."
+      }
+    },
+    {
+      "_order": 1783,
+      "id": "source:9f8b9b3af5f545ab779dcf89",
+      "value": {
+        "label": "Exact USDRIF Rootstock adapter verified ABI",
+        "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0xb2ee550266533dc9c989e43bfe7aab6203ee2c7b",
+        "observedAt": "2026-10-11T05:52:43.073Z",
+        "location": "Verified inherited MyOFTAdapter ABI",
+        "excerpt": "No pause/freeze/emergency/named rate-limit getter or event."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 918,
+      "id": "surface:17dd1183ce9567ad3bb421ef",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://rif.technology/content-hub/usdrif-v2/",
+        "finding": "Issuer own USDRIF notice retrieved and exact USDRIF/Arbitrum/bridge incident/exploit/pause indexed issuer search performed; no exact bridge incident found. Native DOC/BPRO April16 panic report declares no exploit/loss and names a different control; not attributed to this OFT."
+      }
+    },
+    {
+      "_order": 919,
+      "id": "surface:109c89916c826017c6479282",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full hacks dataset searched all fields for USDRIF/RIF On Chain/LayerZero/Kelp/Arbitrum/Rootstock and lane chain terms; no USDRIF-name match, generic rail/chain matches not attributed. Rekt target search found no USDRIF incident; LayerZero final Kelp report explicitly excludes other OApps/channels/transactions."
+      }
+    },
+    {
+      "_order": 920,
+      "id": "surface:c552937a7bd7c0163462def1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x8eef5ed361c6823156d936209e23a8e0349e5c61/logs",
+        "finding": "Exact Arbitrum first displayed page has50 Transfer/Approval/OFTReceived/OFTSent rows, newest block512973542 Oct8; exact Rootstock adapter first50 displayed rows OFTSent/OFTReceived. Bounded pages, not lifetime history/synchronization proof. Verified MyOFT and MyOFTAdapter inherited ABIs expose no paused/frozen/emergency/named rate-limit getter; no nonexistent getter called or current false inferred. Peer/config/endpoint mutability and whole-route liveness are not certified."
+      }
+    }
+  ]
+}

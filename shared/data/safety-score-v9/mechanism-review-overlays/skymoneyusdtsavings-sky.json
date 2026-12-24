@@ -1,0 +1,51 @@
+{
+  "overlays": [
+    {
+      "_order": 381,
+      "assetId": "skymoneyusdtsavings-sky",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Sky.money curated vault disclosure",
+          "url": "https://sky.money/vaults"
+        },
+        {
+          "label": "Verified exact deployed VaultV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x23f5e9c35820f4bab695ac1f19c203cc3f8e1e11"
+        },
+        {
+          "label": "Ethereum block 26196563 (2026-10-15T07:57:11Z), complete pinned vault, adapter and Safe reads",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Morpho Vault V2 accounting, curation and withdrawal specification",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Morpho exact-vault accounting and controls GraphQL API",
+          "url": "https://api.morpho.org/graphql"
+        }
+      ],
+      "notes": "At Ethereum block 26196563 (hash 0xa4d9465ae9769e038b6bc2afd7750401a68080edff6ca5e2a106838c97c80f1b; 2026-10-15T07:57:11Z), totalAssets=59582229.827675 USDT; totalSupply=58541705.825467484191603121 shares; convertToAssets(1e18)=1.017774 USDT (raw 1017774 at 6 decimals); idle balance=0 USDT. Complete adaptersLength/adapters and marketIdsLength/marketIds census: one adapter 0x6c5d5d47a39fe9f8ca14731a9a42bd31d64fb40d, two sUSDS/USDT markets at 96.5% LLTV. Expected lender claims: 0x3274643db77a064abd3bc851de77556a4ad2e2f502f4f0c80845fa8f909ecf0b = 0.020572 USDT; 0x26b178d49895f80ca3c39b2745efc4cd9adcddfcc73dae93e531e86977ec4d96 = 59582229.807103 USDT. Sum of claims equals adapter realAssets and vault totalAssets exactly. Both positions have zero borrow shares and posted collateral. These are loan-unit claims, not idle cash or direct ownership of borrower collateral. HolderClaim limited: exact operational pro-rata claim is corroborated by the deployed code and parent identity; enforceable legal priority is unproved. LiabilityConservation limited: complete dated underlying/adapter inventory, matching share denominator and reproducible conversion are externally anchored; this is operational accounting, not independent financial assurance. PositionCustody limited: current immediate vault and adapters are identified but legal segregation and continuity protections are unproved. EncumbranceAndAllocation limited: current complete positions and allocation/withdrawal rights are specified by deployed code; no independent reconciliation or external insolvency priority is asserted. DefaultRecovery limited: VaultV2 realAssets/accrueInterest recognizes strategy losses into pro-rata share accounting and forceDeallocate supplies a code-defined in-kind exit process. No funded backstop, legal priority or guaranteed cash realization is claimed. Current roles are a 2-of-3 owner/curator/allocator/sentinel Safe and a distinct 1-of-3 allocator Safe. Pinned cap IDs have uint128-max absolute and 100% relative caps. forceDeallocatePenalty is 0.2%; ordinary withdrawals use the liquidity adapter and available market liquidity. These controller and current-book observations do not establish legal priority, key custody or an independently funded default backstop.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

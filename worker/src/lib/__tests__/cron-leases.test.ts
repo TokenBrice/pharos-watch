@@ -1,3 +1,4 @@
+import { makeExecutionContext } from "../../test-helpers/__shared/worker-env";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   acquireCronLease,
@@ -120,6 +121,16 @@ describe("runCronWithLease", () => {
   beforeEach(setLeaseClock);
 
   const leaseOptions = (heartbeatSec: number) => ({ owner: "owner-z", ttlSec: 120, heartbeatSec });
+  /** Runs a never-settling job, fires the timeout abort, waits out the grace window and returns the abandonment error. */
+  async function abandonTimedOutJob(db: D1Database, options: ReturnType<typeof leaseOptions>) {
+    const ac = new AbortController();
+    const settled = runCronWithLease(db, "sync-stablecoins", neverSettles, { ...options, abortSignal: ac.signal })
+      .catch((err) => err as CronJobAbandonedError);
+    await vi.advanceTimersByTimeAsync(0);
+    ac.abort("timeout");
+    await vi.advanceTimersByTimeAsync(CRON_ABANDONED_JOB_GRACE_MS + 1);
+    return settled;
+  }
   const neverSettles = async () => new Promise(() => {});
   const finishAfter = (ms: number) => async () => new Promise((resolve) => setTimeout(() => resolve("done"), ms));
   const rejectOnAbort = async ({ signal }: { signal: AbortSignal }) =>
@@ -408,17 +419,7 @@ describe("runCronWithLease", () => {
 
   it("does not release an abandoned job lease before TTL expiry", async () => {
     const db = makeLeaseDb();
-    const ac = new AbortController();
-    const runPromise = runCronWithLease(db, "sync-stablecoins", neverSettles, {
-      ...leaseOptions(30),
-      abortSignal: ac.signal,
-    });
-
-    const abandonedExpectation = expect(runPromise).rejects.toBeInstanceOf(CronJobAbandonedError);
-    await vi.advanceTimersByTimeAsync(0);
-    ac.abort(new Error("timeout"));
-    await vi.advanceTimersByTimeAsync(CRON_ABANDONED_JOB_GRACE_MS + 1);
-    await abandonedExpectation;
+    expect(await abandonTimedOutJob(db, leaseOptions(30))).toBeInstanceOf(CronJobAbandonedError);
 
     const stillLocked = await acquireCronLease(db, "sync-stablecoins", "owner-next", 120);
     expect(stillLocked).toBe(false);
@@ -489,24 +490,10 @@ describe("runCronWithLease", () => {
   });
 
   it("classifies an abandoned job with stopReason 'timeout' when the timeout abort fires", async () => {
-    const db = makeLeaseDb();
-    const ac = new AbortController();
-    const runPromise = runCronWithLease(db, "sync-stablecoins", neverSettles, {
-      ...leaseOptions(30),
-      abortSignal: ac.signal,
-    });
-
-    let captured: CronJobAbandonedError | undefined;
-    const abandonedExpectation = runPromise.catch((err) => {
-      captured = err as CronJobAbandonedError;
-    });
-    await vi.advanceTimersByTimeAsync(0);
-    ac.abort("timeout");
-    await vi.advanceTimersByTimeAsync(CRON_ABANDONED_JOB_GRACE_MS + 1);
-    await abandonedExpectation;
-
+    const captured = await abandonTimedOutJob(makeLeaseDb(), leaseOptions(30));
     expect(captured).toBeInstanceOf(CronJobAbandonedError);
-    expect(captured!.metadata.stopReason).toBe("timeout");
+    if (!(captured instanceof CronJobAbandonedError)) throw new Error("Expected CronJobAbandonedError");
+    expect(captured.metadata.stopReason).toBe("timeout");
   });
 
   it("classifies an abandoned job with stopReason 'lease_lost' when renewals fail", async () => {
@@ -556,7 +543,7 @@ describe("scheduled runtime timeout budgeting", () => {
   function buildRuntime(db: D1Database, slotBudgetStartedAtMs: number) {
     return createScheduledRuntimeContext(
       { DB: db } as unknown as Parameters<typeof createScheduledRuntimeContext>[0],
-      { waitUntil: vi.fn(), passThroughOnException: vi.fn() } as unknown as ExecutionContext,
+      makeExecutionContext().ctx,
       {
         cron: "*/15 * * * *",
         scheduleKey: "quarterHourly",

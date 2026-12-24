@@ -1,0 +1,63 @@
+{
+  "overlays": [
+    {
+      "_order": 207,
+      "assetId": "eearn-ember",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Ember docs core concepts: users deposit assets and receive receipt tokens (shares); yield accrues via the vault exchange rate following ERC-4626 principles; redemptions return deposit coins at the current rate; curators deploy pooled deposits into DeFi/cross-chain/CeFi strategies",
+          "url": "https://learn.ember.so/ember-protocol/core-concepts"
+        },
+        {
+          "label": "Ember docs FAQs: share prices updated by the curator's operator (usually Tuesdays and Fridays); withdrawals processed within the vault's specified withdrawal period at the share price at processing time; Ottersec smart-contract audit",
+          "url": "https://learn.ember.so/ember-protocol/faqs"
+        },
+        {
+          "label": "Etherscan address page for the eEARN vault 0x9be9294722f8aad37b11a9792be2c782182cafa2 showing live deposit, redeem, withdrawal-processing and vault-rate-update activity",
+          "url": "https://etherscan.io/address/0x9be9294722f8aad37b11a9792be2c782182cafa2"
+        },
+        {
+          "label": "eth_call reads via this public Ethereum RPC endpoint at block 25572158 (method/address/value detail in notes)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Ember proof of capital API for the eEARN vault (issuer-published wallet and position inventory with health ratio)",
+          "url": "https://vaults.api.prod.ember.so/api/v2/vaults/poc/f49fe7d9-d88e-4f44-9d66-75e0a9cd359e"
+        }
+      ],
+      "notes": "Own eth_call reads at Ethereum block 25572158 via https://ethereum-rpc.publicnode.com: eEARN vault (0x9be9294722f8aad37b11a9792be2c782182cafa2, 'Ember Earn', 6 dec) asset() = USDC (0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48); totalAssets() = 3,300,453.577406 USDC; totalSupply() = 3,208,832.149103 eEARN; convertToAssets(1000000) = 1,028,552 (share price ~1.028552 USDC, consistent with totalAssets/totalSupply). Segregation vehicle: NONE — no legal wrapper; the claim is purely the on-chain vault share, and Ember docs state the exchange rate is posted on-chain by the curator's operator with withdrawals processed within a vault-specified period (not atomic) -> claimAndSegregation limited (documented on-chain share claim; no legal segregation; rate honesty depends on the curator operator). custodyContinuity uncurated: Ember docs describe curator deployment into DeFi/cross-chain/CeFi strategies generically but name no specific venues for eEARN. assuranceAndReconciliation: totalAssets() is share supply converted at the posted rate, not a measurement of assets, and the vault held no USDC at Ethereum block 26688765, so these reads do not show coverage. Reconciliation rests on Ember's own proof of capital (health ratio 0.9943 on 2026-12-22); it is not an independent attestation. Inherits USDC (Circle) mechanism risk as underlying; the Ottersec audit covers contracts, not reserves.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "measured",
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-23T08:50:11Z",
+            "reviewer": "Pharos eEARN mechanism component review 2026-12-23",
+            "rationale": "At Ethereum block 26692009 (2026-12-23) the vault held no USDC and listed strategy wallet 0x1Da3dD644DcEAB11e08E0B31B2eeaFEA59cdDaA4 as a sub-account. Ember's own proof of capital reported a health ratio of 0.9943. Issuer-published data with an on-chain anchor supports limited; no independent attestation backs this component, so adequate does not fit.",
+            "sources": [
+              {
+                "label": "Ember proof of capital API for the eEARN vault (issuer-published wallet and position inventory with health ratio), read 2026-12-23",
+                "url": "https://vaults.api.prod.ember.so/api/v2/vaults/poc/f49fe7d9-d88e-4f44-9d66-75e0a9cd359e"
+              },
+              {
+                "label": "Ethereum pinned reads at block 26692009 (vault USDC balance and subAccounts)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "2026-07-31 review of Ember core concepts, legal terms, eEARN product disclosure, verified vault implementation, and live Ethereum accounting found no anti-rehypothecation controls or failure/replacement/successor-custody mechanics. By 2026-12-22 Ember published eEARN strategy wallets (labelled \"Fordefi 1\") and current venue allocations in its own proof of capital, which does not cover those terms. Record issuer-undisclosed; do not infer weak or failed from absence.",
+          "sourceUrl": "https://learn.ember.so/ember-protocol/core-concepts"
+        }
+      }
+    }
+  ]
+}

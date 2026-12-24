@@ -32,13 +32,13 @@
         "url": "https://rpc.hyperliquid.xyz/evm"
       }
     ],
-    "evidence": "Re-reviewed 2026-10-19. wBRL is natively issued on eight chains; totalSupply at the pinned reads totals 16,677,452.10 wBRL. Ethereum block 26224803: 7,191,964.22 (43.12%); Celo block 80490220: 3,845,577.95 (23.06%); HyperEVM block 48936544: 2,624,366.24 (15.74%); Base block 52800815: 2,271,615.30 (13.62%); World Chain 457,152.38 (2.74%); BSC 208,310.62 (1.25%); Polygon 45,465.55 (0.27%); Gnosis 32,999.84 (0.20%). The census omits Celo and HyperEVM, so both were measured directly; each exceeds the 10% materiality threshold. Ethereum, Base and World Chain run the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and paused() returned false. Celo and HyperEVM run the compliance revision (verified source at Celo implementation 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d): COMPLIANCE_ROLE-gated blockUser(address)/unblockUser(address) and setEnforceBlocklist(bool), with _update rejecting blocked senders or recipients when enforcement is enabled. At the pinned Celo and HyperEVM blocks enforceBlocklist() returned false, but Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds COMPLIANCE_ROLE (granted at initialization, never revoked), so a named holder can be blocked and enforcement enabled by that same authority. A holder-targeted denylist is therefore live on material deployments and the status is Yes. The Ethereum/Base global pause is a Possible-level control and does not independently establish Yes.",
+    "evidence": "Re-reviewed 2026-10-19. wBRL is natively issued on nine EVM chains; totalSupply at the pinned October reads of eight of them, without Arc, totals 16,677,452.10 wBRL. Ethereum block 26224803: 7,191,964.22 (43.12%); Celo block 80490220: 3,845,577.95 (23.06%); HyperEVM block 48936544: 2,624,366.24 (15.74%); Base block 52800815: 2,271,615.30 (13.62%); World Chain 457,152.38 (2.74%); BSC 208,310.62 (1.25%); Polygon 45,465.55 (0.27%); Gnosis 32,999.84 (0.20%). The census omits Celo and HyperEVM, so both were measured directly; each exceeds the 10% materiality threshold. Ethereum, Base and World Chain run the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and paused() returned false. BNB Chain, Polygon, Gnosis, Celo, HyperEVM and Arc run the compliance revision (verified source at Celo implementation 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d): COMPLIANCE_ROLE-gated blockUser(address), unblockUser(address) and setEnforceBlocklist(bool), with _update rejecting blocked senders or recipients when enforcement is enabled. enforceBlocklist() returned false on all six on 2026-12-22. COMPLIANCE_ROLE is held by EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f on BNB Chain, Polygon and Gnosis and by Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 on Celo, HyperEVM and Arc, so a named holder can be blocked and enforcement enabled by the same authority. A holder-targeted denylist is therefore live on material deployments and the status is Yes. The Ethereum/Base global pause is a Possible-level control and does not independently establish Yes.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "Ripio issues wBRL as nine independent native deployments on Ethereum, Base, World Chain, BSC, Polygon, Gnosis, Celo, HyperEVM and Arc, and the same token deployments also participate in Ripio's first-party burn/mint bridge. BridgeDeposit burns source WBRL, records per-route burn and mint counters, and lets role-authorized operators fulfill destination mints through LimitedMinterBridge. The adapter mints to arbitrary recipients under a 29,000 WBRL daily cap, but its administrator can change registration and limits; route enablement, fixed fees, pause and replay keys are structured below. The route is issuer-native-burn-mint, with no external validator or cryptographic source-burn proof.",
+    "summary": "Ripio issues wBRL as nine independent native deployments on Ethereum, Base, World Chain, BSC, Polygon, Gnosis, Celo, HyperEVM and Arc, and the same token deployments also participate in Ripio's first-party burn/mint bridge. BridgeDeposit burns source WBRL, records per-route burn and mint counters, and lets role-authorized operators fulfill destination mints through LimitedMinterBridge. The adapter mints to arbitrary recipients under a per-chain daily cap (750,000 WBRL on Ethereum, 29,000 on the other chains), but its administrator can change registration and limits; route enablement, fixed fees, pause and replay keys are structured below. The route is issuer-native-burn-mint, with no external validator or cryptographic source-burn proof.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge-boundary migration wbrl-ripio",
     "confidence": "verified",
@@ -317,7 +317,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Arc Blockscout shows this exact address as an EIP-1967 proxy over Ripio's verified LatamStable implementation 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, the same implementation recorded on the other wBRL chains, with 18 decimals and 310,604.69 wBRL. This is a chain-local native deployment; Ripio's first-party burn/mint rail is assessed separately in the profile controls. Arc minter/owner roles were not read.",
+        "reviewNote": "Arc Blockscout shows this exact address as an EIP-1967 proxy over Ripio's verified LatamStable implementation 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, the same implementation recorded on the other wBRL chains, with 18 decimals and 310,604.69 wBRL. This is a chain-local native deployment; Ripio's first-party burn/mint rail is assessed separately in the profile controls. On Arc the 4-of-7 Safe 0x2b839174 holds MINTER, UPGRADER, PAUSER and admin roles, the issuer EOA 0x466c02e2 also holds DEFAULT_ADMIN_ROLE, and the LimitedMinter and LimitedMinterBridge hold MINTER_ROLE.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-30",
         "sources": [
@@ -336,6 +336,28 @@
           {
             "label": "CoinGecko brazilian-real platform metadata",
             "url": "https://api.coingecko.com/api/v3/coins/brazilian-real"
+          }
+        ]
+      },
+      {
+        "id": "tempo:0x20c000000000000000000000300f15a4e574af99",
+        "destinationChain": "tempo",
+        "contractAddress": "0x20c000000000000000000000300f15a4e574af99",
+        "protocol": "Ripio-listed deployment (transfer controls unreviewed)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Ripio lists this separate TIP-20 token. At Tempo block 55160411 it read symbol wBRL, 6 decimals and a total supply of 4 wBRL. Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds its default admin role. Mint and transfer controls remain unreviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55160411,
+        "sources": [
+          {
+            "label": "Ripio local stablecoins: supported networks",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
           }
         ]
       }
@@ -377,7 +399,7 @@
           "contract:gnosis:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
           "eoa:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
           "safe:multichain:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
-          "eoa:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "safe:multichain:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
           "eoa:0xbc924f707ca021f9b220088afe56c85b9cb43085"
         ],
         "authorityType": "contract",
@@ -391,7 +413,7 @@
         "routeChecks": {
           "trustedPeerOrRemote": "All 30 non-self directed routes among Ethereum, Base, World Chain, BSC, Polygon, and Gnosis returned enabled at the recorded 2026-08-16 chain-specific reads. depositForBridge() checks the enabled destination route, while fulfillBridgeMint() checks BRIDGE_OPERATOR_ROLE, registered-token state, and a replay key before invoking LimitedMinterBridge.",
           "caps": "The fixed route fees were 0.08 WBRL for Ethereum-origin routes to non-Ethereum destinations, 2 WBRL for non-Ethereum-origin routes to Ethereum, and 0.08 WBRL for other non-Ethereum routes; the adapter's daily mint cap is recorded separately.",
-          "pausersAdminsUpgraders": "DEFAULT_ADMIN_ROLE is held by issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and the 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68. BRIDGE_OPERATOR_ROLE is held by 0x5ca3f8eeba12d83408fc097c2dad79212456f20f and 0xbc924f707ca021f9b220088afe56c85b9cb43085; FEE_MANAGER_ROLE is held by the issuer EOA, feeCollector() is the Safe, and limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. DEFAULT_ADMIN_ROLE can pause bridge deposits and fulfillments.",
+          "pausersAdminsUpgraders": "DEFAULT_ADMIN_ROLE is held by issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and the 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68. BRIDGE_OPERATOR_ROLE is held by the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d and EOA 0xbc924f707ca021f9b220088afe56c85b9cb43085; FEE_MANAGER_ROLE is held by the issuer EOA, feeCollector() is the Safe, and limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. DEFAULT_ADMIN_ROLE can pause bridge deposits and fulfillments.",
           "onchainAmountBounds": "BridgeDeposit records totalBurnedTo on source routes and totalMintedFrom on destination routes, but the contract does not cryptographically prove that the supplied source transaction, hash, deposit ID, or amount corresponds to a particular source burn; conservation is an operational/off-chain assertion with on-chain counters."
         },
         "observedAt": "2026-08-16",
@@ -443,7 +465,7 @@
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "LimitedMinterBridge applies a 29,000 WBRL UTC-day cap at the reviewed reads and mints to arbitrary recipients; token registration and the daily cap are administrator-controlled.",
+        "capDescription": "LimitedMinterBridge applies a UTC-day cap of 750,000 WBRL on Ethereum (raised 2026-12-02) and 29,000 WBRL on the other chains, and mints to arbitrary recipients; token registration and the daily cap are administrator-controlled.",
         "canRaiseCap": true,
         "bypassSurfaces": [
           "mintTo() accepts an arbitrary recipient and the adapter's MINTER_ROLE is not an external validator quorum.",
@@ -512,7 +534,7 @@
         "routeChecks": {
           "caps": "The EOA can change LimitedMinterBridge's WBRL daily limit and BridgeDeposit route fees through its administrator roles.",
           "pausersAdminsUpgraders": "Fixed reads confirm the issuer EOA as DEFAULT_ADMIN_ROLE on BridgeDeposit and LimitedMinterBridge, MINTER_ROLE on LimitedMinterBridge, and FEE_MANAGER_ROLE on BridgeDeposit; it can pause both bridge contracts.",
-          "trustedPeerOrRemote": "The issuer EOA administers enabled destination routes and the LimitedMinterBridge reference; route fulfillment relies on the two role-authorized operator EOAs rather than an external validator network."
+          "trustedPeerOrRemote": "The issuer EOA administers enabled destination routes and the LimitedMinterBridge reference; route fulfillment relies on the two role-authorized operators (a 2-of-2 Safe and an EOA) rather than an external validator network."
         },
         "observedAt": "2026-08-16",
         "sources": [
@@ -565,7 +587,7 @@
         "signerCount": 7,
         "safe": {
           "owners": [
-            "0x067823401127ca6647481c68011805b90d42231e",
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
             "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
             "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
             "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
@@ -578,7 +600,8 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "version": "1.4.1",
-          "observedBlock": 25295015,
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -612,7 +635,7 @@
       },
       {
         "id": "wbrl-bridge-operator-primary",
-        "label": "Ripio WBRL primary bridge operator EOA",
+        "label": "Ripio WBRL primary bridge operator Safe",
         "routeRefs": [
           "ethereum:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
           "base:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
@@ -625,18 +648,33 @@
           "bridge-mint"
         ],
         "controllerChain": "multichain",
-        "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+        "controllerAddress": "0xb7747743042d3b14d4344f17cbec9db0da771f8d",
         "failureDomainKeys": [
           "protocol:ripio-wbrl-burn-mint-bridge",
-          "eoa:0x5ca3f8eeba12d83408fc097c2dad79212456f20f"
+          "safe:multichain:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
-        "authorityType": "eoa",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 2,
+        "safe": {
+          "owners": [
+            "0x946d883c6e558c8b2c54beea77917ba0a9a8108d",
+            "0xb59626fdd5d3cb016a9494080809bdaaa3184e28"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 26689009,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
-          "signingModel": "This EOA is a BRIDGE_OPERATOR_ROLE holder on BridgeDeposit and can submit fulfillBridgeMint() calls; it is an issuer-trusted operator, not an external validator quorum.",
+          "signingModel": "This 2-of-2 Safe is a BRIDGE_OPERATOR_ROLE holder on BridgeDeposit and can submit fulfillBridgeMint() calls; it is an issuer-trusted operator, not an external validator quorum.",
           "onchainAmountBounds": "BridgeDeposit checks the operator role and replay key but does not cryptographically bind the supplied source transaction/hash/deposit ID and amount to a source burn."
         },
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Ripio BridgeDeposit source",
@@ -647,7 +685,7 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At the fixed 2026-08-16 reads, EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f held BRIDGE_OPERATOR_ROLE on BridgeDeposit across the six authored chains and was one of the two role-authorized accounts able to call fulfillBridgeMint()."
+        "evidence": "At Ethereum block 26689009 the BridgeDeposit BRIDGE_OPERATOR_ROLE holders are the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d (v1.4.1, both owners are EOAs, no modules, zero guard, no timelock) and EOA 0xbc924f707ca021f9b220088afe56c85b9cb43085. The same two hold the role on every EVM chain where BridgeDeposit is deployed. On Ethereum, EOA 0x5ca3f8 renounced the role on 2026-11-03 and Safe 0x2b839174 granted it to the new Safe on 2026-12-02. Either operator alone can call fulfillBridgeMint(), up to the adapter daily limit (750,000 wBRL on Ethereum, 29,000 on each other chain)."
       },
       {
         "id": "wbrl-bridge-operator-secondary",
@@ -687,6 +725,800 @@
           }
         ],
         "evidence": "At the fixed 2026-08-16 reads, EOA 0xbc924f707ca021f9b220088afe56c85b9cb43085 held BRIDGE_OPERATOR_ROLE on BridgeDeposit across the six authored chains and was one of the two role-authorized accounts able to call fulfillBridgeMint()."
+      },
+      {
+        "id": "wbrl-celo-bridge-deposit",
+        "label": "Ripio Celo BridgeDeposit burn and fulfillment rail",
+        "routeRefs": [
+          "celo:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "peer-config",
+          "pause"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "contract:celo:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:celo:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86078753,
+        "sources": [
+          {
+            "label": "Celo pinned bridge role and limit reads at block 86078753",
+            "url": "https://forno.celo.org"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Celo block 86078753 BridgeDeposit burns wBRL on the source chain and fulfills destination mints through LimitedMinterBridge. Its administrators are Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f; its operators are the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d and EOA 0xbc924f707ca021f9b220088afe56c85b9cb43085."
+      },
+      {
+        "id": "wbrl-celo-limited-minter-bridge",
+        "label": "Ripio Celo LimitedMinterBridge destination adapter",
+        "routeRefs": [
+          "celo:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "pause"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "contract:celo:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "capDescription": "Mints to any recipient, up to 29,000 wBRL per UTC day on Celo. Token DEFAULT_ADMIN_ROLE holders can change the limit.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86078753,
+        "sources": [
+          {
+            "label": "Celo pinned bridge role and limit reads at block 86078753",
+            "url": "https://forno.celo.org"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Celo block 86078753 the adapter holds the wBRL token MINTER_ROLE and its daily limit is 29,000 wBRL. Its MINTER_ROLE holders are EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f and BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47."
+      },
+      {
+        "id": "wbrl-celo-bridge-admin-minter-eoa",
+        "label": "Ripio Celo bridge administrator and adapter minter EOA",
+        "routeRefs": [
+          "celo:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "eoa:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "contract:celo:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "contract:celo:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "capDescription": "Up to 29,000 wBRL per UTC day on Celo. Only a token DEFAULT_ADMIN_ROLE holder can change that limit, and this key is not one.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86078753,
+        "sources": [
+          {
+            "label": "Celo pinned bridge role and limit reads at block 86078753",
+            "url": "https://forno.celo.org"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Celo block 86078753 this single key holds DEFAULT_ADMIN_ROLE and MINTER_ROLE on LimitedMinterBridge and DEFAULT_ADMIN_ROLE and FEE_MANAGER_ROLE on BridgeDeposit. It can call mintTo() for any recipient without a source burn, up to the daily limit, and cannot change that limit."
+      },
+      {
+        "id": "wbrl-celo-bridge-admin-safe",
+        "label": "Ripio Celo bridge administrator Safe",
+        "routeRefs": [
+          "celo:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "safe:multichain:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "contract:celo:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "contract:celo:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 86078753,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86078753,
+        "sources": [
+          {
+            "label": "Celo pinned bridge role and Safe reads at block 86078753",
+            "url": "https://forno.celo.org"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Celo block 86078753 this 4-of-7 Safe holds DEFAULT_ADMIN_ROLE on BridgeDeposit, LimitedMinterBridge and the wBRL token, so it can change routes, operators and the daily limit with no timelock."
+      },
+      {
+        "id": "wbrl-celo-bridge-operator-safe",
+        "label": "Ripio Celo bridge operator Safe",
+        "routeRefs": [
+          "celo:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "safe:multichain:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "contract:celo:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 2,
+        "safe": {
+          "owners": [
+            "0x946d883c6e558c8b2c54beea77917ba0a9a8108d",
+            "0xb59626fdd5d3cb016a9494080809bdaaa3184e28"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 86078753,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86078753,
+        "sources": [
+          {
+            "label": "Celo pinned bridge role and Safe reads at block 86078753",
+            "url": "https://forno.celo.org"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Celo block 86078753 this 2-of-2 Safe holds BRIDGE_OPERATOR_ROLE on BridgeDeposit. It can fulfill bridge mints up to the adapter daily limit without the other operator."
+      },
+      {
+        "id": "wbrl-celo-bridge-operator-eoa",
+        "label": "Ripio Celo bridge operator EOA",
+        "routeRefs": [
+          "celo:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0xbc924f707ca021f9b220088afe56c85b9cb43085",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "eoa:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "contract:celo:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86078753,
+        "sources": [
+          {
+            "label": "Celo pinned bridge role and limit reads at block 86078753",
+            "url": "https://forno.celo.org"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Celo block 86078753 this single key holds BRIDGE_OPERATOR_ROLE on BridgeDeposit. It can fulfill bridge mints up to the adapter daily limit without the other operator."
+      },
+      {
+        "id": "wbrl-hyperevm-bridge-deposit",
+        "label": "Ripio HyperEVM BridgeDeposit burn and fulfillment rail",
+        "routeRefs": [
+          "hyperevm:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "peer-config",
+          "pause"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "contract:hyperevm:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:hyperevm:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54617661,
+        "sources": [
+          {
+            "label": "HyperEVM pinned bridge role and limit reads at block 54617661",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At HyperEVM block 54617661 BridgeDeposit burns wBRL on the source chain and fulfills destination mints through LimitedMinterBridge. Its administrators are Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f; its operators are the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d and EOA 0xbc924f707ca021f9b220088afe56c85b9cb43085."
+      },
+      {
+        "id": "wbrl-hyperevm-limited-minter-bridge",
+        "label": "Ripio HyperEVM LimitedMinterBridge destination adapter",
+        "routeRefs": [
+          "hyperevm:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "pause"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "contract:hyperevm:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "capDescription": "Mints to any recipient, up to 29,000 wBRL per UTC day on HyperEVM. Token DEFAULT_ADMIN_ROLE holders can change the limit.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54617661,
+        "sources": [
+          {
+            "label": "HyperEVM pinned bridge role and limit reads at block 54617661",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At HyperEVM block 54617661 the adapter holds the wBRL token MINTER_ROLE and its daily limit is 29,000 wBRL. Its MINTER_ROLE holders are EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f and BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47."
+      },
+      {
+        "id": "wbrl-hyperevm-bridge-admin-minter-eoa",
+        "label": "Ripio HyperEVM bridge administrator and adapter minter EOA",
+        "routeRefs": [
+          "hyperevm:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "eoa:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "contract:hyperevm:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "contract:hyperevm:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "capDescription": "Up to 29,000 wBRL per UTC day on HyperEVM. Only a token DEFAULT_ADMIN_ROLE holder can change that limit, and this key is not one.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54617661,
+        "sources": [
+          {
+            "label": "HyperEVM pinned bridge role and limit reads at block 54617661",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At HyperEVM block 54617661 this single key holds DEFAULT_ADMIN_ROLE and MINTER_ROLE on LimitedMinterBridge and DEFAULT_ADMIN_ROLE and FEE_MANAGER_ROLE on BridgeDeposit. It can call mintTo() for any recipient without a source burn, up to the daily limit, and cannot change that limit."
+      },
+      {
+        "id": "wbrl-hyperevm-bridge-admin-safe",
+        "label": "Ripio HyperEVM bridge administrator Safe",
+        "routeRefs": [
+          "hyperevm:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "safe:multichain:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "contract:hyperevm:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "contract:hyperevm:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0x067823401127ca6647481c68011805b90d42231e",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 54617661,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54617661,
+        "sources": [
+          {
+            "label": "HyperEVM pinned bridge role and Safe reads at block 54617661",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At HyperEVM block 54617661 this 4-of-7 Safe holds DEFAULT_ADMIN_ROLE on BridgeDeposit, LimitedMinterBridge and the wBRL token, so it can change routes, operators and the daily limit with no timelock."
+      },
+      {
+        "id": "wbrl-hyperevm-bridge-operator-safe",
+        "label": "Ripio HyperEVM bridge operator Safe",
+        "routeRefs": [
+          "hyperevm:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "safe:multichain:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "contract:hyperevm:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 2,
+        "safe": {
+          "owners": [
+            "0x946d883c6e558c8b2c54beea77917ba0a9a8108d",
+            "0xb59626fdd5d3cb016a9494080809bdaaa3184e28"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 54617661,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54617661,
+        "sources": [
+          {
+            "label": "HyperEVM pinned bridge role and Safe reads at block 54617661",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At HyperEVM block 54617661 this 2-of-2 Safe holds BRIDGE_OPERATOR_ROLE on BridgeDeposit. It can fulfill bridge mints up to the adapter daily limit without the other operator."
+      },
+      {
+        "id": "wbrl-hyperevm-bridge-operator-eoa",
+        "label": "Ripio HyperEVM bridge operator EOA",
+        "routeRefs": [
+          "hyperevm:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0xbc924f707ca021f9b220088afe56c85b9cb43085",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "eoa:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "contract:hyperevm:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54617661,
+        "sources": [
+          {
+            "label": "HyperEVM pinned bridge role and limit reads at block 54617661",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At HyperEVM block 54617661 this single key holds BRIDGE_OPERATOR_ROLE on BridgeDeposit. It can fulfill bridge mints up to the adapter daily limit without the other operator."
+      },
+      {
+        "id": "wbrl-arc-bridge-deposit",
+        "label": "Ripio Arc BridgeDeposit burn and fulfillment rail",
+        "routeRefs": [
+          "arc:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "peer-config",
+          "pause"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:arc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37772723,
+        "sources": [
+          {
+            "label": "Arc pinned bridge role and limit reads at block 37772723",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Arc block 37772723 BridgeDeposit burns wBRL on the source chain and fulfills destination mints through LimitedMinterBridge. Its administrators are Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68, EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f and issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b; its operators are the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d and EOA 0xbc924f707ca021f9b220088afe56c85b9cb43085."
+      },
+      {
+        "id": "wbrl-arc-limited-minter-bridge",
+        "label": "Ripio Arc LimitedMinterBridge destination adapter",
+        "routeRefs": [
+          "arc:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "pause"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "contract:arc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "capDescription": "Mints to any recipient, up to 29,000 wBRL per UTC day on Arc. Token DEFAULT_ADMIN_ROLE holders can change the limit.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37772723,
+        "sources": [
+          {
+            "label": "Arc pinned bridge role and limit reads at block 37772723",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Arc block 37772723 the adapter holds the wBRL token MINTER_ROLE and its daily limit is 29,000 wBRL. Its MINTER_ROLE holders are EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f and BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47."
+      },
+      {
+        "id": "wbrl-arc-bridge-admin-minter-eoa",
+        "label": "Ripio Arc bridge administrator and adapter minter EOA",
+        "routeRefs": [
+          "arc:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "eoa:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "contract:arc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "capDescription": "Up to 29,000 wBRL per UTC day on Arc. Only a token DEFAULT_ADMIN_ROLE holder can change that limit, and this key is not one.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37772723,
+        "sources": [
+          {
+            "label": "Arc pinned bridge role and limit reads at block 37772723",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Arc block 37772723 this single key holds DEFAULT_ADMIN_ROLE and MINTER_ROLE on LimitedMinterBridge and DEFAULT_ADMIN_ROLE and FEE_MANAGER_ROLE on BridgeDeposit. It can call mintTo() for any recipient without a source burn, up to the daily limit, and cannot change that limit."
+      },
+      {
+        "id": "wbrl-arc-bridge-admin-safe",
+        "label": "Ripio Arc bridge administrator Safe",
+        "routeRefs": [
+          "arc:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "safe:multichain:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "contract:arc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 37772723,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37772723,
+        "sources": [
+          {
+            "label": "Arc pinned bridge role and Safe reads at block 37772723",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Arc block 37772723 this 4-of-7 Safe holds DEFAULT_ADMIN_ROLE on BridgeDeposit, LimitedMinterBridge and the wBRL token, so it can change routes, operators and the daily limit with no timelock."
+      },
+      {
+        "id": "wbrl-arc-bridge-operator-safe",
+        "label": "Ripio Arc bridge operator Safe",
+        "routeRefs": [
+          "arc:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "safe:multichain:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 2,
+        "safe": {
+          "owners": [
+            "0x946d883c6e558c8b2c54beea77917ba0a9a8108d",
+            "0xb59626fdd5d3cb016a9494080809bdaaa3184e28"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 37772723,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37772723,
+        "sources": [
+          {
+            "label": "Arc pinned bridge role and Safe reads at block 37772723",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Arc block 37772723 this 2-of-2 Safe holds BRIDGE_OPERATOR_ROLE on BridgeDeposit. It can fulfill bridge mints up to the adapter daily limit without the other operator."
+      },
+      {
+        "id": "wbrl-arc-bridge-operator-eoa",
+        "label": "Ripio Arc bridge operator EOA",
+        "routeRefs": [
+          "arc:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0xbc924f707ca021f9b220088afe56c85b9cb43085",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "eoa:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37772723,
+        "sources": [
+          {
+            "label": "Arc pinned bridge role and limit reads at block 37772723",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Arc block 37772723 this single key holds BRIDGE_OPERATOR_ROLE on BridgeDeposit. It can fulfill bridge mints up to the adapter daily limit without the other operator."
+      },
+      {
+        "id": "wbrl-arc-bridge-issuer-eoa-admin",
+        "label": "Ripio issuer EOA Arc bridge administrator",
+        "routeRefs": [
+          "arc:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+        ],
+        "capabilities": [
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+        "failureDomainKeys": [
+          "protocol:ripio-wbrl-burn-mint-bridge",
+          "eoa:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "contract:arc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37772723,
+        "sources": [
+          {
+            "label": "Arc pinned bridge role and limit reads at block 37772723",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ripio latam-stables bridge source",
+            "url": "https://github.com/ripio/latam-stables"
+          }
+        ],
+        "evidence": "At Arc block 37772723 this single key holds DEFAULT_ADMIN_ROLE on BridgeDeposit, LimitedMinterBridge and the wBRL token, so it can change routes, operators and the daily limit with no timelock."
       }
     ]
   }

@@ -1,0 +1,1523 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 59,
+      "reviewId": "i24rusdb-rusd-reservoir-07407e893927dce6e64d-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperevm:0x866d66f64fb81461903e1e38d998e747ecf35e78",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1750784880,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:0aeb1df4fb300d44334a1f31"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:abe15024d6307f9f59b0cfb1",
+        "source:fc7d42b79b3ea74d58e29410",
+        "source:8273666784fe546950119e63"
+      ]
+    },
+    {
+      "_order": 60,
+      "reviewId": "i24rusdb-rusd-reservoir-0c8f9b47060bdfd9c3ef-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1746544343,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:bc159f44b00ab4511c00617b"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:60a72aa84907b6ebb81c56ad",
+        "source:5e42b9391c40998672236bc5",
+        "source:4c8ce37d1064cb7cbbadfa9e"
+      ]
+    },
+    {
+      "_order": 61,
+      "reviewId": "i24rusdb-rusd-reservoir-1c75f86f75cd90c274fe-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1749742578,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:643a0753da9692a271fde0f2"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:4156c8a6e3ca881d57e9a570",
+        "source:d5d24eed605c9c2b6bdc76d4",
+        "source:d2edc477a140677f073037aa"
+      ]
+    },
+    {
+      "_order": 62,
+      "reviewId": "i24rusdb-rusd-reservoir-272a0c33040f976a03c9-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1724284800,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:67dd071d609b9a2b19c226ef"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:5eb1182752abd6f75e93d3cd",
+        "source:c5f166356625d2edb7bc8d08",
+        "source:ac71da139623a851c7c5473b"
+      ]
+    },
+    {
+      "_order": 63,
+      "reviewId": "i24rusdb-rusd-reservoir-3d18853452e9962786fd-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "linea:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1724284800,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:5ede18e7be26210b77f7eb03"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:82fd055265e166b780b741af",
+        "source:91383e83370079eafc2c6ddd",
+        "source:ac71da139623a851c7c5473b"
+      ]
+    },
+    {
+      "_order": 64,
+      "reviewId": "i24rusdb-rusd-reservoir-44c14b6d6b6b95922692-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1749579608,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:08639eb083d83567a850ec89"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:ba8cde81646d7ddbb1730c3e",
+        "source:c8d81f7414e1ce88e962b321",
+        "source:8b35d0774c9d3c2e2039e59c"
+      ]
+    },
+    {
+      "_order": 65,
+      "reviewId": "i24rusdb-rusd-reservoir-817f40b3a4656d84c7c6-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1763992864,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:9963d9461750b8d57fbb269e"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:5657a4c87c2bde0453e82454",
+        "source:fe8d861a12db0b0c477bbe46",
+        "source:812b08e0a8b4096a1427ce54"
+      ]
+    },
+    {
+      "_order": 66,
+      "reviewId": "i24rusdb-rusd-reservoir-9ed419f1feb2501aae69-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "katana:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1752076095,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:09787f62120fe815161259be"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:2d8b720c3a28e909738d343e",
+        "source:75516809345301ea6c855a92",
+        "source:20e08f2dd287c0b7b4c92168"
+      ]
+    },
+    {
+      "_order": 67,
+      "reviewId": "i24rusdb-rusd-reservoir-a240eb67be0efd3170fc-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperliquid:0x866d66f64fb81461903e1e38d998e747ecf35e78",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1750784880,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:91481719cbbef3563939fae6"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:7ce432a3c59cda9cc0aa7a36",
+        "source:fc7d42b79b3ea74d58e29410",
+        "source:8273666784fe546950119e63"
+      ]
+    },
+    {
+      "_order": 68,
+      "reviewId": "i24rusdb-rusd-reservoir-c4430cf9d60a513c0e3a-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "sei:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1749798173,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:7985aabd1e804a2d099f91f6"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:6595b211b7afd8024e7d075e",
+        "source:fd40dc2e684935c5c1ecb2a0",
+        "source:865c1c0a0f1c68e4d46a2582"
+      ]
+    },
+    {
+      "_order": 69,
+      "reviewId": "i24rusdb-rusd-reservoir-f0b26ca3807ebd7b377e-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:58Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I24RUSDb)",
+      "windowStartSec": 1747408523,
+      "windowEndSec": 1791696718,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:8cc33ca882823be6aa7faca9",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:f54e64de0060df1a690ac3ec"
+      ],
+      "sourcesRefs": [
+        "source:08bcd35bfa3087b02202e89d",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62",
+        "source:a8120fde0fb4b00534a97238",
+        "source:9b84f99e1630eb603ddab479",
+        "source:8d8724f182e308dfbef4612d",
+        "source:c9560d776096f90494c9fe50",
+        "source:d1e85cbf8c0c5f62abe059c0",
+        "source:b94bbfcf13b1e44779b7b424"
+      ]
+    },
+    {
+      "_order": 475,
+      "reviewId": "j20acred-rusd-reservoir-7d4b9a6ff4d366b19688-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c0000000000000000000007f7ba549dd0251b9",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:26:37Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J20ACRED)",
+      "windowStartSec": 1724284800,
+      "windowEndSec": 1791703597,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:07bdab340645ee5ba592a253",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:d89d98da7bce99f385448de0"
+      ],
+      "sourcesRefs": [
+        "source:d85c3b5adca4ba8574b0739b",
+        "source:20aa0a0166cae40d208fe864",
+        "source:8ba84611455c763b8e437bc5",
+        "source:ff2b1d100e8bff3273f1d854",
+        "source:88ca2391f0bf00dd84feae2f",
+        "source:a8120fde0fb4b00534a97238",
+        "source:0ca7cca7d4e2a516e86c69b5",
+        "source:8d7a630c1350ce3e8c550bc4",
+        "source:42d162d0bf0f9475d58fe341",
+        "source:e87ae3dfc28e791f307ae046",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62"
+      ]
+    },
+    {
+      "_order": 476,
+      "reviewId": "j20acred-rusd-reservoir-a137600d00972a123760-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "unichain:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:31:48Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J20ACRED)",
+      "windowStartSec": 1749744641,
+      "windowEndSec": 1791703908,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:07bdab340645ee5ba592a253",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:9ee699897198ad7d762e1c5e"
+      ],
+      "sourcesRefs": [
+        "source:d85c3b5adca4ba8574b0739b",
+        "source:e40bfbfd03753b98918178de",
+        "source:a8120fde0fb4b00534a97238",
+        "source:0ca7cca7d4e2a516e86c69b5",
+        "source:5e11a8fc10315ea5c5173fff",
+        "source:ae90512978c5e9ea0677fa5f",
+        "source:a9db72f5d5f11988e43e84ee",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62"
+      ]
+    },
+    {
+      "_order": 593,
+      "reviewId": "h19gbpa-rusd-reservoir-c1305aed0aa56f64a3d4-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T11:05:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H19GBPA)",
+      "windowStartSec": 1751035123,
+      "windowEndSec": 1791716713,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:b9f0f0b536d3b83befa78611",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:01522afa7014b52e55dec835"
+      ],
+      "sourcesRefs": [
+        "source:d0050238f38c104ee8d0021e",
+        "source:426c63e4fbecbc2af9af7e7f",
+        "source:faa12aad8b51d0a7ae23025b",
+        "source:e0c5d0503d569fa19fccc8a2",
+        "source:a8120fde0fb4b00534a97238",
+        "source:0ca7cca7d4e2a516e86c69b5",
+        "source:cd89374cce5d90ae9132d1d7",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62"
+      ]
+    },
+    {
+      "_order": 594,
+      "reviewId": "h19gbpa-rusd-reservoir-febc94e12d9b6490cc60-20261011",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "pharos:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T11:05:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H19GBPA)",
+      "windowStartSec": 1779372473,
+      "windowEndSec": 1791716713,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:434bec7d23f8d093ae183dfb",
+        "surface:b9f0f0b536d3b83befa78611",
+        "surface:b9a2c3cae481b7b9e0a3788f",
+        "surface:184e5afd668443be2c98a494"
+      ],
+      "sourcesRefs": [
+        "source:426c63e4fbecbc2af9af7e7f",
+        "source:b4ff0cb0187774f418508b3f",
+        "source:d1a10c352522d27829cc7b03",
+        "source:af229fcbe7b329b846c85d79",
+        "source:aa3a8a259e133a6883b9ad75",
+        "source:9423dbcd5d5b6027bb459681",
+        "source:a8120fde0fb4b00534a97238",
+        "source:0ca7cca7d4e2a516e86c69b5",
+        "source:da3a2ea55988af58c2903aa6",
+        "source:dba736b4e64d72264afe7f62"
+      ]
+    },
+    {
+      "_order": 793,
+      "reviewId": "inc7-rusd-reservoir-avalanche-20261124",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1751036910,
+      "windowEndSec": 1795485563,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1f70b8107153937706c78145",
+        "surface:dd8f245013a3aa113d2399b9",
+        "surface:decd9e2952a126264c7793a3",
+        "surface:a15055e122e2c3449bf9a90c",
+        "surface:e59da3924ddbe4e62087832c"
+      ],
+      "sourcesRefs": [
+        "source:ec4199ed7e742a8d5bad76d8",
+        "source:7412ffe9a8309e5bdc3bceb7",
+        "source:94c9773dcf27f4c00d9be726",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:9d189778acec50f0fb7a616a",
+        "source:57cb01ddc29d6c0d663354c6"
+      ]
+    },
+    {
+      "_order": 794,
+      "reviewId": "inc7-rusd-reservoir-berachain-20261124",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "berachain:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1737652857,
+      "windowEndSec": 1795485566,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1f70b8107153937706c78145",
+        "surface:dd8f245013a3aa113d2399b9",
+        "surface:decd9e2952a126264c7793a3",
+        "surface:98f26206fbaf265e1f854d3e",
+        "surface:161ffeca73f4a1ec48ce30f6"
+      ],
+      "sourcesRefs": [
+        "source:ec4199ed7e742a8d5bad76d8",
+        "source:7412ffe9a8309e5bdc3bceb7",
+        "source:94c9773dcf27f4c00d9be726",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:9d189778acec50f0fb7a616a",
+        "source:d4b5cb8f121c49c99c103784",
+        "source:a00a85c6a6bc2605af7c5d15"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 163,
+      "id": "source:08bcd35bfa3087b02202e89d",
+      "value": {
+        "label": "Exact issuer deployment registry",
+        "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "rUSD OFT address table",
+        "excerpt": "Issuer registry identifies the packet rUSD remote deployments, including HyperEVM, Solana mint and separate Tempo TIP-20/adapter; exact deployment identities are not inferred from reused EVM address alone."
+      }
+    },
+    {
+      "_order": 164,
+      "id": "source:da3a2ea55988af58c2903aa6",
+      "value": {
+        "label": "Resolved precautionary OFT pause",
+        "url": "https://x.com/reservoir_xyz/status/2045697239826186596",
+        "observedAt": "2026-10-11T05:31:58Z",
+        "location": "Official Reservoir post, April 19 2026 02:53:23 GMT",
+        "excerpt": "Reservoir OFT bridging has been temporarily paused out of an abundance of caution. Reservoir contracts and balance sheet are unaffected."
+      }
+    },
+    {
+      "_order": 165,
+      "id": "source:dba736b4e64d72264afe7f62",
+      "value": {
+        "label": "OFT transfers resumed without integrity impact",
+        "url": "https://x.com/reservoir_xyz/status/2046320175264272464",
+        "observedAt": "2026-10-11T05:31:58Z",
+        "location": "Official Reservoir post, April 20 2026 20:08:43 GMT",
+        "excerpt": "Reservoir OFT transfers have been resumed. Reservoir assets remained secure throughout the pause; no impact to system integrity; redemptions operated with no downtime."
+      }
+    },
+    {
+      "_order": 166,
+      "id": "source:a8120fde0fb4b00534a97238",
+      "value": {
+        "label": "Provider exact affected-application exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "Final KelpDAO incident report, May 20 2026",
+        "excerpt": "No other OApps, channels, or transactions were compromised. The affected asset was Kelp rsETH, not Reservoir rUSD."
+      }
+    },
+    {
+      "_order": 167,
+      "id": "source:9b84f99e1630eb603ddab479",
+      "value": {
+        "label": "Complete returned tracker dataset search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:28:05Z",
+        "location": "1299 returned JSON rows; full-text substring scans retained in research/I24RUSDb-tracker-search.json",
+        "excerpt": "Full 1299-row DefiLlama hacks JSON fetched at 2026-10-11T05:28:05Z and every row full-text searched case-insensitively for Reservoir, rUSD, LayerZero, Kelp and all 18 packet chain names/aliases. No Reservoir/rUSD/LayerZero match; Kelp and generic chain matches are not assigned to rUSD. Predecessor also retrieved rekt.news, tried Reservoir/rUSD tags (canonicalized to homepage), searched its indexed site, and inspected the Compound Reservoir-name collision. No exact rUSD control compromise/unbacked mint/theft/stuck or lost supply was established; tracker/index coverage is bounded."
+      }
+    },
+    {
+      "_order": 168,
+      "id": "source:8d8724f182e308dfbef4612d",
+      "value": {
+        "label": "Rekt indexed search and name collision review",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "Recent index; Reservoir/rUSD tags and indexed site search",
+        "excerpt": "Retrieved index is not archive-complete. No exact Reservoir rUSD incident surfaced; Compound rekt article refers to its COMP replenishment vault, not this issuer."
+      }
+    },
+    {
+      "_order": 169,
+      "id": "source:abe15024d6307f9f59b0cfb1",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://hyperevmscan.io/address/0x866d66f64fb81461903e1e38d998e747ecf35e78",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "hyperevm:0x866d66f64fb81461903e1e38d998e747ecf35e78; displayed address/activity or emitted-log page",
+        "excerpt": "Five external transactions displayed; verified exact RusdOft deployment."
+      }
+    },
+    {
+      "_order": 170,
+      "id": "source:fc7d42b79b3ea74d58e29410",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://hyperevmscan.io/address/0x866d66f64fb81461903e1e38d998e747ecf35e78#code",
+        "observedAt": "2026-10-11T05:29:43Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 171,
+      "id": "source:8273666784fe546950119e63",
+      "value": {
+        "label": "Exact first-activity creation pin",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-10-11T01:41:37.443Z",
+        "location": "Creation block 6647839; retained I24RUSD-hyperevm-creation-events.json",
+        "excerpt": "Pinned creation ownership-transfer log at exact address; block timestamp 2025-06-24T17:08:00.000Z. This one-block read establishes first activity only, not incident absence."
+      }
+    },
+    {
+      "_order": 172,
+      "id": "source:60a72aa84907b6ebb81c56ad",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "base:0x09d4214c03d01f49544c0448dbe3a27f768f2b34; displayed address/activity or emitted-log page",
+        "excerpt": "Default descending emitted-log page and transaction page retrieved; bounded pagination, not a lifetime census."
+      }
+    },
+    {
+      "_order": 173,
+      "id": "source:5e42b9391c40998672236bc5",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T05:29:13Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 174,
+      "id": "source:4c8ce37d1064cb7cbbadfa9e",
+      "value": {
+        "label": "Exact first-activity creation pin",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T01:56:03.527Z",
+        "location": "Creation block 29877498; retained I24RUSD-base-creation-events.json",
+        "excerpt": "Pinned creation ownership-transfer log at exact address; block timestamp 2025-05-06T15:12:23.000Z. This one-block read establishes first activity only, not incident absence."
+      }
+    },
+    {
+      "_order": 175,
+      "id": "source:4156c8a6e3ca881d57e9a570",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "arbitrum:0x09d4214c03d01f49544c0448dbe3a27f768f2b34; displayed address/activity or emitted-log page",
+        "excerpt": "Default descending emitted-log page retrieved, including an ordinary Transfer at block 505716153; bounded pagination, not a lifetime census."
+      }
+    },
+    {
+      "_order": 176,
+      "id": "source:d5d24eed605c9c2b6bdc76d4",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T05:29:13Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 177,
+      "id": "source:d2edc477a140677f073037aa",
+      "value": {
+        "label": "Exact first-activity creation pin",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T01:56:03.266Z",
+        "location": "Creation block 346617504; retained I24RUSD-arbitrum-creation-events.json",
+        "excerpt": "Pinned creation ownership-transfer log at exact address; block timestamp 2025-06-12T15:36:18.000Z. This one-block read establishes first activity only, not incident absence."
+      }
+    },
+    {
+      "_order": 178,
+      "id": "source:5eb1182752abd6f75e93d3cd",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://worldscan.org/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "worldchain:0x09d4214c03d01f49544c0448dbe3a27f768f2b34; displayed address/activity or emitted-log page",
+        "excerpt": "Twelve normal transactions displayed; exact creation transaction was inaccessible. Issuer launch date 2024-08-22 is the conservative window-start fallback, not a chain creation claim."
+      }
+    },
+    {
+      "_order": 179,
+      "id": "source:c5f166356625d2edb7bc8d08",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://worldscan.org/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34#code",
+        "observedAt": "2026-10-11T05:29:43Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 180,
+      "id": "source:ac71da139623a851c7c5473b",
+      "value": {
+        "label": "Issuer launch fallback for search-window start",
+        "url": "https://reservoir.beehiiv.com/p/reservoir",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "August 22 2024 Reservoir Protocol launch post",
+        "excerpt": "Public issuer rUSD launch date is August 22 2024; conservative day-start search bound used because this exact deployment creation pin was not retrieved. This is not a chain creation date."
+      }
+    },
+    {
+      "_order": 181,
+      "id": "source:82fd055265e166b780b741af",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://lineascan.build/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "linea:0x09d4214c03d01f49544c0448dbe3a27f768f2b34; displayed address/activity or emitted-log page",
+        "excerpt": "Five normal transactions displayed; exact creation pin unestablished. Issuer launch date 2024-08-22 is the conservative window-start fallback, not a chain creation claim."
+      }
+    },
+    {
+      "_order": 182,
+      "id": "source:91383e83370079eafc2c6ddd",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://lineascan.build/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34#code",
+        "observedAt": "2026-10-11T05:29:43Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 183,
+      "id": "source:ba8cde81646d7ddbb1730c3e",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://sonicscan.org/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "sonic:0x09d4214c03d01f49544c0448dbe3a27f768f2b34; displayed address/activity or emitted-log page",
+        "excerpt": "Six normal transactions displayed; exact successful creation transaction dated 2025-06-10T18:20:08Z was retrieved."
+      }
+    },
+    {
+      "_order": 184,
+      "id": "source:c8d81f7414e1ce88e962b321",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://sonicscan.org/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34#code",
+        "observedAt": "2026-10-11T05:29:43Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 185,
+      "id": "source:8b35d0774c9d3c2e2039e59c",
+      "value": {
+        "label": "Exact successful creation transaction",
+        "url": "https://sonicscan.org/tx/0x848e8cc40112f11b1527400f9fb45c3ff9e2647a06feab065d41c88516249946",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "Successful exact contract creation",
+        "excerpt": "Explorer creation transaction identifies the exact deployed address and creation timestamp 2025-06-10T18:20:08Z."
+      }
+    },
+    {
+      "_order": 186,
+      "id": "source:5657a4c87c2bde0453e82454",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://monadscan.com/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "monad:0x09d4214c03d01f49544c0448dbe3a27f768f2b34; displayed address/activity or emitted-log page",
+        "excerpt": "Latest 25 of 948 normal transactions displayed; exact successful creation transaction dated 2025-11-24T14:01:04Z was retrieved."
+      }
+    },
+    {
+      "_order": 187,
+      "id": "source:fe8d861a12db0b0c477bbe46",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://monadscan.com/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34#code",
+        "observedAt": "2026-10-11T05:29:43Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 188,
+      "id": "source:812b08e0a8b4096a1427ce54",
+      "value": {
+        "label": "Exact successful creation transaction",
+        "url": "https://monadscan.com/tx/0xaf84286c889a521bb477d861db967d35b58c40b512c188c03cbdef94b9627891",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "Successful exact contract creation",
+        "excerpt": "Explorer creation transaction identifies the exact deployed address and creation timestamp 2025-11-24T14:01:04Z."
+      }
+    },
+    {
+      "_order": 189,
+      "id": "source:2d8b720c3a28e909738d343e",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://katanascan.com/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "katana:0x09d4214c03d01f49544c0448dbe3a27f768f2b34; displayed address/activity or emitted-log page",
+        "excerpt": "Fifteen normal transactions displayed; verified source and exact creation pin retained."
+      }
+    },
+    {
+      "_order": 190,
+      "id": "source:75516809345301ea6c855a92",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://katanascan.com/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34#code",
+        "observedAt": "2026-10-11T05:29:43Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 191,
+      "id": "source:20e08f2dd287c0b7b4c92168",
+      "value": {
+        "label": "Exact first-activity creation pin",
+        "url": "https://rpc.katana.network",
+        "observedAt": "2026-10-11T01:41:38.318Z",
+        "location": "Creation block 5333284; retained I24RUSD-katana-creation-events.json",
+        "excerpt": "Pinned creation ownership-transfer log at exact address; block timestamp 2025-07-09T15:48:15.000Z. This one-block read establishes first activity only, not incident absence."
+      }
+    },
+    {
+      "_order": 192,
+      "id": "source:7ce432a3c59cda9cc0aa7a36",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://hyperevmscan.io/address/0x866d66f64fb81461903e1e38d998e747ecf35e78",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "hyperliquid:0x866d66f64fb81461903e1e38d998e747ecf35e78; displayed address/activity or emitted-log page",
+        "excerpt": "Five external transactions displayed; verified exact RusdOft deployment. Packet hyperliquid is explicitly the chain-999 HyperEVM deployment alias in the reviewed sidecar; this review binds this separate packet controlKey to that same exact deployment and does not create a second chain or incident."
+      }
+    },
+    {
+      "_order": 193,
+      "id": "source:6595b211b7afd8024e7d075e",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://seiscan.io/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "sei:0x09d4214c03d01f49544c0448dbe3a27f768f2b34; displayed address/activity or emitted-log page",
+        "excerpt": "Four normal transactions displayed; verified RusdOft and exact successful creation transaction dated 2025-06-13T07:02:53Z were retrieved."
+      }
+    },
+    {
+      "_order": 194,
+      "id": "source:fd40dc2e684935c5c1ecb2a0",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://seiscan.io/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34#code",
+        "observedAt": "2026-10-11T05:29:43Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 195,
+      "id": "source:865c1c0a0f1c68e4d46a2582",
+      "value": {
+        "label": "Exact successful creation transaction",
+        "url": "https://seiscan.io/tx/0x9d0fed0108025538c9efd5c93fa23198025e011208b97f7c1fd25bc270a182c4",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "Successful exact contract creation",
+        "excerpt": "Explorer creation transaction identifies the exact deployed address and creation timestamp 2025-06-13T07:02:53Z."
+      }
+    },
+    {
+      "_order": 196,
+      "id": "source:c9560d776096f90494c9fe50",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "observedAt": "2026-10-11T01:58:39Z",
+        "location": "plume:0x09d4214c03d01f49544c0448dbe3a27f768f2b34; displayed address/activity or emitted-log page",
+        "excerpt": "Three emitted-log pages reached creation with final next_page_params null. Decoded names were Transfer, Approval, OFTSent/OFTReceived, OwnershipTransferred, PeerSet and EnforcedOptionSet; no pause/freeze/emergency name in those retrieved pages. Endpoint synchronization to review clock was not established."
+      }
+    },
+    {
+      "_order": 197,
+      "id": "source:d1e85cbf8c0c5f62abe059c0",
+      "value": {
+        "label": "Exact verified emergency surface",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T05:29:43Z",
+        "location": "Verified ABI; inherited public methods and event names",
+        "excerpt": "Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored."
+      }
+    },
+    {
+      "_order": 198,
+      "id": "source:b94bbfcf13b1e44779b7b424",
+      "value": {
+        "label": "Exact first-activity creation pin",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-10-11T01:41:38.562Z",
+        "location": "Creation block 2126673; retained I24RUSD-plume-creation-events.json",
+        "excerpt": "Pinned creation ownership-transfer log at exact address; block timestamp 2025-05-16T15:15:23.000Z. This one-block read establishes first activity only, not incident absence."
+      }
+    },
+    {
+      "_order": 2508,
+      "id": "source:d85c3b5adca4ba8574b0739b",
+      "value": {
+        "label": "Complete returned DefiLlama incident search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:29.317341Z",
+        "location": "All 1299 returned rows; J20ACRED-tracker-search.json",
+        "excerpt": "Every returned row was full-text searched for Reservoir/rUSD/LayerZero/Kelp/Tempo and other lane asset/rail/chain terms. Reservoir, rUSD, LayerZero and Tempo yield zero substring matches; Kelp and chain matches are not exact rUSD attribution."
+      }
+    },
+    {
+      "_order": 2509,
+      "id": "source:20aa0a0166cae40d208fe864",
+      "value": {
+        "label": "Exact adapter public explorer API activity",
+        "url": "https://api.tempo.xyz/v1/transactions?address=0xc593478d188259eaf3706b070fb8c17cf00b25b8&chainId=4217&order=asc&limit=50&include=receipt,totalCount",
+        "observedAt": "2026-10-11T07:16:14.703164Z",
+        "location": "Nine direct sender/recipient transactions with receipts; totalCount=9, totalCountCapped=false, nextCursor=null",
+        "excerpt": "Retrieved exact adapter rows from block15945951 (2026-04-21T14:31:19Z) through26646799 (2026-06-23T16:40:20Z): PeerSet(30101), EnforcedOptionSet, RateLimitConfigUpdated and role/admin changes. No PauseSet or DefaultPauseSet event among these exact-address receipt logs. Direct calls are bounded activity, not all emitted logs or all-history proof."
+      }
+    },
+    {
+      "_order": 2510,
+      "id": "source:8ba84611455c763b8e437bc5",
+      "value": {
+        "label": "Exact current implementation source and ABI",
+        "url": "https://contracts.tempo.xyz/v2/contract/4217/0x47786572780f3a729fd6cbb4104621b777eeb3a0?fields=all",
+        "observedAt": "2026-10-11T07:21:01.840554Z",
+        "location": "RusdOFTBurnSelfMintAlt / inherited PauseByID and RateLimiter ABI",
+        "excerpt": "Exact-match implementation exposes defaultPaused(), isPaused(uint256), rateLimits(uint256), getRateLimitUsages(uint256), getRateLimitGlobalConfig() and token(). isPaused uses explicit per-ID configuration if enabled, otherwise defaultPaused; never substituted standard paused() onto this adapter."
+      }
+    },
+    {
+      "_order": 2511,
+      "id": "source:ff2b1d100e8bff3273f1d854",
+      "value": {
+        "label": "Exact proxy verifier record",
+        "url": "https://contracts.tempo.xyz/v2/contract/4217/0xc593478d188259eaf3706b070fb8c17cf00b25b8?fields=all",
+        "observedAt": "2026-10-11T07:16:59.329216Z",
+        "location": "Tempo official Sourcify-compatible verifier, exact runtime match",
+        "excerpt": "Exact proxy address verified as TransparentUpgradeableProxy; runtimeMatch and creationMatch exact_match. Current implementation comes from pinned EIP-1967 storage, not a sibling-chain ABI."
+      }
+    },
+    {
+      "_order": 2512,
+      "id": "source:88ca2391f0bf00dd84feae2f",
+      "value": {
+        "label": "Current exact issuer deployment inventory",
+        "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses",
+        "observedAt": "2026-10-11T07:26:37Z",
+        "location": "OFT Addresses table / Tempo",
+        "excerpt": "Issuer identifies rUSD TIP20 0x20c0000000000000000000007f7ba549dd0251b9 and separate rUSD OFT adapter 0xc593478d188259eaf3706b070fb8c17cf00b25b8 on Tempo."
+      }
+    },
+    {
+      "_order": 2513,
+      "id": "source:0ca7cca7d4e2a516e86c69b5",
+      "value": {
+        "label": "Bounded Rekt search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:26:37Z",
+        "location": "Retrieved current index and issuer/asset indexed-site search",
+        "excerpt": "No exact rUSD/Reservoir bridge report surfaced in bounded index/site search. Compound Reservoir is COMP replenishment, not this issuer; Infini is not infiniFi. This is not an archive-complete lifetime absence claim."
+      }
+    },
+    {
+      "_order": 2514,
+      "id": "source:8d7a630c1350ce3e8c550bc4",
+      "value": {
+        "label": "Issuer launch fallback",
+        "url": "https://reservoir.beehiiv.com/p/reservoir",
+        "observedAt": "2026-10-11T07:26:37Z",
+        "location": "Dated launch article, August 22 2024",
+        "excerpt": "Announcing Reservoir Protocol. August 22, 2024. This is the conservative issuer-launch window fallback, not an assertion of Tempo adapter creation on that day. Exact adapter creation transaction is null in verifier response."
+      }
+    },
+    {
+      "_order": 2515,
+      "id": "source:42d162d0bf0f9475d58fe341",
+      "value": {
+        "label": "Pinned exact token, implementation and adapter emergency state",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-10-11T07:21:52.888Z",
+        "location": "J20ACRED-tempo-token-state.json + J20ACRED-rusd-tempo-adapter-state.json; block43604716, hash0xa4da20b50e12aa3dd0503b25753f8b2d996ee3b03cd1da0cf61b2b2a60f14fc3; timestamp2026-10-11T07:18:38Z",
+        "excerpt": "TIP20 paused()=false and transferPolicyId()=1 (always-allow). Adapter EIP1967 implementation=0x47786572780f3a729fd6cbb4104621b777eeb3a0; token()=exact TIP20. defaultPaused()=false; isPaused(0)=false and isPaused(30101)=false. getRateLimitGlobalConfig()=(false,false); Ethereum channel usages=(0,100000000000000,0,100000000000000), positive inbound/outbound available amounts. This does not certify all possible remote IDs, arbitrary holders or DVN/conservation/authority facts."
+      }
+    },
+    {
+      "_order": 2516,
+      "id": "source:e87ae3dfc28e791f307ae046",
+      "value": {
+        "label": "TIP20 and built-in policy semantics",
+        "url": "https://tempo.xyz/developers/docs/protocol/tip403/spec",
+        "observedAt": "2026-10-11T07:26:37Z",
+        "location": "Built-in policies and authorization logic",
+        "excerpt": "Policy1 always allows; policy0 always rejects. No arbitrary-address policy inventory is inferred."
+      }
+    },
+    {
+      "_order": 2517,
+      "id": "source:e40bfbfd03753b98918178de",
+      "value": {
+        "label": "Current exact issuer deployment inventory",
+        "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses",
+        "observedAt": "2026-10-11T07:26:37Z",
+        "location": "OFT Addresses table / Unichain",
+        "excerpt": "Issuer OFT address registry lists exact 0x09d4214c03d01f49544c0448dbe3a27f768f2b34 on Unichain; this does not authorize sibling ABI substitution."
+      }
+    },
+    {
+      "_order": 2518,
+      "id": "source:5e11a8fc10315ea5c5173fff",
+      "value": {
+        "label": "Exact Unichain explorer emitted logs",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "observedAt": "2026-10-11T07:31:35.840851Z",
+        "location": "44 returned rows, next_page_params=null",
+        "excerpt": "Retrieved logs include creation OwnershipTransferred at block18996282 and ordinary Transfer at block56948005 (2026-08-25T22:19:24Z). Other decoded names: Approval, EnforcedOptionSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, Transfer. No pause/freeze/emergency name in those displayed API rows; endpoint synchronization through review clock is not claimed."
+      }
+    },
+    {
+      "_order": 2519,
+      "id": "source:ae90512978c5e9ea0677fa5f",
+      "value": {
+        "label": "Exact Unichain verified runtime source and ABI",
+        "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "observedAt": "2026-10-11T07:31:35.840658Z",
+        "location": "Chain130 verified contracts/RusdOft.sol",
+        "excerpt": "is_verified=true, name=RusdOft. Exact verified ABI exposes OFT/ERC20 plus mutable peer/options/delegate/inspector/precrime/ownership methods; no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named administrative rate-limit getter/method/event. No nonexistent paused() call or external Endpoint current-state certificate is claimed."
+      }
+    },
+    {
+      "_order": 2520,
+      "id": "source:a9db72f5d5f11988e43e84ee",
+      "value": {
+        "label": "Exact Unichain creation receipt",
+        "url": "https://unichain.blockscout.com/api/v2/transactions/0xb9fb61aac2018812ee6aa48051798ae18d36fca529ece070d5a914e06cd48182",
+        "observedAt": "2026-10-11T07:31:35.841009Z",
+        "location": "Contract/token creation receipt",
+        "excerpt": "status=ok, created_contract=0x09d4214c03d01f49544c0448dbe3a27f768f2b34; block18996282; timestamp2025-06-12T16:10:41Z. Exact first activity, not a sibling-chain date."
+      }
+    },
+    {
+      "_order": 3296,
+      "id": "source:d0050238f38c104ee8d0021e",
+      "value": {
+        "label": "Pinned exact creation receipt and bounded event window",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T10:33:12.746Z",
+        "location": "Receipt block52193869/hash0x68f2a3878f04df4c513f7129cac4d344967925811414d7bbbc783fa17317b717; recent window126954197–127004196/end hash0xbf6d84883a9e9cdca029e9b20a90738f6ada51bc9b24f58b5b4dd558c327c293",
+        "excerpt": "Creation receipt status0x1 and contractAddress exact target; creation time2025-06-27T14:38:43Z.100 successful500-block chunks yield0 matching five ABI control-topic rows at recent end2026-10-11T10:31:55Z; bounded only. Original creation receipt observed2026-10-11T10:31:46.382Z; range observed2026-10-11T10:33:12.746Z."
+      }
+    },
+    {
+      "_order": 3297,
+      "id": "source:426c63e4fbecbc2af9af7e7f",
+      "value": {
+        "label": "Full returned incident tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:34:54Z",
+        "location": "All1299 serialized rows; H19GBPA-tracker-search.json",
+        "excerpt": "Reservoir/rUSD/LayerZero/Agant/GBPA/USDai/sUSDai/M0/Noble/USDN/Pharos/Tempo/Plume have zero substring matches. Kelp and generic chain matches are scoped leads, not attribution. Full returned dataset, not undisclosed-incident census."
+      }
+    },
+    {
+      "_order": 3298,
+      "id": "source:faa12aad8b51d0a7ae23025b",
+      "value": {
+        "label": "Pinned current exact identity and named peer",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:38:15.651Z",
+        "location": "BSC127004196/hash0xbf6d84883a9e9cdca029e9b20a90738f6ada51bc9b24f58b5b4dd558c327c293/2026-10-11T10:31:55Z; H19GBPA-rusd-bsc-alchemy-current-config.json",
+        "excerpt": "symbol=rUSD; name=Reservoir Stablecoin; peers(30101)=0xf0e9f6d9ba5d1b3f76e0f82f9dcdb9ebeef4b4da; msgInspector/preCrime=zero. Dwellir transport/history and public missing-trie failures retained separately and supply no positive state. No emergency getter exists in exact source; no fabricated paused read."
+      }
+    },
+    {
+      "_order": 3299,
+      "id": "source:e0c5d0503d569fa19fccc8a2",
+      "value": {
+        "label": "Issuer exact BNB deployment inventory",
+        "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses",
+        "observedAt": "2026-10-11T07:26:37Z",
+        "location": "Retained J20ACRED issuer OFT address inventory, including BNB",
+        "excerpt": "Issuer OFT address table identifies rUSD0x09D4214C03D01F49544C0448DBE3A27f768F2b34 on BNB; exact source/receipt independently binds chain56 rather than sibling ABI substitution."
+      }
+    },
+    {
+      "_order": 3300,
+      "id": "source:cd89374cce5d90ae9132d1d7",
+      "value": {
+        "label": "Exact BSC verified source and deployment",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x09d4214c03d01f49544c0448dbe3a27f768f2b34?fields=abi,deployment,runtimeMatch,creationMatch",
+        "observedAt": "2026-10-11T10:36:42Z",
+        "location": "chain56 runtime/creation exact_match; H19GBPA-rusd-bsc-source.json",
+        "excerpt": "Exact runtime/creation matches RusdOft; complete ABI has no pause/freeze/blacklist/emergency/named rate-limit getter/event. Source creation transaction0x8ffc418fe529b9371b38c3e93be747c8858e4d4755e68fb464a738ef74d4dc19 at52193869."
+      }
+    },
+    {
+      "_order": 3301,
+      "id": "source:b4ff0cb0187774f418508b3f",
+      "value": {
+        "label": "Exact Pharos bounded decoded explorer logs",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "observedAt": "2026-10-11T11:01:14Z",
+        "location": "All10 returned rows, reported total10; birth7852324–10688333",
+        "excerpt": "Decoded OwnershipTransferred/PeerSet/EnforcedOptionSet/OFTReceived/OFTSent/Approval/Transfer; latest returned OwnershipTransferred at10688333/2026-06-23T16:15:21Z. No decoded emergency event; index current-head synchronization and lifetime completeness not claimed. Historical peer/owner configuration is not a current pinned-state read."
+      }
+    },
+    {
+      "_order": 3302,
+      "id": "source:d1a10c352522d27829cc7b03",
+      "value": {
+        "label": "Exact Pharos verification/identity profile",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/profile",
+        "observedAt": "2026-10-11T11:01:28Z",
+        "location": "is_verified=true, exact address/profile",
+        "excerpt": "Profile binds RusdOft/Reservoir Stablecoin/rUSD source identity and contract creation; nested token metadata total_supply0 has null block/time and is not an on-chain supply fact."
+      }
+    },
+    {
+      "_order": 3303,
+      "id": "source:af229fcbe7b329b846c85d79",
+      "value": {
+        "label": "Exact verified Pharos ABI/runtime metadata",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/contract/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/code",
+        "observedAt": "2026-10-11T11:01:13Z",
+        "location": "Chain1672 exact RusdOft; H19GBPA-pharos-api.json",
+        "excerpt": "Verified source compiler0.8.22/EVM Paris, non-proxy implementation=null, deployed_code_hash58cafbfb5010a8aec4e90820646e79b6c2ad88da72eaf34b3ea876f9e36d954a (explorer-reported, not independently recomputed). Exact ABI has no emergency/pause/freeze/blacklist/named rate-limit getter/event. No cross-chain ABI substitution."
+      }
+    },
+    {
+      "_order": 3304,
+      "id": "source:aa3a8a259e133a6883b9ad75",
+      "value": {
+        "label": "Exact Pharos creation receipt",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/transaction/0x7f0ebb50b9791cca62ae31e49f2eba9ea3f21eeaf7063f511ce5ea7c9db9cc7d",
+        "observedAt": "2026-10-11T11:01:13Z",
+        "location": "Block7852324/hash0x8664e7b88c49fd3af0992f52cdc1b291a2cb21ec6375a8d6d4d45feb73f1d6ad/2026-05-21T14:07:53Z",
+        "excerpt": "receipt_status1; receipt_contract_address0x09d4214c03d01f49544c0448dbe3a27f768f2b34; creator0x6ed13690efcc6f10217011e35cffef4516f458bb; exact birth, not current state."
+      }
+    },
+    {
+      "_order": 3305,
+      "id": "source:9423dbcd5d5b6027bb459681",
+      "value": {
+        "label": "Issuer exact Pharos deployment inventory",
+        "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses",
+        "observedAt": "2026-10-11T07:26:37Z",
+        "location": "Retained J20ACRED issuer OFT address inventory, including Pharos",
+        "excerpt": "Issuer OFT address table identifies rUSD0x09D4214C03D01F49544C0448DBE3A27f768F2b34 on Pharos; exact SocialScan chain1672 source/receipt independently binds address."
+      }
+    },
+    {
+      "_order": 4332,
+      "id": "source:ec4199ed7e742a8d5bad76d8",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search for Reservoir / rUSD (1,375 rows)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero Reservoir Protocol or rUSD incidents across all 1,375 records (Sovryn 2022 is an unrelated protocol; KelpDAO 2026-04-18 excluded for Avalanche and Berachain by 3-bracket 2-of-2 -> 4-of-4 DVN reads)."
+      }
+    },
+    {
+      "_order": 4333,
+      "id": "source:7412ffe9a8309e5bdc3bceb7",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Reservoir / rUSD (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero Reservoir Protocol or rUSD entries across 333 published rekt.news leaderboard entries; KelpDAO excluded by 3-bracket DVN reads."
+      }
+    },
+    {
+      "_order": 4334,
+      "id": "source:94c9773dcf27f4c00d9be726",
+      "value": {
+        "label": "Reservoir Protocol official documentation and homepage",
+        "url": "https://docs.reservoir.xyz/",
+        "observedAt": "2026-11-24T01:51:00Z",
+        "location": "docs.reservoir.xyz and reservoir.xyz",
+        "excerpt": "Reservoir Protocol documentation and public homepage disclose no rUSD Avalanche or Berachain LayerZero OFT compromise, unbacked mint, or active emergency pause."
+      }
+    },
+    {
+      "_order": 4335,
+      "id": "source:9d189778acec50f0fb7a616a",
+      "value": {
+        "label": "Pinned Ethereum rUSD OFTAdapter 3-bracket KelpDAO DVN reads (Avalanche & Berachain peers)",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T02:03:17Z",
+        "location": "Ethereum blocks 24601857, 24906614, 25129127, and 26481810 on 0xf0e9f6d9ba5d1b3f76e0f82f9dcdb9ebeef4b4da",
+        "excerpt": "Ethereum rUSD OFTAdapter 0xf0e9f6d9... peered with Avalanche (30106) and Berachain (30362) NativeOFT 0x09d4214c...: at blks 24601857 (2026-03-07) & 24906614 (2026-04-18) required 2-of-2 [LayerZero Labs, Google] (Avalanche) and 2-of-2 [LayerZero Labs, Twinstake] (Berachain), hardened to 4-of-4 [Horizen, LayerZero Labs, Canary, Twinstake] by blk 25129127 (2026-05-19) and unchanged at blk 26481810."
+      }
+    },
+    {
+      "_order": 4336,
+      "id": "source:57cb01ddc29d6c0d663354c6",
+      "value": {
+        "label": "Pinned Avalanche rUSD NativeOFT creation, 3-bracket KelpDAO DVN reads, state, and 50k log scan",
+        "url": "https://avax-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:59:31Z",
+        "location": "Avalanche blocks 64561089, 79748122, 83255329, 85831852, 101216701 and logs [101166702, 101216701]",
+        "excerpt": "Avalanche rUSD NativeOFT 0x09d4214c... created blk 64561089 (2025-06-27T15:08:30.000Z, hash 0x39abd55e4c0f98d75e3cd88bd7c91115ef423f6e63516a940209377651116cd5); sole active peer across 187 LZ V2 EIDs is EID 30101 (ETH 0xf0e9f6d9...). 3-bracket KelpDAO reads prove 2-of-2 [LayerZero Labs, Google] at blks 79748122 (2026-03-07) & 83255329 (2026-04-18), hardened to 4-of-4 [Horizen, LayerZero Labs, Twinstake, Canary] by blk 85831852 (2026-05-19). At blk 101216701 (2026-11-24T01:59:23.000Z, hash 0x73cbc3886acb05af124403a420f6a353d4fa0cbf7224dc14af9bfe4a11145e03): totalSupply=11.07902 rUSD, owner()=0xb7570e32ded63b25163369d5eb4d8e89e70e5602, no pause getter exposed, 0 admin/peer logs in 50,000 blocks."
+      }
+    },
+    {
+      "_order": 4337,
+      "id": "source:d4b5cb8f121c49c99c103784",
+      "value": {
+        "label": "Pinned Berachain rUSD NativeOFT creation, 3-bracket KelpDAO DVN reads, and state",
+        "url": "https://berachain-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:59:32Z",
+        "location": "Berachain blocks 142435, 17913442, 19749442, 21088642, 29235425",
+        "excerpt": "Berachain rUSD NativeOFT 0x09d4214c... created blk 142435 (2025-01-23T17:20:57.000Z, hash 0xd5942c2f1925aaeec51f6d2861779202c1ae4e887ddc94b8b61d8eb2ec89ec15); active peers across 187 LZ V2 EIDs are 30101 (ETH), 30184 (Base), 30370 (Plume). 3-bracket KelpDAO reads prove 2-of-2 [LayerZero Labs, Twinstake] (ETH) and 2-of-2 [LayerZero Labs, Stargate] (Base/Plume) at blks 17913442 (2026-03-07) & 19749442 (2026-04-18), hardened to 4-of-4 [Canary, LayerZero Labs, Twinstake, Horizen] (ETH) and BlockedMessageLib 0xc1ce56b2... (Base/Plume) by blk 21088642 (2026-05-19). At blk 29235425 (2026-11-24T01:59:26.000Z, hash 0x53bbec2376fff020234a71169c15891d24e8e6ac19b0f48ed5989798954c2c47): totalSupply=152,282.38393 rUSD, owner()=0xb7570e32ded63b25163369d5eb4d8e89e70e5602."
+      }
+    },
+    {
+      "_order": 4338,
+      "id": "source:a00a85c6a6bc2605af7c5d15",
+      "value": {
+        "label": "Pinned Berachain rUSD 50,000-block eth_getLogs scan",
+        "url": "https://rpc.berachain.com",
+        "observedAt": "2026-11-24T02:01:05Z",
+        "location": "Berachain eth_getLogs [29185426, 29235425] (50,000 blocks)",
+        "excerpt": "50,000-block eth_getLogs scan on 0x09d4214c03d01f49544c0448dbe3a27f768f2b34 over [29185426, 29235425] returned 0 Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/PeerSet events."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 97,
+      "id": "surface:434bec7d23f8d093ae183dfb",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/reservoir_xyz/status/2046320175264272464",
+        "finding": "Searched issuer rUSD/LayerZero bridge incident, exploit, pause and packet-chain announcements, reusing the predecessor official X/Beehiiv/docs search and new indexed official-account search. Primary issuer April 19 statement records a precautionary OFT pause with contracts/balance sheet unaffected; April 20 records OFT transfers resumed, assets secure throughout and no impact to system integrity. This resolved precautionary pause is disclosed, not treated as a mint/supply-integrity failure. No currently active exact-control suspension or unresolved adverse event was found in retrieved issuer announcements. Dedicated status host was unavailable; neither it nor incomplete social/blog archives is treated as empty or a lifetime census."
+      }
+    },
+    {
+      "_order": 98,
+      "id": "surface:8cc33ca882823be6aa7faca9",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-row DefiLlama hacks JSON fetched at 2026-10-11T05:28:05Z and every row full-text searched case-insensitively for Reservoir, rUSD, LayerZero, Kelp and all 18 packet chain names/aliases. No Reservoir/rUSD/LayerZero match; Kelp and generic chain matches are not assigned to rUSD. Predecessor also retrieved rekt.news, tried Reservoir/rUSD tags (canonicalized to homepage), searched its indexed site, and inspected the Compound Reservoir-name collision. No exact rUSD control compromise/unbacked mint/theft/stuck or lost supply was established; tracker/index coverage is bounded."
+      }
+    },
+    {
+      "_order": 99,
+      "id": "surface:b9a2c3cae481b7b9e0a3788f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero final KelpDAO report identifies the affected rsETH OApp and explicitly states no other OApps, channels or transactions were compromised. Reservoir separately reported no rsETH exposure. Provider July security updates do not prove this exact application's current DVN settings; this review grants no authority/configuration credit."
+      }
+    },
+    {
+      "_order": 100,
+      "id": "surface:0aeb1df4fb300d44334a1f31",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/address/0x866d66f64fb81461903e1e38d998e747ecf35e78",
+        "finding": "hyperevm:0x866d66f64fb81461903e1e38d998e747ecf35e78: Five external transactions displayed; verified exact RusdOft deployment. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 101,
+      "id": "surface:bc159f44b00ab4511c00617b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "finding": "base:0x09d4214c03d01f49544c0448dbe3a27f768f2b34: Default descending emitted-log page and transaction page retrieved; bounded pagination, not a lifetime census. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 102,
+      "id": "surface:643a0753da9692a271fde0f2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "finding": "arbitrum:0x09d4214c03d01f49544c0448dbe3a27f768f2b34: Default descending emitted-log page retrieved, including an ordinary Transfer at block 505716153; bounded pagination, not a lifetime census. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 103,
+      "id": "surface:67dd071d609b9a2b19c226ef",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://worldscan.org/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "finding": "worldchain:0x09d4214c03d01f49544c0448dbe3a27f768f2b34: Twelve normal transactions displayed; exact creation transaction was inaccessible. Issuer launch date 2024-08-22 is the conservative window-start fallback, not a chain creation claim. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 104,
+      "id": "surface:5ede18e7be26210b77f7eb03",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://lineascan.build/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "finding": "linea:0x09d4214c03d01f49544c0448dbe3a27f768f2b34: Five normal transactions displayed; exact creation pin unestablished. Issuer launch date 2024-08-22 is the conservative window-start fallback, not a chain creation claim. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 105,
+      "id": "surface:08639eb083d83567a850ec89",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "finding": "sonic:0x09d4214c03d01f49544c0448dbe3a27f768f2b34: Six normal transactions displayed; exact successful creation transaction dated 2025-06-10T18:20:08Z was retrieved. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 106,
+      "id": "surface:9963d9461750b8d57fbb269e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "finding": "monad:0x09d4214c03d01f49544c0448dbe3a27f768f2b34: Latest 25 of 948 normal transactions displayed; exact successful creation transaction dated 2025-11-24T14:01:04Z was retrieved. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 107,
+      "id": "surface:09787f62120fe815161259be",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://katanascan.com/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "finding": "katana:0x09d4214c03d01f49544c0448dbe3a27f768f2b34: Fifteen normal transactions displayed; verified source and exact creation pin retained. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 108,
+      "id": "surface:91481719cbbef3563939fae6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/address/0x866d66f64fb81461903e1e38d998e747ecf35e78",
+        "finding": "hyperliquid:0x866d66f64fb81461903e1e38d998e747ecf35e78: Five external transactions displayed; verified exact RusdOft deployment. Packet hyperliquid is explicitly the chain-999 HyperEVM deployment alias in the reviewed sidecar; this review binds this separate packet controlKey to that same exact deployment and does not create a second chain or incident. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 109,
+      "id": "surface:7985aabd1e804a2d099f91f6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://seiscan.io/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "finding": "sei:0x09d4214c03d01f49544c0448dbe3a27f768f2b34: Four normal transactions displayed; verified RusdOft and exact successful creation transaction dated 2025-06-13T07:02:53Z were retrieved. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 110,
+      "id": "surface:f54e64de0060df1a690ac3ec",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "finding": "plume:0x09d4214c03d01f49544c0448dbe3a27f768f2b34: Three emitted-log pages reached creation with final next_page_params null. Decoded names were Transfer, Approval, OFTSent/OFTReceived, OwnershipTransferred, PeerSet and EnforcedOptionSet; no pause/freeze/emergency name in those retrieved pages. Endpoint synchronization to review clock was not established. Exact verified ABI exposes OFT/ERC-20 transport and mutable peer/options/delegate/inspector/pre-crime/ownership methods, but no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit method/state/event. No emergency-state getter exists here to pin; no false paused() call or blanket external-channel availability claim is authored. No exact-control compromise/unbacked mint/theft/stuck or lost supply is known after the named practical-bar search; this is not lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 1252,
+      "id": "surface:07bdab340645ee5ba592a253",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-row DefiLlama dataset re-fetched and every row searched for Reservoir/rUSD/LayerZero/Kelp/Tempo and all lane chain names; exact issuer/asset names remain zero. Current rekt index and indexed issuer/asset site query inspected. Name collisions and generic chain hits are not exact-control incidents; bounded search, not a lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1253,
+      "id": "surface:d89d98da7bce99f385448de0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.tempo.xyz/v1/transactions?address=0xc593478d188259eaf3706b070fb8c17cf00b25b8&chainId=4217&order=asc&limit=50&include=receipt,totalCount",
+        "finding": "Wave F same-explorer public JSON API substitution: nine exact adapter direct transactions with receipts, uncapped total9 and null nextCursor. Exact-address logs show peer, options, rate-limit and role/admin changes; no PauseSet/DefaultPauseSet among those receipts. This is a bounded direct-call surface, not all emitter logs. Official verifier exact-match proxy and implementation plus numeric pin43604716 (2026-10-11T07:18:38Z, https://rpc.tempo.xyz) bind exact TIP20/adapter: token paused=false, policy1 always-allow; adapter defaultPaused=false, isPaused(0)=false, isPaused(30101)=false and positive Ethereum inbound/outbound capacity. April19 precautionary OFT pause was resolved April20 without integrity impact; no known exact-control integrity incident or observed active suspension after the named search. No all-channel operational or conservation/authority claim."
+      }
+    },
+    {
+      "_order": 1254,
+      "id": "surface:9ee699897198ad7d762e1c5e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "finding": "Wave F exact explorer JSON API recovered44 emitted-log rows, next_page_params=null, including exact creation OwnershipTransferred and Transfer/OFT/configuration events. No pause/freeze/emergency event is decoded in those bounded indexed rows; no full-lifetime or current-head synchronization proof claimed. Exact Unichain verified RusdOft ABI exposes no token-local pause/freeze/blacklist/emergency or named administrative rate-limit getter/event, so no false paused()=false is asserted. Combined with named primary issuer/tracker/provider searches, no exact-control integrity incident or active suspension is known; resolved April19–20 precautionary OFT pause disclosed. External Endpoint/DVN configuration and all-channel liveness remain outside this conclusion."
+      }
+    },
+    {
+      "_order": 1602,
+      "id": "surface:b9f0f0b536d3b83befa78611",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-row DefiLlama dataset retrieved at2026-10-11T10:34:54Z; every serialized record searched for issuer/asset/rail and all packet chain terms. Reservoir/rUSD/LayerZero zero matches. Retrieved rekt index and targeted indexed-site search add bounded incident coverage; Compound Reservoir and generic BNB/Berachain stories are different scopes. No full-lifetime absence certificate."
+      }
+    },
+    {
+      "_order": 1603,
+      "id": "surface:01522afa7014b52e55dec835",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "Wave F(3)/H(6): exact BSC creation receipt status0x1 creates0x09d4214c03d01f49544c0448dbe3a27f768f2b34 at block52193869/2025-06-27T14:38:43Z. Recent inclusive126954197–127004196 (50000 blocks) scan of all five verified ABI owner/peer/options/inspector/precrime configuration topics completes100 chunks with zero matching rows; bounded sample only, helper explicitly retains empty-result-not-proof-of-absence. Exact chain56 runtime/creation exact_match RusdOft ABI exposes no pause/freeze/blacklist/emergency/named administrative rate-limit getter/event, so no nonexistent paused=false is asserted. Archive-pinned symbol/name identify rUSD/Reservoir Stablecoin; peers(30101)=0xf0e9f6d9ba5d1b3f76e0f82f9dcdb9ebeef4b4da and msgInspector/preCrime are zero at127004196/2026-10-11T10:31:55Z. Named-channel configuration only, not external Endpoint/DVN or all-channel liveness. Resolved April19–20 precautionary OFT pause is disclosed without supply-integrity failure; provider report excludes other OApps. No known exact-control integrity incident after named bounded searches; never lifetime proof of absence."
+      }
+    },
+    {
+      "_order": 1604,
+      "id": "surface:184e5afd668443be2c98a494",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x09d4214c03d01f49544c0448dbe3a27f768f2b34/logs",
+        "finding": "Wave F(2) explorer JSON API, not Wave H(4) message substitute: SocialScan chain1672 exact verified non-proxy RusdOft ABI/runtime metadata binds address. Creation receipt tx0x7f0ebb50b9791cca62ae31e49f2eba9ea3f21eeaf7063f511ce5ea7c9db9cc7d/status1 creates exact target at7852324/hash0x8664e7b88c49fd3af0992f52cdc1b291a2cb21ec6375a8d6d4d45feb73f1d6ad/time2026-05-21T14:07:53Z. Exact explorer logs return10 rows/total10 spanning birth–10688333/2026-06-23T16:15:21Z, decoded Approval/EnforcedOptionSet/OFTReceived/OFTSent/OwnershipTransferred/PeerSet/Transfer; no decoded pause/freeze/emergency. Bounded displayed index, no current-head/lifetime completeness claim. Exact ABI contains no emergency/pause/freeze/blacklist/named rate-limit getter/event, so no nonexistent paused()=false call. Historical peer/owner events and delivered-message sample grant no pinned current peer/authority/DVN/liveness credit. Nested token total_supply0 lacks block/time and is ignored. Named issuer/provider/tracker searches disclose resolved precautionary April19–20 pause and identify no known exact-control integrity incident."
+      }
+    },
+    {
+      "_order": 2310,
+      "id": "surface:1f70b8107153937706c78145",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.reservoir.xyz/",
+        "finding": "Reservoir Protocol documentation (docs.reservoir.xyz), homepage (reservoir.xyz), and GitHub org (github.com/reservoir-protocol) fetched on 2026-11-24. Zero rUSD Avalanche or Berachain LayerZero OFT compromises or active pauses disclosed; public docs are not a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2311,
+      "id": "surface:dd8f245013a3aa113d2399b9",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 DefiLlama hacks records searched for Reservoir, rUSD, and 0x09d4214c.... Zero Reservoir/rUSD incidents (Sovryn 2022 is unrelated; KelpDAO excluded by 3-bracket DVN reads)."
+      }
+    },
+    {
+      "_order": 2312,
+      "id": "surface:decd9e2952a126264c7793a3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Reservoir and rUSD. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2313,
+      "id": "surface:a15055e122e2c3449bf9a90c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs primary KelpDAO report reviewed alongside pinned 3-bracket ReceiveUln302 reads on BOTH Avalanche (0x09d4214c...) and Ethereum (0xf0e9f6d9...) proving 2-of-2 [LayerZero Labs, Google] -> 4-of-4 required DVNs throughout 2026-03-06..2026-05-20."
+      }
+    },
+    {
+      "_order": 2314,
+      "id": "surface:e59da3924ddbe4e62087832c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowtrace.io/token/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "finding": "Avalanche rUSD NativeOFT 0x09d4214c... created blk 64561089 (2025-06-27T15:08:30.000Z); at pinned blk 101216701 (2026-11-24T01:59:23.000Z, hash 0x73cbc3886acb05af124403a420f6a353d4fa0cbf7224dc14af9bfe4a11145e03) totalSupply=11.07902 rUSD, owner=0xb7570e32..., sole active peer EID 30101 (ETH 0xf0e9f6d9...), and bounded 50,000-block eth_getLogs [101166702, 101216701] returned 0 admin/pause/upgrade/peer logs. Both-side 3-bracket KelpDAO reads confirm 2-of-2 -> 4-of-4 DVN quorum."
+      }
+    },
+    {
+      "_order": 2315,
+      "id": "surface:98f26206fbaf265e1f854d3e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs primary KelpDAO report reviewed alongside pinned 3-bracket ReceiveUln302 reads on BOTH Berachain (0x09d4214c...) and Ethereum (0xf0e9f6d9...) proving 2-of-2 -> 4-of-4 (ETH) and 2-of-2 -> BlockedMessageLib (Base/Plume) throughout 2026-03-06..2026-05-20."
+      }
+    },
+    {
+      "_order": 2316,
+      "id": "surface:161ffeca73f4a1ec48ce30f6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://berascan.com/token/0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "finding": "Berachain rUSD NativeOFT 0x09d4214c... created blk 142435 (2025-01-23T17:20:57.000Z); at pinned blk 29235425 (2026-11-24T01:59:26.000Z, hash 0x53bbec2376fff020234a71169c15891d24e8e6ac19b0f48ed5989798954c2c47) totalSupply=152,282.38393 rUSD, owner=0xb7570e32..., and bounded 50,000-block eth_getLogs [29185426, 29235425] via rpc.berachain.com returned 0 admin/pause/upgrade/peer logs. Both-side 3-bracket KelpDAO reads confirm 2-of-2 -> 4-of-4 / BlockedMessageLib."
+      }
+    }
+  ]
+}

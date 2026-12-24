@@ -1,5 +1,7 @@
+import { isEvmAddress } from "./evm-address";
 import { startOfUtcDaySec } from "./time-buckets";
 import { CHAIN_META } from "../types/chain-identity";
+import { SFRAX_HALTED_CHAIN_LIABILITIES } from "../types/sfrax-supply";
 import type { StablecoinMeta } from "../types/stablecoin-meta-schemas";
 import type { SupplyObservedAtKind, SupplyUnavailableReason } from "../types/supply";
 import { PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "./chain-rpc-registry";
@@ -38,6 +40,14 @@ function supplyProbeChain(
   return { chain, ...SUPPLY_RPC_DEFAULTS[chain], ...overrides };
 }
 
+function plainDeployments(...chains: string[]): ReviewedOnchainSupplyDeployment[] {
+  return chains.map((chain) => ({ chain }));
+}
+
+function defaultDeployments(...chains: (keyof typeof SUPPLY_RPC_DEFAULTS)[]): ReviewedOnchainSupplyDeployment[] {
+  return chains.map((chain) => supplyProbeChain(chain));
+}
+
 export interface CuratedAggregateOnchainSupplyContract {
   config: CuratedOnchainSupplyContractConfig;
   contract: OnchainSupplyContract;
@@ -46,7 +56,6 @@ export interface CuratedAggregateOnchainSupplyContract {
 export const ZEPHYR_ZSD_ASSET_ID = "zsd-zephyr-protocol";
 export const ZEPHYR_ZYS_ASSET_ID = "zys-zephyr-protocol";
 
-const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 // Shared by Starknet contract addresses (felts: hex, up to 252 bits, usually
 // written zero-padded to 64 nibbles) and Aptos-framework fungible-asset metadata
 // addresses (32-byte account ids, leading zeros customarily trimmed). All use
@@ -80,12 +89,13 @@ const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeF
 /** Owner-reviewed current-token-stock perimeter; pending/retired claims are separate diagnostics. */
 export const SFRAX_STOCK_PERIMETER = {
   assetId: "sfrax-frax",
+  haltedChains: SFRAX_HALTED_CHAIN_LIABILITIES,
   contracts: [
     { chain: "ethereum", address: "0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32", decimals: 18 },
     { chain: "arbitrum", address: "0xe3b3fe7bca19ca77ad877a5bebab186becfad906", decimals: 18 },
     { chain: "avalanche", address: "0x3405e88af759992937b84e58f2fe691ef0eea320", decimals: 18 },
     { chain: "base", address: "0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e", decimals: 18 },
-    { chain: "blast", address: "0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e", decimals: 18, ...SUPPLY_RPC_DEFAULTS.blast },
+    { chain: "blast", address: "0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e", decimals: 18 },
     { chain: "bsc", address: "0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3", decimals: 18 },
     { chain: "fraxtal", address: "0x5bff88ca1442c2496f7e475e9e7786383bc070c0", decimals: 18, ...SUPPLY_RPC_DEFAULTS.fraxtal },
     { chain: "metis", address: "0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e", decimals: 18, ...SUPPLY_RPC_DEFAULTS.metis },
@@ -274,7 +284,7 @@ function hasReconciledPinnedNativeSharesPacket(
     if (!expectedChainId || !row || row.chainId !== expectedChainId) return false;
     if (typeof row.current !== "number" || !Number.isFinite(row.current) || row.current <= 0) return false;
     for (const hist of [row.circulatingPrevDay, row.circulatingPrevWeek, row.circulatingPrevMonth]) {
-      if (hist !== undefined && (typeof hist !== "number" || !Number.isFinite(hist) || hist < 0)) return false;
+      if (hist != null && (typeof hist !== "number" || !Number.isFinite(hist) || hist < 0)) return false;
     }
     chainSum += row.current;
   }
@@ -338,7 +348,7 @@ export function hasReconciledStrictNativeSupplyPacket(
     if (typeof row.current !== "number" || !Number.isFinite(row.current)) return false;
     if (expected.allowZeroSupply ? row.current < 0 : row.current <= 0) return false;
     for (const hist of [row.circulatingPrevDay, row.circulatingPrevWeek, row.circulatingPrevMonth]) {
-      if (hist !== undefined && (typeof hist !== "number" || !Number.isFinite(hist) || hist < 0)) return false;
+      if (hist != null && (typeof hist !== "number" || !Number.isFinite(hist) || hist < 0)) return false;
     }
     chainSum += row.current;
   }
@@ -438,18 +448,17 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // stellarAssetCode), and Solana Token-2022. No lock/mint bridge exists.
   // Pinned 2026-11-27 total: 675,440,887.67 WTGXX (ETH 657.93M, ARB 14.06M,
   // Stellar 1.82M, AVAX 0.91M, SOL 0.57M, BASE 0.15M, PLUME 1.08, OP 1.00).
+  // Reviewed 2026-12-23: WisdomTree's FAQ also names Tempo, a native TIP-20 (6 dec) with
+  // 1,500,007 WTGXX at block 55173732.
   "wtgxx-wisdomtree": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "arbitrum" },
-      { chain: "avalanche" },
-      { chain: "base" },
-      { chain: "ethereum" },
+      ...plainDeployments("arbitrum", "avalanche", "base", "ethereum"),
       { chain: "optimism", allowZeroSupply: true },
       supplyProbeChain("plume", { allowZeroSupply: true }),
-      { chain: "stellar" },
-      { chain: "solana" },
+      ...plainDeployments("stellar", "solana"),
+      supplyProbeChain("tempo"),
     ],
   },
   // Reviewed 2026-11-27: OpenEden TBILL independent issuer-native deployments
@@ -480,9 +489,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "solana" },
-      { chain: "base" },
-      { chain: "polygon" },
+      ...plainDeployments("solana", "base", "polygon"),
       supplyProbeChain("monad"),
       { chain: "stellar" },
       { chain: "avalanche", allowZeroSupply: true },
@@ -649,9 +656,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "base", "solana"),
       supplyProbeChain("tempo"),
       supplyProbeChain("arc", { allowZeroSupply: true }),
     ],
@@ -663,9 +668,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "ousd-open-standard": {
     aggregateContracts: [
       supplyProbeChain("tempo"),
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "base", "solana"),
     ],
   },
   // Reviewed 2026-10-25: AllUnity lists six issuer-native CHFAU deployments;
@@ -685,8 +688,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Include the positive 0G native deployment in the complete five-chain roster.
   "pyusdx-moonpay": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "arbitrum" },
+      ...plainDeployments("ethereum", "arbitrum"),
       supplyProbeChain("monad"),
       { chain: "base", allowZeroSupply: true },
       supplyProbeChain("0g", { allowZeroSupply: true }),
@@ -697,9 +699,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // https://usyc.docs.hashnote.com/overview/smart-contracts
   "usyc-hashnote": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "bsc" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "bsc", "solana"),
       { chain: "arc", allowZeroSupply: true },
     ],
     // Reviewed 2026-11-01: the complete four-chain native roster read
@@ -714,8 +714,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/
   "jtrsy-anemoy": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
+      ...plainDeployments("ethereum", "base"),
       { chain: "arbitrum", allowZeroSupply: true }, // Observed zero at Arbitrum block 528337782.
       { chain: "avalanche" },
       supplyProbeChain("plume"),
@@ -732,7 +731,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
   },
   // Reviewed 2026-10-25: Ethereum syrupUSDG includes CCIP LockRelease custody;
-  // remote BurnMint stocks reallocate it. Ink and Solana currently read zero.
+  // remote BurnMint stocks reallocate it. Ink and Solana currently read zero, and
+  // X Layer holds 100 base units (block 79216030, 2026-12-23).
   // https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md
   "syrupusdg-maple": {
     aggregateContracts: [
@@ -741,6 +741,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "arbitrum" },
       supplyProbeChain("ink", { allowZeroSupply: true }),
       { chain: "solana", allowZeroSupply: true },
+      supplyProbeChain("xlayer", { allowZeroSupply: true }),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -752,13 +753,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 131353359 17,591,741.689879412; Pharos block 25777655 7,632,518.700929452
   // (25,176.388 unattributed). CoinGecko sums Ethereum and Monad (+36.65%), so
   // prefer the conserved Ethereum stock; every leg answered hash-pinned reads.
+  // Reviewed 2026-12-23: Tori also lists Arbitrum (10.387977 at block 535821317) and Solana (6 at
+  // slot 484794820), backed by the same lockbox. Dust legs may read zero.
   "strusd-tori": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
       { chain: "ethereum" },
-      supplyProbeChain("monad"),
-      supplyProbeChain("pharos"),
+      ...defaultDeployments("monad", "pharos"),
+      { chain: "arbitrum", allowZeroSupply: true },
+      { chain: "solana", allowZeroSupply: true },
     ],
     canonicalSupplyChain: "ethereum",
     // D11, re-pinned 2026-11-04: pool.getLockBox()/getToken() bind this custody.
@@ -794,12 +798,17 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   // Brale burns on the source register and mints on the destination; no escrow.
   // https://docs.brale.xyz/guides/stablecoin-to-stablecoin-swap
+  // Celo block 86084398 read 367,784.381681 MXNe and Polygon block 99519754 read 3,507.246202.
   "mxne-real-mxn": {
     aggregateContracts: [
       { chain: "base", allowZeroSupply: true },
+      { chain: "celo", allowZeroSupply: true },
+      { chain: "polygon", allowZeroSupply: true },
       { chain: "solana", allowZeroSupply: true },
       { chain: "stellar", allowZeroSupply: true },
     ],
+    // Reviewed 2026-12-23: Brale also lists native Celo (367,784.381681 at block 86084398) and
+    // Polygon (3,507.246202 at block 99519754). https://docs.brale.xyz/coverage/token-contracts
     // Reviewed 2026-11-04 (owner-approved restatement): the complete native
     // Base + Solana + Stellar registers read 8,786,145.85 MXNe while the
     // CoinGecko cap implied ~1.43M; the 2026-10-19 risk review already calls
@@ -811,8 +820,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // https://docs.chain.link/ccip/directory/mainnet/token/sUSDat
   "susdat-saturn": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "bsc" },
+      ...plainDeployments("ethereum", "bsc"),
       supplyProbeChain("monad"),
       supplyProbeChain("xlayer", { allowZeroSupply: true }),
     ],
@@ -831,9 +839,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // escrowResidual for the remaining ~1.138 apyUSD unmatched pool custody.
   "apyusd-apyx": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "bsc" },
+      ...plainDeployments("ethereum", "base", "bsc"),
       supplyProbeChain("monad"),
       { chain: "solana" },
     ],
@@ -865,9 +871,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // deployment floor.
   "gldt-gold-dao": {
     aggregateContracts: [
-      { chain: "icp" },
-      { chain: "ethereum" },
-      { chain: "base" },
+      ...plainDeployments("icp", "ethereum", "base"),
       { chain: "arbitrum", allowZeroSupply: true },
     ],
     canonicalSupplyChain: "icp",
@@ -894,8 +898,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("hyperevm"),
       { chain: "base" },
       { chain: "citrea", rpcUrl: "https://rpc.mainnet.citrea.xyz" },
-      supplyProbeChain("berachain"),
-      supplyProbeChain("tac"),
+      ...defaultDeployments("berachain", "tac"),
       { chain: "solana" },
       { chain: "bsc", allowZeroSupply: true },
     ],
@@ -948,10 +951,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "susds-sky": {
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "optimism" },
-      { chain: "arbitrum" },
+      ...plainDeployments("ethereum", "base", "optimism", "arbitrum"),
       supplyProbeChain("unichain"),
     ],
     canonicalSupplyChain: "ethereum",
@@ -967,9 +967,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   "sdai-sky": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "optimism" },
+      ...plainDeployments("ethereum", "base", "optimism"),
       supplyProbeChain("worldchain"),
     ],
     canonicalSupplyChain: "ethereum",
@@ -989,33 +987,25 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "susde-ethena": {
     aggregateContracts: [
       { chain: "ethereum" },
-      supplyProbeChain("plasma"),
-      supplyProbeChain("linea"),
-      supplyProbeChain("fraxtal"),
-      supplyProbeChain("hyperevm"),
-      supplyProbeChain("berachain"),
-      supplyProbeChain("zircuit"),
-      supplyProbeChain("metis"),
+      ...defaultDeployments("plasma", "linea", "fraxtal", "hyperevm", "berachain", "zircuit", "metis"),
       // The X Layer OFT is deployed and reviewed but currently holds no supply.
       supplyProbeChain("xlayer", { allowZeroSupply: true }),
-      { chain: "base" },
-      { chain: "bsc" },
-      supplyProbeChain("morph-l2"),
-      supplyProbeChain("scroll"),
-      supplyProbeChain("kava"),
-      supplyProbeChain("swellchain"),
-      supplyProbeChain("mode"),
-      supplyProbeChain("mantle"),
+      ...plainDeployments("base", "bsc"),
+      ...defaultDeployments("morph-l2", "scroll", "kava", "swellchain", "mode", "mantle"),
       { chain: "arbitrum" },
       supplyProbeChain("manta"),
-      supplyProbeChain("blast"),
+      // Reviewed 2026-12-21. Blast halted 2026-11-04. Its stranded OFT stock
+      // remains fully conserved in "sUSDe unattributed OFT escrow" at the
+      // Ethereum adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2.
       { chain: "optimism" },
       supplyProbeChain("zksync"),
-      { chain: "avalanche" },
-      { chain: "solana" },
+      ...plainDeployments("avalanche", "solana"),
       // Reviewed 2026-11-01: Monad's LayerZero OFT held 16,640,244.562356 sUSDe
       // (MonadScan), previously absorbed by the unattributed escrow residual.
       supplyProbeChain("monad"),
+      // Reviewed 2026-12-23: Ink's LayerZero OFT held 636,587.008477 sUSDe and
+      // is peered both ways with the Ethereum adapter.
+      supplyProbeChain("ink"),
     ],
     canonicalSupplyChain: "ethereum",
     // The unprobed TON jetton and Aptos fungible asset are not proven to draw
@@ -1044,23 +1034,15 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // unreadable leg fails the whole probe closed.
   "wsrusd-reservoir": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
+      ...plainDeployments("ethereum", "base"),
       supplyProbeChain("berachain"),
       // override: retain this asset's reviewed primary-only supply profile.
       supplyProbeChain("sonic", { fallbackRpcUrl: undefined }),
-      { chain: "arbitrum" },
-      { chain: "bsc" },
-      { chain: "avalanche" },
-      supplyProbeChain("unichain"),
-      supplyProbeChain("plume"),
+      ...plainDeployments("arbitrum", "bsc", "avalanche"),
+      ...defaultDeployments("unichain", "plume"),
       // override: retain this asset's reviewed primary-only supply profile.
       supplyProbeChain("sei", { fallbackRpcUrl: undefined }),
-      supplyProbeChain("worldchain"),
-      supplyProbeChain("katana"),
-      supplyProbeChain("hyperevm"),
-      supplyProbeChain("linea"),
-      supplyProbeChain("monad"),
+      ...defaultDeployments("worldchain", "katana", "hyperevm", "linea", "monad"),
       // override: retain this asset's reviewed primary-only supply profile.
       supplyProbeChain("pharos", { fallbackRpcUrl: undefined }),
       { chain: "solana" },
@@ -1073,26 +1055,26 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
   },
-  // yUSD is native on Ethereum with LayerZero OFT burn/mint representations on
-  // nine chains, so no leg escrows another and the reviewed deployments sum.
-  // Verified 2026-07-29: CoinGecko circulating 10,877,090.58638517 is the exact
-  // sum of the seven deployments it indexes, and the three it omits (BSC,
-  // Avalanche, Plasma) add 35,462.36 more. Sonic, Plume, Katana and Plasma have
-  // no chain-registry RPC, so pin reviewed public endpoints; any unreadable leg
-  // still fails the whole aggregate closed.
+  // yUSD is canonical on Ethereum. Shares minted on the other nine chains are
+  // mirrored into the Ethereum LockBox 0x659b5bc7F2F888dB3D5901b78Cdb34DF270E2231
+  // (its sync() source), so Ethereum totalSupply already contains them and they
+  // are reallocated, not added. Verified 2026-12-23: the LockBox held
+  // 4,454,832.57 yUSD at block 26692010 against 199,409.85 on the nine chains;
+  // the residual keeps the unmatched stock out of Ethereum free float.
+  // Sonic, Plume, Katana and Plasma have no chain-registry RPC, so pin reviewed
+  // public endpoints; any unreadable leg still fails the whole aggregate closed.
   "yusd-yieldfi": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "arbitrum" },
-      { chain: "base" },
-      { chain: "optimism" },
-      supplyProbeChain("sonic"),
-      supplyProbeChain("plume"),
-      supplyProbeChain("katana"),
-      { chain: "bsc" },
-      { chain: "avalanche" },
+      ...plainDeployments("ethereum", "arbitrum", "base", "optimism"),
+      ...defaultDeployments("sonic", "plume", "katana"),
+      ...plainDeployments("bsc", "avalanche"),
       supplyProbeChain("plasma"),
     ],
+    canonicalSupplyChain: "ethereum",
+    escrowResidual: {
+      escrowAddress: "0x659b5bc7f2f888db3d5901b78cdb34df270e2231",
+      unattributedChainLabel: "yUSD unattributed LockBox escrow",
+    },
   },
   // savUSD is Avant's Avalanche-native staking vault mirrored by Chainlink CCIP
   // BurnMint pools. Verified 2026-07-29: the Avalanche CCIP LockRelease pool
@@ -1103,11 +1085,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // reviewed dust, so those legs may contribute zero.
   "savusd-avant": {
     aggregateContracts: [
-      { chain: "avalanche" },
-      { chain: "ethereum" },
-      supplyProbeChain("linea"),
-      supplyProbeChain("plasma"),
-      supplyProbeChain("berachain"),
+      ...plainDeployments("avalanche", "ethereum"),
+      ...defaultDeployments("linea", "plasma", "berachain"),
       { chain: "bsc", allowZeroSupply: true },
       supplyProbeChain("monad"),
       supplyProbeChain("katana", { allowZeroSupply: true }),
@@ -1136,16 +1115,17 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("klaytn"),
     ],
   },
-  // sUSDai uses direct burn/mint across all six deployments; the reviewed
+  // sUSDai uses direct burn/mint across every deployment; the reviewed
   // preference includes additive Solana (6 decimals) and Arc stock omitted by CG.
+  // Reviewed 2026-12-23: USD.AI's app also serves X Layer and Ink, burn/mint peers of the Arbitrum
+  // OAdapter. X Layer 811,643.645065 (79215725), Ink 25,009.58345 (64486350). https://app.usd.ai/
   "susdai-usd-ai": {
     aggregateContracts: [
-      { chain: "arbitrum" },
-      { chain: "ethereum" },
-      { chain: "base" },
+      ...plainDeployments("arbitrum", "ethereum", "base"),
       supplyProbeChain("plasma"),
-      { chain: "solana" },
-      { chain: "arc" },
+      ...plainDeployments("solana", "arc"),
+      supplyProbeChain("xlayer"),
+      supplyProbeChain("ink"),
     ],
     preferMcap: true,
   },
@@ -1199,11 +1179,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Ethereum bucket and the per-chain split is finally true.
   "thbill-theo": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "arbitrum" },
+      ...plainDeployments("ethereum", "arbitrum"),
       { chain: "base", allowZeroSupply: true },
-      supplyProbeChain("hyperevm"),
-      supplyProbeChain("stable"),
+      ...defaultDeployments("hyperevm", "stable"),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1214,14 +1192,16 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 50,106,870.733574, adapter escrow within rounding of the live reads), so
   // Ethereum totalSupply() 133,670,676.056526 is the conserved global total and
   // is reallocated below. CoinGecko lists theo-usd with a price but zero market
-  // cap, so this aggregate is the market-cap admission path. BSC and Mantle
-  // OFTs are deployed at the same address but hold zero supply and have no
-  // documented live lane, so they are not tracked deployments.
+  // cap, so this aggregate is the market-cap admission path. Theo's address page
+  // also lists the same OFT on BSC and Mantle, peered with the Ethereum adapter;
+  // both read zero on 2026-12-23 (BSC 140927386, Mantle 104927375).
   "thusd-theo": {
     aggregateContracts: [
       { chain: "ethereum" },
       supplyProbeChain("stable"),
       { chain: "arbitrum" },
+      { chain: "bsc", allowZeroSupply: true },
+      supplyProbeChain("mantle", { allowZeroSupply: true }),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1258,9 +1238,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       unattributedChainLabel: "KRWQ unattributed OFT escrow",
     },
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "polygon" },
+      ...plainDeployments("ethereum", "base", "polygon"),
       supplyProbeChain("fraxtal"),
       supplyProbeChain("codex", { allowZeroSupply: true }),
       supplyProbeChain("morph-l2"),
@@ -1278,8 +1256,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum" },
       supplyProbeChain("plasma"),
       { chain: "bsc" },
-      supplyProbeChain("mantle"),
-      supplyProbeChain("ink"),
+      ...defaultDeployments("mantle", "ink"),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1291,18 +1268,17 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 98,551,586; the three routes absent from CoinGecko were live but immaterial
   // (Ink 0.000110, Robinhood 0.009000, Tempo 886.105125). Pin reviewed public
   // RPCs for chains outside buildChainRpcs(); any unreadable leg fails closed.
-  // Arc joins the same reviewed BurnMint representation partition (2026-10-01).
+  // Arc joins the same reviewed BurnMint representation partition (2026-10-01),
+  // and X Layer on 2026-12-23: 623,050.676382 syrupUSDC at block 79216030.
   "syrupusdc-maple": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "arbitrum" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "base", "arbitrum", "solana"),
       supplyProbeChain("ink", { allowZeroSupply: true }),
       supplyProbeChain("monad"),
       supplyProbeChain("robinhood", { allowZeroSupply: true }),
       supplyProbeChain("tempo", { allowZeroSupply: true }),
       { chain: "arc" },
+      supplyProbeChain("xlayer"),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1326,26 +1302,26 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // public endpoints; any unreadable leg still fails the aggregate closed.
   "pgold-pleasing": {
     aggregateContracts: [
-      { chain: "arbitrum" },
-      { chain: "ethereum" },
-      supplyProbeChain("apechain"),
-      supplyProbeChain("pharos"),
+      ...plainDeployments("arbitrum", "ethereum"),
+      ...defaultDeployments("apechain", "pharos"),
     ],
     canonicalSupplyChain: "arbitrum",
   },
-  // PAXG is issuer-native on Ethereum, Solana and Base. The Ethereum LayerZero
+  // PAXG is issuer-native on Ethereum, Solana, Base and Robinhood Chain. The Ethereum LayerZero
   // OFTWrapper 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 is a burn/mint
   // SupplyController (approvalRequired false; balanceOf 0), so Ethereum
-  // totalSupply does not escrow the Solana or Base float and the legs sum.
+  // totalSupply does not escrow the other chains' float and the legs sum.
   // KPMG's 2026-09-30 PAXG examination reconciles 235 Base PAXG among redeemable
   // tokens (liabilities Ethereum 432,506 / Solana 2,560 / Base 235 / Robinhood 5),
   // and the Base proxy is reviewed as Paxos issuer-native issuance rather than a
   // bridge representation. Explorer reads on 2026-11-01: Ethereum
   // 442,885.899659 + Solana 3,215.284434, with Base the ~235 oz remainder.
+  // Robinhood Chain joined on 2026-12-23: 10.000802 PAXG at block 144498115, minted by its own
+  // Paxos SupplyControl. https://docs.paxos.com/guides/path/supported-networks.md
   // Do not add CANONICAL_SUPPLY_CHAINS.
   "paxg-paxos": {
     requireStateClock: true,
-    aggregateContracts: [{ chain: "ethereum" }, { chain: "solana" }, { chain: "base" }],
+    aggregateContracts: [{ chain: "ethereum" }, { chain: "solana" }, { chain: "base" }, supplyProbeChain("robinhood")],
   },
   // DGLD is independently gold-backed on Ethereum, Base and Solana after the
   // 2026-06-30 bridge close. Re-verified 2026-11-25: Ethereum 1,603.687 (block
@@ -1390,10 +1366,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // = 193,329,406.829655, equal to CoinGecko market cap at $1 NAV.
   "vbill-vaneck": {
     aggregateContracts: [
-      { chain: "avalanche" },
-      { chain: "ethereum" },
-      { chain: "bsc" },
-      { chain: "solana" },
+      ...plainDeployments("avalanche", "ethereum", "bsc", "solana"),
     ],
   },
   // spUSDC is a per-chain Spark ERC-4626 over local USDC. The reviewed
@@ -1435,10 +1408,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // A same-address Gnosis token exists and reads 0; the issuer contract list omits it.
   "zarp-zarp": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "polygon" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "base", "polygon", "solana"),
     ],
   },
   // MXNB is an independently issuer-native FiatTokenV2_2 proxy across six EVMs.
@@ -1448,11 +1418,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // CoinGecko circulating (82,631,801.68821) to the displayed unit.
   "mxnb-juno": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "polygon" },
-      { chain: "arbitrum" },
-      { chain: "avalanche" },
-      { chain: "base" },
+      ...plainDeployments("ethereum", "polygon", "arbitrum", "avalanche", "base"),
       supplyProbeChain("arc"),
     ],
   },
@@ -1466,9 +1432,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum", allowZeroSupply: true },
       { chain: "gnosis" },
       supplyProbeChain("linea"),
-      { chain: "arbitrum" },
-      { chain: "base" },
-      { chain: "polygon" },
+      ...plainDeployments("arbitrum", "base", "polygon"),
     ],
   },
   // AxCNH is issuer-native FiatTokenV2 on Conflux and Ethereum (independent masterMinters).
@@ -1551,8 +1515,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       // available; re-checked 2026-09-28), so this leg reads the ZAN primary
       // alone rather than declaring a fallback that can never serve totalSupply.
       supplyProbeChain("pharos", { fallbackRpcUrl: undefined }),
-      supplyProbeChain("berachain"),
-      supplyProbeChain("aptos"),
+      ...defaultDeployments("berachain", "aptos"),
       // Reciprocal Plasma/Base pool identity reviewed 2026-10-20. This is a
       // represented-stock census leg, not bridge-control or in-flight clearance.
       // totalSupply() read 0 on 2026-10-23; a zero leg is an observed zero, not
@@ -1561,9 +1524,10 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "plasma",
   },
-  // IDRT is minted natively on Ethereum, BSC and Polygon: each is a
-  // non-upgradeable Ownable ERC-20 whose owner() is the same PT Rupiah Token
-  // Indonesia 4-of-6 Safe, so no leg escrows another and the deployments sum.
+  // IDRT is minted natively on Ethereum, BSC and Polygon: each is an
+  // upgradeable Ownable ERC-20 whose owner() is a chain-local PT Rupiah Token
+  // Indonesia Safe with the same six signers, so no leg escrows another and the
+  // deployments sum.
   // Historical four-ledger verification, 2026-09-01: Ethereum 44,876,696,516.00 (block
   // 25881782) + BSC 31,739,108,295.00 (block 119325993) + Polygon
   // 14,040,000,000.000000 (block 93035233) + Harmony 1,201,000.00 (block 93230607)
@@ -1590,9 +1554,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     unreadableDeployments: [{ chain: "harmony", address: "0xcefbea899cfccdc653b171d063481b622086be3f" }],
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "bsc" },
-      { chain: "polygon" },
+      ...plainDeployments("ethereum", "bsc", "polygon"),
     ],
   },
   // cNGN's Bantu-native float has no supported supply reader. Destination
@@ -1648,9 +1610,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     requireStateClock: true,
     unreadableDeployments: [{ chain: "moonbeam", address: "0xfeb25f3fddad13f82c4d6dbc1481516f62236429" }],
     aggregateContracts: [
-      { chain: "polygon" },
-      { chain: "gnosis" },
-      { chain: "celo" },
+      ...plainDeployments("polygon", "gnosis", "celo"),
     ],
   },
   // ZCHF: Frankencoin native Ethereum + seven Chainlink CCIP BurnMintTokenPool 1.5.1 L2 spokes.
@@ -1662,12 +1622,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "optimism" },
-      { chain: "gnosis" },
-      { chain: "base" },
-      { chain: "arbitrum" },
-      { chain: "polygon" },
+      ...plainDeployments("ethereum", "optimism", "gnosis", "base", "arbitrum", "polygon"),
       { chain: "avalanche", allowZeroSupply: true },
       supplyProbeChain("sonic", { allowZeroSupply: true }),
     ],
@@ -1679,12 +1634,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "bsc" },
+      ...plainDeployments("ethereum", "bsc"),
     ],
   },
   // === #2169 D5: EURC reviewed on-chain circulating supply checkpoints ===
-  // Circle issuer-native across nine chains; five lock/mint bridge representations (Polygon,
+  // Circle issuer-native across ten chains; five lock/mint bridge representations (Polygon,
   // Sonic, Tempo, Cardano, Optimism) remain conserved in Ethereum totalSupply(). On Solana,
   // Circle holds unreleased pre-mint inventory in three published SPL token accounts
   // (circlefin/centre-ecosystem eurc/solana/minters.json) that must be subtracted atomically
@@ -1692,14 +1646,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 48,557,235.90 + Avalanche 3,661,692.96 + World Chain 417,589.73 + Stellar 4,571,572.20 +
   // Solana 69,162,684.27 (115,017,211.83 gross - 45,854,527.56 pre-mint) + Cronos 274,243.04 +
   // Plasma 231,394.28 + Arc 10,418,885.19 = 459,761,121.36 EURC (-0.000055% vs Circle API
-  // 459,761,376.36).
+  // 459,761,376.36). Ink added 2026-12-22: FiatToken direct mints by authorized Circle minters,
+  // no lock or bridge; 20,201,621.82 EURC at Ink block 64476216. The ten chains then match the
+  // Circle API total of 490,375,864.26.
   "eurc-circle": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "avalanche" },
+      ...plainDeployments("ethereum", "base", "avalanche"),
       supplyProbeChain("worldchain"),
       { chain: "stellar" },
       {
@@ -1713,6 +1667,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("cronos"),
       { chain: "plasma" },
       supplyProbeChain("arc"),
+      supplyProbeChain("ink"),
     ],
     excludedRepresentations: [
       { chain: "polygon", address: "0x8a037dbca8134ffc72c362e394e35e0cad618f85", canonicalChain: "ethereum" },
@@ -1721,6 +1676,84 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "cardano", address: "25c5de5f5b286073c593edfd77b48abc7a48e5a4f3d4cd9d428ff93545555243", canonicalChain: "ethereum" },
       { chain: "optimism", address: "0xdcb612005417dc906ff72c87df732e5a90d49e11", canonicalChain: "ethereum" },
     ],
+  },
+  // Reviewed 2026-12-22: USAT's Ethereum OFT adapter locks every remote token. Ethereum block
+  // 26688604 stock 214,767,534.5 and adapter lock 37,898,785.755779 equal Avalanche
+  // 37,560,288.629173 (103833258) plus Celo 338,497.126606 (86073869) to the unit, so the
+  // total is conserved and only the chain split moves off DefiLlama's Ethereum-only row.
+  // https://usat.io/supported-protocols
+  "usat-tether": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [...plainDeployments("ethereum", "avalanche", "celo")],
+    canonicalSupplyChain: "ethereum",
+    escrowResidual: {
+      escrowAddress: "0x18171f318a49051301c3422b6042fca2d8be43df",
+      unattributedChainLabel: "USAT unattributed OFT escrow",
+    },
+  },
+  // Reviewed 2026-12-22: yoUSD shares are independent liabilities of three local ERC-4626
+  // vaults. Each mints only on a local USDC deposit and redeems only on its own chain; no
+  // bridge or lock path exists. CoinGecko indexes Base alone. Base 3,062,196.801737 (73921025),
+  // Ethereum 10,016,196.984477 (26688599), Arbitrum 113,990.448048 (535783413):
+  // 13,192,384.234262 yoUSD. https://docs.yo.xyz/protocol/contract-addresses
+  "yousd-yield-optimizer": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [...plainDeployments("base", "ethereum", "arbitrum")],
+  },
+  // Reviewed 2026-12-23: USDat's Ethereum CCIP LockBox backs every remote token. Ethereum block
+  // 26689445 stock 73,779,443.919389; the LockBox held 57,529,349.268022 (26689456), equal to
+  // Monad 20,279,868.084513 (133154245), BSC 1,137,750.169686 (140926728) and X Layer
+  // 36,111,731.013823 (79215733) to the unit. The total is conserved; DefiLlama has no X Layer row.
+  // https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/key-addresses.md
+  "usdat-saturn": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum" },
+      supplyProbeChain("monad"),
+      { chain: "bsc" },
+      supplyProbeChain("xlayer"),
+    ],
+    canonicalSupplyChain: "ethereum",
+    escrowResidual: {
+      escrowAddress: "0x294c10d55e6b7580ab88dff5a873572e8db6dedc",
+      unattributedChainLabel: "USDat unattributed CCIP escrow",
+    },
+  },
+  // Reviewed 2026-12-23: USDSC wraps the $M held on its own chain, and moving it burns one wrapper
+  // and mints the other, so the two supplies sum. Soneium 4,566,432.880924 (32425007) and Ethereum
+  // 63,733.972765 (26689445); DefiLlama and CoinGecko report Soneium only. https://app.startale.com/
+  "usdsc-startale": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [supplyProbeChain("soneium"), { chain: "ethereum", allowZeroSupply: true }],
+  },
+  // Reviewed 2026-12-23: Hex Trust issues USDX natively on three chains with no escrow between them.
+  // Ethereum 666,255.778994 (26689456), Flare 10,459,295.588549 (77454049) and Songbird 827,319.11
+  // (140931813) match the issuer's all-chain figure of 11,952,870.48. DefiLlama 263 still reads the
+  // replaced Ethereum contract 0x7a486f809c952a6f8dec8cb0ff68173f2b8ed56c.
+  // https://api.htdigitalassets.com/alm-stablecoin-db/metrics/allchains_usdx_supply
+  "usdx-hex-trust": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      { chain: "ethereum" },
+      supplyProbeChain("flare", { fallbackRpcUrl: "https://rpc.ankr.com/flare" }),
+      { chain: "songbird", rpcUrl: "https://songbird-api.flare.network/ext/C/rpc", fallbackRpcUrl: "https://rpc.au.cc/songbird" },
+    ],
+  },
+  // Reviewed 2026-12-23: both Midas funds mint natively per chain, and CoinGecko's cap already equals
+  // the sum, so these rosters add the chain split and a native fallback without a preference.
+  // mF-ONE: Ethereum 57,892,869.556476, Robinhood Chain 0.063348 (144495503). mGLOBAL: Ethereum
+  // 49,133,828.856806, Avalanche 5 (103844924).
+  // https://github.com/midas-apps/contracts/blob/main/config/constants/addresses.ts
+  "mf-one-midas": {
+    aggregateContracts: [{ chain: "ethereum" }, supplyProbeChain("robinhood", { allowZeroSupply: true })],
+  },
+  "mglobal-midas-fasanara": {
+    aggregateContracts: [{ chain: "ethereum" }, { chain: "avalanche", allowZeroSupply: true }],
   },
   // === #2306: wM (wm-m0) 17-chain reviewed native on-chain supply plan (Option A2, owner decision A5 2026-11-25) ===
   // M0 Portal V2, Portal Lite (Plume), Portal V1, and Solana Portal V2 atomically unwrap (burn)
@@ -1740,8 +1773,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "nexus", address: "0x437cc33344a0b27a429f795ff6b469c72698b291" },
     ],
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "solana"),
       { chain: "arbitrum", allowZeroSupply: true },
       { chain: "base", allowZeroSupply: true },
       { chain: "plume", allowZeroSupply: true, fallbackRpcUrl: SUPPLY_RPC_DEFAULTS.plume.fallbackRpcUrl },
@@ -1770,14 +1802,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "bsc" },
-      { chain: "polygon" },
+      ...plainDeployments("ethereum", "base", "bsc", "polygon"),
       { chain: "avalanche", allowZeroSupply: true },
-      { chain: "solana" },
-      { chain: "arbitrum" },
-      { chain: "gnosis" },
+      ...plainDeployments("solana", "arbitrum", "gnosis"),
       supplyProbeChain("arc", { allowZeroSupply: true }),
     ],
   },
@@ -1898,7 +1925,7 @@ export function onchainSupplyProbeFamily(
       break;
   }
 
-  return CHAIN_META[contract.chain]?.type === "evm" && EVM_ADDRESS_RE.test(contract.address) ? "evm" : null;
+  return CHAIN_META[contract.chain]?.type === "evm" && isEvmAddress(contract.address) ? "evm" : null;
 }
 
 // Test seam (keep exported): the per-chain address-format matrix is asserted

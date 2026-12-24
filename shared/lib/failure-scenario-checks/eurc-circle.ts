@@ -1,14 +1,21 @@
-import { decodeFunctionResult, encodeFunctionData, formatUnits, isHex, keccak256, parseAbi, sha256, stringToBytes, toHex, zeroAddress } from "viem";
-import type { Address, Hex } from "viem";
+import { decodeFunctionResult, encodeFunctionData, formatUnits, keccak256, parseAbi, sha256, stringToBytes, toHex, zeroAddress } from "viem";
+import type { Address } from "viem";
 import {
+  comparePublishedFigure,
   memoizeRead,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
   requireScenarioChain,
   scenarioDocumentWatch,
+  scenarioNormalizedDocumentWatch,
+  scenarioRecordedExposureMatch,
+  scenarioRecordedFigure,
   scenarioSourceAddress,
+  scenarioSourceBlock,
+  simulateScenarioCall,
   type ScenarioCheck,
   type ScenarioCheckContext,
-  type ScenarioCheckVerdict,
-  type ScenarioDocument,
 } from "./context";
 
 const eurcAbi = parseAbi([
@@ -53,36 +60,11 @@ const adminSlot = keccak256(toHex("org.zeppelinos.proxy.admin"));
 const reviewedImplementationHash = "0xcdfb7d322961af3acae7a8f7ee8b69c205b36f576cc5b077f170c7eb8ecbe3ea";
 const univ3QuoteFigure = "EURCV per EURC, 1M sale at pin";
 
-function recordedFigure(context: ScenarioCheckContext, label: string): string {
-  const figure = context.record.keyFigures.find((entry) => entry.label === label)?.value;
-  if (!figure) throw new Error(`Missing recorded key figure: ${label}`);
-  return figure;
-}
+const publishedComparisonReason =
+  "Compared at the published rounding precision; this is token inventory/quote drift, not a reserve solvency or cash-access verdict.";
 
-function recordedExposure(context: ScenarioCheckContext, label: string, expression: RegExp): string {
-  const detail = context.record.exposure.find((entry) => entry.label === label)?.detail;
-  const figure = detail?.match(expression)?.[1];
-  if (!figure) throw new Error(`Cannot parse recorded exposure: ${label}`);
-  return figure;
-}
-
-// Compare at the precision actually published, not to a duplicated exact pin
-// balance. Integer rounding avoids floating-point loss on token base units.
-function comparePublished(amount: bigint, figure: string, decimals = 6): ScenarioCheckVerdict {
-  const match = figure.match(/^(\d+)\.(\d+)([BM])?\b/);
-  if (!match) throw new Error(`Cannot parse recorded numeric figure: ${figure}`);
-  const exponent = decimals + (match[3] === "B" ? 9 : match[3] === "M" ? 6 : 0) - match[2].length;
-  if (exponent < 0) throw new Error(`Recorded figure exceeds available token precision: ${figure}`);
-  const unit = 10n ** BigInt(exponent);
-  const expected = BigInt(match[1] + match[2]);
-  const rounded = (amount + unit / 2n) / unit;
-  return {
-    verdict: rounded === expected ? "holds" : "changed",
-    observed: formatUnits(amount, decimals),
-    recorded: figure,
-    reason: "Compared at the published rounding precision; this is token inventory/quote drift, not a reserve solvency or cash-access verdict.",
-  };
-}
+const comparePublished = (amount: bigint, figure: string, decimals = 6) =>
+  comparePublishedFigure(amount, figure, decimals, formatUnits, publishedComparisonReason);
 
 // Circle reprints "As of <date>" on its disclosure page every week; stripping
 // that stamp keeps routine weekly refreshes at holds while any substantive edit
@@ -90,91 +72,31 @@ function comparePublished(amount: bigint, figure: string, decimals = 6): Scenari
 const weeklyPage = "reserve-disclosures";
 const weeklyStamp = /\bAs of [A-Z][a-z]{2,8}\.? \d{1,2}, \d{4}\b/g;
 
-function withoutWeeklyStamp(document: ScenarioDocument): ScenarioDocument {
-  if (document.sourceId !== weeklyPage || !document.fingerprint || document.normalizedText === undefined) return document;
-  const normalizedText = document.normalizedText.replace(weeklyStamp, "As of <weekly date>");
-  return { ...document, normalizedText, fingerprint: { ...document.fingerprint, contentHash: `weekly-stamp-removed:${sha256(stringToBytes(normalizedText)).slice(2)}` } };
-}
-
 function weeklyDisclosureWatch(...args: Parameters<typeof scenarioDocumentWatch>): ScenarioCheck {
-  const watch = scenarioDocumentWatch(...args);
-  return {
-    ...watch,
-    run: (context) => watch.run(context.documentWatch ? {
-      ...context,
-      documentWatch: { recorded: context.documentWatch.recorded.map(withoutWeeklyStamp), fetched: context.documentWatch.fetched.map(withoutWeeklyStamp) },
-    } : context),
-  };
-}
-
-function baselineBlock(context: ScenarioCheckContext): bigint {
-  const block = context.record.sources.find((entry) => entry.id === "eurc-token")?.block;
-  if (block === undefined) throw new Error("No recorded EURC role baseline block");
-  return BigInt(block);
-}
-
-function isExecutionRevert(error: unknown): boolean {
-  let current: unknown = error;
-  const visited = new Set<unknown>();
-  while (current && typeof current === "object" && !visited.has(current)) {
-    visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; cause?: unknown };
-    if (entry.name === "ExecutionRevertedError" || entry.code === 3 || /execution reverted/i.test(entry.details ?? "")) return true;
-    current = entry.cause;
-  }
-  return false;
-}
-
-async function readSlotAddress(context: ScenarioCheckContext, address: Address, slot: Hex, blockNumber: bigint, label: string): Promise<Address> {
-  const { client } = requireScenarioChain(context);
-  const storage = await client.getStorageAt({ address, slot, blockNumber });
-  if (!storage || !/^0x0{24}[\da-f]{40}$/i.test(storage)) {
-    throw new Error(`EURC ${label} slot did not return a complete address word`);
-  }
-  return `0x${storage.slice(-40).toLowerCase()}`;
-}
-
-async function codeBytes(context: ScenarioCheckContext, address: Address, blockNumber: bigint): Promise<number> {
-  const { client } = requireScenarioChain(context);
-  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-  const code = await client.getBytecode({ address, blockNumber });
-  if (code === undefined || code === "0x") return 0;
-  if (typeof code !== "string" || !isHex(code, { even: true })) {
-    throw new Error(`Malformed or missing bytecode at ${address}, block ${blockNumber}`);
-  }
-  return (code.length - 2) / 2;
-}
-
-async function simulateCall(context: ScenarioCheckContext, account: Address, to: Address, data: Hex, blockNumber: bigint): Promise<"call succeeded" | "execution reverted"> {
-  const { client } = requireScenarioChain(context);
-  try {
-    await client.call({ account, to, data, blockNumber });
-    return "call succeeded";
-  } catch (error) {
-    if (!isExecutionRevert(error)) throw error;
-    return "execution reverted";
-  }
+  return scenarioNormalizedDocumentWatch(
+    {
+      sourceId: weeklyPage,
+      pattern: weeklyStamp,
+      replacement: "As of <weekly date>",
+      hashPrefix: "weekly-stamp-removed",
+      hashText: (normalizedText) => sha256(stringToBytes(normalizedText)).slice(2),
+    },
+    ...args,
+  );
 }
 
 function controlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
   return memoizeRead(context, `eurc:1:${blockNumber}:control-plane`, async () => {
     const { client } = requireScenarioChain(context);
     const token = scenarioSourceAddress(context.record, "eurc-token");
-    const implementation = await readSlotAddress(context, token, implementationSlot, blockNumber, "implementation");
-    const proxyAdmin = await readSlotAddress(context, token, adminSlot, blockNumber, "admin");
-    const code = await client.getBytecode({ address: implementation, blockNumber });
-    if (!isHex(code, { even: true }) || code === "0x") {
-      throw new Error("EURC implementation runtime was empty or malformed");
-    }
-    const implementationHash = keccak256(code);
+    const implementation = await readScenarioStoredAddress(context, 1, token, implementationSlot, blockNumber);
+    const proxyAdmin = await readScenarioStoredAddress(context, 1, token, adminSlot, blockNumber);
+    const implementationHash = await readScenarioCodeHash(context, 1, implementation, blockNumber, keccak256);
     const owner = (await client.readContract({ address: token, abi: eurcAbi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     const masterMinter = (await client.readContract({ address: token, abi: eurcAbi, functionName: "masterMinter", blockNumber })).toLowerCase() as Address;
     const pauser = (await client.readContract({ address: token, abi: eurcAbi, functionName: "pauser", blockNumber })).toLowerCase() as Address;
     const blacklister = (await client.readContract({ address: token, abi: eurcAbi, functionName: "blacklister", blockNumber })).toLowerCase() as Address;
-    const masterMinterCode = await client.getBytecode({ address: masterMinter, blockNumber });
-    if (!isHex(masterMinterCode, { even: true }) || masterMinterCode === "0x") {
-      throw new Error("EURC MasterMinter runtime was empty or malformed");
-    }
+    const masterMinterCodeHash = await readScenarioCodeHash(context, 1, masterMinter, blockNumber, keccak256);
     const masterMinterOwner = (await client.readContract({ address: masterMinter, abi: masterMinterAbi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     const minterManager = (await client.readContract({ address: masterMinter, abi: masterMinterAbi, functionName: "getMinterManager", blockNumber })).toLowerCase() as Address;
     return {
@@ -183,7 +105,7 @@ function controlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
       proxyAdmin,
       owner,
       masterMinter,
-      masterMinterCodeHash: keccak256(masterMinterCode),
+      masterMinterCodeHash,
       masterMinterOwner,
       minterManager,
       pauser,
@@ -226,7 +148,7 @@ const checks: readonly ScenarioCheck[] = [
       const expectedImplementation = scenarioSourceAddress(context.record, "eurc-implementation").toLowerCase();
       const expectedToken = scenarioSourceAddress(context.record, "eurc-token").toLowerCase();
       const current = await controlPlane(context, blockNumber);
-      const baseline = await controlPlane(context, baselineBlock(context));
+      const baseline = await controlPlane(context, scenarioSourceBlock(context, "eurc-token"));
       if (current.implementation !== expectedImplementation) {
         return { verdict: "changed", observed: current.implementation, recorded: expectedImplementation, reason: "EURC implementation pointer changed" };
       }
@@ -261,7 +183,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const address = scenarioSourceAddress(context.record, "eurc-token");
-      const recorded = await client.readContract({ address, abi: eurcAbi, functionName, blockNumber: baselineBlock(context) });
+      const recorded = await client.readContract({ address, abi: eurcAbi, functionName, blockNumber: scenarioSourceBlock(context, "eurc-token") });
       const observed = await client.readContract({ address, abi: eurcAbi, functionName, blockNumber });
       const normalizedRecorded = typeof recorded === "string" ? recorded.toLowerCase() : recorded;
       const normalizedObserved = typeof observed === "string" ? observed.toLowerCase() : observed;
@@ -277,16 +199,16 @@ const checks: readonly ScenarioCheck[] = [
       const token = scenarioSourceAddress(context.record, "eurc-token");
       const plane = await controlPlane(context, blockNumber);
       const observed = {
-        proxyAdminCodeBytes: await codeBytes(context, plane.proxyAdmin, blockNumber),
-        ownerCodeBytes: await codeBytes(context, plane.owner, blockNumber),
-        masterMinterOwnerCodeBytes: await codeBytes(context, plane.masterMinterOwner, blockNumber),
-        pauserCodeBytes: await codeBytes(context, plane.pauser, blockNumber),
-        blacklisterCodeBytes: await codeBytes(context, plane.blacklister, blockNumber),
-        upgradeSimulation: await simulateCall(context, plane.proxyAdmin, token, encodeFunctionData({ abi: eurcAbi, functionName: "upgradeTo", args: [plane.implementation] }), blockNumber),
-        updateMasterMinterSimulation: await simulateCall(context, plane.owner, token, encodeFunctionData({ abi: eurcAbi, functionName: "updateMasterMinter", args: [probeAccount] }), blockNumber),
-        configureControllerSimulation: await simulateCall(context, plane.masterMinterOwner, plane.masterMinter, encodeFunctionData({ abi: masterMinterAbi, functionName: "configureController", args: [probeAccount, probeAccount] }), blockNumber),
-        pauseSimulation: await simulateCall(context, plane.pauser, token, encodeFunctionData({ abi: eurcAbi, functionName: "pause" }), blockNumber),
-        blacklistSimulation: await simulateCall(context, plane.blacklister, token, encodeFunctionData({ abi: eurcAbi, functionName: "blacklist", args: [probeAccount] }), blockNumber),
+        proxyAdminCodeBytes: await readScenarioCodeBytes(context, 1, plane.proxyAdmin, blockNumber),
+        ownerCodeBytes: await readScenarioCodeBytes(context, 1, plane.owner, blockNumber),
+        masterMinterOwnerCodeBytes: await readScenarioCodeBytes(context, 1, plane.masterMinterOwner, blockNumber),
+        pauserCodeBytes: await readScenarioCodeBytes(context, 1, plane.pauser, blockNumber),
+        blacklisterCodeBytes: await readScenarioCodeBytes(context, 1, plane.blacklister, blockNumber),
+        upgradeSimulation: await simulateScenarioCall(context, 1, plane.proxyAdmin, token, encodeFunctionData({ abi: eurcAbi, functionName: "upgradeTo", args: [plane.implementation] }), blockNumber),
+        updateMasterMinterSimulation: await simulateScenarioCall(context, 1, plane.owner, token, encodeFunctionData({ abi: eurcAbi, functionName: "updateMasterMinter", args: [probeAccount] }), blockNumber),
+        configureControllerSimulation: await simulateScenarioCall(context, 1, plane.masterMinterOwner, plane.masterMinter, encodeFunctionData({ abi: masterMinterAbi, functionName: "configureController", args: [probeAccount, probeAccount] }), blockNumber),
+        pauseSimulation: await simulateScenarioCall(context, 1, plane.pauser, token, encodeFunctionData({ abi: eurcAbi, functionName: "pause" }), blockNumber),
+        blacklistSimulation: await simulateScenarioCall(context, 1, plane.blacklister, token, encodeFunctionData({ abi: eurcAbi, functionName: "blacklist", args: [probeAccount] }), blockNumber),
       };
       const recorded = {
         proxyAdminCodeBytes: 0,
@@ -316,7 +238,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const amount = await client.readContract({ address: scenarioSourceAddress(context.record, "eurc-token"), abi: eurcAbi, functionName: "totalSupply", blockNumber });
-      return comparePublished(amount, recordedFigure(context, "Ethereum token supply"));
+      return comparePublished(amount, scenarioRecordedFigure(context, "Ethereum token supply"));
     },
   },
   {
@@ -334,7 +256,7 @@ const checks: readonly ScenarioCheck[] = [
         return { verdict: "changed", observed: aToken, recorded: expectedAToken, reason: "Aave V3 EURC aToken address changed" };
       }
       const totalSupplied = await client.readContract({ address: aToken, abi: eurcAbi, functionName: "totalSupply", blockNumber });
-      const verdict = comparePublished(totalSupplied, recordedFigure(context, "Aave V3 Ethereum supplied EURC"));
+      const verdict = comparePublished(totalSupplied, scenarioRecordedFigure(context, "Aave V3 Ethereum supplied EURC"));
       return { ...verdict, observed: { aToken, suppliedEurc: formatUnits(totalSupplied, 6) } };
     },
   },
@@ -376,7 +298,7 @@ const checks: readonly ScenarioCheck[] = [
         amount += balance;
         holdings[address] = formatUnits(balance, 6);
       }
-      const figure = recordedExposure(context, "Sampled pool inventory", /hold (\d+\.\d+M) EURC/);
+      const figure = scenarioRecordedExposureMatch(context, "Sampled pool inventory", /hold (\d+\.\d+M) EURC/);
       const verdict = comparePublished(amount, figure);
       return { ...verdict, observed: { totalEurc: formatUnits(amount, 6), holdings } };
     },
@@ -408,7 +330,7 @@ const checks: readonly ScenarioCheck[] = [
       if (!call.data) return { verdict: "unavailable", reason: "Uniswap QuoterV2 returned no quote data" };
       const data = decodeFunctionResult({ abi: quoteAbi, functionName: "quoteExactInputSingle", data: call.data });
       // EURCV uses 18 decimals; dividing by 1,000,000 EURC gives 24 effective decimals per EURC.
-      return comparePublished(data[0], recordedFigure(context, univ3QuoteFigure), 24);
+      return comparePublished(data[0], scenarioRecordedFigure(context, univ3QuoteFigure), 24);
     },
   },
   {
@@ -430,7 +352,7 @@ const checks: readonly ScenarioCheck[] = [
       });
       if (!call.data) return { verdict: "unavailable", reason: "Uniswap V4 Quoter returned no quote data" };
       const data = decodeFunctionResult({ abi: v4QuoteAbi, functionName: "quoteExactInputSingle", data: call.data });
-      return comparePublished(data[0], recordedExposure(context, "Static exit quotes", /quotes (\d+\.\d+M) USDC/));
+      return comparePublished(data[0], scenarioRecordedExposureMatch(context, "Static exit quotes", /quotes (\d+\.\d+M) USDC/));
     },
   },
 ];

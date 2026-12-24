@@ -1,4 +1,3 @@
-import { TelegramSendOriginatedError } from "../../../telegram/delivery/transport-errors";
 import type { TelegramDispatchCronResult } from "@shared/types/status/telegram";
 import type { PendingCapacitySnapshot, PendingDrainResult } from "../delivery/types";
 import {
@@ -125,25 +124,6 @@ function pendingDispatchFields(
     pendingEnqueued,
     pendingExpired: expiredCount,
   };
-}
-
-function isAbortError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "name" in error &&
-    (error as { name?: unknown }).name === "AbortError"
-  );
-}
-
-
-export function shouldRecordTelegramDispatchFailure(
-  error: unknown,
-  signal: AbortSignal | undefined,
-  telegramDeliveryStarted: boolean,
-): boolean {
-  if (signal?.aborted || isAbortError(error) || !telegramDeliveryStarted) return false;
-  return error instanceof TelegramSendOriginatedError;
 }
 
 function emptyResult(snapshotSeeded: boolean, sourcesLoaded: boolean, chatsWithActiveSnooze: number | null): DispatchResult {

@@ -1,0 +1,343 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 239,
+      "reviewId": "i06usdsb-susds-sky-61146655f2bd426977ca-20261011",
+      "assetId": "susds-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "unichain:0xa06b10db9f390990364a3984c04fadf1c13691b5",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1746046906,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8aba7cb35345db813a52c372",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:d69abcf0e91ab518341aa559",
+        "surface:4516f2f19ed6b6e3e11945ba",
+        "surface:5b250feb0cfeb757b5f50b23"
+      ],
+      "sourcesRefs": [
+        "source:46b36313b65d03fe5f60fa6c",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:55cc22f1da0c5c7d46a861b0",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:35a6273e77cc70847c8a68d7",
+        "source:436dd2fdc4adafb63c370ac0",
+        "source:071515c6c32a2a65cac31a0e",
+        "source:766247ce47b6437c2586d230"
+      ]
+    },
+    {
+      "_order": 240,
+      "reviewId": "i06usdsb-susds-sky-5086c048cfdc9d24b267-20261011",
+      "assetId": "susds-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xddb46999f8891663a8f2828d25298f70416d7610",
+        "controlIds": [
+          "susds-arbitrum-l1-escrow",
+          "susds-arbitrum-l1-governance-relay",
+          "susds-arbitrum-l1-token-gateway",
+          "susds-arbitrum-l2-governance-relay",
+          "susds-arbitrum-l2-token-gateway"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1738149802,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8aba7cb35345db813a52c372",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:62c56588f89140b916ce0cd8",
+        "surface:f302ed9196e4c4a5e3ace8df",
+        "surface:0c3a2155fac9ba2fa6fb1550",
+        "surface:a0a4c5b8ad7ae2abbabdc2fb"
+      ],
+      "sourcesRefs": [
+        "source:150333ef48e0d593e03c38a7",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:f9d37ffa009882da25e981d2",
+        "source:8c0ab2e718cd6d20232f645d",
+        "source:ffa51491dab6254e05bcff46",
+        "source:d9a3aae59ee9eb1e36d6582a",
+        "source:2a3e57ceed224026ac565b49",
+        "source:bbcd660ba1e6cde23bf85cb9",
+        "source:55cc22f1da0c5c7d46a861b0",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:0987485480cf4b496aa0b266"
+      ]
+    },
+    {
+      "_order": 241,
+      "reviewId": "i06usdsb-susds-sky-8eb9e234e64647d06229-20261011",
+      "assetId": "susds-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x5875eee11cf8398102fdad704c9e96607675467a",
+        "controlIds": [
+          "susds-base-l1-escrow",
+          "susds-base-l1-governance-relay",
+          "susds-base-l1-token-bridge",
+          "susds-base-l2-governance-relay",
+          "susds-base-l2-token-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1728572501,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8aba7cb35345db813a52c372",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:24ef47f4dfb03c5e7b341502",
+        "surface:e7668940236e9f41f3a7dc1e",
+        "surface:1217c20da05ee424dfcea0b5",
+        "surface:600e4ebec64eb926bcf42b86"
+      ],
+      "sourcesRefs": [
+        "source:59c0c2f4d49200a0db10c688",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:370a0b7d1fdc89015ee2070d",
+        "source:c9ff2cce2fd7a01395ae91ad",
+        "source:10427d341a74248d5b6f122c",
+        "source:e3744db09eee7786bbf6bd89",
+        "source:3dc5735f10a7000a65961a48",
+        "source:df365f1dfb9a4451dfd4b4ff",
+        "source:55cc22f1da0c5c7d46a861b0",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:7552a836c45700c2e1705ae6"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1104,
+      "id": "source:35a6273e77cc70847c8a68d7",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0xa06b10db9f390990364a3984c04fadf1c13691b5/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 60877840; controller ERC20BridgeInitiated 52612800. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1105,
+      "id": "source:436dd2fdc4adafb63c370ac0",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0xa13152006d0216fe4627a0d3b006087a6a55d752/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 60877840; controller ERC20BridgeInitiated 52612800. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1106,
+      "id": "source:071515c6c32a2a65cac31a0e",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0x15c2a564b987470fafcab0b036029532bd168e10",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current Token implementation/direct contract has no local pause getter; bridge emergency mechanism is reviewed separately."
+      }
+    },
+    {
+      "_order": 1107,
+      "id": "source:f9d37ffa009882da25e981d2",
+      "value": {
+        "label": "Exact frozen authority displayed event page",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x10e6593cdda8c58a1d0f14c5164b376352a55f2f/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Retrieved items=[] and next_page_params=null. This is a displayed exact-address page; not proof that no events ever occurred or that no delegatecall can emit logs."
+      }
+    },
+    {
+      "_order": 1108,
+      "id": "source:8c0ab2e718cd6d20232f645d",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x13f7f24ca959359a4d710d32c715d4bce273c793/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 513730101; bridge WithdrawalInitiated 511952606; exact governance relay displayed event page empty. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1109,
+      "id": "source:ffa51491dab6254e05bcff46",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xddb46999f8891663a8f2828d25298f70416d7610/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 513730101; bridge WithdrawalInitiated 511952606; exact governance relay displayed event page empty. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1110,
+      "id": "source:d9a3aae59ee9eb1e36d6582a",
+      "value": {
+        "label": "Exact frozen authority verified relay source",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x10e6593cdda8c58a1d0f14c5164b376352a55f2f",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Fully verified direct L2GovernanceRelay, no proxy/implementation indirection and no pause/isOpen/emergency getter. Base validates messenger plus immutable L1 relay; Arbitrum validates aliased immutable L1 relay. This is the frozen authority scope, separate from the paired mint bridge."
+      }
+    },
+    {
+      "_order": 1111,
+      "id": "source:2a3e57ceed224026ac565b49",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x5aee6b37d6e31860804575aee3e2f368a0a428e7",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current Token implementation/direct contract has no local pause getter; bridge emergency mechanism is reviewed separately."
+      }
+    },
+    {
+      "_order": 1112,
+      "id": "source:370a0b7d1fdc89015ee2070d",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x5875eee11cf8398102fdad704c9e96607675467a/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Approval/Transfer 52454057; bridge ERC20BridgeFinalized 52442165; exact governance relay displayed event page empty. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1113,
+      "id": "source:c9ff2cce2fd7a01395ae91ad",
+      "value": {
+        "label": "Exact frozen authority displayed event page",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xdd0bcc201c9e47c6f6ee68e4db05b652bb6ac255/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Retrieved items=[] and next_page_params=null. This is a displayed exact-address page; not proof that no events ever occurred or that no delegatecall can emit logs."
+      }
+    },
+    {
+      "_order": 1114,
+      "id": "source:10427d341a74248d5b6f122c",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xee44cdb68d618d58f75d9fe0818b640bd7b8a7b7/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Approval/Transfer 52454057; bridge ERC20BridgeFinalized 52442165; exact governance relay displayed event page empty. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1115,
+      "id": "source:3dc5735f10a7000a65961a48",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x982f2df63fe38ab8d55f4b1464e8cfdc8ea5dec8",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current Token implementation/direct contract has no local pause getter; bridge emergency mechanism is reviewed separately."
+      }
+    },
+    {
+      "_order": 1116,
+      "id": "source:df365f1dfb9a4451dfd4b4ff",
+      "value": {
+        "label": "Exact frozen authority verified relay source",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xdd0bcc201c9e47c6f6ee68e4db05b652bb6ac255",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Fully verified direct L2GovernanceRelay, no proxy/implementation indirection and no pause/isOpen/emergency getter. Base validates messenger plus immutable L1 relay; Arbitrum validates aliased immutable L1 relay. This is the frozen authority scope, separate from the paired mint bridge."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 595,
+      "id": "surface:d69abcf0e91ab518341aa559",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0xa06b10db9f390990364a3984c04fadf1c13691b5/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 60877840; controller ERC20BridgeInitiated 52612800. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 596,
+      "id": "surface:4516f2f19ed6b6e3e11945ba",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0xa13152006d0216fe4627a0d3b006087a6a55d752/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 60877840; controller ERC20BridgeInitiated 52612800. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 597,
+      "id": "surface:62c56588f89140b916ce0cd8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xddb46999f8891663a8f2828d25298f70416d7610/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 513730101; bridge WithdrawalInitiated 511952606; exact governance relay displayed event page empty. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 598,
+      "id": "surface:f302ed9196e4c4a5e3ace8df",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x13f7f24ca959359a4d710d32c715d4bce273c793/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 513730101; bridge WithdrawalInitiated 511952606; exact governance relay displayed event page empty. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 599,
+      "id": "surface:a0a4c5b8ad7ae2abbabdc2fb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x10e6593cdda8c58a1d0f14c5164b376352a55f2f/logs",
+        "finding": "Exact compiled governance authority event page retrieved empty; verified direct relay source exposes no emergency-state getter. Paired mint bridge isOpen=1 is additionally pinned, not substituted for authority identity."
+      }
+    },
+    {
+      "_order": 600,
+      "id": "surface:24ef47f4dfb03c5e7b341502",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x5875eee11cf8398102fdad704c9e96607675467a/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Approval/Transfer 52454057; bridge ERC20BridgeFinalized 52442165; exact governance relay displayed event page empty. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 601,
+      "id": "surface:e7668940236e9f41f3a7dc1e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xee44cdb68d618d58f75d9fe0818b640bd7b8a7b7/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Approval/Transfer 52454057; bridge ERC20BridgeFinalized 52442165; exact governance relay displayed event page empty. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 602,
+      "id": "surface:600e4ebec64eb926bcf42b86",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xdd0bcc201c9e47c6f6ee68e4db05b652bb6ac255/logs",
+        "finding": "Exact compiled governance authority event page retrieved empty; verified direct relay source exposes no emergency-state getter. Paired mint bridge isOpen=1 is additionally pinned, not substituted for authority identity."
+      }
+    }
+  ]
+}

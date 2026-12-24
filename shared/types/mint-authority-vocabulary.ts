@@ -1,3 +1,5 @@
+import { RESEARCH_REVIEW_CONFIDENCE_VALUES, type ResearchReviewConfidence } from "./core";
+
 export const MINT_AUTHORITY_MINT_PATH_VALUES = [
   "immutable-user-collateralized",
   "user-collateralized-governed",
@@ -46,8 +48,8 @@ export const MINT_AUTHORITY_POSTURE_VALUES = [
 ] as const;
 export type MintAuthorityPosture = (typeof MINT_AUTHORITY_POSTURE_VALUES)[number];
 
-export const MINT_AUTHORITY_CONFIDENCE_VALUES = ["verified", "probable", "manual-review", "unknown"] as const;
-export type MintAuthorityConfidence = (typeof MINT_AUTHORITY_CONFIDENCE_VALUES)[number];
+export const MINT_AUTHORITY_CONFIDENCE_VALUES = RESEARCH_REVIEW_CONFIDENCE_VALUES;
+export type MintAuthorityConfidence = ResearchReviewConfidence;
 
 export const MINT_AUTHORITY_NO_LOCAL_ISSUANCE_KIND_VALUES = [
   "inherited-parent-issuance",

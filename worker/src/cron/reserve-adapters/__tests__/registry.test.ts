@@ -1,3 +1,4 @@
+// Nightly tier: PR coverage retained by shared/lib/__tests__/live-reserve-adapters-schemas.test.ts
 import { describe, expect, it, vi } from "vitest";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveWarning } from "@shared/types/live-reserves";
 import {
@@ -36,7 +37,7 @@ import {
   MENTO_RESERVE_COMPOSITION_PAYLOAD,
   USDTB_BACKING_AND_SUPPLY_PAYLOAD,
 } from "./reserve-adapter-payloads.test-support";
-import { createAdapterIoLimiter, runAdapterIo } from "../concurrency";
+import { createAdapterIoLimiter, runAdapterIo } from "../../../lib/reserve-observation/concurrency";
 import { getJsonPath } from "../json-path";
 import { buildChainRpcs, DWELLIR_ONLY_REGISTRY_CHAINS } from "../../../lib/chain-registry";
 import { aggregateMultichainErc20Supply, aggregateScopedLiabilitySupply, chainHasRpc, evaluateLiabilityCoverage } from "../multichain-supply";
@@ -46,33 +47,18 @@ import { accumulateBucketedExposure, classifyBucketedValues } from "../classific
 import { catchAndWarn } from "../warnings";
 
 describe("adapter registry completeness", () => {
+  it("validates active catalog params through each adapter's registered schema", { tags: ["nightly"] }, () => {
+    for (const coin of ACTIVE_STABLECOINS) {
+      const config = coin.liveReservesConfig;
+      if (config) expect(parseLiveReserveAdapterParams(config.adapter, config.params), coin.id).toEqual(expect.any(Object));
+    }
+  });
 
-  it.each(LIVE_RESERVE_ADAPTER_KEYS)(
-    "%s validates params through its registered schema",
-    (key) => {
-      const configs = ACTIVE_STABLECOINS.flatMap((coin) =>
-        coin.liveReservesConfig?.adapter === key ? [coin.liveReservesConfig] : [],
-      );
-      for (const config of configs) {
-        expect(parseLiveReserveAdapterParams(key, config.params)).toEqual(expect.any(Object));
-      }
-      // An array is invalid even for no-params adapters; missing schemas and
-      // unrelated TypeErrors must not masquerade as schema validation, so the
-      // message must open with "<key> adapter params invalid" followed by "."
-      // or ":" — not merely contain the adapter name somewhere.
-      let message: string | undefined;
-      try {
-        parseLiveReserveAdapterParams(key, [] as never);
-      } catch (error) {
-        message = error instanceof Error ? error.message : String(error);
-      }
-      const prefix = `${key} adapter params invalid`;
-      expect(
-        message !== undefined && message.startsWith(prefix) && /^[.:]/.test(message.slice(prefix.length)),
-        `expected "${key} adapter params invalid." (or ": …") error, got: ${message}`,
-      ).toBe(true);
-    },
-  );
+  it.each(LIVE_RESERVE_ADAPTER_KEYS)("%s rejects malformed params through its registered schema", (key) => {
+    const parse = vi.fn(() => parseLiveReserveAdapterParams(key, [] as never));
+    expect(parse).toThrow();
+    expect((parse.mock.results[0].value as Error).message.match(/^([^.:]+)[.:]/)?.[1]).toBe(`${key} adapter params invalid`);
+  });
 
   it("registers a callable fetcher for every adapter", () => {
     expect(new Set(LIVE_RESERVE_ADAPTER_KEYS).size).toBe(LIVE_RESERVE_ADAPTER_KEYS.length);
@@ -83,7 +69,7 @@ describe("adapter registry completeness", () => {
   });
 
   it("retires C17 executable keys without removing archives or static research", () => {
-    for (const key of ["solomon-protocol", "usdh-native-markets", "abracadabra", "stoneyield-router-pool", "openeden-usdo", "usdy-holdings-report", "blast-usdb-yield-manager"]) {
+    for (const key of ["solomon-protocol", "usdh-native-markets", "abracadabra", "stoneyield-router-pool", "openeden-usdo", "usdy-holdings-report", "blast-usdb-yield-manager", "anzen-usdz", "frnt-ledgerlens"]) {
       expect(Object.keys(LIVE_RESERVE_ADAPTER_FETCHERS)).not.toContain(key);
       expect([...LIVE_RESERVE_ADAPTER_KEYS]).not.toContain(key);
       expect(LiveReservesConfigSchema.safeParse({
@@ -92,7 +78,7 @@ describe("adapter registry completeness", () => {
       }).success).toBe(false);
     }
     const coins = new Map(TRACKED_SOURCE_COINS.map((coin) => [coin.id, coin]));
-    for (const id of ["usdv-solomon", "usdh-native-markets", "mim-abracadabra", "stusd-stoneyield", "usdo-openeden"]) {
+    for (const id of ["usdv-solomon", "usdh-native-markets", "mim-abracadabra", "stusd-stoneyield", "usdo-openeden", "usdz-anzen", "frnt-wyoming"]) {
       expect(coins.get(id)).toBeDefined();
       expect(coins.get(id)?.liveReservesConfig).toBeUndefined();
     }
@@ -593,7 +579,7 @@ describe("chainHasRpc", () => {
       expect(chainHasRpc(chain, { chainRpcs: withoutKey }), chain).toBe(true);
       expect(chainHasRpc(chain, { chainRpcs: withKey }), chain).toBe(true);
     }
-    for (const chain of ["hyperevm", "xdc", "flow"]) {
+    for (const chain of ["hyperevm", "xdc", "elysium"]) {
       expect(chainHasRpc(chain, { chainRpcs: withoutKey }), chain).toBe(false);
       expect(chainHasRpc(chain, { chainRpcs: withKey }), chain).toBe(false);
     }
@@ -701,6 +687,43 @@ describe("installAdapterNetwork block-method routing", () => {
     const latest = await rpc(ETHEREUM_RPC_URL, "eth_getBlockByNumber", ["latest", false]);
     expect(latest.result).toBeUndefined();
     expect(latest.error).toBeDefined();
+  });
+
+  it("preserves EIP-1898 object block selectors on eth_call, eth_getBalance, and eth_getStorageAt", async () => {
+    const hash = `0x${"b".repeat(64)}`;
+    const contract = `0x${"1".repeat(40)}`;
+    const slot = `0x${"0".repeat(63)}2`;
+    const network = installAdapterNetwork({
+      rpc: {
+        [`${contract}:totalSupply()`]: 100n,
+        [`eth_getBalance:${contract}`]: 200n,
+        [`eth_getStorageAt:${contract}:${slot}`]: 300n,
+      },
+    });
+    const hashPin = { blockHash: hash, requireCanonical: true };
+    const numberPin = { blockNumber: "0x3039" };
+    const mixedMalformed = { blockHash: hash, blockNumber: "0x3039" };
+    const badCanonical = { blockHash: hash, requireCanonical: "yes" };
+    const extraKey = { blockNumber: "0x3039", extra: true };
+
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, hashPin])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_getBalance", [contract, hashPin])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_getStorageAt", [contract, slot, numberPin])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, "0x3039"])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, mixedMalformed])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, badCanonical])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, extraKey])).result).toBeDefined();
+
+    expect(network.rpcCalls.map((call) => call.block)).toEqual([
+      hashPin,
+      hashPin,
+      numberPin,
+      "0x3039",
+      JSON.stringify(mixedMalformed),
+      JSON.stringify(badCanonical),
+      JSON.stringify(extraKey),
+    ]);
+    expect(network.unmatched).toEqual([]);
   });
 });
 

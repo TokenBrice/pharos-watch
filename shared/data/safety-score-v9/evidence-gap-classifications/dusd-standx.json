@@ -1,0 +1,479 @@
+{
+  "entries": [
+    {
+      "_order": 213,
+      "id": "uw-dusd-standx-9ba3e292f276ffd5",
+      "assetId": "dusd-standx",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:05:58Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R76)",
+      "sourcesRefs": [
+        "source:2c0ea04c1917d965fc307fa1",
+        "source:d33cb6c4cbfde1c0f7c3ff07",
+        "source:678b03ba5556c37a7bf22397"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c3e7aab006fb0db173debce",
+        "surface:776223de92e7180bb4f31495",
+        "surface:4a791ea509e66fafd0b31588",
+        "surface:2e278e9186c9c96443c5c001",
+        "surface:b216fde84c76ea5bce311834",
+        "surface:d0813610c6c37417dd96987c",
+        "surface:b84031549b451b483c39cbd3",
+        "surface:b6765efbd4fc443f2d8c47bb",
+        "surface:2f75c80e37a1bdae6f71afa9",
+        "surface:da5387a6d8de40821afd241c"
+      ],
+      "rationale": "Current whole-DUSD reserve composition/denominator and whole-supply on/offchain liabilities-to-backing reconciliation procedure/cadence are undisclosed across issuer docs, legal terms, audit archive and deployment index. Hydrated DUSD UI shows mint quote/yield, not holdings. Mint collateral transfers, market-neutral strategy and risk monitoring are not actual weights or common-clock reconciliation. No allocation percentages or favorable cadence were inferred."
+    },
+    {
+      "_order": 214,
+      "id": "uw-dusd-standx-580320bdd74582bd",
+      "assetId": "dusd-standx",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:05:58Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R76)",
+      "sourcesRefs": [
+        "source:2c0ea04c1917d965fc307fa1",
+        "source:d33cb6c4cbfde1c0f7c3ff07",
+        "source:678b03ba5556c37a7bf22397"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c3e7aab006fb0db173debce",
+        "surface:776223de92e7180bb4f31495",
+        "surface:4a791ea509e66fafd0b31588",
+        "surface:2e278e9186c9c96443c5c001",
+        "surface:b216fde84c76ea5bce311834",
+        "surface:d0813610c6c37417dd96987c",
+        "surface:b84031549b451b483c39cbd3",
+        "surface:b6765efbd4fc443f2d8c47bb",
+        "surface:2f75c80e37a1bdae6f71afa9",
+        "surface:da5387a6d8de40821afd241c"
+      ],
+      "rationale": "Current whole-DUSD reserve composition/denominator and whole-supply on/offchain liabilities-to-backing reconciliation procedure/cadence are undisclosed across issuer docs, legal terms, audit archive and deployment index. Hydrated DUSD UI shows mint quote/yield, not holdings. Mint collateral transfers, market-neutral strategy and risk monitoring are not actual weights or common-clock reconciliation. No allocation percentages or favorable cadence were inferred."
+    },
+    {
+      "_order": 1854,
+      "id": "rs2-024-dusd-standx-bsc-bridge-authority-20261030",
+      "assetId": "dusd-standx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:dusd-standx:b6ad91d5e57c17f29f5c",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:dusd-standx:b6ad91d5e57c17f29f5c"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:5e1ebf5cbf1b3716cf3bd59b",
+        "source:e903317718355f1ddf8c2aa9",
+        "source:6e58625c462fd1187389e2e1",
+        "source:1e1c7daf16eadd26d0d0e5b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da5387a6d8de40821afd241c",
+        "surface:4a791ea509e66fafd0b31588",
+        "surface:d0813610c6c37417dd96987c",
+        "surface:a76c7c05784c35dcc2f3248e",
+        "surface:a6f6385720ecf9eab201a035"
+      ],
+      "rationale": "The BSC DUSD control is the issuer-operated Gateway/Highway transfer rail documented through the key-address tables. StandX publishes its Gateway, Settler and Highway addresses and the two-step backend-signed withdraw, but no authority roster, signer policy, multisig threshold, timelock, upgrade authority, cap semantics, economic-loss scope or claim-impairment statement for that rail; the only governance description is that the Reserve Fund is 'a multisig system'. The published audit archive holds audit PDFs only. This records researched issuer non-disclosure of the control's authority/economic semantics; it does not assert safe authority, an absence of powers, or any loss bound."
+    },
+    {
+      "_order": 1855,
+      "id": "rs2-024-dusd-standx-bsc-bridge-incident-20261030",
+      "assetId": "dusd-standx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:dusd-standx:b6ad91d5e57c17f29f5c",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:5e1ebf5cbf1b3716cf3bd59b",
+        "source:e903317718355f1ddf8c2aa9",
+        "source:6e58625c462fd1187389e2e1",
+        "source:1e1c7daf16eadd26d0d0e5b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da5387a6d8de40821afd241c",
+        "surface:4a791ea509e66fafd0b31588",
+        "surface:d0813610c6c37417dd96987c",
+        "surface:a76c7c05784c35dcc2f3248e",
+        "surface:a6f6385720ecf9eab201a035"
+      ],
+      "rationale": "No reviewed StandX surface publishes an incident register, status history, pause/compromise log or remediation record for the BSC Gateway/Highway rail. The documentation set covers architecture, key addresses and the bridge API withdraw path, and the security archive contains audit reports only, so the exact control's incident state remains undisclosed rather than none or active."
+    },
+    {
+      "_order": 1856,
+      "id": "rs2-024-dusd-standx-solana-bridge-authority-20261030",
+      "assetId": "dusd-standx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:dusd-standx:5df82b72ff8d0d074615",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:dusd-standx:5df82b72ff8d0d074615"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:5e1ebf5cbf1b3716cf3bd59b",
+        "source:e903317718355f1ddf8c2aa9",
+        "source:6e58625c462fd1187389e2e1",
+        "source:1e1c7daf16eadd26d0d0e5b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da5387a6d8de40821afd241c",
+        "surface:4a791ea509e66fafd0b31588",
+        "surface:d0813610c6c37417dd96987c",
+        "surface:a76c7c05784c35dcc2f3248e",
+        "surface:a6f6385720ecf9eab201a035"
+      ],
+      "rationale": "The Solana DUSD control is the issuer-operated Gateway/Settler/Highway control set. StandX publishes the Gateway program and controller, Settler program and controller, and Highway controller addresses, together with a backend-signed withdraw flow, but publishes no authority roster, signer policy, multisig threshold, upgrade or freeze policy, cap semantics, economic-loss scope or claim-impairment statement for those controls; governance is described only as a multisig reserve fund. This records researched issuer non-disclosure, not an assertion of safe authority or complete execution reach."
+    },
+    {
+      "_order": 1857,
+      "id": "rs2-024-dusd-standx-solana-bridge-incident-20261030",
+      "assetId": "dusd-standx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:dusd-standx:5df82b72ff8d0d074615",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:5e1ebf5cbf1b3716cf3bd59b",
+        "source:e903317718355f1ddf8c2aa9",
+        "source:6e58625c462fd1187389e2e1",
+        "source:1e1c7daf16eadd26d0d0e5b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da5387a6d8de40821afd241c",
+        "surface:4a791ea509e66fafd0b31588",
+        "surface:d0813610c6c37417dd96987c",
+        "surface:a76c7c05784c35dcc2f3248e",
+        "surface:a6f6385720ecf9eab201a035"
+      ],
+      "rationale": "No reviewed StandX surface publishes an incident register, status history or remediation record for the Solana Gateway/Settler/Highway controls. The documentation index in use covers architecture, key addresses and the bridge API, and the published security archive holds audit reports only; the exact control's incident state therefore remains undisclosed and is not asserted to be none."
+    },
+    {
+      "_order": 1858,
+      "id": "rs2-024-dusd-standx-deployment-controls-20261030",
+      "assetId": "dusd-standx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:5e1ebf5cbf1b3716cf3bd59b",
+        "source:e903317718355f1ddf8c2aa9",
+        "source:6e58625c462fd1187389e2e1",
+        "source:1e1c7daf16eadd26d0d0e5b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da5387a6d8de40821afd241c",
+        "surface:4a791ea509e66fafd0b31588",
+        "surface:d0813610c6c37417dd96987c",
+        "surface:a76c7c05784c35dcc2f3248e",
+        "surface:a6f6385720ecf9eab201a035"
+      ],
+      "rationale": "The issuer's published control inventory stops at named components and addresses: Gateway, Vault, Settler, Highway, Reserve Fund and custodians. StandX discloses no reconciliation duty, incident register, cap, economic-loss scope, materiality share or approval semantics for any of those controls, and the only governance statement is that the Reserve Fund is a multisig. Existing pinned on-chain roles remain as observed; this entry records the documentary omission only and infers no quorum, key topology, cap-change process or materiality."
+    },
+    {
+      "_order": 2204,
+      "id": "dusd-standx-offchain-issuer-exit-settlement-20261124",
+      "assetId": "dusd-standx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:dusd-standx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:8da54ebc94bd65a1dc017f70",
+        "source:240dc5b189091033fb1e44c9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b216fde84c76ea5bce311834",
+        "surface:2f75c80e37a1bdae6f71afa9",
+        "surface:b84031549b451b483c39cbd3"
+      ],
+      "rationale": "No unconditional rolling end-to-end settlement completion SLA is published for StandX DUSD offchain-issuer redemption. While redeeming-dusd and product-faq describe a 'standard 7-day processing period' / 7-day lock to unwind hedging positions, the governing StandX User Terms and Conditions specify no binding maximum completion deadline, subject every withdrawal request to withdrawal limits 'adjusted dynamically depending on the type of identification documentation required, as well as market conditions' (permitting the Issuer to decline requests and require resubmission), and provide redemption functionality 'as is' without any warranty."
+    },
+    {
+      "_order": 2205,
+      "id": "dusd-standx-offchain-issuer-exit-capacity-20261124",
+      "assetId": "dusd-standx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:dusd-standx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:9f12d648ab15815540288cb2",
+        "source:4d5001312d204133330dd737"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f75c80e37a1bdae6f71afa9",
+        "surface:b216fde84c76ea5bce311834",
+        "surface:b84031549b451b483c39cbd3"
+      ],
+      "rationale": "No funded or executable same-notional redemption capacity bound is publicly disclosed for the StandX DUSD offchain-issuer route. Governing User Terms subject every withdrawal request to unpublished dynamic withdrawal limits adjusted by identification documentation and market conditions (allowing the Issuer to decline requests exceeding the current limit), and neither redeeming-dusd nor product-faq publishes a numeric reserve-buffer percentage, daily redemption cap, or immediately executable liquidity facility."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 244,
+      "id": "source:2c0ea04c1917d965fc307fa1",
+      "value": {
+        "url": "https://docs.standx.com/docs/dusd-solutions",
+        "observedAt": "2026-10-03T23:05:58Z",
+        "datumAsOf": null,
+        "location": "Components and Principles",
+        "excerpt": "Hedging System: Operates across multiple centralized exchanges (CEXs) to maintain delta-neutral positions and generate funding fee revenue.",
+        "assertion": "Discloses backing architecture, not dated whole-book balances, weights, offchain hedge liabilities or a supply-to-backing reconciliation cadence."
+      }
+    },
+    {
+      "_order": 245,
+      "id": "source:d33cb6c4cbfde1c0f7c3ff07",
+      "value": {
+        "url": "https://docs.standx.com/docs/dusd-overview/product-faq",
+        "observedAt": "2026-10-03T23:05:58Z",
+        "datumAsOf": null,
+        "location": "How does the reserve fund work?",
+        "excerpt": "The reserve ratio may fluctuate based on market conditions; please refer to our website for the current reserve ratio.",
+        "assertion": "Reserve ratio is not an itemized common-clock whole-asset denominator or a reconciliation procedure."
+      }
+    },
+    {
+      "_order": 246,
+      "id": "source:678b03ba5556c37a7bf22397",
+      "value": {
+        "url": "https://docs.standx.com/docs/resources/audits",
+        "observedAt": "2026-10-03T23:05:58Z",
+        "datumAsOf": null,
+        "location": "Audit index",
+        "excerpt": "WatchPug StandX DUSD EVM Audit Report",
+        "assertion": "Published security audit index does not provide reserve amounts or financial supply-to-reserve reconciliation."
+      }
+    },
+    {
+      "_order": 2531,
+      "id": "source:5e1ebf5cbf1b3716cf3bd59b",
+      "value": {
+        "url": "https://docs.standx.com/docs/dusd-solutions/key-addresses",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Key Addresses / Solana and BSC tables",
+        "excerpt": "StandX Gateway Program STANDuMpNNVwurxY9WdaDD4Ngo192Bngyi4Ne62Re4D ... StandX Settler Program STANDKqqZERMKosYH2PAtNtnt6mig4CRPycsRwjuVhB ... StandX Highway Controller 64TDz8bnvNb6RwKmJxZ24sQLTwJGLdw3T6Bmqs2F8JpK ... StandX Gateway 0x00b4F9B510893505aceFB10eC91cBC972185088e ... StandX Highway 0x90bb5bdC6Acd166237640C8707a694f1Fc3AAB84",
+        "assertion": "The issuer's key-address table publishes programme/controller/contract addresses only. It publishes no owner, signer set, multisig threshold, timelock, upgrade policy, cap, or economic-loss scope for the BSC Gateway/Highway rail or for the Solana Gateway/Settler/Highway controls."
+      }
+    },
+    {
+      "_order": 2532,
+      "id": "source:e903317718355f1ddf8c2aa9",
+      "value": {
+        "url": "https://docs.standx.com/docs/dusd-solutions",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "DUSD Solutions / Components",
+        "excerpt": "StandX Reserve Fund: A Multisig system that bridges assets between on-chain contracts and off-chain platforms (e.g., centralized exchanges).",
+        "assertion": "The only published description of the reserve/bridge administration is that it is a multisig. Member identities, threshold, timelock, approval rules, caps and economic-loss scope are not disclosed, and the page describes no incident or status process."
+      }
+    },
+    {
+      "_order": 2533,
+      "id": "source:6e58625c462fd1187389e2e1",
+      "value": {
+        "url": "https://docs.standx.com/standx-api/wallet-operation",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Wallet Operation / Withdraw Procedure",
+        "excerpt": "Withdraw is a two-step procedure: 1. Create the withdraw request with POST https://bridge-info.standx.comapi/withdraw. This reserves the off-chain Cash Wallet amount and returns: ... signature: the backend authorization required by the Highway contract",
+        "assertion": "The documented withdraw path requires a backend signature that the Highway contract accepts, and the page publishes no signer roster, threshold, key-management or rotation policy behind that issuer backend authorization."
+      }
+    },
+    {
+      "_order": 2534,
+      "id": "source:1e1c7daf16eadd26d0d0e5b3",
+      "value": {
+        "url": "https://github.com/standx-labs/stand_audit",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "README / Audit Reports",
+        "excerpt": "## Audit Reports - WatchPug StandX DUSD Solana Audit Report ... - RigSec StandX DUSD EVM Audit Report",
+        "assertion": "The published security archive contains six audit reports and their vendor links only. It publishes no incident register, status history or remediation record for the Gateway, Settler or Highway controls."
+      }
+    },
+    {
+      "_order": 3126,
+      "id": "source:8da54ebc94bd65a1dc017f70",
+      "value": {
+        "url": "https://docs.standx.com/docs/dusd-solutions/redeeming-dusd",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Redeeming DUSD — 2. Lock time & 7-Day Lock Period",
+        "excerpt": "There is 7 days lock time for redemption ... After initiating a redemption request, your base assets will be released to your wallet after a standard 7-day processing period. This allows the protocol to unwind hedging positions and manage collateral effectively.",
+        "assertion": "Product docs describe a standard 7-day lock and processing period to unwind hedging positions, not an unconditional legal completion ceiling."
+      }
+    },
+    {
+      "_order": 3127,
+      "id": "source:240dc5b189091033fb1e44c9",
+      "value": {
+        "url": "https://docs.standx.com/docs/resources/user-terms-conditions",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "StandX User Terms and Conditions — Redemption & Limitation of Liability",
+        "excerpt": "Every withdrawal request is subject to withdrawal limits. These limits are adjusted dynamically depending on the type of identification documentation required, as well as market conditions. If a withdrawal request exceeds the current limit, the Issuer may decline the request ... The Website and the ability to buy and redeem Tokens (\"Functionality\") are provided \"as is\" and without any representation or warranty, whether express, implied or statutory.",
+        "assertion": "Governing User Terms publish no binding maximum completion SLA, allow the Issuer to decline requests exceeding dynamically adjusted market-condition limits and require resubmission, and provide redemption functionality 'as is' without warranty."
+      }
+    },
+    {
+      "_order": 3128,
+      "id": "source:9f12d648ab15815540288cb2",
+      "value": {
+        "url": "https://docs.standx.com/docs/resources/user-terms-conditions",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "StandX User Terms and Conditions — Redemption",
+        "excerpt": "Every withdrawal request is subject to withdrawal limits. These limits are adjusted dynamically depending on the type of identification documentation required, as well as market conditions. If a withdrawal request exceeds the current limit, the Issuer may decline the request and instead require the Tokenholder to submit documents verifying its identity and address prior to allowing a withdrawal of funds or to otherwise cooperate with the Issuer to verify its identity or to submit a new request in line with market conditions, if applicable.",
+        "assertion": "Governing User Terms subject every withdrawal to unpublished dynamic limits adjusted by market conditions and KYC documentation, with no published numeric redemption capacity bound."
+      }
+    },
+    {
+      "_order": 3129,
+      "id": "source:4d5001312d204133330dd737",
+      "value": {
+        "url": "https://docs.standx.com/docs/dusd-overview/product-faq",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Product FAQ — 'How does the reserve fund work?'",
+        "excerpt": "The reserve fund is designed to maintain the stability of DUSD's value. ... The reserve ratio may fluctuate based on market conditions.",
+        "assertion": "Product FAQ states the reserve fund ratio fluctuates based on market conditions and publishes no committed executable redemption buffer or numeric capacity figure."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 621,
+      "id": "surface:9c3e7aab006fb0db173debce",
+      "value": "https://standx.com/"
+    },
+    {
+      "_order": 622,
+      "id": "surface:776223de92e7180bb4f31495",
+      "value": "https://standx.com/dusd"
+    },
+    {
+      "_order": 623,
+      "id": "surface:4a791ea509e66fafd0b31588",
+      "value": "https://docs.standx.com/docs/dusd-solutions"
+    },
+    {
+      "_order": 624,
+      "id": "surface:2e278e9186c9c96443c5c001",
+      "value": "https://docs.standx.com/docs/dusd-solutions/minting-dusd"
+    },
+    {
+      "_order": 625,
+      "id": "surface:b216fde84c76ea5bce311834",
+      "value": "https://docs.standx.com/docs/dusd-solutions/redeeming-dusd"
+    },
+    {
+      "_order": 626,
+      "id": "surface:d0813610c6c37417dd96987c",
+      "value": "https://docs.standx.com/docs/dusd-solutions/risks-hedging-system"
+    },
+    {
+      "_order": 627,
+      "id": "surface:b84031549b451b483c39cbd3",
+      "value": "https://docs.standx.com/docs/dusd-overview/product-faq"
+    },
+    {
+      "_order": 628,
+      "id": "surface:b6765efbd4fc443f2d8c47bb",
+      "value": "https://docs.standx.com/docs/resources/audits"
+    },
+    {
+      "_order": 629,
+      "id": "surface:2f75c80e37a1bdae6f71afa9",
+      "value": "https://docs.standx.com/docs/resources/user-terms-conditions"
+    },
+    {
+      "_order": 630,
+      "id": "surface:da5387a6d8de40821afd241c",
+      "value": "https://docs.standx.com/docs/dusd-solutions/key-addresses"
+    },
+    {
+      "_order": 3396,
+      "id": "surface:a76c7c05784c35dcc2f3248e",
+      "value": "https://docs.standx.com/standx-api/wallet-operation"
+    },
+    {
+      "_order": 3397,
+      "id": "surface:a6f6385720ecf9eab201a035",
+      "value": "https://github.com/standx-labs/stand_audit"
+    }
+  ]
+}

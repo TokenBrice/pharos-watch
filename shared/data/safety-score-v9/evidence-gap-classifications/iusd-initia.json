@@ -1,0 +1,271 @@
+{
+  "entries": [
+    {
+      "_order": 469,
+      "id": "uw-iusd-initia-6df0ccd0cbbfd37f",
+      "assetId": "iusd-initia",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9f7d3eab45353b07fd923be2",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-28T22:13:32Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "sourcesRefs": [
+        "source:b1fc97d9b2ff77162b1b5c31",
+        "source:03c2c3619103f9541847463a",
+        "source:a1335b38574e168393f6a5f4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce29d11742179f763c38da80",
+        "surface:bb993e9f4abc55932201c586",
+        "surface:0b62dae7ec1be6a82691ea8d",
+        "surface:52bf7fb0bb34e1aec5c4eb71"
+      ],
+      "rationale": "The matched vault balance and dated IBC escrow read establish the collateral identity. Initia's FAQ still covers the old AUSD route, and Circle's direct terms apply to eligible USDC customers. The reviewed surfaces do not disclose a complete USDC.inj realization horizon for iUSD holders."
+    },
+    {
+      "_order": 1284,
+      "id": "campaign-l48-iusd-initia-withdrawalTerms",
+      "assetId": "iusd-initia",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "withdrawalTerms",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "withdrawalTerms"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-28T22:13:32Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "sourcesRefs": [
+        "source:a1335b38574e168393f6a5f4",
+        "source:156e8ea12e918aae045e94dc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce29d11742179f763c38da80",
+        "surface:bb993e9f4abc55932201c586",
+        "surface:0b62dae7ec1be6a82691ea8d"
+      ],
+      "rationale": "The iUSD FAQ describes the legacy AUSD withdrawal path. The current vault ABI exposes burn entrypoints, while the public record for USDC.inj leaves holder eligibility, fees, guard conditions and settlement timing incomplete."
+    },
+    {
+      "_order": 1980,
+      "id": "rs2030-v9g-60f04c8a656c7d54",
+      "assetId": "iusd-initia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:iusd-initia:9ac3381b7e7e20680cc1",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:iusd-initia:9ac3381b7e7e20680cc1"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-11-28T22:13:32Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "sourcesRefs": [
+        "source:cfd9a49b770813c110981126",
+        "source:03c2c3619103f9541847463a",
+        "source:55189e2874032b4aa860aab8"
+      ]
+    },
+    {
+      "_order": 1981,
+      "id": "rs2030-v9g-14bb0f4251b9a2ee",
+      "assetId": "iusd-initia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-11-28T22:13:32Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "sourcesRefs": [
+        "source:156e8ea12e918aae045e94dc",
+        "source:b1fc97d9b2ff77162b1b5c31",
+        "source:55189e2874032b4aa860aab8"
+      ]
+    },
+    {
+      "_order": 2275,
+      "id": "iusd-2392-ibc-incident-state",
+      "assetId": "iusd-initia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:iusd-initia:9ac3381b7e7e20680cc1",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-28T22:13:32Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "sourcesRefs": [
+        "source:cfd9a49b770813c110981126",
+        "source:03c2c3619103f9541847463a",
+        "source:55189e2874032b4aa860aab8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7369bb289dcc823a96d993dc",
+        "surface:b07e765105f2b1b4c52bd98c",
+        "surface:48b67ecf5d523a5b207dd739"
+      ],
+      "rationale": "The reviewed reciprocal channel and escrow observations identify this IBC lane, but Initia's chain, relaunch and public disclosure surfaces do not publish an independent post-mortem or incident review covering IBC channel-113 or Injective channel-488 after the November 10, 2026 IBC compromise."
+    },
+    {
+      "_order": 2276,
+      "id": "iusd-2392-mint-reconciliation",
+      "assetId": "iusd-initia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "reconciliation",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-28T22:13:32Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "sourcesRefs": [
+        "source:a1335b38574e168393f6a5f4",
+        "source:156e8ea12e918aae045e94dc",
+        "source:b1fc97d9b2ff77162b1b5c31"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce29d11742179f763c38da80",
+        "surface:bb993e9f4abc55932201c586",
+        "surface:1bb0e5f3d16e8e7f14aef665"
+      ],
+      "rationale": "The FAQ and vault ABI do not disclose a recurring whole-supply mint reconciliation process. The November 28 point-in-time comparison confirms direct balances and leaves ongoing reconciliation unknown."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3206,
+      "id": "source:a1335b38574e168393f6a5f4",
+      "value": {
+        "url": "https://contents.initia.xyz/app/iusd-faq.json",
+        "observedAt": "2026-11-28T22:13:32Z",
+        "datumAsOf": null,
+        "location": "iUSD backing and conversion questions",
+        "excerpt": "The FAQ describes AUSD collateral and withdrawal over the AUSD and LayerZero route.",
+        "assertion": "The public FAQ does not specify fees, gates or a settlement bound for the funded USDC.inj path."
+      }
+    },
+    {
+      "_order": 3207,
+      "id": "source:156e8ea12e918aae045e94dc",
+      "value": {
+        "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault",
+        "observedAt": "2026-11-28T22:13:32Z",
+        "datumAsOf": "2026-11-28",
+        "location": "vault module at 24024871, compatible upgrade policy",
+        "excerpt": "The ABI exposes burn, burn_with_fa, mint, migrate_base_token, set_migration and vault admin entrypoints.",
+        "assertion": "The public interface does not establish a complete holder withdrawal schedule or current executable capacity."
+      }
+    },
+    {
+      "_order": 3208,
+      "id": "source:b1fc97d9b2ff77162b1b5c31",
+      "value": {
+        "url": "https://rpc.initia.xyz/block?height=24024871",
+        "observedAt": "2026-11-28T22:13:32Z",
+        "datumAsOf": "2026-11-28",
+        "location": "Pinned Initia bank and Move vault reads",
+        "excerpt": "The USDC.inj vault balance and iUSD bank supply match at 1,671,035.379486, with two registered base tokens and zero AUSD0.",
+        "assertion": "The reserve match establishes direct composition. It does not measure holder settlement, liquidity horizon, or legal access."
+      }
+    },
+    {
+      "_order": 3209,
+      "id": "source:cfd9a49b770813c110981126",
+      "value": {
+        "url": "https://rest.initia.xyz/ibc/core/channel/v1/channels/channel-113/ports/transfer",
+        "observedAt": "2026-11-28T22:13:32Z",
+        "datumAsOf": "2026-11-28",
+        "location": "IBC channel proof height 24024871",
+        "excerpt": "Open Initia transfer/channel-113 names Injective transfer/channel-488 as its counterparty.",
+        "assertion": "The two chain clients and the scoped escrow identify the third-party route. They do not establish complete screening for its incident state."
+      }
+    },
+    {
+      "_order": 3210,
+      "id": "source:03c2c3619103f9541847463a",
+      "value": {
+        "url": "https://sentry.tm.injective.network/block?height=193762443",
+        "observedAt": "2026-11-28T22:13:32Z",
+        "datumAsOf": "2026-11-28",
+        "location": "Injective channel-488 escrow bank balance at 193762443",
+        "excerpt": "The escrow held 2,403,220.727362 USDC versus 2,403,218.666898 USDC.inj vouchers at the Initia pin, 3.58 seconds earlier.",
+        "assertion": "The two-clock balance observation leaves an unexplained 2.060464 USDC residual and cannot close the incident state or establish withdrawal timing."
+      }
+    },
+    {
+      "_order": 3211,
+      "id": "source:55189e2874032b4aa860aab8",
+      "value": {
+        "url": "https://x.com/initia/status/2123806230296858754",
+        "observedAt": "2026-11-28T22:13:32Z",
+        "datumAsOf": "2026-11-20",
+        "location": "Initia November 20 relaunch notice",
+        "excerpt": "Initia reports resuming L1 operation after the November halt.",
+        "assertion": "Relaunch and the new vault balance do not resolve the retained October root-claim incident or prove the local controls are complete."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1366,
+      "id": "surface:ce29d11742179f763c38da80",
+      "value": "https://contents.initia.xyz/app/iusd-faq.json"
+    },
+    {
+      "_order": 2749,
+      "id": "surface:bb993e9f4abc55932201c586",
+      "value": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault"
+    },
+    {
+      "_order": 3834,
+      "id": "surface:0b62dae7ec1be6a82691ea8d",
+      "value": "https://rest.initia.xyz/ibc/apps/transfer/v1/denom_traces/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048"
+    },
+    {
+      "_order": 3835,
+      "id": "surface:7369bb289dcc823a96d993dc",
+      "value": "https://rest.initia.xyz/ibc/core/channel/v1/channels/channel-113/ports/transfer"
+    },
+    {
+      "_order": 3836,
+      "id": "surface:b07e765105f2b1b4c52bd98c",
+      "value": "https://sentry.tm.injective.network/block?height=193762443"
+    },
+    {
+      "_order": 3837,
+      "id": "surface:48b67ecf5d523a5b207dd739",
+      "value": "https://x.com/initia/status/2123806230296858754"
+    },
+    {
+      "_order": 3838,
+      "id": "surface:1bb0e5f3d16e8e7f14aef665",
+      "value": "https://rpc.initia.xyz/block?height=24024871"
+    }
+  ]
+}

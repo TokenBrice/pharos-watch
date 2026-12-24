@@ -20,7 +20,7 @@ import { rethrowIfAborted } from "../../lib/abort";
 import { DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import { redactProviderUrls } from "../../lib/safe-error-message";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { fetchErc20TotalSupply, fetchOnchainUint256, fetchTronErc20TotalSupply, fetchTronStateBoundErc20TotalSupply } from "./onchain";
 import { APTOS_PUBLIC_REST_URL } from "@shared/lib/chain-rpc-registry";
 import { fetchMoveFungibleAssetSupply, fetchSolanaMintSupply } from "./token-supply";
@@ -53,11 +53,11 @@ export interface ScopedLiabilitySupply extends MultichainSupplyAggregate {
   failedChains: Array<{ chain: string; reason: string }>;
 }
 
-export function isEvmContract(contract: ContractDeployment): boolean {
+function isEvmContract(contract: ContractDeployment): boolean {
   return CHAIN_META[contract.chain]?.type === "evm";
 }
 
-export function isTronContract(contract: ContractDeployment): boolean {
+function isTronContract(contract: ContractDeployment): boolean {
   return CHAIN_META[contract.chain]?.type === "tron";
 }
 

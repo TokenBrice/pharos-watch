@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { CostBreakdown, DonorList, FundingFaq, FundingHero, SupportCtas } from "../funding-page-sections";
@@ -25,11 +26,11 @@ describe("FundingHero", () => {
     render(<FundingHero summary={summary()} months={MONTHS} monthlyCostUsd={1540} founderUsd={8800} ledgerUpdatedAt={NOW} />);
     // 300 / 1540 this month; 427.5 / 1710 for April, never against today's cost.
     for (const text of ["19%", "Community, Apr 2026", "25%", "$8,800", "2 supporters"]) expect(heroRows().getByText(text)).toBeTruthy();
-    expect(screen.getByText(/Funding never buys a score/)).toBeTruthy();
+    expectText(/Funding never buys a score/);
     expect(screen.getByRole("link", { name: "Support Pharos" }).getAttribute("href")).toBe("#how-to-support");
     // A closed month without a recorded cost stays unavailable in the figures table.
     expect(within(screen.getByRole("rowheader", { name: "Mar 2026" }).closest("tr")!).getAllByText("—")).toHaveLength(2);
-    expect(screen.getByRole("rowheader", { name: "May 2026 (so far)" })).toBeTruthy();
+    expectRole("rowheader", { name: "May 2026 (so far)" });
   });
 
   it("keeps a small positive share visible and shows cold-start copy before any donation", () => {
@@ -38,7 +39,7 @@ describe("FundingHero", () => {
     expect(heroRows().getByText("<1%")).toBeTruthy();
     unmount();
     render(<FundingHero summary={summary({ currentMonthCommunityUsd: 0, lifetimeCommunityUsd: 0, lifetimeCommunityDonorCount: 0 })} months={[]} monthlyCostUsd={1540} founderUsd={0} ledgerUpdatedAt={NOW} />);
-    for (const text of ["Tracking begins", "Be the first", /starts with the first community donation/]) expect(screen.getByText(text)).toBeTruthy();
+    for (const text of ["Tracking begins", "Be the first", /starts with the first community donation/]) expectText(text);
   });
 
   it("shows partner-key revenue as its own line and stacks it atop donations in the chart when present", () => {
@@ -46,13 +47,13 @@ describe("FundingHero", () => {
     const { unmount } = render(<FundingHero summary={summary({ lifetimeRevenueUsd: 150 })} months={monthsWithRevenue} monthlyCostUsd={200} founderUsd={0} ledgerUpdatedAt={NOW} />);
     expect(heroRows().getByText("API revenue since launch")).toBeTruthy();
     expect(heroRows().getByText("$150")).toBeTruthy();
-    expect(screen.getByText("Donations and API revenue by month")).toBeTruthy();
+    expectText("Donations and API revenue by month");
     const mayRow = within(screen.getByRole("rowheader", { name: "May 2026 (so far)" }).closest("tr")!);
     for (const text of ["$50", "$150", "$200", "100%"]) expect(mayRow.getByText(text)).toBeTruthy();
     unmount();
     render(<FundingHero summary={summary()} months={MONTHS} monthlyCostUsd={1540} founderUsd={0} ledgerUpdatedAt={NOW} />);
-    expect(screen.queryByText("API revenue since launch")).toBeNull();
-    expect(screen.queryByRole("columnheader", { name: "API revenue" })).toBeNull();
+    expectNoText("API revenue since launch");
+    expectNoRole("columnheader", { name: "API revenue" });
   });
 });
 
@@ -76,7 +77,7 @@ describe("CostBreakdown", () => {
     const share = screen.getByRole("img", { name: /infrastructure cost: Big 100%, Small <1%/ });
     // The sponsored line never reappears as a paid share.
     expect(share.getAttribute("aria-label")).not.toContain("Sponsor");
-    for (const text of ["$100 / month", "$1,500 / month", "$5,800", "$10,000", "Direct treasury transfer", /Costs reviewed/]) expect(screen.getByText(text)).toBeTruthy();
+    for (const text of ["$100 / month", "$1,500 / month", "$5,800", "$10,000", "Direct treasury transfer", /Costs reviewed/]) expectText(text);
     const free = within(screen.getByText("Covered at no cost").closest("section")!);
     expect(free.getByText("Thank you, Sponsor.")).toBeTruthy();
     expect(free.getByText("Brice")).toBeTruthy();
@@ -86,13 +87,13 @@ describe("CostBreakdown", () => {
 describe("DonorList", () => {
   it("hides founder rows and shows an empty state without a table", () => {
     const { unmount } = render(<DonorList donations={[donation("alice.eth"), donation("founder", { kind: "founder" }), donation("revenue", { kind: "revenue" })]} lastUpdatedAt={NOW} />);
-    expect(screen.getByText("alice.eth")).toBeTruthy();
-    expect(screen.queryByText("founder")).toBeNull();
-    expect(screen.queryByText("revenue")).toBeNull();
+    expectText("alice.eth");
+    expectNoText("founder");
+    expectNoText("revenue");
     unmount();
     render(<DonorList donations={[]} lastUpdatedAt={NOW} />);
-    expect(screen.getByText(/No community donations yet/)).toBeTruthy();
-    expect(screen.queryByRole("table")).toBeNull();
+    expectText(/No community donations yet/);
+    expectNoRole("table");
   });
 
   it("keeps cents on sub-dollar receipts and never renders an unpriced donation as zero", () => {
@@ -109,7 +110,7 @@ describe("DonorList", () => {
       />,
     );
     for (const text of ["$0.06", "<$0.01", "$0.00", "—"]) expect(screen.getAllByText(text)).toHaveLength(1);
-    expect(screen.queryByText("$0")).toBeNull();
+    expectNoText("$0");
   });
 
   it("folds earlier rows, supports switching to Largest, and counts rows in the footer", () => {
@@ -117,24 +118,34 @@ describe("DonorList", () => {
       donation(`0x${i}`, { block_timestamp: NOW - i * 60, display: `donor-${i}`, usd_at_receipt: i === 20 ? 2500 : 10 }),
     );
     render(<DonorList donations={rows} lastUpdatedAt={NOW} />);
-    expect(screen.getByText("Show 15 earlier donations")).toBeTruthy();
-    expect(screen.getByText("25 donations in the public ledger, newest first.")).toBeTruthy();
+    expectText("Show 15 earlier donations");
+    expectText("25 donations in the public ledger, newest first.");
     expect(screen.getAllByRole("row")).toHaveLength(27);
     fireEvent.click(screen.getByRole("button", { name: "Largest" }));
-    expect(screen.getByText("25 donations in the public ledger, largest first.")).toBeTruthy();
+    expectText("25 donations in the public ledger, largest first.");
     expect(within(screen.getAllByRole("row")[1]).getByText("donor-20")).toBeTruthy();
   });
 });
 
 describe("SupportCtas and FundingFaq", () => {
   it("exposes #direct-wallet with QR, ledger cost anchors, and A/B-grade eligibility", () => {
-    render(<SupportCtas items={[{ label: "CoinGecko API", category: "infra", usd_per_month: 129 }]} />);
+    const closes = Date.parse("2027-01-11T09:59:00Z") / 1000;
+    const { rerender } = render(<SupportCtas nowSec={closes - 1} items={[{ label: "CoinGecko API", category: "infra", usd_per_month: 129 }]} />);
     const walletCard = document.getElementById("direct-wallet");
     expect(walletCard).not.toBeNull();
     expect(walletCard!.textContent).toMatch(/A- or B-grade stablecoin/i);
     expect(walletCard!.textContent).toMatch(/not Giveth or ETH/i);
     expect(screen.getByAltText(/QR code for pharos-watch\.eth/)).toBeTruthy();
-    expect(screen.getByText("1 month of CoinGecko API")).toBeTruthy();
+    expectText("1 month of CoinGecko API");
+    expect(screen.getByRole("link", { name: "Donate in the Winter Round" }).getAttribute("href"))
+      .toBe("https://www.giveth.io/project/pharos-watch:-transparent-stablecoins-analytics?roundId=239");
+    expect(screen.getByText("January 11, 2027 at 09:59 UTC").getAttribute("datetime")).toBe("2027-01-11T09:59:00Z");
+    expectText(/Direct wallet transfers do not count toward matching/);
+    expect(screen.getByRole("link", { name: "Set up Giveth support" }).getAttribute("href")).not.toContain("roundId");
+    rerender(<SupportCtas nowSec={closes} />);
+    expectNoRole("link", { name: "Donate in the Winter Round" });
+    expectRole("link", { name: "Set up Giveth support" });
+    expect(document.getElementById("direct-wallet")).not.toBeNull();
   });
 
   it("renders FundingFaq via the shared FaqSection disclosures with inline API links", () => {

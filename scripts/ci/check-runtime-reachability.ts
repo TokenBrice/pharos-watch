@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
+import { reportViolations, type GuardViolation } from "../lib/report-violations.mts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { argv as processArgv } from "node:process";
 import { build, type Metafile, type Plugin } from "esbuild";
 import ts from "typescript";
-import { parseStrictCliArgs } from "../lib/cli-args.mjs";
+import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
   getRuntimeReachabilityPolicy,
   RUNTIME_REACHABILITY_POLICIES,
@@ -13,7 +14,6 @@ import {
   type ForbiddenSelector,
   type RuntimeReachabilityPolicy,
 } from "../lib/runtime-reachability-policies.mts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
 import { parseSourceFile } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
@@ -93,19 +93,17 @@ function resolveRelativeModule(root: string, fromFile: string, specifier: string
   return null;
 }
 
-function scheduledLoaderEntrypoints(root: string, sourcePath: string): string[] {
+function scheduledLoaderEntrypoints(root: string, sourcePath: string, errors: string[]): string[] {
   const absolutePath = resolve(root, sourcePath);
   const { sourceFile } = parseSourceFile(absolutePath);
   const entrypoints = new Set<string>();
   function visit(node: ts.Node): void {
-    if (
-      ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments.length === 1 &&
-      ts.isStringLiteral(node.arguments[0])
-    ) {
-      const resolved = resolveRelativeModule(root, sourcePath, node.arguments[0].text);
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const argument = node.arguments[0];
+      const specifier = argument && ts.isStringLiteralLike(argument) ? argument.text : null;
+      const resolved = specifier && resolveRelativeModule(root, sourcePath, specifier);
       if (resolved) entrypoints.add(resolved);
+      else errors.push(`Unresolved scheduled loader in ${sourcePath}: ${specifier ?? node.getText(sourceFile)}`);
     }
     ts.forEachChild(node, visit);
   }
@@ -135,7 +133,7 @@ function resolveEntrypoints(
     for (const loaderSource of selector.loaderSources) {
       const normalized = toRepoPath(root, loaderSource);
       if (!isFile(resolve(root, normalized))) continue;
-      const loaders = scheduledLoaderEntrypoints(root, normalized);
+      const loaders = scheduledLoaderEntrypoints(root, normalized, configurationErrors);
       if (loaders.length === 0) {
         configurationErrors.push(`Configured scheduled loader source has no dynamic-import entrypoints: ${normalized}`);
       }
@@ -416,48 +414,39 @@ export async function checkRuntimeReachabilityPolicy(
   return { configurationErrors, entrypointCount: entrypoints.length, policyId: policy.id, violations };
 }
 
-function reportResult(policy: RuntimeReachabilityPolicy, result: RuntimeReachabilityResult): number {
-  if (result.configurationErrors.length > 0 || result.violations.length > 0) {
-    process.stderr.write(`${policy.failureHeading}:\n\n`);
-    for (const error of result.configurationErrors) {
-      process.stderr.write(`  ${error}\n`);
-    }
-    for (const violation of result.violations) {
-      const relation = violation.kind === "direct-import" ? "directly imports" : "reaches";
-      process.stderr.write(`  ${violation.entrypoint} ${relation} ${violation.forbidden}\n`);
-    }
-    process.stderr.write(`\n${policy.remediation}\n`);
-    return 1;
-  }
-
-  const membershipCount = policy.directImports?.entrypoints.length;
-  const suffix = membershipCount == null
-    ? `${result.entrypointCount} entrypoints`
-    : `${result.entrypointCount} entrypoints, ${membershipCount} membership modules`;
-  process.stdout.write(`${policy.successLabel}: OK (${suffix})\n`);
-  return 0;
-}
-
 export async function runRuntimeReachabilityCli(argv = processArgv.slice(2)): Promise<number> {
-  const { values } = parseStrictCliArgs(argv, { options: { policy: { type: "string" } } });
+  const { values } = parseStrictCliArgs(argv, { options: { json: { type: "boolean" }, policy: { type: "string" } } });
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-runtime-reachability.ts [--policy <id>] [--json]")) return 0;
   const requestedPolicy = typeof values.policy === "string" ? values.policy : null;
-  const policies = requestedPolicy
+  const policies: readonly RuntimeReachabilityPolicy[] = requestedPolicy
     ? [getRuntimeReachabilityPolicy(requestedPolicy)].filter((policy): policy is RuntimeReachabilityPolicy => policy != null)
     : [...RUNTIME_REACHABILITY_POLICIES];
-  if (requestedPolicy && policies.length === 0) throw new Error(`Unknown runtime reachability policy: ${requestedPolicy}`);
+  if (requestedPolicy && policies.length === 0) throw new CliUsageError(`Unknown runtime reachability policy: ${requestedPolicy}`);
 
-  let exitCode = 0;
+  const violations: GuardViolation[] = [];
+  const summaries: string[] = [];
   for (const policy of policies) {
     const result = await checkRuntimeReachabilityPolicy(policy);
-    exitCode = Math.max(exitCode, reportResult(policy, result));
+    for (const message of result.configurationErrors) {
+      violations.push({ rule: policy.id, file: "scripts/ci/check-runtime-reachability.ts", message, fix: policy.remediation });
+    }
+    for (const { entrypoint, forbidden, kind } of result.violations) {
+      const relation = kind === "direct-import" ? "directly imports" : "reaches";
+      violations.push({
+        rule: policy.id, file: entrypoint, message: `${policy.failureHeading}: ${entrypoint} ${relation} ${forbidden}`,
+        fix: policy.remediation,
+      });
+    }
+    const count = policy.directImports?.entrypoints.length;
+    const suffix = count == null ? "" : `, ${count} membership modules`;
+    summaries.push(`${policy.successLabel}: OK (${result.entrypointCount} entrypoints${suffix})`);
   }
-  process.exitCode = exitCode;
-  return exitCode;
-}
-
-if (isDirectRun(import.meta.url, processArgv[1])) {
-  runRuntimeReachabilityCli().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
+  return reportViolations({
+    guard: "runtime-reachability", violations, json: values.json === true,
+    summary: violations.length ? undefined : summaries.join("\n"),
   });
 }
+
+runDirectCli(import.meta.url, async () => {
+  process.exitCode = await runRuntimeReachabilityCli();
+});

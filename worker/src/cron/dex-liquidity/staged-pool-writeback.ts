@@ -4,9 +4,9 @@ import {
 } from "@shared/types/exit-route-identity";
 import type { LiquidityPoolSourceFamily } from "@shared/types/dex-liquidity";
 import { isValidStagedPoolId } from "../dex-discovery/persistence";
-import { SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION, type StagedPool } from "../dex-discovery/types";
-import { getQualityMultiplier } from "./pool-helpers";
-import { isTrustworthyExactPoolId } from "./pool-identity";
+import { DIRECT_POOL_REVIEW_VERSION, REVIEWED_DIRECT_POOL_TYPE_PATTERN, type StagedPool } from "../dex-discovery/types";
+import { getQualityMultiplier, normalizeProtocol } from "./pool-helpers";
+import { isTrustworthyExactPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import {
   checkedCurveOverlap,
   checkedPancakeWindowEnd,
@@ -48,6 +48,8 @@ const LIVE_LANE_SOURCE_FAMILY: Record<LiquidityPoolSourceFamily, boolean> = {
   sundaeswap: false,
 };
 
+const REMEMBERED_DL_PROTOCOLS: ReadonlySet<string> = new Set(["curve", "uniswap-v4"]);
+
 export interface StagedPoolWriteback {
   /** This run's own live-lane observations, ready for `upsertStagedPools`. */
   pools: StagedPool[];
@@ -79,6 +81,10 @@ export function buildStagedPoolWriteback(
       // prototype member that plain Record indexing would return as a function.
       if (LIVE_LANE_SOURCE_FAMILY[entry.source] !== true) continue;
       if (entry.extra?.measurement?.decayed === true) continue;
+      // Only the DeFiLlama rows that carried an exact id before the all-project
+      // join are remembered. The rest would add about 3,000 rows per refresh, and
+      // after a failed join each would stand beside its own opaque-id row.
+      if (entry.source === "dl" && !REMEMBERED_DL_PROTOCOLS.has(normalizeProtocol(entry.project))) continue;
 
       const poolId = canonicalExitRouteScopedKey(entry.chain, entry.poolId);
       const separatorIndex = poolId.indexOf(":");
@@ -115,8 +121,8 @@ export function buildStagedPoolWriteback(
         ...(priceUsd != null && curvePriceObservedAtSec != null ? { curvePriceObservedAtSec } : {}),
         ...(curveBasePoolOverlap ? { curveBasePoolOverlap } : {}),
         ...(volume24h != null && pancakeV3VolumeWindowEndSec != null ? { pancakeV3VolumeWindowEndSec } : {}),
-        ...(entry.source === "direct_api" && entry.poolType.includes("slipstream")
-          ? { identityReviewVersion: SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION } : {}),
+        ...(entry.source === "direct_api" && REVIEWED_DIRECT_POOL_TYPE_PATTERN.test(entry.poolType)
+          ? { identityReviewVersion: DIRECT_POOL_REVIEW_VERSION } : {}),
       };
       pools.push({
         poolId,

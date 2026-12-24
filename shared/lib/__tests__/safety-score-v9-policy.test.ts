@@ -351,6 +351,16 @@ describe("Safety Score v9 methodology policy", () => {
       new Set(["active-depeg", "parent", "track-record", "realized-holder-loss", "speculative-credit"]),
     );
   });
+
+  it("enforces strict 8-key wrapperStrategyCap monotonicity", () => {
+    expect(P.policy.semantic.formula.wrapperStrategyCap).toEqual({
+      pure: 2, seniorTranche: 3, staked: 3, immutableVault: 3, vault: 5, bondMaturity: 5, riskAbsorption: 10, concentratedCollateral: 3,
+    });
+    for (const patch of [
+      { pure: 4 }, { staked: 6 }, { vault: 11 }, { seniorTranche: 6 }, { immutableVault: 6 },
+      { bondMaturity: 6 }, { concentratedCollateral: 1 }, { concentratedCollateral: 11 }, { staked: 10, vault: 10 },
+    ]) expectRejects((p) => { Object.assign(p.semantic.formula.wrapperStrategyCap, patch); }, /monotonic/i);
+  });
 });
 
 describe("v10.05 operational governance policy", () => {

@@ -1,8 +1,10 @@
+import { unixNowSec as nowSec } from "@shared/lib/time-constants";
+import { expectHeaders, expectNoStore, queryRows, queryFirst, jsonTextResponse } from "./p4-route-response.test-support";
 import { makeExecutionContext as makeCtx, readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import type { StablecoinDetailResponse } from "@shared/types/supply";
-import { type MockTableConfig, mockD1 } from "@shared/test-utils/mock-d1";
+import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
@@ -12,9 +14,8 @@ import { claimDetailCacheGeneration, publishDetailCacheGeneration } from "../../
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { createStaleCacheHitHeaders } from "../stablecoin-detail/shared";
 
-const nowSec = () => Math.floor(Date.now() / 1000);
 
-const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
+
 
 const fixtures = createLatestSchemaFixtureTracker();
 const DETAIL_CIRCUIT_KEY = `circuit:${CIRCUIT_SOURCE.DL_STABLECOIN_DETAIL}`;
@@ -142,6 +143,15 @@ function pendingDetailFetch() {
   return { fetchEntered, resolveFetch: (response: Response) => resolveFetch(response) };
 }
 
+function findGeckoOnlyId() {
+  const id = Array.from(TRACKED_META_BY_ID.entries()).find(([, meta]) => {
+    const entry = meta as { geckoId?: string | null; llamaId?: string | null };
+    return Boolean(entry.geckoId) && !entry.llamaId;
+  })?.[0];
+  expect(typeof id).toBe("string");
+  return id;
+}
+
 function detailBodyAt(date: number, supply: number) {
   return makeDLDetailBody({ tokens: [{
     date, totalCirculatingUSD: { peggedUSD: supply }, totalCirculating: { peggedUSD: supply },
@@ -181,9 +191,11 @@ describe("scheduled detail refresh freshness", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue((updatedAt + ageSeconds) * 1000);
     try {
       const served = new Response("{}", { headers: createStaleCacheHitHeaders(ageSeconds, updatedAt) });
-      expect(served.headers.get("X-Data-Freshness")).toBe(state);
-      expect(served.headers.get("X-Data-Updated-At")).toBe(String(updatedAt));
-      expect(served.headers.get("Cache-Control")).toBe("no-store");
+      expectHeaders(served, {
+        "X-Data-Freshness": state,
+        "X-Data-Updated-At": String(updatedAt),
+        "Cache-Control": "no-store",
+      });
       expect(served.headers.get("Warning") != null).toBe(state !== "fresh");
     } finally {
       clock.mockRestore();
@@ -206,7 +218,7 @@ describe("handleStablecoinDetail", () => {
     expect(await readJsonResponse(response, 502)).toEqual({
       error: "Historical detail data unavailable for stablecoin vnxau-vnx",
     });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
   });
   beforeEach(() => {
     resetStablecoinDetailStateForTests();
@@ -226,7 +238,7 @@ describe("handleStablecoinDetail", () => {
   ])(
     "does not refresh providers for inactive catalog record %s",
     async (stablecoinId) => {
-      const db = mockD1([{ match: "cache", rows: [] }]);
+      const db = mockD1([queryRows("cache")]);
       const { ctx } = makeCtx();
 
       const res = await handleStablecoinDetail(db, stablecoinId, ctx);
@@ -262,14 +274,14 @@ describe("handleStablecoinDetail", () => {
       price: 1.0,
     });
 
-    const db = mockD1([{ match: "cache", rows: [] }]);
+    const db = mockD1([queryRows("cache")]);
     queueFetch(new Response(dlBody, { status: 200 }));
 
     const { ctx } = makeCtx();
     const res = await handleStablecoinDetail(db, "reusd-resupply", ctx);
 
-    const body = (await readJsonResponse(res, 200)) as { address?: string };
-    expect(body.address).toBe("0x57ab1e0003f623289cd798b1824be09a793e4bec");
+    const body = await readJsonResponse(res, 200);
+    expect(body).toMatchObject({ address: "0x57ab1e0003f623289cd798b1824be09a793e4bec", tokensSource: "defillama" });
   });
 
   it("applies curated detail address overrides to fresh cache hits", async () => {
@@ -327,8 +339,10 @@ describe("handleStablecoinDetail", () => {
         expect(fetchSpy).not.toHaveBeenCalled();
       } else {
         expect(response.status).toBe(502);
-        expect(response.headers.get("X-Data-Age")).toBeNull();
-        expect(response.headers.get("Cache-Control")).toBe("no-store");
+        expectHeaders(response, {
+          "X-Data-Age": null,
+          "Cache-Control": "no-store",
+        });
         expect(fetchSpy).toHaveBeenCalledTimes(1);
       }
       expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key = 'detail:usdt-tether'").get())
@@ -352,7 +366,7 @@ describe("handleStablecoinDetail", () => {
         future: { price: 1, tokens: [{ ...validToken, date: now + 3600 }] },
       }[scenario];
       const { db, sqlite } = fixtures.open();
-      queueFetch(new Response(JSON.stringify(upstream)));
+      queueFetch(jsonTextResponse(upstream));
       const { ctx } = makeCtx();
       const response = await usdtDetail(db, ctx);
       expect(response.status).toBe(502);
@@ -371,18 +385,21 @@ describe("handleStablecoinDetail", () => {
       sqlite.prepare("INSERT INTO supply_history(stablecoin_id, snapshot_date, circulating_usd, price) VALUES (?, ?, ?, ?)")
         .run("usdt-tether", observedAt, 125, 2);
     }
-    queueFetch(new Response(JSON.stringify({
+    queueFetch(jsonTextResponse({
       price: 0.5, pegMechanism: "fiat-backed",
       tokens: [{ date: upstreamDate, circulating: { peggedUSD: 100 }, minted: 0 }],
-    })));
+    }));
     const { ctx } = makeCtx();
     const response = await usdtDetail(db, ctx);
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(observedAt));
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("X-Data-Freshness-Reason")).toBe("detail-history-fallback");
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(observedAt),
+      "Cache-Control": "no-store",
+      "X-Data-Freshness-Reason": "detail-history-fallback",
+    });
     expect(response.headers.get("Warning")).toMatch(/^110 /);
     const body = await response.json() as { tokens: unknown[] };
     expect(body).toMatchObject({
+      tokensSource: rescue ? "supply-history" : "defillama",
       pegMechanism: "fiat-backed", _meta: { updatedAt: observedAt, status: "stale", reason: "detail-history-fallback" },
     });
     expect(body.tokens).toEqual(rescue
@@ -396,11 +413,13 @@ describe("handleStablecoinDetail", () => {
     const now = nowSec();
     const value = makeDLDetailBody();
     const { db, sqlite } = seedUsdtDetail(now - 18_000, value);
-    queueFetch(new Response(JSON.stringify({ tokens: [{ date: now }] })));
+    queueFetch(jsonTextResponse({ tokens: [{ date: now }] }));
     const { ctx } = makeCtx();
     const response = await usdtDetail(db, ctx);
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(now - 18_000));
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(now - 18_000),
+      "Cache-Control": "no-store",
+    });
     expect(response.headers.get("Warning")).toContain("refresh failed");
     // Registry identity normalization still applies when the generation is retained.
     expect(await response.json()).toEqual({
@@ -420,12 +439,14 @@ describe("handleStablecoinDetail", () => {
     insert.run("usdt-tether", now, 0, 2, 0);
     insert.run("usdt-tether", now + 3600, 999, 2, null);
     // Malformed provider history must still find an admitted observed-zero rescue.
-    queueFetch(new Response(JSON.stringify({ price: 1 })));
+    queueFetch(jsonTextResponse({ price: 1 }));
     const { ctx } = makeCtx();
     const response = await usdtDetail(db, ctx);
     expect(response.status).toBe(200);
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(now));
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(now),
+      "Cache-Control": "no-store",
+    });
     const body = await response.json() as { tokens: unknown[] };
     expect(body.tokens).toEqual([
       ...(earlierPositive ? [{ date: now - 86400, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 50 } }] : []),
@@ -438,12 +459,12 @@ describe("handleStablecoinDetail", () => {
   it("does not turn unavailable or invalid supply-history values into measured zero", async () => {
     const now = nowSec();
     const db = mockD1([
-      { match: "cache", rows: [] },
-      { match: "FROM supply_history", rows: [null, undefined, NaN, -1].map((circulating_usd, index) => ({
+      queryRows("cache"),
+      queryRows("FROM supply_history", [null, undefined, NaN, -1].map((circulating_usd, index) => ({
         snapshot_date: now - index * 86400, circulating_usd, price: 1,
-      })) },
+      }))),
     ]);
-    queueFetch(new Response(JSON.stringify({ tokens: [] })));
+    queueFetch(jsonTextResponse({ tokens: [] }));
     const { ctx } = makeCtx();
     const response = await usdtDetail(db, ctx);
     expect(response.status).toBe(502);
@@ -452,8 +473,8 @@ describe("handleStablecoinDetail", () => {
 
   it("returns 502 when upstream fails and no cache exists", async () => {
     const db = mockD1([
-      { match: "cache", rows: [] },
-      { match: "FROM supply_history", rows: [] },
+      queryRows("cache"),
+      queryRows("FROM supply_history"),
     ]);
 
     queueFetch(new Response("Not Found", { status: 404 }));
@@ -467,11 +488,8 @@ describe("handleStablecoinDetail", () => {
 
   it("falls back to supply_history when DefiLlama fails and no detail cache exists", async () => {
     const db = mockD1([
-      { match: "cache", rows: [] },
-      {
-        match: "supply_history",
-        rows: [{ snapshot_date: 1700000000, circulating_usd: 123_000_000, price: 1.0 }],
-      },
+      queryRows("cache"),
+      queryRows("supply_history", [{ snapshot_date: 1700000000, circulating_usd: 123_000_000, price: 1.0 }]),
     ]);
 
     queueServerError();
@@ -483,8 +501,10 @@ describe("handleStablecoinDetail", () => {
     expect(body.tokens).toHaveLength(1);
     expect(body.tokens[0]?.totalCirculatingUSD?.peggedUSD).toBe(123_000_000);
     expect(ctx.waitUntil).not.toHaveBeenCalled();
-    expect(res.headers.get("X-Data-Updated-At")).toBe("1700000000");
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(res, {
+      "X-Data-Updated-At": "1700000000",
+      "Cache-Control": "no-store",
+    });
     expect(res.headers.get("Warning")).toMatch(/^110 /);
   });
 
@@ -500,10 +520,12 @@ describe("handleStablecoinDetail", () => {
     const { ctx, waits } = makeCtx();
     const res = await usdtDetail(db, ctx);
 
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(res.headers.get("Warning")).toBeNull();
-    expect(res.headers.get("X-Data-Freshness")).toBe("fresh");
-    expect(res.headers.get("X-Data-Updated-At")).toBe(String(now - 600));
+    expectHeaders(res, {
+      "Cache-Control": "no-store",
+      "Warning": null,
+      "X-Data-Freshness": "fresh",
+      "X-Data-Updated-At": String(now - 600),
+    });
     const body = (await readJsonResponse(res, 200)) as { tokens: Array<{ totalCirculatingUSD?: Record<string, number> }> };
     expect(body.tokens).toHaveLength(1);
     expect(body.tokens[0]?.totalCirculatingUSD?.peggedUSD).toBe(80_000_000);
@@ -523,8 +545,10 @@ describe("handleStablecoinDetail", () => {
       queueFetch(new Response(freshBody, { status: 200 }));
       const { ctx, waits } = makeCtx();
       const response = await usdtDetail(db, ctx);
-      expect(response.headers.get("X-Data-Updated-At")).toBe(String(now));
-      expect(response.headers.get("Warning")).toBeNull();
+      expectHeaders(response, {
+        "X-Data-Updated-At": String(now),
+        "Warning": null,
+      });
       expect(await response.json()).toMatchObject(JSON.parse(freshBody));
       await Promise.all(waits);
       expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -538,13 +562,15 @@ describe("handleStablecoinDetail", () => {
     const cachedValue = makeDLDetailBody();
     const db = mockD1([
       detailCache(cachedValue, now - 18_000),
-      { match: "supply_history", rows: [] },
+      queryRows("supply_history"),
     ]);
     queueServerError();
     const response = await usdtDetail(db);
     expect(response.status).toBe(200);
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(now - 18_000));
-    expect(response.headers.get("X-Data-Freshness")).toBe("stale");
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(now - 18_000),
+      "X-Data-Freshness": "stale",
+    });
     expect(response.headers.get("Warning")).toContain("refresh failed");
     expect(await response.json()).toMatchObject(JSON.parse(cachedValue));
   });
@@ -560,14 +586,16 @@ describe("handleStablecoinDetail", () => {
       const cachedValue = makeDLDetailBody();
       const db = mockD1([
         detailCache(cachedValue, now - age),
-        { match: "supply_history", rows: [] },
+        queryRows("supply_history"),
       ]);
       queueServerError();
       const response = await usdtDetail(db);
       expect(response.status).toBe(200);
-      expect(response.headers.get("X-Data-Updated-At")).toBe(String(now - age));
-      expect(response.headers.get("X-Data-Freshness")).toBe(status);
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expectHeaders(response, {
+        "X-Data-Updated-At": String(now - age),
+        "X-Data-Freshness": status,
+        "Cache-Control": "no-store",
+      });
       expect(response.headers.get("Warning")).toContain("refresh failed");
       expect(await response.json()).toMatchObject(JSON.parse(cachedValue));
     } finally {
@@ -603,7 +631,7 @@ describe("handleStablecoinDetail", () => {
       // The stale-detail cache row must not answer a circuit-key read.
       { match: "FROM cache WHERE key = ?", matchBinds: [DETAIL_CIRCUIT_KEY], rows: [], first: null },
       detailCache(cachedValue, now - 90_000),
-      { match: "supply_history", rows: [] },
+      queryRows("supply_history"),
     ]);
 
     queueServerError();
@@ -691,7 +719,7 @@ describe("handleStablecoinDetail", () => {
           const response = await usdtDetail(db, ctx);
           await Promise.all(waits);
           expect(response.status).toBe(200);
-          expect(response.headers.get("Cache-Control")).toBe("no-store");
+          expectNoStore(response);
           expect(fetchSpy).toHaveBeenCalledTimes(offset === 60 ? 2 : 1);
           const usedSupply = supplyFallback && age === 18_000 && refresh;
           expect(response.headers.get("X-Data-Updated-At")).toBe(String(now - (usedSupply ? 86_400 : age)));
@@ -714,14 +742,16 @@ describe("handleStablecoinDetail", () => {
       { match: "FROM cache WHERE key = ?", matchBinds: [DETAIL_CIRCUIT_KEY], rows: [], first: null },
       queryFirst("cache", { value: staleCachedValue, updated_at: now - 900 }),
     ]);
-    const coldDb = mockD1([{ match: "cache", rows: [] }]);
+    const coldDb = mockD1([queryRows("cache")]);
     const { fetchEntered, resolveFetch } = pendingDetailFetch();
 
     const { ctx: backgroundCtx, waits: backgroundWaits } = makeCtx();
     const staleRes = await handleStablecoinDetail(staleDb, "usdt-tether", backgroundCtx);
     expect(staleRes.status).toBe(200);
-    expect(staleRes.headers.get("Warning")).toBeNull();
-    expect(staleRes.headers.get("X-Data-Freshness")).toBe("fresh");
+    expectHeaders(staleRes, {
+      "Warning": null,
+      "X-Data-Freshness": "fresh",
+    });
     expect(backgroundCtx.waitUntil).toHaveBeenCalledTimes(1);
 
     const { ctx: syncCtx } = makeCtx();
@@ -769,8 +799,8 @@ describe("handleStablecoinDetail", () => {
 
   it("does not claim a detail cache generation before a fresh body is ready", async () => {
     const db = mockD1([
-      { match: "cache", rows: [] },
-      { match: "FROM supply_history", rows: [] },
+      queryRows("cache"),
+      queryRows("FROM supply_history"),
     ]);
 
     queueFetch(new Response("upstream unavailable", { status: 503 }));
@@ -785,29 +815,29 @@ describe("handleStablecoinDetail", () => {
 
   it("passes the CoinGecko API key through the commodity detail path", async () => {
     const db = mockD1([
-      { match: "cache", rows: [] },
-      { match: "FROM supply_history", rows: [] },
+      queryRows("cache"),
+      queryRows("FROM supply_history"),
     ]);
 
     respondToFetch(async (request) => {
       const value = request.url;
       if (value.includes("coins.llama.fi/chart/coingecko:tether-gold")) {
-        return new Response(JSON.stringify({ coins: {} }), { status: 200 });
+        return jsonTextResponse({ coins: {} });
       }
       if (value.includes("api.llama.fi/protocol/tether-gold")) {
-        return new Response(JSON.stringify({ tvl: [] }), { status: 200 });
+        return jsonTextResponse({ tvl: [] });
       }
       if (new URL(value).hostname === "pro-api.coingecko.com" && request.headers.get("x-cg-pro-api-key") !== "cg-pro-key") {
         return new Response("Unauthorized", { status: 401 });
       }
       if (value.includes("https://pro-api.coingecko.com/api/v3/coins/tether-gold/market_chart")) {
-        return new Response(JSON.stringify({
+        return jsonTextResponse({
           market_caps: [[1_700_000_000_000, 1_000]],
           prices: [[1_700_000_000_000, 2]],
-        }), { status: 200 });
+        });
       }
       if (value.includes("https://pro-api.coingecko.com/api/v3/coins/tether-gold?market_data=true")) {
-        return new Response(JSON.stringify({ market_data: { circulating_supply: 200 } }), { status: 200 });
+        return jsonTextResponse({ market_data: { circulating_supply: 200 } });
       }
       return new Response("Not Found", { status: 404 });
     });
@@ -823,7 +853,7 @@ describe("handleStablecoinDetail", () => {
   });
 
   it("preserves non-USD DefiLlama native history without inventing USD from today's quote", async () => {
-    const db = mockD1([{ match: "cache", rows: [] }]);
+    const db = mockD1([queryRows("cache")]);
     const observedAt = nowSec();
     const dlBody = JSON.stringify({
       price: 1.25,
@@ -856,12 +886,12 @@ describe("handleStablecoinDetail", () => {
 
   it("returns 502 for commodity branch upstream parse failure without stale cache", async () => {
     const db = mockD1([
-      { match: "cache", rows: [] },
-      { match: "FROM supply_history", rows: [] },
+      queryRows("cache"),
+      queryRows("FROM supply_history"),
     ]);
     queueFetch(
       new Response("{", { status: 200 }), // DL coins chart invalid JSON
-      new Response(JSON.stringify({ tvl: [] }), { status: 200 }),
+      jsonTextResponse({ tvl: [] }),
     );
 
     const { ctx } = makeCtx();
@@ -871,24 +901,17 @@ describe("handleStablecoinDetail", () => {
   });
 
   it("handles supply_history fallback for gecko-only tracked coins", async () => {
-    const geckoOnlyId = Array.from(TRACKED_META_BY_ID.entries()).find(([, meta]) => {
-      const entry = meta as { geckoId?: string | null; llamaId?: string | null };
-      return Boolean(entry.geckoId) && !entry.llamaId;
-    })?.[0];
-    expect(typeof geckoOnlyId).toBe("string");
+    const geckoOnlyId = findGeckoOnlyId();
     expect((geckoOnlyId ?? "").length).toBeGreaterThan(0);
 
     // Gecko-only coin with no market chart data returns fallback from D1
     const db = mockD1([
-      { match: "cache", rows: [] },
-      {
-        match: "supply_history",
-        rows: [{ snapshot_date: 1700000000, circulating_usd: 50_000_000, price: 1.0 }],
-      },
+      queryRows("cache"),
+      queryRows("supply_history", [{ snapshot_date: 1700000000, circulating_usd: 50_000_000, price: 1.0 }]),
     ]);
 
     // CoinGecko returns empty market_caps
-    queueFetch(new Response(JSON.stringify({ market_caps: [], prices: [] }), { status: 200 }));
+    queueFetch(jsonTextResponse({ market_caps: [], prices: [] }));
 
     const { ctx } = makeCtx();
     const res = await handleStablecoinDetail(db, geckoOnlyId!, ctx);
@@ -902,25 +925,18 @@ describe("handleStablecoinDetail", () => {
   });
 
   it("falls back to supply_history when gecko-only market chart history is stale", async () => {
-    const geckoOnlyId = Array.from(TRACKED_META_BY_ID.entries()).find(([, meta]) => {
-      const entry = meta as { geckoId?: string | null; llamaId?: string | null };
-      return Boolean(entry.geckoId) && !entry.llamaId;
-    })?.[0];
-    expect(typeof geckoOnlyId).toBe("string");
+    const geckoOnlyId = findGeckoOnlyId();
 
     const staleTsMs = (nowSec() - 40 * 86400) * 1000;
     const db = mockD1([
-      { match: "cache", rows: [] },
-      {
-        match: "supply_history",
-        rows: [{ snapshot_date: 1700000000, circulating_usd: 61_000_000, price: 1.0 }],
-      },
+      queryRows("cache"),
+      queryRows("supply_history", [{ snapshot_date: 1700000000, circulating_usd: 61_000_000, price: 1.0 }]),
     ]);
 
-    queueFetch(new Response(JSON.stringify({
+    queueFetch(jsonTextResponse({
       market_caps: [[staleTsMs, 55_000_000]],
       prices: [[staleTsMs, 1.05]],
-    }), { status: 200 }));
+    }));
 
     const { ctx } = makeCtx();
     const res = await handleStablecoinDetail(db, geckoOnlyId!, ctx);

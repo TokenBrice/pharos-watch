@@ -125,10 +125,14 @@ describe("compareDepegTrackerRows — activeDepeg", () => {
 });
 
 describe("compareDepegTrackerRows — dexAgrees", () => {
-  it("sorts dexAgrees true first in descending", () => {
+  it("sorts dexAgrees true first in descending and missing DEX evidence last in both directions", () => {
     const agrees = makeRow({ dexPriceCheck: { agrees: true, dexPrice: 1, dexDeviationBps: 0, sourcePools: 1, sourceTvl: 1 } });
     const disagrees = makeRow({ dexPriceCheck: { agrees: false, dexPrice: 0.98, dexDeviationBps: 200, sourcePools: 1, sourceTvl: 1 } });
-    const result = compareDepegTrackerRows(agrees, disagrees, sort("dexAgrees", "desc"));
-    expect(result).toBeLessThan(0);
+    const missing = makeRow({ dexPriceCheck: undefined });
+    expect(compareDepegTrackerRows(agrees, disagrees, sort("dexAgrees", "desc"))).toBeLessThan(0);
+    for (const direction of ["asc", "desc"] as const) {
+      expect(compareDepegTrackerRows(missing, disagrees, sort("dexAgrees", direction))).toBeGreaterThan(0);
+      expect(compareDepegTrackerRows(missing, agrees, sort("dexAgrees", direction))).toBeGreaterThan(0);
+    }
   });
 });

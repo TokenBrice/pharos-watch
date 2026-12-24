@@ -1,0 +1,162 @@
+{
+  "entries": [
+    {
+      "_order": 341,
+      "id": "uw-syrupusdt-maple-ae14fd7124b405fc",
+      "assetId": "syrupusdt-maple",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:syrupusdt-maple:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:8cdc11f94f144978fa3e075f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:9b18940cd38bb415d56f3558",
+        "surface:fafdf179d348c49cb43e99fb"
+      ],
+      "rationale": "Exact queue-redeem maximum settlement is not published. The FAQ marketing maximum of 30 days is contradicted by the exact-product consolidated risk terms explicitly disclaiming any guaranteed maximum; average under 24 hours is not an SLA."
+    },
+    {
+      "_order": 344,
+      "id": "uw-syrupusdt-maple-afe3db14d4070f7b",
+      "assetId": "syrupusdt-maple",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:3e3c886848b67556afa1ebab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:2717a47f3b158c27ac7d61df",
+        "surface:6c912bd317cf585c0e92c2b1"
+      ],
+      "rationale": "Whole-wrapper custodyEscrow coverage remains undisclosed: legal SP separation does not certify the complete current custodian/escrow census or withdrawal/sweep rights. USDT CME memo names Ripple Prime and segregated CME margin for one sleeve, not all loan collateral and supporting strategies. The details dashboard and collateral assurance do not establish that missing coverage."
+    },
+    {
+      "_order": 347,
+      "id": "uw-syrupusdt-maple-718a404043956f43",
+      "assetId": "syrupusdt-maple",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:6b68933abcb4a92cf0af84b8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:2717a47f3b158c27ac7d61df",
+        "surface:a8033e5e35b6cc6a17c8b4eb",
+        "surface:b50b01ff8bdc0496479a9c48"
+      ],
+      "rationale": "Exact whole-wrapper leverage/encumbrance coverage remains undisclosed. USDT CME memo discloses a leveraged futures sleeve (roughly 2.8x-4.5x) and prime-broker financing, so no unlevered inference is made; sleeve terms do not establish current complete lending/DeFi coverage for any of the three pools. Native share accounting and generic strategy code cannot close that denominator."
+    },
+    {
+      "_order": 349,
+      "id": "uw-syrupusdt-maple-49ed8f1b39943bda",
+      "assetId": "syrupusdt-maple",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:387f7f4aa8553253ab7f4148"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:d8b737b931ec5748eeca8cfe",
+        "surface:a8033e5e35b6cc6a17c8b4eb"
+      ],
+      "rationale": "Exact syrupUSDT whole circulating share supply-to-net-backing reconciliation scope, cadence and exception handling are not disclosed. NetworkFirm verifies aggregate USDC/USDT loan collateral, not all loan principal, idle funds, strategies, bridged liabilities and impairment-adjusted share supply. Public native accounting and collateral graphs do not close that reconciliation scope."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 398,
+      "id": "source:8cdc11f94f144978fa3e075f",
+      "value": {
+        "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md",
+        "observedAt": "2026-10-03T22:56:46Z",
+        "datumAsOf": null,
+        "location": "2.3 Liquidity and Withdrawal Risk",
+        "excerpt": "There is no guaranteed maximum withdrawal period.",
+        "assertion": "FIFO withdrawals depend on available liquidity; no binding maximum settlement time."
+      }
+    },
+    {
+      "_order": 402,
+      "id": "source:387f7f4aa8553253ab7f4148",
+      "value": {
+        "url": "https://docs.maple.finance/technical-resources/pools/accounting/pool-accounting.md",
+        "observedAt": "2026-10-03T22:57:31Z",
+        "datumAsOf": null,
+        "location": "Pool accounting overview",
+        "excerpt": "Total pool value is represented using `totalAssets`.",
+        "assertion": "Native totalAssets accounting is not independent whole supply/backing reconciliation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1004,
+      "id": "surface:d8b737b931ec5748eeca8cfe",
+      "value": "https://docs.maple.finance/integrate/technical-resources/collateral-and-yield-disclosure.md"
+    }
+  ]
+}

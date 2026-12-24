@@ -1,9 +1,10 @@
+import { jsonTextResponse } from "./p4-route-response.test-support";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CIRCUIT_OPEN_THRESHOLD } from "@shared/lib/ops-limits";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
-import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
-import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { DAY_SECONDS, unixNowSec } from "@shared/lib/time-constants";
+import { mockD1, type MockD1Database, createMockD1Preset } from "@shared/test-utils/mock-d1";
+import { jsonResponse, mockFetch } from "@shared/test-utils/mock-fetch";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import type * as AbortModule from "../../lib/abort";
@@ -26,17 +27,20 @@ vi.mock("../../lib/abort", async (importOriginal) => ({
   sleepWithSignal: vi.fn(async () => undefined),
 }));
 
+
 const CURATED_ADDR = "0x57ab1e0003f623289cd798b1824be09a793e4bec";
 const STALE_ADDR = "0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a";
 const CURATED_CONTRACTS = [{ chain: "ethereum", address: CURATED_ADDR, decimals: 18 }];
 const T0 = 1_700_000_000;
 const DL_URL = (id: string) => `https://stablecoins.llama.fi/stablecoin/${id}`;
-const usdBody = (date = Math.floor(Date.now() / 1000)) => ({ tokens: [{ date, circulating: { peggedUSD: 100 } }], price: 1 });
+const usdBody = (date = unixNowSec()) => ({ tokens: [{ date, circulating: { peggedUSD: 100 } }], price: 1 });
 
 function normalizeBody(body: Record<string, unknown>, pegOrMeta: string | Parameters<typeof normalizeDefiLlamaDetailBody>[1] = "USD") {
   const meta = typeof pegOrMeta === "string" ? { flags: { pegCurrency: pegOrMeta } } : pegOrMeta;
   return JSON.parse(normalizeDefiLlamaDetailBody(JSON.stringify(body), meta));
 }
+
+const cacheDb = createMockD1Preset([{ match: "cache", rows: [] }]);
 
 describe("applyCuratedDetailAddress", () => {
   it.each([
@@ -134,11 +138,11 @@ function makeDetailHelpers(): DetailResponseHelpers {
   return {
     cached: null,
     createFreshResponseFromBody: vi.fn((body: string) => new Response(body)),
-    createFreshResponseFromTokens: vi.fn((tokens) => new Response(JSON.stringify({ tokens }))),
-    createFallbackResponseFromTokens: vi.fn((tokens) => new Response(JSON.stringify({ tokens }))),
-    createResponseFromResolvedTokens: vi.fn((history, body) => new Response(JSON.stringify({ ...body, tokens: history.tokens }))),
-    resolveTokensWithSupplyHistoryFallback: vi.fn(async (tokens) => ({ tokens, observedAt: null, fallback: false })),
-    staleCacheOrError: vi.fn((status: number, message: string) => new Response(JSON.stringify({ error: message }), { status })),
+    createFreshResponseFromTokens: vi.fn((tokens) => jsonTextResponse({ tokens })),
+    createFallbackResponseFromTokens: vi.fn((tokens) => jsonTextResponse({ tokens })),
+    createResponseFromResolvedTokens: vi.fn((history, body) => jsonTextResponse({ ...body, tokens: history.tokens })),
+    resolveTokensWithSupplyHistoryFallback: vi.fn(async (tokens, { tokensSource }) => ({ tokens, tokensSource, observedAt: null, fallback: false })),
+    staleCacheOrError: vi.fn((status: number, message: string) => jsonTextResponse({ error: message }, status)),
     trySupplyHistoryFallback: vi.fn(async () => null),
     serveWrapperHistory: async () => Response.json({ tokens: [] }),
   };
@@ -167,7 +171,7 @@ describe("DefiLlama detail bounded materialization", () => {
   });
 
   it("consumes a flagship-sized body above the shared default and closes a due half-open probe", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const db = mockD1([{
       match: "cache", rows: [],
       first: {
@@ -202,7 +206,7 @@ describe("DefiLlama detail bounded materialization", () => {
     { tokens: [{ date: T0, totalCirculatingUSD: {} }] },
     { tokens: [{ date: T0 }] },
   ])("rejects malformed required history before success or publication: %j", async (upstream) => {
-    const db = mockD1([{ match: "cache", rows: [] }]);
+    const db = cacheDb();
     mockFetch([{ match: DL_URL("1"), body: upstream }]);
     const detail = makeDetailHelpers();
     const response = await callDetail(db, "usdt-tether", "1", detail);
@@ -214,7 +218,7 @@ describe("DefiLlama detail bounded materialization", () => {
   });
 
   it.each(["declared", "streamed"])("fails closed and cancels %s bodies beyond the detail-specific cap", async (mode) => {
-    const db = mockD1([{ match: "cache", rows: [] }]);
+    const db = cacheDb();
     const cancellations = vi.fn();
     const chunk = new Uint8Array(1024 * 1024);
     const fetch = mockFetch([{
@@ -234,7 +238,7 @@ describe("DefiLlama detail bounded materialization", () => {
   });
 
   it("isolates repeated missing-id 404s without hiding the unavailable asset or blocking another coin", async () => {
-    const db = mockD1([{ match: "cache", rows: [] }]);
+    const db = cacheDb();
     const fetch = mockFetch([
       { match: DL_URL("missing"), status: 404, body: "Not Found" },
       { match: DL_URL("118"), body: usdBody() },
@@ -247,7 +251,7 @@ describe("DefiLlama detail bounded materialization", () => {
   });
 
   it("releases materialization after a parse failure and retains provider failure accounting", async () => {
-    const db = mockD1([{ match: "cache", rows: [] }]);
+    const db = cacheDb();
     const fetch = mockFetch([
       { match: DL_URL("1"), respond: () => new Response("{") },
       { match: DL_URL("118"), body: usdBody() },
@@ -261,7 +265,7 @@ describe("DefiLlama detail bounded materialization", () => {
   });
 
   it("serializes different ids until the first body has been consumed and normalized", async () => {
-    const db = mockD1([{ match: "cache", rows: [] }]);
+    const db = cacheDb();
     let finishBody!: () => void;
     const firstBody = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -338,7 +342,7 @@ describe("DefiLlama detail source circuit attribution", () => {
   });
 
   it("does not report a source-wide provider outage when the local supply-history read fails", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const { sqlite } = detailFixtures.open();
     // Local supply_history reads fail with a transient D1 overload; the provider succeeded.
     let failNextSupplyHistoryRead = false;
@@ -354,7 +358,7 @@ describe("DefiLlama detail source circuit attribution", () => {
       match: DL_URL("1"),
       respond: () => {
         failNextSupplyHistoryRead = true;
-        return new Response(JSON.stringify(providerBody), { headers: { "Content-Type": "application/json" } });
+        return jsonResponse(providerBody);
       },
     }]);
 
@@ -370,7 +374,7 @@ describe("DefiLlama detail source circuit attribution", () => {
   });
 
   it("does not open the source-wide circuit for a parsed 200 with no history", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const { db, sqlite } = detailFixtures.open();
     const pendingWrites: Promise<unknown>[] = [];
     const execCtx = { waitUntil: (promise: Promise<unknown>) => { pendingWrites.push(promise); } } as unknown as ExecutionContext;

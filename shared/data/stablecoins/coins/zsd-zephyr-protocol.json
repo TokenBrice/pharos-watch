@@ -94,6 +94,23 @@
           "url": "https://zephyrprotocol.com/documentation"
         }
       ]
+    },
+    {
+      "type": "warning",
+      "title": "New ZSD minting is blocked",
+      "message": "Zephyr's own scanner put the reserve ratio at about 1.29 on December 23, 2026, and the protocol only mints new ZSD at 4.0 or above. Redemption of ZSD into ZEPH stays open.",
+      "kind": "paused",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Zephyr: reserve snapshots",
+          "url": "https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc"
+        },
+        {
+          "label": "Zephyr: mint/redeem rules",
+          "url": "https://github.com/ZephyrProtocol/zephyr/blob/67c5f53b878fef41fb5e74c4382d5b7a2f37fd8a/src/cryptonote_core/cryptonote_tx_utils.cpp"
+        }
+      ]
     }
   ]
 }

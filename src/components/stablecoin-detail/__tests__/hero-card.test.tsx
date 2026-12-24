@@ -283,10 +283,11 @@ describe("HeroIdentityHeader", () => {
     try {
       const pre = stamp(now - 12 * 60_000);
       expect(pre.match(/Updated —/g)).toHaveLength(1);
+      has(pre, 'title="Oct 21, 11:48 AM UTC"');
       hydration.hydrated = true;
       const post = stamp(now - 12 * 60_000);
       expect(post.match(/Updated 12m ago/g)).toHaveLength(1);
-      expect(pre.replaceAll("Updated —", "Updated 12m ago")).toBe(post);
+      expect(pre.replaceAll("Updated —", "Updated 12m ago").replace(/title="Oct 21, 11:48 AM UTC"/, "")).toBe(post.replace(/title="[^"]*"(?=>\s*<span[^>]*>Snapshot)/, ""));
       expect(post).not.toMatch(/amber|text-warning/);
       lacks(stamp(0), "Updated");
       has(stamp(now, true), "Daily snapshot of Oct 21, 2026");

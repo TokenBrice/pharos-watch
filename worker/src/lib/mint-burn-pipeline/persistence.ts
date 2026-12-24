@@ -22,6 +22,7 @@ const MINT_BURN_DIRTY_HOUR_ENQUEUE_SQL = `INSERT OR IGNORE INTO mint_burn_dirty_
       WHERE NOT EXISTS (SELECT 1 FROM mint_burn_events WHERE id = json_extract(r.value, '$[3]'))`;
 
 export interface MintBurnPersistenceOptions {
+  returnAffectedHours?: boolean;
   signal?: AbortSignal;
   /** Only supplied for a complete, decoded and classified current-config scan. */
   knownCompleteConfigKey?: string;
@@ -110,21 +111,24 @@ export async function updateEventClassifications(
   options: MintBurnPersistenceOptions = {},
 ): Promise<ClassificationUpdateCounters> {
   // Standard mint replays also revoke stale bridge/internal exclusions.
-  const needsUpdate = rows;
-  if (needsUpdate.length === 0) {
+  if (rows.length === 0) {
     return { flowTypeChanges: 0, burnTypeChanges: 0, rowsUpdated: 0 };
   }
   throwIfAborted(options.signal);
 
-  const mutations = needsUpdate.map((row) => {
+  const mutations = rows.map((row) => {
     // `atomic_roundtrip` is a transaction-group classification: a replay that
     // observes only one side cannot revoke it, because the peer may be absent
     // from this batch. Only a group-wide sweep or the operator reverse pass may
     // change it. Identical replay rows neither rewrite source nor enqueue debt.
-    const accepted = `EXISTS (SELECT 1 FROM mint_burn_supply_proofs proof
+    const acceptedSupply = `EXISTS (SELECT 1 FROM mint_burn_supply_proofs proof
       WHERE proof.proof_id = mint_burn_events.supply_proof_id
         AND proof.status = 'proven' AND proof.lifecycle = 'accepted')`;
-    const keepSupply = `? IS NULL AND ${accepted}`;
+    const acceptedFalseZero = `EXISTS (SELECT 1 FROM mint_burn_supply_proofs proof
+      WHERE proof.proof_id = mint_burn_events.supply_proof_id
+        AND proof.status = 'residual' AND proof.reason = 'complementary-false-zero-proof' AND proof.lifecycle = 'accepted')`;
+    const keepSupply = `? IS NULL AND ${acceptedSupply}`;
+    const keepFalseZero = `? IS NULL AND ${acceptedFalseZero}`;
     const proofId = row.supply_proof_id ?? null;
     const supplyReview = `? = 'review_required' AND ? IN ('unproven-supply-destruction', 'supply-proof-context-unavailable')`;
     const supplyReviewBinds = [row.burn_type, row.burn_review_reason];
@@ -132,17 +136,20 @@ export async function updateEventClassifications(
     const assignments = [
       { column: "burn_type", sql: `CASE WHEN ${keepSupply} AND ${supplyReview}
           THEN CASE WHEN direction = 'mint' THEN NULL WHEN flow_type = 'bridge_transfer' THEN 'bridge_burn'
-            ELSE 'effective_burn' END ELSE ? END`,
-        binds: [proofId, ...supplyReviewBinds, row.burn_type] },
-      { column: "burn_review_reason", sql: `CASE WHEN ${keepSupply} AND ${supplyReview}
-          THEN 'range-supply-destruction' ELSE ? END`, binds: [proofId, ...supplyReviewBinds, row.burn_review_reason] },
+            ELSE 'effective_burn' END
+          WHEN ${keepFalseZero} AND ${supplyReview} THEN 'review_required' ELSE ? END`,
+        binds: [proofId, ...supplyReviewBinds, proofId, ...supplyReviewBinds, row.burn_type] },
+      { column: "burn_review_reason", sql: `CASE WHEN ${keepSupply} AND ${supplyReview} THEN 'range-supply-destruction'
+          WHEN ${keepFalseZero} AND ${supplyReview} THEN 'range-proven-false-zero-transfer' ELSE ? END`,
+        binds: [proofId, ...supplyReviewBinds, proofId, ...supplyReviewBinds, row.burn_review_reason] },
       { column: "flow_type", sql: `CASE WHEN ? = 'standard' AND (flow_type = 'atomic_roundtrip'
           OR (${keepSupply} AND ${supplyReview} AND flow_type IN ('bridge_transfer', 'protocol_internal')))
           THEN flow_type ELSE ? END`,
         binds: [flowType, proofId, ...supplyReviewBinds, flowType] },
-      { column: "supply_proof_id", sql: `CASE WHEN ${keepSupply} THEN supply_proof_id ELSE ? END`, binds: [proofId, proofId] },
-      { column: "amount_raw", sql: `CASE WHEN ${keepSupply} THEN amount_raw ELSE COALESCE(amount_raw, ?) END`,
-        binds: [proofId, row.amount_raw ?? null] },
+      { column: "supply_proof_id", sql: `CASE WHEN (${keepSupply}) OR (${keepFalseZero}) THEN supply_proof_id ELSE ? END`,
+        binds: [proofId, proofId, proofId] },
+      { column: "amount_raw", sql: `CASE WHEN (${keepSupply}) OR (${keepFalseZero}) THEN amount_raw ELSE COALESCE(amount_raw, ?) END`,
+        binds: [proofId, proofId, row.amount_raw ?? null] },
     ];
     if (needsCurrentMintBurnReceiptClassification(row.stablecoin_id)) {
       assignments.push({ column: "receipt_flow_exclusion", sql: "?", binds: [receiptFlowExclusion(row)] });
@@ -178,8 +185,8 @@ export async function updateEventClassifications(
   // Per-column counters derived from classifier output rather than D1
   // meta.changes so a row that changed both columns counts once per column
   // without double-counting in the union (`rowsUpdated`).
-  const burnTypeChanges = needsUpdate.filter((r) => r.direction === "burn").length;
-  const flowTypeChanges = needsUpdate.filter((r) => r.flow_type !== "standard").length;
+  const burnTypeChanges = rows.filter((r) => r.direction === "burn").length;
+  const flowTypeChanges = rows.filter((r) => r.flow_type !== "standard").length;
   return { flowTypeChanges, burnTypeChanges, rowsUpdated };
 }
 

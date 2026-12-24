@@ -1,5 +1,5 @@
-import { tickSqrtPrice } from "../amm-math";
-import { suiCoinType } from "./identity";
+import { tickSqrtPrice } from "../../../lib/solana-whirlpool/amm-math";
+import { suiCoinType } from "../../../lib/dex-liquidity-pool-identity/sui-identity";
 import type { SuiClmmSnapshot, SuiClmmTick } from "./state-reader";
 
 const Q64 = 1n << 64n;

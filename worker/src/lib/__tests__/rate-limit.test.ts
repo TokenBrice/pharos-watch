@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hashClientIp } from "@shared/lib/client-ip-hash";
 import { releaseFeedbackRateLimit, reserveFeedbackRateLimit } from "../rate-limit";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
@@ -32,6 +33,7 @@ describe("feedback rate-limit reservations", () => {
     const second = await reserveFeedbackRateLimit(db, "1.2.3.4", "salt", 600, 3);
 
     expect(first).not.toBeNull();
+    expect(first!.ipHash).toBe(await hashClientIp("1.2.3.4", "salt"));
     expect(second).toEqual(first);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get()).toEqual({ count: 2 });
     await expect(releaseFeedbackRateLimit(db, first!)).resolves.toBe(true);

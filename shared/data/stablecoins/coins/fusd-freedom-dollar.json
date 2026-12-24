@@ -8,7 +8,7 @@
     "governance": "decentralized"
   },
   "collateral": "The issuer's white paper describes fUSD backing as ZANO staked in a publicly observable reserve wallet. The reserve dashboard is self-reported; the native asset-owner key, rather than a collateral-enforcing DAO contract, controls issuance.",
-  "pegMechanism": "Independent market-making bots trade existing fUSD and ZANO near the dollar target on the Zano DEX. The issuer describes additional ZANO reserves as its policy for new issuance; this policy is separate from the native asset-owner key's issuance power.",
+  "pegMechanism": "The Freedom Swap bridge service quotes fUSD against DAI close to one dollar from an Ethereum DAI reserve, and the white paper describes market-making bots that trade fUSD and ZANO near the dollar target on the Zano DEX. The issuer describes additional ZANO reserves as its policy for new issuance; this policy is separate from the native asset-owner key's issuance power.",
   "mechanismArchetype": "algorithmic",
   "detailProvider": "coingecko",
   "geckoId": "freedom-dollar",

@@ -2,7 +2,7 @@ import { chunkArray } from "@shared/lib/collections";
 import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { throwIfAborted } from "./abort";
-import { batchExecute } from "./db";
+import { batchExecute, buildInClause } from "./db";
 import { parseJson } from "./json-parse";
 
 const MAX_BATCH_RECORDS = 48;
@@ -172,8 +172,7 @@ export async function loadBoundedJournal<TRecord extends JournalRecord, TProject
 
   const recordsById: Record<string, TRecord[]> = {};
   for (const assetChunk of chunkArray(canonicalAssetIds, D1_BIND_CHUNK_SIZE)) {
-    if (assetChunk.length === 0) continue;
-    const placeholders = assetChunk.map(() => "?").join(", ");
+    const { sql: placeholders, binds } = buildInClause(assetChunk);
     // SAFETY: config.table is internal configuration and the remaining interpolation is generated bind placeholders.
     const rows = await db.prepare(
       `SELECT payload_json
@@ -195,7 +194,7 @@ export async function loadBoundedJournal<TRecord extends JournalRecord, TProject
       config.lane,
       asOfSec,
       Math.max(0, asOfSec - BOUNDED_JOURNAL_RETENTION_SEC),
-      ...assetChunk,
+      ...binds,
       config.maxEntriesPerAsset,
     ).all<StoredJournalRow>();
     throwIfAborted(signal);

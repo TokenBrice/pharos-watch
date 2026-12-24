@@ -1,0 +1,60 @@
+{
+  "incidents": [
+    {
+      "_order": 16,
+      "incidentId": "fdusd-2025-04-02-secondary-market-confidence-depeg",
+      "assetId": "fdusd-first-digital",
+      "domain": "peg",
+      "kind": "holder-exit-impairment",
+      "occurredAt": "2025-04-02",
+      "resolvedAt": "2025-04-03",
+      "status": "resolved",
+      "scope": {
+        "kind": "holder-exit"
+      },
+      "posture": {
+        "treatment": "peg-multiplier-only"
+      },
+      "reviewedAt": "2026-10-21",
+      "reviewer": "R2 incident evidence research; severity rank 4 of broader sweep; draft for owner integration",
+      "primarySources": [
+        {
+          "label": "Cointelegraph: April 2 FDUSD low of USD 0.87 and subsequent USD 25.8 million redemptions",
+          "url": "https://cointelegraph.com/news/first-digital-redeems-26m-fdusd-after-stablecoin-depeg",
+          "publishedAt": "2025-04-04"
+        },
+        {
+          "label": "Cryptopolitan syndicated by CryptoRank: FDUSD recovered above USD 0.99 by April 3",
+          "url": "https://cryptorank.io/news/feed/905e7-binance-fdusd-stablecoin-regain-its-usd-peg",
+          "publishedAt": "2025-04-03"
+        },
+        {
+          "label": "First Digital primary confirmation that redemptions continued smoothly with linked burn transactions",
+          "url": "https://x.com/FirstDigitalHQ/status/1907706280120381832",
+          "publishedAt": "2025-04-03"
+        }
+      ],
+      "finding": "On April 2, 2025, FDUSD briefly traded as low as USD 0.87, approximately 13% below its USD target, after public allegations about First Digital Trust's solvency. The discount was an observed secondary-market confidence event. The allegations are not adopted as established FDUSD reserve loss: the issuer denied them, confirmed ongoing redemptions on April 3 and supplied burn-transaction links; Cointelegraph subsequently reported approximately USD 25.8 million redeemed. A separate April 3 market report observed recovery above USD 0.99. This row does not conflate the disputed TUSD custody situation with proven FDUSD insolvency.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2025-04-04",
+        "summary": "April 3 reporting observed FDUSD back above USD 0.99, near its target, and primary issuer posts confirmed continued redemption processing. April 4 reporting corroborated completed redemptions. The resolution records recovery from the material April 2 dislocation, not an exact USD 1.000000 price or an independent opinion on all custody allegations.",
+        "sources": [
+          {
+            "label": "April 3 market observation of recovery above USD 0.99",
+            "url": "https://cryptorank.io/news/feed/905e7-binance-fdusd-stablecoin-regain-its-usd-peg",
+            "publishedAt": "2025-04-03"
+          },
+          {
+            "label": "First Digital April 3 primary redemption confirmation",
+            "url": "https://x.com/FirstDigitalHQ/status/1907706280120381832",
+            "publishedAt": "2025-04-03"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

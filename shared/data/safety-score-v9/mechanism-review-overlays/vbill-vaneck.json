@@ -1,0 +1,46 @@
+{
+  "overlays": [
+    {
+      "_order": 99,
+      "assetId": "vbill-vaneck",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Securitize VBILL primary-market disclosure",
+          "url": "https://securitize.io/primary-market/vaneck-vbill"
+        },
+        {
+          "label": "VanEck and Securitize VBILL launch and service-provider disclosure",
+          "url": "https://investors.securitize.io/news/news-details/2025/VanEck-Launches-First-Tokenized-Fund-VBILL-on-Securitize-05-13-2025/default.aspx"
+        },
+        {
+          "label": "Verified Ethereum VBILL NAVLink feed",
+          "url": "https://eth.blockscout.com/address/0xd92095BAf79a6ca6533019e952aDe0d3C5834f4b"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the 2026-08-08 NAV pin",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Re-opened the Securitize product and launch disclosures on 2026-08-08. They identify VBILL as shares of VanEck Treasury Fund, Ltd., name State Street Bank and Trust Company as custodian and Securitize Fund Services as administrator, and disclose Treasury obligations, Treasury-collateralized repos, cash for redemptions, a 397-day maximum security maturity, and one-day liquidity. They do not publish the governing offering memorandum, holder liquidation priority, account-segregation mechanics, current category weights, or a loss waterfall, so the fund-claim and duration controls remain limited and loss recovery remains issuer-undisclosed. An eth_call to latestRoundData on the verified NAVLink feed at Ethereum block 25,711,908 (2026-08-08T18:02:47Z) returned 100,000,000 with 8 decimals ($1.00), updated 2026-08-08T04:41:28Z. That independently operated feed supports adequate NAV valuation, but it does not independently attest the underlying holdings.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "Searched the Securitize VBILL product page and VanEck/Securitize launch disclosure. Neither publishes a holder loss waterfall, liquidation-priority terms, recapitalization commitment, or an independent reserve-to-liability reconciliation for VBILL.",
+          "sourceUrl": "https://securitize.io/primary-market/vaneck-vbill"
+        }
+      }
+    }
+  ]
+}

@@ -1,18 +1,38 @@
 # Lane freshness and tolerated incompleteness
 
-**Draft for owner sign-off.** This is a review yardstick, not a runtime policy change or permission to relax admission. The source files win if this review snapshot drifts.
+**Draft for owner sign-off.** Nothing in the "proposed" column below is in force yet. Today's freshness limits and status rules stay exactly as the source files define them. If this page and the source files disagree, the source files win.
 
-## Authority and interpretation
+This page answers three questions for each background data job: which part of the website goes stale when the job stops, when visitors can see that, and whether there is a decision for the owner to make.
+
+## What visitors see when a job stops
+
+The website never blanks data or shows a missing value as zero when a job stops. Pages keep serving the last good data with its original time, and the public [status page](https://pharos.watch/status/) names the affected area as it moves from **delayed** to **degraded** to **outage**. Most areas tolerate several missed runs first: cached data turns delayed past 8 times its freshness budget, degraded past 12 times and an outage past 24 times; Safety Scores, yield and mint/burn use 3, 6 and 12 times their publishing interval. Separately, a failed run of a critical job (stablecoin sync, FX rates, reserve recovery, blacklist, mint/burn or yield) can mark overall availability degraded at once. The [public status projection](../status-dashboard.md#public-status-projection) owns these rules.
+
+| Website area (status page name) | Jobs that keep it current | When visitors can see it is stale | Owner choice |
+| --- | --- | --- | --- |
+| Stablecoin listings and prices: market caps, rankings, non-USD conversions, USDS status | Stablecoin sync (every 15 minutes), FX rates (every 30 minutes), USDS status (daily) | Market snapshot (10-minute budget): delayed after 80 minutes, degraded after 2 hours, outage after 4. FX conversions (30-minute budget): delayed after 4 hours. USDS status (daily budget): delayed after 8 days. This is a core area: an outage here makes the site headline a major outage. | Whether a sync may publish the admitted coins with an explicit coverage note instead of holding everything (proposed below, not in force). |
+| Historical charts | Chart sync (hourly) | Delayed after 8 hours, degraded after 12, outage after 24. | None. |
+| Risk signals (depeg early warning) | DEWS compute (every 30 minutes), PSI compute | DEWS signals (one-hour budget): delayed after 8 hours, degraded after 12, outage after 24. | None. |
+| Safety Scores | Safety Score publication (hourly), its input preparation and supply attribution | Delayed after 3 hours without a new accepted publication, degraded after 6, outage after 12. A held publication keeps the previous scores on screen with a notice. | Whether a held publication should count as its own status component (a separate decision, not a reason to lengthen the limits). |
+| DEX liquidity | DEX liquidity publication (hourly) and its discovery and staging jobs | API responses carry a 4-hour freshness warning. The status page uses a 12-hour budget: delayed after 4 days, degraded after 6, outage after 12. | Whether source-to-consumer identity rules for DEX data can be relaxed (a separate decision). |
+| Yield | Yield publication (every 2 hours) and the supplemental yield sync | Delayed after 6 hours, degraded after 12, outage after 24. | Whether a partial ranking with explicit coverage may publish (proposed below). |
+| Mint and burn flows | Mint/burn sync (every 30 minutes) and the extended hourly pass | Delayed after 1½ hours, degraded after 3, outage after 6. | Whether the extended pass is judged on a full-coverage cycle rather than a fixed clock (proposed below). |
+| Freeze and blacklist events | Blacklist sync (every 6 hours) | Gaps in freeze coverage are named on the status page; the job's ordinary freshness limit is 12 hours. | None. |
+| Scheduled data refresh | The scheduler itself | Flagged when any five-minute background lane has not started within 10 minutes, and escalated after 20. | None. |
+| Reserve and redemption details on stablecoin pages (no separate status area) | Live reserves and redemption backstops (every 4 hours), reserve recovery (every 5 minutes) | Each reserve figure keeps its own observation time, so an old figure shows as old. Reserve recovery is a critical job: a failed run can degrade overall availability. | Whether a full reserve sweep must finish within 30 minutes (p95), with an alert beyond that (proposed below). |
+| Nothing public | Telegram delivery, digests and recaps, clean-up jobs, internal canaries and provider research | Visitors see no status change; a late daily digest or weekly recap simply has not appeared yet. Operators see these on the admin status view. | None. |
+
+## For maintainers: how to read the job table
 
 - [`CRON_JOB_DEFINITIONS`](../../shared/lib/cron-jobs.ts) supplies logical jobs, effective intervals, `statusImpact` and `freshnessSurface`; [`cron-cadences.ts`](../../shared/lib/cron-cadences.ts) supplies inherited intervals. Physical triggers, conditional recovery paths and budget-only side work are not additional logical jobs.
 - The ordinary cron freshness budget is **2 × effective interval**. A lock-skip with verified live-holder evidence may inherit its latest required success through the shared producer grace's first band (3× cadence); it renews no clock. Consumer jobs require confirmed output, not merely an `ok` attempt; `freshnessSurface: none` jobs require a completed observation. A fresh heartbeat proves liveness, never publication. See [cron health model](../status-dashboard.md#cron-health-model) and [`cron-health.ts`](../../worker/src/lib/status/cron-health.ts).
-- In the table, **C** means consumer output and **O** means completed control-plane observation. The watchdog separately uses 2× warning / 3× escalation; endpoint/cache/evidence budgets in [`status-thresholds.ts`](../../shared/lib/status-thresholds.ts) and dataset descriptors remain independent. The table is not a replacement for those policies.
-- `critical` is the current availability-impacting tier: one fresh failure degrades, consecutive required errors or multiple unhealthy critical lanes can make availability stale. `watch` is diagnostic/admin-only for cron availability; the job's downstream cache, data quality or public component may independently affect status. See [error escalation](../status-dashboard.md#cron-error-escalation).
-- Every proposed tolerance below is conditional on retained usable output, explicit incomplete cohorts/reasons and unchanged trust gates. Unavailable is not zero. Synthetic unstarted required children stay errors and are grouped by invocation; generic neutral/locked skips never establish publication. Proven-satisfied period readbacks keep their existing narrow semantics.
+- In the table, **C** means the job must produce output that readers use, and **O** means a completed background check is enough. The watchdog separately uses 2× warning / 3× escalation; endpoint/cache/evidence budgets in [`status-thresholds.ts`](../../shared/lib/status-thresholds.ts) and dataset descriptors remain independent. The table is not a replacement for those policies.
+- `critical` jobs affect site availability: one fresh failure degrades it, and repeated required failures or several unhealthy critical jobs can make it stale. `watch` jobs only inform operators about cron availability; their downstream data, data quality or public area may still affect status on its own. See [error escalation](../status-dashboard.md#cron-error-escalation).
+- Every proposed tolerance is conditional on retained usable output, explicit incomplete cohorts/reasons and unchanged trust gates. Unavailable is not zero. Synthetic unstarted required children stay errors and are grouped by invocation; generic neutral/locked skips never establish publication. Proven-satisfied period readbacks keep their existing narrow semantics.
 
 ## Logical-job matrix
 
-Regenerate with `node --import tsx scripts/maintenance/generate-lane-freshness-matrix.ts`; add `--check` for read-only freshness, or select `lane-freshness-matrix` through `check:generated-artifacts`.
+The last column is the proposal awaiting sign-off; the other columns describe what runs today. Regenerate with `node --import tsx scripts/maintenance/generate-lane-freshness-matrix.ts`; add `--check` for read-only freshness, or select `lane-freshness-matrix` through `check:generated-artifacts`.
 
 <!-- GENERATED-START: lane-freshness-matrix -->
 <!-- Generated by scripts/maintenance/generate-lane-freshness-matrix.ts. Do not edit by hand. -->
@@ -77,4 +97,4 @@ The release was owner-approved on 2026-11-05 and activated as v10.43; fresh move
 
 ## Sign-off boundary
 
-Owner review must approve any proposed tolerance before it becomes an executable acceptance threshold. In particular, the reserve cohort completion SLO, extended mint/burn cycle verdict, DEX source-to-consumer identity and V9 held-publication component are separate contracts, not reasons to extend current cron age budgets. Runtime changes must update their source authority and this draft together. Incident assessment uses [literal terminal/output evidence](../scripts.md#worker-incident-evidence-and-status-profile), not a count of every non-`ok` row labeled “degraded”.
+No proposed tolerance takes effect until the owner approves it; until then the current limits above apply. Owner review must approve any proposed tolerance before it becomes an executable acceptance threshold. In particular, the reserve cohort completion SLO, extended mint/burn cycle verdict, DEX source-to-consumer identity and V9 held-publication component are separate contracts, not reasons to extend current cron age budgets. Runtime changes must update their source authority and this draft together. Incident assessment uses [literal terminal/output evidence](../scripts.md#worker-incident-evidence-and-status-profile), not a count of every non-`ok` row labeled “degraded”.

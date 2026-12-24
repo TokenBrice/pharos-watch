@@ -17,7 +17,8 @@ import {
   SafetyScoreV9CurrentResponseSchema,
   type SafetyScoreV9CurrentResponse,
 } from "../../types/safety-score-v9-publication-response";
-import { computeV9UnknownPricedWeightShare, type SafetyScoreV9IssuanceSummary, type SafetyScoreExitPayoutAssets, type SafetyScoreExitConversion } from "../../types/safety-score-v9-public-breakdowns";
+import { computeV9UnknownPricedWeightShare, type SafetyScoreV9IssuanceSummary, type SafetyScoreExitPayoutAssets, type SafetyScoreExitConversion, type SafetyScoreV9PillarAdjustment } from "../../types/safety-score-v9-public-breakdowns";
+import type { V9WrapperForm } from "../../types/safety-score-v9-wrapper";
 import type {
   V9DocumentationReason,
   V9EvidenceLevel,
@@ -38,7 +39,7 @@ import {
   type V9DocumentationClassification,
   type V9DocumentationPillarWitness,
 } from "./documentation";
-import { projectV9CompactPartialEvidence } from "../../types/safety-score-v9-causes";
+import { projectV9CompactPartialEvidence, type V9EvidenceCause, type V9PartialEvidence } from "../../types/safety-score-v9-causes";
 import { projectExitExecutionCertificate } from "./exit-execution";
 import { V9_PUBLIC_EVIDENCE_RESPONSIBILITIES as RESPONSIBILITIES } from "../../types/safety-score-v9-vocabulary";
 import { countV9EvidenceObligations } from "../../types/safety-score-v9-public-evidence-facts";
@@ -83,6 +84,7 @@ export interface V9PublicCardProjectionInput {
   dependencyCoverage?: SafetyScoreV9CurrentCard["dependencyCoverage"];
   dependencyProvenance?: ReadonlyMap<string, NonNullable<SafetyScoreV9CurrentCard["dependencies"]["serial"][number]["provenance"]>>;
   dependencyTypes?: ReadonlyMap<string, NonNullable<SafetyScoreV9CurrentCard["dependencies"]["serial"][number]["dependencyType"]>>;
+  wrapperForm?: V9WrapperForm | null;
   scoreInput: Pick<V9ProductionScoreInput, "pillars" | "peg" | "dependencyReasons" | "methodologyReasons">;
   access: V9PublicAccessProjectionInput;
   dependencyInputs: V9ResolvedDependencyInputs;
@@ -224,6 +226,16 @@ function pillarCauseFields(input: V9PublicCardProjectionInput, pillar: V9Quality
 }
 
 
+function pillarAdjustments(
+  evaluation: V9ProductionScoreInput["pillars"][V9QualityPillar],
+): SafetyScoreV9PillarAdjustment[] {
+  if (evaluation.aggregationDisposition !== "included" || evaluation.dependencyLimit === undefined) {
+    return [];
+  }
+  const { scoreBefore, scoreAfter, delta } = evaluation.dependencyLimit;
+  return [{ kind: "dependency-limit", scoreBefore, scoreAfter, delta }];
+}
+
 function projectBackingBreakdown(
   input: V9PublicCardProjectionInput,
 ): NonNullable<V9UninternedPublicCard["breakdowns"]>["backing"] {
@@ -306,7 +318,7 @@ function projectBackingBreakdown(
     aggregationWeight: aggregationWeight(input, "backing"),
     groups,
     components,
-    adjustments: [],
+    adjustments: pillarAdjustments(input.scoreInput.pillars.backing),
   };
 }
 
@@ -473,7 +485,7 @@ function projectExitBreakdown(
             bonus: exit.diversificationBonus,
           },
     alternatives,
-    adjustments: [],
+    adjustments: pillarAdjustments(input.scoreInput.pillars.exit),
   };
 }
 
@@ -750,7 +762,7 @@ function projectControlBreakdown(
           }),
         } : {}),
       })),
-    adjustments: [],
+    adjustments: pillarAdjustments(input.scoreInput.pillars.control),
   };
 }
 
@@ -887,18 +899,33 @@ function projectDependencies(input: V9PublicCardProjectionInput): V9UninternedPu
     if (role === "control-operator" || role === "oracle-nav") return "control";
     return null;
   };
+  const projectDependencyEvidence = (dependency: {
+    score: number | null;
+    ratingStatus?: "rated" | "not-rated" | "pipeline-gap";
+    partialEvidence?: V9PartialEvidence | null;
+    causeGapIds?: readonly string[];
+    limitedEvidenceCauses?: readonly V9EvidenceCause[];
+  }) => ({
+    ratingStatus: dependency.ratingStatus ?? (dependency.score === null ? "not-rated" as const : "rated" as const),
+    partialEvidence: projectV9CompactPartialEvidence(dependency.partialEvidence ?? null),
+    causeGapIds: uniqueSorted(dependency.causeGapIds ?? []),
+    limitedEvidenceCauses: uniqueSorted((dependency.limitedEvidenceCauses ?? []).filter(
+      (cause): cause is "C" | "U" | "D" => cause === "C" || cause === "U" || cause === "D",
+    )),
+  });
+  const serialWrapperForm =
+    input.wrapperForm !== undefined
+      ? input.wrapperForm
+      : input.trace.wrapperParentLimit?.parentKind === "concentrated-collateral"
+        ? null
+        : (input.trace.wrapperParentLimit?.form ?? null);
   return {
     serial: [...input.dependencyInputs.serial]
       .sort((left, right) => compareText(left.upstreamAssetId, right.upstreamAssetId))
       .map((dependency) => ({
         upstreamAssetId: dependency.upstreamAssetId, score: dependency.score, blocked: dependency.blocked,
-        ratingStatus: dependency.ratingStatus ?? (dependency.score === null ? "not-rated" : "rated"),
-        partialEvidence: projectV9CompactPartialEvidence(dependency.partialEvidence ?? null),
-        causeGapIds: uniqueSorted(dependency.causeGapIds ?? []),
-        limitedEvidenceCauses: uniqueSorted((dependency.limitedEvidenceCauses ?? []).filter(
-          (cause): cause is "C" | "U" | "D" => cause === "C" || cause === "U" || cause === "D",
-        )),
-        wrapperForm: input.dependencyTypes?.get(`serial:${dependency.upstreamAssetId}`) === "wrapper" ? input.trace.wrapperParentLimit?.form ?? null : null,
+        ...projectDependencyEvidence(dependency),
+        wrapperForm: input.dependencyTypes?.get(`serial:${dependency.upstreamAssetId}`) === "wrapper" ? serialWrapperForm : null,
         ...(input.dependencyTypes?.get(`serial:${dependency.upstreamAssetId}`) === undefined ? {} : { dependencyType: input.dependencyTypes.get(`serial:${dependency.upstreamAssetId}`) }),
         ...(input.dependencyProvenance?.get(dependency.upstreamAssetId) === undefined ? {} : { provenance: input.dependencyProvenance.get(dependency.upstreamAssetId) }),
       })),
@@ -910,12 +937,7 @@ function projectDependencies(input: V9PublicCardProjectionInput): V9UninternedPu
             input.trace.wrapperParentLimit.parentAssetId === dependency.upstreamAssetId
           ? { collateralParentScore: input.trace.wrapperParentLimit.parentScore } : {}),
         boundedUnknown: dependency.boundedUnknown,
-        ratingStatus: dependency.ratingStatus ?? (dependency.score === null ? "not-rated" : "rated"),
-        partialEvidence: projectV9CompactPartialEvidence(dependency.partialEvidence ?? null),
-        causeGapIds: uniqueSorted(dependency.causeGapIds ?? []),
-        limitedEvidenceCauses: uniqueSorted((dependency.limitedEvidenceCauses ?? []).filter(
-          (cause): cause is "C" | "U" | "D" => cause === "C" || cause === "U" || cause === "D",
-        )),
+        ...projectDependencyEvidence(dependency),
         wrapperForm: null,
         ...(input.dependencyTypes?.get(`basket:${dependency.upstreamAssetId}`) === undefined ? {} : { dependencyType: input.dependencyTypes.get(`basket:${dependency.upstreamAssetId}`) }),
         ...(input.dependencyProvenance?.get(dependency.upstreamAssetId) === undefined ? {} : { provenance: input.dependencyProvenance.get(dependency.upstreamAssetId) }),
@@ -940,12 +962,7 @@ function projectDependencies(input: V9PublicCardProjectionInput): V9UninternedPu
           inheritedDimensions: [...dependency.inheritedDimensions],
           unavailableDimensions: [...dependency.unavailableDimensions],
           score: dependency.score,
-          ratingStatus: dependency.ratingStatus ?? (dependency.score === null ? "not-rated" : "rated"),
-          partialEvidence: projectV9CompactPartialEvidence(dependency.partialEvidence ?? null),
-          causeGapIds: uniqueSorted(dependency.causeGapIds ?? []),
-          limitedEvidenceCauses: uniqueSorted((dependency.limitedEvidenceCauses ?? []).filter(
-            (cause): cause is "C" | "U" | "D" => cause === "C" || cause === "U" || cause === "D",
-          )),
+          ...projectDependencyEvidence(dependency),
           boundedUnknown: dependency.boundedUnknown,
           cycleBlocked: dependency.cycleBlocked,
           evidenceRefIds: [...dependency.evidenceRefIds].sort(compareText),
@@ -1140,15 +1157,24 @@ function projectScoreTrace(
       ? null
       : round4(trace.baseAssetScore - trace.deploymentAdjustedScore);
 
+  const legacyAliases = {
+    qualityScore: "weighted-pillar-mean" as const,
+    pegAdjustedScore: "post-deployment-pre-cap-score" as const,
+    score: "post-cap-public-score" as const,
+  };
+  const evidenceResponsibility = {
+    semantics: "limiting-fact-cause-v2" as const,
+    totalFactCount: trace.unresolvedFacts.length,
+    facts: responsibilityFacts,
+    summaries: responsibilitySummaries,
+    ...(documentation === undefined ? {} : { documentation }),
+  };
+
   if (ungradedTokenizedFund) {
     return {
       schemaVersion: 4,
       ...(input.providerRowExclusions?.length ? { providerRowExclusions: input.providerRowExclusions } : {}),
-      legacyAliases: {
-        qualityScore: "weighted-pillar-mean",
-        pegAdjustedScore: "post-deployment-pre-cap-score",
-        score: "post-cap-public-score",
-      },
+      legacyAliases,
       aggregation: null,
       stages: {
         weightedPillarMean: null,
@@ -1174,13 +1200,7 @@ function projectScoreTrace(
         semantics: "causal-bounded-uncertainty-v1",
         items: [],
       },
-      evidenceResponsibility: {
-        semantics: "limiting-fact-cause-v2",
-        totalFactCount: trace.unresolvedFacts.length,
-        facts: responsibilityFacts,
-        summaries: responsibilitySummaries,
-        ...(documentation === undefined ? {} : { documentation }),
-      },
+      evidenceResponsibility,
       scoreAdjustments: [],
       wrapperParentLimit: null,
     };
@@ -1189,11 +1209,7 @@ function projectScoreTrace(
   return {
     schemaVersion: 4,
     ...(input.providerRowExclusions?.length ? { providerRowExclusions: input.providerRowExclusions } : {}),
-    legacyAliases: {
-      qualityScore: "weighted-pillar-mean",
-      pegAdjustedScore: "post-deployment-pre-cap-score",
-      score: "post-cap-public-score",
-    },
+    legacyAliases,
     aggregation:
       trace.aggregation === null
         ? null
@@ -1271,13 +1287,7 @@ function projectScoreTrace(
           return { ...attribution, cause: attribution.cause, causeGapIds: uniqueSorted(attribution.causeGapIds ?? []) };
         }),
     },
-    evidenceResponsibility: {
-      semantics: "limiting-fact-cause-v2",
-      totalFactCount: trace.unresolvedFacts.length,
-      facts: responsibilityFacts,
-      summaries: responsibilitySummaries,
-      ...(documentation === undefined ? {} : { documentation }),
-    },
+    evidenceResponsibility,
     scoreAdjustments: trace.scoreAdjustments.map((adjustment) => ({ ...adjustment })),
     wrapperParentLimit:
       trace.wrapperParentLimit === null

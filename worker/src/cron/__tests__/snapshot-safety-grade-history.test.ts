@@ -47,6 +47,19 @@ const { snapshotSafetyGradeHistory } = await import(
   "../snapshot-safety-grade-history"
 );
 
+function previousGradeRow(current: ReturnType<typeof makeReportCardsV9Response>, stablecoinId: string) {
+  const identity = current.safetyScoreIdentity;
+  return {
+    history_id: `history:${stablecoinId}`, stablecoin_id: stablecoinId, recorded_at: current.updatedAt - 86_400,
+    model: identity.model, identity_schema_version: identity.schemaVersion,
+    methodology_version: identity.methodologyVersion, policy_id: identity.policyId,
+    policy_digest: identity.policyDigest, evaluation_build_digest: identity.evaluationBuildDigest,
+    base_input_generation_id: identity.baseInputGenerationId,
+    model_publication_generation_id: identity.publicationGenerationId,
+    transition_kind: "initial-baseline", grade: "B", score: 72, prev_grade: null, prev_score: null,
+  };
+}
+
 describe("snapshotSafetyGradeHistory", () => {
   beforeEach(() => {
     mockLoadActiveSafetyScoreIndex.mockReset();
@@ -276,22 +289,10 @@ describe("snapshotSafetyGradeHistory", () => {
     // exactly what a projection change moves.
     mockFetchLatestSafetyScoreHistoryV2Rows.mockResolvedValue(
       current.cards.map((card, index) => ({
-        history_id: `history:${card.id}`,
-        stablecoin_id: card.id,
-        recorded_at: current.updatedAt - 86_400,
-        model: identity.model,
-        identity_schema_version: identity.schemaVersion,
-        methodology_version: identity.methodologyVersion,
-        policy_id: identity.policyId,
-        policy_digest: identity.policyDigest,
-        evaluation_build_digest: identity.evaluationBuildDigest,
+        ...previousGradeRow(current, card.id),
         base_input_generation_id: `report-cards-input:v1:${String(index).repeat(64).slice(0, 64)}`,
         model_publication_generation_id: `${identity.publicationGenerationId}-previous`,
-        transition_kind: "initial-baseline",
-        grade: card.grade,
-        score: card.score,
-        prev_grade: null,
-        prev_score: null,
+        grade: card.grade, score: card.score,
       })),
     );
     const all = vi.fn().mockResolvedValue({ results: [] });
@@ -330,22 +331,9 @@ describe("snapshotSafetyGradeHistory", () => {
     });
     mockFetchLatestSafetyScoreHistoryV2Rows.mockResolvedValue([
       {
-        history_id: "history:usdc-circle",
-        stablecoin_id: "usdc-circle",
-        recorded_at: current.updatedAt - 86_400,
-        model: identity.model,
-        identity_schema_version: identity.schemaVersion,
-        methodology_version: identity.methodologyVersion,
-        policy_id: identity.policyId,
-        policy_digest: identity.policyDigest,
+        ...previousGradeRow(current, "usdc-circle"),
         evaluation_build_digest: "c".repeat(64),
-        base_input_generation_id: identity.baseInputGenerationId,
         model_publication_generation_id: `${identity.publicationGenerationId}-previous`,
-        transition_kind: "initial-baseline",
-        grade: "B",
-        score: 72,
-        prev_grade: null,
-        prev_score: null,
       },
     ]);
     const { db, sqlite } = fixtures.open();
@@ -389,16 +377,8 @@ describe("snapshotSafetyGradeHistory", () => {
       ],
     });
     mockLoadActiveSafetyScoreIndex.mockResolvedValue({ kind: "v9", snapshot: current });
-    const identity = current.safetyScoreIdentity;
     mockFetchLatestSafetyScoreHistoryV2Rows.mockResolvedValue(current.cards.map((card) => ({
-      history_id: `previous:${card.id}`, stablecoin_id: card.id,
-      recorded_at: current.updatedAt - 86400,
-      model: identity.model, identity_schema_version: identity.schemaVersion,
-      methodology_version: identity.methodologyVersion, policy_id: identity.policyId,
-      policy_digest: identity.policyDigest, evaluation_build_digest: identity.evaluationBuildDigest,
-      base_input_generation_id: identity.baseInputGenerationId,
-      model_publication_generation_id: identity.publicationGenerationId,
-      transition_kind: "initial-baseline", grade: "B", score: 72, prev_grade: null, prev_score: null,
+      ...previousGradeRow(current, card.id), history_id: `previous:${card.id}`,
     })));
     const { db, sqlite } = fixtures.open();
     await snapshotSafetyGradeHistory(db);

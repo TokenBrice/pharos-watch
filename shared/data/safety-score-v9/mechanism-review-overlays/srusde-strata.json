@@ -1,0 +1,62 @@
+{
+  "overlays": [
+    {
+      "_order": 212,
+      "assetId": "srusde-strata",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Strata documentation: srUSDe senior tranche (minting paused when senior coverage < 105%, sUSDe instant / USDe 7-day cooldown redemption, 2.5 bps fee)",
+          "url": "https://docs.strata.markets/markets/ethena-usde/srusde.md"
+        },
+        {
+          "label": "Strata documentation: Dynamic Yield Split and senior coverage formula (coverage = total TVL / senior TVL; junior absorbs first loss)",
+          "url": "https://docs.strata.markets/protocol-mechanism/dynamic-yield-split.md"
+        },
+        {
+          "label": "Strata documentation: risks & mitigations (junior tranche is first-loss capital; coverage-based redemption safeguards)",
+          "url": "https://docs.strata.markets/protocol-mechanism/risks-and-mitigations.md"
+        },
+        {
+          "label": "Strata documentation: contract addresses (srUSDe 0x3d7d6fdf..., jrUSDe 0xC58D0444..., StrataCDO, multisigs, timelocks, Guardian)",
+          "url": "https://docs.strata.markets/technical-documentation/contracts-details.md"
+        },
+        {
+          "label": "Ethena weekly proof-of-reserves API (USDe-tier deltaNeutral verification by Harris & Trotter, Chainlink, LlamaRisk; latest 2026-07-17)",
+          "url": "https://app.ethena.fi/api/por"
+        },
+        {
+          "label": "Pinned eth_call reads of srUSDe (0x3d7d6fdf07ee548b939a80edbc9b2256d0cdc003) and jrUSDe (0xC58D044404d8B14e953C115E67823784dEA53d8F) totalAssets() at block 25572196 via this public Ethereum RPC endpoint",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "srUSDe is Strata's senior ERC-4626 meta-vault over USDe staked into Ethena sUSDe; the structure itself holds no directional crypto exposure, so hedgeCoverageRatio inherits the USDe-tier value 1.0, attested weekly (2026-07-17) by Harris & Trotter, Chainlink and LlamaRisk confirming Ethena deltaNeutral=true - attested, not position-measured. On-chain reads at Ethereum block 25572196 (2026-07-20 ~06:41 UTC, via ethereum-rpc.publicnode.com): srUSDe.totalAssets() = 47,645,001.67 USDe, jrUSDe.totalAssets() = 6,572,801.90 USDe (ERC-4626 totalAssets on the vaults listed in Strata's contracts doc). lossAbsorptionShare = junior / total = 6,572,801.90 / 54,217,803.57 = 0.12123 - the junior tranche is documented first-loss capital covering senior principal shortfalls until depleted. marginBufferPct = junior / senior * 100 = 13.7954, i.e. the tranche-coverage buffer above senior liability (senior coverage ratio 1.137954, above the documented 105% minting-pause threshold); this is NOT an exchange-margin measure. unwindCapacity: sUSDe redemptions are instant; USDe redemptions follow Ethena's sUSDe cooldown, which was one day at this block and has been zero since 2026-11-26, so they also currently settle in the redeeming transaction; junior redemptions and senior minting are suspended when coverage falls below 105%. NOT established: no independent attestation of Strata's accounting contract outputs (values are on-chain but self-reported by the protocol's own Accounting contract), no venue breakdown of the underlying Ethena backing attributable to srUSDe, and srUSDe can still impair if the junior tranche is fully depleted (documented). Later reading at Ethereum block 26691887 (2026-12-23): srUSDe.totalAssets() = 1,807,163.30 USDe and jrUSDe.totalAssets() = 1,207,012.02 USDe, a junior share of 0.40045 and a junior-to-senior buffer of 66.7904%. The stored metrics and component ratings remain those of the 2026-07-20 review.",
+      "metrics": {
+        "hedgeCoverageRatio": 1,
+        "marginBufferPct": 13.7954,
+        "lossAbsorptionShare": 0.12123
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "adequate"
+        },
+        "hedgeReconciliation": {
+          "quality": "adequate"
+        },
+        "fundingBasisStress": {
+          "quality": "adequate"
+        },
+        "marginAndLiquidation": {
+          "quality": "adequate"
+        },
+        "unwindCapacity": {
+          "quality": "adequate"
+        },
+        "lossAbsorption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

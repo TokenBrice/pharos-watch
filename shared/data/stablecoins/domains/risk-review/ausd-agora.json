@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "AUSD has reviewed native issuance deployments across the Agora EVM family, Solana Token-2022, and Sui; Ethereum is the canonical home chain. LayerZero's OFT burn/mint rail is bridge machinery: the verified Ethereum AgoraMintBurnOFTAdapter (0x9CaB7Ede13dc56652E44D2404E969C212f22689b) holds the EVM BRIDGE_MINTER_ROLE, and its owner, pause, rate-limit, peer, and proxy-admin surfaces are structured below under Bridge Risk rather than Mint Authority. Plasma is AUSD0, a distinct LayerZero bridge representation rather than native Agora issuance; Plume retains a reviewed native-issuance route. The route is externally validated and supply-conserving at the bridge level, but exact current peers, DVN/validator configuration, and destination-specific rate limits remain explicit evidence gaps. The 2024 Wormhole NTT integration was superseded by LayerZero OFT.",
+    "summary": "AUSD has reviewed native issuance deployments across the Agora EVM family, Solana Token-2022, Sui, and the Injective token factory; Ethereum is the canonical home chain. LayerZero's OFT burn/mint rail is bridge machinery: the verified Ethereum AgoraMintBurnOFTAdapter (0x9CaB7Ede13dc56652E44D2404E969C212f22689b) holds the BRIDGE_MINTER_ROLE and is peered among Ethereum, Avalanche, Base, Monad and Katana only, and its owner, pause, rate-limit, peer, and proxy-admin surfaces are structured below under Bridge Risk rather than Mint Authority. Plasma is AUSD0, a distinct LayerZero bridge representation rather than native Agora issuance; Plume retains a reviewed native-issuance route. The route is externally validated and supply-conserving at the bridge level, but DVN/validator configuration, and destination-specific rate limits remain explicit evidence gaps. The 2024 Wormhole NTT integration was superseded by LayerZero OFT.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Pharos mint-bridge-boundary migration (ausd-agora finding)",
     "confidence": "verified",
@@ -34,7 +34,7 @@
         "bridgeTypes": [
           "burnAndMint"
         ],
-        "note": "Agora adopted LayerZero's OFT standard to connect its native AUSD deployments into one unified supply, with the Agora-owned adapter 0x9CaB7Ede13dc56652E44D2404E969C212f22689b relaying through LayerZero Endpoint V2. Third-party AUSD0 representations such as Plasma's are a separate mesh: their Ethereum peer is a third-party AUSD0 lockbox (0x38b8b7ca28e672018a299b20565aca8cf200c844), not Agora's adapter."
+        "note": "Agora adopted LayerZero's OFT standard to connect its Ethereum, Avalanche, Base, Monad and Katana deployments, with the Agora-owned adapter 0x9CaB7Ede13dc56652E44D2404E969C212f22689b relaying through LayerZero Endpoint V2. Third-party AUSD0 representations such as Plasma's are a separate mesh: their Ethereum peer is a third-party AUSD0 lockbox (0x38b8b7ca28e672018a299b20565aca8cf200c844), not Agora's adapter."
       },
       {
         "source": "docs",
@@ -107,15 +107,17 @@
         "destinationChain": "arbitrum",
         "canonicalChain": "ethereum",
         "contractAddress": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
-        "protocol": "Agora native AUSD / LayerZero OFT",
+        "protocol": "Agora native AUSD",
         "issuanceModel": "native-issuance",
         "routeClass": "native",
-        "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
+        "reviewNote": "At block 535821529 on 2026-12-22: The LayerZero adapter holds the AUSD BRIDGE_MINTER_ROLE but has no configured peer, so no live cross-chain lane is claimed.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-19",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535821529,
         "sources": [
           {
             "label": "Agora AUSD contract deployments",
@@ -197,15 +199,17 @@
         "destinationChain": "bsc",
         "canonicalChain": "ethereum",
         "contractAddress": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
-        "protocol": "Agora native AUSD / LayerZero OFT",
+        "protocol": "Agora native AUSD",
         "issuanceModel": "native-issuance",
         "routeClass": "native",
-        "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
+        "reviewNote": "At block 140926873 on 2026-12-22: The LayerZero adapter holds the AUSD BRIDGE_MINTER_ROLE but has no configured peer, so no live cross-chain lane is claimed.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-19",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140926873,
         "sources": [
           {
             "label": "Agora AUSD contract deployments",
@@ -227,15 +231,17 @@
         "destinationChain": "polygon",
         "canonicalChain": "ethereum",
         "contractAddress": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
-        "protocol": "Agora native AUSD / LayerZero OFT",
+        "protocol": "Agora native AUSD",
         "issuanceModel": "native-issuance",
         "routeClass": "native",
-        "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
+        "reviewNote": "At block 99519541 on 2026-12-22: The LayerZero adapter holds the AUSD BRIDGE_MINTER_ROLE but has no configured peer, so no live cross-chain lane is claimed.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-19",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99519541,
         "sources": [
           {
             "label": "Agora AUSD contract deployments",
@@ -348,15 +354,17 @@
         "destinationChain": "mantle",
         "canonicalChain": "ethereum",
         "contractAddress": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
-        "protocol": "Agora native AUSD / LayerZero OFT",
+        "protocol": "Agora native AUSD",
         "issuanceModel": "native-issuance",
         "routeClass": "native",
-        "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
+        "reviewNote": "At block 104927259 on 2026-12-22: The AUSD BRIDGE_MINTER_ROLE is unassigned and the adapter at 0x9CaB7Ede13dc56652E44D2404E969C212f22689b has no LayerZero peer, so no live cross-chain lane is claimed.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-19",
+        "observedAt": "2026-12-22",
+        "observedBlock": 104927259,
         "sources": [
           {
             "label": "Agora AUSD contract deployments",
@@ -476,17 +484,17 @@
         "destinationChain": "plume",
         "canonicalChain": "ethereum",
         "contractAddress": "0x00000000efe302beaa2b3e6e1b18d08d69a9012a",
-        "protocol": "Agora AUSD / LayerZero OFT",
+        "protocol": "Agora native AUSD",
         "issuanceModel": "native-issuance",
         "routeClass": "native",
-        "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Plume block 96621068 on 2026-10-01, the authored deployment returned name and symbol AUSD, decimals 6, native getMinterRoleMembers() holder 0x65e28662b0dcd6d89d4652a61fb0896d4f58d7ff, access-control manager 0x68898b77ebf7b55dca8a2e62d6fd74959a2930e2 and proxyAdminAddress() 0xb8fcc66d613e5f54ee6a425ddbf4a2fdbe4dedee. The prior AUSD0 symbol observation is historical; current bridge peers, validators and adapter settings were not established by these native-token reads.",
+        "reviewNote": "At Plume block 96621068 on 2026-10-01, the authored deployment returned name and symbol AUSD, decimals 6, native getMinterRoleMembers() holder 0x65e28662b0dcd6d89d4652a61fb0896d4f58d7ff, access-control manager 0x68898b77ebf7b55dca8a2e62d6fd74959a2930e2 and proxyAdminAddress() 0xb8fcc66d613e5f54ee6a425ddbf4a2fdbe4dedee. The prior AUSD0 symbol observation is historical; current bridge peers, validators and adapter settings were not established by these native-token reads. At block 114107462 on 2026-12-22: The AUSD BRIDGE_MINTER_ROLE is unassigned and the adapter at 0x9CaB7Ede13dc56652E44D2404E969C212f22689b has no LayerZero peer, so no live cross-chain lane is claimed.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
-        "observedBlock": 96621068,
+        "observedAt": "2026-12-22",
+        "observedBlock": 114107462,
         "sources": [
           {
             "label": "Agora AUSD contract deployments",
@@ -499,6 +507,33 @@
           {
             "label": "Plume Explorer: AUSD0 token",
             "url": "https://explorer.plume.org/token/0x00000000efe302beaa2b3e6e1b18d08d69a9012a"
+          }
+        ]
+      },
+      {
+        "id": "injective:factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd",
+        "destinationChain": "injective",
+        "canonicalChain": "ethereum",
+        "contractAddress": "factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd",
+        "protocol": "Agora native AUSD",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native token-factory denom with 6 decimals and a supply of 55,762.62 AUSD at Injective block 197195268. Its admin account mints directly, so it is not a lock-and-mint copy.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 197195268,
+        "sources": [
+          {
+            "label": "Agora AUSD issuance metrics",
+            "url": "https://api.agora.finance/v0/metrics"
+          },
+          {
+            "label": "Injective explorer: AUSD token-factory admin",
+            "url": "https://explorer.injective.network/account/inj1dzyckalt7764mj529e3ddlt5jkdzjv8zd9x2wm"
           }
         ]
       }
@@ -671,7 +706,7 @@
           "lockboxOrEscrow": "At Plasma block 29979305, the adapter's token() and minterBurner() both returned the Plasma AUSD0 proxy; inbound LayerZero delivery invokes this adapter to mint the representation and outbound transfers burn it.",
           "trustedPeerOrRemote": "At Plasma block 29979305, the adapter endpoint() returned LayerZero Endpoint V2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b and owner() returned OneSig 0x5a139ae4cc0c79f29f42ed4bda16422ba6a51589; this owner controls peer/delegate configuration.",
           "attestorQuorum": "The adapter is LayerZero-delivery gated; the endpoint's DVN/verification quorum remains a separate external failure domain and is not collapsed into the OneSig identity.",
-          "pausersAdminsUpgraders": "The Plasma AUSD0 proxy's EIP-1967 implementation was 0xce8d6e32789fb340267523113280a9ec156a6a62 and admin slot held OneSig 0x80322ed132359bd1aa5a373cd348520cf045817c at block 29979305; the adapter owner is independently 3-of-5 OneSig.",
+          "pausersAdminsUpgraders": "At Plasma block 29979305 the AUSD0 proxy's EIP-1967 implementation was 0xce8d6e32789fb340267523113280a9ec156a6a62 and its admin slot held ProxyAdmin 0x80552c7001532d6c11ab8c8a57c733630a5596e0, owned by the same 3-of-5 OneSig 0x5a139ae4cc0c79f29f42ed4bda16422ba6a51589 that owns the adapter.",
           "onchainAmountBounds": "The verified adapter source calls the token's mint/burn interface only on authenticated LayerZero delivery. No adapter-local numeric cap was exposed; route conservation therefore depends on the canonical AUSD lock/mint accounting and LayerZero validation."
         },
         "observedAt": "2026-08-16",

@@ -1,1 +1,1 @@
-../../../.codex/skills/compliance-research/SKILL.md
+../../../.agents/skills/compliance-research/SKILL.md

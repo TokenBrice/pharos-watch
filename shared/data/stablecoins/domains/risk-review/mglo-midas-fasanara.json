@@ -32,7 +32,7 @@
         "url": "https://rpc.mainnet.chain.robinhood.com"
       }
     ],
-    "evidence": "Reviewed 2026-11-27 at Base finalized block 62967570 (2026-11-27T12:51:29Z), Robinhood Chain block 124271103, and Ethereum finalized block 26506658. Unlike sister token mGLOBAL (which inherits mTokenPermissioned with a transfer greenlist), Sourcify exact-match mGLO.sol (Base impl 0xa311dce4469159300abe083fdba21431ec690753, Robinhood impl 0xf29aef8cbe31e5d257d6d3afab1580de8210f650, Ethereum impl 0xeeb64d1431c9297a3c77c3660be2195bfae553ac) inherits mToken and Blacklistable: _beforeTokenTransfer enforces _onlyNotBlacklisted against BLACKLISTED_ROLE on both sender and recipient, while M_GLO_PAUSE_OPERATOR_ROLE can pause transfers and M_GLO_BURN_OPERATOR_ROLE can burn tokens from arbitrary accounts. On Base MidasAccessControl 0x0312a9d1ff2372ddedcbb21e4b6389afc919ac4b, BLACKLIST_OPERATOR_ROLE is held by 0x2facac0cda0225d7acca792821164b398c26bbd2 and DEFAULT_ADMIN_ROLE is held by 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 and EOA 0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227. On Robinhood Chain MidasAccessControl 0xe5f087203f9e7a6104c821ec25b1f0a4505d3cb5, DEFAULT_ADMIN_ROLE is held by 1-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed and EOA 0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227, and M_GLO_BURN_OPERATOR_ROLE is held by operator EOA 0xa13f82f679e24ad08e014f8af6ece32023b14f07. Because issuer operators can blacklist any holder, pause transfers, or burn balances directly, reviewedStatus is true.",
+    "evidence": "Reviewed 2026-11-27 at Base finalized block 62967570 (2026-11-27T12:51:29Z), Robinhood Chain block 124271103, and Ethereum finalized block 26506658. Unlike sister token mGLOBAL (which inherits mTokenPermissioned with a transfer greenlist), Sourcify exact-match mGLO.sol (Base impl 0xa311dce4469159300abe083fdba21431ec690753, Robinhood impl 0xf29aef8cbe31e5d257d6d3afab1580de8210f650, Ethereum impl 0xeeb64d1431c9297a3c77c3660be2195bfae553ac) inherits mToken and Blacklistable: _beforeTokenTransfer enforces _onlyNotBlacklisted against BLACKLISTED_ROLE on both sender and recipient, while M_GLO_PAUSE_OPERATOR_ROLE can pause transfers and M_GLO_BURN_OPERATOR_ROLE can burn tokens from arbitrary accounts. On Base MidasAccessControl 0x0312a9d1ff2372ddedcbb21e4b6389afc919ac4b, BLACKLIST_OPERATOR_ROLE is held by 0x2facac0cda0225d7acca792821164b398c26bbd2 and DEFAULT_ADMIN_ROLE is held by 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 and EOA 0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227. On Robinhood Chain MidasAccessControl 0xe5f087203f9e7a6104c821ec25b1f0a4505d3cb5, DEFAULT_ADMIN_ROLE is held by 1-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed and EOA 0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227, and M_GLO_BURN_OPERATOR_ROLE is held by operator EOA 0xa13f82f679e24ad08e014f8af6ece32023b14f07. Because issuer operators can blacklist any holder, pause transfers, or burn balances directly, reviewedStatus is true. Re-read on 2026-12-22: both Safes were 2-of-3.",
     "reviewer": "Pharos Listing Policy v2 PR-3 Batch 1",
     "reviewedAt": "2026-11-27"
   },
@@ -106,7 +106,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "mGLO has native issuer deployments on Base, Robinhood Chain, and Ethereum, interconnected with X Layer, Optimism, and Monad through immutable 27,366-byte LayerZero V2 MidasLzMintBurnOFTAdapter contracts. Verified adapters directly burn source-chain mGLO and mint destination-chain mGLO with zero locked token escrow across all six chains, making supply additive across all six deployments. Adapter owners (1-of-3 Midas Safes) can change peers, endpoint configuration, and rate limits, while X Layer, Optimism, and Monad representation-chain operator, admin, and proxy-upgrade controls remain material Bridge Risk surfaces.",
+    "summary": "mGLO has native issuer deployments on Base, Robinhood Chain, and Ethereum, interconnected with X Layer, Optimism, and Monad through immutable 13,682-byte LayerZero V2 MidasLzMintBurnOFTAdapter contracts. Verified adapters directly burn source-chain mGLO and mint destination-chain mGLO with zero locked token escrow across all six chains, making supply additive across all six deployments. Adapter owners (2-of-3 Midas Safes) can change peers, endpoint configuration, and rate limits, while X Layer, Optimism, and Monad representation-chain operator, admin, and proxy-upgrade controls remain material Bridge Risk surfaces.",
     "reviewedAt": "2026-11-27",
     "reviewer": "Pharos Listing Policy v2 PR-3 Batch 1",
     "confidence": "verified",
@@ -214,7 +214,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Robinhood Chain is a canonical native Midas mGLO issuance deployment, not a bridge-locked wrapper. At block 124269432 (2026-11-27T13:05:24Z), totalSupply was 76,814,424.187131 mGLO (34.81% of six-chain supply). M_GLO_MINT_OPERATOR_ROLE on Robinhood MidasAccessControl 0xe5f08720...3cb5 is held by shared operator EOA 0xa13f82f6..., local DepositVault proxy 0x2a3b139ea78cc54290c672162e2b6a8c486f4791 (impl 0x51a8a7d93e832d3288bf77cd4a47fa41003e3536), and immutable MidasLzMintBurnOFTAdapter 0xc7d9168e70faf282aa6b0ecbef7af2c9c5c146f9 (Sourcify verified, EID 30416, endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, owner Robinhood 1-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed, zero locked mGLO balance). Direct burn-and-mint semantics prove additive supply.",
+        "reviewNote": "Robinhood Chain is a canonical native Midas mGLO issuance deployment, not a bridge-locked wrapper. At block 124269432 (2026-11-27T13:05:24Z), totalSupply was 76,814,424.187131 mGLO (34.81% of six-chain supply). M_GLO_MINT_OPERATOR_ROLE on Robinhood MidasAccessControl 0xe5f08720...3cb5 is held by shared operator EOA 0xa13f82f6..., local DepositVault proxy 0x2a3b139ea78cc54290c672162e2b6a8c486f4791 (impl 0x51a8a7d93e832d3288bf77cd4a47fa41003e3536), and immutable MidasLzMintBurnOFTAdapter 0xc7d9168e70faf282aa6b0ecbef7af2c9c5c146f9 (Sourcify verified, EID 30416, endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, owner Robinhood 2-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed, zero locked mGLO balance). Direct burn-and-mint semantics prove additive supply.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 124269432,
@@ -291,7 +291,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "X Layer is a LayerZero V2 burn-and-mint extension of mGLO peering exclusively with the Ethereum hub adapter (EID 30101 = 0xa54712d1699258a85d91abd47ed9d1aa2bb00191). At X Layer block 77015690 (2026-11-27T13:05:26Z), totalSupply was 2,891,408.006517 mGLO (1.31% of six-chain supply), verified impl 0xe8194b507a01b3b1bcc53418e58ed6830fa9bd24. Immutable MidasLzMintBurnOFTAdapter 0xbe9207ba066042caeab7a5f957a61bcb357f2cbc (Sourcify verified, EID 30274, endpoint 0x1a440760..., owner Safe 0xb60842e9..., zero locked balance, 5M mGLO / 86400s rate limit) holds M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE alongside operator EOA 0xa13f82f6.... ProxyAdmin 0xc17d1b3b... is owned by Timelock 0xa2f07f6c... (604800s delay, 1-of-3 Safe proposer).",
+        "reviewNote": "X Layer is a LayerZero V2 burn-and-mint extension of mGLO peering exclusively with the Ethereum hub adapter (EID 30101 = 0xa54712d1699258a85d91abd47ed9d1aa2bb00191). At X Layer block 77015690 (2026-11-27T13:05:26Z), totalSupply was 2,891,408.006517 mGLO (1.31% of six-chain supply), verified impl 0xe8194b507a01b3b1bcc53418e58ed6830fa9bd24. Immutable MidasLzMintBurnOFTAdapter 0xbe9207ba066042caeab7a5f957a61bcb357f2cbc (Sourcify verified, EID 30274, endpoint 0x1a440760..., owner Safe 0xb60842e9..., zero locked balance, 5M mGLO / 86400s rate limit) holds M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE alongside operator EOA 0xa13f82f6... and DepositVault proxy 0x22daa3a757ccfad937c0ea0190bc72b9f12e9430. ProxyAdmin 0xc17d1b3b... is owned by Timelock 0xa2f07f6c... (604800s delay, 2-of-3 Safe proposer).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 77015690,
@@ -332,7 +332,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Optimism is a LayerZero V2 burn-and-mint extension of mGLO peering exclusively with the Ethereum hub adapter (EID 30101 = 0xa54712d1699258a85d91abd47ed9d1aa2bb00191) with dust supply (0.199960 mGLO at block 160093004, 2026-11-27T13:06:25Z). Verified impl 0x6a2a00b07fef2beeca67c454b093963789d9d194. Immutable MidasLzMintBurnOFTAdapter 0x969b3d76a925402faca4d905f78ef9922ad8158e (Sourcify verified, EID 30111, endpoint 0x1a440760..., owner Safe 0xb60842e9..., zero locked balance, 5M mGLO / 86400s rate limit) holds M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE alongside operator EOA 0xa13f82f6....",
+        "reviewNote": "Optimism is a LayerZero V2 burn-and-mint extension of mGLO peering exclusively with the Ethereum hub adapter (EID 30101 = 0xa54712d1699258a85d91abd47ed9d1aa2bb00191) with dust supply (0.199960 mGLO at block 160093004, 2026-11-27T13:06:25Z). Verified impl 0x6a2a00b07fef2beeca67c454b093963789d9d194. Immutable MidasLzMintBurnOFTAdapter 0x969b3d76a925402faca4d905f78ef9922ad8158e (Sourcify verified, EID 30111, endpoint 0x1a440760..., owner Safe 0xb60842e9..., zero locked balance, 5M mGLO / 86400s rate limit) holds M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE alongside operator EOA 0xa13f82f6... and DepositVault proxy 0xa5d0e53059b648b7615b67602de4489079eae2b4.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 160093004,
@@ -373,7 +373,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Monad is a LayerZero V2 burn-and-mint extension of mGLO peering exclusively with the Ethereum hub adapter (EID 30101 = 0xa54712d1699258a85d91abd47ed9d1aa2bb00191) with dust supply (0.034851 mGLO at block 125868406, 2026-11-27T13:05:28Z). Adapter 0xa69bfcc664e808176484fa427fb2bfcb096531ef (27,366-byte non-proxy runtime matching MidasLzMintBurnOFTAdapter, EID 30390, endpoint 0x6f475642..., owner Safe 0xb60842e9..., zero locked balance, 1M mGLO / 86400s rate limit) holds M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE alongside operator EOA 0xa13f82f6....",
+        "reviewNote": "Monad is a LayerZero V2 burn-and-mint extension of mGLO peering exclusively with the Ethereum hub adapter (EID 30101 = 0xa54712d1699258a85d91abd47ed9d1aa2bb00191) with dust supply (0.034851 mGLO at block 125868406, 2026-11-27T13:05:28Z). Adapter 0xa69bfcc664e808176484fa427fb2bfcb096531ef (13,682-byte non-proxy runtime matching MidasLzMintBurnOFTAdapter, EID 30390, endpoint 0x6f475642..., owner Safe 0xb60842e9..., zero locked balance, 500k mGLO / 86400s rate limit toward Ethereum (hub-to-Monad limit 1M)) holds M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE alongside operator EOA 0xa13f82f6... and DepositVault proxy 0x51a3c8f539e1854613a951764fc6197667b3a136.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 125868406,
@@ -420,7 +420,7 @@
           "trustedPeerOrRemote": "LayerZero V2 endpoint 0x1a44076050125825900e736c501f859c50fe728c links Base EID 30184 exclusively to Ethereum hub adapter 0xa54712d1699258a85d91abd47ed9d1aa2bb00191 (EID 30101).",
           "rateLimits": "Configured 15,000,000 mGLO per 86,400-second window to Ethereum EID 30101 (observed at Base block 62986936).",
           "lockboxOrEscrow": "Direct burn-and-mint adapter; locked mGLO balance on the adapter contract is zero.",
-          "pausersAdminsUpgraders": "Immutable non-proxy 27,366-byte runtime owned by 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89, which can reconfigure peers and rate limits."
+          "pausersAdminsUpgraders": "Immutable non-proxy 13,682-byte runtime owned by 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89, which can reconfigure peers and rate limits."
         },
         "capDescription": "Burns source mGLO and mints destination mGLO via authenticated LayerZero V2 messages; route rate limits are owner-configurable and do not cap native issuer minting.",
         "canRaiseCap": false,
@@ -436,7 +436,7 @@
             "url": "https://mainnet.base.org"
           }
         ],
-        "evidence": "At Base block 62967570 (peers and rateLimits re-confirmed at block 62986936), immutable MidasLzMintBurnOFTAdapter 0xd9b8f9352078e1259adcdc390add39bc3063bf07 pointed to Base mGLO 0xfcc9cc1209651ed8867332d6f664cf82743a2584, peered exclusively with Ethereum EID 30101 (15M mGLO / 86400s rate limit), held M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE, held zero locked mGLO, and was owned by 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
+        "evidence": "At Base block 62967570 (peers and rateLimits re-confirmed at block 62986936), immutable MidasLzMintBurnOFTAdapter 0xd9b8f9352078e1259adcdc390add39bc3063bf07 pointed to Base mGLO 0xfcc9cc1209651ed8867332d6f664cf82743a2584, peered exclusively with Ethereum EID 30101 (15M mGLO / 86400s rate limit), held M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE, held zero locked mGLO, and was owned by 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89. The owner Safe was 2-of-3 when re-read on 2026-12-22."
       },
       {
         "id": "mglo-robinhood-layerzero-adapter",
@@ -463,7 +463,7 @@
           "trustedPeerOrRemote": "LayerZero V2 endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b links Robinhood Chain EID 30416 exclusively to Ethereum hub adapter 0xa54712d1699258a85d91abd47ed9d1aa2bb00191 (EID 30101).",
           "rateLimits": "Configured 15,000,000 mGLO per 86,400-second window to Ethereum EID 30101 (observed at Robinhood block 124298215).",
           "lockboxOrEscrow": "Direct burn-and-mint adapter; locked mGLO balance is zero.",
-          "pausersAdminsUpgraders": "Immutable 27,366-byte runtime owned by Robinhood 1-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed."
+          "pausersAdminsUpgraders": "Immutable 13,682-byte runtime owned by Robinhood 2-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed."
         },
         "capDescription": "Canonical-side LayerZero burn-and-mint adapter for Robinhood Chain mGLO; route limits are owner-configurable and do not replace Robinhood native minting.",
         "canRaiseCap": false,
@@ -479,7 +479,7 @@
             "url": "https://rpc.mainnet.chain.robinhood.com"
           }
         ],
-        "evidence": "At Robinhood Chain block 124269432 (peers and rateLimits re-confirmed at block 124298215), Sourcify-verified MidasLzMintBurnOFTAdapter 0xc7d9168e70faf282aa6b0ecbef7af2c9c5c146f9 pointed to Robinhood mGLO 0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096, peered exclusively with Ethereum EID 30101 (15M mGLO / 86400s rate limit), held M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE, held zero locked tokens, and was owned by 1-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed."
+        "evidence": "At Robinhood Chain block 124269432 (peers and rateLimits re-confirmed at block 124298215), Sourcify-verified MidasLzMintBurnOFTAdapter 0xc7d9168e70faf282aa6b0ecbef7af2c9c5c146f9 pointed to Robinhood mGLO 0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096, peered exclusively with Ethereum EID 30101 (15M mGLO / 86400s rate limit), held M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE, held zero locked tokens, and was owned by 1-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed. The owner Safe was 2-of-3 when re-read on 2026-12-22."
       },
       {
         "id": "mglo-ethereum-layerzero-adapter",
@@ -511,7 +511,7 @@
           "trustedPeerOrRemote": "LayerZero V2 endpoint 0x1a44076050125825900e736c501f859c50fe728c links Ethereum hub EID 30101 to all five spoke mGLO adapters: Base (30184), Robinhood Chain (30416), Optimism (30111), X Layer (30274), and Monad (30390).",
           "rateLimits": "Configured 86,400-second windows: 15M mGLO for Base (30184) and Robinhood (30416), 5M mGLO for X Layer (30274) and Optimism (30111), and 1M mGLO for Monad (30390) (observed at Ethereum block 26506980).",
           "lockboxOrEscrow": "Direct burn-and-mint adapter; locked mGLO balance is zero.",
-          "pausersAdminsUpgraders": "Immutable 27,366-byte runtime owned by 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
+          "pausersAdminsUpgraders": "Immutable 13,682-byte runtime owned by 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
         },
         "capDescription": "Canonical-side Ethereum LayerZero hub burn-and-mint adapter routing all five spoke chains; owner Safe configures peer mappings and daily rate limits.",
         "canRaiseCap": false,
@@ -554,7 +554,7 @@
           "trustedPeerOrRemote": "LayerZero V2 endpoint 0x1a44076050125825900e736c501f859c50fe728c links X Layer EID 30274 exclusively to Ethereum hub adapter 0xa54712d1699258a85d91abd47ed9d1aa2bb00191 (EID 30101).",
           "rateLimits": "Configured 5,000,000 mGLO per 86,400-second window to Ethereum EID 30101 (observed at X Layer block 77018727).",
           "lockboxOrEscrow": "Direct burn-and-mint adapter; locked mGLO balance is zero.",
-          "pausersAdminsUpgraders": "Immutable 27,366-byte runtime owned by 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
+          "pausersAdminsUpgraders": "Immutable 13,682-byte runtime owned by 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
         },
         "capDescription": "Authenticated X Layer burn-and-mint bridge rail; separate operator EOA mint role and admin roles remain active on X Layer.",
         "canRaiseCap": false,
@@ -597,7 +597,7 @@
           "trustedPeerOrRemote": "LayerZero V2 endpoint 0x1a44076050125825900e736c501f859c50fe728c links Optimism EID 30111 exclusively to Ethereum hub adapter 0xa54712d1699258a85d91abd47ed9d1aa2bb00191 (EID 30101).",
           "rateLimits": "Configured 5,000,000 mGLO per 86,400-second window to Ethereum EID 30101 (observed at Optimism block 160094493).",
           "lockboxOrEscrow": "Direct burn-and-mint adapter; locked mGLO balance is zero.",
-          "pausersAdminsUpgraders": "Immutable 27,366-byte runtime owned by 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
+          "pausersAdminsUpgraders": "Immutable 13,682-byte runtime owned by 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
         },
         "capDescription": "Authenticated Optimism burn-and-mint bridge rail.",
         "canRaiseCap": false,
@@ -638,9 +638,9 @@
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "trustedPeerOrRemote": "LayerZero V2 endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b links Monad EID 30390 exclusively to Ethereum hub adapter 0xa54712d1699258a85d91abd47ed9d1aa2bb00191 (EID 30101).",
-          "rateLimits": "Configured 1,000,000 mGLO per 86,400-second window to Ethereum EID 30101 (observed at Monad block 125878459).",
+          "rateLimits": "Configured 500,000 mGLO per 86,400-second window from Monad to Ethereum EID 30101 (the Ethereum hub allows 1,000,000 mGLO per window toward Monad).",
           "lockboxOrEscrow": "Direct burn-and-mint adapter; locked mGLO balance is zero.",
-          "pausersAdminsUpgraders": "Immutable 27,366-byte runtime owned by 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
+          "pausersAdminsUpgraders": "Immutable 13,682-byte runtime owned by 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
         },
         "capDescription": "Authenticated Monad burn-and-mint bridge rail.",
         "canRaiseCap": false,
@@ -652,7 +652,7 @@
             "url": "https://monad-mainnet.drpc.org"
           }
         ],
-        "evidence": "At Monad block 125868406 (peers and rateLimits re-confirmed at block 125878459), immutable 27,366-byte adapter 0xa69bfcc664e808176484fa427fb2bfcb096531ef pointed to Monad mGLO 0x785175a1ae5a8bcd3230e01178ba375f5f2125fe, peered exclusively with Ethereum EID 30101 (1M mGLO / 86400s rate limit), held M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE with zero locked mGLO, and was owned by Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
+        "evidence": "At Monad block 125868406 (peers and rateLimits re-confirmed at block 125878459), immutable 13,682-byte adapter 0xa69bfcc664e808176484fa427fb2bfcb096531ef pointed to Monad mGLO 0x785175a1ae5a8bcd3230e01178ba375f5f2125fe, peered exclusively with Ethereum EID 30101 (500k mGLO / 86400s rate limit; the Ethereum hub limit toward Monad is 1M), held M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE with zero locked mGLO, and was owned by Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89."
       },
       {
         "id": "mglo-layerzero-adapter-owner-safe",
@@ -680,41 +680,41 @@
           "safe:monad:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89"
         ],
         "authorityType": "safe",
-        "threshold": 1,
+        "threshold": 2,
         "signerCount": 3,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
             "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
-            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7",
-            "0xc50bd8430545c80a681c7cb33e6560fb0bd86880"
+            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7"
           ],
-          "threshold": 1,
+          "threshold": 2,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "version": "1.4.1",
-          "observedBlock": 62967570,
-          "observedAt": "2026-11-27",
+          "observedBlock": 73930927,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "routeChecks": {
           "trustedPeerOrRemote": "Owns the Base, Ethereum, X Layer, Optimism, and Monad MidasLzMintBurnOFTAdapter deployments and configures all peer mappings.",
-          "pausersAdminsUpgraders": "1-of-3 Safe v1.4.1 with no enabled modules and zero guard observed on Base, Ethereum, X Layer, and Optimism."
+          "pausersAdminsUpgraders": "2-of-3 Safe v1.4.1 with no enabled modules and zero guard observed on Base, Ethereum, X Layer, Optimism, and Monad."
         },
         "capDescription": "Can change LayerZero peer mappings, endpoint delegates, and route rate limits without timelock across five chains.",
         "canRaiseCap": true,
-        "observedAt": "2026-11-27",
-        "observedBlock": 62967570,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73930927,
         "sources": [
           {
-            "label": "Pinned Base block 62967570 Safe and adapter reads",
+            "label": "Pinned Base block 73930927 Safe and adapter reads",
             "url": "https://mainnet.base.org"
           }
         ],
-        "evidence": "On 2026-11-27, Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (1-of-3, v1.4.1, zero modules, zero guard) owned the LayerZero adapters on Base, Ethereum, X Layer, Optimism, and Monad."
+        "evidence": "On 2026-12-22, Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (2-of-3, v1.4.1, zero modules, zero guard) owned the LayerZero adapters on Base, Ethereum, X Layer, Optimism, and Monad."
       },
       {
         "id": "mglo-robinhood-layerzero-adapter-owner-safe",
@@ -734,41 +734,41 @@
           "safe:robinhood:0x563e0fc290d535fc5549873aece97a16b001b9ed"
         ],
         "authorityType": "safe",
-        "threshold": 1,
+        "threshold": 2,
         "signerCount": 3,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
-            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
-            "0xc50bd8430545c80a681c7cb33e6560fb0bd86880",
-            "0x1eafc8db09345084e8f567a85eb8b701b5070306"
+            "0x1eafc8db09345084e8f567a85eb8b701b5070306",
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
+            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f"
           ],
-          "threshold": 1,
+          "threshold": 2,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "version": "1.4.1",
-          "observedBlock": 124271103,
-          "observedAt": "2026-11-27",
+          "observedBlock": 144418071,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "routeChecks": {
           "trustedPeerOrRemote": "Owns the Robinhood Chain MidasLzMintBurnOFTAdapter 0xc7d9168e70faf282aa6b0ecbef7af2c9c5c146f9 and configures its LayerZero peers and rate limits.",
-          "pausersAdminsUpgraders": "1-of-3 Safe v1.4.1 on Robinhood Chain with no enabled modules and zero guard."
+          "pausersAdminsUpgraders": "2-of-3 Safe v1.4.1 on Robinhood Chain with no enabled modules and zero guard."
         },
         "capDescription": "Can change Robinhood Chain LayerZero peer mappings and rate limits immediately without a timelock.",
         "canRaiseCap": true,
-        "observedAt": "2026-11-27",
-        "observedBlock": 124271103,
+        "observedAt": "2026-12-22",
+        "observedBlock": 144418071,
         "sources": [
           {
             "label": "Pinned Robinhood Chain RPC reads",
             "url": "https://rpc.mainnet.chain.robinhood.com"
           }
         ],
-        "evidence": "At Robinhood Chain block 124271103, 1-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed (v1.4.1, zero modules, zero guard) owned the local MidasLzMintBurnOFTAdapter."
+        "evidence": "At Robinhood Chain block 144418071, 2-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed (v1.4.1, zero modules, zero guard) owned the local MidasLzMintBurnOFTAdapter."
       },
       {
         "id": "mglo-representation-operator-eoa",
@@ -810,6 +810,195 @@
           }
         ],
         "evidence": "On 2026-11-27, EOA 0xa13f82f679e24ad08e014f8af6ece32023b14f07 held M_GLO_MINT_OPERATOR_ROLE and M_GLO_BURN_OPERATOR_ROLE on X Layer, Optimism, and Monad MidasAccessControl deployments. Its native-chain mint roles on Base, Robinhood Chain, and Ethereum are separately scoped in Mint Authority."
+      },
+      {
+        "id": "mglo-xlayer-deposit-vault",
+        "label": "mGLO X Layer MGloDepositVault proxy",
+        "routeRefs": [
+          "xlayer:0x45ec1a004142e1874ceb8f022ee4bb14edf37b4a"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x22daa3a757ccfad937c0ea0190bc72b9f12e9430",
+        "failureDomainKeys": [
+          "contract:xlayer:0x22daa3a757ccfad937c0ea0190bc72b9f12e9430",
+          "access-control:xlayer:0x4b150a2f57b898c64f6f8d0b3fefa9faf22b8994"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds M_GLO_MINT_OPERATOR_ROLE on the X Layer representation token for primary-market issuance.",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-22",
+        "observedBlock": 79207925,
+        "sources": [
+          {
+            "label": "Pinned X Layer RPC reads",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ],
+        "evidence": "At X Layer block 79207925, unpaused MGloDepositVault proxy 0x22daa3a757ccfad937c0ea0190bc72b9f12e9430 (impl 0xc2d5e27ad629398dde466e4a1e445a9348e80582) held M_GLO_MINT_OPERATOR_ROLE on MidasAccessControl 0x4b150a2f57b898c64f6f8d0b3fefa9faf22b8994. The role was already active at block 77015690."
+      },
+      {
+        "id": "mglo-optimism-deposit-vault",
+        "label": "mGLO Optimism MGloDepositVault proxy",
+        "routeRefs": [
+          "optimism:0x1eaf7cceaa5dc6d605760718722fbcc58579b3ff"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "optimism",
+        "controllerAddress": "0xa5d0e53059b648b7615b67602de4489079eae2b4",
+        "failureDomainKeys": [
+          "contract:optimism:0xa5d0e53059b648b7615b67602de4489079eae2b4",
+          "access-control:optimism:0x08d0016ac2cf7027d460b2816ea3d0e74617bef8"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds M_GLO_MINT_OPERATOR_ROLE on the Optimism representation token for primary-market issuance.",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-22",
+        "observedBlock": 161189091,
+        "sources": [
+          {
+            "label": "Pinned Optimism RPC reads",
+            "url": "https://mainnet.optimism.io"
+          }
+        ],
+        "evidence": "At Optimism block 161189091, unpaused MGloDepositVault proxy 0xa5d0e53059b648b7615b67602de4489079eae2b4 (impl 0xc8259d5f756c8440b8762c6da3bb1fd018d23430) held M_GLO_MINT_OPERATOR_ROLE on MidasAccessControl 0x08d0016ac2cf7027d460b2816ea3d0e74617bef8. The role was already active at block 160093004."
+      },
+      {
+        "id": "mglo-monad-deposit-vault",
+        "label": "mGLO Monad MGloDepositVault proxy",
+        "routeRefs": [
+          "monad:0x785175a1ae5a8bcd3230e01178ba375f5f2125fe"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x51a3c8f539e1854613a951764fc6197667b3a136",
+        "failureDomainKeys": [
+          "contract:monad:0x51a3c8f539e1854613a951764fc6197667b3a136",
+          "access-control:monad:0x9379dbb132131c0a9e719a4d74e54b8dd0a4a75f"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds M_GLO_MINT_OPERATOR_ROLE on the Monad representation token for primary-market issuance.",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133128365,
+        "sources": [
+          {
+            "label": "Pinned Monad RPC reads",
+            "url": "https://monad-mainnet.drpc.org"
+          }
+        ],
+        "evidence": "At Monad block 133128365, unpaused MGloDepositVault proxy 0x51a3c8f539e1854613a951764fc6197667b3a136 (impl 0xc61e388c4e005bca401aa654f06454613a4a19c7) held M_GLO_MINT_OPERATOR_ROLE on MidasAccessControl 0x9379dbb132131c0a9e719a4d74e54b8dd0a4a75f. The role was already active at block 125868406."
+      },
+      {
+        "id": "mglo-representation-default-admin-eoa",
+        "label": "mGLO X Layer, Optimism, and Monad representation DEFAULT_ADMIN EOA",
+        "routeRefs": [
+          "xlayer:0x45ec1a004142e1874ceb8f022ee4bb14edf37b4a",
+          "optimism:0x1eaf7cceaa5dc6d605760718722fbcc58579b3ff",
+          "monad:0x785175a1ae5a8bcd3230e01178ba375f5f2125fe"
+        ],
+        "capabilities": [
+          "admin",
+          "bridge-mint"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227",
+        "failureDomainKeys": [
+          "eoa:xlayer:0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227",
+          "eoa:optimism:0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227",
+          "eoa:monad:0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "DEFAULT_ADMIN_ROLE can grant or revoke M_GLO_MINT_OPERATOR_ROLE on the X Layer, Optimism, and Monad representation tokens."
+        },
+        "capDescription": "Can authorize or remove representation-token minters immediately without a timelock.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 79207925,
+        "sources": [
+          {
+            "label": "Pinned X Layer RPC reads",
+            "url": "https://rpc.xlayer.tech"
+          },
+          {
+            "label": "Pinned Optimism RPC reads",
+            "url": "https://mainnet.optimism.io"
+          },
+          {
+            "label": "Pinned Monad RPC reads",
+            "url": "https://monad-mainnet.drpc.org"
+          }
+        ],
+        "evidence": "EOA 0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227 held DEFAULT_ADMIN_ROLE on MidasAccessControl at X Layer block 79207925, Optimism block 161189091, and Monad block 133128365. On X Layer the adapter owner Safe did not hold this role."
+      },
+      {
+        "id": "mglo-representation-default-admin-safe",
+        "label": "mGLO Optimism and Monad representation DEFAULT_ADMIN Safe",
+        "routeRefs": [
+          "optimism:0x1eaf7cceaa5dc6d605760718722fbcc58579b3ff",
+          "monad:0x785175a1ae5a8bcd3230e01178ba375f5f2125fe"
+        ],
+        "capabilities": [
+          "admin",
+          "bridge-mint"
+        ],
+        "controllerChain": "optimism",
+        "controllerAddress": "0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
+        "failureDomainKeys": [
+          "safe:optimism:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
+          "safe:monad:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
+            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
+            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "observedBlock": 161188889,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "routeChecks": {
+          "pausersAdminsUpgraders": "DEFAULT_ADMIN_ROLE can grant or revoke M_GLO_MINT_OPERATOR_ROLE on the Optimism and Monad representation tokens."
+        },
+        "capDescription": "Can authorize or remove representation-token minters immediately without a timelock.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 161188889,
+        "sources": [
+          {
+            "label": "Pinned Optimism RPC reads",
+            "url": "https://mainnet.optimism.io"
+          },
+          {
+            "label": "Pinned Monad RPC reads",
+            "url": "https://monad-mainnet.drpc.org"
+          }
+        ],
+        "evidence": "2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (v1.4.1, zero modules, zero guard) was read at Optimism block 161188889 and Monad block 133127026, and held DEFAULT_ADMIN_ROLE on MidasAccessControl at Optimism block 161189091 and Monad block 133128365."
       }
     ]
   }

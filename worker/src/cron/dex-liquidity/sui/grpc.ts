@@ -2,7 +2,7 @@ import { isRecord } from "@shared/lib/type-guards";
 import type { DexRequestBudget } from "@shared/types/measured-execution";
 import { bytesToBase64, base64ToBytes } from "@shared/lib/base64";
 import { fetchBinaryWithRetry } from "../../../lib/fetch-retry";
-import { SUI_CLMM_DEPLOYMENTS } from "./identity";
+import { SUI_CLMM_DEPLOYMENTS } from "../../../lib/dex-liquidity-pool-identity/sui-identity";
 import type { SuiRpc } from "./state-reader";
 
 // Only the unary fields used by this diagnostic, from MystenLabs/sui-apis proto/sui/rpc/v2.

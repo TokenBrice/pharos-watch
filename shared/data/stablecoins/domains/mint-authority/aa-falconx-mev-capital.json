@@ -12,7 +12,7 @@
         "0x433d5b175148da32ffe1e1a37a939e1b7e79be4d"
       ],
       "implementationAddresses": [
-        "0x67f839a44e8b6d2cd403d9cb14f3862f2b85e9f8"
+        "0xbebfc61f871555f846d1f9adeffb9f9d80d13422"
       ],
       "adminAddresses": [
         "0x9438904abc7d8944a6e2a89671fef51c629af351"
@@ -20,8 +20,8 @@
       "canChangeMintLogic": true,
       "delaySec": 86400,
       "controlRef": "Idle Finance 24-hour upgrade timelock",
-      "observedAt": "2026-10-02",
-      "observedBlock": 26104268,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688430,
       "sources": [
         {
           "label": "Ethereum IdleCDO transparent proxy",
@@ -55,7 +55,7 @@
         "sources": [
           {
             "label": "Current verified IdleCDOEpochVariant implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x67f839a44e8b6d2cd403d9cb14f3862f2b85e9f8"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbebfc61f871555f846d1f9adeffb9f9d80d13422"
           },
           {
             "label": "Ethereum Blockscout - IdleCDOTranche",
@@ -164,11 +164,11 @@
         },
         {
           "label": "Verified CDO minted-interest and fee-share accounting",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x67f839a44e8b6d2cd403d9cb14f3862f2b85e9f8"
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbebfc61f871555f846d1f9adeffb9f9d80d13422"
         },
         {
           "label": "Verified strategy owner-adjustable APR ceiling and receivable minting",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x62568889198f1bab603e26da7b6c1808838fe489"
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40eeaff2421ceef815e654fdcfd0a274137cde1e"
         }
       ]
     }

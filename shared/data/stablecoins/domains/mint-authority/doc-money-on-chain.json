@@ -121,8 +121,8 @@
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 9286868,
+        "observedAt": "2026-12-22",
+        "observedBlock": 9519237,
         "sources": [
           {
             "label": "Rootstock explorer: Money On Chain Governor 0x3b8853df",
@@ -133,8 +133,8 @@
             "url": "https://rootstock.blockscout.com/api/v2/addresses/0x65a5681be95d212f0c90ead40170d8277de81169"
           },
           {
-            "label": "Rootstock explorer API: verified VotingMachine implementation 0x00594d54",
-            "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0x00594D5456c4650d10Edbb62D7a482d8Fa9a5b53"
+            "label": "Rootstock explorer API: verified VotingMachine implementation 0x2bdf2fd2",
+            "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0x2bdf2fd2553ee50cb09ac9a98f2c036e0d5d91f8"
           },
           {
             "label": "Rootstock explorer API: VotingMachine ProxyAdmin 0x1a1824f3",
@@ -153,7 +153,7 @@
             "url": "https://public-node.rsk.co"
           }
         ],
-        "evidence": "At Rootstock block 9051414, Governor.owner() = 0x65a5681be95d212f0c90ead40170d8277de81169. Explorer metadata and storage resolve that address as an AdminUpgradeabilityProxy to the verified VotingMachine implementation 0x00594d5456c4650d10edbb62d7a482d8fa9a5b53, with EIP-1967 admin 0x1a1824f39d79937dcb80c9d9938ae77e431c2def. That verified ProxyAdmin's owner is UpgradeDelegator proxy 0x131564703310a294c1bfdc09d10ec0659f18e253; its verified implementation returns the same Money On Chain Governor 0x3b8853df, and it shares that ProxyAdmin. VotingMachine controlledGovernor() and governor() also return 0x3b8853df. Verified source shows stake-weighted preVote/vote/veto handling; acceptedStep() calls controlledGovernor.executeChange(winnerProposal). The result is a cyclic on-chain governance and upgrade path, not an unenumerated off-chain signer set."
+        "evidence": "At Rootstock block 9051414, Governor.owner() = 0x65a5681be95d212f0c90ead40170d8277de81169. Explorer metadata and storage resolve that address as an AdminUpgradeabilityProxy to the then VotingMachine implementation 0x00594d5456c4650d10edbb62d7a482d8fa9a5b53, with EIP-1967 admin 0x1a1824f39d79937dcb80c9d9938ae77e431c2def. That verified ProxyAdmin's owner is UpgradeDelegator proxy 0x131564703310a294c1bfdc09d10ec0659f18e253; its verified implementation returns the same Money On Chain Governor 0x3b8853df, and it shares that ProxyAdmin. VotingMachine controlledGovernor() and governor() also return 0x3b8853df. Verified source shows stake-weighted preVote/vote/veto handling; acceptedStep() calls controlledGovernor.executeChange(winnerProposal). The result is a cyclic on-chain governance and upgrade path, not an unenumerated off-chain signer set. At Rootstock block 9347133 (2026-10-22) governance upgraded the VotingMachine to 0x2bdf2fd2553ee50cb09ac9a98f2c036e0d5d91f8 (verified source). Acceptance now requires the full seven-day vote after a one-day pre-vote (no early acceptance), the proposer has a one-day priority window to call acceptedStep(), and acceptedStep() still calls controlledGovernor.executeChange. ProxyAdmin 0x1a1824f39d79937dcb80c9d9938ae77e431c2def is unchanged."
       }
     ],
     "economicCapSemantics": "raiseable",
@@ -230,8 +230,8 @@
           "url": "https://rootstock.blockscout.com/api/v2/addresses/0x65a5681be95d212f0c90ead40170d8277de81169"
         },
         {
-          "label": "Rootstock explorer API: verified VotingMachine implementation 0x00594d54",
-          "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0x00594D5456c4650d10Edbb62D7a482d8Fa9a5b53"
+          "label": "Rootstock explorer API: verified VotingMachine implementation 0x2bdf2fd2",
+          "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0x2bdf2fd2553ee50cb09ac9a98f2c036e0d5d91f8"
         },
         {
           "label": "Rootstock explorer API: VotingMachine ProxyAdmin 0x1a1824f3",

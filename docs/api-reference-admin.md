@@ -1,6 +1,6 @@
 # Pharos API Admin Reference
 
-> **Agent navigation** — Read [auth/idempotency](#admin-auth-and-idempotency) and [endpoint entry](#admin-endpoint-entry), then grep the exact route heading. Families: status/history · API keys · DEWS repair · digest/yield triggers · blacklist/RPC diagnostics · action log · Telegram broadcast.
+> **Agent navigation** — Read [auth/idempotency](#admin-auth-and-idempotency) and [endpoint entry](#admin-endpoint-entry), then jump from the generated route index at the top of [Admin Endpoints](#admin-endpoints) ~106 KB to the exact route heading. Families: status/history · API keys · DEWS repair · digest/yield triggers · blacklist/RPC diagnostics · action log · Telegram broadcast.
 
 This operator-only companion to [api-reference.md](./api-reference.md) is not published through `/docs/` or listed in `PUBLIC_DOCS`.
 
@@ -46,6 +46,35 @@ The `/admin/` UI now sends an `Idempotency-Key` automatically for supported manu
 ---
 
 ## Admin Endpoints
+
+Route index, generated from the endpoint registry; each admin route must keep a matching `###` heading:
+<!-- GENERATED-START: admin-route-index -->
+- [GET /api/admin-action-log](#get-apiadmin-action-log)
+- [POST /api/admin-telegram-broadcast](#post-apiadmin-telegram-broadcast)
+- [GET /api/api-keys](#get-apiapi-keys)
+- [POST /api/api-keys](#post-apiapi-keys)
+- [POST /api/api-keys/:id/deactivate](#post-apiapi-keysiddeactivate)
+- [POST /api/api-keys/:id/rotate](#post-apiapi-keysidrotate)
+- [POST /api/api-keys/:id/update](#post-apiapi-keysidupdate)
+- [GET /api/api-keys/audit-log](#get-apiapi-keysaudit-log)
+- [GET /api/api-keys/email-deliveries](#get-apiapi-keysemail-deliveries)
+- [POST /api/api-keys/email-deliveries](#post-apiapi-keysemail-deliveries)
+- [POST /api/api-keys/email-deliveries/revoke](#post-apiapi-keysemail-deliveriesrevoke)
+- [GET /api/api-keys/lifecycle-summary](#get-apiapi-keyslifecycle-summary)
+- [GET /api/backfill-dews](#get-apibackfill-dews) · [GET /api/backfill-dews?mode=backtest-metrics](#get-apibackfill-dewsmodebacktest-metrics) · [GET /api/backfill-dews?repair=refresh-current&dry-run=true](#get-apibackfill-dewsrepairrefresh-currentdry-runtrue) · [GET /api/backfill-dews?repair=prune-history&dry-run=true](#get-apibackfill-dewsrepairprune-historydry-runtrue)
+- [POST /api/backfill-dews?repair=refresh-current](#post-apibackfill-dewsrepairrefresh-current) · [POST /api/backfill-dews?repair=prune-history](#post-apibackfill-dewsrepairprune-history)
+- [GET /api/debug-sync-state](#get-apidebug-sync-state)
+- [POST /api/remediate-blacklist-amount-gaps](#post-apiremediate-blacklist-amount-gaps)
+- [GET /api/request-source-stats](#get-apirequest-source-stats)
+- [GET /api/reserve-attempt-history](#get-apireserve-attempt-history)
+- [POST /api/reset-blacklist-sync](#post-apireset-blacklist-sync)
+- [GET /api/rpc-provider-trial](#get-apirpc-provider-trial)
+- [GET /api/status](#get-apistatus)
+- [GET /api/status-cron-detail](#get-apistatus-cron-detail)
+- [GET /api/status-history](#get-apistatus-history)
+- [POST /api/trigger-digest](#post-apitrigger-digest)
+- [POST /api/trigger-yield-coverage-audit](#post-apitrigger-yield-coverage-audit)
+<!-- GENERATED-END: admin-route-index -->
 
 ### Admin endpoint entry
 
@@ -521,7 +550,7 @@ Deletes bounded `stress_signal_history` windows that cannot be deterministically
 
 ### `POST /api/trigger-digest`
 
-Queues deferred digest generation. An empty body, `{}`, or `{"kind":"daily"}` selects daily regeneration and bypasses its normal 1-hour dedup check. `{"kind":"weekly"}` selects weekly recovery on Monday UTC only; it preserves the weekly edition and channel dedup guards. A weekly intent expires when its requested UTC date ends, so it cannot backfill or generate another day's edition. The HTTP handler writes a bounded retryable intent into the `digest:force-run-request` D1 cache row and returns `202`; the dedicated `*/5 * * * *` digest-trigger poll slot runs due intents under the scheduled-event wall-clock and the selected job's existing lease. Transient failures retry with bounded backoff for up to three attempts, while permanent or exhausted failures remain as retained `dead_letter` state. A deliberate weekly intent has its own bounded attempt budget; it does not erase cron history or raise the automatic weekly recovery cap.
+Queues deferred digest generation. An empty body, `{}`, or `{"kind":"daily"}` selects daily regeneration and bypasses its normal 1-hour dedup check. `{"kind":"weekly"}` selects weekly recovery on Monday UTC only; it preserves the weekly edition and channel dedup guards. Daily and weekly intents expire at the end of their requested UTC day. The HTTP handler writes a bounded retryable intent into the `digest:force-run-request` D1 cache row and returns `202`; the dedicated `*/5 * * * *` digest-trigger poll slot runs due intents under the scheduled-event wall-clock and the selected job's existing lease. Transient failures retry with bounded backoff for up to three attempts, while permanent or exhausted failures remain as retained `dead_letter` state. A deliberate weekly intent has its own bounded attempt budget; it does not erase cron history or raise the automatic weekly recovery cap.
 
 An optional JSON body instead updates exactly one editorial gate: `{"styleGateMode":{"daily":"enforce"}}` or `{"styleGateMode":{"weekly":"shadow"}}`. Only `daily|weekly` and `shadow|enforce` are accepted; unknown fields, malformed/unscoped values, and two-kind updates return `400` without mutation. A scoped update is **mode-only**: it writes only that kind's mode key and does not queue or overwrite `digest:force-run-request`. It returns `202` with `ok`, `accepted`, the full effective `styleGateMode: {daily, weekly}`, and `"Style gate mode updated; no digest generation queued."`, without a force-run `requestId`. An empty body or `{}` remains the explicit separate daily force-run trigger and returns both effective modes alongside the request ID. Weekly changes apply to the next eligible scheduled weekly generation/recovery, never an out-of-slot recap.
 
@@ -669,7 +698,7 @@ This section owns the live report, freshness, retention and comparison contract.
 }
 ```
 
-`gate.failing` separates insufficient evidence from measured failures:
+`gate.failing` lists all failing gates; `gate.dwellirFailing` and `gate.comparatorFailing` attribute operator faults (mismatches stay unattributed):
 
 - `runs`: at least 24 retained chain runs.
 - `insufficient-<method>-attempts`: at least 24 non-capability attempts for each Dwellir method category (`head`, `state`, `logs`, `latest`). `success-rate:<method>` requires ≥99.5% success for that category, excluding only its own capability refusals. A skipped/unrecorded method is unknown, not a success.
@@ -682,7 +711,7 @@ This section owns the live report, freshness, retention and comparison contract.
 
 `comparator` names the newest primary head/lag/state baseline, or the planned baseline when no samples exist. `logsComparator` names its separate logs baseline (the same reference on ordinary targets); explicit `null` records an unavailable reviewed logs pin. `comparatorsByStep` lists the actual references behind each method's retained observations, including failed calls and legacy recorded comparisons, so a window spanning a comparator change is not attributed solely to the newest host. State `lastMismatch` and `lastComparatorFailure` also carry the reference actually read. A split target's comparator latency is a composite of its step-specific baselines, not a single provider measurement.
 
-`routing.statePlacement` is `preferred` when scheduled key/budget/circuit admission permits Dwellir and the chain is not disabled, otherwise `unavailable`. Preference is method/pin-scoped, not inventory membership or proof of a physical request. `routing.logScan` reports full-history log capability under that admission; retained-only Monad ranges still need an explicit interval/head check at the resolver. `DWELLIR_ROUTING_DISABLED_CHAINS` excludes listed production routes. CCIP state/log selection is independent, and page widths follow the first eligible provider. The read does not advance an open circuit to half-open; the next scheduled run may admit a cooled circuit. [Dwellir capacity preference](./process/worker-infrastructure-appendix.md#initialization-and-rpc-boundaries) records owner-approved capacity preference, not a claim that every trial gate passes or Dwellir is uniformly faster. Parity retains canonical independent incumbents, never compares Dwellir with itself and never automatically promotes providers.
+`routing.statePlacement` is `preferred` when scheduled key/budget/circuit admission permits Dwellir and the chain is not disabled, else `unavailable`. Preference is method/pin-scoped, not proof of a physical call. `routing.logScan` reflects full-history log admission; retained-only Monad still checks interval/head at the resolver. `DWELLIR_ROUTING_DISABLED_CHAINS` excludes listed routes. CCIP state/log selection is independent and page widths follow the first eligible provider. Reads never advance an open circuit, and scheduled admission never claims half-open `dwellir-evm` probes—only two-hourly parity probes recovery and closes `dwellir-evm`. [Dwellir capacity preference](./process/worker-infrastructure-appendix.md#initialization-and-rpc-boundaries) records owner-approved allocation, not universal gate passes or latency wins. Parity keeps canonical incumbents, never self-compares Dwellir, and never auto-promotes.
 
 `lastFailures` retains the newest five failed-call diagnostics per chain across both operators, newest first: `operator`, `step`, `method`, `blockParam` (tag/hex quantity/number, `fromBlock-toBlock` for `eth_getLogs`, or null; strings at most 64 characters), `httpStatus`, `rpcCode`, `message`, `errorClass`, and call clock `atSec`. Messages are sanitized with the safe-error helper, redact the actual configured header and URL-query authentication material before truncation, and are at most 160 characters. No URLs, keys, headers or full request/body payloads are retained. Older rows have no fabricated failure detail.
 
@@ -728,7 +757,7 @@ A transport timeout assigned less than the full eight-second request budget is a
 
 ### `POST /api/remediate-blacklist-amount-gaps`
 
-Admin-only bounded remediation endpoint for recoverable **EVM** blacklist rows. Candidate selection excludes Tron before the row limit; explicit `chainId=tron` returns `400` without event reads/writes. Tron amounts use the separate [transfer-replay lane](./runbooks/blacklist-sync.md#event-and-coverage-rules). Amountless EVM freezes/releases require complete same-block transfers to reconcile exactly with balances bracketing that block, then replay before the target log. Success uses `historical_balance`; proof failures are terminal `event_time_unreconciled`, provider failures retry. Recovered zero cannot trigger EURC mirror suppression. Existing amounts and suppressed history are not blindly rewritten; automatic legacy `event_time_unproven` re-review belongs to scheduled repair, outside this route's gap-only selection.
+Admin-only bounded remediation endpoint for recoverable **EVM** blacklist rows. Candidate selection excludes Tron before the row limit; explicit `chainId=tron` returns `400` without event reads/writes. Tron amounts use the separate [transfer-replay lane](./process/blacklist-sync-architecture.md#event-and-coverage-rules). Amountless EVM freezes/releases require complete same-block transfers to reconcile exactly with balances bracketing that block, then replay before the target log. Success uses `historical_balance`; proof failures are terminal `event_time_unreconciled`, provider failures retry. Recovered zero cannot trigger EURC mirror suppression. Existing amounts and suppressed history are not blindly rewritten; automatic legacy `event_time_unproven` re-review belongs to scheduled repair, outside this route's gap-only selection.
 
 Event-amount remediation hydrates chain RPC endpoints and uses the existing historical-balance provider stack, with optional dRPC. Emitted destroy amounts retain Etherscan receipt evidence. Independent current-balance snapshots keep their own evidence rules.
 

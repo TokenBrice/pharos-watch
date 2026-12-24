@@ -1,0 +1,45 @@
+{
+  "overlays": [
+    {
+      "_order": 358,
+      "assetId": "gbpa-agant",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-02",
+      "sources": [
+        {
+          "label": "Nephos GBPA reserve attestation as of September 30, 2026",
+          "url": "https://security.agant.io/doc/trust?rid=6abea083a941a8650c35ebf8&r=lz53fv2d0lk02myddnbz7&download=true"
+        },
+        {
+          "label": "Agant business platform terms",
+          "url": "https://app.agant.io/terms-of-service"
+        },
+        {
+          "label": "Agant GBPA token design",
+          "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/gbp-stablecoin-gbpa.md"
+        },
+        {
+          "label": "Agant official mainnet deployment registry",
+          "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/networks.md"
+        },
+        {
+          "label": "Verified GBPA Ethereum implementation and imported OFT source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4b55cc51901ef212a6cb4fa5e5daa6575afdd3f0"
+        }
+      ],
+      "notes": "The retrieved September 30, 2026 Nephos report identifies GBP 1,904,014.09 reserves and 1,900,346.94 GBPA across the exact five deployed networks. Named Griffin Bank/State Street balances and a segregated holder-benefit trust-account description support limited claimAndSegregation and custodyContinuity. Full Holder Terms, trust deed, MMF/share class and succession arrangements were not retrieved, so neither component is upgraded to adequate/strong. The report begins with ISAE 3000 reasonable-assurance language but ends by denying any formal assurance engagement and stating Nephos is not a regulated UK auditor. assuranceAndReconciliation is consequently limited independent attestation, not strong examination. Only period end is known; publication date is not invented. No measured ratio or shortfall is authored.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

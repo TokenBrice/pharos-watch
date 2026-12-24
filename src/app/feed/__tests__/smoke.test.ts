@@ -201,11 +201,10 @@ describe("feed routes smoke", () => {
     });
   });
 
-  it("depeg route tolerates a missing prebuild events file", async () => {
+  it("depeg route fails the build on a missing prebuild events file instead of publishing an empty feed", async () => {
     const mod = await fixtureRouteModule();
     rmSync(join(fixtureRoot!, FIXTURE_SHARD_PATH), { force: true });
-    const res = await mod.GET();
-    expect(await res.text()).not.toContain("<item>");
+    await expect(mod.GET()).rejects.toThrow(/No yearly depeg event shards found/);
   });
 
   it.each([

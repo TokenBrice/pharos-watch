@@ -25,7 +25,6 @@ import {
   type ObserverOptions,
 } from "./executable-redemption-read-client";
 import { observeEarn } from "./ember-eearn-observer";
-import { observeDStake } from "./dtrinity-dusd-observer";
 import { observeSusnNoon } from "./noon-susn-observer";
 import { observeLidoEarn } from "./lido-earnusd-observer";
 
@@ -58,39 +57,21 @@ function createDefaultClient(chain: string): ExecutableRedemptionReadClient {
   };
 }
 
+function defineObserver<Id extends ExecutableRedemptionObserverId>(
+  observerId: Id,
+  observe: ExecutableRedemptionObserverDescriptor["observe"],
+): ExecutableRedemptionObserverDescriptor {
+  return { ...EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS[observerId], observerId, observe };
+}
+
 export const EXECUTABLE_REDEMPTION_OBSERVERS = {
-  "ember-eearn-batched": {
-    ...EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS["ember-eearn-batched"],
-    observerId: "ember-eearn-batched", observe: observeEarn,
-  },
-  "dtrinity-dusd-withdrawal": {
-    ...EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS["dtrinity-dusd-withdrawal"],
-    observerId: "dtrinity-dusd-withdrawal", observe: observeDStake,
-  },
-  "noon-susn-withdrawal": {
-    ...EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS["noon-susn-withdrawal"],
-    observerId: "noon-susn-withdrawal", observe: observeSusnNoon,
-  },
-  "lido-earnusd-queue": {
-    ...EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS["lido-earnusd-queue"],
-    observerId: "lido-earnusd-queue", observe: observeLidoEarn,
-  },
-  "usdfr-par-controller": {
-    ...EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS["usdfr-par-controller"],
-    observerId: "usdfr-par-controller", observe: observeForestRoadUsdfr,
-  },
-  "apyusd-unlock-receipt": {
-    ...EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS["apyusd-unlock-receipt"],
-    observerId: "apyusd-unlock-receipt", observe: observeApyusdUnlockReceipt,
-  },
-  "monetrix-funded-queue": {
-    ...EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS["monetrix-funded-queue"],
-    observerId: "monetrix-funded-queue", observe: observeMonetrixFundedQueue,
-  },
-  "saturn-v2-queue": {
-    ...EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS["saturn-v2-queue"],
-    observerId: "saturn-v2-queue", observe: observeSaturnV2Queue,
-  },
+  "ember-eearn-batched": defineObserver("ember-eearn-batched", observeEarn),
+  "noon-susn-withdrawal": defineObserver("noon-susn-withdrawal", observeSusnNoon),
+  "lido-earnusd-queue": defineObserver("lido-earnusd-queue", observeLidoEarn),
+  "usdfr-par-controller": defineObserver("usdfr-par-controller", observeForestRoadUsdfr),
+  "apyusd-unlock-receipt": defineObserver("apyusd-unlock-receipt", observeApyusdUnlockReceipt),
+  "monetrix-funded-queue": defineObserver("monetrix-funded-queue", observeMonetrixFundedQueue),
+  "saturn-v2-queue": defineObserver("saturn-v2-queue", observeSaturnV2Queue),
 } satisfies Record<ExecutableRedemptionObserverId, ExecutableRedemptionObserverDescriptor>;
 
 export function getExecutableRedemptionObserver(id: ExecutableRedemptionObserverId): ExecutableRedemptionObserverDescriptor | null {

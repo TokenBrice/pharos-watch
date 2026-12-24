@@ -1,0 +1,1129 @@
+{
+  "entries": [
+    {
+      "_order": 8,
+      "id": "curation-2026-10-03-usdt-liquidity-00",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e5cbc44c9d389d5d6fcc27d5",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:5f227cb4135df320ca25cc38",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. U.S. Treasury bills has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 9,
+      "id": "curation-2026-10-03-usdt-liquidity-02",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:00ba64c1c785371a2101903f",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:ebe2d3ce5ba9e1f1bedbea17",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. Term reverse repurchase agreements has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 10,
+      "id": "curation-2026-10-03-usdt-liquidity-03",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:34cf70f953abf2cb4405de99",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:24d5b4c9af8a75a8fb4bcab4",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. Non-US Treasury bills has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 11,
+      "id": "curation-2026-10-03-usdt-liquidity-04",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:c271d604eb64f6f89594867f",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:7382f030dc878a890f45d19e",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. Cash and bank deposits has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 12,
+      "id": "curation-2026-10-03-usdt-liquidity-05",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:341d6f2c64fafc305f68693d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:8e5a4f964a0f206d3b3dfc78",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. Corporate bonds has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 13,
+      "id": "curation-2026-10-03-usdt-liquidity-06",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:1b2583bf4492894b18779c24",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:a56ec30ad53bdd2f46504ca7",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. Precious metals has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 14,
+      "id": "curation-2026-10-03-usdt-liquidity-07",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:cc0fa755bab6eefc4714fc4c",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:8403a37b91aeaeb334bb0207",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. Bitcoin has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 15,
+      "id": "curation-2026-10-03-usdt-liquidity-08",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:bbe3851d64bce9dedc4fb999",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:eff240c5d8893c361bb9172a",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. Public equities has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 16,
+      "id": "curation-2026-10-03-usdt-liquidity-09",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:92bd8d0d59b00333c8023716",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:5267acd65da8781775cd2035",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. Other investments has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 17,
+      "id": "curation-2026-10-03-usdt-liquidity-10",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:1f68bf53fc571605be3b0026",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:af746a222071d22d03b31d48",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "Checked latest June30 BDO report asset table/footnotes3–13, stress caveat, current report index, RID and terms. Secured loans has category/value disclosure, but no per-slice binding realization deadline or stressed maximum. Average tenor, quoted price, active markets, ownership, cash category and collateral mechanisms do not prove sale/access completion. Preserve the researched unknown horizon; do not infer a maximum from weighted/residual average."
+    },
+    {
+      "_order": 18,
+      "id": "curation-2026-10-03-usdt-maturity-00",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:e5cbc44c9d389d5d6fcc27d5",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:5f227cb4135df320ca25cc38",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "The latest report gives only weighted/residual averages (Treasury/repo/nonUS/corporate) or category/collateral description (loans/other), not complete security-level maturity dates or a portfolio contractual maximum. An average<90/<360/>360 is never maturityDaysMax; no inferred366-day maximum."
+    },
+    {
+      "_order": 19,
+      "id": "curation-2026-10-03-usdt-maturity-02",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:00ba64c1c785371a2101903f",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:ebe2d3ce5ba9e1f1bedbea17",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "The latest report gives only weighted/residual averages (Treasury/repo/nonUS/corporate) or category/collateral description (loans/other), not complete security-level maturity dates or a portfolio contractual maximum. An average<90/<360/>360 is never maturityDaysMax; no inferred366-day maximum."
+    },
+    {
+      "_order": 20,
+      "id": "curation-2026-10-03-usdt-maturity-03",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:34cf70f953abf2cb4405de99",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:24d5b4c9af8a75a8fb4bcab4",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "The latest report gives only weighted/residual averages (Treasury/repo/nonUS/corporate) or category/collateral description (loans/other), not complete security-level maturity dates or a portfolio contractual maximum. An average<90/<360/>360 is never maturityDaysMax; no inferred366-day maximum."
+    },
+    {
+      "_order": 21,
+      "id": "curation-2026-10-03-usdt-maturity-05",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:341d6f2c64fafc305f68693d",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:8e5a4f964a0f206d3b3dfc78",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "The latest report gives only weighted/residual averages (Treasury/repo/nonUS/corporate) or category/collateral description (loans/other), not complete security-level maturity dates or a portfolio contractual maximum. An average<90/<360/>360 is never maturityDaysMax; no inferred366-day maximum."
+    },
+    {
+      "_order": 22,
+      "id": "curation-2026-10-03-usdt-maturity-09",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:92bd8d0d59b00333c8023716",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:5267acd65da8781775cd2035",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "The latest report gives only weighted/residual averages (Treasury/repo/nonUS/corporate) or category/collateral description (loans/other), not complete security-level maturity dates or a portfolio contractual maximum. An average<90/<360/>360 is never maturityDaysMax; no inferred366-day maximum."
+    },
+    {
+      "_order": 23,
+      "id": "curation-2026-10-03-usdt-maturity-10",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:1f68bf53fc571605be3b0026",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:af746a222071d22d03b31d48",
+        "source:bc259af7bc817c8435aebd4d",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:ff94e8d0812914209928f94c",
+        "source:78a1629700a8201ba9ee0904",
+        "source:60f6178893a115a6a8a17625",
+        "source:9ef8718dfe6766cfd946fd8d",
+        "source:5b50aefb87f16cd70bec86a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:8393bfe66687ae179a3b919c",
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:4f1ccf7479ba9cb7ea96be64"
+      ],
+      "rationale": "The latest report gives only weighted/residual averages (Treasury/repo/nonUS/corporate) or category/collateral description (loans/other), not complete security-level maturity dates or a portfolio contractual maximum. An average<90/<360/>360 is never maturityDaysMax; no inferred366-day maximum."
+    },
+    {
+      "_order": 121,
+      "id": "uw-usdt-tether-ff8af77bfdec2f9a",
+      "assetId": "usdt-tether",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:bbe3851d64bce9dedc4fb999",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R01)",
+      "sourcesRefs": [
+        "source:3a0a6bfcc90d26424ca02c7f",
+        "source:d2775256fff51fe7240a6ad0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:3fdf95e08d38a3a91f0fbaa1",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:e6619213149ce212dee34fae",
+        "surface:813c3a1a53ea2e61dca82310"
+      ],
+      "rationale": "Exact slice maximum maturities for cash/bank deposits and indirect public-equity exposures are not published in the full report, current transparency disclosures, FAQ, legal terms or CNAD-filed RID. Cash-deposit wording does not prove all are demand deposits; active-market indirect exposures do not establish instrument-level maturity or applicability."
+    },
+    {
+      "_order": 122,
+      "id": "uw-usdt-tether-ae7153e3f83418f4",
+      "assetId": "usdt-tether",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c271d604eb64f6f89594867f",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R01)",
+      "sourcesRefs": [
+        "source:3a0a6bfcc90d26424ca02c7f",
+        "source:d2775256fff51fe7240a6ad0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:3fdf95e08d38a3a91f0fbaa1",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:e6619213149ce212dee34fae",
+        "surface:813c3a1a53ea2e61dca82310"
+      ],
+      "rationale": "Exact slice maximum maturities for cash/bank deposits and indirect public-equity exposures are not published in the full report, current transparency disclosures, FAQ, legal terms or CNAD-filed RID. Cash-deposit wording does not prove all are demand deposits; active-market indirect exposures do not establish instrument-level maturity or applicability."
+    },
+    {
+      "_order": 123,
+      "id": "uw-usdt-tether-a5ac49ecd1562e98",
+      "assetId": "usdt-tether",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdt-tether:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R01)",
+      "sourcesRefs": [
+        "source:92a08a76b45e93be2c23d7a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:3fdf95e08d38a3a91f0fbaa1",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:e6619213149ce212dee34fae",
+        "surface:813c3a1a53ea2e61dca82310",
+        "surface:44d022576b2e3d5d90dbd009",
+        "surface:f9683ff8318dcbe6a5fa2643"
+      ],
+      "rationale": "USDT direct fiat redemption terms and exact bank redemption guide disclose verified bank payment, KYC and discretionary suspensions, not an end-to-end final-bank-credit maximum SLA. RID, legal terms and FAQs also provide no such bound; token transfer speed is not fiat completion."
+    },
+    {
+      "_order": 1356,
+      "id": "L19USDT-usdt-tether-current-assurance",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:37Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L19USDT)",
+      "sourcesRefs": [
+        "source:64855ceb200dcd37b1b142e0",
+        "source:96e45b51778ea260b99a54c8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e6619213149ce212dee34fae",
+        "surface:13cab72ebf97c2f97678ad4d",
+        "surface:0dead74cbe1fdc02d2c0ee64"
+      ],
+      "rationale": "The retrieved issuer report index identifies June 30, 2026 as the latest reserve-assurance reporting point. The independent report explicitly supplies no assurance for any other date. At the frozen capture its period age is 8894821 seconds, beyond the unchanged 8640000-second assurance budget. A current-period assuranceAndReconciliation fact is not published on the reviewed reporting surfaces; re-observation, daily transparency balances and July 31 publication cannot refresh the June 30 period. This is researched current-datum nondisclosure, not evidence that the existing report is adverse or never existed."
+    },
+    {
+      "_order": 1985,
+      "id": "rs2-002-usdt-tether-deployment-controls-20261030",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:21Z",
+      "reviewer": "RS2-002 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:7651efe85eef79ec1e0872ee",
+        "source:ef2559482249442f37ece712",
+        "source:6dd6934b19e2d5360a846dc8",
+        "source:c4d3977b20c6646c48193e6e",
+        "source:a7b9237d1fbfeba9842872a4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:54e7139a797dea994566e875",
+        "surface:3fdf95e08d38a3a91f0fbaa1"
+      ],
+      "rationale": "Tether's reviewed issuer surfaces publish token contract addresses per supported protocol, a unilateral freeze power, daily circulation/reserve transparency, and an express disclaimer that third-party wrapped or bridged tokens are not Tether Tokens and are not redeemable with Tether. They publish no controller identities, signer sets, approval thresholds, timelocks, minter lists, token-level caps, economic-loss scope or per-deployment materiality for the issuer-native deployments, and no controller inventory or approval semantics for the third-party representation routes (USDT0 LayerZero OFTs, Binance-Peg, legacy Multichain, Gnosis OmniBridge, canonical rollup bridges and Stargate). Existing pinned third-party route controllers and the reviewed route tiers are preserved unchanged; no safe-authority, zero-incident, bounded-loss or complete-execution-reach conclusion is inferred."
+    },
+    {
+      "_order": 2075,
+      "id": "xnd-20261106-usdt-tether-capacity",
+      "assetId": "usdt-tether",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usdt-tether:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:18f8005cd46acb999f1bb60a",
+        "source:d560b4ec3c460085adb75bde"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:f9683ff8318dcbe6a5fa2643"
+      ],
+      "rationale": "Current Tether terms establish verified-customer fiat redemption; the operational guide confirms a bank-account payout and minimum redemption size. A minimum is not executable capacity. Neither re-opened surface publishes a funded payout facility size, aggregate processing allowance or committed completed-payout deadline; reserve backing and historical performance cannot substitute for capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 15,
+      "id": "source:5f227cb4135df320ca25cc38",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote3 (U.S. Treasury bills)",
+        "excerpt": "The “U.S. Treasury Bills” category comprises U.S. Treasury Bills with a weighted average maturity of less than 90 days.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 16,
+      "id": "source:bc259af7bc817c8435aebd4d",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page 9 / report page 4, footnotes 3–13",
+        "excerpt": "The “U.S. Treasury Bills” category comprises U.S. Treasury Bills with a weighted average maturity of less than 90 days. 4 The “Overnight Rever",
+        "assertion": "Average is not maximum or stressed realization horizon."
+      }
+    },
+    {
+      "_order": 18,
+      "id": "source:ff94e8d0812914209928f94c",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page 4 / assurance page 3, Emphasis of Matter",
+        "excerpt": "The valuation of the assets of the Company is based on normal trading conditions and does not reflect unexpected and extraordinary market conditions, or the case of key custodians or counterparties experiencing substantial illiquidity, which may result in delayed realisable values. No provision for expected credit losses was iden",
+        "assertion": "Acknowledges stress delay but publishes no per-slice maximum realization horizon."
+      }
+    },
+    {
+      "_order": 19,
+      "id": "source:78a1629700a8201ba9ee0904",
+      "value": {
+        "url": "https://tether.to/en/transparency/?tab=reports",
+        "observedAt": "2026-10-03T00:11:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Rendered Reports & Reserves tab",
+        "excerpt": "Most recent Reserves report as of June 30, 2026 UTC",
+        "assertion": "Authoritative current index identifies June 30 as latest report."
+      }
+    },
+    {
+      "_order": 20,
+      "id": "source:60f6178893a115a6a8a17625",
+      "value": {
+        "url": "https://tether.to/public/Relevant_Information_Document_-_Tether_International,_S.A._de_C.V..pdf",
+        "observedAt": "2026-10-03T00:09:43Z",
+        "datumAsOf": "2026-02-20",
+        "location": "RID PDF page 17, section 3 Safeguarding Arrangements",
+        "excerpt": "Tether primarily holds the Reserves with various third parties including banks and licensed financial institutions.",
+        "assertion": "Generic classes only; no complete names/allocation/successor protections."
+      }
+    },
+    {
+      "_order": 21,
+      "id": "source:9ef8718dfe6766cfd946fd8d",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-10-03T00:11:53Z",
+        "datumAsOf": "2026-02-26",
+        "location": "Terms section 4.1",
+        "excerpt": "The right to purchase Tether Tokens or have Tether Tokens redeemed is a contractual right personal to you.",
+        "assertion": "Known eligible-customer right, not holder trust/insolvency priority."
+      }
+    },
+    {
+      "_order": 22,
+      "id": "source:5b50aefb87f16cd70bec86a1",
+      "value": {
+        "url": "https://tether.to/en/faqs/",
+        "observedAt": "2026-10-03T00:11:54Z",
+        "datumAsOf": null,
+        "location": "FAQ: How often does Tether provide its transparency information?",
+        "excerpt": "Tether also typically publishes quarterly reports providing information on its Reserves that are held to back Tether Tokens in circulation.",
+        "assertion": "Public reporting cadence and scope; no current per-slice stress maximum/custody allocation."
+      }
+    },
+    {
+      "_order": 23,
+      "id": "source:ebe2d3ce5ba9e1f1bedbea17",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote5 (Term reverse repurchase agreements)",
+        "excerpt": "The “Term Reverse-Repurchase Agreements” category comprises fully collateralized Reverse-Repurchase Agreements with a residual average maturity of less than 90 days, where the ultimate issuer or guarantor has a rating of at least A-3.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 24,
+      "id": "source:24d5b4c9af8a75a8fb4bcab4",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote6 (Non-US Treasury bills)",
+        "excerpt": "The “Non-US Treasury Bills” have a weighted average maturity of less than 360 days.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 25,
+      "id": "source:7382f030dc878a890f45d19e",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote7 (Cash and bank deposits)",
+        "excerpt": "The “Cash & Bank Deposits” category comprises cash deposits at financial institutions.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 26,
+      "id": "source:8e5a4f964a0f206d3b3dfc78",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote8 (Corporate bonds)",
+        "excerpt": "The “Corporate Bonds” have a residual average maturity of more than 360 days.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 27,
+      "id": "source:a56ec30ad53bdd2f46504ca7",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote9 (Precious metals)",
+        "excerpt": "The “Precious Metals” category comprises LBMA standard physical gold bars owned by the Company valued using an XAU price of US$ 4,008.02/Oz closing price as published by Bloomberg on 30 June 2026.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 28,
+      "id": "source:8403a37b91aeaeb334bb0207",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote10 (Bitcoin)",
+        "excerpt": "The “Bitcoin” category comprises Bitcoins held on -chain in wallets controlled by the Company valued using a BTC price of US$ 58,642.15/Bitcoin closing price as published by Bloomberg on 30 June 2026.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 29,
+      "id": "source:eff240c5d8893c361bb9172a",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote11 (Public equities)",
+        "excerpt": "The “Public Equities” category comprises indirect gold, bitcoin, and other asset exposure, which are traded on active markets and are valued at their respective closing prices as published by Bloomberg on 30 June 2026.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 30,
+      "id": "source:5267acd65da8781775cd2035",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote12 (Other investments)",
+        "excerpt": "The “Other Investments” category comprises other investments within the Reserves that do not meet any of the criteria set out in the other categories.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 31,
+      "id": "source:af746a222071d22d03b31d48",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T00:09:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page9 / report page4, footnote13 (Secured loans)",
+        "excerpt": "The “Secured Loans” category comprises loans over collateralized by assets, subject to margin call and liquidation mechanisms designed to maintain collateral coverage.",
+        "assertion": "Exact per-slice category description; not a complete maximum-maturity, stressed-liquidity or counterparty-allocation datum."
+      }
+    },
+    {
+      "_order": 162,
+      "id": "source:3a0a6bfcc90d26424ca02c7f",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T22:55:49Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page 9 footnote 7",
+        "excerpt": "The “Cash & Bank Deposits” category comprises cash deposits at financial institutions.",
+        "assertion": "No demand/term split or maximum term of the whole deposit slice is stated."
+      }
+    },
+    {
+      "_order": 163,
+      "id": "source:d2775256fff51fe7240a6ad0",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-03T22:55:49Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF page 9 footnote 11",
+        "excerpt": "The “Public Equities” category comprises indirect gold, bitcoin, and other asset exposure",
+        "assertion": "The report does not identify instruments or state contractual maturity applicability/maximum term of the indirect exposures."
+      }
+    },
+    {
+      "_order": 164,
+      "id": "source:92a08a76b45e93be2c23d7a1",
+      "value": {
+        "url": "https://tether.to/en/redeem-tethers-to-fiat-currency/",
+        "observedAt": "2026-10-03T22:55:50Z",
+        "datumAsOf": null,
+        "location": "Step 3",
+        "excerpt": "You will also be notified when the request has been processed.",
+        "assertion": "The step-by-step bank redemption guide has no maximum request-to-final-bank-credit interval."
+      }
+    },
+    {
+      "_order": 1550,
+      "id": "source:96e45b51778ea260b99a54c8",
+      "value": {
+        "url": "https://tether.to/page-data/transparency/page-data.json",
+        "observedAt": "2026-10-10T23:34:37Z",
+        "datumAsOf": null,
+        "location": "result.data.reports.nodes[0]",
+        "excerpt": "\"reportDate\": \"June 30, 2026\"",
+        "assertion": "The retrieved current issuer report list has no reserve-assurance reporting point later than June 30, 2026."
+      }
+    },
+    {
+      "_order": 2316,
+      "id": "source:7651efe85eef79ec1e0872ee",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-10-30T11:04:21Z",
+        "datumAsOf": "2026-02-26",
+        "location": "4.5 Risk of Wrapped or Bridged Tokens",
+        "excerpt": "These Digital Tokens are not Tether Tokens. They are not sold or issued through the Site or supported by Tether, they cannot be redeemed with Tether or otherwise used with the Site and Tether assumes no liability or responsibility whatsoever for any Losses or other issues that might arise from use of such Digital Tokens.",
+        "assertion": "Tether expressly disclaims third-party wrapped or bridged tokens and any liability for them, and publishes no controller, minter, threshold, timelock, cap or verification semantics for those representations."
+      }
+    },
+    {
+      "_order": 2317,
+      "id": "source:ef2559482249442f37ece712",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-10-30T11:04:21Z",
+        "datumAsOf": "2026-02-26",
+        "location": "2. Right to Use the Service",
+        "excerpt": "Tether may suspend or terminate your access to the Site or any of the Services, freeze any Tether Tokens held by you, or terminate your Tether Token Wallet",
+        "assertion": "The issuer publishes a unilateral freeze/suspension power over its own tokens but no administrator identity, signer set, approval threshold, execution delay or per-deployment economic-loss scope."
+      }
+    },
+    {
+      "_order": 2318,
+      "id": "source:6dd6934b19e2d5360a846dc8",
+      "value": {
+        "url": "https://tether.to/en/transparency/",
+        "observedAt": "2026-10-30T11:04:21Z",
+        "datumAsOf": null,
+        "location": "Transparency",
+        "excerpt": "Information about Tether Tokens in circulation is typically published daily.",
+        "assertion": "The transparency surface publishes circulation and reserve metrics only; it publishes no deployed-control inventory or approval semantics."
+      }
+    },
+    {
+      "_order": 2319,
+      "id": "source:c4d3977b20c6646c48193e6e",
+      "value": {
+        "url": "https://tether.to/en/supported-protocols/",
+        "observedAt": "2026-10-30T11:04:21Z",
+        "datumAsOf": null,
+        "location": "Supported Protocols and Integration Guidelines",
+        "excerpt": "TETHER tokens exist on multiple blockchains and should be treated equally and interchangeably, i.e. 1 TETHER token on Blockchain X = 1 TETHER token on Blockchain Y.",
+        "assertion": "The integration page publishes token contract addresses per supported protocol only; it names no controller, bridge administrator, minter membership, cap or verification configuration."
+      }
+    },
+    {
+      "_order": 2320,
+      "id": "source:a7b9237d1fbfeba9842872a4",
+      "value": {
+        "url": "https://tether.to/en/how-it-works/",
+        "observedAt": "2026-10-30T11:04:21Z",
+        "datumAsOf": null,
+        "location": "Blockchain ready",
+        "excerpt": "issuance of Tether tokens is viable on various blockchains with varying capabilities depending on the transport protocol used.",
+        "assertion": "The issuer acknowledges transport-protocol variation but publishes no per-chain control identity or bridge approval semantics."
+      }
+    },
+    {
+      "_order": 2842,
+      "id": "source:18f8005cd46acb999f1bb60a",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": "2026-02-26",
+        "location": "Section 4.1; updated February 26, 2026",
+        "excerpt": "The right to purchase Tether Tokens or have Tether Tokens redeemed is a contractual right personal to you.",
+        "assertion": "Terms identify direct verified-customer fiat redemption; they specify entitlement and conditions rather than executable throughput or a firm completion deadline."
+      }
+    },
+    {
+      "_order": 2843,
+      "id": "source:d560b4ec3c460085adb75bde",
+      "value": {
+        "url": "https://tether.to/en/redeem-tethers-to-fiat-currency/",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "Required account/minimum; steps 1-3",
+        "excerpt": "The minimum redemption amount is 100,000 USD equivalent.",
+        "assertion": "Documents verified-account redemption to a bank account, a minimum transaction size and notification after processing; gives no quantitative capacity ceiling or committed completion bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 39,
+      "id": "surface:8393bfe66687ae179a3b919c",
+      "value": "https://tether.to/public/Relevant_Information_Document_-_Tether_International,_S.A._de_C.V..pdf"
+    },
+    {
+      "_order": 44,
+      "id": "surface:4f1ccf7479ba9cb7ea96be64",
+      "value": "https://tether.to/en/whitepaper/"
+    },
+    {
+      "_order": 367,
+      "id": "surface:44d022576b2e3d5d90dbd009",
+      "value": "https://tether.to/en/knowledge-base/"
+    },
+    {
+      "_order": 368,
+      "id": "surface:f9683ff8318dcbe6a5fa2643",
+      "value": "https://tether.to/en/redeem-tethers-to-fiat-currency/"
+    },
+    {
+      "_order": 2817,
+      "id": "surface:0dead74cbe1fdc02d2c0ee64",
+      "value": "https://tether.to/transparency/?tab=reports"
+    },
+    {
+      "_order": 3269,
+      "id": "surface:54e7139a797dea994566e875",
+      "value": "https://tether.to/en/supported-protocols/"
+    }
+  ]
+}

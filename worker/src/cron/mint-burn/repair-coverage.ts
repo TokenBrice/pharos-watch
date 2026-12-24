@@ -1,4 +1,3 @@
-import { COVERAGE_REPAIR_MAX_BLOCKS } from "./repair-policy";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -8,7 +7,7 @@ import { isDurableMintBurnDecodeReceipt, loadMintBurnDecodeQuarantineReceipts } 
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { setCacheIfNewer } from "../../lib/db-cache";
-import { loadMintBurnSupplyProofRepairCursor, mintBurnSupplyProofRepairCursorKey } from "./repair-supply-proofs";
+import { COVERAGE_REPAIR_MAX_BLOCKS, loadMintBurnSupplyProofRepairCursor, mintBurnSupplyProofRepairCursorKey } from "./repair-supply-proofs";
 import { MINT_BURN_PENDING_RUNTIME_BUDGET_MS, MINT_BURN_REQUEST_RESERVE, type runMintBurnConfigPhase } from "./run-configs";
 import { MINT_BURN_EVENT_RETENTION_SEC } from "./retention";
 import { MINT_BURN_RETRY_BOUNDARY_REQUESTS, mintBurnScanRequestFloor } from "./scan-with-retry";
@@ -173,6 +172,9 @@ export function isMintBurnCapacityOnlyRepairDebt(summary: MintBurnCoverageRepair
     || /^tx-context(?:-request-not-started)?:\d+$/.test(reason));
   return summary.supplyProofReason === "persisted-event-readback-deadline"
     || summary.conservationReason === "persisted-event-readback-deadline"
+    || ((summary.supplyProofContextShortfalls ?? 0) > 0
+      && summary.supplyProofContextRequestsNotStarted === summary.supplyProofContextShortfalls
+      && summary.repairReason === "scan-coverage-unproven")
     || summary.repairReason === "repair-runtime-exhausted" || summary.repairReason === "repair-budget-exhausted"
     || (!summary.attempted && summary.repairReason === "scan-coverage-unproven")
     || (summary.errors > 0 && ["proof-staged", "proof-committed"].includes(summary.repairReason));
@@ -324,17 +326,23 @@ export async function repairMintBurnCoverage(
       });
       budget.count += result.summary.requestBudgetUsed;
       Object.assign(summary, result.summary);
-      if (result.scanCoverage?.toBlock === toBlock && result.newLastBlock === toBlock) {
+      const supplyContextShortfall = options.supplyProofRepair === true
+        && (result.summary.supplyProofContextShortfalls ?? 0) > 0;
+      if (result.scanCoverage?.toBlock === toBlock && result.newLastBlock === toBlock && !supplyContextShortfall) {
         pendingProofs.push(result.scanCoverage);
         summary.repairReason = "proof-staged";
+      } else if (supplyContextShortfall) {
+        summary.repairReason = "scan-coverage-unproven";
       } else if (result.newLastBlock === toBlock && result.summary.advanceReason === "decode-quarantine-advance") {
         // The receipt now bounds this gap; the next discovery splits around it.
         summary.repairReason = "decode-quarantined";
       }
       // Scheduling state is not certified progress. Keep the cursor behind the
       // caller's materialization fence, including after partially persisted work.
-      const capacityOnly = summary.errors > 0 && summary.failedEventDefs.length > 0
-        && !result.rpcEvidenceIncomplete && isMintBurnCapacityOnlyRepairDebt(summary);
+      const supplyCapacityShortfall = supplyContextShortfall
+        && (result.summary.supplyProofContextRequestsNotStarted ?? 0) === (result.summary.supplyProofContextShortfalls ?? 0);
+      const capacityOnly = supplyCapacityShortfall || (summary.errors > 0 && summary.failedEventDefs.length > 0
+        && !result.rpcEvidenceIncomplete && isMintBurnCapacityOnlyRepairDebt(summary));
       const span = toBlock - fromBlock + 1;
       maxBlocks = capacityOnly ? Math.max(1, Math.floor(span / 2))
         : summary.repairReason === "proof-staged" ? Math.min(COVERAGE_REPAIR_MAX_BLOCKS,

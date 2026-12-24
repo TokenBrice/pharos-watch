@@ -1,0 +1,136 @@
+{
+  "overlays": [
+    {
+      "_order": 408,
+      "assetId": "susdat-saturn",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-10-03",
+      "sources": [
+        {
+          "label": "Saturn V2 operational credit and migration structure",
+          "url": "https://raw.githubusercontent.com/saturn-organization/saturn-yield-dollar/main/docs/v2-deployment-runbook.md"
+        },
+        {
+          "label": "Deployed exact vault share and NAV implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2b7074cf6681382b70e239063931ebe83c0f4e0a"
+        },
+        {
+          "label": "Ethereum block 26108096",
+          "url": "https://etherscan.io/block/26108096"
+        },
+        {
+          "label": "Exact STRCon product identity",
+          "url": "https://app.ondo.finance/assets/strcon"
+        },
+        {
+          "label": "Ondo structured-note family legal and custody framework",
+          "url": "https://docs.ondo.finance/ondo-stocks/legal-and-regulatory.md"
+        },
+        {
+          "label": "Exact STRCon legal-document access surface",
+          "url": "https://app.ondo.finance/legal-documentation?asset=strcon&autoOpen=true&download=doc-0"
+        },
+        {
+          "label": "Saturn reserve and assurance disclosures",
+          "url": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits.md"
+        },
+        {
+          "label": "Saturn interface terms and protocol-rights disclaimers",
+          "url": "https://saturn.credit/legal/terms-conditions"
+        },
+        {
+          "label": "Published NFT queue procedure",
+          "url": "https://saturncredit.gitbook.io/saturn-docs/solution/susdat-overview/staking-and-unstaking-process.md"
+        },
+        {
+          "label": "Saturn hosted audit index (including Certora V2 final security assessment)",
+          "url": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits.md"
+        },
+        {
+          "label": "Certora - Audit #2.pdf (downloaded and scope checked)",
+          "url": "https://3131394583-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FaoxN2WzhSM74tsJUct0C%2Fuploads%2FKNrnqGyTv1VPM2rbBIp0%2FCertora%20-%20Audit%20%232.pdf?alt=media&token=1249bd80-ea7f-4447-a7f3-ba2b5e21fd9d"
+        },
+        {
+          "label": "Certora - Formal Verification.pdf (downloaded and scope checked)",
+          "url": "https://3131394583-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FaoxN2WzhSM74tsJUct0C%2Fuploads%2FM1TsQVTqUghMuZSes4wu%2FCertora%20-%20Formal%20Verification.pdf?alt=media&token=923bdc63-98c3-49d7-92cc-f9e7c760d575"
+        },
+        {
+          "label": "Three Sigma - Audit #1.pdf (downloaded and scope checked)",
+          "url": "https://3131394583-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FaoxN2WzhSM74tsJUct0C%2Fuploads%2FPKsYColQZJy0e2AlTX7K%2FThree%20Sigma%20-%20Audit%20%231.pdf?alt=media&token=27dc0f4e-6882-4188-b46b-6f0b65f8ef9c"
+        },
+        {
+          "label": "Certora - Audit #3.pdf (downloaded and scope checked)",
+          "url": "https://3131394583-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FaoxN2WzhSM74tsJUct0C%2Fuploads%2FjP4Ej0FXvClHiADGwKLd%2FCertora%20-%20Audit%20%233.pdf?alt=media&token=a2fe3d9b-b81f-4e23-b40d-0b3aa3178646"
+        },
+        {
+          "label": "Certora - Saturn-sUSDat v2.pdf (downloaded and scope checked)",
+          "url": "https://3131394583-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FaoxN2WzhSM74tsJUct0C%2Fuploads%2FmH2VnHMcqzc5l5eygoPP%2FCertora%20-%20Saturn-sUSDat%20v2.pdf?alt=media&token=937d6687-03b4-4c9b-a525-5f180793a6a2"
+        },
+        {
+          "label": "Exact STRCon legal-documentation route (jurisdiction/eligibility gate observed)",
+          "url": "https://app.ondo.finance/legal-documentation?asset=strcon"
+        },
+        {
+          "label": "Ethereum reserve and oracle refresh, block 26197300 (2026-10-15T10:25:11Z)",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Certora Saturn-sUSDat V2 final security assessment, retrieved 2026-10-15",
+          "url": "https://files.gitbook.com/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FaoxN2WzhSM74tsJUct0C%2Fuploads%2FmH2VnHMcqzc5l5eygoPP%2FCertora%20-%20Saturn-sUSDat%20v2.pdf?alt=media&token=937d6687-03b4-4c9b-a525-5f180793a6a2"
+        }
+      ],
+      "notes": "The direct USDat receipt is listing-eligible as a strategy-vault variant and does not inherit cash-only backing. A fresh Ethereum observation at block 26197300, hash 0xcc2d6fe52717666f3a8700dbef29e3c77c5657a006aaac60c928cba68a12ab03, timestamp 2026-10-15T10:25:11Z, found 98.8598809006452% STRCon recognized value and 1.1401190993548074% actual USDat. Gross reserves and totalAssets both equal 51,544,690.719554 USDat-equivalent: actual USDat 587,670.863597 plus STRCon recognized value 50,957,019.855957; legacy mirror and unvested surplus are zero. Actual vault STRCon and module balance both equal 482,402.190105332645065269 tokens. Oracle getPrice succeeds at $105.63181698; the prior FeedDeviation observation is historical. These observations establish operational on-chain accounting, not independent securities/liabilities assurance or executable whole-book liquidity. Native mint review is scoreable and its previously identified nine role memberships were re-observed; the old unresolved-mint/anticipated-NR narrative is superseded. Financial-claim, signing-independence and recovery gaps remain separate, with no promised rating outcome. Existing unavailable metrics and components retain their original evidence date; this numeric/source refresh does not renew their admission clock. The official Certora V2 PDF retrieved on 2026-10-15 is headed Security Assessment Final Report, superseding the prior draft-only description. It covers 27 July to 5 August 2026, commits 4157ff8/f9bb4f9, and lists 11 confirmed low findings (9 fixed, 2 acknowledged) plus one informational finding (fixed), with no critical/high/medium findings. Acknowledged L-01 covers oracle/totalAssets availability and L-08 just-in-time redemption-fee capture. Older Three Sigma/Certora reports retain their historical scopes. Code reports are not financial assurance or proof of current deployed-build identity. The prior exact STRCon legal-document access attempt required permitted jurisdiction, non-US/non-BVI status and issuer eligibility; no eligibility assertion was accepted or bypassed. Exact Final Terms, KID, Saturn entitlement, seniority and recovery remain unverified. No missing STRCon rating or family-level Ondo assurance is substituted.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The current migration and reserve disclosures do not provide a measurable whole-book weighted maturity or exact note maturity schedule. Strategy preferred exposure and a cash buffer cannot be converted into an invented short-duration ladder.",
+          "sourceUrl": "https://raw.githubusercontent.com/saturn-organization/saturn-yield-dollar/main/docs/v2-deployment-runbook.md"
+        },
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "The live on-chain recognizedValue is observable, but the reviewed Saturn assurance page still describes a proposed Accountable feed and does not establish a dated independent complete financial valuation cadence for the current STRCon book. A single live mark is not a cadence measurement.",
+          "sourceUrl": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits.md"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "unavailable",
+          "rationale": "STRCon's preferred-credit underlying is identified, but exact current obligor credit analysis and note-specific credit protections were not obtained from the reviewed product/legal-document surfaces; no rating or cash-equivalent quality is inferred.",
+          "sourceUrl": "https://app.ondo.finance/legal-documentation?asset=strcon&autoOpen=true&download=doc-0"
+        },
+        "seniority": {
+          "applicability": "unavailable",
+          "rationale": "Ondo family-level structured-note collateral rights do not establish the entire Strategy preferred, STRCon note and Saturn vault-holder priority chain. Exact current note terms and the executed Saturn deed-of-gift/holder entitlement are not retrieved.",
+          "sourceUrl": "https://raw.githubusercontent.com/saturn-organization/saturn-yield-dollar/main/docs/v2-deployment-runbook.md"
+        },
+        "legalEnforceability": {
+          "applicability": "unavailable",
+          "rationale": "The Saturn runbook instructs dating a deed of gift and routing STRCon through named fund/execution entities, but does not supply that executed document. Interface terms distinguish the protocol and disclaim obligations; exact enforceable vault-holder claim and recovery scope remain unverified.",
+          "sourceUrl": "https://saturn.credit/legal/terms-conditions"
+        },
+        "valuationCadence": {
+          "applicability": "unavailable",
+          "rationale": "Current recognized STRCon NAV is externally pinned on-chain, but the older reserve disclosure promises a future proof/NAV service and does not publish current independent complete valuation and reconciliation evidence. On-chain arithmetic is not whole-book financial assurance.",
+          "sourceUrl": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits.md"
+        },
+        "maturityAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "The V2 runbook specifies a processing hold and an undated expected reopening; it does not establish a current maximum queue delay or realizable whole-note exit capacity. The observed Curve pool is a depth-limited independent trade route and cannot prove maturity or stress unwind capacity.",
+          "sourceUrl": "https://raw.githubusercontent.com/saturn-organization/saturn-yield-dollar/main/docs/v2-deployment-runbook.md"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "The exact current STRCon legal-document contents and executed Saturn entitlement were not obtained. Generic Ondo security-agent rights and vault-held token balances do not establish sUSDat default priority, recovery waterfall or realizable settlement value.",
+          "sourceUrl": "https://app.ondo.finance/legal-documentation?asset=strcon&autoOpen=true&download=doc-0"
+        }
+      }
+    }
+  ]
+}

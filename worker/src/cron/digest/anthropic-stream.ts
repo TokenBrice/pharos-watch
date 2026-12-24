@@ -20,6 +20,7 @@
 // the declined attempt's billed tokens appear.
 
 import { z } from "zod";
+import { isRecord } from "@shared/lib/type-guards";
 import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 
 export type AnthropicRefusalCategory =
@@ -32,8 +33,9 @@ export type AnthropicRefusalCategory =
 /**
  * Per-frame `data` payload envelopes. Each schema admits only the containers
  * its handler dereferences, so any other shape ignores the frame exactly like
- * invalid JSON already does. Leaf values the handler guards with `typeof` stay
- * `unknown`, so one malformed leaf never discards its valid siblings.
+ * invalid JSON already does. Leaf values the handler guards manually stay
+ * `unknown`, so one malformed leaf (such as malformed `usage.iterations`)
+ * never discards terminal `stop_reason` or valid siblings.
  */
 const AnthropicMessageStartSchema = z.object({
   message: z
@@ -67,24 +69,11 @@ const AnthropicContentBlockStartSchema = z.object({
 const AnthropicMessageDeltaSchema = z.object({
   delta: z
     .object({
-      stop_reason: z.string().nullish(),
-      stop_details: z
-        .object({
-          type: z.unknown().optional(),
-          // The API may add categories; any string is carried through and named by the known union.
-          category: z
-            .custom<AnthropicRefusalCategory | null>((value) => value === null || typeof value === "string")
-            .optional(),
-        })
-        .nullish(),
+      stop_reason: z.unknown().optional(),
+      stop_details: z.unknown().optional(),
     })
     .nullish(),
-  usage: z
-    .object({
-      output_tokens: z.unknown().optional(),
-      iterations: z.array(z.record(z.string(), z.unknown())).nullish(),
-    })
-    .nullish(),
+  usage: z.unknown().optional(),
 });
 
 const AnthropicStreamErrorSchema = z.object({
@@ -146,6 +135,16 @@ export class AnthropicStreamFailure extends Error {
   }
 }
 
+function parseTokenCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+function abortReasonOf(signal: AbortSignal): Error {
+  return signal.reason instanceof Error
+    ? signal.reason
+    : new DOMException(typeof signal.reason === "string" ? signal.reason : "Anthropic stream aborted", "AbortError");
+}
+
 /**
  * SSE frames end at a blank line. Anthropic emits LF framing, but the spec also
  * permits CRLF and bare CR, so a `\n\n`-only scan silently drops a CRLF stream.
@@ -166,7 +165,10 @@ function findFrameTerminator(buffer: string): { index: number; length: number } 
   return earliest;
 }
 
-export async function accumulateAnthropicStream(response: Response): Promise<AnthropicStreamResult> {
+export async function accumulateAnthropicStream(
+  response: Response,
+  signal?: AbortSignal,
+): Promise<AnthropicStreamResult> {
   const body = response.body;
   if (!body) {
     throw new Error("Anthropic stream: response has no body");
@@ -189,10 +191,22 @@ export async function accumulateAnthropicStream(response: Response): Promise<Ant
   let iterations: AnthropicUsageIteration[] | null = null;
   const eventCounts: Record<string, number> = {};
   const deltaTypeCounts: Record<string, number> = {};
+  let readerDone = false;
+
+  const onAbort = (): void => {
+    void reader.cancel(signal?.reason).catch(() => undefined);
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
 
   try {
+    if (signal?.aborted) {
+      throw abortReasonOf(signal);
+    }
     while (true) {
       const { done, value } = await reader.read();
+      if (signal?.aborted) {
+        throw abortReasonOf(signal);
+      }
       if (value) {
         buffer += decoder.decode(value, { stream: true });
       }
@@ -226,10 +240,14 @@ export async function accumulateAnthropicStream(response: Response): Promise<Ant
         if (result.text) accumulated += result.text;
       }
       if (streamError) break;
-      if (done) break;
+      if (done) {
+        readerDone = true;
+        break;
+      }
     }
   } finally {
-    if (streamError) {
+    signal?.removeEventListener("abort", onAbort);
+    if (!readerDone) {
       await reader.cancel().catch(() => undefined);
     }
     try {
@@ -276,12 +294,11 @@ export async function accumulateAnthropicStream(response: Response): Promise<Ant
     );
   }
 
-  // EOF before both the final message_delta and message_stop: the connection
-  // ended mid-generation. The text is a fragment and the billed usage is
-  // unknown, so it must neither be parsed nor treated as a free attempt.
-  if (stopReason === null && eventCounts.message_stop === undefined) {
+  // Require complete SSE termination with `message_stop` even if a preceding
+  // `message_delta` arrived: EOF before `message_stop` is a dropped connection.
+  if (eventCounts.message_stop === undefined) {
     throw new AnthropicStreamFailure(
-      `Anthropic stream: ended before message_stop (accumulatedChars=${accumulated.length}, events=${JSON.stringify(eventCounts)})`,
+      `Anthropic stream: ended before message_stop (stopReason=${stopReason ?? "null"}, accumulatedChars=${accumulated.length}, events=${JSON.stringify(eventCounts)})`,
       result,
       "incomplete",
     );
@@ -334,15 +351,12 @@ function handleFrame(frame: string): FrameResult {
     const parsed = parseJsonObjectWithSchema(dataStr, AnthropicMessageStartSchema);
     if (!parsed) return out;
     if (typeof parsed.message?.model === "string") out.servedModel = parsed.message.model;
-    if (typeof parsed.message?.usage?.input_tokens === "number") {
-      out.inputTokens = parsed.message.usage.input_tokens;
-    }
-    if (typeof parsed.message?.usage?.cache_creation_input_tokens === "number") {
-      out.cacheWriteTokens = parsed.message.usage.cache_creation_input_tokens;
-    }
-    if (typeof parsed.message?.usage?.cache_read_input_tokens === "number") {
-      out.cacheReadTokens = parsed.message.usage.cache_read_input_tokens;
-    }
+    const inputTokens = parseTokenCount(parsed.message?.usage?.input_tokens);
+    if (inputTokens != null) out.inputTokens = inputTokens;
+    const cacheWriteTokens = parseTokenCount(parsed.message?.usage?.cache_creation_input_tokens);
+    if (cacheWriteTokens != null) out.cacheWriteTokens = cacheWriteTokens;
+    const cacheReadTokens = parseTokenCount(parsed.message?.usage?.cache_read_input_tokens);
+    if (cacheReadTokens != null) out.cacheReadTokens = cacheReadTokens;
     return out;
   }
 
@@ -372,20 +386,29 @@ function handleFrame(frame: string): FrameResult {
   if (eventType === "message_delta") {
     const parsed = parseJsonObjectWithSchema(dataStr, AnthropicMessageDeltaSchema);
     if (!parsed) return out;
-    if (parsed.delta?.stop_reason) out.stopReason = parsed.delta.stop_reason;
-    if (parsed.delta?.stop_details?.type === "refusal") {
-      out.refusalCategory = parsed.delta.stop_details.category ?? null;
+    if (typeof parsed.delta?.stop_reason === "string" && parsed.delta.stop_reason.length > 0) {
+      out.stopReason = parsed.delta.stop_reason;
     }
-    if (typeof parsed.usage?.output_tokens === "number") out.outputTokens = parsed.usage.output_tokens;
-    if (parsed.usage?.iterations) {
-      out.iterations = parsed.usage.iterations.map((iteration) => ({
-        type: typeof iteration.type === "string" ? iteration.type : null,
-        model: typeof iteration.model === "string" ? iteration.model : null,
-        inputTokens: typeof iteration.input_tokens === "number" ? iteration.input_tokens : null,
-        cacheWriteTokens: typeof iteration.cache_creation_input_tokens === "number" ? iteration.cache_creation_input_tokens : null,
-        cacheReadTokens: typeof iteration.cache_read_input_tokens === "number" ? iteration.cache_read_input_tokens : null,
-        outputTokens: typeof iteration.output_tokens === "number" ? iteration.output_tokens : null,
-      }));
+    if (isRecord(parsed.delta?.stop_details) && parsed.delta.stop_details.type === "refusal") {
+      const category = parsed.delta.stop_details.category;
+      out.refusalCategory = typeof category === "string" ? (category as AnthropicRefusalCategory) : null;
+    }
+    if (isRecord(parsed.usage)) {
+      const outputTokens = parseTokenCount(parsed.usage.output_tokens);
+      if (outputTokens != null) out.outputTokens = outputTokens;
+      if (Array.isArray(parsed.usage.iterations)) {
+        const validIterations = parsed.usage.iterations.filter(isRecord);
+        if (validIterations.length > 0) {
+          out.iterations = validIterations.map((iteration) => ({
+            type: typeof iteration.type === "string" ? iteration.type : null,
+            model: typeof iteration.model === "string" ? iteration.model : null,
+            inputTokens: parseTokenCount(iteration.input_tokens),
+            cacheWriteTokens: parseTokenCount(iteration.cache_creation_input_tokens),
+            cacheReadTokens: parseTokenCount(iteration.cache_read_input_tokens),
+            outputTokens: parseTokenCount(iteration.output_tokens),
+          }));
+        }
+      }
     }
     return out;
   }

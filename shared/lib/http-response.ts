@@ -1,3 +1,5 @@
+import { parseDeclaredLength } from "./bounded-stream";
+
 export interface JsonHttpResponseOptions {
   status?: number;
   headers?: HeadersInit;
@@ -42,4 +44,32 @@ export function createJsonErrorResponse(
   options: Omit<JsonHttpResponseOptions, "status"> = {},
 ): Response {
   return createJsonResponse({ error: message }, { ...options, status });
+}
+
+export function etagMatches(header: string | null, etag: string): boolean {
+  if (header === null) return false;
+  const value = header.trim();
+  if (value === "*") return true;
+  // GET/HEAD use weak comparison; a comma inside an opaque tag is not a separator.
+  const tags = /[ \t]*(?:W\/)?"([\x21\x23-\x7e\x80-\xff]*)"[ \t]*(?:,|$)/gy;
+  let offset = 0;
+  let matched = false;
+  while (offset < value.length) {
+    // HTTP list recipients ignore empty members.
+    if (value[offset] === "," || value[offset] === " " || value[offset] === "\t") {
+      offset++;
+      continue;
+    }
+    tags.lastIndex = offset;
+    const tag = tags.exec(value);
+    if (!tag) return false;
+    matched ||= `"${tag[1]}"` === etag.replace(/^W\//, "");
+    offset = tags.lastIndex;
+  }
+  return matched;
+}
+
+export function declaredLengthExceeds(headers: Headers, maxBytes: number): boolean {
+  const length = parseDeclaredLength(headers.get("Content-Length"));
+  return length.status === "valid" ? length.value > maxBytes : length.status === "invalid" && length.reason === "unsafe";
 }

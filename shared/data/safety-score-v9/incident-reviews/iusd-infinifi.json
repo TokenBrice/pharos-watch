@@ -1,0 +1,186 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 751,
+      "reviewId": "inc4-iusd-infinifi-bsc-20261124",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x60b14ec49874af1ba471685cb11132101aebdf09",
+        "controlIds": [
+          "iusd-bsc-oft-bridge-contract",
+          "iusd-bsc-oft-owner-safe"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1774017375,
+      "windowEndSec": 1795478945,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:01ce291d81dfd3b61dee3e5e",
+        "surface:914b21f24205da3ee999da1b",
+        "surface:e41164983975c1e737c83b1f",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:ab652daaa3e02853cabd291c"
+      ],
+      "sourcesRefs": [
+        "source:f537486d07dfd32ff20d7ca3",
+        "source:3e24a8d36aaef39019f58b6f",
+        "source:425733dfd2c424309b505f38",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:b7046f1f6ff9a55dc2ceda7a",
+        "source:fc72c16191582011b1e9b765"
+      ]
+    },
+    {
+      "_order": 752,
+      "reviewId": "inc4-iusd-infinifi-tempo-20261124",
+      "assetId": "iusd-infinifi",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c000000000000000000000ab02d39df30bd17e",
+        "controlIds": [
+          "iusd-tempo-oft-adapter-owner-safe",
+          "iusd-tempo-tip20-issuer-adapter"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1775031655,
+      "windowEndSec": 1795478895,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:01ce291d81dfd3b61dee3e5e",
+        "surface:914b21f24205da3ee999da1b",
+        "surface:e41164983975c1e737c83b1f",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:2c7b69d26eeb715d644ac275"
+      ],
+      "sourcesRefs": [
+        "source:ca67b1e2fc0266b76998500a",
+        "source:f537486d07dfd32ff20d7ca3",
+        "source:425733dfd2c424309b505f38",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:b7046f1f6ff9a55dc2ceda7a",
+        "source:fc72c16191582011b1e9b765"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4169,
+      "id": "source:f537486d07dfd32ff20d7ca3",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero infiniFi, iUSD, or Outland Portal matches across all 1,375 records; KelpDAO (2026-04-18) excluded by 3-bracket DVN reads on all 3 lanes."
+      }
+    },
+    {
+      "_order": 4170,
+      "id": "source:3e24a8d36aaef39019f58b6f",
+      "value": {
+        "label": "Pinned BSC iUSD InfiniFiOFT creation, 3-bracket KelpDAO DVN reads, and 50k-block log scan",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "BSC blocks 87708417, 87708500, 92100422, 99197147, 135364369 and logs [135314370, 135364369]",
+        "excerpt": "BSC InfiniFiOFT 0x60b14ec4... created blk 87708417 (2026-03-20T14:36:15Z, hash 0xca0c9b16...); peered solely to ETH EID 30101; 3 KelpDAO brackets prove 2-of-2 [Google + LZ Labs] at blks 87708500 (Mar 20) & 92100422 (Apr 12), hardened to 5-of-5 [Horizen+Luganodes+P2P+DT+Canary] by blk 99197147 (May 19); owner Safe 0x80608f85... intact, paused() not exposed (reverts), 0 admin logs across 50,000 blocks."
+      }
+    },
+    {
+      "_order": 4171,
+      "id": "source:425733dfd2c424309b505f38",
+      "value": {
+        "label": "infiniFi documentation & security hub",
+        "url": "https://docs.infinifi.xyz/",
+        "observedAt": "2026-11-24T00:09:05Z",
+        "location": "Published infiniFi documentation and security disclosures",
+        "excerpt": "No bridge compromise, unauthorized iUSD mint, Outland Portal incident, or active LayerZero OFT pause disclosed for Ethereum, BSC, or Tempo."
+      }
+    },
+    {
+      "_order": 4172,
+      "id": "source:b7046f1f6ff9a55dc2ceda7a",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels (Ethereum, BSC, Tempo)",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:35:00Z",
+        "location": "ethereum.dvns, bsc.dvns, and tempo.dvns directories",
+        "excerpt": "Maps ETH/BSC/Tempo DVNs: Google, Frax, P2P, Deutsche Telekom, Horizen, Luganodes, Canary, LayerZero Labs, and LZDeadDVN."
+      }
+    },
+    {
+      "_order": 4173,
+      "id": "source:fc72c16191582011b1e9b765",
+      "value": {
+        "label": "Rekt leaderboard incident screen (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero infiniFi, iUSD, or Outland Portal entries across 333 published leaderboard entries; KelpDAO excluded by 3-bracket DVN reads."
+      }
+    },
+    {
+      "_order": 4174,
+      "id": "source:ca67b1e2fc0266b76998500a",
+      "value": {
+        "label": "Pinned Tempo iUSD TIP-20 & OFTAdapter creations, paused=false state, 3-bracket KelpDAO DVN reads, and 50k-block log scans",
+        "url": "https://api-tempo-mainnet.n.dwellir.com/",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Tempo blocks 12424756, 12430519, 12431000, 15000000, 20794045, 50507012 and logs [50457013, 50507012]",
+        "excerpt": "Tempo TIP-20 iUSD created 12424756 (2026-04-01T08:20:55Z), OFTAdapter 0xfa339b5a... created 12430519 (2026-04-01T09:08:04Z); peered to ETH EID 30101; 3 KelpDAO brackets prove 2-of-2 [LZ Labs + Frax] at blks 12431000 (Apr 1) & 15000000 (Apr 16), hardened to 4-of-4 [P2P+Horizen+Canary+Frax] by blk 20794045 (May 19); at blk 50507012 paused()=false, owner Safe 0x80608f85... intact, 0 admin logs in 50k blocks on both token and adapter."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2167,
+      "id": "surface:01ce291d81dfd3b61dee3e5e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.infinifi.xyz/",
+        "finding": "infiniFi documentation and security hub (docs.infinifi.xyz) fetched on 2026-11-24 and searched for iUSD, InfiniFiOFT, LayerZero, Outland PortalHub, OutlandVault, BSC, Tempo, pause, exploit, or incident notices. Zero control-domain incidents or active bridge pauses disclosed; public docs are not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2168,
+      "id": "surface:914b21f24205da3ee999da1b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for infiniFi, iUSD, Outland, LayerZero, and exact contract addresses. Zero infiniFi/iUSD/Outland matches; KelpDAO (2026-04-18) excluded by pinned 3-bracket DVN reads."
+      }
+    },
+    {
+      "_order": 2169,
+      "id": "surface:e41164983975c1e737c83b1f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for infiniFi, iUSD, and Outland. Zero matches; KelpDAO excluded by pinned 3-bracket DVN reads."
+      }
+    },
+    {
+      "_order": 2170,
+      "id": "surface:ab652daaa3e02853cabd291c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0x60b14ec49874af1ba471685cb11132101aebdf09#events",
+        "finding": "BSC InfiniFiOFT 0x60b14ec49874af1ba471685cb11132101aebdf09 creation pinned at BSC block 87708417 (2026-03-20T14:36:15Z, hash 0xca0c9b16...). Bounded 50,000-block eth_getLogs over [135314370, 135364369] via Alchemy BSC RPC returned 0 admin/pause/role/upgrade/peer matches (bounded empty result, not lifetime proof). Pinned finalized block 135364369 (2026-11-24T00:09:05Z, hash 0x3d6bafd6...): owner()=0x80608f85... (infiniFi Safe), peered to EID 30101 (0xdd1cb2e1...), totalSupply=0. Three KelpDAO bracket reads on BSC EndpointV2 0x1a440760... / ReceiveUln302 0xb217266c... confirm 2-of-2 [Google + LZ Labs] at blocks 87708500 (2026-03-20T14:36:52Z, hash 0x217d96c1...) and 92100422 (2026-04-12T12:08:07Z, hash 0x4efafc08...), hardened to 5-of-5 [Horizen + Luganodes + P2P + Deutsche Telekom + Canary] by block 99197147 (2026-05-19T12:26:42Z, hash 0xeb1db2cf...)."
+      }
+    },
+    {
+      "_order": 2171,
+      "id": "surface:2c7b69d26eeb715d644ac275",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explore.tempo.xyz/address/0x20c000000000000000000000ab02d39df30bd17e",
+        "finding": "Tempo TIP-20 iUSD 0x20c000000000000000000000ab02d39df30bd17e created block 12424756 (2026-04-01T08:20:55Z, hash 0x30d508dc...); OFTAdapter 0xfa339b5a3ad03fd9ff048f574636b60d0fc7538a created block 12430519 (2026-04-01T09:08:04Z, hash 0xc9f7ba9f...). Bounded 50,000-block eth_getLogs over [50457013, 50507012] via Dwellir Tempo RPC returned 0 admin/pause/role/upgrade/peer matches on both TIP-20 and OFTAdapter (bounded empty result, not lifetime proof). Pinned finalized Tempo block 50507012 (2026-11-24T00:08:15Z, hash 0x679e506e...): TIP-20 paused()=false, owner()=0x80608f85..., peered to EID 30101 (0xdd1cb2e1...). Three KelpDAO bracket reads on Tempo EndpointV2 0x20bb7c2e... / ReceiveUln302 0x0b6f08c2... confirm 2-of-2 [LayerZero Labs + Frax] at blocks 12431000 (2026-04-01T09:12:01Z, hash 0x2134b1b7...) and 15000000 (2026-04-16T03:58:40Z, hash 0x28e974d4...), hardened to 4-of-4 [P2P + Horizen + Canary + Frax] by block 20794045 (2026-05-19T11:41:33Z, hash 0xe39064a3...)."
+      }
+    }
+  ]
+}

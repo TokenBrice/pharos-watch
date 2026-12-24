@@ -3,21 +3,18 @@ import { ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
+import type { AdapterFn } from "./types";
 import { DECIMALS_SELECTOR, encodeAddress, encodeBalanceOfCallData, TOTAL_VALUE_SELECTOR } from "../../lib/evm-selectors";
 import { buildCoverageShortfallWarnings, decimalNumberFromBigInt, slicesFromValues, validateDecimals } from "./slice-math";
 import { buildRedemptionSnapshotMetadata } from "./redemption";
-import { makeOnchainCallers } from "./onchain";
+import { bindAdapterCalls } from "./onchain";
 import { notApplicableFreshnessMetadata } from "./freshness";
 import { requireOnchainInput } from "./input-guards";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const CHECK_BALANCE_SELECTOR = "0x5f515226";
 
-type OriginVaultBalancesParams = LiveReserveAdapterParamsByKey["origin-vault-balances"];
 
 interface OriginVaultAssetState {
   sourceKey?: string;
@@ -30,18 +27,9 @@ interface OriginVaultAssetState {
   depType?: ReserveSlice["depType"];
 }
 
-function readParams(config: LiveReservesConfig): OriginVaultBalancesParams {
-  return parseLiveReserveAdapterParams("origin-vault-balances", config.params);
-}
-
-export async function fetchOriginVaultBalancesReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchOriginVaultBalancesReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "origin-vault-balances");
-  const params = readParams(config);
+  const params = parseLiveReserveAdapterParams("origin-vault-balances", config.params);
   const coinDeployment = coin.contracts?.find((entry) => entry.chain === input.chain);
   if (!coinDeployment) {
     throw new Error(`origin-vault-balances has no reviewed ${input.chain} deployment for ${coin.id}`);
@@ -49,13 +37,7 @@ export async function fetchOriginVaultBalancesReserves(
   const timeoutMs = 12_000;
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl, timeoutMs });
   ctx = plan.ctx;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-    timeoutMs,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx, timeoutMs);
   const values: OriginVaultAssetState[] = await mapWithConcurrency(params.assets, 4, async (asset) => {
     const [raw, idleRaw] = await Promise.all([
       onchain.uint256(params.vaultAddress, `${CHECK_BALANCE_SELECTOR}${encodeAddress(asset.address)}`),
@@ -178,4 +160,4 @@ export async function fetchOriginVaultBalancesReserves(
       }),
     },
   };
-}
+};

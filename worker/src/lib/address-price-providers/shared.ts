@@ -180,7 +180,7 @@ export function finalizeAddressPriceDiagnosticAttempts(
 ): PricingProviderAttemptDiagnostic {
   if (!diagnostic.assetAttempts?.length) return diagnostic;
   const quotesByTarget = new Map(quotes.map((quote) => [
-    `${quote.stablecoinId}:${quote.chain}:${quote.address.toLowerCase()}`,
+    `${quote.stablecoinId}:${quote.chain}:${normalizeAddressForKey(quote.address)}`,
     quote,
   ]));
   const rejectionEntries = Object.entries(diagnostic.rejectionReasonCounts ?? {})
@@ -192,7 +192,7 @@ export function finalizeAddressPriceDiagnosticAttempts(
     ...diagnostic,
     assetAttempts: diagnostic.assetAttempts.map((attempt) => {
       const quote = attempt.chain && attempt.target
-        ? quotesByTarget.get(`${attempt.assetId}:${attempt.chain}:${attempt.target.toLowerCase()}`)
+        ? quotesByTarget.get(`${attempt.assetId}:${attempt.chain}:${normalizeAddressForKey(attempt.target)}`)
         : undefined;
       if (quote) {
         return {

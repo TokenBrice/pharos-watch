@@ -1,0 +1,72 @@
+{
+  "overlays": [
+    {
+      "_order": 276,
+      "assetId": "savusd-avant",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Avant issuer transparency/metrics API for the avUSD system (net NAV, long buckets, Hyperliquid short positions)",
+          "url": "https://app.avantprotocol.com/api/metrics/avusd"
+        },
+        {
+          "label": "Avant risk-management documentation (capital structure and tranches: savUSD senior, avUSDx junior, Reserve Fund loss ordering)",
+          "url": "https://docs.avantprotocol.com/security/risk-management.md"
+        },
+        {
+          "label": "Avant Reserve Fund documentation",
+          "url": "https://docs.avantprotocol.com/security/reserve-fund.md"
+        },
+        {
+          "label": "Avant contract addresses (avUSD, savUSD ERC-4626 vault, avUSDx MAX token, PriceStorage)",
+          "url": "https://docs.avantprotocol.com/security/contract-addresses.md"
+        },
+        {
+          "label": "Avalanche C-Chain public RPC used for the pinned savUSD/avUSD/avUSDx reads",
+          "url": "https://avalanche-c-chain-rpc.publicnode.com"
+        }
+      ],
+      "notes": "savUSD is the senior-tranche ERC-4626 staking wrapper of avUSD; its mechanism is the avUSD market-neutral strategy engine plus tranche seniority (avUSDx junior and the Reserve Fund absorb losses before savUSD). Measured on Avalanche at a finalized block on 2026-07-20 (~20:10 UTC): savUSD totalSupply 82,479,895.708400 with totalAssets 97,808,077.405048 avUSD (convertToAssets(1e18)=1.185841), avUSD system totalSupply 115,456,958.713977, and avUSDx junior totalSupply 11,808,378.352438 valued at PriceStorage.lastPrice 1.228506 (timestamp 2026-07-16T23:59:25Z) for $14,506,663.66 of junior first-loss capital. The three metrics are reported at the avUSD SYSTEM level rather than allocated to savUSD alone, which is the conservative choice: hedgeCoverageRatio 0.998158 is the issuer transparency API's period-end 2026-07-14 aggregate delta proxy (full non-stable long buckets $7,778,586.88 vs two Hyperliquid shorts $7,764,260.36, an observed aggregate not a venue-account reconciliation); marginBufferPct 12.564564 is junior capital over avUSD senior supply; lossAbsorptionShare 0.111621 is junior capital over combined senior-plus-junior capital. savUSD sits senior to avUSDx so its realized protection is at least the measured junior tranche, but the junior also protects unstaked avUSD, so no larger savUSD-specific buffer is claimed. All components are limited: the evidence is issuer-operated telemetry with weekly NAV (Pennyworks) and no independent position-level attestation. NOT established: the current funded Reserve Fund balance (documented to precede avUSDx in the loss order but excluded from the numeric metric); a venue-account reconciliation of the hedges; the savUSD cooldown-queue depth under stress; and any independently reproduced pinned-block proof of every strategy balance. The historical 12.564564% was junior-tranche capital divided by senior avUSD supply, not a derivatives-account margin balance or maintenance-margin buffer. No matched venue equity and requirement denominator is established by the cited API. Fresh partial measurement at Avalanche block 103844955 (2026-12-23T00:13:27Z): savUSD supply 57,723,758.6955 with 70,773,615.9668 avUSD of assets (rate 1.226074), avUSD supply 88,837,451.47, and avUSDx supply 10,357,301.66 at PriceStorage 1.296404 for $13,427,247 of junior capital. That refreshes lossAbsorptionShare to 0.131299 and junior-to-senior coverage to 0.151144; the hedge ratio keeps its July 14 snapshot and the component ratings are unchanged.",
+      "metrics": {
+        "hedgeCoverageRatio": 0.998158,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": 0.131299
+      },
+      "analogousMetrics": {
+        "savusdRate": 1.226074,
+        "savusdSupply": 57723758.6955,
+        "savusdTotalAssetsAvusd": 70773615.9668,
+        "avusdxJuniorCapitalUsd": 13427247,
+        "juniorToSeniorCoverageRatio": 0.151144
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        }
+      },
+      "metricApplicability": {
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The historical 12.564564% was junior-tranche capital divided by senior avUSD supply, not a derivatives-account margin balance or maintenance-margin buffer. No matched venue equity and requirement denominator is established by the cited API.",
+          "sourceUrl": "https://app.avantprotocol.com/api/metrics/avusd"
+        }
+      }
+    }
+  ]
+}

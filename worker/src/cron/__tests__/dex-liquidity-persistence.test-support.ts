@@ -7,6 +7,31 @@ import type { FullScoreResult } from "../dex-liquidity/types";
 import { summarizeRetainedPoolVolume } from "../dex-liquidity/scoring-helpers";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
+import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+
+/** Reads through the returned database answer as if every earlier run was measured on the current TVL basis. */
+export function onCurrentTvlBasis(db: D1Database): D1Database {
+  const stamp = <T>(row: T): T => {
+    if (row == null) return row;
+    const { metadata } = row as { metadata?: unknown };
+    let stamped = metadata;
+    try {
+      if (typeof metadata === "string") {
+        stamped = JSON.stringify({ methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, ...JSON.parse(metadata) });
+      }
+    } catch { /* malformed metadata is the fixture's point */ }
+    return { ...row, metadata: stamped, methodology_version: LIQUIDITY_METHODOLOGY_VERSION };
+  };
+  const wrap = (statement: D1PreparedStatement) => ({
+    bind: (...values: unknown[]) => wrap(statement.bind(...values)),
+    first: async () => stamp(await statement.first()),
+    all: async () => {
+      const read = await statement.all();
+      return { ...read, results: read.results.map(stamp) };
+    },
+  }) as unknown as D1PreparedStatement;
+  return { prepare: (sql: string) => wrap(db.prepare(sql)) } as unknown as D1Database;
+}
 
 /** Availability record of one retained pool whose 24h and 7d readings were observed at `asOfSec`. */
 export function makeCompleteVolumeAvailability(volume24hUsd: number, volume7dUsd: number, asOfSec = 1_800_000_000) {

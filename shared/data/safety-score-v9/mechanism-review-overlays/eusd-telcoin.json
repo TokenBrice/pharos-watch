@@ -1,0 +1,45 @@
+{
+  "overlays": [
+    {
+      "_order": 105,
+      "assetId": "eusd-telcoin",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Telcoin Digital Asset Bank Customer Agreement, effective June 15, 2026",
+          "url": "https://bank.telco.in/customer-agreement"
+        },
+        {
+          "label": "Telcoin Digital Asset Bank Terms of Use, effective June 15, 2026",
+          "url": "https://bank.telco.in/terms-of-use"
+        },
+        {
+          "label": "Nebraska Financial Innovation Act reserve requirements",
+          "url": "https://nebraskalegislature.gov/laws/statutes.php?statute=8-3009"
+        },
+        {
+          "label": "Battle Creek State Bank customer agreement for Telcoin eUSD purchase and redemption accounts, effective July 21, 2026",
+          "url": "https://bank.telco.in/bcsb-customer-agreement"
+        }
+      ],
+      "notes": "Refreshed 2026-08-08. The binding TDAB Customer Agreement transfers the redemption right with each eUSD token subject to onboarding, defines at-least-1:1 unencumbered liquid reserves in segregated accounts for holders, excludes those reserves from general debts, and gives holder redemption claims priority over other TDAB claims subject to bankruptcy law. This supports limited claim and segregation because no public trust or independent legal opinion establishes a direct reserve-property interest or tests insolvency treatment. The July 21 Battle Creek State Bank agreement identifies an operational purchase/redemption account relationship but does not establish that bank as a reserve custodian. The complete reserve-bank/custodian set, allocations, subcustody, anti-rehypothecation controls, substitute-provider coverage, and bank-failure recovery remain unpublished, so custody continuity stays unavailable. Assurance and reconciliation also remains unavailable because no current eUSD-specific independent reserve-to-liability report is public.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Telcoin customer agreement and terms do not publish a current eUSD-specific independent reserve report or reserve-to-liability reconciliation.",
+          "sourceUrl": "https://bank.telco.in/customer-agreement"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The TDAB and Battle Creek State Bank agreements identify issuance and redemption banking rails but do not identify the complete eUSD reserve-bank/custodian set, allocations, subcustody, anti-rehypothecation controls, substitute-provider coverage, or bank-failure recovery mechanics.",
+          "sourceUrl": "https://bank.telco.in/bcsb-customer-agreement"
+        }
+      }
+    }
+  ]
+}

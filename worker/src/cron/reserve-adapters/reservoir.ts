@@ -1,8 +1,7 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import type { AdapterFn, AdapterContext } from "./types";
 import {
   buildUnknownExposureWarning,
   decimalNumberFromBigInt,
@@ -25,7 +24,7 @@ import { encodeFunctionData, parseAbi } from "viem/utils";
 import {
   boolObservation, executeEvmObservationPlan, pinnedBlockPlan, rawObservation, uint256Observation,
   type AnyEvmObservationField, type EvmObservationValues,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import { buildRedemptionSnapshotMetadata } from "./redemption";
 
 const ReservoirBalanceItemSchema = z.object({
@@ -533,12 +532,7 @@ async function fetchReservoirPayload(
   return { payload, adapted: adaptReservoirReserves(payload) };
 }
 
-export async function fetchReservoirReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  parentSignal: AbortSignal,
-  parentCtx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchReservoirReserves: AdapterFn = async (coin, config, parentSignal, parentCtx) => {
   const primaryInput = requireJsonInputFromConfig(config, "reservoir");
 
   const siblings = new AbortController();
@@ -684,4 +678,4 @@ export async function fetchReservoirReserves(
         : {}),
     },
   };
-}
+};

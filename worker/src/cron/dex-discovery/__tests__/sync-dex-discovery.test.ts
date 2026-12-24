@@ -635,7 +635,6 @@ describe("syncDexDiscovery", () => {
       coinsCrawled: 0,
       poolsDiscovered: 0,
       budgetExhausted: true,
-      stagingWritesSkippedForBudget: 0,
       cleanupSkippedForBudget: false,
       deploymentOutcomesWritten: 1,
       observedDeploymentOutcomesWritten: 1,

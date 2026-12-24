@@ -28,22 +28,7 @@ const WORDS_PER_MINUTE = 220;
 
 type MarkdownComponentProps<T extends keyof React.JSX.IntrinsicElements> = React.ComponentProps<T> & { node?: unknown };
 
-interface HastNode {
-  type?: string;
-  tagName?: string;
-  properties?: {
-    id?: unknown;
-    className?: unknown;
-  };
-  value?: string;
-  children?: HastNode[];
-  position?: {
-    start?: {
-      line?: number;
-    };
-  };
-}
-
+import { extractHastText, rehypeCollectH2Headings, type HastNode } from "@/app/_shared/markdown-headings";
 // The root "%s | Pharos" template already brands the title; never repeat "Pharos" here.
 function buildDocMetadataTitle(doc: { title: string; seoTitle?: string }): string {
   if (doc.seoTitle) return doc.seoTitle;
@@ -60,12 +45,6 @@ function getMarkdownNodeText(node: HastNode | undefined): string {
   if (!node) return "";
   if (typeof node.value === "string") return node.value;
   return (node.children ?? []).map((child) => getMarkdownNodeText(child)).join(" ");
-}
-
-function extractHastText(node: HastNode | undefined): string {
-  if (!node) return "";
-  if (node.type === "text" || typeof node.value === "string") return node.value ?? "";
-  return (node.children ?? []).map(extractHastText).join("");
 }
 
 function findFirstMarkdownNodeByTag(node: HastNode | undefined, tagName: string): HastNode | undefined {
@@ -240,33 +219,6 @@ const mdxComponents = {
     />
   ),
 };
-
-/**
- * Collects level-2 (`<h2>`) headings in `rehypePlugins` immediately after
- * `rehypeSlug`, reading each rendered DOM `id` directly so TOC anchors match
- * rendered headings by construction without a second markdown or slugger pass.
- */
-function rehypeCollectH2Headings(headings: DocTocHeading[]) {
-  return () => (tree: HastNode): void => {
-    headings.length = 0;
-    const visit = (node: HastNode): void => {
-      if (node.type === "element" && node.tagName === "h2") {
-        const id = typeof node.properties?.id === "string" ? node.properties.id : "";
-        const text = extractHastText(node).replace(/\s+/g, " ").trim();
-        // Renderer-generated headings (GFM's sr-only footnote label) have no source position.
-        if (id && text && node.position) {
-          headings.push({ id, text });
-        }
-        return;
-      }
-      for (const child of node.children ?? []) {
-        visit(child);
-      }
-    };
-
-    visit(tree);
-  };
-}
 
 function renderDoc(doc: (typeof PUBLIC_DOC_BY_SLUG extends ReadonlyMap<string, infer T> ? T : never), slug: string) {
   const source = preparePublicDocMarkdown(fs.readFileSync(path.join(DOCS_DIR, doc.source), "utf-8"), {

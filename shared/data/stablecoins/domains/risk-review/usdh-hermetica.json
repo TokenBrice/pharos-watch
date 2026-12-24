@@ -9,7 +9,7 @@
   },
   "oracleRisk": {
     "tier": "opaque-or-unknown",
-    "summary": "USDh is issuer-minted from deposited USDC or USDT and backed by a centrally operated BTC basis strategy; Hermetica may pause redemptions when valuation feeds fail but does not expose a borrower-liquidation oracle path.",
+    "summary": "USDh is issuer-minted from deposited USDC or USDT and backed by a centrally operated BTC basis strategy; Hermetica may pause redemptions when valuation feeds fail but does not expose a borrower-liquidation oracle path. The Stacks contract prices USDCx at a fixed 1:1 without a feed and sBTC from a signed Pyth update; the feeds behind Hermetica's off-chain valuation are undisclosed.",
     "role": "coin-price-feed",
     "branchModel": "single-path",
     "branchApplicability": {

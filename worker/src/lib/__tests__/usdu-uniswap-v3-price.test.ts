@@ -37,9 +37,9 @@ describe("Universal USD exact Uniswap v3 recovery", () => {
   const SMALL_SQRT = 79205237831673328560433859375n;
   const DEPTH_SQRT = 79259423742864703010706301454n;
   const encode = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values);
-  function context(): LivePriceContext {
+  function context(overrides: Partial<PeggedAsset> = {}): LivePriceContext {
     return { assetsById: new Map([["usdt-tether", { id: "usdt-tether", price: 0.999782, priceSource: "coingecko", priceConfidence: "single-source",
-      priceObservedAt: NOW - 20, priceObservedAtMode: "upstream" } as PeggedAsset]]) };
+      priceObservedAt: NOW - 20, priceObservedAtMode: "upstream", ...overrides } as PeggedAsset]]) };
   }
   function fixture(overrides: Record<number, `0x${string}`> = {}) {
     const rows = [
@@ -68,6 +68,9 @@ describe("Universal USD exact Uniswap v3 recovery", () => {
     expect(result).toMatchObject({ source: "uniswap-v3-exact", confidence: "fallback", observedAt: NOW - 20, observedAtMode: "upstream" });
     expect(result?.price).toBeCloseTo(1.000298588359182, 12);
     expect(isPublicImpactCircuitKey(usduUniswapV3Provider.liveCircuitSource!)).toBe(false);
+
+    const localParent = await fetchUsduUniswapV3Price(context({ priceSource: "binance", priceObservedAtMode: "local_fetch" }));
+    expect(localParent).toMatchObject({ observedAt: NOW - 20, observedAtMode: "local_fetch" });
   });
   it("limits recovery to Universal USD rather than other USDU deployments", () => {
     expect(usduUniswapV3Provider.matches("usdu-universal")).toBe(true);

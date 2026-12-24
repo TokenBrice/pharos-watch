@@ -399,20 +399,18 @@ describe("compareBlacklistEvents transaction-position ties", () => {
     expect(compareBlacklistEvents(earlier, later)).toBe(-2);
   });
 
-  it("withholds cross-transaction order when either Tron position is unobserved", () => {
+  it("groups unobserved positions before observed positions for presentation", () => {
     const observed = { id: `tron-${TX_A}-0`, timestamp: T, blockNumber: B, chainId: "tron", txHash: TX_A, transactionIndex: 3 };
     const unobserved = { id: `tron-${TX_B}-0`, timestamp: T, blockNumber: B, chainId: "tron", txHash: TX_B, transactionIndex: null };
-    expect(compareBlacklistEvents(observed, unobserved)).toBe(0);
-    expect(compareBlacklistEvents(unobserved, observed)).toBe(0);
+    expect(compareBlacklistEvents(observed, unobserved)).toBeGreaterThan(0);
+    expect(compareBlacklistEvents(unobserved, observed)).toBeLessThan(0);
   });
 
   it("never compares transaction-local indexes across chains or inside one transaction", () => {
-    // Before the both-Tron guard this pair compared 9 - 0; the id-derived
-    // presentation order (2 vs 5) must decide instead.
     const tron = { id: `tron-${TX_A}-2`, timestamp: T, blockNumber: B, chainId: "tron", txHash: TX_A, transactionIndex: 9 };
     const evm = { id: "ethereum-0xbb-5", timestamp: T, blockNumber: B, chainId: "ethereum", txHash: "0xbb", transactionIndex: 0 };
-    expect(compareBlacklistEvents(tron, evm)).toBe(-3);
-    expect(compareBlacklistEvents(evm, tron)).toBe(3);
+    expect(compareBlacklistEvents(tron, evm)).toBeGreaterThan(0);
+    expect(compareBlacklistEvents(evm, tron)).toBeLessThan(0);
     // Same transaction: the array suffix orders the events, not the shared position.
     const first = { id: `tron-${TX_A}-0`, timestamp: T, blockNumber: B, chainId: "tron", txHash: TX_A, transactionIndex: 4 };
     const second = { id: `tron-${TX_A}-1`, timestamp: T, blockNumber: B, chainId: "tron", txHash: TX_A, transactionIndex: 4 };

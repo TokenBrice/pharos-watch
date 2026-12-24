@@ -42,7 +42,7 @@ interface CandidateRow {
   chat_id: string;
 }
 
-async function loadCandidateChats(db: D1Database, cutoffSec: number, limit: number): Promise<string[]> {
+async function loadCandidateChats(db: D1Database, cutoffSec: number, nowSec: number, limit: number): Promise<string[]> {
   const result = await db
     .prepare(
       `SELECT s.chat_id AS chat_id
@@ -51,7 +51,7 @@ async function loadCandidateChats(db: D1Database, cutoffSec: number, limit: numb
         ORDER BY s.last_active_at ASC
         LIMIT ?`,
     )
-    .bind(cutoffSec, limit)
+    .bind(cutoffSec, nowSec, limit)
     .all<CandidateRow>();
   return (result.results ?? []).map((row) => row.chat_id);
 }
@@ -75,14 +75,14 @@ export async function runTelegramInactiveCleanup(
   throwIfAborted(signal);
 
   const cutoffSec = now - INACTIVE_RETENTION_SEC;
-  const candidates = await loadCandidateChats(db, cutoffSec, MAX_DELETIONS_PER_RUN);
+  const candidates = await loadCandidateChats(db, cutoffSec, now, MAX_DELETIONS_PER_RUN);
   throwIfAborted(signal);
 
   const deletionResults = await mapWithConcurrency(
     candidates,
     1,
     async (chatId) => {
-      return await purgeInactiveTelegramSubscriber(db, chatId, cutoffSec) ? 1 : 0;
+      return await purgeInactiveTelegramSubscriber(db, chatId, cutoffSec, now) ? 1 : 0;
     },
     { signal },
   );

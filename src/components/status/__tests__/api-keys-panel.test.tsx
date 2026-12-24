@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ApiKeyEmailDeliverySummary } from "@pharos/contracts/api-keys";
@@ -10,8 +12,6 @@ import {
 
 const btn = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const clickBtn = (name: string | RegExp) => fireEvent.click(btn(name));
-const jsonResp = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 
 function openCreateAndSubmit(name = "Digest Key", configure?: () => void) {
   const trigger = btn(/create read key/i);
@@ -26,7 +26,7 @@ function mockUncertainReplay(body: unknown) {
   return vi.mocked(fetch)
     .mockRejectedValueOnce(new TypeError("connection closed"))
     .mockImplementationOnce(async (_input, init) =>
-      jsonResp(body, 200, { "Idempotency-Key": new Headers(init?.headers).get("Idempotency-Key") ?? "", "X-Idempotent-Replay": "true" }),
+      jsonResponse(body, 200, { "Idempotency-Key": new Headers(init?.headers).get("Idempotency-Key") ?? "", "X-Idempotent-Replay": "true" }),
     );
 }
 
@@ -37,7 +37,7 @@ describe("ApiKeysPanel create and token recovery", () => {
     const { refetch } = renderPanel([]);
 
     const createTrigger = openCreateAndSubmit("Digest Key", () => {
-      expect(screen.getByText(/Default 90 days from creation/i)).toBeTruthy();
+      expectText(/Default 90 days from creation/i);
     });
     const creating = btn("Creating...");
     expect(creating.disabled).toBe(true);
@@ -55,7 +55,7 @@ describe("ApiKeysPanel create and token recovery", () => {
     fireEvent.click(screen.getByLabelText(/I copied this token/i));
     expect(finish.disabled).toBe(false);
     fireEvent.click(finish);
-    await waitFor(() => expect(screen.queryByText(ONE_TIME_TOKEN)).toBeNull());
+    await waitFor(() => expectNoText(ONE_TIME_TOKEN));
     expect(document.activeElement).toBe(createTrigger);
   });
 
@@ -70,7 +70,7 @@ describe("ApiKeysPanel create and token recovery", () => {
     await screen.findByText("Outcome unknown");
     clickBtn("Retry same intent");
     expect(await screen.findByRole("heading", { name: /Created Digest Key confirmed; token unavailable/i })).toBeTruthy();
-    expect(screen.getByText(/plaintext token was not returned/i)).toBeTruthy();
+    expectText(/plaintext token was not returned/i);
     expect(refetch).toHaveBeenCalledOnce();
     expect(requestIdempotencyKey(1)).toBe(requestIdempotencyKey(0));
 
@@ -82,7 +82,7 @@ describe("ApiKeysPanel create and token recovery", () => {
 
     fireEvent.click(screen.getByLabelText(/I copied this token/i));
     clickBtn("Finish");
-    await waitFor(() => expect(screen.queryByText(replacementToken)).toBeNull());
+    await waitFor(() => expectNoText(replacementToken));
     expect(document.activeElement).toBe(createTrigger);
   });
 
@@ -105,36 +105,41 @@ describe("ApiKeysPanel create and token recovery", () => {
     expect(table.getByText("commercial")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Plan filter"), { target: { value: "__unset__" } });
-    expect(screen.getByText("Legacy Partner")).toBeTruthy();
-    expect(screen.queryByText(/Commercial Desk|Supporter Wallet/)).toBeNull();
+    expectText("Legacy Partner");
+    expectNoText(/Commercial Desk|Supporter Wallet/);
   });
 });
 
 describe("ApiKeysPanel lifecycle mutations", () => {
   it("converts custom expiry inputs to epoch seconds on save", async () => {
+    const exactSec = GENERATED_AT + 2 * 86_400 + 45;
     const expectedEpoch = Math.floor(new Date(2026, 3, 10, 12, 30, 0, 0).getTime() / 1000);
-    const fetchMock = vi.mocked(fetch).mockResolvedValue(jsonResp({ key: makeKey({ expiresAt: expectedEpoch }) }));
-    renderPanel([makeKey()]);
+    const fetchMock = vi.mocked(fetch).mockResolvedValue(jsonResponse({ key: makeKey({ expiresAt: exactSec }) }));
+    renderPanel([makeKey({ expiresAt: exactSec })]);
     clickBtn(/^Edit Ops Key/);
+    fireEvent.change(screen.getByLabelText("Tier"), { target: { value: "partner" } });
+    clickBtn(/^Save changes to Ops Key/);
+    await screen.findByText("Updated Ops Key.");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).expiresAt).toBe(exactSec);
     fireEvent.change(screen.getByLabelText("Expires at"), { target: { value: "2026-04-10T12:30" } });
     clickBtn(/^Save changes to Ops Key/);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).expiresAt).toBe(expectedEpoch);
-    expect(requestIdempotencyKey(0)).toBeTruthy();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).expiresAt).toBe(expectedEpoch);
+    expect(requestIdempotencyKey(1)).toBeTruthy();
   });
 
   it("confirms rotate and deactivate with exact object effects and unique accessible names", async () => {
     const first = makeKey({ id: 1, name: "Ops Key" });
     const second = makeKey({ id: 2, name: "Digest Key", keyPrefix: "digest-prefix", maskedToken: "ph_live_digest-prefix_********" });
     const token = "ph_live_aaaaaaaaaaaaaaaa_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-    const fetchMock = vi.mocked(fetch).mockResolvedValue(jsonResp({ key: first, token }));
+    const fetchMock = vi.mocked(fetch).mockResolvedValue(jsonResponse({ key: first, token }));
     renderPanel([first, second]);
 
     for (const re of [/^Rotate Ops Key .*ID 1/, /^Rotate Digest Key .*ID 2/, /^Deactivate Ops Key .*ID 1/, /^Deactivate Digest Key .*ID 2/]) expect(btn(re)).toBeTruthy();
     clickBtn(/^Rotate Ops Key .*ID 1/);
-    expect(screen.getByText(/Replaces the secret and prefix immediately/i)).toBeTruthy();
-    expect(screen.getByText(/If it is lost, rotate again/i)).toBeTruthy();
-    expect(screen.getByText(/High.*live credential mutation/i)).toBeTruthy();
+    expectText(/Replaces the secret and prefix immediately/i);
+    expectText(/If it is lost, rotate again/i);
+    expectText(/High.*live credential mutation/i);
     clickBtn(/Confirm rotate of Ops Key \(ID 1\)/i);
     expect(await screen.findByText(token)).toBeTruthy();
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/admin/api-keys/1/rotate");
@@ -143,9 +148,9 @@ describe("ApiKeysPanel lifecycle mutations", () => {
     fireEvent.click(screen.getByLabelText(/intentionally dismissing this token/i));
     clickBtn("Dismiss token");
     clickBtn(/^Deactivate Ops Key .*ID 1/);
-    expect(screen.getByText(/Sets this key inactive immediately/i)).toBeTruthy();
-    expect(screen.getByText(/Set isActive=true through the audited API-key update endpoint/i)).toBeTruthy();
-    expect(screen.getByText(/Moderate.*live credential mutation/i)).toBeTruthy();
+    expectText(/Sets this key inactive immediately/i);
+    expectText(/Set isActive=true through the audited API-key update endpoint/i);
+    expectText(/Moderate.*live credential mutation/i);
     clickBtn(/Confirm deactivate of Ops Key \(ID 1\)/i);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/admin/api-keys/1/deactivate");
@@ -168,11 +173,11 @@ describe("ApiKeysPanel lifecycle mutations", () => {
   });
 
   it("shows definite failures separately from uncertain outcomes", async () => {
-    vi.mocked(fetch).mockResolvedValue(jsonResp({ error: "API key name is invalid" }, 400));
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ error: "API key name is invalid" }, 400));
     renderPanel([]);
     openCreateAndSubmit("Bad");
     expect(await screen.findByText("Action failed")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Retry same intent" })).toBeNull();
+    expectNoRole("button", { name: "Retry same intent" });
     expect(btn("Start new create intent")).toBeTruthy();
   });
 });
@@ -207,14 +212,14 @@ describe("ApiKeysPanel editor and audit history", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("region", { name: "Ops Key" })));
     expect([opsEdit.getAttribute("aria-expanded"), opsEdit.getAttribute("aria-controls"), opsEdit.closest("tr")?.getAttribute("aria-selected")])
       .toEqual(["true", "api-key-detail-panel-1", "true"]);
-    expect(screen.getByRole("heading", { name: "Audit history" })).toBeTruthy();
-    expect(screen.getByText("Rotated")).toBeTruthy();
-    expect(screen.getByText("Actor: admin")).toBeTruthy();
+    expectRole("heading", { name: "Audit history" });
+    expectText("Rotated");
+    expectText("Actor: admin");
 
     const digestEdit = btn(/^Edit Digest Key/);
     fireEvent.click(digestEdit);
-    expect(screen.queryByRole("heading", { name: "Ops Key" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Digest Key" })).toBeTruthy();
+    expectNoRole("heading", { name: "Ops Key" });
+    expectRole("heading", { name: "Digest Key" });
     expect(screen.getAllByLabelText("Tier")).toHaveLength(1);
     expect(getApiKeyAuditLogMock()).toHaveBeenLastCalledWith(2);
 
@@ -225,8 +230,8 @@ describe("ApiKeysPanel editor and audit history", () => {
     const retryAudit = setAuditLog({ error: new Error("audit store unavailable") });
     renderPanel([makeKey()]);
     clickBtn(/^Edit Ops Key/);
-    expect(screen.getByText("Audit history unavailable")).toBeTruthy();
-    expect(screen.getByText("audit store unavailable")).toBeTruthy();
+    expectText("Audit history unavailable");
+    expectText("audit store unavailable");
     clickBtn("Retry audit history");
     expect(retryAudit).toHaveBeenCalledOnce();
     cleanup();
@@ -234,7 +239,7 @@ describe("ApiKeysPanel editor and audit history", () => {
     setAuditLog({ isLoading: true, isFetching: true });
     renderPanel([makeKey({ id: 2, name: "Loading Key" })]);
     clickBtn(/^Edit Loading Key/);
-    expect(screen.getByText("Loading audit history...")).toBeTruthy();
+    expectText("Loading audit history...");
   });
 });
 
@@ -252,8 +257,8 @@ describe("ApiKeysPanel email deliveries", () => {
     };
     const refresh = setEmailDeliveries([delivery, staleDelivery]);
     const fetchMock = vi.mocked(fetch)
-      .mockResolvedValueOnce(jsonResp({ delivery, warning: "supersession_failed" }, 201))
-      .mockResolvedValueOnce(jsonResp({ ok: true }));
+      .mockResolvedValueOnce(jsonResponse({ delivery, warning: "supersession_failed" }, 201))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
     renderPanel([]);
     clickBtn(/create read key/i);
     expect(btn("Create & email pickup").disabled).toBe(true);
@@ -269,7 +274,7 @@ describe("ApiKeysPanel email deliveries", () => {
       purpose: "issue", name: delivery.keyName, ownerEmail: delivery.email, tier: "standard",
       plan: "commercial", rateLimitPerMinute: 120, monthlyRequestQuota: null,
     });
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expectNoRole("dialog");
     expect(btn(/^Revoke delivery for Stale Key/)).toBeTruthy();
 
     clickBtn(/^Revoke delivery for Ops Key/);
@@ -283,13 +288,13 @@ describe("ApiKeysPanel email deliveries", () => {
   it("binds rotation preconditions, classifies confirmed 502s as failed, and keeps the same intent on uncertain rotation", async () => {
     const refresh = setEmailDeliveries([delivery]);
     const fetchMock = vi.mocked(fetch)
-      .mockResolvedValueOnce(jsonResp(
+      .mockResolvedValueOnce(jsonResponse(
         { error: "Email could not be sent. The pickup code was revoked.", reason: "email_send_failed" },
         502,
         { "X-Execution-Certainty": "confirmed" },
       ))
       .mockRejectedValueOnce(new TypeError("connection closed"))
-      .mockImplementationOnce(async (_input, init) => jsonResp(
+      .mockImplementationOnce(async (_input, init) => jsonResponse(
         { delivery: { ...delivery, purpose: "rotate", apiKeyId: 1 } },
         201,
         { "Idempotency-Key": new Headers(init?.headers).get("Idempotency-Key") ?? "", "X-Idempotent-Replay": "true" },
@@ -298,7 +303,7 @@ describe("ApiKeysPanel email deliveries", () => {
     renderPanel([key]);
     clickBtn(/^Edit Ops Key/);
     clickBtn("Rotate via email");
-    expect(screen.getByText(/holder redeems the code.*5 seconds/s)).toBeTruthy();
+    expectText(/holder redeems the code.*5 seconds/s);
     clickBtn("Send rotation pickup");
     await screen.findByText("Action failed");
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/admin/api-keys/email-deliveries");
@@ -314,8 +319,8 @@ describe("ApiKeysPanel email deliveries", () => {
     await screen.findByText(/Rotation pickup sent to partner@example\.com/);
     expect(requestIdempotencyKey(2)).toBe(requestIdempotencyKey(1));
     expect(refresh).toHaveBeenCalledTimes(3);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expectNoRole("dialog");
     clickBtn(/^Deactivate Ops Key.*from editor$/);
-    expect(screen.getByText(/1 pending issuance pickup for partner@example\.com can still mint a new key/)).toBeTruthy();
+    expectText(/1 pending issuance pickup for partner@example\.com can still mint a new key/);
   });
 });

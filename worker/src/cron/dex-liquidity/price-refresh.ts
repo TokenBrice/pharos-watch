@@ -13,9 +13,9 @@ import type { SlotDeadline } from "../../lib/cron-timeouts";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { parseCgPool } from "./coingecko-onchain-shared";
 import { evaluatePoolPriceCoherence } from "./pool-price-coherence";
-import { isPlausibleDexObservationPrice } from "./price-sanity";
-import { applyPoolVolumeEligibility, buildDexPriceObservationsFromRetainedPools, filterRetainedPools, hasDexPricePrimaryReference, isP4OnlyPausedBalancerPool, oldestPriceObservation, quarantineProtocolTvlOutliers } from "./scoring-helpers";
-import { suiCoinType } from "./sui/identity";
+import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
+import { applyPoolVolumeEligibility, buildDexPriceObservationsFromRetainedPools, filterRetainedPools, hasDexPricePrimaryReference, oldestPriceObservation, quarantineProtocolTvlOutliers } from "./scoring-helpers";
+import { suiCoinType } from "../../lib/dex-liquidity-pool-identity/sui-identity";
 import { TEMPO_PRICE_BUDGET_MS } from "./tempo-price";
 import type { DexPriceObs, PoolEntry, SourcePoolGraph } from "./types";
 
@@ -148,7 +148,7 @@ function planPriceRefresh(input: RefreshGraph) {
       return copy;
     });
     applyPoolVolumeEligibility(snapshots, { asOfSec: input.registryEvaluatedAtSec, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC });
-    retained.set(id, filterRetainedPools(snapshots.filter((pool) => !isP4OnlyPausedBalancerPool(pool))));
+    retained.set(id, filterRetainedPools(snapshots));
   }
   quarantineProtocolTvlOutliers(retained, input.protocolTvlCaps);
   const metrics = new Map([...retained].filter(([id]) => hasDexPricePrimaryReference(input.primaryPrices.get(id)))

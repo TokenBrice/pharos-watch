@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { parseStrictCliArgs } from "../lib/cli-args.mjs";
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync } from "node:fs";
 import { mkdir, readFile, rm } from "node:fs/promises";
@@ -108,35 +109,21 @@ export function parseArgs(argv: readonly string[]): LighthouseOptions {
     url: process.env.LIGHTHOUSE_URL?.trim() || "",
   };
 
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    const readValue = (name: string): string => {
-      const inlinePrefix = `${name}=`;
-      if (arg.startsWith(inlinePrefix)) return arg.slice(inlinePrefix.length);
-      const value = argv[index + 1];
-      if (!value) throw new Error(`Missing value for ${name}`);
-      index += 1;
-      return value;
-    };
-
-    if (arg === "--help" || arg === "-h") {
-      options.help = true;
-    } else if (arg === "--form-factor" || arg.startsWith("--form-factor=")) {
-      options.formFactor = readValue("--form-factor");
-    } else if (arg === "--output-dir" || arg.startsWith("--output-dir=")) {
-      options.outputDir = readValue("--output-dir");
-    } else if (arg === "--route" || arg.startsWith("--route=")) {
-      options.route = readValue("--route");
-    } else if (arg === "--threshold" || arg.startsWith("--threshold=")) {
-      options.threshold = Number.parseInt(readValue("--threshold"), 10);
-    } else if (arg === "--throttling-method" || arg.startsWith("--throttling-method=")) {
-      options.throttlingMethod = readValue("--throttling-method");
-    } else if (arg === "--url" || arg.startsWith("--url=")) {
-      options.url = readValue("--url");
-    } else {
-      throw new Error(`Unknown argument: ${arg}`);
-    }
-  }
+  const { values } = parseStrictCliArgs(argv, { options: {
+    "form-factor": { type: "string" },
+    "output-dir": { type: "string" },
+    "route": { type: "string" },
+    "threshold": { type: "string" },
+    "throttling-method": { type: "string" },
+    "url": { type: "string" },
+  } });
+  if (values.help) options.help = true;
+  if (typeof values["form-factor"] === "string") options.formFactor = values["form-factor"];
+  if (typeof values["output-dir"] === "string") options.outputDir = values["output-dir"];
+  if (typeof values["route"] === "string") options.route = values["route"];
+  if (typeof values["threshold"] === "string") options.threshold = Number.parseInt(values.threshold, 10);
+  if (typeof values["throttling-method"] === "string") options.throttlingMethod = values["throttling-method"];
+  if (typeof values["url"] === "string") options.url = values["url"];
 
   if (!Number.isFinite(options.threshold) || options.threshold < 0 || options.threshold > 100) {
     throw new Error("--threshold must be a number from 0 to 100");

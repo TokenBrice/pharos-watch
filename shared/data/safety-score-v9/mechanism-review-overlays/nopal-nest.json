@@ -1,0 +1,100 @@
+{
+  "overlays": [
+    {
+      "_order": 312,
+      "assetId": "nopal-nest",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Nest vault mechanics and hourly NAV checks",
+          "url": "https://docs.nest.credit/about/vaults/"
+        },
+        {
+          "label": "Nest nOPAL composition and T+1 redemption disclosure",
+          "url": "https://docs.nest.credit/about/available-vaults/"
+        },
+        {
+          "label": "Nest LiquidStone II asset metadata and linked risk-assessment surface",
+          "url": "https://docs.nest.credit/about/assets/"
+        },
+        {
+          "label": "Nest liquidity buffer and redemption-queue disclosure",
+          "url": "https://docs.nest.credit/about/liquidity-and-redemptions/"
+        },
+        {
+          "label": "Nest custody and flow-of-funds disclosure",
+          "url": "https://docs.nest.credit/security-and-compliance/flow-of-funds/"
+        },
+        {
+          "label": "Nest terms and conditions",
+          "url": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        },
+        {
+          "label": "BlackOpal LiquidStone II issuer disclosure",
+          "url": "https://www.blackopal.finance/"
+        },
+        {
+          "label": "Nest nOPAL live price API",
+          "url": "https://api.nest.credit/v1/vaults/nest-opal-vault/price"
+        },
+        {
+          "label": "Nest nOPAL live position API",
+          "url": "https://api.nest.credit/v1/vaults/nest-opal-vault/positions"
+        },
+        {
+          "label": "Verified nOPAL AccountantWithRateProviders contract",
+          "url": "https://eth.blockscout.com/address/0x2Ed2f77a961fc92F73D1087786099c39C894Ed1D"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the finalized accountant-state pin",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Historical review remains 2026-08-11. nOPAL is a NAV-accreting Nest vault share over BlackOpal LiquidStone II/OALS2T, nTBILL and liquid sleeves. The historical API NAV was $62,237,425.00. Ethereum block 25711825 on accountant 0x2Ed2f77a961fc92F73D1087786099c39C894Ed1D established minimumUpdateDelayInSeconds=3600 and the then-current exchange rate. Correction researched 2026-10-20: that minimum delay limits how often updates may occur; it does not measure an hourly maximum valuation cadence, so valuationCadenceDays is unavailable. Existing limited valuationCadence, maturityAndLiquidity, custody, creditQuality and seniority components remain at their original pins without renewed credit. The historic T+1 figure is an estimate, not an unconditional completion bound. BlackOpal's True Sale and receivable statements do not establish a tokenholder-specific legal instrument. The prior weak legalEnforceability claim inferred impaired rights from general interface/software and third-party disclaimers; those clauses establish user risk allocation, not measured impairment of the nOPAL holder claim. Legal enforceability is unavailable and recovery remains unavailable without a holder waterfall. Source-scoped correction. All unrelated historical metrics, source pins and actual adverse powers remain unchanged.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "Correction researched 2026-10-20: minimumUpdateDelayInSeconds=3600 at the retained accountant-state pin is a minimum spacing between updates, not evidence that valuations occur at least hourly. The cited issuer product and NAV disclosures do not measure an exact nOPAL hourly maximum cadence; no numeric frequency is inferred from that lower-bound parameter.",
+          "sourceUrl": "https://docs.nest.credit/about/vaults/"
+        },
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The metric applies, but no numeric portfolio WAM, WAL, or maturity ladder is published. Searched https://docs.nest.credit/about/available-vaults/, https://docs.nest.credit/about/assets/, https://docs.nest.credit/about/vaults/, https://docs.nest.credit/about/liquidity-and-redemptions/, and https://www.blackopal.finance/; all provide only qualitative short-duration or T+1 language.",
+          "sourceUrl": "https://docs.nest.credit/about/available-vaults/"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. Nest's cited terms govern interface/protocol use, assume market and software risks and disclaim third-party-service responsibility. They do not establish the legal priority or impairment of the nOPAL holder claim against LiquidStone II. Current terms, flow of funds, Nest asset/product disclosure and BlackOpal materials searched 2026-10-20 do not supply that tokenholder instrument. Missing claim evidence remains unavailable rather than a measured weak right; the original review start is unchanged.",
+          "sourceUrl": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "Searched https://www.blackopal.finance/, https://docs.nest.credit/about/assets/, https://docs.nest.credit/about/available-vaults/, and https://docs.nest.credit/about/liquidity-and-redemptions/. No quantified first-loss tranche, insurance policy, loss waterfall, servicer-replacement procedure, or recovery allocation for nOPAL holders is published.",
+          "sourceUrl": "https://www.blackopal.finance/"
+        }
+      }
+    }
+  ]
+}

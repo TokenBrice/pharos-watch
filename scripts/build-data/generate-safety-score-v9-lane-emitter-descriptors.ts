@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,8 +12,7 @@ import {
 import { isRecord } from "../../shared/lib/type-guards";
 import { compareText } from "../../shared/lib/safety-score-v9/primitives";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { parseStrictCliArgs } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const OUTPUT_PATH = "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json";
@@ -251,7 +251,6 @@ const REASON_PRIORITY: Readonly<Record<LaneNoReviewedEmitterReason, number>> = {
   "no-reviewed-inventory": 8,
 };
 
-const EVM_ADDRESS_PATTERN = /^0x[0-9a-f]{40}$/u;
 const ISO_INSTANT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u;
 
 function sortedValues(values: Iterable<string>): string[] {
@@ -277,7 +276,7 @@ function readAbiBasis(value: unknown): LaneEmitterAbiBasis | null {
   const address = stringField(value, "address");
   const runtimeIdentity = stringField(value, "runtimeIdentity");
   const verifiedSourceUrl = stringField(value, "verifiedSourceUrl");
-  if (chain === null || address === null || !EVM_ADDRESS_PATTERN.test(address.toLowerCase())) return null;
+  if (chain === null || address === null || !isEvmAddress(address.toLowerCase())) return null;
   if (runtimeIdentity === null || parsedDecodedRuntimeIdentity(runtimeIdentity) === null) return null;
   if (verifiedSourceUrl === null || !/^https:\/\//u.test(verifiedSourceUrl)) return null;
   return {
@@ -312,7 +311,7 @@ function readInventoryEmitter(value: unknown): LaneEmitterInventoryEntry | null 
     : [];
   if (address === null || chain === null || role === null || label === null) return null;
   if (role !== "route-deployment" && role !== "governed-contract") return null;
-  if (!EVM_ADDRESS_PATTERN.test(address.toLowerCase())) return null;
+  if (!isEvmAddress(address.toLowerCase())) return null;
   if (runtimeIdentity === null || parsedDecodedRuntimeIdentity(runtimeIdentity) === null) return null;
   if (observedBlock === null || observedAt === null || !ISO_INSTANT_PATTERN.test(observedAt)) return null;
   if (abiBasis === null || sources.length === 0) return null;
@@ -376,7 +375,7 @@ export function loadLaneScreeningEmitterInventory(root: string): LaneScreeningEm
       const emitterAddresses = (Array.isArray(value.emitterAddresses) ? value.emitterAddresses : [])
         .filter((address): address is string => typeof address === "string")
         .map((address) => address.toLowerCase());
-      if (emitterAddresses.length === 0 || emitterAddresses.some((address) => !EVM_ADDRESS_PATTERN.test(address))) {
+      if (emitterAddresses.length === 0 || emitterAddresses.some((address) => !isEvmAddress(address))) {
         throw new Error(`Lane screening inventory contributor ${controlId} has no valid emitterAddresses`);
       }
       contributors.push({ controlId, emitterAddresses: emitterAddresses as `0x${string}`[] });
@@ -809,6 +808,7 @@ export function buildLaneEmitterDescriptors(root: string): LaneEmitterDescriptor
 
 export function runCli(argv = process.argv.slice(2)): void {
   const { values } = parseStrictCliArgs(argv, { options: { check: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts [--check]")) return;
   const artifact = buildLaneEmitterDescriptors(ROOT);
   syncGeneratedArtifacts({
     artifacts: [{ path: resolve(ROOT, OUTPUT_PATH), contents: `${JSON.stringify(artifact)}\n` }],
@@ -819,4 +819,4 @@ export function runCli(argv = process.argv.slice(2)): void {
   });
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) runCli();
+runDirectCli(import.meta.url, runCli);

@@ -1,3 +1,4 @@
+import { isEvmAddress } from "./evm-address";
 import { canonicalSorobanTokenId } from "./dex-soroban-identity";
 import { CG_CHAIN_MAP, DS_CHAIN_MAP, GT_CHAIN_MAP } from "./chains";
 import { CHAIN_META } from "../types/chain-identity";
@@ -21,8 +22,6 @@ export type DexDiscoveryProvider =
   | "horizon"
   | "aquarius"
   | "tezos"
-  | "icon-balanced"
-  | "kava-swap"
   | "osmosis-sqs"
   | "noble-swap"
   | "sundaeswap";
@@ -35,8 +34,6 @@ export type DexDiscoveryCrawlerLeafId =
   | "horizon"
   | "aquarius"
   | "tezos"
-  | "icon-balanced"
-  | "kava-swap"
   | "cosmos"
   | "sundaeswap";
 
@@ -109,6 +106,7 @@ export const CURVE_NATIVE_DISCOVERY_CHAINS: ReadonlySet<string> = new Set([
   "kava",
   "gnosis",
   ...CURVE_LITE_DEPLOYMENTS.keys(),
+  "plasma",
 ]);
 
 /** Native Horizon liquidity-pool discovery is currently scoped to classic Stellar assets. */
@@ -137,12 +135,6 @@ export const AQUARIUS_SUPPORTED_TOKEN_IDS: Readonly<Record<string, true>> = {
 };
 
 const TEZOS_UUSD_DISCOVERY_ADDRESS = "KT1XRPEPXbZK25r3Htzp2o1x7xdMMmfocKNW";
-
-/** Canonical ICON Balanced bnUSD deployment identity. */
-export const ICON_BALANCED_BNUSD_DISCOVERY_ADDRESS = "cx88fd7df7ddff82f7cc735c871dc519838cb235bb";
-
-/** Canonical native Kava USDX deployment identity. */
-export const KAVA_SWAP_USDX_DISCOVERY_ADDRESS = "usdx";
 
 /**
  * Cosmos bank denominations the two Cosmos census adapters can query.
@@ -179,7 +171,6 @@ const SUPPLEMENTAL_GECKOTERMINAL_DISCOVERY_NETWORKS: Readonly<Record<string, str
   stacks: "stacks",
 };
 
-const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 const STARKNET_ADDRESS_RE = /^0x[0-9a-fA-F]{1,64}$/;
 const HEDERA_ENTITY_ID_RE = /^0\.0\.(\d+)$/;
 const INJECTIVE_ERC20_RE = /^(?:erc20:)?(0x[0-9a-fA-F]{40})$/i;
@@ -205,7 +196,7 @@ function isInjectiveDiscoveryAddress(address: string): boolean {
 }
 
 function toHederaSolidityAddress(address: string): string | null {
-  if (EVM_ADDRESS_RE.test(address)) return address.toLowerCase();
+  if (isEvmAddress(address)) return address.toLowerCase();
   const match = HEDERA_ENTITY_ID_RE.exec(address);
   if (!match) return null;
   if (match[1].length > 20) return null;
@@ -243,16 +234,6 @@ export function isAquariusSorobanDeployment(chain: string, address?: string): bo
 /** Whether a deployment is the Tezos uUSD identity covered by the TzKT census. */
 export function isTezosDiscoveryDeployment(chain: string, address?: string): boolean {
   return chain === "tezos" && address === TEZOS_UUSD_DISCOVERY_ADDRESS;
-}
-
-/** Shared deployment predicate for worker/src/cron/dex-discovery/crawl-icon-balanced-pools.ts. */
-export function isIconBalancedDiscoveryDeployment(chain: string, address?: string): boolean {
-  return chain === "icon" && address?.trim().toLowerCase() === ICON_BALANCED_BNUSD_DISCOVERY_ADDRESS;
-}
-
-/** Shared deployment predicate for worker/src/cron/dex-discovery/crawl-kava-swap-pools.ts. */
-export function isKavaSwapDiscoveryDeployment(chain: string, address?: string): boolean {
-  return chain === "kava" && address?.trim().toLowerCase() === KAVA_SWAP_USDX_DISCOVERY_ADDRESS;
 }
 
 /**
@@ -300,7 +281,7 @@ export function isSundaeSwapDiscoveryDeployment(chain: string, address?: string)
  */
 function isEvmDiscoveryIdentity(chain: string, address?: string): boolean {
   if (CHAIN_META[chain]?.nativeDenomRail == null) return true;
-  return address == null || EVM_ADDRESS_RE.test(address.trim());
+  return address == null || isEvmAddress(address.trim());
 }
 
 /** Translate one eligible registry identity to Horizon's `CODE:ISSUER` filter. */
@@ -324,7 +305,7 @@ export function getGeckoTerminalDiscoveryNetwork(chain: string, address?: string
   const configured = GT_CHAIN_MAP[chain];
   if (configured) return isEvmDiscoveryIdentity(chain, address) ? configured : null;
   if (chain === "mantra") {
-    return address != null && EVM_ADDRESS_RE.test(address.trim()) ? "mantra-evm" : null;
+    return address != null && isEvmAddress(address.trim()) ? "mantra-evm" : null;
   }
   const supplemental = SUPPLEMENTAL_GECKOTERMINAL_DISCOVERY_NETWORKS[chain];
   if (!supplemental) return null;
@@ -453,16 +434,6 @@ export const DEX_DISCOVERY_PROVIDER_REGISTRY: readonly DexDiscoveryProviderAdapt
   {
     providerId: "tezos", lifecycle: "active", supports: isTezosDiscoveryDeployment,
     scope: "exhaustive", requestCostMs: 16_000, executionOrder: 70, crawlerLeaf: "tezos",
-  },
-  {
-    providerId: "icon-balanced", lifecycle: "active", supports: isIconBalancedDiscoveryDeployment,
-    scope: "supplemental", requestCostMs: 8_000, executionOrder: 80,
-    crawlerLeaf: "icon-balanced",
-  },
-  {
-    providerId: "kava-swap", lifecycle: "active", supports: isKavaSwapDiscoveryDeployment,
-    scope: "supplemental", requestCostMs: 16_000, executionOrder: 90,
-    crawlerLeaf: "kava-swap",
   },
   {
     providerId: "osmosis-sqs", lifecycle: "active", supports: isOsmosisSqsDiscoveryDeployment,

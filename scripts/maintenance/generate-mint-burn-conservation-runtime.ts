@@ -58,6 +58,39 @@ export interface MintBurnConservationRuntimeLookup {
   entries: MintBurnConservationRuntimeEntry[];
 }
 
+function validateSupplyBurnReceiptEvent(source: Record<string, unknown>, index: number): void {
+  const proof = source.supplyBurnProof as Record<string, unknown> | undefined;
+  const event = proof?.receiptEvent as Record<string, unknown> | undefined;
+  if (event === undefined) return;
+  const err = (reason: string) => new Error(`${SIDECAR_REL}: entry ${index} receiptEvent ${reason}`);
+  if (typeof event !== "object" || event === null || Array.isArray(event)) throw err("must be an object");
+  if (event.emitter !== undefined && (typeof event.emitter !== "string" || !/^0x[0-9a-f]{40}$/.test(event.emitter))) {
+    throw err("has an invalid emitter address");
+  }
+  if (typeof event.signature !== "string" || event.signature.length === 0) throw err("requires a signature");
+  if (typeof event.topicHash !== "string" || !/^0x[0-9a-f]{64}$/.test(event.topicHash)) throw err("has an invalid topicHash");
+  const topicArity = event.topicArity;
+  if (typeof topicArity !== "number" || !Number.isSafeInteger(topicArity) || topicArity < 2 || topicArity > 4) {
+    throw err("has an invalid topicArity");
+  }
+  const dataWords = event.dataWords;
+  if (typeof dataWords !== "number" || !Number.isSafeInteger(dataWords) || dataWords < 0) {
+    throw err("has an invalid dataWords");
+  }
+  if (typeof event.accountTopic !== "number" || !Number.isSafeInteger(event.accountTopic)
+    || event.accountTopic < 1 || event.accountTopic >= topicArity) {
+    throw err("has an invalid accountTopic");
+  }
+  const hasSlot = event.amountSlot !== undefined;
+  const hasTopic = event.amountTopic !== undefined;
+  if (hasSlot === hasTopic) throw err("requires exactly one of amountSlot or amountTopic");
+  if (hasSlot && (typeof event.amountSlot !== "number" || !Number.isSafeInteger(event.amountSlot)
+    || event.amountSlot < 0 || event.amountSlot >= dataWords)) throw err("has an invalid amountSlot");
+  if (hasTopic && (typeof event.amountTopic !== "number" || !Number.isSafeInteger(event.amountTopic)
+    || event.amountTopic < 1 || event.amountTopic >= topicArity)) throw err("has an invalid amountTopic");
+  if (event.adjacency !== undefined && event.adjacency !== "next-log") throw err("has an invalid adjacency mode");
+}
+
 function validateConditionalRangeProof(source: Record<string, unknown>, index: number): void {
   const proof = source.supplyBurnProof as Record<string, unknown> | undefined;
   if (proof?.range === undefined) return;
@@ -115,6 +148,7 @@ export function projectMintBurnConservationRuntime(sidecar: unknown): MintBurnCo
       throw new Error(`${SIDECAR_REL}: entry ${index} is not an object`);
     }
     const source = raw as Record<string, unknown>;
+    validateSupplyBurnReceiptEvent(source, index);
     validateConditionalRangeProof(source, index);
     const { chainId, stablecoinId, address, decimals, disposition } = source;
     if (typeof chainId !== "string" || typeof stablecoinId !== "string" || typeof address !== "string" ||

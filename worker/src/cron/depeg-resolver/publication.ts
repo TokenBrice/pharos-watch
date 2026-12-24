@@ -3,11 +3,6 @@ import {
   DDR_SNAPSHOT_CACHE_GENERATION,
   DDR_VERSION_STAMP,
 } from "@shared/lib/methodology-versions/depeg-resolver";
-import {
-  buildForecastReadinessBackstop,
-  evaluateForecastReadinessLock,
-  forecastReadinessScore,
-} from "@shared/lib/depeg-resolver/forecast-readiness";
 import type {
   DdrPredictionErratum,
   DdrRow,
@@ -28,7 +23,7 @@ import {
   type RecordLockDeferralInput,
 } from "../../lib/depeg-resolver-lock-opportunity-store";
 import { computeLockTiming } from "./incident-state";
-import { buildSealPayload, buildV2PublicationBasePayload } from "./public-projection";
+import { buildPendingReadinessMeta, buildSealPayload, buildV2PublicationBasePayload } from "./public-projection";
 import {
   firstPublicationByPredictionId,
   sealedByIncident,
@@ -89,31 +84,24 @@ export async function sealEligibleLocks(input: {
 
     if (sealedByKey.has(incident.incidentKey)) continue;
 
-    const readiness = forecastReadinessScore(row);
-    const backstop = buildForecastReadinessBackstop({ startedAt: row.startedAt, nowSec: input.nowSec });
-    const lockDecision = evaluateForecastReadinessLock({
-      startedAt: row.startedAt,
-      nowSec: input.nowSec,
-      readiness,
-      backstop,
-    });
-    if (!lockDecision.eligible) {
+    const lock = buildPendingReadinessMeta(row, input.nowSec);
+    if (!lock.eligible) {
       await input.stores.recordLockDeferral(input.db, {
         incidentKey: incident.incidentKey,
         eventId: row.eventId,
         runId: input.ddrRunId,
         runAt: input.runAt,
-        eligibleAt: lockDecision.eligibleAt,
+        eligibleAt: lock.eligibleAt,
         predictionPolicyVersion: DDR_PREDICTION_POLICY_VERSION,
         healthStatus: "healthy",
         action: "pending",
         reason: null,
         lockTrigger: null,
-        forecastReadinessScore: readiness.score,
-        forecastReadinessVersion: readiness.version,
-        readinessThreshold: readiness.threshold,
-        backstopAt: backstop.backstopAt ?? null,
-        backstopDelaySec: backstop.delaySec,
+        forecastReadinessScore: lock.readiness.score,
+        forecastReadinessVersion: lock.readiness.version,
+        readinessThreshold: lock.readiness.threshold,
+        backstopAt: lock.backstop.backstopAt ?? null,
+        backstopDelaySec: lock.backstop.delaySec,
       });
       pendingCount += 1;
       continue;
@@ -127,8 +115,6 @@ export async function sealEligibleLocks(input: {
       confirmationSealSkippedCount += 1;
       continue;
     }
-
-    const lock = { ...lockDecision, readiness, backstop };
 
     const lockTiming = computeLockTiming(incident, input.nowSec, lock.eligibleAt);
     const sealedPayload = buildSealPayload(row, incident, input.nowSec, lockTiming, lock);

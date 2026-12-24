@@ -209,6 +209,7 @@ describe("Tron freeze JSON-RPC scan", () => {
         failureSamples: [reason] });
     }
     expect(fetcher.mock.calls.some(([url]) => String(url).includes("/v1/contracts/"))).toBe(false);
+    expect(await scan(0)).toMatchObject({ incomplete: false, tronRpc: { source: "trongrid-events" } });
   });
 
   it("uses a fresh fallback solid head after rejecting a stale Dwellir head", async () => {
@@ -285,7 +286,7 @@ describe("Tron freeze JSON-RPC scan", () => {
     const pages = fetcher.mock.calls.filter(([url]) => String(url).includes("/v1/contracts/"));
     expect(pages).toHaveLength(3);
     for (const [url] of pages) {
-      expect(new URL(String(url)).searchParams.get("min_block_timestamp")).toBe(String(blockTime(2) * 1000));
+      expect(new URL(String(url)).searchParams.get("min_block_timestamp")).toBe(String((blockTime(2) - 86_400) * 1000));
       expect(new URL(String(url)).searchParams.get("max_block_timestamp")).toBe(String(blockTime(30) * 1000));
       expect(new URL(String(url)).searchParams.get("only_confirmed")).toBe("true");
     }

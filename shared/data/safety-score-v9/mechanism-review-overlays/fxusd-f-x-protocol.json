@@ -1,0 +1,63 @@
+{
+  "overlays": [
+    {
+      "_order": 4,
+      "assetId": "fxusd-f-x-protocol",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "f(x) fxUSD, PoolManager, long-pool, oracle, and fxBASE state on Ethereum",
+          "url": "https://etherscan.io/address/0x085780639CC2cACd35E474e71f4d000e2405d8f6#readProxyContract"
+        },
+        {
+          "label": "f(x) Protocol documentation",
+          "url": "https://fxprotocol.gitbook.io/fx-docs"
+        },
+        {
+          "label": "Pinned f(x) PoolManager implementation",
+          "url": "https://github.com/AladdinDAO/fx-protocol-contracts/blob/5e198e93657db008a57129e7eea21a996618f17f/contracts/core/PoolManager.sol"
+        }
+      ],
+      "notes": "Re-read 2026-12-22 with the same method. At Ethereum block 26688800, pool-anchor-valued collateral of $17,705,620 (231.5436 WBTC and 4,248.0603 stETH) over total fxUSD supply of 9,552,030.45 gives a collateralizationRatio of 1.853597. At block 26688927, fxBASE's 5,205,645.88 fxUSD plus 20,290,826.96 accounted USDC over the same supply gives a liquidationCapacityRatio of 2.669220. fxBASE accounts for 20.29M USDC, of which 9.86M sat in the contract at that block; on contract-held USDC alone the ratio is 1.577. PoolManager.redeem reverts unless PoolConfiguration.isRedeemAllowed() is true, which was false at block 26688921 with fxUSD at 1.00022 against a $0.998 limit. Original review: Measured at operator-pinned Ethereum block 25536894; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/fxusd-f-x-protocol/2026-07-15-block-25536894.json. The add-only RegisterPool history was queried from the PoolManager deployment block through the pinned block and contains exactly the two configured long pools. Both were graph-checked against PoolManager; pool debt plus legacy supply reconciled to total supply with 0.000000% divergence, and manager accounting agreed within 0.0024%. Protocol anchor-valued collateral over supply gave 1.493559. fxBASE token inventory gave 0.891605 committed liquidation capacity and agrees with share NAV within 0.0227%. Both pools were unpaused for borrowing and redemption at the pinned block. The pinned PoolManager implementation gives EMERGENCY_ROLE a protocol pause, permits a DEBT_REDUCER_ROLE to burn supplied fxUSD while reducing pool debt, and lets the short-pool counterparty settle shortfall by reducing long-pool collateral and invalidating residual credit notes. Normal redemption is disabled while paused, although counterparty-only settlement redemption remains available, and the implementation establishes no unconditional external recapitalization facility. These bounded emergency and bad-debt paths support limited shutdownAndBadDebt quality.",
+      "metrics": {
+        "collateralizationRatio": 1.853597,
+        "liquidationCapacityRatio": 2.66922
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "measured"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "strong"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

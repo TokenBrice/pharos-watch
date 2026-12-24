@@ -55,54 +55,26 @@ function stressFact(ratio: number, observedAtSec = AS_OF_SEC): V9CdpStressCovera
     blockers: [],
     exactReplayPassed: true,
     replayVerification: {
-      attestationPath: "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json",
-      attestedAt: "2026-07-17",
-      toolPath: "scripts/maintenance/measure-cdp-shock-coverage.ts",
-      toolVersion: "1",
-      mode: "offline-byte-identical",
-      callsConsumed: 1,
-      codePinsConsumed: 1,
+      attestationPath: "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json", attestedAt: "2026-07-17",
+      toolPath: "scripts/maintenance/measure-cdp-shock-coverage.ts", toolVersion: "1", mode: "offline-byte-identical",
+      callsConsumed: 1, codePinsConsumed: 1,
     },
     source: {
       journalPath: "shared/data/safety-score-v9/mechanism-measurements/test/shock-coverage.json",
       journalSha256: "1".repeat(64),
       block: {
-        number: 1,
-        hash: `0x${"2".repeat(64)}`,
-        timestampUnix: observedAtSec,
+        number: 1, hash: `0x${"2".repeat(64)}`, timestampUnix: observedAtSec,
         timestampIso: new Date(observedAtSec * 1_000).toISOString(),
       },
-      sourcePin: {
-        repository: "https://example.com/protocol",
-        commit: "3".repeat(40),
-        liquidationContractPath: "contracts/TroveManager.sol",
-      },
+      sourcePin: { repository: "https://example.com/protocol", commit: "3".repeat(40), liquidationContractPath: "contracts/TroveManager.sol" },
     },
-    shockPolicy: {
-      scoreShockFractionPpm: 500_000,
-      sensitivityShockFractionsPpm: [400_000, 500_000, 600_000, 750_000],
-      debtReconciliationTolerancePpm: 1_000,
-    },
+    shockPolicy: { scoreShockFractionPpm: 500_000, sensitivityShockFractionsPpm: [400_000, 500_000, 600_000, 750_000], debtReconciliationTolerancePpm: 1_000 },
     stressShockFraction: 0.5,
     stressLiquidatableDebt: liquidatable,
     stressPoolOffsetDebt: offset,
     stressLiquidationCoverageRatio: ratio,
-    branchContributions: [
-      {
-        branchIndex: 0,
-        stressLiquidatableDebt: liquidatable,
-        stressPoolOffsetDebt: offset,
-        stressLiquidationCoverageRatio: ratio,
-      },
-    ],
-    codeHashPins: [
-      {
-        name: "trove-manager",
-        address: `0x${"4".repeat(40)}`,
-        role: "liquidation-state-machine",
-        codeHash: `0x${"5".repeat(64)}`,
-      },
-    ],
+    branchContributions: [{ branchIndex: 0, stressLiquidatableDebt: liquidatable, stressPoolOffsetDebt: offset, stressLiquidationCoverageRatio: ratio }],
+    codeHashPins: [{ name: "trove-manager", address: `0x${"4".repeat(40)}`, role: "liquidation-state-machine", codeHash: `0x${"5".repeat(64)}` }],
     evidenceRefIds: ["evidence:stress"],
   });
 }
@@ -133,115 +105,58 @@ function backingAsset(selection: ReturnType<typeof selectV9CdpLiquidationCapacit
 }
 
 describe("Safety Score v9 CDP shock-coverage selection", () => {
+  /** Every selection reads the candidate policy at the fixture as-of; only the review and fact vary. */
+  const select = (
+    fact: Parameters<typeof selectV9CdpLiquidationCapacity>[1],
+    r: Parameters<typeof selectV9CdpLiquidationCapacity>[0] = review(),
+  ) => selectV9CdpLiquidationCapacity(r, fact, V9_CANDIDATE_POLICY_V1, AS_OF_SEC);
+  const legacyFallback = (fallbackReason: string, extra: Record<string, unknown> = {}) => ({
+    selectedPath: "legacyLCR", coverageRatio: 0.25, fallbackReason, stressEvidenceRefIds: ["evidence:stress"], ...extra,
+  });
+
   it("uses only a complete current stress measurement and exposes its evidence path", () => {
-    const selected = selectV9CdpLiquidationCapacity(
-      review(),
-      stressFact(0.5),
-      V9_CANDIDATE_POLICY_V1,
-      AS_OF_SEC,
-    );
-    expect(selected).toMatchObject({
-      selectedPath: "stress-measurement",
-      coverageRatio: 0.5,
-      fallbackReason: null,
-      selectedEvidenceRefIds: ["evidence:stress"],
+    expect(select(stressFact(0.5))).toMatchObject({
+      selectedPath: "stress-measurement", coverageRatio: 0.5, fallbackReason: null, selectedEvidenceRefIds: ["evidence:stress"],
     });
   });
 
   it("applies the 0.499/0.5 boundary to the existing unsafe-backing high signal", () => {
-    const below = selectV9CdpLiquidationCapacity(
-      review(),
-      stressFact(0.499),
-      V9_CANDIDATE_POLICY_V1,
-      AS_OF_SEC,
-    );
-    const boundary = selectV9CdpLiquidationCapacity(
-      review(),
-      stressFact(0.5),
-      V9_CANDIDATE_POLICY_V1,
-      AS_OF_SEC,
-    );
-    const belowResult = evaluateV9CdpBacking(backingAsset(below), review(), V9_CANDIDATE_POLICY_V1);
-    const boundaryResult = evaluateV9CdpBacking(backingAsset(boundary), review(), V9_CANDIDATE_POLICY_V1);
-
-    expect(belowResult.structuralReasons).toContainEqual(
-      expect.objectContaining({
-        kind: "unsafe-backing",
-        severity: "high",
-        pathKey: "mechanism:liquidation-mechanics:stress-measurement",
-      }),
-    );
-    expect(boundaryResult.structuralReasons).not.toContainEqual(
-      expect.objectContaining({ kind: "unsafe-backing", severity: "high" }),
-    );
+    const belowResult = evaluateV9CdpBacking(backingAsset(select(stressFact(0.499))), review(), V9_CANDIDATE_POLICY_V1);
+    const boundaryResult = evaluateV9CdpBacking(backingAsset(select(stressFact(0.5))), review(), V9_CANDIDATE_POLICY_V1);
+    expect(belowResult.structuralReasons).toContainEqual(expect.objectContaining({
+      kind: "unsafe-backing", severity: "high", pathKey: "mechanism:liquidation-mechanics:stress-measurement",
+    }));
+    expect(boundaryResult.structuralReasons).not.toContainEqual(expect.objectContaining({ kind: "unsafe-backing", severity: "high" }));
   });
 
   it("degrades incomplete and stale facts to visible legacyLCR fallback", () => {
     const legacyReview = review({ liquidationCapacityRatio: 0.25 });
-    const maxAgeSec =
-      V9_CANDIDATE_POLICY_V1.policy.semantic.backing.structural.cdp.stressMeasurementFreshness.maxAgeSec;
-    const incomplete = selectV9CdpLiquidationCapacity(
-      legacyReview,
-      incompleteFact(),
-      V9_CANDIDATE_POLICY_V1,
-      AS_OF_SEC,
-    );
-    const boundary = selectV9CdpLiquidationCapacity(
-      legacyReview,
-      stressFact(0.9, AS_OF_SEC - maxAgeSec),
-      V9_CANDIDATE_POLICY_V1,
-      AS_OF_SEC,
-    );
-    const staleFact = stressFact(0.9, AS_OF_SEC - maxAgeSec - 1);
-    const stale = selectV9CdpLiquidationCapacity(
-      legacyReview,
-      staleFact,
-      V9_CANDIDATE_POLICY_V1,
-      AS_OF_SEC,
-    );
-
-    expect(incomplete).toMatchObject({
-      selectedPath: "legacyLCR",
-      coverageRatio: 0.25,
+    const maxAgeSec = V9_CANDIDATE_POLICY_V1.policy.semantic.backing.structural.cdp.stressMeasurementFreshness.maxAgeSec;
+    expect(select(incompleteFact(), legacyReview)).toMatchObject({
+      selectedPath: "legacyLCR", coverageRatio: 0.25,
       reason: "Selected legacyLCR fallback: stress-measurement-incomplete.",
-      fallbackReason: "stress-measurement-incomplete",
-      selectedEvidenceRefIds: ["evidence:legacy-liquidation"],
+      fallbackReason: "stress-measurement-incomplete", selectedEvidenceRefIds: ["evidence:legacy-liquidation"],
     });
-    expect(boundary).toMatchObject({
-      selectedPath: "stress-measurement",
-      coverageRatio: 0.9,
-      measurementAgeSec: maxAgeSec,
-    });
-    expect(stale).toMatchObject({
-      selectedPath: "legacyLCR",
-      coverageRatio: 0.25,
+    expect(select(stressFact(0.9, AS_OF_SEC - maxAgeSec), legacyReview))
+      .toMatchObject({ selectedPath: "stress-measurement", coverageRatio: 0.9, measurementAgeSec: maxAgeSec });
+    expect(select(stressFact(0.9, AS_OF_SEC - maxAgeSec - 1), legacyReview)).toMatchObject({
+      selectedPath: "legacyLCR", coverageRatio: 0.25,
       reason: "Selected legacyLCR fallback: stress-measurement-stale.",
-      fallbackReason: "stress-measurement-stale",
-      stressEvidenceRefIds: ["evidence:stress"],
+      fallbackReason: "stress-measurement-stale", stressEvidenceRefIds: ["evidence:stress"],
     });
   });
 
   it("requires both replay success and the attestation independently", () => {
     for (const mutation of [{ exactReplayPassed: false }, { replayVerification: null }]) {
-      const selection = selectV9CdpLiquidationCapacity(
-        review(), { ...stressFact(0.9), ...mutation }, V9_CANDIDATE_POLICY_V1, AS_OF_SEC,
+      expect(select({ ...stressFact(0.9), ...mutation })).toMatchObject(
+        legacyFallback("stress-measurement-exact-replay-not-passed", { selectedEvidenceRefIds: ["evidence:legacy-liquidation"] }),
       );
-      expect(selection).toMatchObject({
-        selectedPath: "legacyLCR",
-        coverageRatio: 0.25,
-        fallbackReason: "stress-measurement-exact-replay-not-passed",
-        selectedEvidenceRefIds: ["evidence:legacy-liquidation"],
-        stressEvidenceRefIds: ["evidence:stress"],
-      });
     }
   });
 
   it("accepts the publication timestamp but rejects one second in the future", () => {
     for (const delta of [0, 1]) {
-      const selection = selectV9CdpLiquidationCapacity(
-        review(), stressFact(0.9, AS_OF_SEC + delta), V9_CANDIDATE_POLICY_V1, AS_OF_SEC,
-      );
-      expect(selection).toMatchObject({
+      expect(select(stressFact(0.9, AS_OF_SEC + delta))).toMatchObject({
         selectedPath: delta === 0 ? "stress-measurement" : "legacyLCR",
         coverageRatio: delta === 0 ? 0.9 : 0.25,
         fallbackReason: delta === 0 ? null : "stress-measurement-future-dated",
@@ -257,12 +172,7 @@ describe("Safety Score v9 CDP shock-coverage selection", () => {
       [{ shockPolicy: { ...stressFact(0.9).shockPolicy, debtReconciliationTolerancePpm: 1_001 } }, "stress-measurement-reconciliation-bound-exceeded"],
     ];
     for (const [mutation, fallbackReason] of mutations) {
-      expect(selectV9CdpLiquidationCapacity(
-        review(), { ...stressFact(0.9), ...mutation }, V9_CANDIDATE_POLICY_V1, AS_OF_SEC,
-      )).toMatchObject({
-        selectedPath: "legacyLCR", coverageRatio: 0.25, fallbackReason,
-        stressEvidenceRefIds: ["evidence:stress"],
-      });
+      expect(select({ ...stressFact(0.9), ...mutation })).toMatchObject(legacyFallback(fallbackReason));
     }
   });
 
@@ -272,9 +182,7 @@ describe("Safety Score v9 CDP shock-coverage selection", () => {
       { branchIndex: 0, stressLiquidatableDebt: "400", stressPoolOffsetDebt: "100", stressLiquidationCoverageRatio: 0.25 },
       { branchIndex: 1, stressLiquidatableDebt: "600", stressPoolOffsetDebt: "400", stressLiquidationCoverageRatio: 0.666666666666 },
     ];
-    expect(selectV9CdpLiquidationCapacity(
-      review(), fact, V9_CANDIDATE_POLICY_V1, AS_OF_SEC,
-    )).toMatchObject({ selectedPath: "stress-measurement", coverageRatio: 0.5, fallbackReason: null });
+    expect(select(fact)).toMatchObject({ selectedPath: "stress-measurement", coverageRatio: 0.5, fallbackReason: null });
     const mutations: ((value: V9CdpStressCoverageFact) => void)[] = [
       (value) => { value.stressLiquidatableDebt = "1001"; },
       (value) => { value.stressPoolOffsetDebt = "501"; },
@@ -284,13 +192,7 @@ describe("Safety Score v9 CDP shock-coverage selection", () => {
     for (const mutate of mutations) {
       const inconsistent = structuredClone(fact);
       mutate(inconsistent);
-      expect(selectV9CdpLiquidationCapacity(
-        review(), inconsistent, V9_CANDIDATE_POLICY_V1, AS_OF_SEC,
-      )).toMatchObject({
-        selectedPath: "legacyLCR", coverageRatio: 0.25,
-        fallbackReason: "stress-measurement-incomplete-or-inconsistent",
-        stressEvidenceRefIds: ["evidence:stress"],
-      });
+      expect(select(inconsistent)).toMatchObject(legacyFallback("stress-measurement-incomplete-or-inconsistent"));
     }
   });
 
@@ -305,58 +207,30 @@ describe("Safety Score v9 CDP shock-coverage selection", () => {
         stressPoolOffsetDebt: offset, stressLiquidationCoverageRatio: ratio,
       }];
       const valid = offset === "0" && ratio === 1;
-      expect(selectV9CdpLiquidationCapacity(
-        review(), fact, V9_CANDIDATE_POLICY_V1, AS_OF_SEC,
-      )).toMatchObject({
-        selectedPath: valid ? "stress-measurement" : "legacyLCR",
-        coverageRatio: valid ? 1 : 0.25,
-        fallbackReason: valid ? null : "stress-measurement-incomplete-or-inconsistent",
-        stressEvidenceRefIds: ["evidence:stress"],
-      });
+      expect(select(fact)).toMatchObject(valid
+        ? { selectedPath: "stress-measurement", coverageRatio: 1, fallbackReason: null, stressEvidenceRefIds: ["evidence:stress"] }
+        : legacyFallback("stress-measurement-incomplete-or-inconsistent"));
     }
   });
 
   it("keeps the current-CR critical signal unchanged when stress coverage passes", () => {
     const criticalReview = review({ collateralizationRatio: 0.99, liquidationCapacityRatio: 0.1 });
-    const selection = selectV9CdpLiquidationCapacity(
-      criticalReview,
-      stressFact(1),
-      V9_CANDIDATE_POLICY_V1,
-      AS_OF_SEC,
-    );
-    const result = evaluateV9CdpBacking(backingAsset(selection), criticalReview, V9_CANDIDATE_POLICY_V1);
-    expect(result.structuralReasons).toContainEqual(
-      expect.objectContaining({
-        kind: "unsafe-backing",
-        severity: "critical",
-        pathKey: "mechanism:collateralization-parameters",
-      }),
-    );
-    expect(result.structuralReasons).not.toContainEqual(
-      expect.objectContaining({ kind: "unsafe-backing", severity: "high" }),
-    );
+    const result = evaluateV9CdpBacking(backingAsset(select(stressFact(1), criticalReview)), criticalReview, V9_CANDIDATE_POLICY_V1);
+    expect(result.structuralReasons).toContainEqual(expect.objectContaining({
+      kind: "unsafe-backing", severity: "critical", pathKey: "mechanism:collateralization-parameters",
+    }));
+    expect(result.structuralReasons).not.toContainEqual(expect.objectContaining({ kind: "unsafe-backing", severity: "high" }));
   });
 
   it("does not select stress coverage without the mechanism review needed to evaluate it", () => {
-    expect(
-      selectV9CdpLiquidationCapacity(null, stressFact(0.499), V9_CANDIDATE_POLICY_V1, AS_OF_SEC),
-    ).toMatchObject({
-      selectedPath: "legacyLCR",
-      coverageRatio: null,
-      fallbackReason: "mechanism-review-unavailable",
+    expect(select(stressFact(0.499), null)).toMatchObject({
+      selectedPath: "legacyLCR", coverageRatio: null, fallbackReason: "mechanism-review-unavailable",
     });
   });
 
   it("uses an evidence-free fallback when no mechanism review or stress measurement exists", () => {
-    const selection = selectV9CdpLiquidationCapacity(
-      null, undefined, V9_CANDIDATE_POLICY_V1, AS_OF_SEC,
-    );
-    expect(selection).toMatchObject({
-      selectedPath: "legacyLCR",
-      coverageRatio: null,
-      measurementAgeSec: null,
-      selectedEvidenceRefIds: [],
-      stressEvidenceRefIds: [],
+    expect(select(undefined, null)).toMatchObject({
+      selectedPath: "legacyLCR", coverageRatio: null, measurementAgeSec: null, selectedEvidenceRefIds: [], stressEvidenceRefIds: [],
     });
   });
 });

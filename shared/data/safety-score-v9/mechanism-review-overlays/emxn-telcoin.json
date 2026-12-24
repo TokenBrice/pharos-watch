@@ -1,0 +1,43 @@
+{
+  "overlays": [
+    {
+      "_order": 331,
+      "assetId": "emxn-telcoin",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Telcoin eXYZ Terms, re-fetched 2026-10-01",
+          "url": "https://www.telco.in/en/terms-of-use"
+        },
+        {
+          "label": "Telcoin Digital Cash, re-fetched 2026-10-01",
+          "url": "https://www.telco.in/en/digital-cash"
+        },
+        {
+          "label": "Separate Telcoin Digital Asset Bank eUSD terms",
+          "url": "https://bank.telco.in/terms-of-use"
+        }
+      ],
+      "notes": "The 2026-06-30 eXYZ terms identify Telcoin LLC as eMXN issuer and claim fiat/currency-equivalent reserves in segregated regulated-financial-institution accounts. Re-fetched 2026-10-01: no itemized eMXN asset/liability reconciliation, named reserve institution, custody-continuity terms or independent report is linked in the reviewed sources. Bank terms separately name Telcoin Digital Asset Bank and eUSD; that affiliate charter is not an external anchor for the eMXN claim. All three components are proposed unavailable rather than inferring quality from affiliate status.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "The issuer states a segregated eXYZ reserve claim but provides no independently anchored, itemized eMXN reconciliation or token-specific legal/custody document meeting the reviewed quality bar. The affiliate bank charter does not establish the eMXN legal issuer or reserve structure.",
+          "sourceUrl": "https://www.telco.in/en/terms-of-use"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Telcoin's current Digital Cash page and binding eXYZ terms describe segregated regulated-financial-institution accounts but do not name the eMXN reserve institutions, allocations, rehypothecation controls, or failure and replacement arrangements.",
+          "sourceUrl": "https://www.telco.in/en/terms-of-use"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Telcoin disclosure promises monthly external attestations but does not publish an eMXN-specific attestation or reserve-to-circulation report.",
+          "sourceUrl": "https://www.telco.in/en/digital-cash"
+        }
+      }
+    }
+  ]
+}

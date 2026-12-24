@@ -1,0 +1,75 @@
+{
+  "entries": [
+    {
+      "_order": 1149,
+      "id": "campaign-lane14-savusd-avant-settlement",
+      "assetId": "savusd-avant",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:savusd-avant:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:26Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane14Avant)",
+      "sourcesRefs": [
+        "source:bcb53c239fe014ce16093263",
+        "source:923be31e1db3846af52593b5",
+        "source:04eb087bee5efd59ae6b12c7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ac36fe2de1bf029b1764750"
+      ],
+      "rationale": "Current savUSD instructions disclose a 24-hour cooldown, a separate Withdraw transaction and timer reset on additional unstaking. They publish no unconditional maximum from initiation to completed avUSD receipt. Preserve the existing documented cooldown without treating it as a payout SLA."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1193,
+      "id": "source:bcb53c239fe014ce16093263",
+      "value": {
+        "url": "https://docs.avantprotocol.com/overview/using-avant-protocol/unstaking-savassets.md",
+        "observedAt": "2026-10-09T10:36:26Z",
+        "datumAsOf": null,
+        "location": "Waiting Periods",
+        "excerpt": "savUSD → avUSD: 24 hours",
+        "assertion": "The cooldown defines withdrawal eligibility, not an unconditional completed-payment deadline."
+      }
+    },
+    {
+      "_order": 1194,
+      "id": "source:923be31e1db3846af52593b5",
+      "value": {
+        "url": "https://docs.avantprotocol.com/overview/using-avant-protocol/unstaking-savassets.md",
+        "observedAt": "2026-10-09T10:36:26Z",
+        "datumAsOf": null,
+        "location": "Important: Unstaking More",
+        "excerpt": "the cooldown timer for all your unstaked funds (both currently cooling down and the newly unstaked amount) will reset",
+        "assertion": "A new request restarts the combined cooldown; timing is request-dependent."
+      }
+    },
+    {
+      "_order": 1195,
+      "id": "source:04eb087bee5efd59ae6b12c7",
+      "value": {
+        "url": "https://docs.avantprotocol.com/overview/using-avant-protocol/unstaking-savassets.md",
+        "observedAt": "2026-10-09T10:36:26Z",
+        "datumAsOf": null,
+        "location": "7. Withdraw Your Funds",
+        "excerpt": "Once the cooldown period is over, return to the dashboard or Unstake panel and click Withdraw.",
+        "assertion": "Receipt requires a separate user transaction after the cooldown. No hard maximum to completed avUSD receipt is stated."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2675,
+      "id": "surface:6ac36fe2de1bf029b1764750",
+      "value": "https://docs.avantprotocol.com/overview/using-avant-protocol/unstaking-savassets.md"
+    }
+  ]
+}

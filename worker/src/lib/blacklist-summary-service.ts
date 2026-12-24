@@ -17,7 +17,6 @@ import { getDeferredBlacklistCoverage } from "./blacklist-coverage-manifest";
 import { loadBlacklistCurrentBalanceMap } from "./blacklist-current-balances";
 import { queryBlacklistGapMetrics, type BlacklistGapMetrics } from "./blacklist-gaps";
 import {
-  BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS,
   BLACKLIST_STABLECOINS,
   BlacklistSummaryResponseSchema,
   type BlacklistChartPoint,
@@ -119,6 +118,10 @@ function sortKeyToLabel(sortKey: number): string {
   return `Q${q} '${(year % 100).toString().padStart(2, "0")}`;
 }
 
+function emptyCoinCounts(): Record<BlacklistStablecoin, number> {
+  return Object.fromEntries(BLACKLIST_STABLECOINS.map((coin) => [coin, 0])) as Record<BlacklistStablecoin, number>;
+}
+
 function buildBlacklistQuarterlyChartFromSnapshots(
   currentBalances: ReadonlyMap<string, BlacklistCurrentBalanceSnapshot>,
   latestByAddr: BlacklistEvent[],
@@ -131,8 +134,6 @@ function buildBlacklistQuarterlyChartFromSnapshots(
       if (prev == null || row.timestamp > prev) latestBlacklistTsByKey.set(key, row.timestamp);
     }
   }
-  const emptyBucket = (): Record<BlacklistStablecoin, number> =>
-    Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0])) as Record<BlacklistStablecoin, number>;
   const buckets = new Map<number, Record<BlacklistStablecoin, number>>();
   for (const snapshot of currentBalances.values()) {
     if (snapshot.amountUsd == null || snapshot.amountUsd <= 0) continue;
@@ -140,7 +141,7 @@ function buildBlacklistQuarterlyChartFromSnapshots(
     const legacyKey = buildBlacklistAddressCountKey(snapshot.stablecoin, snapshot.chainId, snapshot.address);
     const ts = latestBlacklistTsByKey.get(scopedKey) ?? latestBlacklistTsByKey.get(legacyKey) ?? snapshot.observedAt;
     const sortKey = quarterToSortKey(ts);
-    const bucket = buckets.get(sortKey) ?? emptyBucket();
+    const bucket = buckets.get(sortKey) ?? emptyCoinCounts();
     bucket[snapshot.stablecoin] = (bucket[snapshot.stablecoin] ?? 0) + snapshot.amountUsd;
     buckets.set(sortKey, bucket);
   }
@@ -452,10 +453,7 @@ function resolveActiveBlacklistRecords(
   const frozenAddresses = activeRecords.filter((record) =>
     (record.destroyedAt == null || record.blockPersistsAfterDestroy) && !record.orderAmbiguityReason).length;
 
-  const perCoinFrozenAddressCount = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0])) as Record<
-    BlacklistStablecoin,
-    number
-  >;
+  const perCoinFrozenAddressCount = emptyCoinCounts();
   for (const record of activeRecords) {
     if (record.destroyedAt != null || record.orderAmbiguityReason) continue;
     if (!isBlacklistStablecoin(record.stablecoin)) continue;
@@ -534,30 +532,9 @@ function isBlacklistSummaryPayload(value: unknown): value is BlacklistSummaryPay
   return BlacklistSummaryCachePayloadSchema.safeParse(value).success;
 }
 
-// Rollout-only compatibility: pre-pilot cached snapshots omit only the shared
-// rollout-optional pilot keys; historical symbols stay required so damaged rows fail.
-function hydratePrePilotChartPoints(payload: unknown): unknown {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return payload;
-  const record = payload as Record<string, unknown>;
-  if (!Array.isArray(record.chart)) return payload;
-  let changed = false;
-  const chart = record.chart.map((point: unknown) => {
-    if (!point || typeof point !== "object" || Array.isArray(point)) return point;
-    const pointRecord = point as Record<string, unknown>;
-    const missing = BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS.filter((symbol) => !(symbol in pointRecord));
-    if (missing.length === 0) return point;
-    changed = true;
-    const hydrated: Record<string, unknown> = { ...pointRecord };
-    for (const symbol of missing) hydrated[symbol] = 0;
-    return hydrated;
-  });
-  return changed ? { ...record, chart } : payload;
-}
-
 function parseBlacklistSummarySnapshot(value: string, now = Math.floor(Date.now() / 1000)): CachedBlacklistSummarySnapshot | null {
   const parsed = parseJsonObject<Partial<CachedBlacklistSummarySnapshot>>(value);
   if (!parsed) return null;
-  const hydratedPayload = hydratePrePilotChartPoints(parsed.payload);
   if (
     parsed.version !== BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION ||
     typeof parsed.materializedAt !== "number" ||
@@ -567,7 +544,7 @@ function parseBlacklistSummarySnapshot(value: string, now = Math.floor(Date.now(
       !["ok", "missing", "lookup_failed"].includes(parsed.freshnessStatus)) ||
     (parsed.postWipeValidThrough !== undefined &&
       (!Number.isSafeInteger(parsed.postWipeValidThrough) || parsed.postWipeValidThrough < now)) ||
-    !isBlacklistSummaryPayload(hydratedPayload)
+    !isBlacklistSummaryPayload(parsed.payload)
   ) {
     return null;
   }
@@ -577,7 +554,7 @@ function parseBlacklistSummarySnapshot(value: string, now = Math.floor(Date.now(
     generation: parsed.generation,
     freshnessTs: parsed.freshnessTs,
     freshnessStatus: parsed.freshnessStatus,
-    payload: hydratedPayload,
+    payload: parsed.payload,
     postWipeValidThrough: parsed.postWipeValidThrough,
   };
 }
@@ -749,14 +726,8 @@ async function buildBlacklistSummaryPayload(
   const freezeLedgerMeta = buildFreezeLedgerMeta(currentBalances, gapMetrics, trackedStats.trackedAmountGapCount, now);
   const dataQuality = buildDataQuality(freezeLedgerMeta, gapMetrics, coverage, activeStats.ambiguousOrderCount);
 
-  const perCoinBlacklistCounts = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0])) as Record<
-    BlacklistStablecoin,
-    number
-  >;
-  const perCoinTotalEvents = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0])) as Record<
-    BlacklistStablecoin,
-    number
-  >;
+  const perCoinBlacklistCounts = emptyCoinCounts();
+  const perCoinTotalEvents = emptyCoinCounts();
   let destroyedTotal = 0;
   const destroyedCoverage = { knownCount: 0, unavailableCount: 0 };
   const blacklistBySymbol = new Map<string, number>();
@@ -787,8 +758,8 @@ async function buildBlacklistSummaryPayload(
   const emptyCoverage = () => ({ knownCount: 0, unavailableCount: 0 });
   const perCoinFrozenCoverage = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, emptyCoverage()]));
   const perCoinDestroyedCoverage = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, emptyCoverage()]));
-  const perCoinFrozenTotal: Record<string, number | null> = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0]));
-  const perCoinDestroyedTotal: Record<string, number | null> = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0]));
+  const perCoinFrozenTotal: Record<string, number | null> = emptyCoinCounts();
+  const perCoinDestroyedTotal: Record<string, number | null> = emptyCoinCounts();
   for (const snapshot of currentBalances.values()) {
     if (isDestroySnapshot(snapshot) || !isBlacklistStablecoin(snapshot.stablecoin)) continue;
     const coverage = perCoinFrozenCoverage[snapshot.stablecoin]!;

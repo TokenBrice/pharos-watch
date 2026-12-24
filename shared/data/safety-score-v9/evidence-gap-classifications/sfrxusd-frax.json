@@ -1,0 +1,572 @@
+{
+  "entries": [
+    {
+      "_order": 90,
+      "id": "uw-sfrxusd-frax-a9becd93de387e60",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:b646f7db3d21e4747f604e5f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R93)",
+      "sourcesRefs": [
+        "source:69850e0a83a65923f8dae98c",
+        "source:df8036eb0b533f79b61bf415",
+        "source:fd11d9857f3955c80cbd9fe9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5b47af57426be31e8b602cad",
+        "surface:af01d44ba598e8e6b2e90e9c",
+        "surface:31fe0f077e35add522ba0ae8",
+        "surface:1f533abbbb5d10be3de60074",
+        "surface:0df441fafd03057a82046399",
+        "surface:62c911d7c14c7842ea127a93",
+        "surface:aee2c05930ca81a2cc819f96"
+      ],
+      "rationale": "The exact whole strategy-position liquidityHorizon is not disclosed. Current holdings are published, including lent assets and LPs, but mandate, export, issuer terms and Hop withdrawal documentation supply no full-position realization maximum. Redemption without price impact is not a complete liquidity horizon."
+    },
+    {
+      "_order": 91,
+      "id": "uw-sfrxusd-frax-2bfb9dd234382e37",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R93)",
+      "sourcesRefs": [
+        "source:69850e0a83a65923f8dae98c",
+        "source:df8036eb0b533f79b61bf415",
+        "source:fd11d9857f3955c80cbd9fe9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5b47af57426be31e8b602cad",
+        "surface:af01d44ba598e8e6b2e90e9c",
+        "surface:31fe0f077e35add522ba0ae8",
+        "surface:1f533abbbb5d10be3de60074",
+        "surface:0df441fafd03057a82046399",
+        "surface:62c911d7c14c7842ea127a93",
+        "surface:aee2c05930ca81a2cc819f96"
+      ],
+      "rationale": "Wrapper-local custodyEscrow segregation and bankruptcy-remoteness for the separate sfrxUSD strategy book are undisclosed. The complete current roster identifies venues, not enforceable custody or insolvency rights covering the book. Parent frxUSD FBO intentions cannot be transferred to sfrxUSD; the yield mandate and issuer terms provide no such complete instrument."
+    },
+    {
+      "_order": 1334,
+      "id": "pf-e1-1-sfrxusd-frax-cost-20261029",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:sfrxusd-frax:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:42Z",
+      "reviewer": "PF-E1-1 route-terms curation 2026-10-29",
+      "sourcesRefs": [
+        "source:74cb3e8e003dbbda64e6b581"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:aee2c05930ca81a2cc819f96"
+      ],
+      "rationale": "The Ethereum sfrxUSD unstake cost is composed of two request-dependent LayerZero native fees plus the Fraxtal MintRedeemer fee. The issuer's own guide publishes only the RemoteHop.quote() call and no maximum for any component, so no all-in same-notional cost bound is disclosed."
+    },
+    {
+      "_order": 1335,
+      "id": "w4-sfrxusd-frax-settlement-20261009",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:7bfd0c7b-cf0c-4b32-9258-e8492c7f06ab:redemption:sfrxusd-frax:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "reviewedAt": "2026-10-09T14:19:24Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C03First)",
+      "sourcesRefs": [
+        "source:3e8d880057dee5b347def4c1",
+        "source:e5e7dcd4efff879f03e9a608",
+        "source:283202c5037ea660e740c739"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:aee2c05930ca81a2cc819f96",
+        "surface:14ec09264d01ceccc23db5ab",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Retrieved official Ethereum Hop guide, verified RemoteMintRedeemHop source and sfrxUSD overview disclose redemption mechanics but no unconditional completion deadline for the exact Ethereum-to-Fraxtal-and-back route. Atomic Fraxtal conversion and a sent Ethereum transaction cannot be used as end-to-end settlementDelaySec; retain a bounded settlement gap until a binding route-specific bound is published."
+    },
+    {
+      "_order": 1616,
+      "id": "rs2-003-sfrxusd-06750749b74ff7456b2b-incident-state-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sfrxusd-frax:06750749b74ff7456b2b",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "berachain:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c",
+        "source:d806c4ffb438b1c4318fe86a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Reviewed Frax's crosschain overview, crosschain configuration and sfrxUSD product page on 2026-10-30. Frax publishes the pathway message libraries, a required-only 5-DVN stack (4 on Somnia) with no optional DVNs, per-chain confirmation counts, enforced options, the hub-and-spoke topology, and the per-chain delegate/admin multisigs (3-of-6 Safe on EVM chains other than Ethereum, Squads on Solana, 3-of-5 Safe plus a separate 4-of-7 lockbox Safe on Ethereum), and states that OFT assets are settled by LayerZero DVNs not operated by Frax and are not protocol liabilities. None of these surfaces publishes a current deployed incident-state determination for the berachain:0x5bff88ca1442c2496f7e475e9e7786383bc070c0 deployment or for this exact control bridge-meta:sfrxusd-frax:06750749b74ff7456b2b: there is no published active/resolved incident register, pause or outage history, or post-incident attestation scoped to this route. The reviewed configuration page also discloses that OFT control topology is fully public, so this classification is limited to the incident-state datum alone: it grants no incident-free finding, does not convert the absence of a published register into proof that no incident occurred, and does not re-scope authority, cap semantics or materiality (its own factor gaps stay open)."
+    },
+    {
+      "_order": 1617,
+      "id": "rs2-003-sfrxusd-0804be99601363a0d025-incident-state-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sfrxusd-frax:0804be99601363a0d025",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "mode:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c",
+        "source:d806c4ffb438b1c4318fe86a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Reviewed Frax's crosschain overview, crosschain configuration and sfrxUSD product page on 2026-10-30. Frax publishes the pathway message libraries, a required-only 5-DVN stack (4 on Somnia) with no optional DVNs, per-chain confirmation counts, enforced options, the hub-and-spoke topology, and the per-chain delegate/admin multisigs (3-of-6 Safe on EVM chains other than Ethereum, Squads on Solana, 3-of-5 Safe plus a separate 4-of-7 lockbox Safe on Ethereum), and states that OFT assets are settled by LayerZero DVNs not operated by Frax and are not protocol liabilities. None of these surfaces publishes a current deployed incident-state determination for the mode:0x5bff88ca1442c2496f7e475e9e7786383bc070c0 deployment or for this exact control bridge-meta:sfrxusd-frax:0804be99601363a0d025: there is no published active/resolved incident register, pause or outage history, or post-incident attestation scoped to this route. The reviewed configuration page also discloses that OFT control topology is fully public, so this classification is limited to the incident-state datum alone: it grants no incident-free finding, does not convert the absence of a published register into proof that no incident occurred, and does not re-scope authority, cap semantics or materiality (its own factor gaps stay open)."
+    },
+    {
+      "_order": 1618,
+      "id": "rs2-003-sfrxusd-1beb72ea1674ac145dd6-incident-state-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sfrxusd-frax:1beb72ea1674ac145dd6",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "blast:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c",
+        "source:d806c4ffb438b1c4318fe86a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Reviewed Frax's crosschain overview, crosschain configuration and sfrxUSD product page on 2026-10-30. Frax publishes the pathway message libraries, a required-only 5-DVN stack (4 on Somnia) with no optional DVNs, per-chain confirmation counts, enforced options, the hub-and-spoke topology, and the per-chain delegate/admin multisigs (3-of-6 Safe on EVM chains other than Ethereum, Squads on Solana, 3-of-5 Safe plus a separate 4-of-7 lockbox Safe on Ethereum), and states that OFT assets are settled by LayerZero DVNs not operated by Frax and are not protocol liabilities. None of these surfaces publishes a current deployed incident-state determination for the blast:0x5bff88ca1442c2496f7e475e9e7786383bc070c0 deployment or for this exact control bridge-meta:sfrxusd-frax:1beb72ea1674ac145dd6: there is no published active/resolved incident register, pause or outage history, or post-incident attestation scoped to this route. The reviewed configuration page also discloses that OFT control topology is fully public, so this classification is limited to the incident-state datum alone: it grants no incident-free finding, does not convert the absence of a published register into proof that no incident occurred, and does not re-scope authority, cap semantics or materiality (its own factor gaps stay open)."
+    },
+    {
+      "_order": 1619,
+      "id": "rs2-003-sfrxusd-3fc84295e9860ede5eb3-incident-state-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sfrxusd-frax:3fc84295e9860ede5eb3",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "aptos:0xc9bdfdc965bb7fcdcfa6b45870eab33bfaf8f4e8e3f6b89d3e0203aba634a1c9",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c",
+        "source:d806c4ffb438b1c4318fe86a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Reviewed Frax's crosschain overview, crosschain configuration and sfrxUSD product page on 2026-10-30. Frax publishes the pathway message libraries, a required-only 5-DVN stack (4 on Somnia) with no optional DVNs, per-chain confirmation counts, enforced options, the hub-and-spoke topology, and the per-chain delegate/admin multisigs (3-of-6 Safe on EVM chains other than Ethereum, Squads on Solana, 3-of-5 Safe plus a separate 4-of-7 lockbox Safe on Ethereum), and states that OFT assets are settled by LayerZero DVNs not operated by Frax and are not protocol liabilities. None of these surfaces publishes a current deployed incident-state determination for the aptos:0xc9bdfdc965bb7fcdcfa6b45870eab33bfaf8f4e8e3f6b89d3e0203aba634a1c9 deployment or for this exact control bridge-meta:sfrxusd-frax:3fc84295e9860ede5eb3: there is no published active/resolved incident register, pause or outage history, or post-incident attestation scoped to this route. The reviewed configuration page also discloses that OFT control topology is fully public, so this classification is limited to the incident-state datum alone: it grants no incident-free finding, does not convert the absence of a published register into proof that no incident occurred, and does not re-scope authority, cap semantics or materiality (its own factor gaps stay open)."
+    },
+    {
+      "_order": 1620,
+      "id": "rs2-003-sfrxusd-64f6b3cb726885ae9888-incident-state-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sfrxusd-frax:64f6b3cb726885ae9888",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "movement:0xc9bdfdc965bb7fcdcfa6b45870eab33bfaf8f4e8e3f6b89d3e0203aba634a1c9",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c",
+        "source:d806c4ffb438b1c4318fe86a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Reviewed Frax's crosschain overview, crosschain configuration and sfrxUSD product page on 2026-10-30. Frax publishes the pathway message libraries, a required-only 5-DVN stack (4 on Somnia) with no optional DVNs, per-chain confirmation counts, enforced options, the hub-and-spoke topology, and the per-chain delegate/admin multisigs (3-of-6 Safe on EVM chains other than Ethereum, Squads on Solana, 3-of-5 Safe plus a separate 4-of-7 lockbox Safe on Ethereum), and states that OFT assets are settled by LayerZero DVNs not operated by Frax and are not protocol liabilities. None of these surfaces publishes a current deployed incident-state determination for the movement:0xc9bdfdc965bb7fcdcfa6b45870eab33bfaf8f4e8e3f6b89d3e0203aba634a1c9 deployment or for this exact control bridge-meta:sfrxusd-frax:64f6b3cb726885ae9888: there is no published active/resolved incident register, pause or outage history, or post-incident attestation scoped to this route. The reviewed configuration page also discloses that OFT control topology is fully public, so this classification is limited to the incident-state datum alone: it grants no incident-free finding, does not convert the absence of a published register into proof that no incident occurred, and does not re-scope authority, cap semantics or materiality (its own factor gaps stay open)."
+    },
+    {
+      "_order": 1621,
+      "id": "rs2-003-sfrxusd-70d3ddefaac44043af2f-incident-state-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sfrxusd-frax:70d3ddefaac44043af2f",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:DUvWQMyASSkLNJFwsMDA4kwxEvmfaqpPGrvUVKtitX45",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c",
+        "source:d806c4ffb438b1c4318fe86a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Reviewed Frax's crosschain overview, crosschain configuration and sfrxUSD product page on 2026-10-30. Frax publishes the pathway message libraries, a required-only 5-DVN stack (4 on Somnia) with no optional DVNs, per-chain confirmation counts, enforced options, the hub-and-spoke topology, and the per-chain delegate/admin multisigs (3-of-6 Safe on EVM chains other than Ethereum, Squads on Solana, 3-of-5 Safe plus a separate 4-of-7 lockbox Safe on Ethereum), and states that OFT assets are settled by LayerZero DVNs not operated by Frax and are not protocol liabilities. None of these surfaces publishes a current deployed incident-state determination for the solana:DUvWQMyASSkLNJFwsMDA4kwxEvmfaqpPGrvUVKtitX45 deployment or for this exact control bridge-meta:sfrxusd-frax:70d3ddefaac44043af2f: there is no published active/resolved incident register, pause or outage history, or post-incident attestation scoped to this route. The reviewed configuration page also discloses that OFT control topology is fully public, so this classification is limited to the incident-state datum alone: it grants no incident-free finding, does not convert the absence of a published register into proof that no incident occurred, and does not re-scope authority, cap semantics or materiality (its own factor gaps stay open)."
+    },
+    {
+      "_order": 1622,
+      "id": "rs2-003-sfrxusd-715603f58e8e0d3ef8a3-incident-state-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sfrxusd-frax:715603f58e8e0d3ef8a3",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "polygon-zkevm:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c",
+        "source:d806c4ffb438b1c4318fe86a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Reviewed Frax's crosschain overview, crosschain configuration and sfrxUSD product page on 2026-10-30. Frax publishes the pathway message libraries, a required-only 5-DVN stack (4 on Somnia) with no optional DVNs, per-chain confirmation counts, enforced options, the hub-and-spoke topology, and the per-chain delegate/admin multisigs (3-of-6 Safe on EVM chains other than Ethereum, Squads on Solana, 3-of-5 Safe plus a separate 4-of-7 lockbox Safe on Ethereum), and states that OFT assets are settled by LayerZero DVNs not operated by Frax and are not protocol liabilities. None of these surfaces publishes a current deployed incident-state determination for the polygon-zkevm:0x5bff88ca1442c2496f7e475e9e7786383bc070c0 deployment or for this exact control bridge-meta:sfrxusd-frax:715603f58e8e0d3ef8a3: there is no published active/resolved incident register, pause or outage history, or post-incident attestation scoped to this route. The reviewed configuration page also discloses that OFT control topology is fully public, so this classification is limited to the incident-state datum alone: it grants no incident-free finding, does not convert the absence of a published register into proof that no incident occurred, and does not re-scope authority, cap semantics or materiality (its own factor gaps stay open)."
+    },
+    {
+      "_order": 1623,
+      "id": "rs2-003-sfrxusd-a64bd8f6a9bf35be5221-incident-state-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sfrxusd-frax:a64bd8f6a9bf35be5221",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "scroll:0xc6b2be25d65760b826d0c852fd35f364250619c2",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c",
+        "source:d806c4ffb438b1c4318fe86a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Reviewed Frax's crosschain overview, crosschain configuration and sfrxUSD product page on 2026-10-30. Frax publishes the pathway message libraries, a required-only 5-DVN stack (4 on Somnia) with no optional DVNs, per-chain confirmation counts, enforced options, the hub-and-spoke topology, and the per-chain delegate/admin multisigs (3-of-6 Safe on EVM chains other than Ethereum, Squads on Solana, 3-of-5 Safe plus a separate 4-of-7 lockbox Safe on Ethereum), and states that OFT assets are settled by LayerZero DVNs not operated by Frax and are not protocol liabilities. None of these surfaces publishes a current deployed incident-state determination for the scroll:0xc6b2be25d65760b826d0c852fd35f364250619c2 deployment or for this exact control bridge-meta:sfrxusd-frax:a64bd8f6a9bf35be5221: there is no published active/resolved incident register, pause or outage history, or post-incident attestation scoped to this route. The reviewed configuration page also discloses that OFT control topology is fully public, so this classification is limited to the incident-state datum alone: it grants no incident-free finding, does not convert the absence of a published register into proof that no incident occurred, and does not re-scope authority, cap semantics or materiality (its own factor gaps stay open)."
+    },
+    {
+      "_order": 1624,
+      "id": "rs2-003-sfrxusd-a8214d27941f8b110c99-incident-state-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sfrxusd-frax:a8214d27941f8b110c99",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "aurora:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c",
+        "source:d806c4ffb438b1c4318fe86a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:5b47af57426be31e8b602cad"
+      ],
+      "rationale": "Reviewed Frax's crosschain overview, crosschain configuration and sfrxUSD product page on 2026-10-30. Frax publishes the pathway message libraries, a required-only 5-DVN stack (4 on Somnia) with no optional DVNs, per-chain confirmation counts, enforced options, the hub-and-spoke topology, and the per-chain delegate/admin multisigs (3-of-6 Safe on EVM chains other than Ethereum, Squads on Solana, 3-of-5 Safe plus a separate 4-of-7 lockbox Safe on Ethereum), and states that OFT assets are settled by LayerZero DVNs not operated by Frax and are not protocol liabilities. None of these surfaces publishes a current deployed incident-state determination for the aurora:0x5bff88ca1442c2496f7e475e9e7786383bc070c0 deployment or for this exact control bridge-meta:sfrxusd-frax:a8214d27941f8b110c99: there is no published active/resolved incident register, pause or outage history, or post-incident attestation scoped to this route. The reviewed configuration page also discloses that OFT control topology is fully public, so this classification is limited to the incident-state datum alone: it grants no incident-free finding, does not convert the absence of a published register into proof that no incident occurred, and does not re-scope authority, cap semantics or materiality (its own factor gaps stay open)."
+    },
+    {
+      "_order": 1626,
+      "id": "rs2-003-sfrxusd-oracle-profile-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:d806c4ffb438b1c4318fe86a",
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5b47af57426be31e8b602cad",
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0"
+      ],
+      "rationale": "Reviewed Frax's sfrxUSD product page, crosschain overview and crosschain configuration on 2026-10-30. The issuer states that sfrxUSD is an ERC4626-like token redeemable for frxUSD 'at an increasing rate proportional to the yield mechanism' with 'no price impact' through the FraxtalERC4626MintRedeemer, and that the Benchmark Yield Strategy reallocates the whole vault among carry-trade, DeFi-AMO and IORB/T-Bill venues (Ethena, Superstate, Aave, Curve, Convex, Euler, Fraxlend, dTrinity, BlackRock, FinresPBC). The issuer publishes no oracle/valuation-authority profile for the vault's per-share rate: no feed or provider inventory, no controller or reporter identity, no staleness/freshness bound, no fallback or circuit breaker, no statement that the rate is derived solely from on-chain accounting rather than off-chain T-bill or carry-trade NAV inputs, and no liquidation linkage. The reviewed crosschain configuration covers only message-layer settings (libraries, DVNs, confirmations, enforced options). economic-control:oracle therefore remains researched nondisclosure: this entry records that the issuer does not publish the valuation authority, and does not assert an 'oracleless' tier, a privileged-internal-pricing tier or any measured price-feed topology."
+    },
+    {
+      "_order": 1627,
+      "id": "rs2-003-sfrxusd-oracle-tier-20261030",
+      "assetId": "sfrxusd-frax",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:d806c4ffb438b1c4318fe86a",
+        "source:f3dd180cbfcbb75e76416c3a",
+        "source:69ee780ada7583203874777c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5b47af57426be31e8b602cad",
+        "surface:81d9fa909ca9f860e6dab16e",
+        "surface:b98e9ffd451532b713348cc0"
+      ],
+      "rationale": "Reviewed Frax's sfrxUSD product page, crosschain overview and crosschain configuration on 2026-10-30. The issuer states that sfrxUSD is an ERC4626-like token redeemable for frxUSD 'at an increasing rate proportional to the yield mechanism' with 'no price impact' through the FraxtalERC4626MintRedeemer, and that the Benchmark Yield Strategy reallocates the whole vault among carry-trade, DeFi-AMO and IORB/T-Bill venues (Ethena, Superstate, Aave, Curve, Convex, Euler, Fraxlend, dTrinity, BlackRock, FinresPBC). The issuer publishes no oracle/valuation-authority profile for the vault's per-share rate: no feed or provider inventory, no controller or reporter identity, no staleness/freshness bound, no fallback or circuit breaker, no statement that the rate is derived solely from on-chain accounting rather than off-chain T-bill or carry-trade NAV inputs, and no liquidation linkage. The reviewed crosschain configuration covers only message-layer settings (libraries, DVNs, confirmations, enforced options). economic-control:oracle therefore remains researched nondisclosure: this entry records that the issuer does not publish the valuation authority, and does not assert an 'oracleless' tier, a privileged-internal-pricing tier or any measured price-feed topology."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 128,
+      "id": "source:69850e0a83a65923f8dae98c",
+      "value": {
+        "url": "https://gov.frax.finance/t/fip-434-sfrxusd-amo-deployments-future-strategies/3786",
+        "observedAt": "2026-10-03T23:15:53Z",
+        "datumAsOf": "2025-09-05",
+        "location": "FIP-434, Discretionary Allocation",
+        "excerpt": "Actual allocations are at the discretion of the Frax core team and internal risk team, based on prevailing market conditions, liquidity needs, and risk assessments.",
+        "assertion": "Governance mandate gives dynamic strategy allocation, not a whole-position realization maximum or venue-specific insolvency safeguards."
+      }
+    },
+    {
+      "_order": 129,
+      "id": "source:df8036eb0b533f79b61bf415",
+      "value": {
+        "url": "https://api.frax.finance/v2/sfrxusd/balance-sheet/latest/export",
+        "observedAt": "2026-10-03T23:15:53Z",
+        "datumAsOf": "2026-10-03",
+        "location": "Current sfrxUSD balance-sheet CSV, description column",
+        "excerpt": "Underlying frxUSD in KRK RWA Gearbox frxUSD Pool",
+        "assertion": "Current complete export identifies lending, LP and RWA strategy holdings; no realization-time bound or wrapper-holder legal custody/insolvency instrument is included."
+      }
+    },
+    {
+      "_order": 130,
+      "id": "source:fd11d9857f3955c80cbd9fe9",
+      "value": {
+        "url": "https://frax.com/frxusd-terms",
+        "observedAt": "2026-10-03T23:15:53Z",
+        "datumAsOf": "2025-11-19",
+        "location": "Rendered terms, section 3.4 Additional Features and Programs",
+        "excerpt": "Participation in any such program may be subject to additional terms and conditions, and may not be available in all jurisdictions.",
+        "assertion": "frxUSD issuer terms describe possible separate yield-program terms; parent FBO reserve intent does not establish sfrxUSD local strategy-holder rights."
+      }
+    },
+    {
+      "_order": 1501,
+      "id": "source:3e8d880057dee5b347def4c1",
+      "value": {
+        "url": "https://docs.frax.com/frxusd/stake-and-unstake-quickstart-ethereum",
+        "observedAt": "2026-10-09T14:19:24Z",
+        "datumAsOf": null,
+        "location": "Stake and unstake frxUSD",
+        "excerpt": "After approving frxUSD and retrieving the FraxZero quote, stake or unstake by calling the Hop contract's `mintRedeem` function to receive sfrxUSD or frxUSD back:",
+        "assertion": "The Ethereum route is asynchronous via Fraxtal; the guide gives callable mechanics but no unconditional end-to-end completion deadline."
+      }
+    },
+    {
+      "_order": 1502,
+      "id": "source:e5e7dcd4efff879f03e9a608",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x99b5587ab54a49e3f827d10175caf69c0187bfa8",
+        "observedAt": "2026-10-09T14:19:24Z",
+        "datumAsOf": null,
+        "location": "RemoteMintRedeemHop._mintRedeemViaFraxtal",
+        "excerpt": "IOFT(_oft).send{ value: fee.nativeFee }(sendParam, fee, address(this));",
+        "assertion": "Sending the outbound OFT message is not atomic receipt of frxUSD back on Ethereum and publishes no elapsed completion maximum."
+      }
+    },
+    {
+      "_order": 1503,
+      "id": "source:283202c5037ea660e740c739",
+      "value": {
+        "url": "https://docs.frax.com/protocol/assets/frxusd/sfrxusd",
+        "observedAt": "2026-10-09T14:19:24Z",
+        "datumAsOf": null,
+        "location": "Overview",
+        "excerpt": "sfrxUSD is not rebasing and can be redeemed for the underlying frxUSD with no price impact",
+        "assertion": "Price-impact language does not establish an unconditional settlement SLA for the exact Ethereum Hop route."
+      }
+    },
+    {
+      "_order": 1753,
+      "id": "source:74cb3e8e003dbbda64e6b581",
+      "value": {
+        "url": "https://docs.frax.com/frxusd/stake-and-unstake-quickstart-ethereum",
+        "observedAt": "2026-10-29T18:45:42Z",
+        "datumAsOf": null,
+        "location": "2. Retrieve FraxZero Quotes",
+        "excerpt": "The quote function returns the native fee amount required for the staking and unstaking operations.",
+        "assertion": "Frax's current Ethereum unstake guide exposes only a per-call RemoteHop.quote() nativeFee covering the outbound and return LayerZero messages. It publishes no maximum for those fees, the Fraxtal MintRedeemer fee or Ethereum gas, so no all-in same-notional cost bound exists."
+      }
+    },
+    {
+      "_order": 2321,
+      "id": "source:f3dd180cbfcbb75e76416c3a",
+      "value": {
+        "url": "https://docs.frax.com/protocol/crosschain/overview",
+        "observedAt": "2026-10-30T11:03:16Z",
+        "datumAsOf": null,
+        "location": "Crosschain Strategy > Overview; Contract design; Hub Design; Security Considerations",
+        "excerpt": "Frax assets are represented as OFTs on chains other than Fraxtal and Ethereum... All OFTs and lockboxes are audited and managed by a Frax multisig on each respective chain... Layer Zero OFT Frax Assets are settled by Layer Zero Decentralized Verification Networks (DVNs) that are not operated by the Frax Protocol... They are only redeemable for the Frax Asset in the Layer Zero \"lockbox\" contract.",
+        "assertion": "The overview publishes the OFT/lockbox design, per-chain Frax multisig administration, hub topology and DVN settlement model, and states that OFT assets are not protocol liabilities. It publishes no deployed incident-state determination, incident register or pause history for any single sfrxUSD route control."
+      }
+    },
+    {
+      "_order": 2322,
+      "id": "source:69ee780ada7583203874777c",
+      "value": {
+        "url": "https://docs.frax.com/protocol/crosschain/configuration",
+        "observedAt": "2026-10-30T11:03:16Z",
+        "datumAsOf": "2026-10-06",
+        "location": "Crosschain Configuration > Summary; DVNs; Block Confirmations; Enforced Options; Delegate and Admin",
+        "excerpt": "Frax sets the message libraries, DVNs, block confirmations, and enforced options of every pathway explicitly... 5 required DVNs (4 on Somnia), no optional DVNs... The values on this page were read on-chain on October 6, 2026... The OFT owner and the LayerZero delegate is the Frax admin multisig on each chain... On every EVM chain other than Ethereum, the admin multisig is a 3-of-6 Safe. On Solana, it is a Squads multisig.",
+        "assertion": "Pathway libraries, DVN stack, confirmations, enforced options and delegate/admin identities are fully published per pathway (issuer on-chain read 2026-10-06), so control topology is disclosed; current incident state of any deployment control is not."
+      }
+    },
+    {
+      "_order": 2323,
+      "id": "source:d806c4ffb438b1c4318fe86a",
+      "value": {
+        "url": "https://docs.frax.com/protocol/assets/frxusd/sfrxusd",
+        "observedAt": "2026-10-30T11:03:16Z",
+        "datumAsOf": null,
+        "location": "Assets > Frax USD > sfrxUSD > Overview; Benchmark Yield Strategy",
+        "excerpt": "Staked Frax USD (sfrxUSD) is the yielding stablecoin implemented as an ERC4626-like token. sfrxUSD is fully redeemable for frxUSD at an increasing rate proportional to the yield mechanism... can be redeemed for the underlying frxUSD with no price impact, via the FraxtalERC4626MintRedeemer... the BYS allocates all frxUSD staked in the sfrxUSD yield vault to the top yield venue in the current market condition.",
+        "assertion": "The product page states sfrxUSD issuance/redemption mechanics and the benchmark-yield venue set; it publishes no security-incident state, pause history, feed inventory, valuation controller or stored-price policy for sfrxUSD."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 289,
+      "id": "surface:1f533abbbb5d10be3de60074",
+      "value": "https://facts.frax.finance/frxusd/sfrxusd-balance-sheet"
+    },
+    {
+      "_order": 291,
+      "id": "surface:62c911d7c14c7842ea127a93",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xcf62f905562626cfcdd2261162a51fd02fc9c5b6"
+    },
+    {
+      "_order": 2795,
+      "id": "surface:14ec09264d01ceccc23db5ab",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x99b5587ab54a49e3f827d10175caf69c0187bfa8"
+    },
+    {
+      "_order": 3270,
+      "id": "surface:81d9fa909ca9f860e6dab16e",
+      "value": "https://docs.frax.com/protocol/crosschain/overview"
+    }
+  ]
+}

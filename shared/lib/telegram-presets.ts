@@ -11,79 +11,30 @@ interface TelegramPresetDefinitionShape {
   minMarketCapUsd?: number;
 }
 
+function leaderPreset<
+  Id extends string, Title extends string, Subject extends string, Count extends number,
+  const Filter extends { pegCurrency: PegCurrency } | { excludePegCurrency: PegCurrency },
+>(id: Id, title: Title, subject: Subject, filter: Filter, topN: Count) {
+  return {
+    id,
+    label: `${title} Top ${topN}`,
+    description: `The ${topN} largest ${subject} stablecoins by market cap`,
+    category: "peg-leaders",
+    kind: "peg-top",
+    ...filter,
+    topN,
+  } as const;
+}
+
 export const TELEGRAM_PRESET_DEFINITIONS = Object.freeze([
-  {
-    id: "usd-top10",
-    label: "USD Top 10",
-    description: "The 10 largest USD stablecoins by market cap",
-    category: "peg-leaders",
-    kind: "peg-top",
-    pegCurrency: "USD",
-    topN: 10,
-  },
-  {
-    id: "usd-top25",
-    label: "USD Top 25",
-    description: "The 25 largest USD stablecoins by market cap",
-    category: "peg-leaders",
-    kind: "peg-top",
-    pegCurrency: "USD",
-    topN: 25,
-  },
-  {
-    id: "usd-top50",
-    label: "USD Top 50",
-    description: "The 50 largest USD stablecoins by market cap",
-    category: "peg-leaders",
-    kind: "peg-top",
-    pegCurrency: "USD",
-    topN: 50,
-  },
-  {
-    id: "non-usd-top10",
-    label: "Non-USD Top 10",
-    description: "The 10 largest non-USD stablecoins by market cap",
-    category: "peg-leaders",
-    kind: "peg-top",
-    excludePegCurrency: "USD",
-    topN: 10,
-  },
-  {
-    id: "non-usd-top25",
-    label: "Non-USD Top 25",
-    description: "The 25 largest non-USD stablecoins by market cap",
-    category: "peg-leaders",
-    kind: "peg-top",
-    excludePegCurrency: "USD",
-    topN: 25,
-  },
-  {
-    id: "non-usd-top50",
-    label: "Non-USD Top 50",
-    description: "The 50 largest non-USD stablecoins by market cap",
-    category: "peg-leaders",
-    kind: "peg-top",
-    excludePegCurrency: "USD",
-    topN: 50,
-  },
-  {
-    id: "eur-top10",
-    label: "EUR Top 10",
-    description: "The 10 largest euro stablecoins by market cap",
-    category: "peg-leaders",
-    kind: "peg-top",
-    pegCurrency: "EUR",
-    topN: 10,
-  },
-  {
-    id: "gold-top5",
-    label: "Gold Top 5",
-    description: "The 5 largest gold-backed stablecoins by market cap",
-    category: "peg-leaders",
-    kind: "peg-top",
-    pegCurrency: "GOLD",
-    topN: 5,
-  },
+  leaderPreset("usd-top10", "USD", "USD", { pegCurrency: "USD" }, 10),
+  leaderPreset("usd-top25", "USD", "USD", { pegCurrency: "USD" }, 25),
+  leaderPreset("usd-top50", "USD", "USD", { pegCurrency: "USD" }, 50),
+  leaderPreset("non-usd-top10", "Non-USD", "non-USD", { excludePegCurrency: "USD" }, 10),
+  leaderPreset("non-usd-top25", "Non-USD", "non-USD", { excludePegCurrency: "USD" }, 25),
+  leaderPreset("non-usd-top50", "Non-USD", "non-USD", { excludePegCurrency: "USD" }, 50),
+  leaderPreset("eur-top10", "EUR", "euro", { pegCurrency: "EUR" }, 10),
+  leaderPreset("gold-top5", "Gold", "gold-backed", { pegCurrency: "GOLD" }, 5),
   {
     id: "mcap-ge-1b",
     label: "Over $1B",

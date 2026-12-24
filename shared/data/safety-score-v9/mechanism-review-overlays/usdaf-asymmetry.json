@@ -1,0 +1,77 @@
+{
+  "overlays": [
+    {
+      "_order": 164,
+      "assetId": "usdaf-asymmetry",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Pinned USDaf V2 contracts (immutable Liquity-v2 fork: branches, TroveManager, ActivePool, StabilityPool, PriceFeeds)",
+          "url": "https://github.com/asymmetryfinance/USDaf-v2/tree/c51caef00ccd2d42ec7ed569009e53e7537d1546/contracts"
+        },
+        {
+          "label": "Pinned USDaf liquidation and shutdown design (branch shutdown ratios, urgent redemptions, redistribution)",
+          "url": "https://github.com/asymmetryfinance/USDaf-v2/blob/c51caef00ccd2d42ec7ed569009e53e7537d1546/README.md"
+        },
+        {
+          "label": "Electisec USDaf v2 audit",
+          "url": "https://reports.electisec.com/2025-05-Asymmetry-USDaf-V2"
+        },
+        {
+          "label": "Pinned USDaf V2 mainnet deployment registry (six branch contract sets)",
+          "url": "https://github.com/asymmetryfinance/api.usdafv2/blob/394afe37705c011326ff84299c6d3b2966b18a6f/src/v2MainnetDeployment.json"
+        },
+        {
+          "label": "USDaf BoldToken verified source (renounced ownership, non-proxy)",
+          "url": "https://eth.blockscout.com/address/0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8?tab=contract"
+        },
+        {
+          "label": "Asymmetry USDaf overview (redemption design with Liquity v2-style 0.5% fee floor)",
+          "url": "https://docs.asymmetry.finance/usdaf-stablecoin/what-is-usdaf"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the journaled eth_call reads at block 25572100",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Asymmetry Finance stats API (issuer collateral-mix endpoint; found stale against chain state and not used for metrics)",
+          "url": "https://app.asymmetry.finance/api/stats"
+        }
+      ],
+      "notes": "Measured on-chain 2026-07-20 at Ethereum block 25572100 via eth_call against the six deployment-registry branches (evidence: agents/tmp/mech3-parts/evidence/cdp-b.json). Per branch, ActivePool.getCollBalance() was valued at the branch PriceFeed.fetchPrice() (ysyBOLD 1.08266398, scrvUSD 1.10451073, sUSDS 1.10339644, sfrxUSD 1.20271628, tBTC 64124.9125612, WBTC18 64067.56885814 USD), giving 447,118.69 USD of collateral; the sum of ActivePool.aggRecordedDebt() (297,541.459367640451512607 USDaf) equals BoldToken.totalSupply() exactly at the pinned block, yielding a system collateralization ratio of 1.502711. The six branch Stability Pools held 29,768.13 USDaf of getTotalBoldDeposits() in aggregate (dominated by ysyBOLD 23,762.67 and tBTC 3,501.00; scrvUSD and WBTC18 branches are dust-debt remnants), a liquidation capacity ratio of 0.100047 against system debt. The issuer stats API was fetched as a cross-check and found stale (it reported total_bold_supply 2,323,595.66 against the on-chain 297,541.46), so on-chain reads ground the metrics. Branch parameters verified in the reviewed deployment and prior block-25531806 reads: per-branch MCR 110% (stablecoin branches and ysyBOLD) or 120% (tBTC, WBTC18), shutdown collateral ratio 105%/110%, CCR 120%/150%, BCR 10%, Stability Pool penalty 5% and redistribution penalty 10%, all enforced by immutable, Electisec-audited, non-proxy contracts with renounced ownership, supporting adequate collateralization parameters. Liquidation is permissionless immediate batch liquidation below MCR with branch Stability Pool debt offset followed by redistribution of residual debt and collateral to active Troves: adequate liquidation mechanics and an adequate backstop, with the measured 10.0% committed-capital ratio visible; no external insurance or committed auction capital exists. Branch failures are isolated: TCR below the shutdown ratio or an invalid required price irreversibly shuts only the affected branch onto its last good price, so branch isolation is adequate. A shut branch stops borrowing and interest but keeps closing, liquidations, Stability Pool operations, and 2%-bonus urgent redemptions, yet has no final bad-debt cure once collateral is exhausted: limited shutdownAndBadDebt. Liquity v2-style permissionless redemptions at oracle price with a 0.5% fee floor give holders a structural exit: adequate structural redemption. NOT established: any committed capital beyond the branch Stability Pools; the redemption fee floor and branch interest-rate configuration were not re-measured on-chain in this pass; the ysyBOLD branch pricing embeds a BOLD-solvency assumption with no external market feed.",
+      "metrics": {
+        "collateralizationRatio": 1.502711,
+        "liquidationCapacityRatio": 0.100047
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "measured"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

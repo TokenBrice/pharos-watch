@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 
-import { collectAdrMetadataViolations, collectAdrNavigationViolations, collectLinkViolations, collectNavigationBlockViolations, collectSkillReferenceViolations, collectSourcePathViolations } from "../ci/check-verified-doc-links.ts";
+import { collectAdrMetadataViolations, collectAdrNavigationViolations, collectLinkViolations, collectNavigationBlockViolations, collectPolicyViolations, collectSkillReferenceViolations, collectSourcePathViolations, declaresSymbol } from "../ci/check-verified-doc-links.ts";
 import { createTempRepoTracker } from "./helpers/test-state";
 
 const { cleanup, makeRoot, writeText } = createTempRepoTracker("pharos-doc-navigation");
@@ -139,6 +139,21 @@ describe("rendered documentation links", () => {
 });
 
 describe("documentation source paths", () => {
+  it("ratchets raw public targets by identity and count while allowing public sources", () => {
+    const old = "[private](./architecture.md) `worker/src/old.ts`";
+    const blob = "https://github.com/TokenBrice/pharos-watch/blob/main/docs/testing.md";
+    const current = `${old} [again](./architecture.md) [public](./dews.md#x) [private](${blob}) scripts/new.ts`;
+    expect(collectPolicyViolations("docs/dews.md", current, old).map((v) => v.split(": ")[1]))
+      .toEqual(["R4 private link", "R4 GitHub blob", "R4 internal path"]);
+  });
+  it("exempts appendix history and ignores fenced paths and versions without hiding later citations", () => {
+    const text = "## v1.0\n~~~md\n`src/fake.ts` Since v2.0\n~~~\n#### Added v3.0\nSince v3.1 `./scripts/missing.ts`";
+    const root = makeRoot();
+    writeText(root, "docs/sub/a.md", text);
+    expect(collectPolicyViolations("docs/sub/a.md", text, "## v1.0")).toHaveLength(2);
+    expect(collectPolicyViolations("docs/process/a-appendix.md", text)).toEqual([]);
+    expect(collectSourcePathViolations([`${root}/docs/sub/a.md`], root)).toEqual(["docs/sub/a.md:6: scripts/missing.ts does not exist"]);
+  });
   it("checks current paths, suffixes and placeholders within the supplied root", () => {
     const root = makeRoot();
     writeText(root, "src/present.ts", "");
@@ -160,8 +175,8 @@ describe("documentation source paths", () => {
   it("checks the scripts, artifact ids and symbol homes a skill cites", () => {
     const root = makeRoot();
     writeText(root, "shared/types/custody.ts", "import { MOVED_VALUES } from \"./reserves\";\n// LEGACY_VALUES\nexport const CUSTODY_MODEL_VALUES = [];\nexport function readCustody() {}");
-    const skill = `${root}/.codex/skills/example/SKILL.md`;
-    writeText(root, ".codex/skills/example/SKILL.md", [
+    const skill = `${root}/.agents/skills/example/SKILL.md`;
+    writeText(root, ".agents/skills/example/SKILL.md", [
       "Run `npm run check:known`, `npm run check:renamed` and `npm run deploy`; in `worker`, `npm run deploy`.",
       "`npm run check:generated-artifacts -- --only=known-artifact,gone-artifact` or `--only lost-artifact`",
       "`CUSTODY_MODEL_VALUES` in `shared/types/custody.ts`, `readCustody()` in `shared/types/custody.ts`.",
@@ -170,16 +185,25 @@ describe("documentation source paths", () => {
     ].join("\n"));
     const catalog = { npmScripts: new Set(["check:known", "check:generated-artifacts"]), workerScripts: new Set(["deploy"]), artifactIds: new Set(["known-artifact"]) };
     expect(collectSkillReferenceViolations([skill], root, catalog)).toEqual([
-      ".codex/skills/example/SKILL.md:1: npm run check:renamed is not a package script",
-      ".codex/skills/example/SKILL.md:2: --only=gone-artifact is not a generated artifact id",
-      ".codex/skills/example/SKILL.md:2: --only=lost-artifact is not a generated artifact id",
-      ".codex/skills/example/SKILL.md:4: MOVED_VALUES is not in shared/types/custody.ts",
-      ".codex/skills/example/SKILL.md:4: LEGACY_VALUES is not in shared/types/custody.ts",
-      ".codex/skills/example/SKILL.md:4: gone is not in shared/types/custody.ts",
+      ".agents/skills/example/SKILL.md:1: npm run check:renamed is not a package script",
+      ".agents/skills/example/SKILL.md:2: --only=gone-artifact is not a generated artifact id",
+      ".agents/skills/example/SKILL.md:2: --only=lost-artifact is not a generated artifact id",
+      ".agents/skills/example/SKILL.md:4: MOVED_VALUES is not declared in shared/types/custody.ts",
+      ".agents/skills/example/SKILL.md:4: LEGACY_VALUES is not declared in shared/types/custody.ts",
+      ".agents/skills/example/SKILL.md:4: gone is not declared in shared/types/custody.ts",
     ]);
     expect(collectSourcePathViolations([skill], root)).toEqual([
-      ".codex/skills/example/SKILL.md:5: vitest.config.mts does not exist",
-      ".codex/skills/example/SKILL.md:5: .ci/absent.json does not exist",
+      ".agents/skills/example/SKILL.md:5: vitest.config.mts does not exist",
+      ".agents/skills/example/SKILL.md:5: .ci/absent.json does not exist",
     ]);
+  });
+
+  it.each<[string, string, boolean, string?]>([
+    ["export async function* gen() {}", "gen", true], ["export default abstract class Box {}", "Box", true],
+    ["interface A {}\nconst enum Mode {}", "Mode", true], ["export const { a, b: renamed } = src;", "renamed", true],
+    ['{ "timeoutMinutes": 5 }', "timeoutMinutes", true, "lanes.json"], ["const total = meta.limit + 1;", "limit", false],
+    ['/* const hidden = 1; */ const s = "const hidden = 2";', "hidden", false], ["export const VALUES_EXTRA = [];", "VALUES", false],
+  ])("declaresSymbol(%j, %s) is %s", (source, symbol, expected, path) => {
+    expect(declaresSymbol(source, symbol, path)).toBe(expected);
   });
 });

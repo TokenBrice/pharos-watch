@@ -1,0 +1,30 @@
+{
+  "overlays": [
+    {
+      "_order": 135,
+      "assetId": "brla-brla-digital",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "UHY Bendoraytes reasonable-assurance report on the Avenia BRLA Transparency Report as of May 31, 2026 (NBC TO 3000 / ISAE 3000; hosted on the BRLA Transparency Page)",
+          "url": "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a"
+        },
+        {
+          "label": "Avenia BRLA product page (1:1 BRL backing, monthly collateral reporting, regulated custody claim)",
+          "url": "https://avenia.io/brla"
+        }
+      ],
+      "notes": "The UHY Bendoraytes reasonable-assurance report dated June 16, 2026 (NBC TO 3000, equivalent to ISAE 3000) opines that the fair value of the BRL reserve was equal to or greater than BRLA in circulation as of May 31, 2026 23:59:59 UTC, and the underlying Transparency Report states that BRLA is always redeemable 1:1 for Brazilian Reais, with cash and equivalents acting as the buffer for repurchasing BRLA from any KYC-verified participant through token burns, topped up from HQLA on any business day via PIX. The report itemizes custody by institution: cash and equivalents of BRL 93,207,027.30 across Stark Bank (1,003,837.38), Woovi (40,283,944.61), BTG Pactual (734,241.84), Itau Unibanco (46,181,725.31), and XP Investimentos (5,003,278.16), plus overnight repos of BRL 57,000,684.75 with BTG Pactual (7,000,000.00) and XP Investimentos (50,000,684.75) collateralized by diversified Brazilian corporate debentures, for BRL 150,207,712.05 against 133,272,166.01 BRLA in circulation; the PDF was downloaded from the Transparency Page's 2026 attachment list on 2026-07-20. Claim and redemption mechanics plus named, itemized, monthly-examined custody are therefore documented and assured, but the 1:1 redemption promise and reserve segregation rest on the Transparency Report itself rather than on any contractual terms of service, and legal segregation, bankruptcy remoteness, account titles, and rehypothecation limits are not addressed in any located document, so claimAndSegregation is limited and custodyContinuity is adequate rather than strong. NOT established: legal segregation/bankruptcy treatment of the reserve accounts, redemption rights in binding legal terms, custodian-failure replacement terms, and any prudential supervision (the Banco Central do Brasil registry does not list Avenia/BRLA Digital as an authorized institution; Avenia operates as Ouribank's foreign-exchange correspondent).",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

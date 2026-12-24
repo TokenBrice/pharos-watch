@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "none-resolved-mint",
     "confidence": "verified",
-    "summary": "eEARN is a UUPS USDC vault-share wrapper: current shares are minted against deposited USDC, base USDC issuance is inherited from Circle, and the local implementation can be replaced through the CTG One Governance timelock, whose proposer, executor, and canceller roles are each held by a single externally owned account behind a one-day delay. The dormant adapter-only bridge mint/burn surface is excluded from native Mint Authority and reviewed separately under Bridge Risk.",
+    "summary": "eEARN is a USDC vault-share wrapper on Ethereum and Sui: shares are minted against deposited USDC and base USDC issuance is inherited from Circle. On Ethereum the UUPS implementation can be replaced through the CTG One Governance timelock, whose proposer, executor, and canceller roles are each held by a single externally owned account behind a one-day delay. On Sui, where most shares are issued, the vault package can be upgraded by one single-key address with no on-chain delay. The dormant adapter-only bridge mint/burn surface on Ethereum is excluded from native Mint Authority and reviewed separately under Bridge Risk.",
     "inheritedFrom": "usdc-circle",
     "controls": [
       {
@@ -29,14 +29,14 @@
           },
           {
             "label": "Current verified EmberVault implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
           },
           {
             "label": "Royco Dawn",
             "url": "https://dawn.royco.org/"
           }
         ],
-        "evidence": "At Ethereum block 25770499, asset() returned USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, totalAssets() was 3,353,532.033822 USDC, totalSupply() was 3,237,549.738082 shares, maxTVL() was 10,000,000 USDC, and pauseStatus() reported all operations unpaused. The proxy's EIP-1967 implementation slot resolved to current verified EmberVault 0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e while admin and beacon slots were zero; the current wrapper creates shares against deposited USDC rather than base USDC supply. Its bridgeMint and bridgeBurn functions are adapter-only, and bridgeAdapter() was zero at this observation, so those dormant representation capabilities are reviewed separately under Bridge Risk."
+        "evidence": "At Ethereum block 25770499, asset() returned USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, totalAssets() was 3,353,532.033822 USDC, totalSupply() was 3,237,549.738082 shares, maxTVL() was 10,000,000 USDC, and pauseStatus() reported all operations unpaused. The proxy's EIP-1967 implementation slot resolved to current verified EmberVault 0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e while admin and beacon slots were zero; the current wrapper creates shares against deposited USDC rather than base USDC supply. Its bridgeMint and bridgeBurn functions are adapter-only, and bridgeAdapter() was zero at this observation, so those dormant representation capabilities are reviewed separately under Bridge Risk. At Ethereum block 26692009 (2026-12-23) the implementation slot resolved to 0xd0ac2cd802604702df874bc45aee88e8884b896d; admin and beacon slots and bridgeAdapter() were still zero."
       },
       {
         "chain": "ethereum",
@@ -57,7 +57,7 @@
         "sources": [
           {
             "label": "eEARN UUPS implementation source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
           },
           {
             "label": "CTG One Governance Timelock",
@@ -149,6 +149,33 @@
           }
         ],
         "evidence": "RoleGranted at block 25295345 assigned CANCELLER_ROLE to this account, and hasRole(CANCELLER_ROLE, 0x71aa7564...) returned true at block 25770499. eth_getCode at block 25770499 returned 0x, so the account is externally owned."
+      },
+      {
+        "chain": "sui",
+        "address": "0xe5e507ee4a78f51704ad6cce4f549c4878f0a73d8392d47ad87135bf11ff5af2",
+        "deploymentRefs": [
+          "sui:0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492::eearn::EEARN"
+        ],
+        "label": "eEARN Sui vault package upgrade and admin key (EOA)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "A single Ed25519 key holds the Ember vault package UpgradeCap (compatible policy) and the AdminCap, with no on-chain delay. It can replace the logic of the vault that wraps the eEARN TreasuryCap.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 358908580,
+        "sources": [
+          {
+            "label": "Sui GraphQL object and owner reads",
+            "url": "https://graphql.mainnet.sui.io/graphql"
+          },
+          {
+            "label": "eEARN coin on SuiVision",
+            "url": "https://suivision.xyz/coin/0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492::eearn::EEARN"
+          }
+        ],
+        "evidence": "At Sui checkpoint 358908580 this address owned UpgradeCap 0x298c2d3e0449655cb48b3d5599ea124bf47690e8eab175a7458c3d2ce3bdcefb (compatible policy) and AdminCap 0xa593ac200faca510270802a377191c8304a7ad5f8fac742e7bb04ec58b1e3947, and was the admin of vault 0x0779d2a4e1a6d3412982404cfe5567aac8cea229f17622c7b72d198b22a22e37, which wraps TreasuryCap 0x0217f609f9e15c1160ef0ee1a432e9374c40a09d38fddba731ca713c7180f684. Its latest transactions carry single-signature Ed25519 signatures. The vault operator is a separate single-signer wallet at 0xe0762d85832dc8d8894666ea420c36c4e4a4d6b6e0a3ced74f56c8d5e20c742f."
       }
     ],
     "economicCapSemantics": "unknown",
@@ -163,7 +190,7 @@
         "0x9be9294722f8aad37b11a9792be2c782182cafa2"
       ],
       "implementationAddresses": [
-        "0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+        "0xd0ac2cd802604702df874bc45aee88e8884b896d"
       ],
       "adminAddresses": [
         "0x12917e06b55995e7a5d73681ce491774c73b7c6a"
@@ -171,12 +198,12 @@
       "canChangeMintLogic": true,
       "delaySec": 86400,
       "controlRef": "eEARN CTG One Governance Timelock",
-      "observedAt": "2026-08-16",
-      "observedBlock": 25770499,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26689444,
       "sources": [
         {
           "label": "eEARN UUPS implementation source",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
         },
         {
           "label": "CTG One Governance Timelock",

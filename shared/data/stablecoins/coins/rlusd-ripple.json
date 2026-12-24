@@ -86,6 +86,11 @@
       "chain": "unichain",
       "address": "0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
       "decimals": 18
+    },
+    {
+      "chain": "robinhood",
+      "address": "0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+      "decimals": 18
     }
   ],
   "custodyModel": "institutional-regulated",

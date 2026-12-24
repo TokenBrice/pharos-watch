@@ -173,26 +173,6 @@ export const V9AuthoredEvidenceGapClassificationsEnvelopeSchema = z.object({
   searchedSurfaceObservations: z.array(z.object({ id: CanonicalKeySchema, value: z.unknown() }).strict()),
 }).strict();
 
-/** Catalog, captured scope and clock admission are required in addition to structural parsing. */
-export function createV9EvidenceGapClassificationsV1Schema(context: {
-  assetIds: ReadonlySet<string>;
-  /** Captured scopes keyed with v9EvidenceCauseScopeKey(assetId, scope, "research"). */
-  scopeKeys: ReadonlySet<string>;
-  asOfSec: number;
-  researchMaxAgeSec: number;
-}) {
-  return V9EvidenceGapClassificationsV1Schema.superRefine((registry, ctx) => {
-    for (const [index, entry] of registry.entries.entries()) {
-      if (!context.assetIds.has(entry.assetId)) ctx.addIssue({ code: "custom", path: ["entries", index, "assetId"], message: "Noncatalog asset identity" });
-      if (!context.scopeKeys.has(v9EvidenceCauseScopeKey(entry.assetId, entry.scope, "research"))) ctx.addIssue({ code: "custom", path: ["entries", index, "scope"], message: "Unsupported or wrong captured datum scope" });
-      const reviewedAtSec = Date.parse(entry.reviewedAt) / 1000;
-      if (reviewedAtSec > context.asOfSec || context.asOfSec - reviewedAtSec > context.researchMaxAgeSec) {
-        ctx.addIssue({ code: "custom", path: ["entries", index, "reviewedAt"], message: "Future or expired current-datum research" });
-      }
-    }
-  });
-}
-
 export const V9EvidenceCauseBindingSchema = z.object({
   assetId: CanonicalKeySchema, scope: V9EvidenceCauseScopeSchema,
   producerState: V9EvidenceProducerStateSchema.nullable(),

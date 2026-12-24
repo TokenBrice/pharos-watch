@@ -43,7 +43,7 @@ export function parsePortfolioUrlParam(param: string): PortfolioHolding[] {
     const pieces = part.split(":");
     if (pieces.length !== 2) continue;
     const [token, amountRaw] = pieces;
-    if (!token || amountRaw === undefined || amountRaw === "") continue;
+    if (!token || !amountRaw?.trim()) continue;
 
     const coinId = decodeStablecoinUrlToken(token);
     if (!coinId) continue;
@@ -59,23 +59,20 @@ export function encodePortfolioHoldings(
   holdings: readonly PortfolioHolding[],
 ): string {
   return migratePortfolioIds(holdings)
-    .map((holding) => {
-      const token = encodeStablecoinUrlToken(holding.coinId);
-      return token ? `${token}:${holding.amount}` : null;
-    })
-    .filter((x): x is string => x !== null)
+    .map((holding) => `${encodeStablecoinUrlToken(holding.coinId)}:${holding.amount}`)
     .join(",");
 }
 
 export function migratePortfolioIds(
   holdings: readonly PortfolioHolding[],
 ): PortfolioHolding[] {
+  const overflowed = new Set<string>();
   let changed = false;
   const migrated: PortfolioHolding[] = [];
 
   for (const holding of holdings) {
     const normalized = normalizePortfolioHolding(holding);
-    if (!normalized) {
+    if (!normalized || overflowed.has(normalized.coinId)) {
       changed = true;
       continue;
     }
@@ -94,6 +91,7 @@ export function migratePortfolioIds(
       if (!Number.isFinite(amount)) {
         // An overflowed accumulation can no longer satisfy the finite-amount
         // invariant; drop the coin rather than emit an unrepresentable holding.
+        overflowed.add(normalized.coinId);
         migrated.splice(existingIndex, 1);
         continue;
       }
@@ -117,7 +115,7 @@ export function isPortfolioHolding(value: unknown): value is PortfolioHolding {
  */
 export function mergeCoinsParam(p: string | null | undefined, coins: string | null | undefined): string | undefined {
   if (!coins) return p ?? undefined;
-  const held = new Set((p ?? "").split(",").map((part) => part.split(":")[0]));
+  const held = new Set(parsePortfolioUrlParam(p ?? "").map((holding) => holding.coinId));
   const extra = coins.split(",").filter((token) => token && !held.has(token)).map((token) => `${token}:0`);
   return [p, ...extra].filter(Boolean).join(",") || undefined;
 }
@@ -131,9 +129,7 @@ export function buildPortfolioCoinsHref(
   coinIds: readonly string[],
   existingPortfolioParam?: string | null,
 ): string {
-  const encodedTokens = coinIds
-    .map((coinId) => encodeStablecoinUrlToken(coinId))
-    .filter((token): token is string => token !== null);
+  const encodedTokens = coinIds.map(encodeStablecoinUrlToken);
   const merged = mergeCoinsParam(existingPortfolioParam, encodedTokens.join(","));
   if (!merged) return "/portfolio/";
 
@@ -143,8 +139,7 @@ export function buildPortfolioCoinsHref(
   }
 
   const validTokens = parsePortfolioUrlParam(merged)
-    .map((holding) => encodeStablecoinUrlToken(holding.coinId))
-    .filter((token): token is string => token !== null);
+    .map((holding) => encodeStablecoinUrlToken(holding.coinId));
   return validTokens.length > 0
     ? `/portfolio/?coins=${validTokens.map((token) => encodeURIComponent(token)).join(",")}`
     : "/portfolio/";

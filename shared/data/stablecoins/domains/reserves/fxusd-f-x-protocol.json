@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "WBTC",
-      "pct": 85.8,
+      "pct": 88.3,
       "risk": "medium",
       "blacklistable": true,
       "assetClass": "cryptoasset",
@@ -20,7 +20,7 @@
     },
     {
       "name": "wstETH (Lido)",
-      "pct": 14.2,
+      "pct": 11.7,
       "risk": "low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Lido wstETH protocol",
@@ -49,7 +49,7 @@
         "url": "https://github.com/AladdinDAO/fx-protocol-contracts"
       }
     ],
-    "rationale": "The current live reserve capture observed on 2026-07-14 contains WBTC and wstETH collateral only, at 85.8% and 14.2% respectively. f(x) documentation identifies separate WBTC and wstETH long pools and their liquidation paths; the weights are a point-in-time live capture rather than a permanent allocation.",
+    "rationale": "The current live reserve capture observed on 2026-07-14 contains WBTC and wstETH collateral only, at 88.3% and 11.7% respectively. f(x) documentation identifies separate WBTC and wstETH long pools and their liquidation paths; the weights are a point-in-time live capture rather than a permanent allocation.",
     "compositionBasis": "Current f(x) live collateral capture with official pool documentation",
     "compositionAsOf": "2026-07-14",
     "scope": "full-composition",

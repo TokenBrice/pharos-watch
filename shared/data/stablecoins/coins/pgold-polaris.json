@@ -25,7 +25,7 @@
   "status": "pre-launch",
   "announcedDate": "2026-01",
   "launchPhase": "testnet",
-  "launchPhaseDetail": "Public testnet open on Sepolia at testnet.polaris.finance (shared infrastructure with USDp; the earlier app.testnet.polarisfinance.io host no longer resolves); official documentation is live at docs.polaris.finance. Polaris has moved from polarisfinance.io to polaris.finance (currently a coming-soon page linking the testnet, docs, and @polarisfnd), took its earlier blog offline, and now brands the asset GOLDp rather than pGOLD. Security review and audit-preparation phase underway with professional audits upcoming; mainnet date uncommitted (issuer prioritising security over speed). A $1M angel round with Ethereum Foundation, Liquity, LI.FI, Altitude, and Fusion participation was reported on September 4 2026, without a mainnet date.",
+  "launchPhaseDetail": "Polaris has moved from polarisfinance.io to polaris.finance, which launched as a full product site on December 2, 2026 with updated documentation at docs.polaris.finance (December 10), took its earlier blog offline, and brands the asset GOLDp rather than pGOLD. As of December 20, 2026, testnet.polaris.finance states it is preparing the next testnet and that prior balances, positions, and locks will not carry over, while polaris.finance displays a 'Testnet soon' prompt. Security review and audit work are underway without a committed mainnet date. A $1M angel round with Ethereum Foundation, Liquity, LI.FI, Altitude, and Fusion participation was reported on September 4, 2026, without a mainnet date.",
   "featuredContent": [
     {
       "type": "blog",

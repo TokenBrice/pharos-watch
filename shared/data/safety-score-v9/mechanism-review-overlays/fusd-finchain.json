@@ -1,0 +1,102 @@
+{
+  "overlays": [
+    {
+      "_order": 144,
+      "assetId": "fusd-finchain",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "FinChain FUSD introduction and minimum-collateralization policy",
+          "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction"
+        },
+        {
+          "label": "FinChain FUSD issuer and segregated-accounts structuring disclosure",
+          "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction/structuring"
+        },
+        {
+          "label": "FinChain FUSD reserves disclosure",
+          "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction/fusd-reserves"
+        },
+        {
+          "label": "FinChain issuer-operated reserve API",
+          "url": "https://api.finchain.global/api/v0/fusd-data"
+        },
+        {
+          "label": "FinChain vendors page naming PoR vendors while leaving Financial Auditor blank",
+          "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction/vendors"
+        },
+        {
+          "label": "FinChain FUSD reserve dashboard",
+          "url": "https://fusd.finchain.global/"
+        },
+        {
+          "label": "FUSD token redemption payout and stated timing",
+          "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/redeem"
+        },
+        {
+          "label": "FUSD redemption cut-off and business-day processing",
+          "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/cut-off-time"
+        },
+        {
+          "label": "FUSDLP reserve accounting implementation at the 2026-10-01 review",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe137edbc766b97f6d0a8c227b4d60c656a3040e"
+        },
+        {
+          "label": "Current reserve bundle aggregator implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbb199ed75d4fdd04833bb4477285eda0bd91abc1"
+        },
+        {
+          "label": "Pinned Ethereum bundle, reserve-token and treasury observations at block 26098753",
+          "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
+        },
+        {
+          "label": "Dated NAV publication transaction (isPor=false)",
+          "url": "https://eth.blockscout.com/tx/0xa7bf714a8f952f46b0af90ade2b8c8359dd046604c73e526236c7f334701ce8d"
+        },
+        {
+          "label": "Issuer-linked fund report requiring email access",
+          "url": "https://docsend.com/view/q23rapyw9azhzi5m"
+        },
+        {
+          "label": "FUSDLP liability identity disclosure",
+          "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusdlp-token"
+        },
+        {
+          "label": "BMA exact Finchain entity search, no record returned in this scoped lookup",
+          "url": "https://www.bma.bm/regulated-entities"
+        },
+        {
+          "label": "Cayman-parent digital currency purchase and sale agreement, not a Bermuda FUSD holder instrument",
+          "url": "https://www.finchain.global/digital-currency-purchase-and-sale-agreement"
+        },
+        {
+          "label": "Cayman-parent platform terms and limitation of liability, not FUSD recovery protection",
+          "url": "https://www.finchain.global/terms-of-service"
+        }
+      ],
+      "notes": "October 1, 2026 review, independently verified by R2VMisc05 at Ethereum block 26098957: current issuer structuring names Finchain Holdings Bermuda Limited as a SAC and claims BMA licensing. Exact BMA form submission for Finchain returned No Record(s) found; this is a scoped lookup, not proof of unlicensed status. Newly retrieved purchase/sale and platform agreements name the Cayman parent and do not establish a Bermuda FUSD holder segregated-account designation or priority. Gateway LP, three reserve tokens and actual treasury holdings are pinned; all tracked quantities match current token balances and issuer itemized API product figures. April 21 updated_at dates reserve configuration, while transaction 0xa7bf714a8f952f46b0af90ade2b8c8359dd046604c73e526236c7f334701ce8d publishes itemized NAV marks at October 1 13:02:19 UTC with isPor=false. Its sender holds PRICE_ROLE. Limited NAV valuation is verified under the issuer-structured-publication plus on-chain-anchor evidence class; no independent NAV reconciliation is claimed. PoR values and report guards are zero; unrelated-sender onReport simulation succeeds and changes PoR rather than the NAV tuple. Redemption specifies USDT, typically one business day and up to three, with liquidity-limited instant service. Underlying maturity and stress-liquidity evidence remains missing. The linked fund report renders an email gate; no report date, scope or recovery commitment is inferred. Solana metadata identifies FUSDLP while both issuer token pages list the same mint; on 2026-11-25 (#2335, without renewing the 2026-10-01 overlay start), the conflicting FUSDLP Solana mint 51tpgun58apNKgrk96xAVUCN5yC7cDzt3EHov9UjBh3Q was removed from fusd-finchain.json based on pinned Metaplex metadata and live DefiLlama FUSDLP LP-NAV pricing while preserving the issuer-doc conflict record. navValuation: Independently verified at Ethereum block 26098957: issuer NAV marks are externally anchored by transaction 0xa7bf714a8f952f46b0af90ade2b8c8359dd046604c73e526236c7f334701ce8d publishing the three values at 2026-10-01T13:02:19Z with isPor=false; its sender holds PRICE_ROLE. Mapped reserve feeds consume those marks. Current tracked quantities match treasury balances, and product reserve values exactly match the itemized issuer API. This directly meets the documented limited structured-publication/on-chain-anchor class, not independent NAV administration or reconciliation assurance. PoR is zero and report-authentication guards are unconfigured.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "applicability": "unavailable",
+          "rationale": "Current issuer structuring claims a licensed Bermuda SAC. The independently submitted BMA exact Finchain entity search returned No Record(s) found, which is a scoped negative rather than proof of unlicensed status. Retrieved purchase/sale and platform agreements name the Cayman parent, not the Bermuda FUSD issuer, and supply no FUSD segregated-account designation, enforceable holder priority or insolvency waterfall. The linked report requires email access. This component remains unresolved.",
+          "sourceUrl": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction/structuring"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "FUSD holder redemption is disclosed as USDT, typically one and up to three business days, with liquidity-dependent instant redemption. Current reserve-token inventory is pinned, but this does not disclose fund look-through WAM/WAL, current maturity buckets, issuer buffer capacity or stress-liquidity coverage across the three funds. The 2023 Taikang memorandum is not a current three-fund/FUSD portfolio measurement.",
+          "sourceUrl": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/redeem"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "The report linked for two fund products is publicly linked but requires email access in the rendered DocSend viewer, so its date, independent assurance scope and reconciliation are not verified. Current vendor disclosure leaves Financial Auditor blank. No fetched issuer document or audit supplies an enforceable FUSD first-loss facility, loss-allocation waterfall, recovery procedure or recapitalization commitment; smart-contract audits do not supply financial loss protection.",
+          "sourceUrl": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction/vendors"
+        }
+      }
+    }
+  ]
+}

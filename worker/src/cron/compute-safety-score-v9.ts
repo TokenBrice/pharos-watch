@@ -1,3 +1,4 @@
+import { toErrorMessage } from "@shared/lib/error-utils";
 import {
   buildSafetyScoreV9InputIdentity,
   diagnoseSafetyScoreV9InputIdentityMismatch,
@@ -24,6 +25,9 @@ import {
   type SafetyScoreV9PegProvenanceSeed,
 } from "../lib/safety-score-v9/peg-provenance";
 import { runSafetyScoreV9Publication } from "../lib/safety-score-v9/publication-runner";
+import type { V9PublicationAbortCause } from "../lib/safety-score-v9/publication-attempts";
+import { safeFailure } from "../lib/safety-score-v9/publication-failure";
+import { persistFailedPublicationAttemptBestEffort } from "../lib/safety-score-v9/publication-lifecycle-helpers";
 import { loadSafetyScoreV9PublicationHealth, SAFETY_SCORE_V9_CACHE_KEYS } from "../lib/safety-score-v9/publication-health";
 import {
   SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS,
@@ -602,33 +606,83 @@ export async function computeSafetyScoreV9(
   v9SeedInput = null;
 
   if (options.queueMode === "on") {
-    const seedSignal = signal ?? new AbortController().signal;
+    const seedDeadlineMs = options.executionWindow?.deadlineMs;
+    const seedTimeoutSignal = seedDeadlineMs == null
+      ? null
+      : seedDeadlineMs > Date.now()
+        ? AbortSignal.timeout(seedDeadlineMs - Date.now())
+        : AbortSignal.abort(new DOMException("Publication deadline exhausted", "TimeoutError"));
+    const seedSignal = signal && seedTimeoutSignal
+      ? AbortSignal.any([signal, seedTimeoutSignal])
+      : signal ?? seedTimeoutSignal ?? new AbortController().signal;
     const seedBaseInput = fixedInputOwner.value!;
-    const enrichedInput = withNormalizedV9JournalProjections(
-      await enrichCapturedInput(seedBaseInput, seedSignal),
-    );
-    if (
-      enrichedInput.baseInputGenerationId !== seedBaseInput.baseInputGenerationId ||
-      enrichedInput.sourceGeneration !== seedBaseInput.sourceGeneration
-    ) {
-      throw new Error("Safety Score v9 preparation changed the authoritative fixed input");
+    let stage: "v9-enrichment" | "compile" = "v9-enrichment";
+    let seeded;
+    try {
+      const enrichedInput = withNormalizedV9JournalProjections(
+        await enrichCapturedInput(seedBaseInput, seedSignal),
+      );
+      if (
+        enrichedInput.baseInputGenerationId !== seedBaseInput.baseInputGenerationId ||
+        enrichedInput.sourceGeneration !== seedBaseInput.sourceGeneration
+      ) {
+        throw new Error("Safety Score v9 preparation changed the authoritative fixed input");
+      }
+      fixedInputOwner.value = null;
+      stage = "compile";
+      const { seedChunkedV9Evaluation } = await import("../lib/safety-score-v9/chunked-eval-pipeline");
+      const slotStartedAt = options.slotStartedAt ?? options.executionWindow?.slotStartedAtSec ?? Math.floor(Date.now() / 1_000);
+      const sourceInvocationId = options.sourceInvocationId ?? `scheduled:v9PublicationOffset:${slotStartedAt}`;
+      seeded = await seedChunkedV9Evaluation({
+        db,
+        fixedInput: enrichedInput,
+        fixedInputCacheValue,
+        transferMaterialityGeneration,
+        slotStartedAt,
+        sourceInvocationId,
+        workerVersion: worker.workerVersion,
+        deferPublicMaterialization: options.deferPublicMaterialization ?? true,
+        maxChunkAssets: options.maxChunkAssets,
+        signal: seedSignal,
+      });
+    } catch (error) {
+      const failure = safeFailure(error, stage);
+      const abortSource: V9PublicationAbortCause["source"] | null = seedSignal.aborted
+        ? signal?.aborted && seedSignal.reason === signal.reason
+          ? "caller"
+          : "publication-deadline"
+        : seedDeadlineMs != null && Date.now() >= seedDeadlineMs
+          ? "publication-deadline"
+          : null;
+      const abortReason: unknown = abortSource === "caller"
+        ? signal?.reason
+        : seedTimeoutSignal?.aborted
+          ? seedTimeoutSignal.reason
+          : undefined;
+      const abortCause: V9PublicationAbortCause | null = abortSource === null
+        ? null
+        : {
+            source: abortSource,
+            name: (
+              abortReason instanceof Error
+                ? abortReason.name
+                : abortSource === "caller"
+                  ? "AbortError"
+                  : "TimeoutError"
+            ).slice(0, 80),
+            message: (
+              abortReason === undefined
+                ? "Publication deadline exhausted"
+                : toErrorMessage(abortReason)
+            ).slice(0, 500),
+          };
+      await persistFailedPublicationAttemptBestEffort({
+        db,
+        attemptedAtSec: Math.max(seedBaseInput.clockSec, Math.floor(Date.now() / 1_000)),
+        failure: { stage, abortCause, ...failure },
+      });
+      throw error;
     }
-    fixedInputOwner.value = null;
-    const { seedChunkedV9Evaluation } = await import("../lib/safety-score-v9/chunked-eval-pipeline");
-    const slotStartedAt = options.slotStartedAt ?? options.executionWindow?.slotStartedAtSec ?? Math.floor(Date.now() / 1_000);
-    const sourceInvocationId = options.sourceInvocationId ?? `scheduled:v9PublicationOffset:${slotStartedAt}`;
-    const seeded = await seedChunkedV9Evaluation({
-      db,
-      fixedInput: enrichedInput,
-      fixedInputCacheValue,
-      transferMaterialityGeneration,
-      slotStartedAt,
-      sourceInvocationId,
-      workerVersion: worker.workerVersion,
-      deferPublicMaterialization: options.deferPublicMaterialization ?? true,
-      maxChunkAssets: options.maxChunkAssets,
-      signal: seedSignal,
-    });
     options.onContinuation?.(seeded.nextMessage);
     const supplyAttributionGenerationDegraded =
       supplyAttributionGenerationState.status === "incompatible" ||

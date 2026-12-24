@@ -78,7 +78,7 @@ retained; only its verdict, public JSON verdict, and update clock change.
 3. Before applying, retain a fresh D1 Time Travel bookmark and schedule the
    atomic-import maintenance window described in
    [one-shot backfills](./one-shot-backfills.md). Recheck evidence and identity,
-   then run the same command with **both** `--apply --remote`. No local apply
+   then run the same command with `--apply --remote --confirm record-depeg-input-corruption`. No local apply
    mode exists. It makes one unchunked atomic D1 import: guarded audit,
    erratum, erratum-linked `provenance_invalidation` authorization,
    consumption, disputed provenance, and final guard. Existing schema triggers
@@ -189,7 +189,7 @@ Run the commands below from the repository root with Wrangler authentication. Hi
 
 ## Recording the verdict
 
-Entries live in `shared/data/depegs/backfill-replay-suppressions.ts`; entry fields, inclusive interval-overlap matching and corpus validation are owned by [the reviewed replay suppression registry](../depeg-detection.md#reviewed-replay-suppression-registry).
+Entries live in `shared/data/depegs/backfill-replay-suppressions.ts`; entry fields, inclusive interval-overlap matching and corpus validation are owned by [the reviewed replay suppression registry](../process/depeg-detection-appendix.md#reviewed-replay-suppression-registry).
 
 Set the window to the union of the stored episode and its dust/recovery
 transactions plus a ±2h margin: hourly CoinGecko samples can move an episode

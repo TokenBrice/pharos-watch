@@ -1,0 +1,332 @@
+{
+  "entries": [
+    {
+      "_order": 425,
+      "id": "rs-064-axcnh-anchorx-reserve-composition-20261029",
+      "assetId": "axcnh-anchorx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:24Z",
+      "reviewer": "SprintRS064 research sprint 2026-10-29 (RS-064)",
+      "sourcesRefs": [
+        "source:7c221cb430b17935c435ed0e",
+        "source:14d72a3fb2e5c0ab2da9daf8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:26ba72e2c6fd613b85e6ea80",
+        "surface:96b385475a691cb83b97150b",
+        "surface:176de4f1a8798199d2c039bb",
+        "surface:a72f664e1f78a09198f9e52d",
+        "surface:07aa0362dd4428715bcaaab7"
+      ],
+      "rationale": "Re-verified 2026-10-29: both issuer-linked reserve feeds publish aggregate reserves-versus-circulation totals only (39.13 / 39.13 dated 2026-04-24; KZ placeholders dated 23-02-2026) plus a SharePoint report index whose latest entry is June 2026. Neither feed, and no page of the public site, publishes an asset-class, tenor, counterparty or institution breakdown with shares, so no current reserve composition exists to curate; the reviewed reserve-composition file keeps its bounded 100% unknown envelope. Replaces the 2026-10-03 archive-freshness entry with a composition-targeted negative."
+    },
+    {
+      "_order": 446,
+      "id": "uw-axcnh-anchorx-56ec18d10e20f9d1",
+      "assetId": "axcnh-anchorx",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:axcnh-anchorx:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R51)",
+      "sourcesRefs": [
+        "source:cb5618ff1c4cff2b2b289894",
+        "source:2ad7fe620436faf135477ab4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:17c40dd2189c4f0dc5679157",
+        "surface:26ba72e2c6fd613b85e6ea80",
+        "surface:69348907f94f90a2550b5111",
+        "surface:d780b60863c4a0ac7608f47e",
+        "surface:ccbcb3846616366d4d8e2b2a",
+        "surface:2e77d3bbffe435cd49d44f47"
+      ],
+      "rationale": "Public issuer homepage, rendered legal terms, risk/about pages and transparency archive disclose par redemption and discretionary fees but no AxCNH redemption tariff, applicable percentage/formula, minimum or all-in bank/intermediary charges. Professional-investor portal is login-gated; no public fee schedule located. No inference of zero cost from 1:1 redemption."
+    },
+    {
+      "_order": 1165,
+      "id": "campaign-Lane19Sygnum-v9g-8df19ead68129aa5",
+      "assetId": "axcnh-anchorx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:axcnh-anchorx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:56Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+      "sourcesRefs": [
+        "source:97de5f9c96c27930a320ab7a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:26ba72e2c6fd613b85e6ea80",
+        "surface:bbe8051f58cb2544a8d5d96f",
+        "surface:baa57af4656683a163dab80b"
+      ],
+      "rationale": "AnchorX terms and the issuer-served application bundle were read directly, independently of the colliding browser. Professional-investor access and discretionary suspension establish a conditional route, not a scored-notional executable capacity certificate; no public capacity amount is supplied."
+    },
+    {
+      "_order": 1166,
+      "id": "campaign-Lane19Sygnum-v9g-6321c72ea482d477",
+      "assetId": "axcnh-anchorx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:axcnh-anchorx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:56Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+      "sourcesRefs": [
+        "source:97de5f9c96c27930a320ab7a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:26ba72e2c6fd613b85e6ea80",
+        "surface:bbe8051f58cb2544a8d5d96f",
+        "surface:baa57af4656683a163dab80b"
+      ],
+      "rationale": "AnchorX public terms, transparency and issuer application disclose 1:1 CNH redemption but no binding maximum for final CNH bank credit under the route conditions. A homepage instant-settlement slogan is not a bank-credit SLA."
+    },
+    {
+      "_order": 1167,
+      "id": "campaign-Lane19Sygnum-v9g-75f5916546d5d9c7",
+      "assetId": "axcnh-anchorx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:56Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+      "sourcesRefs": [
+        "source:a69f1b6dfc0db7dae1453ae6",
+        "source:518adda87e604cec9654f478"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bbe8051f58cb2544a8d5d96f",
+        "surface:baa57af4656683a163dab80b",
+        "surface:a72f664e1f78a09198f9e52d",
+        "surface:07aa0362dd4428715bcaaab7"
+      ],
+      "rationale": "The issuer application explicitly fetches these two GitHub data inventories for its public transparency pages. Neither inventory publishes a new current reconciliation engagement beyond the already-curated June report. The frozen assurance component is stale; expired review is not automatically silence, so this classification records the separately researched absence of a newer report, without altering legacy report dates, methodology freshness or assurance quality."
+    },
+    {
+      "_order": 1531,
+      "id": "rs-064-axcnh-anchorx-custody-continuity-20261029",
+      "assetId": "axcnh-anchorx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:24Z",
+      "reviewer": "SprintRS064 research sprint 2026-10-29 (RS-064)",
+      "sourcesRefs": [
+        "source:a387dc68004095f78ee66f21",
+        "source:7c221cb430b17935c435ed0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:26ba72e2c6fd613b85e6ea80",
+        "surface:96b385475a691cb83b97150b",
+        "surface:176de4f1a8798199d2c039bb",
+        "surface:a72f664e1f78a09198f9e52d",
+        "surface:07aa0362dd4428715bcaaab7"
+      ],
+      "rationale": "Re-verified 2026-10-29 against the live AnchorX corpus. The site's About Us, Terms of Service and Risk Disclosure copy (served in the public bundle the site loads) and the issuer-linked reserve feed behind the transparency page name no reserve custodian, bank or venue, publish no provider allocation, and contain no segregation, anti-rehypothecation, substitute-provider or successor-custody provision. The custody-continuity input remains issuer-undisclosed; nothing here weakens or upgrades the grade. Replaces the 2026-08-08 URL-only typed review of the same scope."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 508,
+      "id": "source:cb5618ff1c4cff2b2b289894",
+      "value": {
+        "url": "https://www.anchorx.org/terms",
+        "observedAt": "2026-10-03T22:54:57Z",
+        "datumAsOf": null,
+        "location": "Fees and Taxes",
+        "excerpt": "The Company reserves the right to implement fees for certain Services.",
+        "assertion": "No numeric/formula AxCNH fiat-redemption fee schedule is provided."
+      }
+    },
+    {
+      "_order": 509,
+      "id": "source:2ad7fe620436faf135477ab4",
+      "value": {
+        "url": "https://www.anchorx.org/",
+        "observedAt": "2026-10-03T22:54:57Z",
+        "datumAsOf": null,
+        "location": "Stable & Reliable",
+        "excerpt": "AxCNH is pegged 1:1 with CNH and always available for 1:1 CNH redemption",
+        "assertion": "Par denomination does not establish zero redemption or banking fees."
+      }
+    },
+    {
+      "_order": 1225,
+      "id": "source:97de5f9c96c27930a320ab7a",
+      "value": {
+        "url": "https://www.anchorx.org/terms",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": null,
+        "location": "Services Overview; Suspension and Termination (issuer application bundle)",
+        "excerpt": "The Company may suspend or terminate your access to the Services at any time for any reason, including for violation of these Terms.",
+        "assertion": "Professional-Investor-only subscription/redemption is conditional. No public scored-notional executable limit or final CNH bank-credit settlement bound is provided; 1:1 redeemability is not a measured capacity or settlement certificate."
+      }
+    },
+    {
+      "_order": 1226,
+      "id": "source:a69f1b6dfc0db7dae1453ae6",
+      "value": {
+        "url": "https://raw.githubusercontent.com/v3-Swampy/anchorx-reserves/main/data.json",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": null,
+        "location": "Issuer-linked transparency data: 2026 reports",
+        "excerpt": "\"month\": \"Mar\"; \"month\": \"Jun\"",
+        "assertion": "The current issuer-linked Global inventory lists March and June 2026, with no later report. The existing June financial observation is not redated."
+      }
+    },
+    {
+      "_order": 1227,
+      "id": "source:518adda87e604cec9654f478",
+      "value": {
+        "url": "https://raw.githubusercontent.com/v3-Swampy/anchorx-reserves/main/data_kz.json",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": null,
+        "location": "Issuer-linked Kazakhstan transparency data: 2026 reports",
+        "excerpt": "\"month\": \"Jan\"; \"month\": \"Feb\"; \"month\": \"Mar\"",
+        "assertion": "The Kazakhstan inventory supplies no later-than-June assurance report either."
+      }
+    },
+    {
+      "_order": 2021,
+      "id": "source:a387dc68004095f78ee66f21",
+      "value": {
+        "url": "https://www.anchorx.org/assets/index-58bf9fd6.js",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "About Us page copy and Terms of Service sections served by the public site bundle",
+        "excerpt": "AnchorX has received license from the Astana Financial Services Authority (AFSA) in Kazakhstan to issue stablecoins",
+        "assertion": "The published About Us and Terms corpus covers licensing, mission, Professional-Investor-only subscription/redemption, discretionary fees and suspension rights. It names no reserve custodian, bank, venue or provider set, publishes no provider allocations, and states no segregation, anti-rehypothecation, replacement or successor-custody mechanics."
+      }
+    },
+    {
+      "_order": 2022,
+      "id": "source:7c221cb430b17935c435ed0e",
+      "value": {
+        "url": "https://raw.githubusercontent.com/v3-Swampy/anchorx-reserves/main/data.json",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Top-level document fields and report index",
+        "excerpt": "\"circulationAmount\": 39.13, \"reservesAmount\": 39.13, \"date\": \"2026-04-24\"",
+        "assertion": "The issuer-linked reserve feed that the public transparency page renders publishes two aggregate totals and a report index only (2026 Mar, 2026 Jun, 2025 Dec). It carries no asset-class, tenor, counterparty, custodian or institution field and no per-report figures."
+      }
+    },
+    {
+      "_order": 2023,
+      "id": "source:14d72a3fb2e5c0ab2da9daf8",
+      "value": {
+        "url": "https://raw.githubusercontent.com/v3-Swampy/anchorx-reserves/main/data_kz.json",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Top-level document fields of the Kazakhstan archive",
+        "excerpt": "\"circulationAmount\": \"1.0\", \"reservesAmount\": \"1.0\", \"date\": \"23-02-2026\"",
+        "assertion": "The separate Kazakhstan feed holds placeholder 1.0/1.0 totals dated 23-02-2026 with a report index ending March 2026; it also contains no reserve composition."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1233,
+      "id": "surface:17c40dd2189c4f0dc5679157",
+      "value": "https://www.anchorx.org/"
+    },
+    {
+      "_order": 1234,
+      "id": "surface:26ba72e2c6fd613b85e6ea80",
+      "value": "https://www.anchorx.org/terms"
+    },
+    {
+      "_order": 1235,
+      "id": "surface:176de4f1a8798199d2c039bb",
+      "value": "https://www.anchorx.org/assets/index-58bf9fd6.js"
+    },
+    {
+      "_order": 1236,
+      "id": "surface:a72f664e1f78a09198f9e52d",
+      "value": "https://raw.githubusercontent.com/v3-Swampy/anchorx-reserves/main/data.json"
+    },
+    {
+      "_order": 1237,
+      "id": "surface:07aa0362dd4428715bcaaab7",
+      "value": "https://raw.githubusercontent.com/v3-Swampy/anchorx-reserves/main/data_kz.json"
+    },
+    {
+      "_order": 1303,
+      "id": "surface:69348907f94f90a2550b5111",
+      "value": "https://www.anchorx.org/risk"
+    },
+    {
+      "_order": 1304,
+      "id": "surface:d780b60863c4a0ac7608f47e",
+      "value": "https://www.anchorx.org/about-us"
+    },
+    {
+      "_order": 1305,
+      "id": "surface:ccbcb3846616366d4d8e2b2a",
+      "value": "https://www.anchorx.org/transparency"
+    },
+    {
+      "_order": 1306,
+      "id": "surface:2e77d3bbffe435cd49d44f47",
+      "value": "https://onlineportal.anchorx.org/login"
+    },
+    {
+      "_order": 2680,
+      "id": "surface:bbe8051f58cb2544a8d5d96f",
+      "value": "https://anchorx.org/transparency"
+    },
+    {
+      "_order": 2681,
+      "id": "surface:baa57af4656683a163dab80b",
+      "value": "https://anchorx.org/assets/index-58bf9fd6.js"
+    },
+    {
+      "_order": 3144,
+      "id": "surface:96b385475a691cb83b97150b",
+      "value": "https://www.anchorx.org/sitemap.xml"
+    }
+  ]
+}

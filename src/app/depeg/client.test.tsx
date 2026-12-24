@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makePendingIncident } from "@/components/__tests__/depeg.test-support";
 import { DDR_TEST_META, makeDdrSourceRow, makeFrozenDdrV2Row } from "@/components/__tests__/depeg-resolver.test-support";
@@ -88,7 +89,7 @@ vi.mock("@/components/depeg/depeg-resolver-reviewer-module", () => ({
 
 // Hydrate synchronously so the banner ages captured queries against fake Date/setTimeout.
 beforeEach(() => { vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { cb(0); return 0; }); });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.clearAllMocks(); });
+afterEach(() => { cleanupFrontendTest(); vi.clearAllMocks(); });
 
 const NOW_SEC = 1_700_000_000;
 const advanceTime = (ms: number) => act(() => vi.advanceTimersByTime(ms));

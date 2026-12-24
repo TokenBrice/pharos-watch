@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveInput, LiveReserveRedemptionOutputValuation, LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveInput, LiveReserveRedemptionOutputValuation, LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,
   fetchErc20Balance,
@@ -661,12 +660,7 @@ async function fetchBridgeImmediateRedeemableUsd(
   return Number.isFinite(usdValue) && usdValue > 0 ? { usd: usdValue, timestamp: sourceTimestamp } : null;
 }
 
-export async function fetchCollateralPositionsApiReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "collateral-positions-api");
   const params = parseLiveReserveAdapterParams("collateral-positions-api", config.params);
 
@@ -728,4 +722,4 @@ export async function fetchCollateralPositionsApiReserves(
       : {},
     ctx?.nowSec,
   );
-}
+};

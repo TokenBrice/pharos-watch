@@ -333,15 +333,17 @@ describe("handleFeedback", () => {
   it("rejects an exhausted pre-auth allowance before body or idempotency D1 work", async () => {
     const db = mockD1([]);
     const limiter = makeRateLimiter(false);
+    const request = makeRequest(makeFeedbackBody());
     const res = await handleFeedback(
       db,
-      makeRequest(makeFeedbackBody()),
+      request,
       makeEnv({ FEEDBACK_PREAUTH_RATE_LIMIT: limiter }),
     );
 
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("60");
     await expect(res.json()).resolves.toEqual({ error: "Too many submissions. Please wait a few minutes." });
+    expect(request.bodyUsed).toBe(false);
     expect(limiter.limit).toHaveBeenCalledWith({ key: "1.2.3.4" });
     expect(db.getHistory()).toHaveLength(0);
     expect(fetchSpy).not.toHaveBeenCalled();

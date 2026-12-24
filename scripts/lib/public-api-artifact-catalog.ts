@@ -29,6 +29,7 @@ export interface PublicApiArtifactEndpoint {
   summary: string;
   description: string;
   tags: readonly string[];
+  deprecated?: true;
   security?: "apiKey" | "none";
   /** Keyless route that the Worker throttles per client; documents its 429 response. */
   anonymousThrottle?: true;
@@ -296,7 +297,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     referenceOrder: 2,
     responseSchema: "StablecoinDetailResponse",
     summary: "Stablecoin detail",
-    description: "Full current/historical per-coin analytics dossier for a canonical Pharos stablecoin ID. Nominal references follow the [pricing v6.38 contract](https://pharos.watch/api/reference/#get-api-stablecoins); optional `priceDerivation` accompanies only an overlaid canonical quote.",
+    description: "Full current/historical per-coin analytics dossier for a canonical Pharos stablecoin ID. Nominal references follow the [pricing v6.38 contract](https://pharos.watch/api/reference/#get-api-stablecoins); optional `priceDerivation` accompanies only an overlaid canonical quote. `tokensSource` names the series in `tokens[]`, which can measure a different quantity from `currentCirculatingUSD`; use `GET /api/supply-history` for the supply Pharos accepted each day.",
     tags: ["Stablecoins"],
     parameters: [STABLECOIN_ID_PARAM],
   },
@@ -866,7 +867,9 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
   "safety-score-history": {
     referenceOrder: 34,
     summary: "Safety score history",
-    description: "Legacy bounded long-range safety-score history for a stablecoin.",
+    deprecated: true,
+    description:
+      "Deprecated (30-day notice started 2026-12-22; planned retirement 2027-01-22, when this route will return 410 Gone pointing to /api/safety-score-history-v2). Legacy bounded long-range safety-score history for a stablecoin; migrate to /api/safety-score-history-v2 (which retains pre-V2 rows in legacyHistory).",
     tags: ["Risk", "History"],
     responseSchema: "SafetyScoreHistoryResponse",
     parameters: [REQUIRED_STABLECOIN_QUERY_PARAM, SAFETY_SCORE_HISTORY_DAYS_PARAM],

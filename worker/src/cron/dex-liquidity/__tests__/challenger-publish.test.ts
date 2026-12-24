@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
-import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
   buildStoredChallengerPoolsJson,
@@ -782,30 +782,21 @@ describe("challenger load", () => {
 
   it("loads published challenger snapshots when present, falls back per coin, and keeps empty snapshots authoritative", async () => {
     const db = mockD1([
-      {
-        match: "FROM dex_price_challenger_snapshots",
-        rows: [
-          makeSnapRow("coin-a"),
-          { stablecoin_id: "coin-b", snapshot_at: 100, published_at: 110, has_rows: 0, source_coverage_complete: 1, pool_id: null },
-          makeSnapRow("coin-c", { source_coverage_complete: 0, chain: "Solana", price_usd: 0.996, tvl_usd: 30_000 }),
-        ],
-      },
-      {
-        match: "FROM dex_liquidity",
-        rows: [
-          makeLegacyTopRow("coin-b", "Base", 45_000, 0.991),
-          makeLegacyTopRow("coin-c", "Solana", 35_000, 0.988),
-          makeLegacyTopRow("coin-d", "Ethereum", 25_000, 0.985),
-        ],
-      },
-      {
-        match: "FROM dex_prices",
-        rows: [{
-          stablecoin_id: "coin-e",
-          price_sources_json: JSON.stringify([{ protocol: "legacy-source", chain: "Arbitrum", price: 0.982, tvl: 60_000 }]),
-          updated_at: 100,
-        }],
-      },
+      matchRows("FROM dex_price_challenger_snapshots", [
+        makeSnapRow("coin-a"),
+        { stablecoin_id: "coin-b", snapshot_at: 100, published_at: 110, has_rows: 0, source_coverage_complete: 1, pool_id: null },
+        makeSnapRow("coin-c", { source_coverage_complete: 0, chain: "Solana", price_usd: 0.996, tvl_usd: 30_000 }),
+      ]),
+      matchRows("FROM dex_liquidity", [
+        makeLegacyTopRow("coin-b", "Base", 45_000, 0.991),
+        makeLegacyTopRow("coin-c", "Solana", 35_000, 0.988),
+        makeLegacyTopRow("coin-d", "Ethereum", 25_000, 0.985),
+      ]),
+      matchRows("FROM dex_prices", [{
+        stablecoin_id: "coin-e",
+        price_sources_json: JSON.stringify([{ protocol: "legacy-source", chain: "Arbitrum", price: 0.982, tvl: 60_000 }]),
+        updated_at: 100,
+      }]),
     ], { assertMatchesUsed: true });
 
     const result = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 120);
@@ -924,17 +915,13 @@ describe("challenger load", () => {
   it("surfaces a missing mandatory challenger snapshot table", async () => {
     const db = mockD1(
       [
-        {
-          match: "FROM dex_price_challenger_snapshots",
-          rows: [{
-            stablecoin_id: "coin-z",
-            snapshot_at: 100,
-            published_at: 100,
-            has_rows: 0,
-            source_coverage_complete: 0,
-          }],
-          throwError: new Error("no such table: dex_price_challenger_snapshots"),
-        },
+        matchRows("FROM dex_price_challenger_snapshots", [{
+          stablecoin_id: "coin-z",
+          snapshot_at: 100,
+          published_at: 100,
+          has_rows: 0,
+          source_coverage_complete: 0,
+        }], { throwError: new Error("no such table: dex_price_challenger_snapshots") }),
       ],
       { assertMatchesUsed: true },
     );
@@ -948,13 +935,13 @@ describe("challenger load", () => {
     const db = mockD1([
       { match: "SELECT stablecoin_id\n     FROM dex_liquidity", rows: [{ stablecoin_id: "coin-z" }] },
       { match: "FROM dex_price_challenger_snapshots", rows: [] },
-      { match: "SELECT stablecoin_id, top_pools_json", rows: [
+      matchRows("SELECT stablecoin_id, top_pools_json", [
         { stablecoin_id: "coin-z", top_pools_json: "{bad-json", updated_at: 100 },
-      ] },
-      { match: "SELECT stablecoin_id, price_sources_json", rows: [
+      ]),
+      matchRows("SELECT stablecoin_id, price_sources_json", [
         { stablecoin_id: "coin-y", price_sources_json: "{bad-json", updated_at: 100 },
         { stablecoin_id: "clock-only", price_sources_json: JSON.stringify({ aggregateObservedAt: 100, sources: [] }), updated_at: 100 },
-      ] },
+      ]),
     ], { assertMatchesUsed: true });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import {
   cadenceBucketFor,
   claimCadenceBucket,
@@ -40,10 +40,7 @@ describe("cadence buckets", () => {
   });
 
   it("skips duplicate and clock-skewed deliveries after completion", async () => {
-    const db = mockD1([{
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      rows: [{ key: "cadence:test", value: marker(), updated_at: 1_010 }],
-    }]);
+    const db = mockD1([matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [{ key: "cadence:test", value: marker(), updated_at: 1_010 }])]);
 
     await expect(claimCadenceBucket(db, {
       key: "cadence:test",
@@ -60,14 +57,11 @@ describe("cadence buckets", () => {
   });
 
   it("does not report a later unfinished bucket as a completed generation", async () => {
-    const db = mockD1([{
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      rows: [{
-        key: "cadence:test",
-        value: marker({ bucket: 41, state: "failed", claimedAt: 1_010 }),
-        updated_at: 1_010,
-      }],
-    }]);
+    const db = mockD1([matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [{
+      key: "cadence:test",
+      value: marker({ bucket: 41, state: "failed", claimedAt: 1_010 }),
+      updated_at: 1_010,
+    }])]);
 
     await expect(claimCadenceBucket(db, {
       key: "cadence:test",

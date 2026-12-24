@@ -1,0 +1,39 @@
+{
+  "entries": [
+    {
+      "_order": 771,
+      "id": "uw-scrvusd-curve-1449bae989751546",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "componentKey": "access:transfer",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:transfer",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-04T00:02:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R32)",
+      "sourcesRefs": [
+        "source:0cbd184fd1df94f068b9e910"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 833,
+      "id": "source:0cbd184fd1df94f068b9e910",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x646a737b9b6024e49f5908762b3ff73e65b5160c?fields=all",
+        "observedAt": "2026-10-04T00:01:30Z",
+        "datumAsOf": "2026-10-03",
+        "location": "contracts/OptimismMintableERC20.sol burn; current BRIDGE/admin pins; complete 10-deployment review staged in registryUpserts",
+        "excerpt": "function burn(\n        address _from,\n        uint256 _amount\n    )\n        external\n        virtual\n        override(IOptimismMintableERC20, ILegacyMintableERC20)\n        onlyBridge\n    {\n        _burn(_from, _amount);",
+        "assertion": "Complete canonical + nine-satellite token census publicly establishes restrictable worst posture via upgradeable BRIDGE burn. Staged review is representable, but exact captured materialDeploymentScopeComplete is false without producer economic-supply/pending partition; adapter refuses admission."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

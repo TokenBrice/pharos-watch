@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeAltHeroChart } from "@/components/homepage/home-alt-hero-chart";
 import { HomeAltHeroStaticChart } from "@/components/homepage/home-alt-hero-static-chart";
@@ -31,7 +31,6 @@ vi.mock("@/hooks/use-chart-shell", () => ({
     height: 360,
   }),
 }));
-
 
 describe("HomeAltHeroChart", () => {
   const rows = [
@@ -163,7 +162,6 @@ describe("HomeAltHeroChart", () => {
 });
 
 describe("dated hero history preview", () => {
-  afterEach(cleanup);
   const now = Date.parse("2026-10-18T12:00:00Z");
   function history(updatedAt: number | null): HomepageHistory {
     const assessment = { source: "stablecoin-charts", assessedAt: now / 1000, freshBudgetSec: 3600, degradedBudgetSec: 7200, reason: "dated-build-fallback", warning: null };
@@ -208,10 +206,7 @@ describe("dated hero history preview", () => {
   });
 });
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+afterEach(() => { vi.clearAllMocks(); });
 
 describe("HomeAltHeroLiveChart", () => {
   it("settles an empty live history into the neutral placeholder", () => {

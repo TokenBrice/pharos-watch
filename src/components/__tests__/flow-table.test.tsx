@@ -252,5 +252,11 @@ describe("FlowTable", () => {
     const highlightedRow = document.getElementById("flow-row-usdc-circle");
     expect(highlightedRow).toBeTruthy();
     expect(highlightedRow?.className).toContain("bg-muted/40");
+
+    // Typing in search while a coin remains highlighted must not steal focus back to the row link.
+    const searchInput = screen.getByRole("textbox", { name: "Search flow coins by name or symbol" });
+    searchInput.focus();
+    fireEvent.change(searchInput, { target: { value: "u" } });
+    expect(document.activeElement).toBe(searchInput);
   });
 });

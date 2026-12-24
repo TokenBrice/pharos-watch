@@ -1,0 +1,58 @@
+{
+  "overlays": [
+    {
+      "_order": 146,
+      "assetId": "ggbr-goldfish-gold",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-09-09",
+      "sources": [
+        {
+          "label": "GGBR issuer disclosure of August19,2026 trust replacing intermediary lease; September9 release freshly read October2",
+          "url": "https://www.globenewswire.com/news-release/2026/09/09/3358496/0/en/ggbr-inc-announces-new-trust-based-collateral-structure-for-goldfish-tokens.html"
+        },
+        {
+          "label": "Current Goldfish collateral page, read October2,2026",
+          "url": "https://goldfishgold.com/collateral"
+        },
+        {
+          "label": "Current Goldfish Terms of Service, read October2,2026",
+          "url": "https://goldfishgold.com/terms-of-service"
+        },
+        {
+          "label": "Current Goldfish contract-audit and security disclosure, read October2,2026",
+          "url": "https://goldfishgold.com/security"
+        },
+        {
+          "label": "Goldfish Cyfrin smart-contract audit report v2.0 (2025-10-10, contract-security scope only)",
+          "url": "https://goldfishgold.com/Goldfish-Cyfrin.pdf"
+        },
+        {
+          "label": "Goldfish production redemption app bundle (mainnet proxy and ABI, timing, delivery options, and KYC/shipping caveats)",
+          "url": "https://app.goldfishgold.com/assets/index-B3kIYSDK.js"
+        },
+        {
+          "label": "Ethereum mainnet Goldfish RedemptionProxy (fresh parameter, eligibility, implementation-slot, and lifetime-activity reads)",
+          "url": "https://etherscan.io/address/0x7856001E687694212697d67e810b0E05E0d4A046"
+        }
+      ],
+      "notes": "Historical September9 overlay start and source pins are retained. The issuer describes an August19 trust replacing the historical ION.au lease arrangement, Le Petit Bouffant Ltd as trustee and 1,000,000 troy ounces of Happy2 in-situ gold. No executed trust deed, title-transfer/lien evidence, underlying geological report or dated independent reserve-to-liability engagement was obtained. TitleAndAllocation and custodyContinuity remain limited; unextracted mineral claims are not deliverable vaulted bullion. Source-scoped correction (2026-10-20): assuranceAndReconciliation was graded weak because financial reconciliation was not obtained. The cited Cyfrin report expressly reviews Solidity security only and excludes centralization; the collateral page offers issuer claims and a spot-price/supply display. Neither source measures a failed reconciliation or reserve shortfall. Replace only that assurance grade with unavailable; retain unbounded issuance, title/custody uncertainty and the limited physicalRedemption design. No source, reserve/report date, sibling grade or USD execution capacity is renewed.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The cited collateral disclosure and contract-security audits do not publish a dated independent reconciliation of all GGBR liabilities to the legally held mineral collateral. The prior weak grade inferred adversity from missing assurance; no financial shortfall or failed reconciliation is measured by those sources. Original review start is preserved.",
+          "sourceUrl": "https://goldfishgold.com/collateral"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

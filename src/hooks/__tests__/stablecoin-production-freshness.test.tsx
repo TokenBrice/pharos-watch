@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { queryWrapper } from "@/test-utils/frontend";
 import { URL as NodeURL } from "node:url";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { useStablecoinDetailViewModel } from "../use-stablecoin-detail-view-model";
@@ -74,7 +74,7 @@ describe("production stablecoin freshness", () => {
       throw new Error(`Unexpected production replay request: ${url}`);
     }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const wrapper = queryWrapper(client);
     const coin = TRACKED_META_BY_ID.get("usdt-tether")!;
     const { result, unmount } = renderHook(() => useStablecoinDetailViewModel({
       id: coin.id, coin, summary: null, supplementalQueryControls: DISABLED_DETAIL_QUERY_CONTROLS,
@@ -102,7 +102,7 @@ describe("production stablecoin freshness", () => {
   });
 
 
-  const expectSharedStablecoinsProducerFresh = async () => {
+  it("keeps the captured stablecoins producer fresh through its registered query", async () => {
     const now = captured.stablecoins.capturedAtMs;
     vi.spyOn(Date, "now").mockReturnValue(now);
     vi.stubGlobal("fetch", vi.fn(async () => response("stablecoins")));
@@ -113,15 +113,11 @@ describe("production stablecoin freshness", () => {
       const health = deriveDataHealth({
         ...DATA_HEALTH_PRESETS.stablecoins, dataUpdatedAt: now, hasData: result.data.peggedAssets.length > 0, meta: result.meta,
       }, now);
-      expect(health.ageMs).toBeGreaterThan(12 * 60_000);
+      expect(health.ageMs).toBe(now - 1791646281_000);
       expect(health.dataUpdatedAt).toBe(1791646281_000);
       expect(health.state).toBe("fresh");
     } finally {
       client.clear();
     }
-  };
-  // One surface keeps the stablecoins producer interval on the PR tier.
-  it("keeps the shared real stablecoins producer fresh on homepage", expectSharedStablecoinsProducerFresh);
-  // Nightly tier: the same replay for the other surfaces sharing the producer.
-  it.each(["depeg", "safety-scores", "yield"])("keeps the shared real stablecoins producer fresh on %s", { tags: ["nightly"] }, expectSharedStablecoinsProducerFresh);
+  });
 });

@@ -59,8 +59,7 @@ export type CronSentinelRuleSource =
  * - `turnover`: `dex-route-turnover` (published route-set Jaccard distance
  *   reaches the watchdog threshold).
  * - `reserve-post-sync`: `reserve-collateral-drift`, `reserve-curated-fallback`,
- *   `reserve-persistent-stale-warning`, `reserve-drift-cache-age`,
- *   `reserve-persistent-stale`, `reserve-sync-degraded` (a configured coin's
+ *   `reserve-persistent-stale-warning`, `reserve-sync-degraded` (a configured coin's
  *   latest reserve sync is `degraded` or `error`),
  *   `reserve-adapter-failure-sustained` (three consecutive failed cycles),
  *   `reserve-score-ineligible-sustained` (three consecutive `degraded`
@@ -113,19 +112,21 @@ export const CRON_SENTINEL_FRESHNESS_RULE_IDS = [
  */
 export type CronSentinelFreshnessRuleId = (typeof CRON_SENTINEL_FRESHNESS_RULE_IDS)[number];
 
+export const DIGEST_PUBLICATION_CONDITIONS = [
+  "daily-row",
+  "daily-telegram",
+  "daily-twitter",
+  "daily-inputs",
+  "weekly-row",
+  "weekly-telegram",
+  "weekly-twitter",
+  "weekly-inputs",
+  "map-producer-lag",
+] as const;
+
 export const CRON_SENTINEL_RULE_IDS: Record<CronSentinelRuleSource, readonly string[]> = {
   freshness: CRON_SENTINEL_FRESHNESS_RULE_IDS,
-  "digest-publication": [
-    "daily-row",
-    "daily-telegram",
-    "daily-twitter",
-    "daily-inputs",
-    "weekly-row",
-    "weekly-telegram",
-    "weekly-twitter",
-    "weekly-inputs",
-    "map-producer-lag",
-  ],
+  "digest-publication": DIGEST_PUBLICATION_CONDITIONS,
   duration: [
     "duration-average",
     "duration-cap-hits",
@@ -137,8 +138,6 @@ export const CRON_SENTINEL_RULE_IDS: Record<CronSentinelRuleSource, readonly str
     "reserve-collateral-drift",
     "reserve-curated-fallback",
     "reserve-persistent-stale-warning",
-    "reserve-drift-cache-age",
-    "reserve-persistent-stale",
     "reserve-sync-degraded",
     "reserve-adapter-failure-sustained",
     "reserve-score-ineligible-sustained",
@@ -150,13 +149,19 @@ export const CRON_SENTINEL_RULE_IDS: Record<CronSentinelRuleSource, readonly str
   "repair-debt": ["repair-debt-due", "repair-debt-stale-claim"],
 };
 
+export interface DeliverOperatorAlertOptions {
+  disableNotification?: boolean;
+}
+
 export async function deliverOperatorAlert(
   creds: TelegramCreds,
   text: string,
   signal?: AbortSignal,
+  options?: DeliverOperatorAlertOptions,
 ) {
   return sendToChat(creds.chatId, text, creds.botToken, {
     disableWebPagePreview: true,
+    ...(options?.disableNotification ? { disableNotification: true } : {}),
     signal,
   });
 }

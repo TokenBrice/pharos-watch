@@ -4,6 +4,7 @@ import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeChainBaseline, makeChainLeg } from "@shared/test-utils/stablecoin";
 import { batchExecute } from "../../lib/db";
+import { buildDewsStablecoinIdsDigest } from "../../lib/dews-publication-pointer";
 import { computeSupplySignal } from "../../lib/dews/signal-families";
 import { guardChainDropouts } from "../sync-stablecoins/chain-dropout-guard";
 import { fillMissingSupplyHistory } from "../sync-stablecoins/phase-helpers";
@@ -548,7 +549,10 @@ describe("computeAndStoreDEWS", () => {
     onCacheRead(async (key) => {
       if (key === "dews:bootstrap-complete") return null;
       if (key === "dews:published-generation") return {
-        value: JSON.stringify({ updatedAt: nowSec - 900, source: "compute-dews", publishStatus: "published" }),
+        value: JSON.stringify({
+          updatedAt: nowSec - 900, source: "compute-dews", publishStatus: "published",
+          coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdt-tether"]),
+        }),
         updatedAt: nowSec - 900,
       };
       return dewsCache([dewsCoin(), dewsCoin({ id: "pyusd-paypal", symbol: "PYUSD" })]) as never;
@@ -909,7 +913,10 @@ describe("computeAndStoreDEWS", () => {
     onCacheRead(async (key) => {
       if (key === "dews:bootstrap-complete") return null;
       if (key === "dews:published-generation") return {
-        value: JSON.stringify({ updatedAt: nowSec - 3 * 3600, source: "compute-dews", publishStatus: "published" }),
+        value: JSON.stringify({
+          updatedAt: nowSec - 3 * 3600, source: "compute-dews", publishStatus: "published",
+          coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdt-tether"]),
+        }),
         updatedAt: nowSec - 3 * 3600,
       };
       return dewsCache([dewsCoin()], { fxFallbackRates: { peggedEUR: 1.08 } }) as never;

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { keccak256, toFunctionSelector } from "viem/utils";
@@ -9,7 +8,7 @@ import { encodeAddress } from "../../lib/evm-selectors";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { rethrowIfAborted } from "../../lib/abort";
 import { fetchEvmCodeAtBlock } from "../../lib/evm-rpc";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import {
   decodeAbiWordAt,
   decodeStrictAddressArrayWord,
@@ -17,8 +16,8 @@ import {
   strictAddressDecoder,
   strictUint256Decoder,
 } from "../../lib/evm-abi-codec";
-import { pinnedBlockPlan } from "./evm-observation-plan";
-import type { AdapterContext, AdapterResult } from "./types";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
+import type { AdapterFn, AdapterContext } from "./types";
 import {
   buildUnknownExposureWarning, decimalNumberFromBigInt, fetchDefiLlamaPrices, fetchErc20TotalSupply,
   fetchJsonWithRetry, fetchOnchainMulticall3, fetchTronErc20TotalSupply,
@@ -124,9 +123,7 @@ async function fetchFixedConstantLegPrices(
   return result.prices;
 }
 
-export async function fetchSodaxSonicReserves(
-  coin: ReserveAdapterCoin, config: LiveReservesConfig, signal: AbortSignal, ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchSodaxSonicReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, KEY);
   if (input.chain !== "sonic") throw new Error(`${KEY}: only Sonic is supported`);
   const baseCtx = ctx;
@@ -318,4 +315,4 @@ export async function fetchSodaxSonicReserves(
       },
     },
   };
-}
+};

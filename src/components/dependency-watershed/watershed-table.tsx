@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { formatCurrency } from "@shared/lib/format";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { DEPENDENCY_TYPE_PRESENTATION } from "@/components/contagion-graph/contagion-graph-model";
-import type { WatershedReadyModel } from "./watershed-stage";
+import { WRAPPER_FORM_LABELS, type WatershedReadyModel } from "./watershed-stage";
 
 type SortState<K extends string> = { key: K; desc: boolean };
 type HubKey = "hub" | "layer" | "direct" | "indirect" | "dependents";
@@ -99,7 +99,7 @@ export function WatershedTable({ model, labelOf }: { model: WatershedReadyModel;
             <TableCell>{labelOf(row.from)}</TableCell>
             <TableCell>{labelOf(row.to)}</TableCell>
             <TableCell>{DEPENDENCY_TYPE_PRESENTATION[row.relationship].label}</TableCell>
-            <TableCell>{row.edge.wrapperForm ?? "—"}</TableCell>
+            <TableCell>{row.edge.wrapperForm ? WRAPPER_FORM_LABELS[row.edge.wrapperForm] : "—"}</TableCell>
             <TableCell className="pharos-numeric">{row.share === null ? "Unknown" : row.edge.kind === "serial" ? "Full claim" : `${(row.share * 100).toFixed(2)}%`}</TableCell>
             <TableCell className="pharos-numeric">{row.usd === null ? "Unknown" : formatCurrency(row.usd, 2)}</TableCell>
           </TableRow>)}</TableBody>

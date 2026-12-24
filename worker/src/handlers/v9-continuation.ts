@@ -15,10 +15,9 @@ import { prepareProducerOutcomeStatements } from "../lib/producer-history";
 import {
   assertSlotDeadline,
   createSlotDeadline,
-  SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS,
 } from "../lib/cron-timeouts";
 import { createLeaseOwner, runCronWithLease } from "../lib/cron-lease-primitives";
-import { retainUntilDeadline, settleAfterAbort } from "../lib/cron-abort-settlement";
+import { createContinuationConsumer, getContinuationDelivery } from "../lib/queue-continuation-consumer";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { V9_MEMORY_LANE_LEASE_KEY } from "../lib/v9-slot-window";
 import { sendV9Continuation } from "../lib/v9-continuation-send";
@@ -198,12 +197,8 @@ export async function handleV9ContinuationBatch(
   options: HandleV9ContinuationOptions = {},
 ): Promise<void> {
   const deadline = createSlotDeadline(eventEntryMs);
-  if (batch.queue !== V9_CONTINUATION_QUEUE_NAME || batch.messages.length !== 1) {
-    batch.ackAll();
-    logWorkerEventArgs("handler", "warn", "[v9-queue] Rejected foreign queue or unbounded batch");
-    return;
-  }
-  const delivery = batch.messages[0]!;
+  const delivery = getContinuationDelivery(batch, V9_CONTINUATION_QUEUE_NAME, "v9-queue");
+  if (!delivery) return;
   const parsed = V9ContinuationMessageSchema.safeParse(delivery.body);
   if (!parsed.success) {
     logWorkerEventArgs("handler", "warn", "[v9-queue] Acked invalid continuation payload", {
@@ -226,15 +221,13 @@ export async function handleV9ContinuationBatch(
 
   const message = parsed.data;
   const workerVersion = env.CF_VERSION_METADATA?.id ?? null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(new Error("v9-queue-deadline")), deadline.remainingMs());
+  const consumer = createContinuationConsumer("v9-queue", deadline);
   const owner = createLeaseOwner("v9-queue");
   const leaseOwner = owner;
 
   let fence: V9EvalQueueFence | null = null;
   let stepResult: V9ChunkedStageStepResult | undefined;
   let pending: V9ContinuationMessage | undefined;
-  let workDrained = true;
   let leaseLocked = false;
 
   const lifecycle = async () => {
@@ -275,27 +268,9 @@ export async function handleV9ContinuationBatch(
           }
           fence = claimed.fence;
           const activeFence = claimed.fence;
-          const heartbeatAttempts = new Set<Promise<void>>();
-          let heartbeatFailures = 0;
-          let workSettled = false;
-          const heartbeat = setInterval(() => {
-            const attempt = heartbeatV9Continuation(env.DB, activeFence)
-              .then((owned) => {
-                heartbeatFailures = 0;
-                if (!owned && !workSettled) controller.abort(new Error("v9-queue-ownership-lost"));
-              })
-              .catch((error: unknown) => {
-                heartbeatFailures += 1;
-                if (heartbeatFailures >= 2 && !workSettled) controller.abort(error);
-              })
-              .finally(() => heartbeatAttempts.delete(attempt));
-            heartbeatAttempts.add(attempt);
-          }, 30_000);
-
-          try {
+          await consumer.withHeartbeat(() => heartbeatV9Continuation(env.DB, activeFence), async () => {
             assertSlotDeadline(deadline, signal);
-            workDrained = false;
-            const outcome = await settleAfterAbort(
+            stepResult = await consumer.runWork(
               () =>
                 executeClaimedV9EvalStage(env.DB, claimed.run, owner, {
                   captureArchiveBucket: env.SAFETY_CAPTURE_ARCHIVE,
@@ -306,27 +281,13 @@ export async function handleV9ContinuationBatch(
                   onBeforeEvaluateAsset: options.onBeforeEvaluateAsset,
                 }),
               signal,
-              {
-                observer: true,
-                platformDeadlineMs: deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS,
-              },
             );
-            workDrained = outcome.status !== "aborted" || outcome.settled;
-            workSettled = true;
-            if (outcome.status !== "fulfilled") {
-              throw outcome.status === "rejected" ? outcome.error : outcome.reason;
-            }
-            stepResult = outcome.value;
             pending = stepResult.nextMessage ?? undefined;
-          } finally {
-            workSettled = true;
-            clearInterval(heartbeat);
-            await Promise.allSettled(heartbeatAttempts);
-          }
+          });
         },
         {
           owner: leaseOwner,
-          abortSignal: controller.signal,
+          abortSignal: consumer.signal,
           deadline,
           ttlSec: 210,
           heartbeatSec: 15,
@@ -381,7 +342,7 @@ export async function handleV9ContinuationBatch(
         await sendV9Continuation(env, pending, deadline);
       }
     } catch (error) {
-      if (fence && workDrained) {
+      if (fence && consumer.workDrained) {
         await finishV9Continuation(
           env.DB,
           fence,
@@ -398,34 +359,8 @@ export async function handleV9ContinuationBatch(
     }
   };
 
-  const work = lifecycle();
-  try {
-    const outcome = await settleAfterAbort(() => work, controller.signal, {
-      platformDeadlineMs: deadline.platformDeadlineMs,
-    });
-    if (outcome.status === "fulfilled") {
-      if (leaseLocked) {
-        delivery.retry({ delaySeconds: 60 });
-      } else {
-        delivery.ack();
-      }
-    } else {
-      delivery.retry({ delaySeconds: 60 });
-      ctx.waitUntil(
-        retainUntilDeadline(
-          work.catch((error: unknown) => {
-            logWorkerEventArgs(
-              "handler",
-              "warn",
-              "[v9-queue] Consumer failed; :52 resume remains recovery authority",
-              error,
-            );
-          }),
-          deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS,
-        ),
-      );
-    }
-  } finally {
-    clearTimeout(timer);
-  }
+  await consumer.settleDelivery(lifecycle(), delivery, ctx, () => {
+    if (leaseLocked) delivery.retry({ delaySeconds: 60 });
+    else delivery.ack();
+  }, "[v9-queue] Consumer failed; :52 resume remains recovery authority");
 }

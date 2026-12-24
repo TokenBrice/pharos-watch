@@ -30,7 +30,7 @@ import { computePegScore, computePremiumWeightedPegScore } from "@shared/lib/peg
 import type { DepegEvent, PegSummaryCoin } from "@shared/types/peg";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { makeV9Extension, makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 
 const mocks = vi.hoisted(() => ({ inputs: vi.fn(), peg: vi.fn(), dexGeneration: vi.fn() }));
 vi.mock("../report-cards-snapshot-inputs", () => ({ loadReportCardsSnapshotInputs: mocks.inputs }));
@@ -597,7 +597,7 @@ describe("Safety Score V9 directional peg capture", () => {
       activeDepegPeakBps: input.activeDepegPeakBpsById[assetId], safetyScoreV9DirectionalPeg: captured,
     });
     const extension = makeV9Extension({ assetId, registryFingerprint: fixed.registryFingerprint, clockSec: CLOCK_SEC });
-    const evaluated = evaluateV9FactSet(compileSafetyScoreV9FactSetFromFixedInput(fixed, extension), V9_CANDIDATE_POLICY_V1);
+    const evaluated = evaluateV9FactSet(compileSafetyScoreV9FactSet(fixed, extension), V9_CANDIDATE_POLICY_V1);
     expect(evaluated.assets[0]!.trace.caps.find((item) => item.source === "active-depeg")?.limit ?? null).toBe(cap);
   });
 
@@ -618,7 +618,7 @@ describe("Safety Score V9 directional peg capture", () => {
     const fixed = makeV9FixedInput({ assetId, clockSec, pegScore: score.pegScore, activeDepeg: score.activeDepeg,
       activeDepegPeakBps: input.activeDepegPeakBpsById[assetId], safetyScoreV9DirectionalPeg: input.safetyScoreV9DirectionalPeg });
     const extension = makeV9Extension({ assetId, registryFingerprint: fixed.registryFingerprint, clockSec });
-    const evaluated = evaluateV9FactSet(compileSafetyScoreV9FactSetFromFixedInput(fixed, extension), V9_CANDIDATE_POLICY_V1);
+    const evaluated = evaluateV9FactSet(compileSafetyScoreV9FactSet(fixed, extension), V9_CANDIDATE_POLICY_V1);
     expect(evaluated.assets[0]!.trace.caps.find((item) => item.source === "active-depeg")?.limit).toBe(admitted ? 49 : undefined);
   });
 

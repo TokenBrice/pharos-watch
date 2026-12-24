@@ -1,0 +1,448 @@
+{
+  "incidents": [
+    {
+      "_order": 34,
+      "incidentId": "metronome-msusd-2026-07-synthetic-underbacking",
+      "assetId": "msusd-metronome",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2026-07-30",
+      "resolvedAt": "2026-09-16",
+      "status": "resolved",
+      "scope": {
+        "kind": "root-claim"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "mint",
+          "oracle"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 3)",
+      "primarySources": [
+        {
+          "label": "MetronomeDAO post-mortem of 2026-07-30: backing shortfall of about 6,367 msETH and 4.57M msUSD concentrated in the synthetic swap module; cause identified as Chainlink price latency at swap execution",
+          "url": "https://paragraph.com/@metronomedao/post-mortem-msethmsusd-underbacking",
+          "publishedAt": "2026-07-30"
+        },
+        {
+          "label": "MetronomeDAO Recovery Update of 2026-09-16: underbacking fully closed, surplus of 281,774 msUSD and 262 msETH, swap remains closed indefinitely",
+          "url": "https://paragraph.com/@metronomedao/metronome-recovery-update",
+          "publishedAt": "2026-09-16"
+        }
+      ],
+      "finding": "Unbacked synthetic supply on the asset's own issuance path. MetronomeDAO's 2026-07-30 post-mortem records that 'unbacked float has been identified across Metronome's synthetic swap module' and that debt positions backing the synthetic assets fell short of what was in circulation by approximately 6,367 msETH and 4.57M msUSD (about $16 million at disclosure, per the recovery update). The issuer states the shortfall was 'concentrated on just the swap module', that the rate of accumulation accelerated, and that it identifies the cause as 'the latency of the Chainlink price at swap execution'; external liquidity providers holding msUSD/msETH in pools are the affected parties. Root-claim scope with mint and oracle control kinds: the unbacked release is the asset's own issuance path and the issuer's named cause is a price-feed latency at execution. No per-lane or per-holder loss figure is published (the gap is a backing shortfall, not a measured holder loss), so no realizedHolderLossPct and no exposure share are authored. OccurredAt is the date of the issuer's disclosure, the earliest dated primary record; the issuer does not date the start of the shortfall.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-09-16",
+        "summary": "The 2026-09-16 recovery update states that Metronome 'has fully closed the underbacking disclosed on July 30 and built a surplus of 281,774 msUSD and 262 msETH on top of it', that closing it took under seven weeks, and that the swap remains closed indefinitely. Backing restoration is the issuer's dated statement, not a new contract audit.",
+        "sources": [
+          {
+            "label": "MetronomeDAO Recovery Update (issuer resolution statement, 2026-09-16)",
+            "url": "https://paragraph.com/@metronomedao/metronome-recovery-update",
+            "publishedAt": "2026-09-16"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 753,
+      "reviewId": "night-inc1-msusd-metronome-ethereum-20261123",
+      "assetId": "msusd-metronome",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xab5eb14c09d416f0ac63661e57edb7aecdb9befa",
+        "controlId": "msusd-ethereum-proxy-oft-governor"
+      },
+      "reviewedAt": "2026-11-23T23:35:00Z",
+      "reviewer": "Pharos night INC research pass 2026-11-23 (inc-1)",
+      "windowStartSec": 1696873655,
+      "windowEndSec": 1795475159,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:08dea9e2626cdea7c0e06144",
+        "surface:2d8e55a11dea1c474d8087ba",
+        "surface:99d1fa800ed2e1743ab86e20",
+        "surface:79483b8b4f1b605b191f474e",
+        "surface:68579d50e114e8b2cb3d3a39"
+      ],
+      "sourcesRefs": [
+        "source:10264daf5d59f0a81e1992f6",
+        "source:bf4ae9d7c8f66d0f0a60c368",
+        "source:3d6a07cd93c1eeb3c2707213",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:b8ff629f53bdc7555384b2de",
+        "source:9d306edc049a492948631518",
+        "source:c5ab6370b7998e723e9f49db"
+      ]
+    },
+    {
+      "_order": 754,
+      "reviewId": "night-inc1-msusd-metronome-optimism-20261123",
+      "assetId": "msusd-metronome",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x9dabae7274d28a45f0b65bf8ed201a5731492ca0",
+        "controlId": "msusd-optimism-proxy-oft-governor"
+      },
+      "reviewedAt": "2026-11-23T23:35:00Z",
+      "reviewer": "Pharos night INC research pass 2026-11-23 (inc-1)",
+      "windowStartSec": 1696866115,
+      "windowEndSec": 1795474721,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:08dea9e2626cdea7c0e06144",
+        "surface:2d8e55a11dea1c474d8087ba",
+        "surface:99d1fa800ed2e1743ab86e20",
+        "surface:79483b8b4f1b605b191f474e",
+        "surface:977c2fd8286a49375f97fd4d"
+      ],
+      "sourcesRefs": [
+        "source:10264daf5d59f0a81e1992f6",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:b8ff629f53bdc7555384b2de",
+        "source:55c273bca8f2e48765ff4533",
+        "source:529b4587a564c524cc1fa367",
+        "source:9d306edc049a492948631518",
+        "source:c5ab6370b7998e723e9f49db"
+      ]
+    },
+    {
+      "_order": 755,
+      "reviewId": "night-inc1-msusd-metronome-base-20261123",
+      "assetId": "msusd-metronome",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x526728dbc96689597f85ae4cd716d4f7fccbae9d",
+        "controlId": "msusd-base-proxy-oft-governor"
+      },
+      "reviewedAt": "2026-11-23T23:35:00Z",
+      "reviewer": "Pharos night INC research pass 2026-11-23 (inc-1)",
+      "windowStartSec": 1717006115,
+      "windowEndSec": 1795475116,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:08dea9e2626cdea7c0e06144",
+        "surface:2d8e55a11dea1c474d8087ba",
+        "surface:99d1fa800ed2e1743ab86e20",
+        "surface:79483b8b4f1b605b191f474e",
+        "surface:11fe64eabfe4ee78c53148a0"
+      ],
+      "sourcesRefs": [
+        "source:10264daf5d59f0a81e1992f6",
+        "source:3717eb31aee31146b44b2c95",
+        "source:25189564883b167b635f7b87",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:b8ff629f53bdc7555384b2de",
+        "source:9d306edc049a492948631518",
+        "source:c5ab6370b7998e723e9f49db"
+      ]
+    },
+    {
+      "_order": 756,
+      "reviewId": "night-inc1-msusd-metronome-hemi-20261123",
+      "assetId": "msusd-metronome",
+      "scope": {
+        "kind": "control",
+        "routeId": "hemi:0x3ea24e3727a85a479e29e02cc70e792936fbbcad",
+        "controlId": "msusd-hemi-proxy-oft-governor"
+      },
+      "reviewedAt": "2026-11-23T23:35:00Z",
+      "reviewer": "Pharos night INC research pass 2026-11-23 (inc-1)",
+      "windowStartSec": 1735903187,
+      "windowEndSec": 1795474715,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:08dea9e2626cdea7c0e06144",
+        "surface:2d8e55a11dea1c474d8087ba",
+        "surface:99d1fa800ed2e1743ab86e20",
+        "surface:79483b8b4f1b605b191f474e",
+        "surface:ac2fa3f0ea13d1fb0b65a103"
+      ],
+      "sourcesRefs": [
+        "source:10264daf5d59f0a81e1992f6",
+        "source:cad0dcb9fda0bef234ab896e",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:b8ff629f53bdc7555384b2de",
+        "source:9d306edc049a492948631518",
+        "source:c5ab6370b7998e723e9f49db",
+        "source:9b994669f2c312130a1b1882"
+      ]
+    },
+    {
+      "_order": 757,
+      "reviewId": "night-inc1-msusd-metronome-plasma-20261123",
+      "assetId": "msusd-metronome",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0x29ad7fe4516909b9e498b5a65339e54791293234",
+        "controlId": "msusd-plasma-proxy-oft-governor"
+      },
+      "reviewedAt": "2026-11-23T23:35:00Z",
+      "reviewer": "Pharos night INC research pass 2026-11-23 (inc-1)",
+      "windowStartSec": 1758837917,
+      "windowEndSec": 1795475937,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:08dea9e2626cdea7c0e06144",
+        "surface:2d8e55a11dea1c474d8087ba",
+        "surface:99d1fa800ed2e1743ab86e20",
+        "surface:79483b8b4f1b605b191f474e",
+        "surface:e481f1a935b0a15c028f35da"
+      ],
+      "sourcesRefs": [
+        "source:10264daf5d59f0a81e1992f6",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:b8ff629f53bdc7555384b2de",
+        "source:9d306edc049a492948631518",
+        "source:ef72d264336238820c0ddb96",
+        "source:c5ab6370b7998e723e9f49db",
+        "source:691573cf358256ca341b10e5"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4175,
+      "id": "source:10264daf5d59f0a81e1992f6",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON search for metronome, msusd, layerzero",
+        "excerpt": "0 matches for Metronome or msUSD across 1,375 records; LayerZero KelpDAO (2026-04-18) independently excluded by bracketed archive reads."
+      }
+    },
+    {
+      "_order": 4176,
+      "id": "source:bf4ae9d7c8f66d0f0a60c368",
+      "value": {
+        "label": "Pinned ethereum ProxyOFT emergency state, 50k admin logs, and bracketed exposure reads",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:28:13Z",
+        "location": "ethereum finalized block 26481011 (hash 0x882b7c2e54758fe1213956d59510099232e3fa29c2b198bb8462980219ec2b08, 2026-11-23T23:05:59Z) + 3 bracketing blocks",
+        "excerpt": "PoolRegistry 0x11ead85c679eaf528c9c1fe094bf538db880048a isBridgingActive()=true, everythingStopped()=false; 0 admin logs across [26431012..26481011] (50,000 blocks); Bracketed Ethereum EndpointV1 0x66A71Dcef29A0fFBDBE3c6a460a3B5BC225Cd675 archive reads inside 2026-03-06..2026-05-20: blocks 24601854 (2026-03-06T23:59:35Z, ver=2 V1 ULNv2) and 24906616 (2026-04-18T12:00:35Z, ver=2) required Google Cloud Oracle 0xd56e4eab... (EIDs 111/184) and Twinstake/Nethermind Oracle 0xa59ba433... (EIDs 329/383) alongside Relayer 0x902f0971...; block 25129129 (2026-05-19T12:00:35Z, upgraded to ver=5 ReceiveUln301 0x245b6e8f...) required 2-of-2 [Horizen 0x38027580..., LayerZero Labs 0x589dedbd...] plus 2-of-3 optional DVNs on EIDs 111/184 and LZDeadDVN 0x747c7414... on EIDs 329/383."
+      }
+    },
+    {
+      "_order": 4177,
+      "id": "source:3d6a07cd93c1eeb3c2707213",
+      "value": {
+        "label": "msUSD ethereum ProxyOFT creation pin",
+        "url": "https://etherscan.io/tx/0x5f3728a5174ebe60d98cffa26b9b95517a6f681bbc563b036d22df4f4efa9a07",
+        "observedAt": "2026-11-23T23:29:27Z",
+        "location": "ethereum block 18314499 (hash 0xa8bd6accf5c2613852594a9d259bc7e225c4fd2872a010dcc0582b1658e00f88)",
+        "excerpt": "ProxyOFT 0xf37982e3f33ac007c690ed6266f3402d24aa27ea first deployed at 2023-10-09T17:47:35.000Z (windowStartSec 1696873655)."
+      }
+    },
+    {
+      "_order": 4178,
+      "id": "source:b8ff629f53bdc7555384b2de",
+      "value": {
+        "label": "LayerZero DVN canonical metadata registry",
+        "url": "https://metadata.layerzero-api.com/v1/metadata/dvns",
+        "observedAt": "2026-11-23T23:26:26Z",
+        "location": "DVN address registry (ethereum, optimism, base, hemi, plasma)",
+        "excerpt": "Maps 0xd56e4eab... to Google Cloud, 0x38027580.../0x9e930731.../0x38179d3b.../0xd4ce4595... to Horizen, 0xa59ba433.../0xa7b5189b.../0xcd37ca04.../0x07c05eab.../0xa51ce237... to Twinstake/Nethermind, and 0x747c7414.../0xebc30650... to LZDeadDVN."
+      }
+    },
+    {
+      "_order": 4179,
+      "id": "source:9d306edc049a492948631518",
+      "value": {
+        "label": "MetronomeDAO Recovery Update (2026-09-16)",
+        "url": "https://paragraph.com/@metronomedao/metronome-recovery-update",
+        "observedAt": "2026-11-23T23:30:15Z",
+        "location": "Recovery Summary",
+        "excerpt": "Metronome has fully closed the underbacking disclosed on July 30 and built a surplus of 281,774 msUSD and 262 msETH on top of it; swap-module issue was mint/oracle domain, not a ProxyOFT bridge compromise."
+      }
+    },
+    {
+      "_order": 4180,
+      "id": "source:c5ab6370b7998e723e9f49db",
+      "value": {
+        "label": "rekt.news leaderboard search (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index",
+        "excerpt": "0 matches for Metronome or msUSD across 333 published leaderboard entries; KelpDAO (2026-04-18) excluded by bracketed archive reads."
+      }
+    },
+    {
+      "_order": 4181,
+      "id": "source:55c273bca8f2e48765ff4533",
+      "value": {
+        "label": "Pinned optimism ProxyOFT emergency state, 50k admin logs, and bracketed exposure reads",
+        "url": "https://opt-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:28:13Z",
+        "location": "optimism finalized block 159937972 (hash 0x15f82c157db513b4d3dd29cfb107ad907d7f6a81a612a2c4a9eb1890e259a9b4, 2026-11-23T22:58:41Z) + 3 bracketing blocks",
+        "excerpt": "PoolRegistry 0xe7c65eaeb1ca920f0db73cdfb4915dd31472a6a1 isBridgingActive()=true, everythingStopped()=false; 0 admin logs across [159887973..159937972] (50,000 blocks); Bracketed Optimism EndpointV1 0x3c2269811836af69497E5F486A85D7316753cf62 archive reads inside 2026-03-06..2026-05-20: blocks 148621412 (2026-03-07T00:00:01Z, ver=2) and 150457412 (2026-04-18T12:00:01Z, ver=2) required Google Cloud Oracle 0xd56e4eab... (EIDs 101/184) and Twinstake/Nethermind 0xa7b5189b... (EID 383; EID 329 unconfigured 0x0) alongside Relayer 0x81e792e5...; block 151796612 (2026-05-19T12:00:01Z, upgraded to ver=4 ReceiveUln301 0x6c9ae31d...) required 2-of-2 [LayerZero Labs 0x6a02d83e..., Horizen 0x9e930731...] plus 2-of-3 optional DVNs on EIDs 101/184 and LZDeadDVN 0xebc30650... on EIDs 329/383."
+      }
+    },
+    {
+      "_order": 4182,
+      "id": "source:529b4587a564c524cc1fa367",
+      "value": {
+        "label": "msUSD optimism ProxyOFT creation pin",
+        "url": "https://optimistic.etherscan.io/tx/0x11f820a737f256fcca68add1281fb7ce27605b1972b3b92117658c8f654b8073",
+        "observedAt": "2026-11-23T23:29:27Z",
+        "location": "optimism block 110633669 (hash 0x82a0c33b2d2975d84a9f0ab04da5405dfd1094a8cfff283de64f20b804ce30ab)",
+        "excerpt": "ProxyOFT 0xc2c433d36d7184192e442a243b351a9e3055fd5f first deployed at 2023-10-09T15:41:55.000Z (windowStartSec 1696866115)."
+      }
+    },
+    {
+      "_order": 4183,
+      "id": "source:3717eb31aee31146b44b2c95",
+      "value": {
+        "label": "Pinned base ProxyOFT emergency state, 50k admin logs, and bracketed exposure reads",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:28:13Z",
+        "location": "base finalized block 61423704 (hash 0xfd408a28c7d58dacf516d5f2c62a5fc650f4a710f0beda23813aaee506e283c3, 2026-11-23T23:05:16Z) + 3 bracketing blocks",
+        "excerpt": "PoolRegistry 0x4372a2b9304296c06197a823f25cf03119d2fd82 isBridgingActive()=true, everythingStopped()=false; 0 admin logs across [61373705..61423704] (50,000 blocks); Bracketed Base EndpointV1 0xb6319cC6c8c27A8F5dAF0dD3DF91EA35C4720dd7 archive reads inside 2026-03-06..2026-05-20: blocks 43026127 (2026-03-07T00:00:01Z, ver=1) and 44862127 (2026-04-18T12:00:01Z, ver=1) required Google Cloud Oracle 0xd56e4eab... (EIDs 101/111) and Twinstake/Nethermind 0xcd37ca04... (EID 383; EID 329 unconfigured 0x0) alongside Relayer 0xcb566e3b...; block 46201327 (2026-05-19T12:00:01Z, upgraded to ver=3 ReceiveUln301 0x58d53a2d...) required 2-of-2 [LayerZero Labs 0x9e059a54..., Horizen 0xa7b5189b...] plus 1-of-2 optional DVNs on all four EIDs (101, 111, 329, 383)."
+      }
+    },
+    {
+      "_order": 4184,
+      "id": "source:25189564883b167b635f7b87",
+      "value": {
+        "label": "msUSD base ProxyOFT creation pin",
+        "url": "https://basescan.org/block/15108384",
+        "observedAt": "2026-11-23T23:29:27Z",
+        "location": "base block 15108384 (hash 0x633238eb4892a84b42d5d9e70e0db055785d70fec6f99fb4ef853d25e903f9b1)",
+        "excerpt": "ProxyOFT 0x2af13bf84f8b452cb86839330f514cc5c2899217 first deployed at 2024-05-29T18:08:35.000Z (windowStartSec 1717006115)."
+      }
+    },
+    {
+      "_order": 4185,
+      "id": "source:cad0dcb9fda0bef234ab896e",
+      "value": {
+        "label": "msUSD hemi ProxyOFT creation pin",
+        "url": "https://explorer.hemi.xyz/tx/0x731bc6c518a9953963ff5b4efc44a071dda6b8ed01faba7f8f09293770a34cb6",
+        "observedAt": "2026-11-23T23:29:27Z",
+        "location": "hemi block 836373 (hash 0x80f10abd8ad9757c8d2879e596eb9c76ba12df72e9f1aaf885b7c59ef0582fc9)",
+        "excerpt": "ProxyOFT 0x182c58c10fa565d9d9a3b929294b8803f38463a1 first deployed at 2025-01-03T11:19:47.000Z (windowStartSec 1735903187)."
+      }
+    },
+    {
+      "_order": 4186,
+      "id": "source:9b994669f2c312130a1b1882",
+      "value": {
+        "label": "Pinned hemi ProxyOFT emergency state, 50k admin logs, and bracketed exposure reads",
+        "url": "https://rpc.hemi.network/rpc",
+        "observedAt": "2026-11-23T23:28:13Z",
+        "location": "hemi finalized block 5800667 (hash 0x8f818ce9d81068c3523eb6551f1833f80aae005fa5dd2ea9bbd87b946272310f, 2026-11-23T22:58:35Z) + 3 bracketing blocks",
+        "excerpt": "PoolRegistry 0xdbd9cfb0b54c08e75085f8c8844e8054d13bd39a isBridgingActive()=true, everythingStopped()=false; 0 admin logs across [5750668..5800667] (50,000 blocks); Bracketed Hemi EndpointV1 0xb6319cC6c8c27A8F5dAF0dD3DF91EA35C4720dd7 archive reads inside 2026-03-06..2026-05-20: blocks 3914574 (2026-03-06T23:59:59Z), 4220574 (2026-04-18T11:59:59Z) and 4443774 (2026-05-19T11:59:59Z) all remained on ver=1 V1 ULNv2 requiring Twinstake/Nethermind Oracle 0x07c05eab... alongside Relayer 0xa658742d... on EID 101 (EIDs 111/184/383 unconfigured 0x0). At head block 5800667, ReceiveUln301 ver=3 requires 2-of-2 [LayerZero Labs 0x282b3386..., Horizen 0x38179d3b...] plus 1-of-2 optional DVNs."
+      }
+    },
+    {
+      "_order": 4187,
+      "id": "source:ef72d264336238820c0ddb96",
+      "value": {
+        "label": "msUSD plasma ProxyOFT creation pin",
+        "url": "https://plasmascan.to/block/1908840",
+        "observedAt": "2026-11-23T23:29:27Z",
+        "location": "plasma block 1908840 (hash 0xf06980b4f2aabb1bfbfc59fa3676ba3c5aca2e50fa2c6c67b38193a3a90ccb0a)",
+        "excerpt": "ProxyOFT 0xcbfa3f8a32ab63e461b6bbfda881ef01eb4ef75d first deployed at 2025-09-25T22:05:17.000Z (windowStartSec 1758837917)."
+      }
+    },
+    {
+      "_order": 4188,
+      "id": "source:691573cf358256ca341b10e5",
+      "value": {
+        "label": "Pinned plasma ProxyOFT emergency state, 50k admin logs, and bracketed exposure reads",
+        "url": "https://rpc.plasma.to",
+        "observedAt": "2026-11-23T23:28:13Z",
+        "location": "plasma finalized block 38529456 (hash 0x4faaa706bfd8e759c30b0d593929ad2af2ef39f573d2201a31fceedb3f53fa4c, 2026-11-23T23:18:57Z) + 3 bracketing blocks",
+        "excerpt": "PoolRegistry 0x1c1c67e52942f4dd20a7262a9d17ea2a2e16acf3 isBridgingActive()=true, everythingStopped()=false; 0 admin logs across [38479457..38529456] (50,000 blocks); Bracketed Plasma EndpointV1 0xb6319cC6c8c27A8F5dAF0dD3DF91EA35C4720dd7 archive reads inside 2026-03-06..2026-05-20: blocks 15900000 (2026-03-06T21:15:58Z), 19500000 (2026-04-17T13:17:43Z) and 22200000 (2026-05-18T19:17:43Z) all remained on ver=1 V1 ULNv2 requiring Twinstake/Nethermind Oracle 0xa51ce237... alongside Relayer 0xa658742d... on EIDs 101/111/184 (EID 329 unconfigured 0x0). At head block 38529456, ReceiveUln301 ver=3 requires 2-of-2 [LayerZero Labs 0x282b3386..., Horizen 0xd4ce4595...] plus 1-of-2 optional DVNs."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2172,
+      "id": "surface:08dea9e2626cdea7c0e06144",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://paragraph.com/@metronomedao/metronome-recovery-update",
+        "finding": "MetronomeDAO disclosures reviewed on 2026-11-23: (1) April-May 2026 precautionary LayerZero bridge halt following the KelpDAO rsETH incident was resolved without any msUSD bridge exploit or unbacked bridge mint; (2) July 30, 2026 synthetic swap-module underbacking (Chainlink latency, mint/oracle domain, recorded separately in metronome-msusd-2026-07-synthetic-underbacking) was fully closed by September 16, 2026 with a 281,774 msUSD surplus. No bridge control compromise or active bridge pause is disclosed."
+      }
+    },
+    {
+      "_order": 2173,
+      "id": "surface:2d8e55a11dea1c474d8087ba",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for Metronome, msUSD, Vesper, LayerZero and exact ProxyOFT addresses. Zero matches for Metronome/msUSD; LayerZero KelpDAO rsETH (2026-04-18) is independently excluded for all five msUSD lanes by pinned historical archive reads."
+      }
+    },
+    {
+      "_order": 2174,
+      "id": "surface:99d1fa800ed2e1743ab86e20",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Metronome, msUSD and LayerZero. Zero Metronome/msUSD entries; KelpDAO (2026-04-18) is excluded per lane by pinned historical Oracle/DVN archive reads."
+      }
+    },
+    {
+      "_order": 2175,
+      "id": "surface:79483b8b4f1b605b191f474e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs KelpDAO incident report (exposure 2026-03-06 to 2026-05-20) reviewed alongside three pinned historical archive reads of this ProxyOFT's receive library and Oracle/DVN config inside the exposure window. Confirms the lane never relied on a compromised-only LayerZero Labs verifier."
+      }
+    },
+    {
+      "_order": 2176,
+      "id": "surface:68579d50e114e8b2cb3d3a39",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "finding": "Creation pinned at ethereum block 18314499 (hash 0xa8bd6accf5c2613852594a9d259bc7e225c4fd2872a010dcc0582b1658e00f88, 2023-10-09T17:47:35.000Z). Bounded eth_getLogs on ProxyOFT 0xf37982e3f33ac007c690ed6266f3402d24aa27ea over [26431012..26481011] (50,000 blocks) filtered across Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/BridgingStatusUpdated/SetTrustedRemote returned 0 matches (bounded empty result, not lifetime proof). Pinned finalized block 26481011 (2026-11-23T23:05:59Z, hash 0x882b7c2e54758fe1213956d59510099232e3fa29c2b198bb8462980219ec2b08): PoolRegistry 0x11ead85c679eaf528c9c1fe094bf538db880048a isBridgingActive()=true and everythingStopped()=false. Bracketed Ethereum EndpointV1 0x66A71Dcef29A0fFBDBE3c6a460a3B5BC225Cd675 archive reads inside 2026-03-06..2026-05-20: blocks 24601854 (2026-03-06T23:59:35Z, ver=2 V1 ULNv2) and 24906616 (2026-04-18T12:00:35Z, ver=2) required Google Cloud Oracle 0xd56e4eab... (EIDs 111/184) and Twinstake/Nethermind Oracle 0xa59ba433... (EIDs 329/383) alongside Relayer 0x902f0971...; block 25129129 (2026-05-19T12:00:35Z, upgraded to ver=5 ReceiveUln301 0x245b6e8f...) required 2-of-2 [Horizen 0x38027580..., LayerZero Labs 0x589dedbd...] plus 2-of-3 optional DVNs on EIDs 111/184 and LZDeadDVN 0x747c7414... on EIDs 329/383."
+      }
+    },
+    {
+      "_order": 2177,
+      "id": "surface:977c2fd8286a49375f97fd4d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://opt-mainnet.g.alchemy.com/v2/",
+        "finding": "Creation pinned at optimism block 110633669 (hash 0x82a0c33b2d2975d84a9f0ab04da5405dfd1094a8cfff283de64f20b804ce30ab, 2023-10-09T15:41:55.000Z). Bounded eth_getLogs on ProxyOFT 0xc2c433d36d7184192e442a243b351a9e3055fd5f over [159887973..159937972] (50,000 blocks) filtered across Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/BridgingStatusUpdated/SetTrustedRemote returned 0 matches (bounded empty result, not lifetime proof). Pinned finalized block 159937972 (2026-11-23T22:58:41Z, hash 0x15f82c157db513b4d3dd29cfb107ad907d7f6a81a612a2c4a9eb1890e259a9b4): PoolRegistry 0xe7c65eaeb1ca920f0db73cdfb4915dd31472a6a1 isBridgingActive()=true and everythingStopped()=false. Bracketed Optimism EndpointV1 0x3c2269811836af69497E5F486A85D7316753cf62 archive reads inside 2026-03-06..2026-05-20: blocks 148621412 (2026-03-07T00:00:01Z, ver=2) and 150457412 (2026-04-18T12:00:01Z, ver=2) required Google Cloud Oracle 0xd56e4eab... (EIDs 101/184) and Twinstake/Nethermind 0xa7b5189b... (EID 383; EID 329 unconfigured 0x0) alongside Relayer 0x81e792e5...; block 151796612 (2026-05-19T12:00:01Z, upgraded to ver=4 ReceiveUln301 0x6c9ae31d...) required 2-of-2 [LayerZero Labs 0x6a02d83e..., Horizen 0x9e930731...] plus 2-of-3 optional DVNs on EIDs 101/184 and LZDeadDVN 0xebc30650... on EIDs 329/383."
+      }
+    },
+    {
+      "_order": 2178,
+      "id": "surface:11fe64eabfe4ee78c53148a0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "finding": "Creation pinned at base block 15108384 (hash 0x633238eb4892a84b42d5d9e70e0db055785d70fec6f99fb4ef853d25e903f9b1, 2024-05-29T18:08:35.000Z). Bounded eth_getLogs on ProxyOFT 0x2af13bf84f8b452cb86839330f514cc5c2899217 over [61373705..61423704] (50,000 blocks) filtered across Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/BridgingStatusUpdated/SetTrustedRemote returned 0 matches (bounded empty result, not lifetime proof). Pinned finalized block 61423704 (2026-11-23T23:05:16Z, hash 0xfd408a28c7d58dacf516d5f2c62a5fc650f4a710f0beda23813aaee506e283c3): PoolRegistry 0x4372a2b9304296c06197a823f25cf03119d2fd82 isBridgingActive()=true and everythingStopped()=false. Bracketed Base EndpointV1 0xb6319cC6c8c27A8F5dAF0dD3DF91EA35C4720dd7 archive reads inside 2026-03-06..2026-05-20: blocks 43026127 (2026-03-07T00:00:01Z, ver=1) and 44862127 (2026-04-18T12:00:01Z, ver=1) required Google Cloud Oracle 0xd56e4eab... (EIDs 101/111) and Twinstake/Nethermind 0xcd37ca04... (EID 383; EID 329 unconfigured 0x0) alongside Relayer 0xcb566e3b...; block 46201327 (2026-05-19T12:00:01Z, upgraded to ver=3 ReceiveUln301 0x58d53a2d...) required 2-of-2 [LayerZero Labs 0x9e059a54..., Horizen 0xa7b5189b...] plus 1-of-2 optional DVNs on all four EIDs (101, 111, 329, 383)."
+      }
+    },
+    {
+      "_order": 2179,
+      "id": "surface:ac2fa3f0ea13d1fb0b65a103",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.hemi.network/rpc",
+        "finding": "Creation pinned at hemi block 836373 (hash 0x80f10abd8ad9757c8d2879e596eb9c76ba12df72e9f1aaf885b7c59ef0582fc9, 2025-01-03T11:19:47.000Z). Bounded eth_getLogs on ProxyOFT 0x182c58c10fa565d9d9a3b929294b8803f38463a1 over [5750668..5800667] (50,000 blocks) filtered across Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/BridgingStatusUpdated/SetTrustedRemote returned 0 matches (bounded empty result, not lifetime proof). Pinned finalized block 5800667 (2026-11-23T22:58:35Z, hash 0x8f818ce9d81068c3523eb6551f1833f80aae005fa5dd2ea9bbd87b946272310f): PoolRegistry 0xdbd9cfb0b54c08e75085f8c8844e8054d13bd39a isBridgingActive()=true and everythingStopped()=false. Bracketed Hemi EndpointV1 0xb6319cC6c8c27A8F5dAF0dD3DF91EA35C4720dd7 archive reads inside 2026-03-06..2026-05-20: blocks 3914574 (2026-03-06T23:59:59Z), 4220574 (2026-04-18T11:59:59Z) and 4443774 (2026-05-19T11:59:59Z) all remained on ver=1 V1 ULNv2 requiring Twinstake/Nethermind Oracle 0x07c05eab... alongside Relayer 0xa658742d... on EID 101 (EIDs 111/184/383 unconfigured 0x0). At head block 5800667, ReceiveUln301 ver=3 requires 2-of-2 [LayerZero Labs 0x282b3386..., Horizen 0x38179d3b...] plus 1-of-2 optional DVNs."
+      }
+    },
+    {
+      "_order": 2180,
+      "id": "surface:e481f1a935b0a15c028f35da",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.plasma.to",
+        "finding": "Creation pinned at plasma block 1908840 (hash 0xf06980b4f2aabb1bfbfc59fa3676ba3c5aca2e50fa2c6c67b38193a3a90ccb0a, 2025-09-25T22:05:17.000Z). Bounded eth_getLogs on ProxyOFT 0xcbfa3f8a32ab63e461b6bbfda881ef01eb4ef75d over [38479457..38529456] (50,000 blocks) filtered across Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/BridgingStatusUpdated/SetTrustedRemote returned 0 matches (bounded empty result, not lifetime proof). Pinned finalized block 38529456 (2026-11-23T23:18:57Z, hash 0x4faaa706bfd8e759c30b0d593929ad2af2ef39f573d2201a31fceedb3f53fa4c): PoolRegistry 0x1c1c67e52942f4dd20a7262a9d17ea2a2e16acf3 isBridgingActive()=true and everythingStopped()=false. Bracketed Plasma EndpointV1 0xb6319cC6c8c27A8F5dAF0dD3DF91EA35C4720dd7 archive reads inside 2026-03-06..2026-05-20: blocks 15900000 (2026-03-06T21:15:58Z), 19500000 (2026-04-17T13:17:43Z) and 22200000 (2026-05-18T19:17:43Z) all remained on ver=1 V1 ULNv2 requiring Twinstake/Nethermind Oracle 0xa51ce237... alongside Relayer 0xa658742d... on EIDs 101/111/184 (EID 329 unconfigured 0x0). At head block 38529456, ReceiveUln301 ver=3 requires 2-of-2 [LayerZero Labs 0x282b3386..., Horizen 0xd4ce4595...] plus 1-of-2 optional DVNs."
+      }
+    }
+  ]
+}

@@ -29,8 +29,8 @@
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
-    "tier": "single-chain-or-native",
-    "summary": "CADC is a Canadian dollar stablecoin issued by Loon/Paytrie and made available on supported chains through direct network launches. I did not resolve a separate bridge, lockbox, or liquidity route for durable supply, so Pharos treats current route risk as native issuance on each deployment.",
+    "tier": "external-validated-network",
+    "summary": "CADC is a Canadian dollar stablecoin issued natively on each supported chain. Loon also operates a LayerZero OFT burn-and-mint bridge for the successor token on Ethereum, Base, Polygon and Solana: the bridge contracts hold minter rights there, so cross-chain transfers depend on LayerZero verifier configuration and on single-key bridge administration.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-7 (lead pyusd-paypal)",
     "confidence": "verified",
@@ -194,7 +194,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Successor CADC (reissued by CADC Reserve Trust; loon.finance/cadc pairs it with legacy 0xcadc0acd4b445166f12d2c07eac6e2544fbe2eef): at Ethereum block 26509850 (2026-11-27) it reads name 'CAD Coin', symbol CADC and 6 decimals; owner(), pauser() and blacklister() return EOA 0x0a142ecf77eca988fc057e98223738832f29e835 and masterMinter() returns EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2, as on the other two successor EVM deployments at their 2026-11-28 pins (Ethereum 26512977, Base 63348201, Polygon 98102999). Migration burned legacy tokens and minted successor tokens to the holder, so this is native issuance, not a bridge representation. At those pins the ZeppelinOS proxy admin is EOA 0x02d65dedf568258182513e09057a21000417cce6; these successor controls are authored in Mint Authority, separate from the legacy Safes.",
+        "reviewNote": "Successor CADC (reissued by CADC Reserve Trust; loon.finance/cadc pairs it with legacy 0xcadc0acd4b445166f12d2c07eac6e2544fbe2eef): at Ethereum block 26509850 (2026-11-27) it reads name 'CAD Coin', symbol CADC and 6 decimals; owner(), pauser() and blacklister() return EOA 0x0a142ecf77eca988fc057e98223738832f29e835 and masterMinter() returns EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2, as on the other two successor EVM deployments at their 2026-11-28 pins (Ethereum 26512977, Base 63348201, Polygon 98102999). Migration burned legacy tokens and minted successor tokens to the holder, so this is native issuance, not a bridge representation. At those pins the ZeppelinOS proxy admin is EOA 0x02d65dedf568258182513e09057a21000417cce6; these successor controls are authored in Mint Authority, separate from the legacy Safes. A Loon LayerZero OFT bridge contract also holds a minter allowance on this token (Ethereum 0xe0f9483de044b8e0c069a8561bdb580778854143, Base 0x91222d95170227badb6d4e856fc03324eb6a4ab8, Polygon 0xf004f8c27851f4f7123b974bf4d106a1aa5c0ef5).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 26509850,
@@ -221,7 +221,7 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Successor CADC (reissued by CADC Reserve Trust; loon.finance/cadc pairs it with legacy 0x043eb4b75d0805c43d7c834902e335621983cf03): at Base block 63159543 (2026-11-27) it reads name 'CAD Coin', symbol CADC and 6 decimals; owner(), pauser() and blacklister() return EOA 0x0a142ecf77eca988fc057e98223738832f29e835 and masterMinter() returns EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2, as on the other two successor EVM deployments at their 2026-11-28 pins (Ethereum 26512977, Base 63348201, Polygon 98102999). Migration burned legacy tokens and minted successor tokens to the holder, so this is native issuance, not a bridge representation. At those pins the ZeppelinOS proxy admin is EOA 0x02d65dedf568258182513e09057a21000417cce6; these successor controls are authored in Mint Authority, separate from the legacy Safes.",
+        "reviewNote": "Successor CADC (reissued by CADC Reserve Trust; loon.finance/cadc pairs it with legacy 0x043eb4b75d0805c43d7c834902e335621983cf03): at Base block 63159543 (2026-11-27) it reads name 'CAD Coin', symbol CADC and 6 decimals; owner(), pauser() and blacklister() return EOA 0x0a142ecf77eca988fc057e98223738832f29e835 and masterMinter() returns EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2, as on the other two successor EVM deployments at their 2026-11-28 pins (Ethereum 26512977, Base 63348201, Polygon 98102999). Migration burned legacy tokens and minted successor tokens to the holder, so this is native issuance, not a bridge representation. At those pins the ZeppelinOS proxy admin is EOA 0x02d65dedf568258182513e09057a21000417cce6; these successor controls are authored in Mint Authority, separate from the legacy Safes. A Loon LayerZero OFT bridge contract also holds a minter allowance on this token (Ethereum 0xe0f9483de044b8e0c069a8561bdb580778854143, Base 0x91222d95170227badb6d4e856fc03324eb6a4ab8, Polygon 0xf004f8c27851f4f7123b974bf4d106a1aa5c0ef5).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 63159543,
@@ -248,7 +248,7 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Successor CADC (reissued by CADC Reserve Trust; loon.finance/cadc pairs it with legacy 0x9de41aff9f55219d5bf4359f167d1d0c772a396d): at Polygon block 98077870 (2026-11-27) it reads name 'CAD Coin', symbol CADC and 6 decimals, and owner(), pauser() and blacklister() return EOA 0x0a142ecf77eca988fc057e98223738832f29e835. masterMinter() was first read at the later 2026-11-28 pin, Polygon block 98102999, where it returns EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2 and owner(), pauser() and blacklister() still return that owner EOA, as on the other two successor EVM deployments at their 2026-11-28 pins (Ethereum 26512977, Base 63348201). Migration burned legacy tokens and minted successor tokens to the holder, so this is native issuance, not a bridge representation. At those pins the ZeppelinOS proxy admin is EOA 0x02d65dedf568258182513e09057a21000417cce6; these successor controls are authored in Mint Authority, separate from the legacy Safes.",
+        "reviewNote": "Successor CADC (reissued by CADC Reserve Trust; loon.finance/cadc pairs it with legacy 0x9de41aff9f55219d5bf4359f167d1d0c772a396d): at Polygon block 98077870 (2026-11-27) it reads name 'CAD Coin', symbol CADC and 6 decimals, and owner(), pauser() and blacklister() return EOA 0x0a142ecf77eca988fc057e98223738832f29e835. masterMinter() was first read at the later 2026-11-28 pin, Polygon block 98102999, where it returns EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2 and owner(), pauser() and blacklister() still return that owner EOA, as on the other two successor EVM deployments at their 2026-11-28 pins (Ethereum 26512977, Base 63348201). Migration burned legacy tokens and minted successor tokens to the holder, so this is native issuance, not a bridge representation. At those pins the ZeppelinOS proxy admin is EOA 0x02d65dedf568258182513e09057a21000417cce6; these successor controls are authored in Mint Authority, separate from the legacy Safes. A Loon LayerZero OFT bridge contract also holds a minter allowance on this token (Ethereum 0xe0f9483de044b8e0c069a8561bdb580778854143, Base 0x91222d95170227badb6d4e856fc03324eb6a4ab8, Polygon 0xf004f8c27851f4f7123b974bf4d106a1aa5c0ef5).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 98077870,
@@ -275,7 +275,7 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Successor CADC on Solana (loon.finance/cadc pairs it with legacy 9ewjJpmD1ES83RDRFnHs7V2hUdH76WAVjdvu6UV6WNo7): at finalized slot 474739724 (2026-11-27) the SPL Token mint had decimals 6, mintAuthority FYUwdj3PPNEzcwee5KoFHxz49M7kjcjNrF1EfHHEQTvm and freezeAuthority 5qxWg4NfA6iUMNC4TqzFyWue3BE6bHZGEVu2sz2wbWvg (the legacy mint's authority). At finalized slot 474911430 (2026-11-28) the mint authority is a 1-of-2 SPL Token multisig whose signers are 5qxWg4... and program-owned account 54NDwhi5dWeKBjBh8EkWH7mhsP2LLWw6y921gPRtPmQ5. Native issuance, not a bridge representation.",
+        "reviewNote": "Successor CADC on Solana (loon.finance/cadc pairs it with legacy 9ewjJpmD1ES83RDRFnHs7V2hUdH76WAVjdvu6UV6WNo7): at finalized slot 474739724 (2026-11-27) the SPL Token mint had decimals 6, mintAuthority FYUwdj3PPNEzcwee5KoFHxz49M7kjcjNrF1EfHHEQTvm and freezeAuthority 5qxWg4NfA6iUMNC4TqzFyWue3BE6bHZGEVu2sz2wbWvg (the legacy mint's authority). At finalized slot 474911430 (2026-11-28) the mint authority is a 1-of-2 SPL Token multisig whose signers are 5qxWg4... and the LayerZero OFT store 54NDwhi5dWeKBjBh8EkWH7mhsP2LLWw6y921gPRtPmQ5, which lets the bridge program mint alone. Native issuance, not a bridge representation.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 474739724,
@@ -289,6 +289,288 @@
             "url": "https://solscan.io/token/52spLAAFjKMwhNJ3TL2PUAUGYGgXsbvipP4whRtBp82S"
           }
         ]
+      }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "cadc-layerzero-oft",
+        "routeRefs": [
+          "ethereum:0x49a6f6aeab68ea001beaa4815186eb22fbdccf2a",
+          "base:0x5e63e9c06c3f2c779ef29a8071f94f5a724eb5e4",
+          "polygon:0x74d9423a2886618522f7c992edf647ea707a38eb",
+          "solana:52spLAAFjKMwhNJ3TL2PUAUGYGgXsbvipP4whRtBp82S"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-22",
+        "reviewer": "Pharos data accuracy review 2026-12-22",
+        "rationale": "Loon operates a LayerZero OFT burn-and-mint bridge for successor CADC. Pinned reads show the OFT contracts configured as minters on Ethereum, Base and Polygon and the OFT store as a signer of the Solana mint multisig. EVM receive configuration requires two DVNs plus one of three optional DVNs; bridge admin and upgrade keys are single EOAs with no timelock.",
+        "sources": [
+          {
+            "label": "Loon CADC Bridge (LayerZero)",
+            "url": "https://bridge.loon.finance/"
+          },
+          {
+            "label": "Ethereum CADC OFT",
+            "url": "https://etherscan.io/address/0xe0f9483de044b8e0c069a8561bdb580778854143"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "cadc-ethereum-layerzero-oft",
+        "label": "CADC Ethereum LayerZero OFT minter",
+        "routeRefs": [
+          "ethereum:0x49a6f6aeab68ea001beaa4815186eb22fbdccf2a"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xe0f9483de044b8e0c069a8561bdb580778854143",
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "capDescription": "The masterMinter EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2 sets and can raise this contract's minter allowance without a timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688668,
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "ethereum:0xe0f9483de044b8e0c069a8561bdb580778854143"
+        ],
+        "sources": [
+          {
+            "label": "Loon CADC Bridge (LayerZero)",
+            "url": "https://bridge.loon.finance/"
+          },
+          {
+            "label": "CADC ethereum OFT",
+            "url": "https://etherscan.io/address/0xe0f9483de044b8e0c069a8561bdb580778854143"
+          }
+        ],
+        "evidence": "At Ethereum block 26688668, isMinter() on the successor token returned true for this OFT proxy and minterAllowance() returned 19,999,998.9 CADC, far above circulating supply. token() on the proxy is the successor token and its implementation 0x37cd012e768049da4426e5b401daca4461b4c107 is a burn-and-mint OFT that mints on receipt of a LayerZero message from a configured peer."
+      },
+      {
+        "id": "cadc-base-layerzero-oft",
+        "label": "CADC Base LayerZero OFT minter",
+        "routeRefs": [
+          "base:0x5e63e9c06c3f2c779ef29a8071f94f5a724eb5e4"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x91222d95170227badb6d4e856fc03324eb6a4ab8",
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "capDescription": "The masterMinter EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2 sets and can raise this contract's minter allowance without a timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73925318,
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "base:0x91222d95170227badb6d4e856fc03324eb6a4ab8"
+        ],
+        "sources": [
+          {
+            "label": "Loon CADC Bridge (LayerZero)",
+            "url": "https://bridge.loon.finance/"
+          },
+          {
+            "label": "CADC base OFT",
+            "url": "https://basescan.org/address/0x91222d95170227badb6d4e856fc03324eb6a4ab8"
+          }
+        ],
+        "evidence": "At Base block 73925318, isMinter() on the successor token returned true for this OFT proxy and minterAllowance() returned 19,909,279.65 CADC, far above circulating supply. token() on the proxy is the successor token and its implementation 0xe0f9483de044b8e0c069a8561bdb580778854143 is a burn-and-mint OFT that mints on receipt of a LayerZero message from a configured peer."
+      },
+      {
+        "id": "cadc-polygon-layerzero-oft",
+        "label": "CADC Polygon LayerZero OFT minter",
+        "routeRefs": [
+          "polygon:0x74d9423a2886618522f7c992edf647ea707a38eb"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0xf004f8c27851f4f7123b974bf4d106a1aa5c0ef5",
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "capDescription": "The masterMinter EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2 sets and can raise this contract's minter allowance without a timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99513282,
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "polygon:0xf004f8c27851f4f7123b974bf4d106a1aa5c0ef5"
+        ],
+        "sources": [
+          {
+            "label": "Loon CADC Bridge (LayerZero)",
+            "url": "https://bridge.loon.finance/"
+          },
+          {
+            "label": "CADC polygon OFT",
+            "url": "https://polygonscan.com/address/0xf004f8c27851f4f7123b974bf4d106a1aa5c0ef5"
+          }
+        ],
+        "evidence": "At Polygon block 99513282, isMinter() on the successor token returned true for this OFT proxy and minterAllowance() returned 19,999,998.9 CADC, far above circulating supply. token() on the proxy is the successor token and its implementation 0x4e9e1d864440ca44c3f216ff3f1b5e8e98f5cb78 is a burn-and-mint OFT that mints on receipt of a LayerZero message from a configured peer."
+      },
+      {
+        "id": "cadc-evm-oft-admin",
+        "label": "CADC EVM OFT admin EOA",
+        "routeRefs": [
+          "ethereum:0x49a6f6aeab68ea001beaa4815186eb22fbdccf2a",
+          "base:0x5e63e9c06c3f2c779ef29a8071f94f5a724eb5e4",
+          "polygon:0x74d9423a2886618522f7c992edf647ea707a38eb"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "admin",
+          "peer-config",
+          "rate-limit"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x3f09aa24004082a1fa799517a6cb32233cb387fe",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "capDescription": "This key can change peers, verifier configuration and rate limits, so those settings do not bound bridge minting. The token-side minter allowance is set separately by the masterMinter EOA.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688772,
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "eoa:0x3f09aa24004082a1fa799517a6cb32233cb387fe"
+        ],
+        "routeChecks": {
+          "lockboxOrEscrow": "Verified OFT source burns on debit and mints on credit; no lockbox or escrow.",
+          "trustedPeerOrRemote": "setPeer is restricted to DEFAULT_ADMIN_ROLE.",
+          "attestorQuorum": "EVM receive lanes require two DVNs plus one of three optional DVNs.",
+          "rateLimits": "Per-lane rate limits are managed by this same key."
+        },
+        "sources": [
+          {
+            "label": "Loon CADC Bridge (LayerZero)",
+            "url": "https://bridge.loon.finance/"
+          },
+          {
+            "label": "CADC Ethereum OFT implementation source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x37cd012e768049da4426e5b401daca4461b4c107?fields=sources"
+          }
+        ],
+        "evidence": "At Ethereum 26688772, Base 73931488 and Polygon 99514095, defaultAdmin() on each OFT proxy and the endpoint delegate returned this address, whose code was empty. It is the only DEFAULT_ADMIN_ROLE member and holds RATE_LIMITER_MANAGER_ROLE. Verified source lets that role set peers and verifier configuration immediately; no timelock was observed."
+      },
+      {
+        "id": "cadc-evm-oft-upgrader",
+        "label": "CADC EVM OFT upgrade EOA",
+        "routeRefs": [
+          "ethereum:0x49a6f6aeab68ea001beaa4815186eb22fbdccf2a",
+          "base:0x5e63e9c06c3f2c779ef29a8071f94f5a724eb5e4",
+          "polygon:0x74d9423a2886618522f7c992edf647ea707a38eb"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "upgrade",
+          "bridge-mint"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xe3f572396aa7311b0bc20f2e4676e43abd95dd3c",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "capDescription": "Can immediately replace the OFT implementation and use the proxy's existing minter allowance. That allowance is raised separately by the masterMinter EOA.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688772,
+        "failureDomainKeys": [
+          "eoa:0xe3f572396aa7311b0bc20f2e4676e43abd95dd3c"
+        ],
+        "sources": [
+          {
+            "label": "Loon CADC Bridge (LayerZero)",
+            "url": "https://bridge.loon.finance/"
+          },
+          {
+            "label": "CADC Ethereum OFT",
+            "url": "https://etherscan.io/address/0xe0f9483de044b8e0c069a8561bdb580778854143"
+          }
+        ],
+        "evidence": "At Ethereum 26688772, Base 73931488 and Polygon 99514095, the EIP-1967 admin slot of each OFT proxy pointed to a ProxyAdmin whose owner() returned this address, with empty code. It can replace bridge logic immediately and so mint up to each bridge allowance; no timelock was observed."
+      },
+      {
+        "id": "cadc-solana-oft-admin",
+        "label": "CADC Solana OFT store admin wallet",
+        "routeRefs": [
+          "solana:52spLAAFjKMwhNJ3TL2PUAUGYGgXsbvipP4whRtBp82S"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "AiFgfk9KGpgEtG4hw6UDYYBw6TtBCAgdtUXbFpqduESa",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "capDescription": "The OFT store signs the 1-of-2 mint multisig alone and SPL Token sets no per-signer allowance.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757979,
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "solana:AiFgfk9KGpgEtG4hw6UDYYBw6TtBCAgdtUXbFpqduESa"
+        ],
+        "sources": [
+          {
+            "label": "Loon CADC Bridge (LayerZero)",
+            "url": "https://bridge.loon.finance/"
+          },
+          {
+            "label": "CADC Solana OFT store",
+            "url": "https://solscan.io/account/54NDwhi5dWeKBjBh8EkWH7mhsP2LLWw6y921gPRtPmQ5"
+          }
+        ],
+        "evidence": "At Solana slot 484757979, the OFT store account 54NDwhi5dWeKBjBh8EkWH7mhsP2LLWw6y921gPRtPmQ5 (program G1US6gZ41fXPGZCndwMQpjQd6ohekptSnPUNPpHuywvh) recorded the successor CADC mint and this wallet as admin. The wallet is a System Program account with no data. Its off-chain signing arrangement is undisclosed."
+      },
+      {
+        "id": "cadc-solana-oft-upgrader",
+        "label": "CADC Solana OFT program upgrade wallet",
+        "routeRefs": [
+          "solana:52spLAAFjKMwhNJ3TL2PUAUGYGgXsbvipP4whRtBp82S"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "upgrade",
+          "bridge-mint"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "9Wov35U2mkVfhVHr6ymjEw6e31nFsKMf1M6Nf5ir6kFh",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "capDescription": "Can replace the OFT program whose store signs the 1-of-2 mint multisig alone; SPL Token sets no per-signer allowance.",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757979,
+        "failureDomainKeys": [
+          "solana:9Wov35U2mkVfhVHr6ymjEw6e31nFsKMf1M6Nf5ir6kFh"
+        ],
+        "sources": [
+          {
+            "label": "Loon CADC Bridge (LayerZero)",
+            "url": "https://bridge.loon.finance/"
+          },
+          {
+            "label": "CADC Solana OFT store",
+            "url": "https://solscan.io/account/54NDwhi5dWeKBjBh8EkWH7mhsP2LLWw6y921gPRtPmQ5"
+          }
+        ],
+        "evidence": "At Solana slot 484757979, the program data account of G1US6gZ41fXPGZCndwMQpjQd6ohekptSnPUNPpHuywvh returned this System Program wallet as upgrade authority. No timelock was observed."
       }
     ]
   }

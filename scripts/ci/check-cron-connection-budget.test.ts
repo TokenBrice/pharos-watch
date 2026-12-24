@@ -1,7 +1,26 @@
+import { writeFileSync, utimesSync } from "node:fs";
+import { join } from "node:path";
+import { withTempRepo } from "../__tests__/helpers/test-state";
+import { parseSourceFile, readSourceText } from "../lib/ts-ast.mts";
 import { describe, expect, it } from "vitest";
 import { evaluateCronConnectionBudget } from "./check-cron-connection-budget";
 
 describe("check-cron-connection-budget", () => {
+  it("shares unchanged ASTs and refreshes text on size or timestamp changes", () => {
+    withTempRepo("guard-source", { "budget.ts": "const n = 1;" }, (cwd) => {
+      const path = join(cwd, "budget.ts");
+      const first = parseSourceFile(path);
+      expect(parseSourceFile(path).sourceFile).toBe(first.sourceFile);
+      writeFileSync(path, "const n = 2;");
+      utimesSync(path, 10, 10);
+      expect(readSourceText(path)).toBe("const n = 2;");
+      expect(parseSourceFile(path).sourceFile).not.toBe(first.sourceFile);
+      writeFileSync(path, "const n = 11;");
+      utimesSync(path, 10, 10);
+      expect(parseSourceFile(path).sourceFile.text).toBe("const n = 11;");
+    });
+  });
+
   const reviewedReport = evaluateCronConnectionBudget();
   it("keeps the reviewed registry within its per-trigger budget", () => {
     expect(reviewedReport.failed).toBe(false);

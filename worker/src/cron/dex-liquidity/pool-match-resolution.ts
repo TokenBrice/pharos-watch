@@ -1,6 +1,6 @@
 import type { LlamaPool, SymbolLookups } from "./types";
 import { parsePoolSymbols } from "./pool-helpers";
-import { buildChainAddressKey, getChainScopedSymbolIds, normalizeTokenAddress } from "./token-resolution";
+import { buildChainAddressKey, getChainScopedSymbolIds, normalizeTokenAddress } from "../../lib/dex-liquidity-token-resolution";
 
 export interface LlamaPoolStablecoinMatch {
   hasUnderlyingTokenAddresses: boolean;

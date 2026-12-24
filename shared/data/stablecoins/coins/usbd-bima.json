@@ -2,13 +2,13 @@
   "id": "usbd-bima",
   "name": "Bima USBD",
   "symbol": "USBD",
-  "oneLiner": "USBD is Bima's Bitcoin-backed CDP stablecoin minted from overcollateralized BTC LST vaults under Liquity-style mechanics with a USDC/USDP/GUSD PSM.",
+  "oneLiner": "USBD is Bima's BTC-collateralized CDP stablecoin, minted from Bitcoin-wrapper vaults, with owner-minted supply and USDC/USDT/USDe/PYUSD PSMs.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized"
   },
-  "collateral": "Bitcoin liquid staking/restaking derivatives and other approved BTC wrappers deposited into BIMA vaults; the Peg Stability Module can also hold approved stablecoins such as USDC, USDP, and GUSD for peg operations, though no PSM stablecoin balance has been observed. As of 2026-12-16 the Ethereum vaults hold only dust; the remaining Trove collateral is Hemi esBTC and bw-hemiBTC, which Bima's frozen Hemi price feed cannot value and whose coverage of LayerZero-bridged USBD is unreconciled, so the current reserve allocation is unclassified.",
-  "pegMechanism": "Liquity-style overcollateralized vaults with a 150% minimum collateral ratio; USBD can be redeemed permissionlessly for BTC-denominated collateral from the lowest-ratio vaults. The branch-specific fee is capped fee-floor plus a decaying base rate that increases with the redemption itself; the Peg Stability Module adds near-1:1 USDC/USDP/GUSD swaps.",
+  "collateral": "Bitcoin liquid staking/restaking derivatives and other approved BTC wrappers deposited into BIMA vaults; Peg Stability Modules on Ethereum accept USDC, USDT, USDe and PYUSD but held only a few hundred dollars of them on 2026-12-22. As of 2026-12-22 the Ethereum vaults are empty; the material remaining Trove collateral is about 100 esBTC on Hemi (with a dust bw-hemiBTC vault), which Bima's frozen Hemi price feed cannot value. That Hemi debt accounts for the Hemi USBD supply, while about 2 million USBD on Ethereum was minted by the owner key without vault collateral, so the current reserve allocation is unclassified.",
+  "pegMechanism": "Liquity-style vaults with a 150% minimum collateral ratio. The contracts provide permissionless redemption against the lowest-ratio vaults, but as of 22 December 2026 it cannot return collateral: the Ethereum vaults are empty, Hemi redemptions revert on a frozen price feed, and the Hemi esBTC branch sets its redemption fee at 100%. The branch-specific fee is a capped fee floor plus a decaying base rate that increases with the redemption itself. Peg Stability Modules on Ethereum accept USDC, USDT, USDe and PYUSD but held only a few hundred dollars of them.",
   "mechanismArchetype": "cdp",
   "llamaId": "253",
   "detailProvider": "defillama",
@@ -87,7 +87,7 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com",
+      "fallbackRpcUrl": "https://eth.drpc.org",
       "branches": [
         {
           "name": "WBTC BIMA collateral wrapper",
@@ -137,7 +137,7 @@
       ]
     },
     "suspended": {
-      "reason": "Bima's Ethereum TroveManagers were drained as of 2026-12-06, so the branch-balance feed returns zero reserve slices. Bima v1 has pivoted to USDC Collar and Choice loans; the remaining Hemi esBTC and bw-hemiBTC Troves cannot be valued because Bima's Hemi PriceFeed is frozen, and the Hemi LayerZero OFT liability scope is unreconciled. Resume only after a reviewed Hemi price source and liability scope.",
+      "reason": "Bima's Ethereum TroveManagers were drained as of 2026-12-06, so the branch-balance feed returns zero reserve slices. Bima v1 has pivoted to USDC Collar and Choice loans; the remaining Hemi esBTC and bw-hemiBTC Troves cannot be valued because Bima's Hemi PriceFeed is frozen, and about 2 million USBD on Ethereum was minted by the owner key without vault collateral. Resume only after a reviewed Hemi price source and a liability scope that includes the owner-minted supply.",
       "since": "2026-12-16",
       "reviewBy": "2027-01-15"
     }
@@ -146,7 +146,7 @@
     {
       "type": "warning",
       "title": "Reserve feed suspended after Ethereum vaults drained",
-      "message": "Bima's Ethereum vaults have held only dust since December 6, 2026, and Bima now markets USDC loans. Remaining collateral sits in Hemi vaults whose Bima price feed is frozen, and its coverage of bridged USBD is unverified. Reserve backing is shown as unclassified until priced evidence is available.",
+      "message": "Bima's Ethereum vaults have held only dust since December 6, 2026, and Bima now markets USDC loans. Remaining collateral sits in Hemi vaults whose Bima price feed is frozen, so it cannot be valued, and about 2 million USBD on Ethereum was minted by the owner key without vault collateral. Reserve backing is shown as unclassified until priced evidence is available.",
       "asOf": "2026-12-16",
       "sources": [
         {

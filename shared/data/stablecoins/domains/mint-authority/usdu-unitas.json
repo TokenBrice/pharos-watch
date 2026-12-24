@@ -4,10 +4,20 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "USDU BSC issuance runs through UnitasMintingV2, whose 3-of-5 Safe admin can change rate limits and mint roles; the token's separate 3-of-5 owner Safe can replace that minter. The BSC token's immutable bytecode observation at block 103620388 applies only to that deployment. Solana retains a non-null, self-referential Token-2022 mint authority and an issuer-listed upgradeable USDu program; the live program-to-mint signing relation remains unresolved. Whole-asset mint-logic upgradeability is therefore unknown, and minting is not asserted to be disabled.",
+    "summary": "USDU BSC issuance runs through UnitasMintingV2, whose 3-of-5 Safe admin can change rate limits and mint roles; the token's separate 3-of-5 owner Safe can replace that minter. Solana issuance runs through the issuer's Vault and USDu programs, which mint with a program-derived authority; a 3-of-4 Squads multisig can upgrade both programs without a time lock. Minting is not asserted to be disabled.",
     "upgradeability": {
-      "model": "unknown",
-      "canChangeMintLogic": "unknown",
+      "model": "custom",
+      "canChangeMintLogic": true,
+      "deploymentRefs": [
+        "solana:9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy"
+      ],
+      "adminAddresses": [
+        "3UWMx8oCchy53x48aSb25SeSobqLfqF8U6eiCyUSdeVB"
+      ],
+      "delaySec": 0,
+      "controlRef": "USDU Solana program upgrade authority — Squads 3-of-4",
+      "observedAt": "2026-12-23",
+      "observedBlock": 484803141,
       "sources": [
         {
           "label": "BSC token immutable source reviewed at block 103620388 on 2026-07-15; deployment-local only",
@@ -20,6 +30,10 @@
         {
           "label": "Issuer exact Solana program and mint roster; signing relation not disclosed",
           "url": "https://docs.unitas.so/mainnet-program-and-address-index.md"
+        },
+        {
+          "label": "Solana slot 484803141, 2026-12-23T00:43:04Z; mint, ProgramData and Squads accounts",
+          "url": "https://api.mainnet-beta.solana.com"
         }
       ]
     },
@@ -67,17 +81,17 @@
       {
         "label": "USDU Solana mint authority",
         "role": "direct-minter",
-        "authorityType": "unknown",
-        "directMintAbility": "unknown",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
         "chain": "solana",
         "address": "9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy",
         "deploymentRefs": [
           "solana:9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy"
         ],
-        "canRaiseCap": "unknown",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452346328,
-        "evidence": "At finalized Solana slot 452346328, an atomic getMultipleAccounts read returned the exact USDu mint with self-referential mintAuthority, no freezeAuthority, 6 decimals, and metadataPointer/tokenMetadata extensions. The issuer-listed USDu Program USDuuELLS5piwJ7vmMoKByqxaguyZov7CxKQHYRBvo5 is executable and upgradeable: ProgramData CdPKgzLeuqFXaa16jchGUmK9ZaVqq8j6GfYwVLH5q9PX records upgrade authority 3UWMx8oCchy53x48aSb25SeSobqLfqF8U6eiCyUSdeVB. The issuer-listed USDu Config is owned by that program. This identifies the deployed program and its upgrade key; it does not prove the mint's signer derivation or current program-to-mint authorization. The two published Solana audits reference historical commits, and their source repository currently returns 404. Signer custody and audited-source equivalence to the deployed program remain unresolved.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-23",
+        "observedBlock": 484803141,
+        "evidence": "Mint authority is the mint's own program-derived address. On-chain mint transactions show Vault program VALT7AM76ZWfRhjVeYQRrLvNRLvqBzNs8dTsAcLW3jj calling USDu program USDuuELLS5piwJ7vmMoKByqxaguyZov7CxKQHYRBvo5, which executes MintTo; the sampled mint was signed by operator key USDUY49DCh6wAHvx5jZn1xHSyDc8fvMa7YBnFi1aYEy. The program source repository is not public, so checks inside the programs were not reviewed.",
         "sources": [
           {
             "label": "USDU Solana mint",
@@ -94,6 +108,10 @@
           {
             "label": "Oak Security Solana audit with reviewed commits",
             "url": "https://raw.githubusercontent.com/UnipayFI/Audit/main/SVM/2025-04-04%20Audit%20Report%20-%20Unipay.pdf"
+          },
+          {
+            "label": "Solana slot 484803141, 2026-12-23T00:43:04Z; mint, ProgramData and Squads accounts",
+            "url": "https://api.mainnet-beta.solana.com"
           }
         ]
       },
@@ -260,6 +278,147 @@
             "url": "https://sourcify.dev/server/v2/contract/56/0xbb984ce670100aa855f6152f88b26ee57f4ea82a?fields=sources,abi"
           }
         ]
+      },
+      {
+        "label": "USDU Solana program upgrade authority — Squads 3-of-4",
+        "role": "proxy-admin",
+        "authorityType": "multisig",
+        "directMintAbility": "upgrade-only",
+        "chain": "solana",
+        "address": "3UWMx8oCchy53x48aSb25SeSobqLfqF8U6eiCyUSdeVB",
+        "deploymentRefs": [
+          "solana:9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "threshold": 3,
+        "signerCount": 4,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 484803141,
+        "evidence": "At Solana slot 484803141 (2026-12-23T00:43:04Z), this address was the upgrade authority of the USDu, Vault and Guardian programs. It is the vault of Squads V4 multisig ENb3Pt5DaXyWCzFrPx8XVBqo8AWyKXpBtGoFsDvcBCSw, threshold 3 of 4 with a zero time lock. Members: 9geA6MqUcRpMpX93P7rJYqPD8PoSDjHyji5EAJShaZB2, AWYx3ytkNe8LUgKy3offrgiCTEwDSPDY7jhdnYqYMVfS, Crg5RNmv8qoxFA5C2C8Cd4LDNqTCi1wXqkBSLEwkUkDH, FHP53EczLzMWitETJEDJJVGy8jt6spJYC6mL51ibw5LK.",
+        "sources": [
+          {
+            "label": "Solana slot 484803141, 2026-12-23T00:43:04Z; mint, ProgramData and Squads accounts",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ]
+      },
+      {
+        "label": "UnitasProxy (BSC order submitter with minter role)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "chain": "bsc",
+        "address": "0xe9e8573bb351da16c6ee7ddac0cbc70b7f9784ae",
+        "deploymentRefs": [
+          "bsc:0xea953ea6634d55dac6697c436b1e81a679db5882"
+        ],
+        "canRaiseCap": false,
+        "observedAt": "2026-12-23",
+        "observedBlock": 140991937,
+        "capDescription": "Mints only by submitting signed orders to UnitasMintingV2, whose per-asset and global per-block limits apply.",
+        "evidence": "At BSC block 140991937, UnitasMintingV2 returned true for hasRole(MINTER_ROLE) on this contract, and it also held REDEEMER_ROLE at block 140991513. It is an upgradeable proxy with implementation 0x8d5e94c1eaae7d71ed4fcba2402e6b03380354f8. Verified source restricts mintAndStake and the redeem path to caller roles granted by its default admin.",
+        "sources": [
+          {
+            "label": "Verified UnitasProxy implementation source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x8d5e94c1eaae7d71ed4fcba2402e6b03380354f8?fields=sources,abi"
+          },
+          {
+            "label": "UnitasProxy on BscScan, state read at BSC block 140991937",
+            "url": "https://bscscan.com/address/0xe9e8573bb351da16c6ee7ddac0cbc70b7f9784ae"
+          }
+        ]
+      },
+      {
+        "label": "UnitasProxy upgrade admin - Safe 3-of-5",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "chain": "bsc",
+        "address": "0xa53dd0a0ea9959eb4fa5eab9406de3fc43821784",
+        "deploymentRefs": [
+          "bsc:0xea953ea6634d55dac6697c436b1e81a679db5882"
+        ],
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-23",
+        "observedBlock": 140991937,
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x2010161b0ecf277908beac2ff80538cda9b4090b",
+            "0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6",
+            "0x4334c72283c03215706ff4a5a0604c2ea82cb1ae",
+            "0xb17ec02641cbb05932041853ffec86a7191e91cc",
+            "0x276dbda1cccbd41e83ef37a4ce9ef0961c8c9f2b"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 140991937,
+          "source": "onchain"
+        },
+        "evidence": "At BSC block 140991937, the UnitasProxy admin slot held ProxyAdmin 0x5d00747c5281c8df4e852ab335c31551344e0794, whose owner() is this Safe. The Safe can replace the proxy implementation without an on-chain delay. Threshold 3 of 5, no enabled modules and a zero guard slot; the signers match the other Unitas BSC Safes.",
+        "sources": [
+          {
+            "label": "Verified UnitasProxy implementation source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x8d5e94c1eaae7d71ed4fcba2402e6b03380354f8?fields=sources,abi"
+          },
+          {
+            "label": "UnitasProxy on BscScan, state read at BSC block 140991937",
+            "url": "https://bscscan.com/address/0xe9e8573bb351da16c6ee7ddac0cbc70b7f9784ae"
+          }
+        ]
+      },
+      {
+        "label": "UnitasProxy role admin - Safe 3-of-5",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "chain": "bsc",
+        "address": "0x25f9f26f954ed5f8907df2a5f69776ad8564792c",
+        "deploymentRefs": [
+          "bsc:0xea953ea6634d55dac6697c436b1e81a679db5882"
+        ],
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-23",
+        "observedBlock": 140991937,
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0xb17ec02641cbb05932041853ffec86a7191e91cc",
+            "0x276dbda1cccbd41e83ef37a4ce9ef0961c8c9f2b",
+            "0x2010161b0ecf277908beac2ff80538cda9b4090b",
+            "0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6",
+            "0x4334c72283c03215706ff4a5a0604c2ea82cb1ae"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 140991937,
+          "source": "onchain"
+        },
+        "evidence": "At BSC block 140991935, UnitasProxy.hasRole(DEFAULT_ADMIN_ROLE) returned true for this Safe. Verified source lets that role grant the mint and redeem caller roles. At block 140991937 the threshold was 3 of 5, with no enabled modules and a zero guard slot.",
+        "sources": [
+          {
+            "label": "Verified UnitasProxy implementation source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x8d5e94c1eaae7d71ed4fcba2402e6b03380354f8?fields=sources,abi"
+          },
+          {
+            "label": "UnitasProxy on BscScan, state read at BSC block 140991937",
+            "url": "https://bscscan.com/address/0xe9e8573bb351da16c6ee7ddac0cbc70b7f9784ae"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -290,7 +449,7 @@
       "scopedQuestions": [
         {
           "controlRef": "solana:9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy",
-          "question": "Does the issuer-listed upgradeable USDu Program control the mint through a PDA signer, and what current source/binary verification and authority account establish that path? At finalized slot 482282998 its upgrade authority is 3UWMx8oCchy53x48aSb25SeSobqLfqF8U6eiCyUSdeVB; operator identity and key custody remain unverified.",
+          "question": "The issuer-listed upgradeable USDu Program mints through a program-derived signer (reads of 2026-12-23). What current source or binary verification covers the deployed program, and who holds the four Squads member keys behind its upgrade authority 3UWMx8oCchy53x48aSb25SeSobqLfqF8U6eiCyUSdeVB?",
           "subject": "execution-scope",
           "reviewedAt": "2026-12-16",
           "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
@@ -300,7 +459,7 @@
               "url": "https://raw.githubusercontent.com/solana-program/token-2022/program%40v10.0.0/program/src/processor.rs"
             },
             {
-              "label": "Pinned finalized Solana slot 482282998 (2026-12-16T17:11:46Z, blockhash 2krnpAi4BR7krBfwk6n5A9LkkWtHNEeZ7ALhKyNnNjdF): self-referential mint authority 9ckR7pPP, program upgrade authority 3UWMx8oC and lastDeploySlot 340195931 unchanged; PDA signing path still unresolved",
+              "label": "Pinned finalized Solana slot 482282998 (2026-12-16T17:11:46Z, blockhash 2krnpAi4BR7krBfwk6n5A9LkkWtHNEeZ7ALhKyNnNjdF): self-referential mint authority 9ckR7pPP, program upgrade authority 3UWMx8oC and lastDeploySlot 340195931 unchanged",
               "url": "https://explorer.solana.com/block/482282998"
             }
           ]

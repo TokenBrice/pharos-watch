@@ -1,0 +1,671 @@
+{
+  "entries": [
+    {
+      "_order": 170,
+      "id": "uw-thbill-theo-5ae2d84c18fcab98",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R16)",
+      "sourcesRefs": [
+        "source:9a24b3254d374e5863f76384",
+        "source:fc80c06a697ba28b13287b27",
+        "source:701bb6fe6892cf656c54f7ed"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:4999547f6fe5ea87188816b3",
+        "surface:9cd4969eb90274d37741819e",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:f2cb660bdd39f30c4fae6c8d",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:c66854970c8696370bb24c14",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:3f3f5c68673728cb0943f10b"
+      ],
+      "rationale": "Current complete thBILL reserve composition is undisclosed: reviewed issuer product/yield/fund pages identify variable ULTRA/FILQ backing but no current allocation. The wrapper API exposes ULTRA, USDC and mostly pending tUltra without joining pending claims to settled fund units or the whole cross-deployment liability book. Transparency reports thUSD reserves, not a full thBILL book. Existing pinned token balances remain selected evidence. Full-denominator current fund allocation cannot be recovered from these disclosures; no partial-book normalization or weight/date refresh is applied."
+    },
+    {
+      "_order": 528,
+      "id": "uw-thbill-theo-25d89d02afdf42b1",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R37)",
+      "sourcesRefs": [
+        "source:304ff3823af33ad967635d46"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:c66854970c8696370bb24c14",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:c9d91cdfa015f0ec74ab484f",
+        "surface:71d4baffa652997709208bdf",
+        "surface:4999547f6fe5ea87188816b3"
+      ],
+      "rationale": "For each asset’s mint reconciliation datum, no explicit periodic whole-supply liability/backing reconciliation procedure and frequency is disclosed. Dashboard reserve and custody attestations, fund NAV reporting, contract roles, signed mint orders, and partial API composition are available; none proves recurring reconciliation of all minted and cross-chain liabilities to the complete offchain asset book. Daily fund NAV is not token-liability reconciliation."
+    },
+    {
+      "_order": 529,
+      "id": "uw-thbill-theo-36cb489ecddee446",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:thbill-theo:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R37)",
+      "sourcesRefs": [
+        "source:870a34904bffa515048cd67d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:c66854970c8696370bb24c14",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:ce904464faefe8fdca9e31c6"
+      ],
+      "rationale": "The exact thBILL offchain-issuer redemption cost has no published numeric fee, complete bound, or evaluable fee formula in the product, mint/redeem, legal, transparency, or fund pages reviewed. Institutional KYC/KYB access and USDC/USDT payout are described without redemption tariffs. Fund management expenses and claimed net APY are not holder redemption charges; no zero fee is inferred."
+    },
+    {
+      "_order": 1766,
+      "id": "rs2014-thbill-arbitrum-bridge-control-20261030",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "control:bridge-meta:thbill-theo:6d477d56475627d6ec3b",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "control:bridge-meta:thbill-theo:6d477d56475627d6ec3b",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:c5ba87196d0bfb1429aa4ce6",
+        "source:5b40f330cac12770e320e810",
+        "source:12bf01977e60e65c8a17455f",
+        "source:77a8ea6f71c9a8c09c70807b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:8da090a54167d656cbaca755",
+        "surface:ccaa2b7a6f20d34a9fbf9d59",
+        "surface:9cd4969eb90274d37741819e",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:fabb29e8e5e154a808c02ea4",
+        "surface:34f46ad7ebf312b39e90eb24",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:c66854970c8696370bb24c14"
+      ],
+      "rationale": "The thBILL LayerZero OFT route arbitrum:0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a carries a retained pinned review of its owner/endpoint delegate (risk sidecar reviewed 2026-10-02) and each remote chain measured below 10% of canonical supply in the retained 2026-10-19 supply review, but the registry's bridge control (control:bridge-meta:thbill-theo:6d477d56475627d6ec3b) is still unresolved. The issuer publishes a full DVN set, thresholds, confirmations, rate limits and ownership only for the thUSD and sthUSD lanes; for the thBILL arbitrum lane it publishes no configuration, no local administrator table and no deployment-scoped incident register or disposition. Only the published-control identity omission is asserted here: the route's material supply share and its deployment-scoped incident state are retained on-chain observations rather than disclosure failures, so those two factor gaps are left to control authorship."
+    },
+    {
+      "_order": 1767,
+      "id": "rs2014-thbill-base-bridge-control-20261030",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "control:bridge-meta:thbill-theo:ba8324bb5210806f54be",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "control:bridge-meta:thbill-theo:ba8324bb5210806f54be",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:c5ba87196d0bfb1429aa4ce6",
+        "source:5b40f330cac12770e320e810",
+        "source:12bf01977e60e65c8a17455f",
+        "source:77a8ea6f71c9a8c09c70807b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:8da090a54167d656cbaca755",
+        "surface:ccaa2b7a6f20d34a9fbf9d59",
+        "surface:9cd4969eb90274d37741819e",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:fabb29e8e5e154a808c02ea4",
+        "surface:34f46ad7ebf312b39e90eb24",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:c66854970c8696370bb24c14"
+      ],
+      "rationale": "The thBILL LayerZero OFT route base:0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a carries a retained pinned review of its owner/endpoint delegate (risk sidecar reviewed 2026-10-02) and each remote chain measured below 10% of canonical supply in the retained 2026-10-19 supply review, but the registry's bridge control (control:bridge-meta:thbill-theo:ba8324bb5210806f54be) is still unresolved. The issuer publishes a full DVN set, thresholds, confirmations, rate limits and ownership only for the thUSD and sthUSD lanes; for the thBILL base lane it publishes no configuration, no local administrator table and no deployment-scoped incident register or disposition. Only the published-control identity omission is asserted here: the route's material supply share and its deployment-scoped incident state are retained on-chain observations rather than disclosure failures, so those two factor gaps are left to control authorship."
+    },
+    {
+      "_order": 1768,
+      "id": "rs2014-thbill-bridge-control-20261030",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "economic-control:bridge",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:bridge",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:c5ba87196d0bfb1429aa4ce6",
+        "source:74ebbe82e4c6cf44641ecea9",
+        "source:5b40f330cac12770e320e810",
+        "source:77a8ea6f71c9a8c09c70807b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:8da090a54167d656cbaca755",
+        "surface:ccaa2b7a6f20d34a9fbf9d59",
+        "surface:9cd4969eb90274d37741819e",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:fabb29e8e5e154a808c02ea4",
+        "surface:34f46ad7ebf312b39e90eb24",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:c66854970c8696370bb24c14"
+      ],
+      "rationale": "Required bridge economic-control review for thBILL. Theo publishes a thorough bridge disclosure - LayerZero v2 OFT transport, three required plus one-of-two optional DVNs, 15 confirmations, an sthUSD rate limit and timelock ownership - but that page is scoped expressly to thUSD and sthUSD ('thUSD and sthUSD move between chains as LayerZero v2 OFTs'; 'the same configuration applies to both tokens on both lanes'). thBILL is a separate OFT at 0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a on Ethereum, Arbitrum, Base and HyperEVM, and the issuer publishes no thBILL lane configuration, DVN set, threshold, confirmation count, rate limit, peer inventory or per-chain administrator. No thBILL bridge-control identity is published, so the bridge review remains unresolved."
+    },
+    {
+      "_order": 1769,
+      "id": "rs2014-thbill-deployment-controls-20261030",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "deployment-controls",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "deployment-controls",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:74ebbe82e4c6cf44641ecea9",
+        "source:5b40f330cac12770e320e810",
+        "source:12bf01977e60e65c8a17455f",
+        "source:77a8ea6f71c9a8c09c70807b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:8da090a54167d656cbaca755",
+        "surface:ccaa2b7a6f20d34a9fbf9d59",
+        "surface:9cd4969eb90274d37741819e",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:fabb29e8e5e154a808c02ea4",
+        "surface:34f46ad7ebf312b39e90eb24",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:c66854970c8696370bb24c14"
+      ],
+      "rationale": "Required deployment-control inventory for thBILL. The published roles-and-access-control page lists holders, delays and reach for thUSD, sthUSD, Mint & Redeem, TheoWhitelist and the thUSD/sthUSD OFTs, and the overview states that Guardian, Minter and Canceller control rests on Fordefi MPC attestations rather than chain data. No thBILL-specific role table is published: the thBILL token, its optimistic mint router 0x8a2c307d1462ff4fa98c9c119d3a3457ad505eb1 (the issuer's own named minter), the thBILL backing wallet and the four thBILL OFT deployments have addresses published but no controller, threshold, delay, scope or incident disposition. The aggregate deployment-control inventory therefore remains bounded-unknown."
+    },
+    {
+      "_order": 1770,
+      "id": "rs2014-thbill-hyperevm-bridge-control-20261030",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "control:bridge-meta:thbill-theo:ecc973e6b4b3ceedeebf",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "control:bridge-meta:thbill-theo:ecc973e6b4b3ceedeebf",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:c5ba87196d0bfb1429aa4ce6",
+        "source:5b40f330cac12770e320e810",
+        "source:12bf01977e60e65c8a17455f",
+        "source:77a8ea6f71c9a8c09c70807b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:8da090a54167d656cbaca755",
+        "surface:ccaa2b7a6f20d34a9fbf9d59",
+        "surface:9cd4969eb90274d37741819e",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:fabb29e8e5e154a808c02ea4",
+        "surface:34f46ad7ebf312b39e90eb24",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:c66854970c8696370bb24c14"
+      ],
+      "rationale": "The thBILL LayerZero OFT route hyperevm:0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a carries a retained pinned review of its owner/endpoint delegate (risk sidecar reviewed 2026-10-02) and each remote chain measured below 10% of canonical supply in the retained 2026-10-19 supply review, but the registry's bridge control (control:bridge-meta:thbill-theo:ecc973e6b4b3ceedeebf) is still unresolved. The issuer publishes a full DVN set, thresholds, confirmations, rate limits and ownership only for the thUSD and sthUSD lanes; for the thBILL hyperevm lane it publishes no configuration, no local administrator table and no deployment-scoped incident register or disposition. Only the published-control identity omission is asserted here: the route's material supply share and its deployment-scoped incident state are retained on-chain observations rather than disclosure failures, so those two factor gaps are left to control authorship."
+    },
+    {
+      "_order": 1771,
+      "id": "rs2014-thbill-mint-execution-scope-20261030",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "control:mint-meta:thbill-theo:a140cf980b1928ccc7ea",
+        "exposureId": null,
+        "factorKey": "executionScope",
+        "pillar": "control",
+        "requiredDatum": "executionScope",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:5b40f330cac12770e320e810",
+        "source:12bf01977e60e65c8a17455f",
+        "source:77a8ea6f71c9a8c09c70807b",
+        "source:74ebbe82e4c6cf44641ecea9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:8da090a54167d656cbaca755",
+        "surface:ccaa2b7a6f20d34a9fbf9d59",
+        "surface:9cd4969eb90274d37741819e",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:fabb29e8e5e154a808c02ea4",
+        "surface:34f46ad7ebf312b39e90eb24",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:c66854970c8696370bb24c14"
+      ],
+      "rationale": "Required executionScope for the authored control 'Theo thBILL optimistic mint service router' (control:mint-meta:thbill-theo:a140cf980b1928ccc7ea). The issuer publishes the router address and the minter EOA, and it publishes a full role/scope table for the thUSD Mint & Redeem contract, but nothing equivalent for thBILL: no execution paths, entrypoints, activation conditions, reach, per-path capabilities, caps or claim-impairment statement for the optimistic mint path. The mint-and-redeem page adds only that issuance is KYC/KYB-gated and settles in USDC or USDT. The router's execution scope is therefore not obtainable from issuer sources and remains unresolved."
+    },
+    {
+      "_order": 1772,
+      "id": "rs2014-thbill-oracle-profile-20261030",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "economic-control:oracle",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:oracle",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:63878476604391c183f3f82e",
+        "source:7620da33c9704b89c7d04b2c",
+        "source:6bd7137953aa29ebdec52795",
+        "source:77a8ea6f71c9a8c09c70807b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:8da090a54167d656cbaca755",
+        "surface:ccaa2b7a6f20d34a9fbf9d59",
+        "surface:9cd4969eb90274d37741819e",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:fabb29e8e5e154a808c02ea4",
+        "surface:34f46ad7ebf312b39e90eb24",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:c66854970c8696370bb24c14"
+      ],
+      "rationale": "Required economic-control:oracle profile for thBILL. Theo discloses the pricing authority and carrier for one underlying only: FILQ daily NAV is approved by J.P. Morgan and published onchain by Chainlink, and the product page repeats that FILQ NAV data is brought onchain by Chainlink. The ULTRA fact sheet names no NAV reporting, price source or oracle at all. The complete published documentation index contains no thBILL oracle, valuation or feed page, so no feed contract address, chain, heartbeat, deviation threshold, staleness bound, read path into thBILL NAV or issuance, fallback behaviour, failure domain or authority able to reconfigure the feed is published. thBILL's price/NAV economic control is therefore not reviewable from issuer sources and stays issuer-undisclosed; the separate tier factor gap is not asserted here because no evidence tier can be established without that profile."
+    },
+    {
+      "_order": 1773,
+      "id": "rs2014-thbill-stable-bridge-control-20261030",
+      "assetId": "thbill-theo",
+      "scope": {
+        "componentKey": "control:bridge-meta:thbill-theo:a1208a65e3ed9886fa84",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "control:bridge-meta:thbill-theo:a1208a65e3ed9886fa84",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:c5ba87196d0bfb1429aa4ce6",
+        "source:5b40f330cac12770e320e810",
+        "source:12bf01977e60e65c8a17455f",
+        "source:77a8ea6f71c9a8c09c70807b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:8da090a54167d656cbaca755",
+        "surface:ccaa2b7a6f20d34a9fbf9d59",
+        "surface:9cd4969eb90274d37741819e",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:fabb29e8e5e154a808c02ea4",
+        "surface:34f46ad7ebf312b39e90eb24",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:c66854970c8696370bb24c14"
+      ],
+      "rationale": "The thBILL LayerZero OFT route stable:0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a carries a retained pinned review of its owner/endpoint delegate (risk sidecar reviewed 2026-10-02) and each remote chain measured below 10% of canonical supply in the retained 2026-10-19 supply review, but the registry's bridge control (control:bridge-meta:thbill-theo:a1208a65e3ed9886fa84) is still unresolved. The issuer publishes a full DVN set, thresholds, confirmations, rate limits and ownership only for the thUSD and sthUSD lanes; for the thBILL stable lane it publishes no configuration, no local administrator table and no deployment-scoped incident register or disposition. Only the published-control identity omission is asserted here: the route's material supply share and its deployment-scoped incident state are retained on-chain observations rather than disclosure failures, so those two factor gaps are left to control authorship."
+    },
+    {
+      "_order": 2061,
+      "id": "xnd-20261106-thbill-theo-capacity",
+      "assetId": "thbill-theo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:thbill-theo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:43Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:7c11e09e9ee04fe85993422b",
+        "source:21c66fb210db5d6d665cc592"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:3b1d9e2eacc30772d804bd71",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:2fb6b3388518a8ee3534002c",
+        "surface:98a7e262413e551017dacbba",
+        "surface:d55f3a0272535e4e6782600d",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:ad7dba5841c10b71d62e92bc"
+      ],
+      "rationale": "The public product page advertises thBILL redemption, while the platform terms leave applicable amounts/limits to private accounts and disclaim timely service warranties. No executable redemption amount or funded facility is published on the successfully read surfaces. The T+0 marketing claim supplies no amount-backed completion commitment; TVL and underlying-fund holdings are not capacity. Product-specific documentation could not be reopened and was not adopted."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 209,
+      "id": "source:9a24b3254d374e5863f76384",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thbill/how-thbill-generates-yield.md",
+        "observedAt": "2026-10-03T23:49:55Z",
+        "datumAsOf": null,
+        "location": "Allocation between funds",
+        "excerpt": "The split between ULTRA and FILQ is managed by Theo and is not fixed. It moves with capacity, settlement timing, and rate differences between the two.",
+        "assertion": "Discloses a variable two-fund basket, not current full-book fund-unit allocation or reconciled pending claims."
+      }
+    },
+    {
+      "_order": 210,
+      "id": "source:fc80c06a697ba28b13287b27",
+      "value": {
+        "url": "https://theo-api.theo.xyz/v1/public/thbill/historical/7",
+        "observedAt": "2026-10-03T23:49:55Z",
+        "datumAsOf": null,
+        "location": "Latest composition / pending",
+        "excerpt": "\"tUltra\": 36104378.057591684",
+        "assertion": "Issuer wrapper API categories disclose pending tUltra but no current FILQ allocation, pending-to-settled unit reconciliation, or complete cross-deployment liability denominator."
+      }
+    },
+    {
+      "_order": 211,
+      "id": "source:701bb6fe6892cf656c54f7ed",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thbill/mint-and-redeem.md",
+        "observedAt": "2026-10-03T23:49:55Z",
+        "datumAsOf": null,
+        "location": "What holders receive",
+        "excerpt": "Holders have no claim on the underlying fund units or the securities held by those funds.",
+        "assertion": "Wrapper accounting and underlying fund units are distinct claims; the selected API book cannot be normalized into full backing."
+      }
+    },
+    {
+      "_order": 583,
+      "id": "source:870a34904bffa515048cd67d",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thbill/mint-and-redeem.md",
+        "observedAt": "2026-10-03T22:56:45Z",
+        "datumAsOf": null,
+        "location": "What holders receive",
+        "excerpt": "Redemption settles in stablecoins.",
+        "assertion": "Output USDC/USDT and KYC access are disclosed, but no applicable redemption fee schedule or formula is supplied."
+      }
+    },
+    {
+      "_order": 2451,
+      "id": "source:c5ba87196d0bfb1429aa4ce6",
+      "value": {
+        "url": "https://docs.theo.xyz/security-and-transparency/bridge-security.md",
+        "observedAt": "2026-10-30T10:57:20Z",
+        "datumAsOf": null,
+        "location": "Bridge security - message verification, verifier set, rate limits, configuration ownership",
+        "excerpt": "thUSD and sthUSD move between chains as LayerZero v2 OFTs. ... A message needs at least 4 attestations from a set of 5 independent verifiers. ... The same configuration applies to both tokens on both lanes.",
+        "assertion": "The issuer publishes a complete DVN set, required/optional thresholds, confirmation counts, rate limits and lane ownership for the thUSD and sthUSD OFTs but scopes that disclosure expressly to those two tokens; no thBILL OFT lane configuration, threshold, rate limit or administrator is covered."
+      }
+    },
+    {
+      "_order": 2452,
+      "id": "source:5b40f330cac12770e320e810",
+      "value": {
+        "url": "https://docs.theo.xyz/developers/deployed-addresses.md",
+        "observedAt": "2026-10-30T10:56:05Z",
+        "datumAsOf": null,
+        "location": "Addresses - thBILL, thBILL OFT, Governance tables",
+        "excerpt": "thBILL OFT: Ethereum / Arbitrum / Base / HyperEVM all 0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a. Operator multisig (4-of-6 Safe) - Ethereum, Stable, Arbitrum.",
+        "assertion": "Publishes thBILL and thBILL OFT addresses and one 4-of-6 Operator Safe covering Ethereum, Stable and Arbitrum, but no per-chain owner, endpoint delegate, DVN or rate-limit inventory for the thBILL OFT and no thBILL-specific administrator identity."
+      }
+    },
+    {
+      "_order": 2453,
+      "id": "source:12bf01977e60e65c8a17455f",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thbill/mint-and-redeem.md",
+        "observedAt": "2026-10-30T11:00:10Z",
+        "datumAsOf": null,
+        "location": "Mint & redeem - eligibility, what holders receive",
+        "excerpt": "thBILL is gated to KYC/KYB parties. Please reach out to learn more. ... Holders have no claim on the underlying fund units or the securities held by those funds.",
+        "assertion": "Describes eligibility and payout asset only; publishes no mint/redeem execution paths, entrypoints, activation conditions, per-path capabilities, caps or the authority scope of the optimistic mint router."
+      }
+    },
+    {
+      "_order": 2454,
+      "id": "source:77a8ea6f71c9a8c09c70807b",
+      "value": {
+        "url": "https://docs.theo.xyz/llms.txt",
+        "observedAt": "2026-10-30T10:56:50Z",
+        "datumAsOf": null,
+        "location": "Theo Docs index (complete published page list)",
+        "excerpt": "Security and transparency: Overview, Audits, Roles & access control, Upgradeability & timelocks, Bridge security, Bug bounty. Developers: Addresses, Contract architecture, Contract reference (thUSD, sthUSD, Mint & Redeem).",
+        "assertion": "The published documentation index enumerates every page and contains no thBILL bridge, thBILL oracle/valuation, or thBILL incident page, so the negative finding covers the whole issuer corpus rather than one unreachable surface."
+      }
+    },
+    {
+      "_order": 2455,
+      "id": "source:74ebbe82e4c6cf44641ecea9",
+      "value": {
+        "url": "https://docs.theo.xyz/security-and-transparency/roles-and-access-control.md",
+        "observedAt": "2026-10-30T10:57:10Z",
+        "datumAsOf": null,
+        "location": "Roles & access control - governance addresses and per-contract role tables",
+        "excerpt": "Every role that can change protocol state, who holds it, and the command that proves it. ... The Guardian, Minter, and Canceller are EOAs operated under Fordefi MPC custody. MPC control is not observable onchain ...",
+        "assertion": "Role holders, delays and scopes are published for thUSD, sthUSD, Mint & Redeem, TheoWhitelist and the thUSD/sthUSD OFTs only; no thBILL token, thBILL OFT or thBILL optimistic-mint role table is published, and control of three EOAs rests on custody attestation rather than chain data."
+      }
+    },
+    {
+      "_order": 2456,
+      "id": "source:63878476604391c183f3f82e",
+      "value": {
+        "url": "https://theo.xyz/thbill",
+        "observedAt": "2026-10-30T10:56:00Z",
+        "datumAsOf": "2026-10-06",
+        "location": "thBILL product page - What is THBILL",
+        "excerpt": "It holds ULTRA, Wellington Management's Treasury fund, issued via Libeara with custody at Standard Chartered, and FILQ, Fidelity International's tokenized USD liquidity fund, sourced through Sygnum with NAV data brought onchain by Chainlink.",
+        "assertion": "Names Chainlink as the onchain NAV carrier for FILQ only, states no NAV source for ULTRA, and publishes no feed identity, feed address, heartbeat, staleness bound, fallback path, failure domain or pricing-authority governance."
+      }
+    },
+    {
+      "_order": 2457,
+      "id": "source:7620da33c9704b89c7d04b2c",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thbill/fidelity-filq.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "FILQ fact sheet (NAV Reporting row) and NAV reporting section",
+        "excerpt": "FILQ's daily NAV is approved by J.P. Morgan and published onchain by Chainlink, so the fund's valuation is readable from chain rather than from a periodic statement.",
+        "assertion": "Establishes the FILQ pricing authority (J.P. Morgan) and carrier (Chainlink) but publishes no feed contract address, chain, heartbeat, deviation threshold, staleness bound, read path into thBILL accounting, fallback or oracle failure domain."
+      }
+    },
+    {
+      "_order": 2458,
+      "id": "source:6bd7137953aa29ebdec52795",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thbill/wellington-ultra.md",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "ULTRA fact sheet",
+        "excerpt": "Fund Manager | FundBridge Capital; Investment Manager | Wellington Management; Custodian | Standard Chartered Bank; Tokenization Provider | Libeara (SC Ventures).",
+        "assertion": "The ULTRA fact sheet lists composition, managers, custodian and tokenization provider but has no NAV reporting, price-source or oracle row, so the second underlying fund valuation path is not published."
+      }
+    },
+    {
+      "_order": 2823,
+      "id": "source:7c11e09e9ee04fe85993422b",
+      "value": {
+        "url": "https://docs.theo.xyz/legal/terms.md",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": null,
+        "location": "Section 3.G, Transaction Limits",
+        "excerpt": "Any applicable limits are shown in your User Account.",
+        "assertion": "Theo Protocol Corporation terms leave transaction amounts and period limits in private user accounts and permit discretionary changes."
+      }
+    },
+    {
+      "_order": 2824,
+      "id": "source:21c66fb210db5d6d665cc592",
+      "value": {
+        "url": "https://theo.xyz/thbill",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": null,
+        "location": "Instant Settlement",
+        "excerpt": "T+0 settlement vs. T+1 in traditional markets.",
+        "assertion": "Current thBILL product marketing advertises minting/redemption at any hour and T+0 settlement, without an executable amount, facility size or enforceable completion commitment."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 518,
+      "id": "surface:f2cb660bdd39f30c4fae6c8d",
+      "value": "https://docs.theo.xyz/products/thbill/how-thbill-generates-yield.md"
+    },
+    {
+      "_order": 524,
+      "id": "surface:3f3f5c68673728cb0943f10b",
+      "value": "https://etherscan.io/address/0x5FA487BCa6158c64046B2813623e20755091DA0b#tokenBalances"
+    },
+    {
+      "_order": 3351,
+      "id": "surface:8da090a54167d656cbaca755",
+      "value": "https://theo.xyz/"
+    },
+    {
+      "_order": 3352,
+      "id": "surface:ccaa2b7a6f20d34a9fbf9d59",
+      "value": "https://app.theo.xyz/"
+    },
+    {
+      "_order": 3353,
+      "id": "surface:fabb29e8e5e154a808c02ea4",
+      "value": "https://docs.theo.xyz/security-and-transparency/roles-and-access-control.md"
+    },
+    {
+      "_order": 3354,
+      "id": "surface:34f46ad7ebf312b39e90eb24",
+      "value": "https://docs.theo.xyz/security-and-transparency/bridge-security.md"
+    },
+    {
+      "_order": 3551,
+      "id": "surface:3b1d9e2eacc30772d804bd71",
+      "value": "https://docs.theo.xyz/products/thbill/mint-and-redeem"
+    },
+    {
+      "_order": 3552,
+      "id": "surface:2fb6b3388518a8ee3534002c",
+      "value": "https://docs.theo.xyz/products/thbill/mint-and-redeem/"
+    },
+    {
+      "_order": 3553,
+      "id": "surface:98a7e262413e551017dacbba",
+      "value": "https://docs.theo.xyz/products/thbill/mint-and-redeem?xnd=20261106"
+    },
+    {
+      "_order": 3554,
+      "id": "surface:d55f3a0272535e4e6782600d",
+      "value": "https://docs.theo.xyz/products/thbill"
+    },
+    {
+      "_order": 3555,
+      "id": "surface:ad7dba5841c10b71d62e92bc",
+      "value": "https://docs.theo.xyz/products/thbill/how-thbill-generates-yield"
+    }
+  ]
+}

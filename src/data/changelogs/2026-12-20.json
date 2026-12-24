@@ -1,0 +1,166 @@
+{
+  "dateRange": {
+    "from": "2026-12-14",
+    "to": "2026-12-20"
+  },
+  "headline": "USDz enters the cemetery after Anzen's shutdown, and Safety Score advances six releases to 10.69.",
+  "fieldNotes": "Most of this week's releases removed credit where the evidence was thinner than the claim. Redemption Backstop withdrew USDtb's buffer and GLDT's cash exit and corrected 47 inherited same-day settlement labels. Safety Score now keeps expired reserve ceilings and caps vault confidence after certificates lapse, while XO lost its inherited M price. Anzen's December 15 shutdown left USDz with an unfunded USDC route and a cemetery entry, leaving 364 active assets.",
+  "summary": [
+    {
+      "label": "Incidents and cemetery",
+      "tag": "coverage",
+      "description": "USDz joins the cemetery after Anzen's December 15 shutdown left its USDC route unfunded, stUSD is quarantined after its supply carry expired, and Abstract notices move to limited operations. 364 assets remain active.",
+      "href": "/cemetery/"
+    },
+    {
+      "label": "Reserve and redemption corrections",
+      "tag": "coverage",
+      "description": "Saturn's USDat legs are limited to observed custody, XO's vault and M price assumptions are suspended, 47 issuer routes lose inherited same-day settlement, and 61 ERC-4626 execution reviews renew for 57 assets.",
+      "href": "/coverage/"
+    },
+    {
+      "label": "GENIUS and MiCA records",
+      "tag": "coverage",
+      "description": "35 GENIUS sidecar updates and five MiCA out-of-scope rows land, 163 unchanged GENIUS records are re-reviewed, and the compliance workbench shows regulatory deadlines and recent dated assessments.",
+      "href": "/compliance/"
+    },
+    {
+      "label": "Reader workflow tools",
+      "tag": "design",
+      "description": "Portfolio holdings can be marked reviewed in the browser without sharing balances, screener, compare and command settings stay shareable, and dossiers prerender both desktop and mobile layouts.",
+      "href": "/screener/"
+    },
+    {
+      "label": "Safety Score 10.69",
+      "tag": "feature",
+      "description": "Six releases, 10.64 to 10.69. Withdrawn expired reserve books keep their ceiling, vault confidence lapses with its certificate, required chain splits need matching observations, and JLTXX reconciles SEC N-MFP3 holdings.",
+      "href": "/methodology/scoring-changelog/"
+    },
+    {
+      "label": "Redemption Backstop 4.69",
+      "tag": "feature",
+      "description": "Six releases, 4.64 to 4.69. Unused reserve telemetry is masked, USDtb's 10% buffer and GLDT's cash exit are withdrawn, systemic failures hold the prior generation, and Quill reads all four v2 branches.",
+      "href": "/methodology/redemption-backstop-changelog/"
+    },
+    {
+      "label": "Yield 8.72",
+      "tag": "feature",
+      "description": "Six releases, 8.67 to 8.72. Benchmarks need in-window fixings, on-chain TVL uses admitted USD prices, STBT and USDN rebases are measured, Hermetica and SomniaLend join behind gates, and JLTXX weekends normalize.",
+      "href": "/methodology/yield-changelog/"
+    },
+    {
+      "label": "Pricing 7.65",
+      "tag": "feature",
+      "description": "Three releases, 7.63 to 7.65. JPYm, strUSD and asUSDF publish reviewed native supply, carried supply is limited to two publications, and XO drops its inherited M price until it has its own quote.",
+      "href": "/methodology/pricing-pipeline-changelog/"
+    },
+    {
+      "label": "Depeg detection 6.62",
+      "tag": "feature",
+      "description": "Open depeg events can recover while new openings wait at capacity, recovery vetoes need independent DEX evidence, and empty liquidity or mint/burn inputs hold the previous DEWS generation.",
+      "href": "/methodology/depeg-changelog/"
+    },
+    {
+      "label": "Mint/burn 6.53",
+      "tag": "feature",
+      "description": "Registry-disabled contracts such as XAUH can be audited for supply conservation without starting a scan or admitting flows, and an XAUH window that contains an implementation upgrade is rejected.",
+      "href": "/methodology/mint-burn-flow-changelog/"
+    },
+    {
+      "label": "Security hardening",
+      "tag": "security",
+      "description": "CSP nonces bind to final export scripts and are verified on each Pages deployment, CodeQL security-extended clears 12 findings and scans pull requests, and Telegram updates require replay-fenced IDs."
+    },
+    {
+      "label": "Snapshot archive and releases",
+      "tag": "infra",
+      "description": "Cold public snapshots move to a content-addressed R2 archive (migration 0330), Heavy review fields load from a digest-pinned R2 catalog, and Pages releases stop when digest refresh fails or shrinks.",
+      "href": "/status/"
+    }
+  ],
+  "stats": {
+    "totalCommits": 200
+  },
+  "commits": [
+    {
+      "hash": "dab22936",
+      "message": "docs(methodology): publish the evidence boundaries and bind evaluation inputs"
+    },
+    {
+      "hash": "3cf26f19",
+      "message": "fix(reserves): reconcile Saturn and withdraw unsupported claims"
+    },
+    {
+      "hash": "7bec6a62",
+      "message": "docs(profiles): correct issuer, custody and redemption claims"
+    },
+    {
+      "hash": "e8c672f7",
+      "message": "data(safety): revise control evidence and verify expiring scopes"
+    },
+    {
+      "hash": "cc6dda52",
+      "message": "fix(supply): bind economic allocations to the original census"
+    },
+    {
+      "hash": "0212c7cf",
+      "message": "fix(flows): keep the XAUH conservation audit outside active coverage"
+    },
+    {
+      "hash": "88f1458b",
+      "message": "chore(ops): retire spent exceptions and refresh time-limited evidence"
+    },
+    {
+      "hash": "107841b3",
+      "message": "fix(maintenance): pin the trusted script parser and surface overdue pauses"
+    },
+    {
+      "hash": "841e2565",
+      "message": "Address Opus xhigh pre-ship review minor findings"
+    },
+    {
+      "hash": "011cba37",
+      "message": "fix(yield): harden JLTXX multi-day distributions, Enosys Flare RPC, Metal X failover and anchor-only TVL bypass (v8.72)"
+    },
+    {
+      "hash": "97021d86",
+      "message": "Avoid regex XML comment stripping in JLTXX N-MFP3 header pre-check"
+    },
+    {
+      "hash": "7f68f7b45",
+      "message": "Tighten JLTXX header/amendment guards, carry tests and SomniaLend budget"
+    },
+    {
+      "hash": "55d54a8a",
+      "message": "Address Sprint 4 Opus xhigh pre-ship review findings"
+    },
+    {
+      "hash": "18bb6d1e",
+      "message": "Integrate Sprint 4 ADR-3 v10.68/v4.68/v8.71, docs, test fix and generated artifacts"
+    },
+    {
+      "hash": "950462cf",
+      "message": "Correct inherited same-day settlement on eleven issuer routes"
+    },
+    {
+      "hash": "f0af9ec9",
+      "message": "Correct nine inherited same-day issuer settlement labels"
+    },
+    {
+      "hash": "0595525e",
+      "message": "Correct ten inherited same-day issuer settlement labels"
+    },
+    {
+      "hash": "9ccd1d36",
+      "message": "Correct inherited same-day settlement on twelve major issuer routes"
+    },
+    {
+      "hash": "d97a5608",
+      "message": "Register the official Avalanche USAT bridge for lending discovery"
+    },
+    {
+      "hash": "f3f1df0d",
+      "message": "Document OpenEden's Solana wrapper and outstanding Plasma USDO"
+    }
+  ]
+}

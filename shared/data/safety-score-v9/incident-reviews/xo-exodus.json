@@ -1,0 +1,181 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 782,
+      "reviewId": "inc7-xo-exodus-solana-20261124",
+      "assetId": "xo-exodus",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+        "controlIds": [
+          "xo-solana-extension-mint-pda",
+          "xo-solana-portal-bridge-admin",
+          "xo-solana-program-upgrade-authority"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1768846563,
+      "windowEndSec": 1795485101,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:43964bc9d292137bc9acf587",
+        "surface:f3ffa6e1db044a878ff52141",
+        "surface:90475388fed0d524d6ab42c1",
+        "surface:ea986ecfb9e3e43778b5dedd",
+        "surface:588614639bc914eb330f17e0",
+        "surface:0ab20713ec19f57aab5645dc"
+      ],
+      "sourcesRefs": [
+        "source:085fc6e26055a1634cc31e08",
+        "source:d7a72476b5a089193a60e20e",
+        "source:c7a8cb35c37dcf33ba01e4c3",
+        "source:d68f7538090c3fefc0a43dbb",
+        "source:3cb050d320211a40c31d1965",
+        "source:17aa3db458b0f7b3636d47e9",
+        "source:0ba12d9ada35584e591f8e9e"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-19",
+        "reviewer": "Pharos XO migration review",
+        "reason": "The November incident search covered the former Portal, extension mint and upgrade controls. It does not cover the new Solana mint authority or its program."
+      }
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4297,
+      "id": "source:085fc6e26055a1634cc31e08",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search for Exodus / XO / M0 / MoonPay (1,375 rows)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero Exodus, XO Cash, M0, or MoonPay protocol control incidents across all 1,375 records; keyword hits Dexodus Finance (2025-05-26) and LAXO (2026-02-22) are unrelated third-party protocols."
+      }
+    },
+    {
+      "_order": 4298,
+      "id": "source:d7a72476b5a089193a60e20e",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Exodus / XO / M0 / MoonPay (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero Exodus, XO Cash, M0, or MoonPay entries across 333 published rekt.news leaderboard entries."
+      }
+    },
+    {
+      "_order": 4299,
+      "id": "source:c7a8cb35c37dcf33ba01e4c3",
+      "value": {
+        "label": "Wormhole GitHub security advisories API",
+        "url": "https://api.github.com/repos/wormhole-foundation/wormhole/security-advisories",
+        "observedAt": "2026-11-24T01:51:00Z",
+        "location": "wormhole-foundation/wormhole security-advisories JSON",
+        "excerpt": "[] — zero published Wormhole GitHub repository security advisories at review time (historical 2022 Solana bridge exploit predates M0 Portal and XO by 3+ years)."
+      }
+    },
+    {
+      "_order": 4300,
+      "id": "source:d68f7538090c3fefc0a43dbb",
+      "value": {
+        "label": "M0 live service status JSON",
+        "url": "https://status.m0.org/status.json",
+        "observedAt": "2026-11-24T01:51:00Z",
+        "location": "status.json generated 2026-11-24T01:50:39Z",
+        "excerpt": "8 of 9 services operational (Dashboard, Governance, Protocol API, Explorer, Swap, Launchpad, Docs, Orchestration API); non-control Panel UI probe outage only; no Solana Portal or XO bridge control incident."
+      }
+    },
+    {
+      "_order": 4301,
+      "id": "source:3cb050d320211a40c31d1965",
+      "value": {
+        "label": "MoonPay Statuspage incidents JSON (50 published incidents)",
+        "url": "https://status.moonpay.com/api/v2/incidents.json",
+        "observedAt": "2026-11-24T01:51:00Z",
+        "location": "50 published Statuspage incident records through 2026-11-06",
+        "excerpt": "Zero XO Cash, M0 Portal, or Wormhole NTT bridge control compromises or pauses across all 50 published records (Solana App PnL display degradation is unrelated to token/bridge controls)."
+      }
+    },
+    {
+      "_order": 4302,
+      "id": "source:17aa3db458b0f7b3636d47e9",
+      "value": {
+        "label": "Exodus, MoonPay, and M0 XO Cash launch announcement",
+        "url": "https://www.exodus.com/investors/news-events/press-releases/detail/95/exodus-moonpay-and-m0-unveil-a-new-digital-dollar-for-everyday-payments",
+        "observedAt": "2026-11-24T01:54:30Z",
+        "location": "Exodus investor press release #95",
+        "excerpt": "Primary launch announcement for Exodus / MoonPay / M0 XO Cash digital dollar; no bridge exploit, unauthorized mint, or active pause disclosed."
+      }
+    },
+    {
+      "_order": 4303,
+      "id": "source:0ba12d9ada35584e591f8e9e",
+      "value": {
+        "label": "Pinned Solana XO Token-2022 mint creation, emergency pause state, and finalized supply",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:51:43Z",
+        "location": "Solana slots 393956753, 394588119, and finalized slot 473166769 (2026-11-24T01:51:41.000Z)",
+        "excerpt": "M0 extension program mexteGyWXgUR65XepNKtLJ2H66MmyLWrDSeA1bqzZ4C first tx at slot 393956753 (2026-01-16T20:48:07.000Z); XO mint-authority PDA F4fpAN5ZSFm9QJ5WTWemgnV6ktwwWQS5DPB4m1pCJinu initialized at slot 394588119 (2026-01-19T18:16:03.000Z, tx 29pqpxQs259SPgYYSV65NhSCDPrWMEKDjqrS5bUVZTAUf42gD8EMqWXgcVYegvEZBBvACrX92xYjogb3Dppm9AWC, err=null). At finalized slot 473166769 (2026-11-24T01:51:41.000Z, contextSlot 473166775): Token-2022 mint xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y has pausableConfig.paused=false, supply=20,241,962.934112 XO, mintAuthority=F4fpAN5ZSFm9QJ5WTWemgnV6ktwwWQS5DPB4m1pCJinu."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2276,
+      "id": "surface:43964bc9d292137bc9acf587",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.m0.org/status.json",
+        "finding": "M0 live status JSON (generated 2026-11-24T01:50:39Z; 8/9 operational, only Panel UI probe outage) and MoonPay Statuspage JSON (50 incidents through 2026-11-06) reviewed on 2026-11-24. Zero XO Cash, M0 Solana Portal, or Wormhole NTT control compromises or active pauses disclosed; bounded public status windows, not an exhaustive private archive."
+      }
+    },
+    {
+      "_order": 2277,
+      "id": "surface:f3ffa6e1db044a878ff52141",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.exodus.com/investors/news-events/press-releases/detail/95/exodus-moonpay-and-m0-unveil-a-new-digital-dollar-for-everyday-payments",
+        "finding": "Exodus investor press release and M0 newsroom reviewed on 2026-11-24 for XO Cash, Solana Portal, Wormhole NTT, pause, exploit, or unbacked mint notices. Zero adverse control incidents disclosed."
+      }
+    },
+    {
+      "_order": 2278,
+      "id": "surface:90475388fed0d524d6ab42c1",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1,375-row DefiLlama hacks feed searched for Exodus, XO, xoUSD, M0, MoonPay, and Wormhole. Zero XO/M0/MoonPay incidents (Dexodus Finance and LAXO are unrelated protocols; 2022 Wormhole exploit predates M0 Portal and XO by 3+ years)."
+      }
+    },
+    {
+      "_order": 2279,
+      "id": "surface:ea986ecfb9e3e43778b5dedd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Exodus, XO, M0, and MoonPay. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2280,
+      "id": "surface:588614639bc914eb330f17e0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.github.com/repos/wormhole-foundation/wormhole/security-advisories",
+        "finding": "Wormhole GitHub security advisories API returned [] (0 published advisories); no adverse Wormhole NTT incident affecting M0 Solana Portal or XO Cash."
+      }
+    },
+    {
+      "_order": 2281,
+      "id": "surface:0ab20713ec19f57aab5645dc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+        "finding": "Solana XO extension mint-authority PDA F4fpAN5ZSFm9QJ5WTWemgnV6ktwwWQS5DPB4m1pCJinu creation pinned at slot 394588119 (2026-01-19T18:16:03.000Z, tx 29pqpxQs259SPgYYSV65NhSCDPrWMEKDjqrS5bUVZTAUf42gD8EMqWXgcVYegvEZBBvACrX92xYjogb3Dppm9AWC, 411 lifetime PDA signatures) after M0 extension program mexteGyW... deployment at slot 393956753. At finalized slot 473166769 (2026-11-24T01:51:41.000Z): Token-2022 mint xoUSDq85... has pausableConfig.paused=false, supply=20,241,962.934112 XO, mintAuthority=F4fpAN5Z..., freezeAuthority=AgNSjv3CWETjQgcLK5MkTzRSt3KirbrBqGagjv5AKbCR, and 50 recent finalized mint signatures show normal activity with no pause or upgrade incident (bounded recent sample, not a full lifetime instruction census)."
+      }
+    }
+  ]
+}

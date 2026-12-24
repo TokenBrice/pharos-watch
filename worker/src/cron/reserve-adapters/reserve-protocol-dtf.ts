@@ -1,17 +1,16 @@
+import { requireNonZeroAddressWord } from "./onchain";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type {
   LiveReserveRedemptionOutputValuation,
   LiveReserveRedemptionTelemetry,
   LiveReserveWarning,
-  LiveReservesConfig,
 } from "@shared/types/live-reserves";
 import { decodeAbiParameters } from "viem/utils";
 import { rethrowIfAborted } from "../../lib/abort";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeAddressCallData, encodeUint256 } from "../../lib/evm-selectors";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import {
   buildUnknownExposureWarning,
   computeUnknownExposurePct,
@@ -23,9 +22,9 @@ import {
   slicesFromValues,
 } from "./helpers";
 import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { normalizeEvmAddress } from "./evm";
+import { normalizeEvmAddress } from "../../lib/reserve-observation/evm";
 import { validateDecimals } from "./slice-math";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import {
   ERC4626_ASSET_SELECTOR,
   ERC4626_CONVERT_TO_ASSETS_SELECTOR as CONVERT_TO_ASSETS_SELECTOR,
@@ -73,14 +72,6 @@ function buildDescriptorMap(
 }
 
 
-function parseAddressResult(raw: string | null, context: string): `0x${string}` {
-  const address = decodeNonZeroAddressWord(raw);
-  if (!address) {
-    throw new Error(`reserve-protocol-dtf ${context} returned an invalid address`);
-  }
-  return address.toLowerCase() as `0x${string}`;
-}
-
 function decodeDecimals(raw: bigint | null, context: string): number {
   if (raw == null) {
     throw new Error(`reserve-protocol-dtf ${context} decimals() call failed`);
@@ -90,10 +81,6 @@ function decodeDecimals(raw: bigint | null, context: string): number {
   } catch {
     throw new Error(`reserve-protocol-dtf ${context} decimals out of range (${raw})`);
   }
-}
-
-function decodeBoolResult(raw: string | null): boolean | null {
-  return decodeStrictBoolWord(raw);
 }
 
 function buildRedemptionTelemetry(
@@ -125,7 +112,7 @@ function buildRedemptionTelemetry(
     routeStatus: routeOpen ? "open" : "degraded",
     routeStatusSource: "onchain",
     routeStatusReason: routeOpen
-      ? `Reserve Protocol RToken redemptionAvailable() throttle read returned ${redemptionAvailable} raw units; capacity is capped by totalSupply() at ${capacityRaw} raw units`
+      ? `Reserve Protocol RToken redemptionAvailable() throttle read returned ${redemptionAvailable} raw units; capacity is the lower of that and totalSupply(), ${capacityRaw} raw units`
       : `Reserve Protocol RToken redemptionAvailable() throttle read returned ${redemptionAvailable} raw units, while basket status is ${basketStatus} and fullyCollateralized() is ${fullyCollateralized}`,
     holderEligibility: "any-holder",
     settlementDelaySec: 0,
@@ -257,12 +244,7 @@ async function buildRedemptionOutputValuation(args: {
   }
 }
 
-export async function fetchReserveProtocolDtfReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchReserveProtocolDtfReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "reserve-protocol-dtf");
   const params = parseLiveReserveAdapterParams("reserve-protocol-dtf", config.params);
   const descriptorByAddress = buildDescriptorMap(params.assets);
@@ -295,12 +277,12 @@ export async function fetchReserveProtocolDtfReserves(
   const rawBasketsNeeded = decodeUint256Word(basketsNeeded);
   const rawRedemptionAvailable = decodeUint256Word(redemptionAvailable);
   const rawTotalSupply = decodeUint256Word(totalSupply);
-  const mainAddress = parseAddressResult(rawMain, "main()");
+  const mainAddress = requireNonZeroAddressWord(rawMain, `reserve-protocol-dtf main()`);
   const [rawAssetRegistry, rawBasketHandler] = await readWave([
     [mainAddress, ASSET_REGISTRY_SELECTOR], [mainAddress, BASKET_HANDLER_SELECTOR],
   ]);
-  const assetRegistry = parseAddressResult(rawAssetRegistry, "assetRegistry()");
-  const basketHandler = parseAddressResult(rawBasketHandler, "basketHandler()");
+  const assetRegistry = requireNonZeroAddressWord(rawAssetRegistry, `reserve-protocol-dtf assetRegistry()`);
+  const basketHandler = requireNonZeroAddressWord(rawBasketHandler, `reserve-protocol-dtf basketHandler()`);
   if (rawBasketsNeeded == null || rawBasketsNeeded <= 0n) {
     throw new Error("reserve-protocol-dtf basketsNeeded() call failed");
   }
@@ -350,7 +332,7 @@ export async function fetchReserveProtocolDtfReserves(
   const resolvedComponents = quoteEntries.map((entry, index) => ({
     entry,
     tokenDecimals: decodeDecimals(decodeUint256Word(componentReads[index * componentStride]), entry.address),
-    assetAddress: parseAddressResult(componentReads[index * componentStride + 1], `toAsset(${entry.address})`),
+    assetAddress: requireNonZeroAddressWord(componentReads[index * componentStride + 1], `reserve-protocol-dtf toAsset(${entry.address})`),
   }));
   const valuationLegs = valueOutputs ? resolvedComponents.map(({ entry, tokenDecimals }) => ({
     ...entry, tokenDecimals, assetId: descriptorByAddress.get(entry.address.toLowerCase())!.coinId!,
@@ -463,7 +445,7 @@ export async function fetchReserveProtocolDtfReserves(
       }),
     );
   }
-  const fullyCollateralized = decodeBoolResult(rawFullyCollateralized);
+  const fullyCollateralized = decodeStrictBoolWord(rawFullyCollateralized);
   if (fullyCollateralized == null) {
     throw new Error("reserve-protocol-dtf fullyCollateralized() call failed");
   }
@@ -521,4 +503,4 @@ export async function fetchReserveProtocolDtfReserves(
       ...(redemption ? { redemption } : {}),
     },
   };
-}
+};

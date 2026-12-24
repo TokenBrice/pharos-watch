@@ -1,7 +1,20 @@
-import { encodeFunctionData, formatUnits, isHex, keccak256, parseAbi, parseEther, toHex, zeroHash } from "viem";
+import { encodeFunctionData, formatUnits, keccak256, parseAbi, parseEther, toHex, zeroHash } from "viem";
 import type { Address, Hex } from "viem";
-import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue, ScenarioCheckVerdict } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import type { ScenarioCheck, ScenarioCheckContext } from "./context";
+import {
+  compareEvidence,
+  formatRoundedScenarioUnits,
+  memoizeRead,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
+  requireScenarioChain,
+  scenarioDocumentWatch,
+  scenarioSourceAddress,
+  scenarioSourceBlock,
+  scenarioStageTargetAddress,
+  simulateScenarioCall,
+} from "./context";
 
 // EIP-1967 TransparentUpgradeableProxy storage slots.
 const IMPLEMENTATION_SLOT: Hex = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
@@ -55,121 +68,17 @@ const ROLE_EVENTS = parseAbi([
   "event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)",
 ]);
 
-function baselineBlock(context: ScenarioCheckContext, sourceId: string): bigint {
-  const source = context.record.sources.find((entry) => entry.id === sourceId);
-  if (source?.block === undefined) throw new Error(`USDtb ${sourceId} evidence block is missing`);
-  return BigInt(source.block);
-}
-
-function targetAddress(context: ScenarioCheckContext, label: string, chainId: number): Address {
-  const stages = [
-    ...context.record.stages,
-    ...(context.record.branchPoint?.branches.flatMap((branch) => branch.stages) ?? []),
-  ];
-  const found = stages.flatMap((stage) => stage.targets ?? [])
-    .find((entry) => entry.label === label && entry.chainId === chainId);
-  if (!found) throw new Error(`Recorded target "${label}" on chain ${chainId} is missing`);
-  return found.address;
-}
-
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string): ScenarioCheckVerdict {
-  return {
-    verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" : "changed",
-    observed,
-    recorded,
-    reason,
-  };
-}
-
-function isExecutionRevert(error: unknown): boolean {
-  let current: unknown = error;
-  const visited = new Set<unknown>();
-  while (current && typeof current === "object" && !visited.has(current)) {
-    visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; cause?: unknown };
-    if (entry.name === "ExecutionRevertedError" || entry.code === 3 || /execution reverted/i.test(entry.details ?? "")) {
-      return true;
-    }
-    current = entry.cause;
-  }
-  return false;
-}
-
-async function storedAddress(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  slot: Hex,
-  blockNumber: bigint,
-): Promise<Address> {
-  const { client } = requireScenarioChain(context, chainId);
-  const word = await client.getStorageAt({ address, slot, blockNumber });
-  if (!word || !/^0x0{24}[0-9a-fA-F]{40}$/.test(word)) {
-    throw new Error(`Unavailable or malformed address word at ${address} slot ${slot} on chain ${chainId} block ${blockNumber}`);
-  }
-  return `0x${word.slice(-40).toLowerCase()}`;
-}
-
-async function codeBytes(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<number> {
-  const { client } = requireScenarioChain(context, chainId);
-  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-  const code = await client.getBytecode({ address, blockNumber });
-  if (code === undefined || code === "0x") return 0;
-  if (typeof code !== "string" || !isHex(code, { even: true })) {
-    throw new Error(`Malformed or missing bytecode at ${address} on chain ${chainId} block ${blockNumber}`);
-  }
-  return (code.length - 2) / 2;
-}
-
-async function codeHash(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<Hex> {
-  const { client } = requireScenarioChain(context, chainId);
-  const code = await client.getBytecode({ address, blockNumber });
-  if (!code || code === "0x" || !isHex(code, { even: true })) {
-    throw new Error(`No valid runtime bytecode at ${address} on chain ${chainId} block ${blockNumber}`);
-  }
-  return keccak256(code);
-}
-
-/** Read-only eth_call simulation: deterministic revert is an observation; RPC errors throw (unavailable). */
-async function simulate(
-  context: ScenarioCheckContext,
-  chainId: number,
-  account: Address,
-  to: Address,
-  data: Hex,
-  blockNumber: bigint,
-): Promise<"call succeeded" | "execution reverted"> {
-  const { client } = requireScenarioChain(context, chainId);
-  try {
-    await client.call({ account, to, data, blockNumber });
-    return "call succeeded";
-  } catch (error) {
-    if (!isExecutionRevert(error)) throw error;
-    return "execution reverted";
-  }
-}
-
-function formatRoundedUnits(amount: bigint, tokenDecimals: number, scaleExponent: number, fractionDigits: number): string {
-  const divisorExponent = tokenDecimals + scaleExponent - fractionDigits;
-  if (divisorExponent < 0) throw new Error(`Scale exceeds token precision: ${divisorExponent}`);
-  const unit = 10n ** BigInt(divisorExponent);
-  const rounded = (amount + unit / 2n) / unit;
-  const formatted = formatUnits(rounded, fractionDigits);
-  const [whole, fraction = ""] = formatted.split(".");
-  return fractionDigits > 0 ? `${whole}.${fraction.padEnd(fractionDigits, "0")}` : whole!;
-}
-
 function ethControlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
   return memoizeRead(context, `usdtb:eth:${blockNumber}:control-plane`, async () => {
     const { client } = requireScenarioChain(context, 1);
     const token = scenarioSourceAddress(context.record, "eth-state");
-    const minter = targetAddress(context, "MINTER_BURNER_ROLE holder", 1);
-    const blocklister = targetAddress(context, "BLOCKLISTER_ROLE holder", 1);
-    const pauser = targetAddress(context, "PAUSER_ROLE holder", 1);
+    const minter = scenarioStageTargetAddress(context, "MINTER_BURNER_ROLE holder", 1);
+    const blocklister = scenarioStageTargetAddress(context, "BLOCKLISTER_ROLE holder", 1);
+    const pauser = scenarioStageTargetAddress(context, "PAUSER_ROLE holder", 1);
 
     const [implementation, proxyAdmin, tokenOwner, paused] = await Promise.all([
-      storedAddress(context, 1, token, IMPLEMENTATION_SLOT, blockNumber),
-      storedAddress(context, 1, token, ADMIN_SLOT, blockNumber),
+      readScenarioStoredAddress(context, 1, token, IMPLEMENTATION_SLOT, blockNumber),
+      readScenarioStoredAddress(context, 1, token, ADMIN_SLOT, blockNumber),
       client.readContract({ address: token, abi: ABI, functionName: "owner", blockNumber }),
       client.readContract({ address: token, abi: ABI, functionName: "paused", blockNumber }),
     ]);
@@ -183,8 +92,8 @@ function ethControlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
       blocklisterHasRole,
       pauserHasRole,
     ] = await Promise.all([
-      codeHash(context, 1, implementation, blockNumber),
-      codeHash(context, 1, proxyAdmin, blockNumber),
+      readScenarioCodeHash(context, 1, implementation, blockNumber, keccak256),
+      readScenarioCodeHash(context, 1, proxyAdmin, blockNumber, keccak256),
       client.readContract({ address: proxyAdmin, abi: ABI, functionName: "owner", blockNumber }),
       client.readContract({ address: token, abi: ABI, functionName: "hasRole", args: [DEFAULT_ADMIN_ROLE, tokenOwner], blockNumber }),
       client.readContract({ address: token, abi: ABI, functionName: "hasRole", args: [MINTER_BURNER_ROLE, minter], blockNumber }),
@@ -193,11 +102,11 @@ function ethControlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
     ]);
 
     const [adminCodeBytes, proxyAdminOwnerCodeBytes, minterCodeBytes, blocklisterCodeBytes, pauserCodeBytes] = await Promise.all([
-      codeBytes(context, 1, tokenOwner, blockNumber),
-      codeBytes(context, 1, proxyAdminOwner, blockNumber),
-      codeBytes(context, 1, minter, blockNumber),
-      codeBytes(context, 1, blocklister, blockNumber),
-      codeBytes(context, 1, pauser, blockNumber),
+      readScenarioCodeBytes(context, 1, tokenOwner, blockNumber),
+      readScenarioCodeBytes(context, 1, proxyAdminOwner, blockNumber),
+      readScenarioCodeBytes(context, 1, minter, blockNumber),
+      readScenarioCodeBytes(context, 1, blocklister, blockNumber),
+      readScenarioCodeBytes(context, 1, pauser, blockNumber),
     ]);
 
     return {
@@ -230,7 +139,7 @@ function oftSafeState(context: ScenarioCheckContext, chainId: 1 | 42161, blockNu
     const { client } = requireScenarioChain(context, chainId);
     const oft = scenarioSourceAddress(context.record, chainId === 1 ? "eth-oft-adapter" : "arb-oft");
     const owner = (await client.readContract({ address: oft, abi: ABI, functionName: "owner", blockNumber })).toLowerCase() as Address;
-    const ownerCode = await codeBytes(context, chainId, owner, blockNumber);
+    const ownerCode = await readScenarioCodeBytes(context, chainId, owner, blockNumber);
     if (ownerCode === 0) {
       return { oft: oft.toLowerCase(), owner, ownerCodeBytes: 0, threshold: null, ownerCount: null, modulesEmpty: null };
     }
@@ -268,10 +177,10 @@ const checks: readonly ScenarioCheck[] = [
         args: [MINTER_BURNER_ROLE, PROBE_ADDRESS],
       });
       const [upgradeSimulation, grantMinterSimulation] = await Promise.all([
-        simulate(context, 1, plane.proxyAdminOwner, plane.proxyAdmin, upgradeData, blockNumber),
-        simulate(context, 1, plane.tokenOwner, plane.token, grantData, blockNumber),
+        simulateScenarioCall(context, 1, plane.proxyAdminOwner, plane.proxyAdmin, upgradeData, blockNumber),
+        simulateScenarioCall(context, 1, plane.tokenOwner, plane.token, grantData, blockNumber),
       ]);
-      return compare(
+      return compareEvidence(
         {
           sameAdminAddress: plane.proxyAdminOwner === plane.tokenOwner,
           adminHasDefaultRole: plane.adminHasDefaultRole,
@@ -324,10 +233,10 @@ const checks: readonly ScenarioCheck[] = [
         args: [curvePool, parseEther("1")],
       });
       const [mintSimulation, burnSimulation] = await Promise.all([
-        simulate(context, 1, plane.minter, plane.token, mintData, blockNumber),
-        simulate(context, 1, plane.minter, plane.token, burnData, blockNumber),
+        simulateScenarioCall(context, 1, plane.minter, plane.token, mintData, blockNumber),
+        simulateScenarioCall(context, 1, plane.minter, plane.token, burnData, blockNumber),
       ]);
-      return compare(
+      return compareEvidence(
         {
           minterHasRole: plane.minterHasRole,
           paused: plane.paused,
@@ -357,9 +266,9 @@ const checks: readonly ScenarioCheck[] = [
         proxyAdmin: plane.proxyAdmin,
         proxyAdminCodeHash: plane.proxyAdminCodeHash,
       });
-      return compare(
+      return compareEvidence(
         pick(await ethControlPlane(context, blockNumber)),
-        pick(await ethControlPlane(context, baselineBlock(context, "eth-state"))),
+        pick(await ethControlPlane(context, scenarioSourceBlock(context, "eth-state"))),
         "Any proxy-pointer or runtime-bytecode change requires fresh source review of mint, burn, pause, blocklist and upgrade semantics.",
       );
     },
@@ -369,7 +278,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Ethereum governance/operational role roster and post-baseline role-change logs",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context, 1);
-      const pin = baselineBlock(context, "eth-state");
+      const pin = scenarioSourceBlock(context, "eth-state");
       if (blockNumber < pin) {
         return { verdict: "unavailable", reason: "Run block predates the recorded Ethereum role-roster baseline" };
       }
@@ -416,7 +325,7 @@ const checks: readonly ScenarioCheck[] = [
         pauserHasRole: plane.pauserHasRole,
         pauserCodeBytes: plane.pauserCodeBytes,
       });
-      return compare(
+      return compareEvidence(
         { ...summarize(observedPlane), changesSincePin },
         { ...summarize(recordedPlane), changesSincePin: [] },
         "Scans every RoleGranted and RoleRevoked log after the baseline for DEFAULT_ADMIN_ROLE, MINTER_BURNER_ROLE, BLOCKLISTER_ROLE and PAUSER_ROLE (BLACKLISTED_ROLE operational freezes are excluded).",
@@ -428,7 +337,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Ethereum LayerZero OFT adapter owner Safe and outbound Arbitrum rate limit",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context, 1);
-      const pin = baselineBlock(context, "eth-state");
+      const pin = scenarioSourceBlock(context, "eth-state");
       const oft = scenarioSourceAddress(context.record, "eth-oft-adapter");
       const read = async (block: bigint) => {
         const [safe, rateLimit] = await Promise.all([
@@ -441,7 +350,7 @@ const checks: readonly ScenarioCheck[] = [
           ethToArbWindowSec: rateLimit[3].toString(),
         };
       };
-      return compare(await read(blockNumber), await read(pin));
+      return compareEvidence(await read(blockNumber), await read(pin));
     },
   },
   {
@@ -449,8 +358,8 @@ const checks: readonly ScenarioCheck[] = [
     label: "Arbitrum USDtb LayerZero OFT owner Safe",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, 42161);
-      const pin = baselineBlock(context, "arb-oft");
-      return compare(await oftSafeState(context, 42161, blockNumber), await oftSafeState(context, 42161, pin));
+      const pin = scenarioSourceBlock(context, "arb-oft");
+      return compareEvidence(await oftSafeState(context, 42161, blockNumber), await oftSafeState(context, 42161, pin));
     },
   },
   {
@@ -468,8 +377,8 @@ const checks: readonly ScenarioCheck[] = [
         functionName: "totalSupply",
         blockNumber,
       });
-      const observed = `${formatRoundedUnits(supply, 18, 6, 1)}M USDtb`;
-      return compare(observed, recorded, "Rounded to 0.1M USDtb; native Solana supply is tracked separately outside EVM checks.");
+      const observed = `${formatRoundedScenarioUnits(supply, 18, 6, 1)}M USDtb`;
+      return compareEvidence(observed, recorded, "Rounded to 0.1M USDtb; native Solana supply is tracked separately outside EVM checks.");
     },
   },
   {
@@ -500,7 +409,7 @@ const checks: readonly ScenarioCheck[] = [
         client.readContract({ address: pool, abi: ABI, functionName: "balances", args: [0n], blockNumber }),
         client.readContract({ address: pool, abi: ABI, functionName: "balances", args: [1n], blockNumber }),
       ]);
-      const value = `${formatRoundedUnits(quote, 6, 6, 2)}M USDC`;
+      const value = `${formatRoundedScenarioUnits(quote, 6, 6, 2)}M USDC`;
       return {
         verdict: value === recorded ? "holds" : "changed",
         recorded,
@@ -521,7 +430,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, 1);
       const plane = await ethControlPlane(context, blockNumber);
-      return compare(plane.paused, false, "When paused is true, all USDtb transfers, mints and burns revert on Ethereum.");
+      return compareEvidence(plane.paused, false, "When paused is true, all USDtb transfers, mints and burns revert on Ethereum.");
     },
   },
   {

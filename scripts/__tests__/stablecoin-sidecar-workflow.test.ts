@@ -99,11 +99,11 @@ describe("stablecoin sidecar migration workflow", () => {
     writeJson(rootDir, baseFile, original);
     writeJson(rootDir, reservesFile, { id, reserves });
     const bytes = readFileSync(join(rootDir, reservesFile), "utf8");
-    const before = loadPerCoinStablecoinEntries(rootDir)[0]?.coin;
+    expect(() => loadPerCoinStablecoinEntries(rootDir)).toThrow(/field "mintAuthority"/);
 
     migrateStablecoinSidecar({ domain: "mint-authority", id, rootDir });
 
-    expect(loadPerCoinStablecoinEntries(rootDir)[0]?.coin).toEqual(before);
+    expect(loadPerCoinStablecoinEntries(rootDir)[0]?.coin).toEqual({ ...original, reserves });
     expect(readFileSync(join(rootDir, reservesFile), "utf8")).toBe(bytes);
     expect(readJson(rootDir, baseFile)).not.toHaveProperty("mintAuthority");
     expect(readJson(rootDir, `shared/data/stablecoins/domains/mint-authority/${id}.json`))

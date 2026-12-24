@@ -1,1 +1,1 @@
-../../../.codex/skills/d1-migration-rollout/SKILL.md
+../../../.agents/skills/d1-migration-rollout/SKILL.md

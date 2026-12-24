@@ -103,6 +103,17 @@ const StatusSummarySchema = z.object({
   unavailableReason: z.literal("db-unavailable").nullable().optional(),
 });
 
+type UnavailableOverviewShape<T extends z.ZodRawShape> = {
+  [K in keyof T]: T[K] extends z.ZodOptional<z.ZodTypeAny> ? z.ZodOptional<z.ZodNull> : z.ZodNull;
+};
+
+const UnavailableReserveCompositionOverviewShape = Object.fromEntries(
+  Object.entries(ReserveCompositionOverviewSchema.shape).map(([key, schema]) => [
+    key,
+    schema instanceof z.ZodOptional ? z.null().optional() : z.null(),
+  ]),
+) as UnavailableOverviewShape<typeof ReserveCompositionOverviewSchema.shape>;
+
 const StatusReserveCompositionSchema = z.union([
   ReserveCompositionOverviewSchema.extend({
     status: StatusHealthValueSchema,
@@ -112,38 +123,7 @@ const StatusReserveCompositionSchema = z.union([
   z.object({
     status: z.literal("unavailable"),
     reason: z.enum(["reserve_composition_query_failed", "db-unavailable"]),
-    configuredCoins: z.null(),
-    freshCoins: z.null(),
-    staleCoins: z.null(),
-    missingCoins: z.null(),
-    degradedCoins: z.null(),
-    errorCoins: z.null(),
-    corruptCoins: z.null(),
-    independentFreshEligible: z.null(),
-    independentFreshUnverified: z.null(),
-    staticValidatedFresh: z.null(),
-    weakProbeFresh: z.null(),
-    writeTimeoutUncertain: z.null(),
-    deferredCoins: z.null(),
-    inProgressCoins: z.null().optional(),
-    cohort: z.null().optional(),
-    runBudgetTruncated: z.null(),
-    deferredAt: z.null(),
-    nextCursorStablecoinId: z.null(),
-    cursorRecordedAt: z.null(),
-    persistentlyStaleIndependentCoins: z.null(),
-    lastSuccessAt: z.null(),
-    oldestFreshAgeSec: z.null(),
-    adapterReliability: z.null(),
-    healthConfiguredCoins: z.null().optional(),
-    healthFreshCoins: z.null().optional(),
-    healthAuthoritativeFreshCoins: z.null().optional(),
-    healthDegradedCoins: z.null().optional(),
-    acknowledgedFeedIds: z.null().optional(),
-    acknowledgedFeeds: z.null().optional(),
-    expiredFeedReviewIds: z.null().optional(),
-    invalidFeedReviewIds: z.null().optional(),
-    unacknowledgedPersistentlyStaleIndependentCoins: z.null().optional(),
+    ...UnavailableReserveCompositionOverviewShape,
     freshCoverageRatio: z.null(),
     authoritativeFreshCoverageRatio: z.null(),
   }),

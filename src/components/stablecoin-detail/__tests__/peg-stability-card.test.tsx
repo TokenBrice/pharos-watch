@@ -2,6 +2,7 @@
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, within } from "@testing-library/react";
+import { installNoopResizeObserver } from "@/test-utils/frontend";
 import type { MechanismBackingView } from "@/lib/mechanism-backing";
 import type { MechanismReviewView } from "@/lib/mechanism-review";
 import type { StablecoinDetailCoinMeta } from "@/lib/stablecoin-detail-client-coin";
@@ -10,21 +11,11 @@ import { PegStabilityCard } from "../peg-stability-card";
 // Without this mock `next/link` strips the canonical trailing slash: it only
 // keeps it under next.config's `trailingSlash: true`, which vitest does not load.
 // Vitest hoists the factory above static imports, so the helper loads dynamically.
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 beforeAll(() => {
   // Radix Popper measures its anchor; jsdom ships no ResizeObserver.
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  installNoopResizeObserver();
 });
 
 

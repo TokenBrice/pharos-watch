@@ -1,0 +1,131 @@
+{
+  "entries": [
+    {
+      "_order": 1340,
+      "id": "w4c05-v9g-6b0f822f5b61acab-20261009",
+      "assetId": "usdg-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:e28b774af2fc383cd452e6c4",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T14:50:40Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
+      "sourcesRefs": [
+        "source:b3447697de8aba283375c832",
+        "source:95e197fcc8fbf562c325f5f4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fe691239e4469af97a36187e",
+        "surface:ecef96acf5ebbecde0694e2b",
+        "surface:5221229812902a1a24925bf4"
+      ],
+      "rationale": "The retrieved assurance report, issuer transparency surface and legal terms disclose the deposit class, cash balances and custodial backing, but not the actual PDS Singapore/PIE Luxembourg bank-account instruments or a binding hard maximum maturity. This C is limited to the cash exposure maturity datum; no retrieval failure, issuer-wide nondisclosure or demand-deposit-to-zero-day substitution."
+    },
+    {
+      "_order": 1355,
+      "id": "l16paxg-usdg-cash-obligor-20261010",
+      "assetId": "usdg-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:e28b774af2fc383cd452e6c4",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:11Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L16PAXG)",
+      "sourcesRefs": [
+        "source:d4725453d2e00d2ade94bdaa",
+        "source:d128ed6eda407042c70531a3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fe691239e4469af97a36187e",
+        "surface:5221229812902a1a24925bf4",
+        "surface:3a3583a4125520949e8f2333",
+        "surface:cad02d29ac02c057e9f7d1da"
+      ],
+      "rationale": "The latest examined report anonymizes the cash-deposit banks and does not map its Singapore and Luxembourg balances to named obligors. A historical named service provider is not an exhaustive current account/obligor census; no bank shares or identities are inferred. This classification concerns exact cash obligor identity only, not the independently known bank-deposit class, demand-deposit nature, composition amounts or source-refresh freshness."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1509,
+      "id": "source:b3447697de8aba283375c832",
+      "value": {
+        "url": "https://framerusercontent.com/assets/Xn1UQwAte85FnsDveIMX0n1qtVM.pdf",
+        "observedAt": "2026-10-09T14:50:40Z",
+        "datumAsOf": "2026-08-31",
+        "location": "KPMG September 25 assurance report; Exhibit B page 9, August 6/August 31 cash balances",
+        "excerpt": "Cash demand deposits at commercial banks totaled $108,735,021 and $86,947,920 respectively, which are uninsured.",
+        "assertion": "The report discloses demand-deposit composition and entity balances, but no account-specific maximum maturity or governing deposit instrument."
+      }
+    },
+    {
+      "_order": 1510,
+      "id": "source:95e197fcc8fbf562c325f5f4",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions",
+        "observedAt": "2026-10-09T14:50:40Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Sections 3.1.2, 3.2.1.1 and 3.2.2.1; modified June 30",
+        "excerpt": "USD Stablecoin tokens issued by Paxos Digital are fully backed by US dollars held by Paxos Digital on USD Stablecoin customers’ behalf in segregated custodial bank accounts, or by Debt Instruments specifically held for the benefit of USD Stablecoin customers",
+        "assertion": "Custodial backing disclosure is not the actual cash deposit contract and cannot supply maturityDaysMax=0 or maturity applicability."
+      }
+    },
+    {
+      "_order": 1547,
+      "id": "source:d4725453d2e00d2ade94bdaa",
+      "value": {
+        "url": "https://framerusercontent.com/assets/Xn1UQwAte85FnsDveIMX0n1qtVM.pdf",
+        "observedAt": "2026-10-10T23:33:11Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Exhibit B, page 9, cash accounts by entity, jurisdiction and regulator",
+        "excerpt": "Cash demand deposits at commercial banks totaled $108,735,021 and $86,947,920 respectively, which are uninsured.",
+        "assertion": "The current latest examined cash report identifies Singapore and Luxembourg commercial-bank deposits and balances, but does not identify the commercial banks holding those balances."
+      }
+    },
+    {
+      "_order": 1548,
+      "id": "source:d128ed6eda407042c70531a3",
+      "value": {
+        "url": "https://www.paxos.com/newsroom/paxos-and-standard-chartered-lead-the-way-in-stablecoin-reserve-management",
+        "observedAt": "2026-10-10T23:33:11Z",
+        "datumAsOf": "2024-12-11",
+        "location": "Opening paragraph of December 11, 2024 announcement",
+        "excerpt": "Standard Chartered will provide cash management, trading, and custody services",
+        "assertion": "The USDG banking-services relationship is publicly named, but this announcement does not identify every bank or map the August 2026 cash balances to particular bank obligors."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2802,
+      "id": "surface:fe691239e4469af97a36187e",
+      "value": "https://framerusercontent.com/assets/Xn1UQwAte85FnsDveIMX0n1qtVM.pdf"
+    },
+    {
+      "_order": 2803,
+      "id": "surface:5221229812902a1a24925bf4",
+      "value": "https://www.paxos.com/usdg-transparency"
+    },
+    {
+      "_order": 2814,
+      "id": "surface:3a3583a4125520949e8f2333",
+      "value": "https://www.paxos.com/newsroom/paxos-and-standard-chartered-lead-the-way-in-stablecoin-reserve-management"
+    },
+    {
+      "_order": 2815,
+      "id": "surface:cad02d29ac02c057e9f7d1da",
+      "value": "https://globaldollar.com/"
+    }
+  ]
+}

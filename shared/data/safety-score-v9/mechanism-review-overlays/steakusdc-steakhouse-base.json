@@ -1,0 +1,96 @@
+{
+  "overlays": [
+    {
+      "_order": 429,
+      "assetId": "steakusdc-steakhouse-base",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        {
+          "label": "Sourcify exact verified VaultV2 source on Base (chain 8453, 0xbeef0e0834849acc03f0089f01f4f1eeb06873c9)",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9?fields=all"
+        },
+        {
+          "label": "Sourcify exact verified MorphoMarketV1AdapterV2 source on Base (chain 8453, 0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0)",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0?fields=all"
+        },
+        {
+          "label": "Steakhouse Financial DeFi Vaults Terms of Use (Carniceria Tropical SA): non-custodial curator role, no fiduciary or custodial duty, smart contracts govern distribution",
+          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        },
+        {
+          "label": "Steakhouse Supervisor v2 documentation: 14-day action delays, Sentinel role, and Aragon DAO Guardian veto",
+          "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
+        },
+        {
+          "label": "Morpho Vault V2 documentation: immutable non-custodial adapters, caps, roles, and loss recognition",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Morpho liquidity curation documentation: liquidityAdapter withdrawals, market-liquidity limits, and forceDeallocate in-kind exit",
+          "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+        },
+        {
+          "label": "Base PublicNode RPC: pinned reads at finalized block 67078288 (2026-12-07T01:13:53Z, hash 0x012b1e89e7508ccc88a747f0c68b34dca4d520463493b475138187b9077cdd69)",
+          "url": "https://base-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:37:00Z against Sourcify-verified immutable Base VaultV2 (0xbeef0e0834849acc03f0089f01f4f1eeb06873c9) and sole MorphoMarketV1AdapterV2 (0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0), Steakhouse DeFi Vaults Terms of Use (Carniceria Tropical SA), Supervisor v2 documentation, Morpho Vault V2 and liquidity docs, and pinned Base RPC reads at finalized block 67078288 (hash 0x012b1e89e7508ccc88a747f0c68b34dca4d520463493b475138187b9077cdd69, 2026-12-07T01:13:53Z). At block 67078288, asset() is native Base USDC (0x833589fcd6edb6e08f4c7c32d4f71b54bda02913), totalSupply() is 102,031,958.608451408696517645 shares, totalAssets() is 107,303,991.277902 USDC, convertToAssets(1e18) is 1.051670 USDC, performanceFee and managementFee are 0, idle USDC is 0, adaptersLength() is 1, and sole adapter realAssets() equals totalAssets() to the exact base unit (107,303,991,277,902 raw USDC). All four Morpho Blue markets sum to 107,303,991,277,902 raw USDC with zero adapter borrowShares and zero posted collateral: cbBTC/USDC 0x9103c3b4... (103,439,081.754125 USDC, 96.40%), cbETH/USDC 0x0ca10126... (2,548,635.070540 USDC, 2.38%), WETH/USDC 0x8793cf30... (1,000,116.253299 USDC, 0.93%), and wstETH/USDC 0x13c42741... (316,158.199938 USDC, 0.29%). liquidityAdapter points to the sole adapter with forceDeallocatePenalty = 0.001% (10000000000000 / 1e18); all four gates are zero with share-transfer and withdrawal-recipient gate setters permanently abdicated; owner is VaultV2Supervisor (0x639bfa26472906ccd40513408284a8ad292bc5d6) and curator is the 3-of-8 Safe (0x827e86072b06674a077f592a531dce4590adecdb). holderClaim is limited: immutable ERC-4626 code and terms establish an operational residual USDC lending claim, not a direct claim on Circle reserves or enforceable legal segregation. liabilityConservation is limited: complete same-block four-market census reconciles share liabilities and totalAssets() to the atomic unit, without independent vault financial assurance. positionCustody is limited: immediate on-chain vault, adapter, and Morpho Blue custody is itemized, while Carniceria Tropical SA disclaims custody/fiduciary duties and ultimate borrower-collateral custody (98.77% Coinbase-custodied cbBTC/cbETH) and legal continuity remain unestablished. encumbranceAndAllocation is unavailable: contract code and curator terms do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority. defaultRecovery is limited: verified VaultV2 and Morpho Blue code establish proportional bad-debt recognition reducing share NAV, ordinary withdrawal via active liquidityAdapter up to available market liquidity, and permissionless forceDeallocate (0.001% penalty), without a funded recovery backstop, guaranteed cash exit, or enforceable legal default priority. Upstream Circle USDC reserve and freeze risk remains serial.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Exact immutable VaultV2 code and Carniceria Tropical SA Terms of Use do not establish enforceable whole-holder legal allocation, all competing-creditor claims, legal encumbrance, or insolvency priority across lending and borrower-collateral layers. Intentional strategy lending is not legal repledging permission.",
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Exact immutable VaultV2 code and Carniceria Tropical SA Terms of Use do not establish enforceable whole-holder legal allocation, all competing-creditor claims, legal encumbrance, or insolvency priority across lending and borrower-collateral layers. Intentional strategy lending is not legal repledging permission.",
+            "sources": [
+              {
+                "label": "Steakhouse Financial DeFi Vaults Terms of Use (Carniceria Tropical SA): non-custodial curator role, no fiduciary or custodial duty, smart contracts govern distribution",
+                "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+              },
+              {
+                "label": "Sourcify exact verified VaultV2 source on Base (chain 8453, 0xbeef0e0834849acc03f0089f01f4f1eeb06873c9)",
+                "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9?fields=all"
+              },
+              {
+                "label": "Sourcify exact verified MorphoMarketV1AdapterV2 source on Base (chain 8453, 0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0)",
+                "url": "https://sourcify.dev/server/v2/contract/8453/0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0?fields=all"
+              },
+              {
+                "label": "Steakhouse Supervisor v2 documentation: 14-day action delays, Sentinel role, and Aragon DAO Guardian veto",
+                "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
+              },
+              {
+                "label": "Morpho Vault V2 documentation: immutable non-custodial adapters, caps, roles, and loss recognition",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              },
+              {
+                "label": "Morpho liquidity curation documentation: liquidityAdapter withdrawals, market-liquidity limits, and forceDeallocate in-kind exit",
+                "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+              },
+              {
+                "label": "Base PublicNode RPC: pinned reads at finalized block 67078288 (2026-12-07T01:13:53Z, hash 0x012b1e89e7508ccc88a747f0c68b34dca4d520463493b475138187b9077cdd69)",
+                "url": "https://base-rpc.publicnode.com"
+              }
+            ]
+          }
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

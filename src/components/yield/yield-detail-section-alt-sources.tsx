@@ -70,6 +70,21 @@ export function YieldDetailSectionAltSources({
 
   const visible = showAll ? sorted : sorted.slice(0, ALT_SOURCE_INITIAL_COUNT);
   const hiddenCount = sorted.length - ALT_SOURCE_INITIAL_COUNT;
+  const projectedRows = visible.map((source) => ({
+    source,
+    isSelected: selectedSourceKeys.has(source.sourceKey),
+    isBest: source.sourceKey === bestSourceKey,
+    delta: source.apy30d - bestApy,
+    confidence: source.confidenceTier
+      ? YIELD_SOURCE_CONFIDENCE_DEFINITIONS[source.confidenceTier]?.label ?? null
+      : null,
+    depthDisplay: getYieldSourceDepthDisplay({
+      depthLens: source.depthLens,
+      yieldType: source.yieldType,
+      sourceRole: source.sourceRole,
+      sourceTvlUsd: source.sourceTvlUsd,
+    }),
+  }));
 
   return (
     <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
@@ -104,20 +119,7 @@ export function YieldDetailSectionAltSources({
         </button>
       </div>
       <ol className="mt-3 space-y-2 md:hidden" aria-label="Compact retained yield sources">
-        {visible.map((source) => {
-          const isSelected = selectedSourceKeys.has(source.sourceKey);
-          const isBest = source.sourceKey === bestSourceKey;
-          const delta = source.apy30d - bestApy;
-          const confidence = source.confidenceTier
-            ? YIELD_SOURCE_CONFIDENCE_DEFINITIONS[source.confidenceTier]?.label ?? null
-            : null;
-          const depthDisplay = getYieldSourceDepthDisplay({
-            depthLens: source.depthLens,
-            yieldType: source.yieldType,
-            sourceRole: source.sourceRole,
-            sourceTvlUsd: source.sourceTvlUsd,
-          });
-          return (
+        {projectedRows.map(({ source, isSelected, isBest, delta, confidence, depthDisplay }) => (
             <li
               key={source.sourceKey}
               className={cn(
@@ -198,8 +200,7 @@ export function YieldDetailSectionAltSources({
                 {isSelected ? "Remove from chart" : "Show on chart"}
               </button>
             </li>
-          );
-        })}
+          ))}
       </ol>
       <TableFrame
         tableId="yield-detail-alt-sources"
@@ -267,20 +268,7 @@ export function YieldDetailSectionAltSources({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {visible.map((source) => {
-            const isSelected = selectedSourceKeys.has(source.sourceKey);
-            const isBest = source.sourceKey === bestSourceKey;
-            const delta = source.apy30d - bestApy;
-            const confidence = source.confidenceTier
-              ? YIELD_SOURCE_CONFIDENCE_DEFINITIONS[source.confidenceTier]?.label ?? null
-              : null;
-            const depthDisplay = getYieldSourceDepthDisplay({
-              depthLens: source.depthLens,
-              yieldType: source.yieldType,
-              sourceRole: source.sourceRole,
-              sourceTvlUsd: source.sourceTvlUsd,
-            });
-            return (
+          {projectedRows.map(({ source, isSelected, isBest, delta, confidence, depthDisplay }) => (
               <TableRow
                 key={source.sourceKey}
                 className={cn(
@@ -355,8 +343,7 @@ export function YieldDetailSectionAltSources({
                   </button>
                 </TableCell>
               </TableRow>
-            );
-          })}
+            ))}
         </TableBody>
       </TableFrame>
       {!showAll && hiddenCount > 0 ? (

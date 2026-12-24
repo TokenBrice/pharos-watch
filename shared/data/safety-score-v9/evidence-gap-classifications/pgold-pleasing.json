@@ -1,0 +1,456 @@
+{
+  "entries": [
+    {
+      "_order": 74,
+      "id": "uw-pgold-pleasing-7e3f9e5a140e30b3",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:17Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R23)",
+      "sourcesRefs": [
+        "source:d045a0f5345ddca4f670548c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:91dffa662f74939647c180bc",
+        "surface:44da458568f088f91a9c97ad",
+        "surface:e5328ec560cb88e97b881100",
+        "surface:cf3165835a4f224d62f64a7d",
+        "surface:df160da5f8e450d32dce0407",
+        "surface:9918ff876f406b2b80c5cfd7",
+        "surface:fdf7bcf7b419c803944c32d6",
+        "surface:fa1ccd6636afadac13e202fb",
+        "surface:554e9adff0d2a7a8290901a3",
+        "surface:6b58bd740fcf8ee954e538fb"
+      ],
+      "rationale": "Exact recurring whole-supply mint/backing reconciliation cadence is not disclosed. The Visto report observes physical stock and Arbitrum PGOLD supply on June 25, but states point-in-time scope and excludes other dates. Terms say periodic reports may be provided; no actual recurring procedure covering all minted/bridged liabilities and backing on a common clock was found. A single report cannot establish periodic reconciliation."
+    },
+    {
+      "_order": 75,
+      "id": "uw-pgold-pleasing-31428003f5bb0850",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:pgold-pleasing:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:17Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R23)",
+      "sourcesRefs": [
+        "source:b7ab30723fa21d7d3a5dd975"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:44da458568f088f91a9c97ad",
+        "surface:e5328ec560cb88e97b881100",
+        "surface:cf3165835a4f224d62f64a7d",
+        "surface:91dffa662f74939647c180bc",
+        "surface:df160da5f8e450d32dce0407",
+        "surface:9918ff876f406b2b80c5cfd7",
+        "surface:fdf7bcf7b419c803944c32d6",
+        "surface:fa1ccd6636afadac13e202fb",
+        "surface:554e9adff0d2a7a8290901a3",
+        "surface:6b58bd740fcf8ee954e538fb"
+      ],
+      "rationale": "Exact PGOLD physical-redemption cost is not published. Terms refer to a Fee Schedule for redemption/handling/insurance/delivery, but the complete documentation index, terms, product and redemption pages do not publish that numerical schedule. The 0.5% app/conversion charge does not establish all physical delivery fees."
+    },
+    {
+      "_order": 76,
+      "id": "uw-pgold-pleasing-b992a4d26cb423c8",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:physical-to-usd:pgold-pleasing"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:17Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R23)",
+      "sourcesRefs": [
+        "source:7e1d67fd79facf885c0c7295"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:44da458568f088f91a9c97ad",
+        "surface:e5328ec560cb88e97b881100",
+        "surface:cf3165835a4f224d62f64a7d",
+        "surface:91dffa662f74939647c180bc",
+        "surface:df160da5f8e450d32dce0407",
+        "surface:9918ff876f406b2b80c5cfd7",
+        "surface:fdf7bcf7b419c803944c32d6",
+        "surface:fa1ccd6636afadac13e202fb",
+        "surface:554e9adff0d2a7a8290901a3",
+        "surface:6b58bd740fcf8ee954e538fb"
+      ],
+      "rationale": "Exact maximum settlement SLA for PGOLD physical issuer redemption and the distinct physical-to-USD issuer cash-sale route is not published. Terms list effort-based delivery with delays and the guide requires waiting for customer support. Instant onchain PUSD/USDT spot settlement is a different route and is not a fiat issuer cash-out maximum."
+    },
+    {
+      "_order": 77,
+      "id": "uw-pgold-pleasing-a372f31a4f0747be",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:pgold-pleasing:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:17Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R23)",
+      "sourcesRefs": [
+        "source:7e1d67fd79facf885c0c7295"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:44da458568f088f91a9c97ad",
+        "surface:e5328ec560cb88e97b881100",
+        "surface:cf3165835a4f224d62f64a7d",
+        "surface:91dffa662f74939647c180bc",
+        "surface:df160da5f8e450d32dce0407",
+        "surface:9918ff876f406b2b80c5cfd7",
+        "surface:fdf7bcf7b419c803944c32d6",
+        "surface:fa1ccd6636afadac13e202fb",
+        "surface:554e9adff0d2a7a8290901a3",
+        "surface:6b58bd740fcf8ee954e538fb"
+      ],
+      "rationale": "Exact maximum settlement SLA for PGOLD physical issuer redemption and the distinct physical-to-USD issuer cash-sale route is not published. Terms list effort-based delivery with delays and the guide requires waiting for customer support. Instant onchain PUSD/USDT spot settlement is a different route and is not a fiat issuer cash-out maximum."
+    },
+    {
+      "_order": 757,
+      "id": "uw-pgold-pleasing-797999c0d9c785d5",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:5ab279ecdf54b26860733dea",
+        "source:c2506a0ebd2c12a6ae433499"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:91dffa662f74939647c180bc",
+        "surface:44da458568f088f91a9c97ad",
+        "surface:e5328ec560cb88e97b881100",
+        "surface:cf3165835a4f224d62f64a7d",
+        "surface:df160da5f8e450d32dce0407",
+        "surface:9918ff876f406b2b80c5cfd7",
+        "surface:fdf7bcf7b419c803944c32d6",
+        "surface:fa1ccd6636afadac13e202fb",
+        "surface:554e9adff0d2a7a8290901a3",
+        "surface:6b58bd740fcf8ee954e538fb",
+        "surface:4cc7d03e550cc433c34704f4"
+      ],
+      "rationale": "No current dated whole-PGOLD assurance and liability reconciliation is publicly supplied. The current archive attachment still resolves to the June 25, 2026 Visto snapshot previously inspected, not a renewed report; its historic disclosure is retained. Docs/index, reserve archive, audit page and legal terms publish no later financial engagement or cross-chain denominator reconciliation. This C concerns the missing current scoped datum, not denial of the existing historic report or a date-only clock wait."
+    },
+    {
+      "_order": 1283,
+      "id": "campaign-lane47-pgold-final-usd-output",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:physical-to-usd:pgold-pleasing",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "reviewedAt": "2026-10-09T10:36:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane47Babelfish)",
+      "sourcesRefs": [
+        "source:55b200e08cd56d2ea94ab894",
+        "source:cddd6d46396104b8a21d0008",
+        "source:2fab7780d4278bc9dcb2afab"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:fdf7bcf7b419c803944c32d6",
+        "surface:44da458568f088f91a9c97ad",
+        "surface:9918ff876f406b2b80c5cfd7"
+      ],
+      "rationale": "The exact physical redemption guide, governing Terms and product disclosures were opened. They identify physical quantity and Hong Kong offline pickup, but disclose no unconditional completed-delivery deadline or binding all-in physical-to-USD realization for this route. The retained modeled-metal-sale observation already has a current metal-price timestamp and rejects physical-final-settlement-unbounded; this C does not misclassify that price feed as absent. Missing issuer route terms prevent an eligible same-notional final USD valuation. Do not infer USD proceeds at spot/par, a cashout guarantee, throughput or zero extra delivery costs."
+    },
+    {
+      "_order": 1541,
+      "id": "rs-077-pgold-reserve-composition-20261029",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS077 research sprint 2026-10-29 (RS-077)",
+      "sourcesRefs": [
+        "source:c48f290ca1fe818d4915fbaf",
+        "source:ac814f090ffba4eed987facf",
+        "source:bfa402a69fc667f71d0eeb26",
+        "source:d3b4a9310b3d6d9cb5b2a002",
+        "source:9309d4e91e8a68f72b8f270b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e5328ec560cb88e97b881100",
+        "surface:cf3165835a4f224d62f64a7d",
+        "surface:4cc7d03e550cc433c34704f4",
+        "surface:44da458568f088f91a9c97ad",
+        "surface:df160da5f8e450d32dce0407",
+        "surface:9918ff876f406b2b80c5cfd7",
+        "surface:fdf7bcf7b419c803944c32d6",
+        "surface:fa1ccd6636afadac13e202fb",
+        "surface:81c4f828bf74eb79cae73ebe",
+        "surface:91dffa662f74939647c180bc"
+      ],
+      "rationale": "The issuer's complete documentation index, reserve-report page, archive attachment, product pages, audit page, licenses page and announcements were read on 2026-10-29. The only reserve reporting artefact is the 25 June 2026 VISTO assurance report, embedded anonymously on the reserve-report page; no report, composition table or valuation dated within the 31-day reviewed-reserve-composition budget is published. The 100% allocated-bullion composition remains historical at compositionAsOf 2026-06-25, so a current-period reserve composition is issuer-nondisclosure rather than an unread document."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 103,
+      "id": "source:d045a0f5345ddca4f670548c",
+      "value": {
+        "url": "https://217962626-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FtBZ74QEzHbSbwx0W0nBo%2Fuploads%2FfLypB8MTfIw1Jrd2LT65%2FPleaseing%20Gold%20Assurance%20Report%2025%20June%202026.pdf?alt=media&token=df75631f-9b3c-4524-81e4-f69b6baaf1e5",
+        "observedAt": "2026-10-03T22:55:17Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Visto CPA assurance report, page 2, procedure 8",
+        "excerpt": "Checking on-chain total supply of PGOLD tokens as of 25 June 2026.",
+        "assertion": "Visto checks supply at a single report date, not a documented recurring whole-supply cross-chain reconciliation cadence."
+      }
+    },
+    {
+      "_order": 104,
+      "id": "source:b7ab30723fa21d7d3a5dd975",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service.md",
+        "observedAt": "2026-10-03T22:55:17Z",
+        "datumAsOf": null,
+        "location": "Terms of Sale, section 4, Fees",
+        "excerpt": "Redemption, handling, insurance, and delivery fees per the **Fee Schedule**.",
+        "assertion": "Fees are referenced but the complete numerical schedule is not linked or reproduced."
+      }
+    },
+    {
+      "_order": 105,
+      "id": "source:7e1d67fd79facf885c0c7295",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service.md",
+        "observedAt": "2026-10-03T22:55:17Z",
+        "datumAsOf": null,
+        "location": "Terms of Sale, section 4, Timing",
+        "excerpt": "We use commercially reasonable efforts; delays may occur due to market/liquidity, logistics, regulatory, or force-majeure events.",
+        "assertion": "Terms disclose nonbounded effort-based physical timing, not maximum settlement for either physical delivery or issuer cash-sale leg."
+      }
+    },
+    {
+      "_order": 816,
+      "id": "source:5ab279ecdf54b26860733dea",
+      "value": {
+        "url": "https://217962626-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FtBZ74QEzHbSbwx0W0nBo%2Fuploads%2FfLypB8MTfIw1Jrd2LT65%2FPleaseing%20Gold%20Assurance%20Report%2025%20June%202026.pdf?alt=media&token=df75631f-9b3c-4524-81e4-f69b6baaf1e5",
+        "observedAt": "2026-10-03T22:55:17Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Visto CPA assurance report, page 2, procedure 8",
+        "excerpt": "Checking on-chain the total supply of PGOLD tokens as of 25 June 2026.",
+        "assertion": "Visto checks supply at a single report date, not a documented recurring whole-supply cross-chain reconciliation cadence."
+      }
+    },
+    {
+      "_order": 817,
+      "id": "source:c2506a0ebd2c12a6ae433499",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service.md",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": null,
+        "location": "Section 2",
+        "excerpt": "We may provide **Chainlink Price Feeds**, **Proof-of-Reserve (PoR)** attestations, and periodic reports.",
+        "assertion": "Conditional reporting marketing is not a current dated whole-supply assurance/reconciliation engagement."
+      }
+    },
+    {
+      "_order": 1422,
+      "id": "source:55b200e08cd56d2ea94ab894",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/user-guide/redeem-physical-gold.md",
+        "observedAt": "2026-10-09T10:36:33Z",
+        "datumAsOf": null,
+        "location": "Redeem Physical Gold, steps 1 and 2",
+        "excerpt": "The swap is always at 1 PGOLD = 1 ounce of 99.99% pure gold.",
+        "assertion": "The issuer promises physical quantity and subsequent offline pickup; it does not publish an unconditional final USD cashout endpoint."
+      }
+    },
+    {
+      "_order": 1423,
+      "id": "source:cddd6d46396104b8a21d0008",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service.md",
+        "observedAt": "2026-10-09T10:36:33Z",
+        "datumAsOf": null,
+        "location": "Sections 4, 5 and 7",
+        "excerpt": "We use commercially reasonable efforts; delays may occur due to market/liquidity, logistics, regulatory, or force-majeure events.",
+        "assertion": "The required completed physical-to-USD valuation remains unsupported by a bounded issuer-delivery leg, all-in cost schedule or binding cash-sale realization."
+      }
+    },
+    {
+      "_order": 1424,
+      "id": "source:2fab7780d4278bc9dcb2afab",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/how-pgold-works.md",
+        "observedAt": "2026-10-09T10:36:33Z",
+        "datumAsOf": null,
+        "location": "Physical Redemption Guarantee / Instant Settlement",
+        "excerpt": "Institutional and qualified holders can redeem tokens for physical gold in Hong Kong, with broader APAC logistics support forthcoming.",
+        "assertion": "Secondary PGOLD-to-PUSD/USDT trading claims do not guarantee cash realization through the configured physical-redemption route."
+      }
+    },
+    {
+      "_order": 2070,
+      "id": "source:c48f290ca1fe818d4915fbaf",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/llms.txt",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "English documentation index",
+        "excerpt": "- [Audit Report](https://pleasing.gitbook.io/docs/tokenized-gold-pgold/audit-report.md)\n- [Reserve Report](https://pleasing.gitbook.io/docs/tokenized-gold-pgold/reserve-report.md)",
+        "assertion": "The complete PGOLD documentation index lists exactly one Reserve Report page and one Audit Report page; it lists no transparency, reserve-composition, valuation or fee-schedule page."
+      }
+    },
+    {
+      "_order": 2071,
+      "id": "source:ac814f090ffba4eed987facf",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/reserve-report.md",
+        "observedAt": "2026-10-29T19:01:00Z",
+        "datumAsOf": null,
+        "location": "Reserve Report page body",
+        "excerpt": "{% file src=\"/files/y6zfPxbSKiplnXLgT5zS\" %}",
+        "assertion": "The issuer's only PGOLD reserve-report page embeds a single unattributed file attachment and states no reporting period, reserve quantity, composition, valuation or publication date."
+      }
+    },
+    {
+      "_order": 2072,
+      "id": "source:bfa402a69fc667f71d0eeb26",
+      "value": {
+        "url": "https://217962626-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FtBZ74QEzHbSbwx0W0nBo%2Fuploads%2FfLypB8MTfIw1Jrd2LT65%2FPleaseing%20Gold%20Assurance%20Report%2025%20June%202026.pdf?alt=media&token=df75631f-9b3c-4524-81e4-f69b6baaf1e5",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Reserve-report archive attachment title",
+        "excerpt": "Pleaseing Gold Assurance Report 25 June 2026",
+        "assertion": "The reserve-report archive still resolves only to the 25 June 2026 VISTO assurance report; no later report or composition is published."
+      }
+    },
+    {
+      "_order": 2073,
+      "id": "source:d3b4a9310b3d6d9cb5b2a002",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/token-features.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Backing and physical-redemption statements",
+        "excerpt": "Each token represents 1 troy ounce of 99.99% purity physical gold that meets LBMA (London Bullion Market Association) standards.",
+        "assertion": "Product documentation states the backing composition qualitatively but publishes no dated whole-book composition, quantities, valuation or report period."
+      }
+    },
+    {
+      "_order": 2074,
+      "id": "source:9309d4e91e8a68f72b8f270b",
+      "value": {
+        "url": "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "§2 Nature of Metal Tokens — Transparency",
+        "excerpt": "We may provide **Chainlink Price Feeds**, **Proof-of-Reserve (PoR)** attestations, and periodic reports. These are informational and do not replace legal audits.",
+        "assertion": "The binding terms make reserve reporting discretionary ('may provide ... periodic reports') and set no reporting cadence or obligation to publish a current-period composition."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 230,
+      "id": "surface:91dffa662f74939647c180bc",
+      "value": "https://217962626-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FtBZ74QEzHbSbwx0W0nBo%2Fuploads%2FfLypB8MTfIw1Jrd2LT65%2FPleaseing%20Gold%20Assurance%20Report%2025%20June%202026.pdf?alt=media&token=df75631f-9b3c-4524-81e4-f69b6baaf1e5"
+    },
+    {
+      "_order": 231,
+      "id": "surface:44da458568f088f91a9c97ad",
+      "value": "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service.md"
+    },
+    {
+      "_order": 232,
+      "id": "surface:e5328ec560cb88e97b881100",
+      "value": "https://pleasing.gitbook.io/docs/llms.txt"
+    },
+    {
+      "_order": 233,
+      "id": "surface:cf3165835a4f224d62f64a7d",
+      "value": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/reserve-report.md"
+    },
+    {
+      "_order": 234,
+      "id": "surface:df160da5f8e450d32dce0407",
+      "value": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/token-features.md"
+    },
+    {
+      "_order": 235,
+      "id": "surface:9918ff876f406b2b80c5cfd7",
+      "value": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/how-pgold-works.md"
+    },
+    {
+      "_order": 236,
+      "id": "surface:fdf7bcf7b419c803944c32d6",
+      "value": "https://pleasing.gitbook.io/docs/user-guide/redeem-physical-gold.md"
+    },
+    {
+      "_order": 237,
+      "id": "surface:fa1ccd6636afadac13e202fb",
+      "value": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/licenses-and-certificates.md"
+    },
+    {
+      "_order": 238,
+      "id": "surface:554e9adff0d2a7a8290901a3",
+      "value": "https://pleasing.gitbook.io/docs/legal/terms-of-use.md"
+    },
+    {
+      "_order": 239,
+      "id": "surface:6b58bd740fcf8ee954e538fb",
+      "value": "https://arbiscan.io/address/0x3e76bb02286bfeaa89dd35f11253f2cbce634f91"
+    },
+    {
+      "_order": 2109,
+      "id": "surface:4cc7d03e550cc433c34704f4",
+      "value": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/audit-report.md"
+    },
+    {
+      "_order": 3172,
+      "id": "surface:81c4f828bf74eb79cae73ebe",
+      "value": "https://pleasing.gitbook.io/docs/brand/announcements.md"
+    }
+  ]
+}

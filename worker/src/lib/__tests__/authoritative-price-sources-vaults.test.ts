@@ -18,7 +18,7 @@ import {
 import { resolveVaultNavSupplyPrice } from "../authoritative-price-sources/erc4626-nav";
 import { CIRCUIT_SOURCE } from "../constants";
 import { PRICING_SOURCE_REGISTRY } from "@shared/lib/pricing-source-registry";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import {
   encodeUint256,
   fetchVaultAssetsPerShareViaSelector,
@@ -41,10 +41,7 @@ const corroboratedUsdc = (nowSec: number) =>
     priceObservedAtMode: "local_fetch",
   });
 const emptyCacheRead = () => ({ match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null });
-const cachedVaultRate = (observedAt: number) => ({
-  match: "FROM authoritative_vault_rates",
-  rows: [{ stablecoin_id: "gtusdc-gauntlet", rate: 1.0221, observed_at: observedAt }],
-});
+const cachedVaultRate = (observedAt: number) => matchRows("FROM authoritative_vault_rates", [{ stablecoin_id: "gtusdc-gauntlet", rate: 1.0221, observed_at: observedAt }]);
 
 describe("authoritative-price-sources", () => {
   beforeEach(() => {
@@ -436,58 +433,52 @@ describe("authoritative-price-sources", () => {
   });
 
   it("keeps a rejected sBOLD supply-valuation rate unavailable to subsequent price enrichment", async () => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const id = "sbold-k3-capital";
-      const at = currentTimeSec() - 60;
-      const parent = freshParent("bold-liquity", 1, "coingecko+pyth");
-      sqlite.prepare("INSERT INTO authoritative_vault_rates (stablecoin_id, rate, observed_at, updated_at) VALUES (?, ?, ?, ?)")
-        .run(id, 1.09, at, at);
-      fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(ZERO_WORD_HEX).mockRejectedValueOnce(new Error("RPC unavailable"));
-      expect(await resolveVaultNavSupplyPrice(id, new Map([[parent.id, parent]]), db)).toBeNull();
-      expect(sqlite.prepare("SELECT rate FROM authoritative_vault_rates WHERE stablecoin_id = ?").get(id)).toEqual({ rate: 0 });
-      const overrides = await fetchLiveOverrides([unpricedChild(id), parent], { db });
-      expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(2);
-      expect(overrides.has(id)).toBe(false);
-    } finally {
-      sqlite.close();
-    }
+    const { db, sqlite: handle } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    const id = "sbold-k3-capital";
+    const at = currentTimeSec() - 60;
+    const parent = freshParent("bold-liquity", 1, "coingecko+pyth");
+    sqlite.prepare("INSERT INTO authoritative_vault_rates (stablecoin_id, rate, observed_at, updated_at) VALUES (?, ?, ?, ?)")
+      .run(id, 1.09, at, at);
+    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(ZERO_WORD_HEX).mockRejectedValueOnce(new Error("RPC unavailable"));
+    expect(await resolveVaultNavSupplyPrice(id, new Map([[parent.id, parent]]), db)).toBeNull();
+    expect(sqlite.prepare("SELECT rate FROM authoritative_vault_rates WHERE stablecoin_id = ?").get(id)).toEqual({ rate: 0 });
+    const overrides = await fetchLiveOverrides([unpricedChild(id), parent], { db });
+    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(2);
+    expect(overrides.has(id)).toBe(false);
   });
 
   it.each(["fresh", "stale", "incumbent"] as const)("evaluates the bounded offline vault rate with an open circuit (%s)", async (kind) => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const nowSec = currentTimeSec();
-      const circuit = JSON.stringify({
-        state: "open", consecutiveFailures: 3, openedAt: nowSec,
-        lastFailureAt: nowSec, lastSuccessAt: null,
+    const { db, sqlite: handle } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    const nowSec = currentTimeSec();
+    const circuit = JSON.stringify({
+      state: "open", consecutiveFailures: 3, openedAt: nowSec,
+      lastFailureAt: nowSec, lastSuccessAt: null,
+    });
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+      `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`, circuit, nowSec,
+    );
+    const observedAt = nowSec - (kind === "stale" ? 25 : 1) * 3600;
+    sqlite.prepare("INSERT INTO authoritative_vault_rates (stablecoin_id, rate, observed_at, updated_at) VALUES (?, ?, ?, ?)").run(
+      "gtusdc-gauntlet", 1.0221, observedAt, observedAt,
+    );
+    const child = kind === "incumbent" ? freshParent("gtusdc-gauntlet", 1.01, "coingecko+pyth") : unpricedChild("gtusdc-gauntlet");
+    const overrides = await fetchLiveOverrides([
+      child, freshParent("usdc-circle", 0.9, "coingecko+pyth"),
+    ], { db });
+    if (kind === "fresh") {
+      expect(overrides.get(child.id)).toMatchObject({
+        price: 1.0221 * 0.9, source: "protocol-redeem-cached-rate", confidence: "low",
+        observedAt, metadata: { cachedVaultRate: { rate: 1.0221, rateObservedAt: observedAt } },
       });
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-        `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`, circuit, nowSec,
-      );
-      const observedAt = nowSec - (kind === "stale" ? 25 : 1) * 3600;
-      sqlite.prepare("INSERT INTO authoritative_vault_rates (stablecoin_id, rate, observed_at, updated_at) VALUES (?, ?, ?, ?)").run(
-        "gtusdc-gauntlet", 1.0221, observedAt, observedAt,
-      );
-      const child = kind === "incumbent" ? freshParent("gtusdc-gauntlet", 1.01, "coingecko+pyth") : unpricedChild("gtusdc-gauntlet");
-      const overrides = await fetchLiveOverrides([
-        child, freshParent("usdc-circle", 0.9, "coingecko+pyth"),
-      ], { db });
-      if (kind === "fresh") {
-        expect(overrides.get(child.id)).toMatchObject({
-          price: 1.0221 * 0.9, source: "protocol-redeem-cached-rate", confidence: "low",
-          observedAt, metadata: { cachedVaultRate: { rate: 1.0221, rateObservedAt: observedAt } },
-        });
-      } else {
-        expect(overrides.has(child.id)).toBe(false);
-      }
-      expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
-      expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(
-        `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`,
-      )).toEqual({ value: circuit });
-    } finally {
-      sqlite.close();
+    } else {
+      expect(overrides.has(child.id)).toBe(false);
     }
+    expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(
+      `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`,
+    )).toEqual({ value: circuit });
   });
 
   it("keeps a cached-rate rescue of a candidate timeout circuit-neutral", async () => {
@@ -540,10 +531,7 @@ describe("authoritative-price-sources", () => {
     const nowSec = currentTimeSec();
     const db = mockD1([
       emptyCacheRead(),
-      {
-        match: "INSERT INTO authoritative_vault_rates",
-        rows: [],
-      },
+      matchRows("INSERT INTO authoritative_vault_rates"),
     ], { assertMatchesUsed: true });
 
     const overrides = await fetchLiveOverrides(gtusdcPair(nowSec), { db });

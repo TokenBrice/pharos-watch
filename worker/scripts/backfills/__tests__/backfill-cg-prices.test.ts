@@ -106,6 +106,59 @@ describe("handleBackfillCgPrices", () => {
     expect(body.errors).toBeUndefined();
   });
 
+  it.each([
+    [[1_700_000_000_000, "Infinity"]],
+    [[1_700_000_000_000, "1e400"]],
+    [[1_700_000_000_000, Number.POSITIVE_INFINITY]],
+    [[null, 123_456_789]],
+  ])("rejects a non-numeric or non-finite CoinGecko market cap (%j) instead of storing text", async (mcap) => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({
+        response: new Response(null, { status: 200 }),
+        body: { prices: [[1_700_000_000_000, 1.001]], market_caps: [mcap] },
+      } as never);
+      const body = await readJsonResponse(await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc") }), 200) as {
+        totalRowsInserted: number; errors?: string[];
+      };
+      expect(body.totalRowsInserted).toBe(0);
+      expect(body.errors?.[0]).toMatch(/failed validation/);
+      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM supply_history").get()).toEqual({ count: 0 });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("withholds a CoinGecko market cap whose clock is not a whole millisecond", async () => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({
+        response: new Response(null, { status: 200 }),
+        body: { prices: [[1_700_000_000_000, 1.001]], market_caps: [[1_700_000_000_000.5, 123_456_789]] },
+      } as never);
+      const body = await readJsonResponse(await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc") }), 200) as {
+        totalRowsInserted: number; errors?: string[];
+      };
+      expect(body).toMatchObject({ totalRowsInserted: 0 });
+      expect(body.errors).toBeUndefined();
+      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM supply_history").get()).toEqual({ count: 0 });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("stores a validated numeric CoinGecko market cap as a REAL supply value", async () => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      const res = await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc") });
+      expect(await readJsonResponse(res, 200)).toMatchObject({ totalRowsInserted: 1 });
+      expect(sqlite.prepare("SELECT typeof(circulating_usd) AS kind, circulating_usd FROM supply_history").get())
+        .toEqual({ kind: "real", circulating_usd: 123_456_789 });
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it("inserts a CoinGecko market cap only for a CoinGecko-authority coin", async () => {
     const insertTables = [
       { match: "AS price FROM supply_history", rows: [] },
@@ -144,6 +197,75 @@ describe("handleBackfillCgPrices", () => {
     expect(dlBody.errors).toBeUndefined();
     expect(dlAuthorityDb.getHistory().some(({ sql }) => sql.includes("INSERT OR IGNORE INTO supply_history"))).toBe(false);
   });
+
+  it.each([
+    ["usyc-hashnote", "reviewed preferMcap on-chain supply plan"],
+    ["jltxx-jpmorgan", "pinned native shares workflow"],
+    ["mxnb-juno", "historical on-chain totalSupply replay"],
+    ["sbold-k3-capital", "active supply hold"],
+    ["usdrf-realfi", "undefined detailProvider (DefiLlama default)"],
+  ])("refuses CoinGecko supply inserts for %s (%s)", async (stablecoinId) => {
+    const db = mockD1([{ match: "AS price FROM supply_history", rows: [] }]);
+    const res = await handleBackfillCgPricesTrusted({
+      db,
+      url: makeApiUrl(`/api/backfill-cg-prices?stablecoin=${stablecoinId}`),
+    });
+    const body = (await readJsonResponse(res, 200)) as {
+      coinsProcessed: number;
+      totalRowsInserted: number;
+      totalSupplyRowsSkipped?: number;
+      coinDetails?: Array<{ supplyRowsSkipped?: number }>;
+      errors?: string[];
+    };
+    expect(body.coinsProcessed).toBe(1);
+    expect(body.totalRowsInserted).toBe(0);
+    expect(body.totalSupplyRowsSkipped).toBe(1);
+    expect(body.coinDetails?.[0]?.supplyRowsSkipped).toBe(1);
+    expect(body.errors).toBeUndefined();
+    expect(db.getHistory().some(({ sql }) => sql.includes("INSERT OR IGNORE INTO supply_history"))).toBe(false);
+  });
+
+  it.each(["kau-kinesis", "kag-kinesis"] as const)(
+    "admits CoinGecko supply for %s before wrapper cutover and rejects ambiguous or post-cutover days",
+    async (stablecoinId) => {
+      const db = mockD1([
+        { match: "AS price FROM supply_history", rows: [] },
+        { match: "INSERT OR IGNORE INTO supply_history", rows: [] },
+      ]);
+      const res = await handleBackfillCgPricesTrusted({
+        db,
+        url: makeApiUrl(`/api/backfill-cg-prices?stablecoin=${stablecoinId}`),
+      });
+      const body = (await readJsonResponse(res, 200)) as {
+        totalRowsInserted: number;
+        totalSupplyRowsSkipped?: number;
+      };
+      expect(body.totalRowsInserted).toBe(1);
+      expect(body.totalSupplyRowsSkipped ?? 0).toBe(0);
+
+      const { SUPPLY_PERIMETER_CHANGES } = await import("@shared/lib/supply-perimeter-changes");
+      const { isCoinGeckoSupplyAuthority } = await import("../backfill-supply-history");
+      const cutoverSec = Math.floor(Date.UTC(2026, 11, 20) / 1000);
+      const synthetic = {
+        stablecoinId,
+        changedAt: cutoverSec + 3600,
+        chainIds: ["ethereum"],
+        evidenceUrl: "https://pharos.watch/methodology/stability-index-changelog/",
+        marketWide: false,
+      };
+      const mutableChanges = SUPPLY_PERIMETER_CHANGES as unknown as Array<typeof synthetic>;
+      mutableChanges.push(synthetic);
+      try {
+        const meta = { id: stablecoinId, detailProvider: "commodity" as const };
+        expect(isCoinGeckoSupplyAuthority(meta, cutoverSec - 86_400)).toBe(true);
+        expect(isCoinGeckoSupplyAuthority(meta, cutoverSec)).toBe(false);
+        expect(isCoinGeckoSupplyAuthority(meta, cutoverSec + 86_400)).toBe(false);
+      } finally {
+        const idx = mutableChanges.indexOf(synthetic);
+        if (idx >= 0) mutableChanges.splice(idx, 1);
+      }
+    },
+  );
 });
 
 it("does not import recycled Solomon CG market caps or prices into either generation", async () => {

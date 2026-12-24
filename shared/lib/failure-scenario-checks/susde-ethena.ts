@@ -14,10 +14,17 @@ import {
   type Hex,
 } from "viem";
 import {
+  formatRoundedScenarioUnits,
   memoizeRead,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
   requireScenarioChain,
+  requireScenarioStorageWord,
   scenarioDocumentWatch,
+  scenarioFalsifierBlock,
   scenarioSourceAddress,
+  scenarioSourceBlock,
   type ScenarioCheck,
   type ScenarioCheckContext,
   type ScenarioCheckValue,
@@ -150,18 +157,6 @@ const THRESHOLD_FIGURE = "Governance Safe threshold (24h timelock)";
 const QUOTES_FIGURE = "Payout for 9M USDe in three sampled pools";
 const CONCENTRATION_EXPOSURE = "Concentrated DeFi and bridge holders";
 
-function baseline(context: ScenarioCheckContext, id: string): bigint {
-  const block = context.record.falsifiers.find((entry) => entry.id === id)?.checkedAtBlock;
-  if (block == null) throw new Error(`No recorded baseline block for ${id}`);
-  return BigInt(block);
-}
-
-function sourcePin(context: ScenarioCheckContext, sourceId: string): bigint {
-  const block = context.record.sources.find((entry) => entry.id === sourceId)?.block;
-  if (block == null) throw new Error(`No recorded source block for ${sourceId}`);
-  return BigInt(block);
-}
-
 function isRevertError(error: unknown): boolean {
   if (error instanceof BaseError && error.walk((cause) => cause instanceof ExecutionRevertedError)) {
     return true;
@@ -184,55 +179,22 @@ async function simulateCall(
   }
 }
 
-async function codeHash(context: ScenarioCheckContext, sourceId: string, blockNumber: bigint): Promise<Hex> {
-  const { client } = requireScenarioChain(context);
+function codeHash(context: ScenarioCheckContext, sourceId: string, blockNumber: bigint): Promise<Hex> {
   const address = scenarioSourceAddress(context.record, sourceId);
-  return memoizeRead(context, `susde-code:1:${sourceId}:${blockNumber}`, async () => {
-    const bytecode = await client.getBytecode({ address, blockNumber });
-    if (typeof bytecode !== "string" || bytecode === "0x" || bytecode.length % 2 !== 0 || !/^0x[0-9a-fA-F]+$/.test(bytecode)) {
-      throw new Error(`No valid runtime bytecode for ${sourceId} at ${blockNumber}`);
-    }
-    return keccak256(bytecode as Hex);
-  });
+  return memoizeRead(context, `susde-code:1:${sourceId}:${blockNumber}`, () =>
+    readScenarioCodeHash(context, 1, address, blockNumber, keccak256));
 }
 
-async function addressCodeBytes(context: ScenarioCheckContext, address: Address, blockNumber: bigint): Promise<number> {
-  const { client } = requireScenarioChain(context);
-  return memoizeRead(context, `susde-code-bytes:1:${address.toLowerCase()}:${blockNumber}`, async () => {
-    // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-    const bytecode = await client.getBytecode({ address, blockNumber });
-    if (bytecode === undefined || bytecode === "0x") return 0;
-    if (typeof bytecode !== "string" || !/^0x[0-9a-fA-F]+$/.test(bytecode) || bytecode.length % 2 !== 0) {
-      throw new Error(`Malformed or missing bytecode for ${address} at ${blockNumber}`);
-    }
-    return (bytecode.length - 2) / 2;
-  });
+function addressCodeBytes(context: ScenarioCheckContext, address: Address, blockNumber: bigint): Promise<number> {
+  return memoizeRead(context, `susde-code-bytes:1:${address.toLowerCase()}:${blockNumber}`, () =>
+    readScenarioCodeBytes(context, 1, address, blockNumber));
 }
 
-async function readStorageWord32(
-  context: ScenarioCheckContext,
-  address: Address,
-  slot: Hex,
-  blockNumber: bigint,
-): Promise<Hex> {
-  const { client } = requireScenarioChain(context);
-  const word = await client.getStorageAt({ address, slot, blockNumber });
-  if (!word || !/^0x[0-9a-fA-F]{64}$/.test(word)) {
-    throw new Error(`Storage word unavailable or malformed at ${address} slot ${slot} block ${blockNumber}`);
-  }
-  return word.toLowerCase() as Hex;
-}
-
-async function safeGuardAddress(context: ScenarioCheckContext): Promise<Address> {
+function safeGuardAddress(context: ScenarioCheckContext): Promise<Address> {
   const { blockNumber } = requireScenarioChain(context);
   const safe = scenarioSourceAddress(context.record, "safe");
-  return memoizeRead(context, `susde-safe-guard:1:${blockNumber}:${safe.toLowerCase()}`, async () => {
-    const word = await readStorageWord32(context, safe, GUARD_SLOT, blockNumber);
-    if (!/^0x0{24}[0-9a-f]{40}$/.test(word)) {
-      throw new Error(`Safe guard storage word malformed: ${word}`);
-    }
-    return `0x${word.slice(-40)}` as Address;
-  });
+  return memoizeRead(context, `susde-safe-guard:1:${blockNumber}:${safe.toLowerCase()}`, () =>
+    readScenarioStoredAddress(context, 1, safe, GUARD_SLOT, blockNumber));
 }
 
 function safeThreshold(context: ScenarioCheckContext): Promise<bigint> {
@@ -305,15 +267,8 @@ async function replayRoleChanges(
   return changes;
 }
 
-function roundScaled(value: bigint, decimals: number, fractionDigits: number): string {
-  const shift = decimals - fractionDigits;
-  if (shift < 0) throw new Error(`Invalid rounding shift ${shift}`);
-  const divisor = 10n ** BigInt(shift);
-  const rounded = (value + divisor / 2n) / divisor;
-  const formatted = formatUnits(rounded, fractionDigits);
-  const [whole, fraction = ""] = formatted.split(".");
-  return fractionDigits > 0 ? `${whole}.${fraction.padEnd(fractionDigits, "0")}` : whole!;
-}
+const roundScaled = (value: bigint, decimals: number, fractionDigits: number): string =>
+  formatRoundedScenarioUnits(value, decimals, 0, fractionDigits);
 
 const checks: readonly ScenarioCheck[] = [
   {
@@ -457,7 +412,7 @@ const checks: readonly ScenarioCheck[] = [
       const timelock = scenarioSourceAddress(context.record, "timelock");
       const safe = scenarioSourceAddress(context.record, "safe");
       const guard = scenarioSourceAddress(context.record, "guard");
-      const pin = baseline(context, "shared-governance-proposer-route");
+      const pin = scenarioFalsifierBlock(context, "shared-governance-proposer-route");
       const [observedGuard, baselineGuardCode, currentGuardCode] = await Promise.all([
         safeGuardAddress(context),
         codeHash(context, "guard", pin),
@@ -481,6 +436,9 @@ const checks: readonly ScenarioCheck[] = [
           address: guard, abi: GUARD_ABI, functionName: "allowedSafes", args: [safe], blockNumber,
         }),
       ]);
+      if (threshold < 1n) {
+        return { verdict: "unavailable", reason: "Governance Safe reported an invalid zero threshold" };
+      }
       return {
         verdict: hasProposer && threshold <= 5n && safeAllowed ? "holds" : "changed",
         recorded: { hasProposer: true, maxThreshold: "5", safeAllowed: true },
@@ -562,7 +520,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "StakedUSDeV2, USDeSilo and USDe runtime bytecode, silo pointer and zero EIP-1967 slots",
     async run(context): Promise<ScenarioCheckVerdict> {
       const { client, blockNumber } = requireScenarioChain(context);
-      const pin = baseline(context, "susde-runtime-and-silo");
+      const pin = scenarioFalsifierBlock(context, "susde-runtime-and-silo");
       const susde = scenarioSourceAddress(context.record, "susde");
       const expectedSilo = scenarioSourceAddress(context.record, "silo").toLowerCase();
       const [
@@ -579,9 +537,9 @@ const checks: readonly ScenarioCheck[] = [
         codeHash(context, "token", pin),
         codeHash(context, "token", blockNumber),
         client.readContract({ address: susde, abi: SUSDE_ABI, functionName: "silo", blockNumber }),
-        readStorageWord32(context, susde, EIP1967_SLOTS.implementation, blockNumber),
-        readStorageWord32(context, susde, EIP1967_SLOTS.admin, blockNumber),
-        readStorageWord32(context, susde, EIP1967_SLOTS.beacon, blockNumber),
+        requireScenarioStorageWord(context, 1, susde, EIP1967_SLOTS.implementation, blockNumber),
+        requireScenarioStorageWord(context, 1, susde, EIP1967_SLOTS.admin, blockNumber),
+        requireScenarioStorageWord(context, 1, susde, EIP1967_SLOTS.beacon, blockNumber),
       ]);
       const recorded = {
         susdeCode: recSusdeCode,
@@ -609,7 +567,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "StakedUSDeV2 BLACKLIST_MANAGER_ROLE roster and post-baseline role logs",
     async run(context): Promise<ScenarioCheckVerdict> {
       const { client, blockNumber } = requireScenarioChain(context);
-      const pin = baseline(context, "susde-role-roster");
+      const pin = scenarioFalsifierBlock(context, "susde-role-roster");
       if (blockNumber < pin) {
         return { verdict: "unavailable", reason: "Run block predates the reviewed BLACKLIST_MANAGER_ROLE baseline" };
       }
@@ -646,7 +604,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Timelock delay, roles, whitelist bypass flags, Safe modules and guard relayers",
     async run(context): Promise<ScenarioCheckVerdict> {
       const { client, blockNumber } = requireScenarioChain(context);
-      const pin = baseline(context, "timelock-and-safe-config");
+      const pin = scenarioFalsifierBlock(context, "timelock-and-safe-config");
       if (blockNumber < pin) {
         return { verdict: "unavailable", reason: "Run block predates the reviewed timelock and Safe configuration baseline" };
       }
@@ -959,7 +917,7 @@ const checks: readonly ScenarioCheck[] = [
       const aave = scenarioSourceAddress(context.record, "aave-asusde");
       const oft = scenarioSourceAddress(context.record, "oft-adapter");
       const morpho = scenarioSourceAddress(context.record, "morpho-blue");
-      const pin = sourcePin(context, "susde");
+      const pin = scenarioSourceBlock(context, "susde");
       const readAt = async (at: bigint) => {
         const [supply, aaveBal, oftBal, morphoBal] = await Promise.all([
           client.readContract({ address: susde, abi: SUSDE_ABI, functionName: "totalSupply", blockNumber: at }),

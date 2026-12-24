@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { UpcomingLaunchPhase } from "@shared/types/stablecoin-lifecycle";
 import type { UpcomingCoin } from "../upcoming/upcoming-client";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("next/image", () => ({
   default: ({ alt }: { alt: string }) => <img alt={alt} />,
@@ -39,20 +36,21 @@ function rowNames(): string[] {
 }
 
 describe("UpcomingClient", () => {
-  afterEach(() => { cleanup(); vi.useRealTimers(); });
+  beforeEach(() => window.history.replaceState(null, "", "/upcoming/"));
+  afterEach(() => { vi.useRealTimers(); });
 
   it("expires an unrevised target only at the next UTC midnight without a rerender or refetch", () => {
-    window.history.replaceState(null, "", "/upcoming/");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-06-30T23:59:59.999Z"));
     render(<UpcomingClient coins={[{ ...PRE_LAUNCH_STABLECOINS[0], expectedLaunchDate: "2026-Q2" }]} logos={{}} teasers={{}} />);
     expect(table().queryByText("Overdue")).toBeNull();
     act(() => vi.advanceTimersByTime(1));
     expect(table().getByText("Overdue")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(86_400_000));
+    table().getByText("Window closed 1 d ago");
   });
 
   it("reads Slipped and the soonest open target from the visitor clock, skipping overdue targets", () => {
-    window.history.replaceState(null, "", "/upcoming/");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-15T00:00:00Z"));
     render(
@@ -85,7 +83,6 @@ describe("UpcomingClient", () => {
   });
 
   it("shows a retired target as a neutral No current target, not counted in Slipped", () => {
-    window.history.replaceState(null, "", "/upcoming/");
     render(
       <UpcomingClient
         coins={[{ ...PRE_LAUNCH_STABLECOINS[0], dateHistory: [{ date: "2026-Q1", setOn: "2025-06-01" }] }]}
@@ -99,7 +96,6 @@ describe("UpcomingClient", () => {
   });
 
   it("counts unphased coins in the phase filter so the pills sum to the tracked count", () => {
-    window.history.replaceState(null, "", "/upcoming/");
     render(
       <UpcomingClient
         coins={[...PRE_LAUNCH_STABLECOINS, makeUpcomingCoin({ id: "fixture-unphased", name: "Unphased Coin", status: "pre-launch" })]}
@@ -115,7 +111,6 @@ describe("UpcomingClient", () => {
   });
 
   it("sorts by column header on the URL codec, phase first in its reading direction", () => {
-    window.history.replaceState(null, "", "/upcoming/");
     render(<UpcomingClient coins={PRE_LAUNCH_STABLECOINS} logos={{}} teasers={{}} />);
     fireEvent.click(table().getByRole("button", { name: /Phase/ }));
     expect(rowNames()).toEqual(["Beta Coin", "Announced Coin"]);
@@ -126,7 +121,6 @@ describe("UpcomingClient", () => {
   });
 
   it("lazy-mounts expanded detail DOM only when a row is expanded", () => {
-    window.history.replaceState(null, "", "/upcoming/");
     render(<UpcomingClient coins={PRE_LAUNCH_STABLECOINS} logos={{}} teasers={{ "fixture-beta": "Beta teaser text." }} />);
     // Header + 2 coin rows only; no hidden detail rows mounted initially.
     expect(table().getAllByRole("row")).toHaveLength(1 + PRE_LAUNCH_STABLECOINS.length);
@@ -150,7 +144,6 @@ describe("UpcomingClient", () => {
   });
 
   it("toggles launch-phase filtering from hero phase orbs and supports search, Dated targets, and Slipped pills", () => {
-    window.history.replaceState(null, "", "/upcoming/");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-15T00:00:00Z"));
     const { container } = render(

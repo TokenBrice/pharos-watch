@@ -75,6 +75,12 @@ function expectCoverageArithmetic(measurement: CoverageMeasurement) {
 }
 
 describe("selectSafetyScoreV9CdpShockMeasurement", () => {
+  it("preserves every historical measurement and its ordered code pins", () => {
+    for (const row of shockCoverage.measurements) {
+      expectRegisteredSelection(requireMeasurement(row.assetId, row.block.timestampUnix), row);
+    }
+  });
+
   it("selects Base Dollar's replay-attested five-branch stress measurement", () => {
     const measurement = requireMeasurement("bd-basedollar", 1_787_308_020);
     expectRegisteredSelection(measurement, latestEligibleRow("bd-basedollar", 1_787_308_020));

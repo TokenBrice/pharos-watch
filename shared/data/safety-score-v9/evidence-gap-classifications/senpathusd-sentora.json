@@ -1,0 +1,209 @@
+{
+  "entries": [
+    {
+      "_order": 681,
+      "id": "uw-senpathusd-sentora-0c5cdc6d23a83132",
+      "assetId": "senpathusd-sentora",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:06c33eaabb5d9765376e9543",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:06:53Z",
+      "reviewer": "Rev_SenpathusdSentora batch64 primary-evidence review",
+      "sourcesRefs": [
+        "source:6f377204f322fefa9321a9a1",
+        "source:c3badff4c3c39439f27f9cff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:44e7ab02c5f0701c8f5c76e8",
+        "surface:fb5b0b963379ac01e38acdd7",
+        "surface:0f46cfba64382e243ea2e098"
+      ],
+      "rationale": "No contractual maximum time to realize the entire deployed pathUSD lending slice is established by the reopened exact Tempo dashboard, Sentora terms, VaultV2 withdrawal source or liquidity documentation. Ordinary withdrawal uses idle/configured-adapter liquidity; deployed lending depends on repayment or liquidation. In-kind position exit does not guarantee whole-slice cash realization. The prior Ethereum senPYUSDmain dashboard example was not exact-asset evidence and is replaced with the Tempo dashboard."
+    },
+    {
+      "_order": 685,
+      "id": "uw-senpathusd-sentora-a58443934f9f45f6",
+      "assetId": "senpathusd-sentora",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "contractMutability",
+        "pillar": "backing",
+        "requiredDatum": "contractMutability",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-03T23:00:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R29)",
+      "sourcesRefs": [
+        "source:5f388b25fc04099c4f243667",
+        "source:35421fe46016bd6e39ba215e"
+      ]
+    },
+    {
+      "_order": 882,
+      "id": "uw-senpathusd-sentora-8d864484b3dd227f",
+      "assetId": "senpathusd-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senpathusd-sentora:b7e570640dbf0cbdc0c5",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:06:53Z",
+      "reviewer": "Rev_SenpathusdSentora batch64 primary-evidence review",
+      "sourcesRefs": [
+        "source:f334dce357c40e0bac10a07c",
+        "source:758bacb51c7ff7e2ed85a1fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:44e7ab02c5f0701c8f5c76e8",
+        "surface:fb5b0b963379ac01e38acdd7",
+        "surface:54c322a56d185714d1b8e843",
+        "surface:6778301b65cfff06cd21d439",
+        "surface:7e556908487089caae6228bf",
+        "surface:a9bf328a44068d7b0bbd0611"
+      ],
+      "rationale": "The exact scoped question concerns the human or organizational controller, signer independence and independently attested operational-key custody/signing policy. Tempo block 44247051 reconfirms owner and curator Safes, their original sole signers and thresholds one, empty modules and zero guards. The reopened exact Tempo page, Sentora terms and protocol security archive do not supply an operational-key attestation. The users-wallet statement in terms does not answer this question. This retains C for the scoped non-disclosure without converting known on-chain quorum into unknown or asserting incident absence. The copied Ethereum dashboard is replaced with exact-Tempo evidence."
+    },
+    {
+      "_order": 883,
+      "id": "uw-senpathusd-sentora-2cea23ecbb18ee93",
+      "assetId": "senpathusd-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senpathusd-sentora:fc66d0e2c868865b105d",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:06:53Z",
+      "reviewer": "Rev_SenpathusdSentora batch64 primary-evidence review",
+      "sourcesRefs": [
+        "source:f334dce357c40e0bac10a07c",
+        "source:758bacb51c7ff7e2ed85a1fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:44e7ab02c5f0701c8f5c76e8",
+        "surface:fb5b0b963379ac01e38acdd7",
+        "surface:54c322a56d185714d1b8e843",
+        "surface:6778301b65cfff06cd21d439",
+        "surface:7e556908487089caae6228bf",
+        "surface:a9bf328a44068d7b0bbd0611"
+      ],
+      "rationale": "The exact scoped question concerns the human or organizational controller, signer independence and independently attested operational-key custody/signing policy. Tempo block 44247051 reconfirms owner and curator Safes, their original sole signers and thresholds one, empty modules and zero guards. The reopened exact Tempo page, Sentora terms and protocol security archive do not supply an operational-key attestation. The users-wallet statement in terms does not answer this question. This retains C for the scoped non-disclosure without converting known on-chain quorum into unknown or asserting incident absence. The copied Ethereum dashboard is replaced with exact-Tempo evidence."
+    },
+    {
+      "_order": 1555,
+      "id": "rs-083-senpathusd-encumbrance-allocation-20261029",
+      "assetId": "senpathusd-sentora",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:encumbranceAndAllocation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:encumbranceAndAllocation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS083 research sprint 2026-10-29 (RS-083)",
+      "sourcesRefs": [
+        "source:3a8d715245251ac5f99bc57d",
+        "source:964a7cccb5a7c47e3027081d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:fb5b0b963379ac01e38acdd7"
+      ],
+      "rationale": "Holder allocation and competing-creditor rights over the deployed slice remain unpublished. The protocol documentation establishes mechanics only — in-kind redemption 'does not withdraw assets out of the Morpho protocol; instead, it shifts the user's exposure from the vault to the underlying positions, even when those positions are illiquid' — and the curator's terms disclaim custody, control and discretion ('Sentora does not custody, possess, control, or manage assets deposited into Vaults'), but neither publishes exact-holder enforceable allocation or encumbrance rights, competing-creditor protections, lien priority, reuse limits or borrower-side claims over pathUSD supplied to the curated Morpho markets."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 727,
+      "id": "source:c3badff4c3c39439f27f9cff",
+      "value": {
+        "url": "https://app.morpho.org/tempo/vault/0x9a044ae05e5e6290dcf56afd69548565e957a626",
+        "observedAt": "2026-10-15T11:06:53Z",
+        "datumAsOf": null,
+        "location": "Exact Sentora pathUSD Tempo vault metrics and core roles",
+        "excerpt": "Chain: Tempo; Version: 2.0; Asset: pathUSD; Address: 0x9a044AE05E5e6290DcF56afd69548565e957a626",
+        "assertion": "The exact deployment reports current liquidity, not a contractual maximum realization horizon for the entire deployed pathUSD lending slice. Separately identified idle pathUSD is outside this gap."
+      }
+    },
+    {
+      "_order": 963,
+      "id": "source:f334dce357c40e0bac10a07c",
+      "value": {
+        "url": "https://app.morpho.org/tempo/vault/0x9a044ae05e5e6290dcf56afd69548565e957a626",
+        "observedAt": "2026-10-15T11:06:53Z",
+        "datumAsOf": null,
+        "location": "Exact Tempo core roles table; owner and curator",
+        "excerpt": "owner: 0xe8C9C99EcaD0686A14A00d8521c572281E938008; curator: 0x9e396dE3312D373b87F9BD8763fb48184b42aac0",
+        "assertion": "Publishes both exact Tempo controller addresses, not signer human identity, independent operational key custody or signing-policy attestation. Current pinned Safes remain 1-of-1."
+      }
+    },
+    {
+      "_order": 2142,
+      "id": "source:3a8d715245251ac5f99bc57d",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-29T19:16:00Z",
+        "datumAsOf": null,
+        "location": "In-Kind Redemptions with forceDeallocate",
+        "excerpt": "In-kind redemption in Morpho Vault V2 transfers a user's position from the vault itself to one of its underlying adapters. It does not withdraw assets out of the Morpho protocol; instead, it shifts the user's exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "Exit mechanics are documented, but no exact-holder enforceable allocation or encumbrance right, and no competing-creditor protection, is stated for deployed lending positions."
+      }
+    },
+    {
+      "_order": 2143,
+      "id": "source:964a7cccb5a7c47e3027081d",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": null,
+        "location": "§4.3 Vaults",
+        "excerpt": "Vaults referenced in the Offerings are non-custodial smart contract-based software configurations deployed on public blockchain networks. Sentora does not custody, possess, control, or manage assets deposited into Vaults and does not have unilateral authority to access, withdraw, redirect, or otherwise control user assets.",
+        "assertion": "Terms version 'Last Updated: June 2026'. The curator disclaims custody and unilateral control but publishes no allocation/encumbrance rights, competing-creditor ranking, lien or reuse limits over deployed vault positions."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

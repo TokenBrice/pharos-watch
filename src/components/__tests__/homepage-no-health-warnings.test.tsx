@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { Suspense, lazy, type ComponentType, type ReactNode } from "react";
-import { act, cleanup, fireEvent, render as rtlRender, waitFor } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -169,7 +169,7 @@ beforeAll(async () => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 }, 60_000);
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); });
+afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
 
 describe.each(CASES)("homepage under $label", (c) => {
   it.each(SECTIONS)("%s renders without data-health UI", async (_name, renderSection) => {

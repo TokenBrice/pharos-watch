@@ -121,7 +121,13 @@ export async function measureEnumeratedLiquityV2(
       spDeposits: spDepositsRaw,
       stabilityPool,
     } = await readLiquityV2Branch({
-      afterDebt: async (branchDebt) => {
+      afterDebt: async (branchDebt, branchCollateral) => {
+        requireCheck(
+          checks,
+          `branch[${index}].positive-state`,
+          branchCollateral > 0n && branchDebt > 0n,
+          `collateral ${branchCollateral} and debt ${branchDebt} are positive`,
+        );
         if (!expected.activePool) return;
         activePool = decodeAddressWord(
           await caller.call({
@@ -171,12 +177,6 @@ export async function measureEnumeratedLiquityV2(
         stabilityPool: `controller[${index}].stabilityPool`,
       },
     });
-    requireCheck(
-      checks,
-      `branch[${index}].positive-state`,
-      collateralRaw > 0n && debtRaw > 0n,
-      `collateral ${collateralRaw} and debt ${debtRaw} are positive`,
-    );
     requireCheck(checks, `branch[${index}].price-positive`, priceRaw > 0n, `protocol price ${priceRaw} is positive`);
 
     if (shutdownTime !== 0 || !redeemable) {

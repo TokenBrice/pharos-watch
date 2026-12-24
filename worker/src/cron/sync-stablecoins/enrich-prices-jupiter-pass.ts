@@ -82,6 +82,7 @@ export async function runJupiterPass(
 ): Promise<EnrichPassResult> {
   const deadlineMs = Date.now() + JUPITER_READ_BUDGET_MS;
   let resolved = 0;
+  let augmented = 0;
   const diagnostics: PricingProviderAttemptDiagnostic[] = [];
   const fallbackCandidates: JupiterCandidate[] = collectMissingPriceCandidates(assets, (asset) => {
     const mint = SOLANA_MINT_BY_ID.get(asset.id);
@@ -199,7 +200,7 @@ export async function runJupiterPass(
           applyResolvedPrice(assets[entry.index], usdPrice, "jupiter", "fallback", freshness.observedAt, "upstream");
           resolved += 1;
         } else if (applyJupiterPrimaryAugmentation(assets[entry.index], usdPrice)) {
-          resolved += 1;
+          augmented += 1;
         }
       }
     }
@@ -218,7 +219,7 @@ export async function runJupiterPass(
     });
   }
 
-  return { resolved, failures, diagnostics };
+  return { resolved, augmented, failures, diagnostics };
 }
 
 function collectPrimaryAugmentationCandidates(assets: PeggedAsset[]): JupiterCandidate[] {
@@ -441,8 +442,9 @@ async function fetchSolanaObservation(
 
     try {
       const payload: unknown = JSON.parse(result.body);
+      const record = readRecord(payload);
       const parsed = SolanaSlotResponseSchema.safeParse(payload);
-      if (!parsed.success || readRecord(payload)?.error != null) {
+      if (!parsed.success || !record || record.jsonrpc !== "2.0" || record.id !== 1 || record.error !== undefined) {
         diagnostic.errorClass = "invalid-shape";
         diagnostic.errorMessage = `Expected Solana ${method} JSON-RPC result`;
         diagnostic.rejectionReasonCounts = { "invalid-shape": 1 };

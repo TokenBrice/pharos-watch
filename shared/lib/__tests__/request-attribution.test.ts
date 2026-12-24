@@ -25,10 +25,7 @@ function createRecorder(overrides: Partial<CreateBufferedAttributionRecorderOpti
   return createBufferedAttributionRecorder<TestEntry>({
     batchSize: 1,
     flushDelayMs: 100,
-    pruneIntervalSec: 3_600,
-    retentionSec: 86_400,
     insertSql: "INSERT test attribution",
-    pruneSql: [],
     logLabel: "test",
     buildKey: (entry) => `${entry.bucketStart}:${entry.route.routeKey}:${entry.source}`,
     bindInsertParams: (entry) => [entry.bucketStart, entry.route.routeKey, entry.requestCount],
@@ -94,7 +91,7 @@ describe("createBufferedAttributionRecorder", () => {
     const recorder = createRecorder();
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const record = recorder.record(db, makeEntry("first"), 1_700_000_000);
+    const record = recorder.record(db, makeEntry("first"));
     await vi.advanceTimersByTimeAsync(100);
     await vi.advanceTimersByTimeAsync(100);
     await record;
@@ -112,13 +109,13 @@ describe("createBufferedAttributionRecorder", () => {
       if (unavailable) throw new Error("unavailable");
     });
     const recorder = createRecorder();
-    const old = recorder.record(db, { ...makeEntry("same"), requestCount: 3 }, 1_700_000_000);
+    const old = recorder.record(db, { ...makeEntry("same"), requestCount: 3 });
     await vi.runAllTimersAsync();
     await old;
     expect(rows).toEqual([]);
     expect(vi.getTimerCount()).toBe(0);
     unavailable = false;
-    const current = recorder.record(db, makeEntry("same"), 1_700_000_001);
+    const current = recorder.record(db, makeEntry("same"));
     await vi.runAllTimersAsync();
     await current;
     expect(rows).toEqual([[1_700_000_000, "same", 4]]);
@@ -134,7 +131,7 @@ describe("createBufferedAttributionRecorder", () => {
     });
     const recorder = createRecorder();
 
-    const record = recorder.record(db, makeEntry("once"), 1_700_000_000);
+    const record = recorder.record(db, makeEntry("once"));
     await vi.runAllTimersAsync();
     await record;
 

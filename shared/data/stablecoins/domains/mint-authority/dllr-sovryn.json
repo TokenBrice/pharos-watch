@@ -7,6 +7,9 @@
     "summary": "DLLR's current Mynt aggregator mints against deposited bAssets, but the token-owning 48-hour Timelock can replace the authorized MassetManager with any nonzero address, which can mint without a deposit or numeric cap. D14 is unbounded with continuous basket reconciliation. GovernorAlpha's nonzero guardian can change the Timelock admin without token voting, so the sole-governor gate fails.",
     "upgradeability": {
       "model": "transparent-proxy",
+      "deploymentRefs": [
+        "rootstock:0xc1411567d2670e24d9c4daaa7cda95686e1250aa"
+      ],
       "proxyAddresses": [
         "0x5f777270259e32f79589fe82269db6209f7b7582"
       ],
@@ -39,6 +42,9 @@
         "authorityType": "contract",
         "directMintAbility": "cap-limited",
         "chain": "rootstock",
+        "deploymentRefs": [
+          "rootstock:0xc1411567d2670e24d9c4daaa7cda95686e1250aa"
+        ],
         "address": "0x5f777270259e32f79589fe82269db6209f7b7582",
         "capDescription": "Mints DLLR 1:1 only against deposited accepted bAssets (ZUSD, DOC); supply is bounded by deposited underlying stablecoins, not a fresh CDP.",
         "canRaiseCap": false,
@@ -59,6 +65,9 @@
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "chain": "rootstock",
+        "deploymentRefs": [
+          "rootstock:0xc1411567d2670e24d9c4daaa7cda95686e1250aa"
+        ],
         "address": "0x6496df39d000478a7a7352c01e0e713835051ccd",
         "observedAt": "2026-10-01",
         "observedBlock": 9286816,

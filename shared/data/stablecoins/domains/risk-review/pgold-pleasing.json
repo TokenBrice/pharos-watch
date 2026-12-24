@@ -20,13 +20,13 @@
         "url": "https://sourcify.dev/server/v2/contract/42161/0xd81ea1e2179c983a45aa95929f189c2bd59788d7?fields=sources,abi"
       }
     ],
-    "evidence": "PGOLD's material deployment is Arbitrum 0x3e76bb02286bfeaa89dd35f11253f2cbce634f91 at 94.3089% of supply; Pharos 5.1269%, Ethereum 0.564% and ApeChain 0.0003% are sub-threshold. At Arbitrum block 516203963 (2026-10-19T06:15:56Z) the EIP-1967 implementation is verified PGOLDToken 0xd81ea1e2179c983a45aa95929f189c2bd59788d7, owner() is 0x142a96Da210DeC495a76E56058563549ac12BAB4, and isUseBlackList() is true. PGOLDToken's onlyOwner setBlackList(bool,address[],bool[]) sets per-address flags and _beforeTokenTransfer reverts transfers from or to a blacklisted address while the switch is enabled. A live owner-controlled blacklist is therefore active on the material deployment; the issuer Token Features and Terms of Sale disclosures remain consistent with it but are no longer the verdict basis.",
+    "evidence": "PGOLD's material deployment is Arbitrum 0x3e76bb02286bfeaa89dd35f11253f2cbce634f91 at 94.3089% of supply; Pharos 5.1269%, Ethereum 0.564% and ApeChain 0.0003% are sub-threshold. At Arbitrum block 516203963 (2026-10-19T06:15:56Z) the EIP-1967 implementation is verified PGOLDToken 0xd81ea1e2179c983a45aa95929f189c2bd59788d7, owner() is 0x142a96Da210DeC495a76E56058563549ac12BAB4, and isUseBlackList() is true. PGOLDToken's onlyOwner setBlackList(bool,address[],bool[]) sets per-address flags and _beforeTokenTransfer reverts transfers from or to a blacklisted address while the switch is enabled. At Arbitrum block 535936263 (2026-12-23) the owner and implementation were unchanged, and the implementation's onlyOwner burnFrom(address,uint256) checks no allowance, so the owner can also burn any holder's balance on Arbitrum. A live owner-controlled blacklist is therefore active on the material deployment; the issuer Token Features and Terms of Sale disclosures remain consistent with it but are no longer the verdict basis.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "Arbitrum is PGOLD's only native issuance chain. Ethereum and Pharos are Chainlink CCIP burn/mint representations from the Arbitrum LockReleaseTokenPool; ApeChain is a LayerZero OFT from the Arbitrum OFT Adapter, issuer-deprecated in June 2026. The external message-validation, pool, adapter, and representation-admin surfaces support the aggregate external-lock-mint tier.",
+    "summary": "Arbitrum is PGOLD's only native issuance chain. Ethereum and Pharos are Chainlink CCIP burn/mint representations from the Arbitrum LockReleaseTokenPool; ApeChain, issuer-deprecated in June 2026, and Berachain are LayerZero OFTs from the Arbitrum OFT Adapter, which also has a peer set to an unused Pharos OFT (0x164c440683bea63a07052259f0b324ec8b1cce06, zero supply at Pharos block 26305464). The external message-validation, pool, adapter, and representation-admin surfaces support the aggregate external-lock-mint tier.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex PGOLD bridge-route correction",
     "confidence": "verified",
@@ -224,7 +224,7 @@
     "controls": [
       {
         "id": "pgold-arbitrum-ccip-lock-release-pool",
-        "label": "PGOLD Arbitrum CCIP LockReleaseTokenPool 1.5.1",
+        "label": "PGOLD Arbitrum CCIP LockReleaseTokenPool 1.5.1 owner",
         "routeRefs": [
           "ethereum:0xfb0bd86210d2a10543bb40289e92d108b3a5334f",
           "pharos:0x531f1e4a3ca96b9f42467659d8088b07fe8d2839"
@@ -244,7 +244,7 @@
           "eoa:arbitrum:0x142a96da210dec495a76e56058563549ac12bab4",
           "ccip-router:arbitrum:0x141fa059441e0ca23ce184b6a78bafd2a517dde8"
         ],
-        "authorityType": "contract",
+        "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "lockboxOrEscrow": "At Arbitrum block 495272772, the Chainlink PGOLD directory lists 0x5b5ce779709360a6b6906b79cac5029a5b7ccdc4 as the Arbitrum LockReleaseTokenPool. It locks canonical PGOLD and releases it against the CCIP route while the Ethereum and Pharos BurnMintTokenPools mint representations.",
@@ -258,8 +258,8 @@
         "bypassSurfaces": [
           "The shared issuer EOA administers the canonical-side CCIP pool; this bridge capability is assessed here and is not counted as native Ethereum or Pharos mint authority."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 495272772,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535821641,
         "sources": [
           {
             "label": "PGOLD Arbitrum CCIP LockReleaseTokenPool",
@@ -274,11 +274,11 @@
             "url": "https://arb1.arbitrum.io/rpc"
           }
         ],
-        "evidence": "At Arbitrum block 495272772 (2026-08-16T21:49:25Z), the PGOLD CCIP source pool was 0x5b5ce779709360a6b6906b79cac5029a5b7ccdc4, its owner() was issuer EOA 0x142a96da210dec495a76e56058563549ac12bab4, and the CCIP router was 0x141fa059441e0ca23ce184b6a78bafd2a517dde8. The Chainlink directory identifies the source as LockReleaseTokenPool 1.5.1 and the Ethereum and Pharos legs as BurnMintTokenPool 1.5.1; this is bridge accounting and escrow rather than a second native issuance path."
+        "evidence": "At Arbitrum block 495272772 (2026-08-16T21:49:25Z), the PGOLD CCIP source pool was 0x5b5ce779709360a6b6906b79cac5029a5b7ccdc4, its owner() was issuer EOA 0x142a96da210dec495a76e56058563549ac12bab4, and the CCIP router was 0x141fa059441e0ca23ce184b6a78bafd2a517dde8. The Chainlink directory identifies the source as LockReleaseTokenPool 1.5.1 and the Ethereum and Pharos legs as BurnMintTokenPool 1.5.1; this is bridge accounting and escrow rather than a second native issuance path. At Arbitrum block 535821641 the owner address still had no code: it is a single key with no multisig, module, guard or delay, and it sets the pool's remote chains and rate limits immediately."
       },
       {
         "id": "pgold-ethereum-ccip-burn-mint-pool",
-        "label": "PGOLD Ethereum CCIP BurnMintTokenPool 1.5.1",
+        "label": "PGOLD Ethereum CCIP BurnMintTokenPool 1.5.1 owner",
         "routeRefs": [
           "ethereum:0xfb0bd86210d2a10543bb40289e92d108b3a5334f"
         ],
@@ -297,7 +297,7 @@
           "contract:ethereum:0xf3067615579d59c64f16f1382b6a8032622f810a",
           "eoa:ethereum:0x142a96da210dec495a76e56058563549ac12bab4"
         ],
-        "authorityType": "contract",
+        "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "trustedPeerOrRemote": "At Ethereum block 25770422, the PGOLD BurnMintTokenPool was paired by the Chainlink directory with Arbitrum LockReleaseTokenPool 0x5b5ce779709360a6b6906b79cac5029a5b7ccdc4; exact lane-specific remote configuration was not independently enumerated.",
@@ -310,8 +310,8 @@
         "bypassSurfaces": [
           "The shared issuer EOA administers the Ethereum CCIP pool and token CCIPAdmin surface; this is bridge administration and bridge minting, not native Ethereum issuance."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770422,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689453,
         "sources": [
           {
             "label": "PGOLD Ethereum CCIP BurnMintTokenPool",
@@ -330,11 +330,11 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Ethereum block 25770422 (2026-08-16T21:49:11Z), token 0xfb0bd86210d2a10543bb40289e92d108b3a5334f getMinters() returned only 0xf3067615579d59c64f16f1382b6a8032622f810a; a mint simulation from the issuer EOA reverted while the same call from the pool succeeded. The pool owner() and token getCCIPAdmin() were issuer EOA 0x142a96da210dec495a76e56058563549ac12bab4, and the configured router was 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d. The pool's bridge mint is therefore retained as route-scoped adverse evidence, not canonical Mint Authority."
+        "evidence": "At Ethereum block 25770422 (2026-08-16T21:49:11Z), token 0xfb0bd86210d2a10543bb40289e92d108b3a5334f getMinters() returned only 0xf3067615579d59c64f16f1382b6a8032622f810a; a mint simulation from the issuer EOA reverted while the same call from the pool succeeded. The pool owner() and token getCCIPAdmin() were issuer EOA 0x142a96da210dec495a76e56058563549ac12bab4, and the configured router was 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d. The pool's bridge mint is therefore retained as route-scoped adverse evidence, not canonical Mint Authority. At Ethereum block 26689453 the owner address still had no code: it is a single key with no multisig, module, guard or delay, and it sets the pool's remote chains and rate limits immediately."
       },
       {
         "id": "pgold-pharos-ccip-burn-mint-pool",
-        "label": "PGOLD Pharos CCIP BurnMintTokenPool 1.5.1",
+        "label": "PGOLD Pharos CCIP BurnMintTokenPool 1.5.1 owner",
         "routeRefs": [
           "pharos:0x531f1e4a3ca96b9f42467659d8088b07fe8d2839"
         ],
@@ -353,7 +353,7 @@
           "contract:pharos:0x944ed1b0a0f9de55a21f0372652ba1bf05194aa4",
           "eoa:pharos:0x142a96da210dec495a76e56058563549ac12bab4"
         ],
-        "authorityType": "contract",
+        "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "trustedPeerOrRemote": "At Pharos block 15194362, the PGOLD BurnMintTokenPool was paired by the Chainlink directory with Arbitrum LockReleaseTokenPool 0x5b5ce779709360a6b6906b79cac5029a5b7ccdc4; exact lane-specific remote configuration was not independently enumerated.",
@@ -366,8 +366,8 @@
         "bypassSurfaces": [
           "The shared issuer EOA administers the Pharos CCIP pool and token CCIPAdmin surface; this is bridge administration and bridge minting, not native Pharos issuance."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 15194362,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26313772,
         "sources": [
           {
             "label": "PGOLD Pharos CCIP BurnMintTokenPool",
@@ -382,7 +382,7 @@
             "url": "https://rpc.pharos.xyz"
           }
         ],
-        "evidence": "At Pharos block 15194362 (2026-08-16T21:49:23Z), the PGOLD token's sole minter was 0x944ed1b0a0f9de55a21f0372652ba1bf05194aa4 and a pool-originated mint simulation succeeded while the issuer EOA simulation reverted. The pool owner() and token getCCIPAdmin() were issuer EOA 0x142a96da210dec495a76e56058563549ac12bab4, and the configured router was 0x4e52dd94e9bcfefe3c78153bdfb0ab1d30687297. The pool's bridge mint is retained here as route-scoped adverse evidence, not canonical Mint Authority."
+        "evidence": "At Pharos block 15194362 (2026-08-16T21:49:23Z), the PGOLD token's sole minter was 0x944ed1b0a0f9de55a21f0372652ba1bf05194aa4 and a pool-originated mint simulation succeeded while the issuer EOA simulation reverted. The pool owner() and token getCCIPAdmin() were issuer EOA 0x142a96da210dec495a76e56058563549ac12bab4, and the configured router was 0x4e52dd94e9bcfefe3c78153bdfb0ab1d30687297. The pool's bridge mint is retained here as route-scoped adverse evidence, not canonical Mint Authority. At Pharos block 26313772 the owner address still had no code: it is a single key with no multisig, module, guard or delay, and it sets the pool's remote chains and rate limits immediately."
       },
       {
         "id": "pgold-arbitrum-oft-adapter-owner",

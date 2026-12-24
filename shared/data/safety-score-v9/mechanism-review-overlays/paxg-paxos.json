@@ -1,0 +1,40 @@
+{
+  "overlays": [
+    {
+      "_order": 93,
+      "assetId": "paxg-paxos",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Pax Gold terms and conditions",
+          "url": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"
+        },
+        {
+          "label": "PAXG transparency and monthly attestation index",
+          "url": "https://www.paxos.com/paxg-transparency"
+        },
+        {
+          "label": "KPMG PAXG redemption-assets report as of May 29, 2026",
+          "url": "https://framerusercontent.com/assets/V9r8HlI6Q7XkJUWPk6VjXu844.pdf"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "strong"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      },
+      "notes": "Carries forward the 2026-07-15 review: current PAXG terms make holders beneficial and fractional owners of allocated London Good Delivery bars held through the federally regulated Paxos trust structure, and KPMG's May 29, 2026 report independently reconciles 467,075 redeemable tokens to 467,075 fine troy ounces and names Brink's Global Services and ICBC Standard Bank as the LBMA-approved vault providers, supporting strong claim and segregation and strong custody continuity. Added in this pass: assurance and reconciliation is adequate because the same KPMG attestation provides a current, itemized, independent assets-and-liabilities reconciliation of redeemable tokens to vaulted fine troy ounces on a monthly cadence; adequate rather than strong because the engagement is an attestation over redemption assets rather than an audit or examination of the full reserve relationship. Not established: the June 2026 or later KPMG report was not reviewed in this pass, and per-bar allocation lookup for individual holders remains a Paxos-operated service rather than an independent disclosure.\n\nv9.14 phase-2 migration (2026-08-09): archetype moved from fiat-cash to commodity-claim. claimAndSegregation carries over verbatim as titleAndAllocation; custodyContinuity and assuranceAndReconciliation keep their keys, values, and evidence.\n\n2026-08-11 physical-redemption review: the binding PAX Gold Terms section 11 gives verified holders an allocated-gold redemption route, subject to due diligence and delivery instructions, with a minimum of 430 PAXG plus the applicable fee for each London Good Delivery bar and settlement described as taking several business days. KPMG's May 29, 2026 examination independently reconciles the redeemable PAXG liability to the fine-troy-ounce redemption assets, but expressly does not examine the holder terms or execution of redemption. The enforceable route plus independently reconciled redemption-asset perimeter supports limited, not adequate, physicalRedemption."
+    }
+  ]
+}

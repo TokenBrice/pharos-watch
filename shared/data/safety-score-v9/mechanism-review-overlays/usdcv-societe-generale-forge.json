@@ -1,0 +1,64 @@
+{
+  "overlays": [
+    {
+      "_order": 63,
+      "assetId": "usdcv-societe-generale-forge",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "SG-FORGE USDCV whitepaper (EEA holder claim, segregated account, and BNY Mellon custody)",
+          "url": "https://www.sgforge.com/wp-content/uploads/2025/08/SG-Forge-USDCV-White-Paper_V2.0_Ethereum_Solana_11082025.pdf"
+        },
+        {
+          "label": "SG-FORGE CoinVertible product page (daily self-reported collateral disclosure)",
+          "url": "https://www.sgforge.com/product/coinvertible/"
+        },
+        {
+          "label": "Ethereum finalized totalSupply read for USDCV",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Solana finalized token-supply read for USDCV",
+          "url": "https://api.mainnet-beta.solana.com"
+        },
+        {
+          "label": "USDCV MiCA white paper v2.2, September 2026 (I.07, D.1, D.3, D.10)",
+          "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf"
+        },
+        {
+          "label": "ESMA interim MiCA register: USDCV EMT row naming Societe Generale - Forge and ACPR",
+          "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+        }
+      ],
+      "notes": "SG-FORGE's MiCA whitepaper gives eligible EEA holders an at-par redemption claim and describes an exclusive insolvency-protected claim over collateral held in a French-law segregated account. Because the evidence is a current ACPR-notified MiCA white paper but has no independent reserve attestor, claim and segregation is adequate rather than strong; the same rung applies to EURCV, which carries the same clauses. 2026-10-21: reviewed against white paper v2.2 (2026-09-30); the superseded v2.0 (2025-08) reasoning above is retained as history. The whitepaper names BNY Mellon SA/NV as the initial collateral custodian and permits later custodians, supporting limited custody continuity. Current independent custody assurance, provider allocation, anti-rehypothecation, and failure or replacement mechanics were not established. 2026-07-20 follow-up: SG-FORGE's product page continues to publish a daily self-reported collateral disclosure (USDCV collateral shown 100 percent at BNY as of 2026-07-20), but no independent reserve examination or attestation is published — the whitepaper's audit sections cover only Hacken smart-contract audits — so assurance and reconciliation remains uncurated.\n\n2026-07-29 preparation-only evidence delta under docs/process/mechanism-overlay-evidence-standard.md. assuranceAndReconciliation = limited: SG-FORGE's dated issuer dashboard reports collateral and circulation of 12,422,451.00, and fixed Ethereum and Solana reads independently reproduce exactly 12,422,451 tokens outstanding. This meets limited evidence: structured issuer data with external on-chain liability anchors. Every unavailable conclusion is sourced nondisclosure that retains the bounded gap; it is not a weak or failed grade. This full replacement candidate preserves all existing non-target components, metrics, and sources.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-21",
+            "reviewer": "R2 family-consistency research (SG-FORGE pair)",
+            "rationale": "Same clause set as EURCV in the same white-paper template: Art. 49 at-all-times par claim for EEA holders, exclusive pro-rata claim over the segregated account, protection from other creditors including insolvency under L. 526-32, L. 522-17 segregated-account agreement, Art. 54 collateral rules. The graded fact is the legal claim and segregation structure, which is identical to EURCV's. The absence of an independent reserve report is not a claim defect, it is why the component is adequate rather than strong, and it applies equally to both tokens. limited understated a dated ACPR-notified regulatory filing.",
+            "sources": [
+              {
+                "label": "USDCV MiCA white paper v2.2, September 2026 (I.07, D.1, D.3, D.10)",
+                "url": "https://www.sgforge.com/wp-content/uploads/2026/09/USDCV-WP-Ethereum_Solana_Canton_2026-09-30.pdf"
+              },
+              {
+                "label": "ESMA interim MiCA register: USDCV EMT row naming Societe Generale - Forge and ACPR",
+                "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+              }
+            ]
+          }
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

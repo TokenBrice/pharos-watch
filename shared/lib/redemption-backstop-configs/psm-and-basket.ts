@@ -22,7 +22,6 @@ import {
 } from "./review-dates";
 
 const REVIEWED_BASKET_REDEMPTION_AT = REVIEWED_FIRST_WAVE_AT;
-const REVIEWED_ROUTE_TUNING_AT = "2026-04-04";
 const REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT = "2026-07-19";
 const REVIEWED_MENTO_XOFM_PSM_AT = "2026-07-27";
 const reviewedBasketRedemptionSupplyFull = documentedBoundSupplyFull(REVIEWED_BASKET_REDEMPTION_AT);
@@ -39,7 +38,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssets: ["usdc-circle"],
     routeStatus: "open",
     costModel: undisclosedReviewedFee(
-      "Ondo documents gross 1:1 USDon/USDC swaps for separately whitelisted callers, subject to opposite-token inventory. The verified USDonManager delegates redemption to BaseRWAManager, including the configured redemption-fee module and user-specific registry/router checks. Public gross-parity wording does not establish a complete current request-specific fee, gas or net-output bound.",
+      "Ondo documents gross 1:1 USDon/USDC swaps for separately whitelisted callers, subject to opposite-token inventory. The verified USDonManager delegates redemption to BaseRWAManager, including the configured redemption-fee module and user-specific registry/router checks. USDonManager currently charges no redemption fee: its OndoFees module (0xE1cb24077d77d2fE763fCAC63e5653D97dc8D20C) sets the USDon default to 0 flat and 0 bps with no user-specific fee configured. Ondo can change it, and gas is separate.",
     ),
     docs: [
       sourceRef("Ondo available assets", "https://docs.ondo.finance/ondo-stocks/available-assets.md", ["route"]),
@@ -79,6 +78,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       "Exact implementation 0xdc6ed7834f8693fc2691e1b70ea0ccec557c8f26 exposes inherited permissionless buyAsset(minAmount, receiver): approve USDXL, transferFrom the holder, burn gross USDXL and transfer underlying in the same transaction. notFrozen/notSeized and available liquidity/current exposure constrain execution; a revert is not evidence of whole-asset exhaustion. The separate buyHyAsset output is a lending receipt and is not included in this route.",
       "Observed 2026-10-11T08:41:02.546Z at block 48242188, hash 0xc62a075168a1e32283bf5179255452cc1d2936d058c3f6cb896859e00c77c96f, timestamp 2026-10-11T08:40:05Z: EIP-1967 implementation, USDXL_TOKEN and UNDERLYING_ASSET match the exact identities; getIsFrozen and getIsSeized return false. These snapshots are not a permanent open-state guarantee or exact-request execution certificate.",
       "The live app advertises Burn USDXL to redeem USDT0, subject to available liquidity. The agent-reference bundle still says direct redemptions are not currently enabled; verified exact implementation, pinned identities and displayed Buy Asset transactions corroborate the current route without inventing its launch date. No supply-full bound, static sampled capacity, zero fee, fee maximum or end-to-end cross-chain settlement bound is authored.",
+      "Admin powers read 2026-12-23 at HyperEVM block 54653564: the 2-of-3 Safe 0xc2b3075fb1ac9f5ecc1e2c07da8bccc43e7083fb holds the GSM default admin role, which can transfer any token the module holds, including the hyUSDT0 receipts that back redemptions, with no timelock. EOA 0x096f03ae4c33e9c9c0ec0dcba29645382c38896b holds CONFIGURATOR_ROLE and can replace the fee strategy and set the exposure cap.",
     ],
   },
   "cusd-cap": {
@@ -101,7 +101,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "Cap docs describe cUSD as always redeemable against the underlying reserve basket, with dynamic interest rates preventing full utilization so withdrawals remain atomic",
-      "At Ethereum block 26481069 (2026-11-23T23:17:35Z; hash 0x3b55da302cb4986b9fc9d5915a9033434709f06086a050f4c5ebddb66abd2386), the cUSD vault assets() list contained only USDC (0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48); WTGXX (0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c) is no longer in assets() and reads totalSupplies=0, availableBalance=0. USDC reads totalSupplies=54,106,129.038321, totalBorrows=46,862,287.729207, availableBalance=7,243,841.309114, paused()=false, getRedeemFee()=0.",
+      "At Ethereum block 26481069 (2026-11-23T23:17:35Z; hash 0x3b55da302cb4986b9fc9d5915a9033434709f06086a050f4c5ebddb66abd2386), the cUSD vault assets() list contained only USDC (0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48); WTGXX (0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c) is no longer in assets() and reads totalSupplies=0, availableBalance=0. USDC reads totalSupplies=54,106,132.708337, totalBorrows=46,862,291.661367, availableBalance=7,243,841.046970, paused()=false, getRedeemFee()=0.",
     ],
   },
   "honey-berachain": {
@@ -112,7 +112,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssets: ["usdc-circle", "usdt-tether", "pyusd-paypal", "usde-ethena"],
     costModel: {
       ...documentedVariableFee(
-        "Normal redemptions are asset-specific: 0 bps for USDT/byUSD and 5 bps for USDC/USDe; stress Basket Mode returns a proportional collateral basket instead. The current collateral-specific fee table (reviewed 2026-10-03) caps the redemption fee at 5 bps; gas and live redeem-rate constraints remain", "documented-variable",
+        "Normal redemptions are asset-specific: 0 bps for USDC.e, USD₮0 and BYUSD and 5 bps for USDe; stress Basket Mode returns a proportional collateral basket instead. On-chain redeemRates() (read 2026-12-22) put the highest redemption fee at 5 bps, although Berachain's published fee table also lists 5 bps for USDC; gas and live redeem-rate constraints remain", "documented-variable",
       ),
       feeBpsMin: 0,
       feeBpsMax: 5,
@@ -129,7 +129,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       "Modeled against Basket Mode because the stress-state redemption path turns exits into proportional basket withdrawals when collateral becomes unstable",
       "Capacity became live-direct 2026-08-12: the gated probe enumerates the HoneyFactory's registered assets and their collateral vaults, verifying the factory's own `honey()` resolves to the tracked token before reading vault holdings, so the documented full-supply model is replaced by what the vaults actually hold.",
       "The documented asset-specific fee schedule above is now bounded by live telemetry as well: the probe reads each asset's `redeemRates()` and takes the least favourable as the route's max fee.",
-      "Verified at Berachain block 24750999: `honey()` resolved to the tracked token, `isBasketModeEnabled()` was false for both mint and redeem, all four registered assets read `isPegged()` true, and the vaults held 7,831,557.70 against a HONEY supply of 7,831,365.98. Live `redeemRates()` were 0 bps on three assets and exactly 5 bps on the fourth, matching the documented schedule.",
+      "Verified at Berachain block 24750999: `honey()` resolved to the tracked token, `isBasketModeEnabled()` was false for both mint and redeem, all four registered assets read `isPegged()` true, and the vaults held 7,831,557.70 against a HONEY supply of 7,831,365.98. Live `redeemRates()` were 0 bps on USDC.e, BYUSD and USD₮0 and exactly 5 bps on USDe.",
     ],
   },
   "dai-makerdao": {
@@ -180,7 +180,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "XOFm's legacy Mento Broker route is a permissionless atomic XOFm -> USDm swap, rather than the CDP collateral-redemption route used by Mento's CDP-backed FX assets.",
-      "Fresh Mento telemetry enumerates the XOFm/USDm BiPoolManager exchange on Celo each run and uses its USDm counter bucket as the live direct capacity bound; the adapter fails closed if the exchange identity, counter bucket, or spread cannot be read.",
+      "Fresh Mento telemetry enumerates the XOFm/USDm BiPoolManager exchange on Celo each run and bounds live direct capacity by the Broker trading limits, breaker and oracle state and an executable quote; the adapter fails closed if any of these reads fail.",
       "USDm is tracked as cusd-celo, so the direct Broker output is a scoreable stablecoin output without asserting a fiat or reserve-basket redemption.",
     ],
   },
@@ -237,7 +237,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     },
     ...documentedBoundSupplyFull(REVIEWED_YIELD_COVERAGE_WAVE_AT),
     outputAssetType: "stable-basket",
-    outputAssets: ["dllr-sovryn", "doc-money-on-chain", "usdt-tether", "usdc-circle", "dai-makerdao", "usdrif-rif"],
+    outputAssets: ["dllr-sovryn", "doc-money-on-chain", "usdt-tether", "usdc-circle", "dai-makerdao"],
     costModel: documentedVariableFee(
       "BabelFish uses basket-balancing withdrawal fees rather than one fixed public redemption fee", "documented-variable",
     ),
@@ -296,25 +296,26 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssets: ["usdc-circle", "usdt-tether"],
     capacityModel: { kind: "reserve-sync-metadata" },
     costModel: fixedFee(
-      10,
-      "Fresh live mainnet GSM telemetry uses the current worst tracked buy fee; the reviewed fallback bound is 10 bps when telemetry is unavailable",
+      15,
+      "Fresh live mainnet GSM telemetry uses the current worst tracked buy fee; the reviewed fallback bound is 15 bps when telemetry is unavailable",
     ),
-    reviewedAt: REVIEWED_ROUTE_TUNING_AT,
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRef("Aave Stability Module", "https://aave.com/help/gho-stablecoin/stability-module", ["route", "fees"]),
     ],
     notes: [
       "Immediate capacity is sourced from live tracked mainnet GSM backing and excludes frozen or seized modules at runtime",
       "When reserve sync is degraded only because residual GHO issuance remains outside configured GSM modules, redemption still uses the tracked swappable GSM backing as a conservative live lower bound instead of dropping the route entirely",
+      "The mainnet modules pay out Aave wrapper shares (waEthUSDC and waEthUSDT). Turning them into USDC or USDT takes a second withdrawal that depends on available Aave liquidity. At Ethereum block 26692367 (2026-12-23) that liquidity covered the full wrapper balance of both modules.",
     ],
   },
   "usdd-tron-dao-reserve": {
     ...psmSwapBase,
     outputAssets: ["usdt-tether"],
-    capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.16, confidence: "documented-bound" },
+    capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.05, confidence: "documented-bound" },
     costModel: fixedFee(
       0,
-      "USDD docs describe 1:1 PSM conversions between USDD and USDT/USDC/TUSD, and the deployed Tron PSM's `tout()` reads 0 bps on-chain",
+      "USDD docs describe 1:1 PSM conversions between USDD and USDT/USDC, and the deployed Tron USDT PSM's `tout()` reads 0 bps on-chain",
     ),
     reviewedAt: REVIEWED_EXIT_CREDIT_AT,
     docs: [
@@ -323,75 +324,17 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "Fresh live telemetry reads the Tron PSM GemJoin's current USDT balance as the direct redeemable bound, after confirming the module's identity wiring and that buying is enabled",
-      "The reviewed 16% bound is retained only as the fallback when that live read is unavailable; it matches the tracked USDT PSM reserve share and does not claim the full collateralized USDD system is instantly redeemable through the PSM",
-    ],
-  },
-  "ist-agoric": {
-    ...psmSwapBase,
-    capacityModel: { kind: "supply-ratio", ratio: 0.6, confidence: "documented-bound", basis: "psm-balance-share" },
-    costModel: undisclosedReviewedFee(
-      "Inter Protocol docs describe 1:1 PSM trades between IST and approved external stable tokens, but public docs reviewed do not publish a numeric redemption fee",
-    ),
-    routeStatus: "unknown",
-    reviewedAt: REVIEWED_EXIT_CREDIT_AT,
-    docs: [
-      sourceRefFull(
-        "Inter Protocol Parity Stability Module",
-        "https://docs.inter.trade/inter-protocol-system-documentation/parity-stability-module",
-      ),
-      sourceRef(
-        "Sunset Inter Protocol and Begin Wind-Down Process",
-        "https://community.agoric.com/t/sunset-inter-protocol-and-begin-wind-down-process/787",
-        ["route", "capacity", "settlement"],
-      ),
-    ],
-    notes: [
-      "Route status set to unknown 2026-08-12: the DCF signaling proposal to sunset Inter Protocol (posted 2025-04-16, voting 2025-04-26 to 2025-04-29) disables new IST vault minting, escalates vault liquidation ratios weekly through 2025-06-26, and targets full shutdown by 2025-06-30, so the reviewed PSM terms below can no longer be assumed open.",
-      "The reviewed 60% bound matches tracked metadata's PSM stablecoin-reserve share and does not claim the overcollateralized vault portion is instantly redeemable through the PSM",
-      "PSM output is an approved external stable token selected by governance; IBC transfer and venue-specific wrapper risk are outside this route score",
-    ],
-  },
-  "fxd-fathom": {
-    ...psmSwapBase,
-    accessModel: "whitelisted-onchain",
-    outputAssets: ["usdt-tether"],
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "psm-balance-share" },
-    costModel: fixedFee(
-      25,
-      "The Fathom whitepaper states a fee of 0.25% is charged for each trade in the Stable Swap module",
-    ),
-    reviewedAt: REVIEWED_EXIT_CREDIT_AT,
-    docs: [
-      sourceRef("Fathom whitepaper v1.0", "https://docs.fathom.fi/whitepaper/version-1.0", [
-        "route",
-        "fees",
-        "access",
-        "settlement",
-      ]),
-      sourceRef(
-        "FXD smart-contract architecture",
-        "https://docs.fathom.fi/fxd-stablecoin/fxd-smart-contract-architecture",
-        ["route", "settlement"],
-      ),
-      sourceRef("FXD XDC deployments", "https://docs.fathom.fi/fxd-stablecoin/deployments/xdc-network", ["route"]),
-      sourceRef("Fathom StableSwapModule on XDC", "https://xdcscan.io/address/0x42c06188B8C03769A1F73B3f31b259271ee3B981", [
-        "route",
-      ]),
-    ],
-    notes: [
-      "Configured 2026-08-12 as the StableSwap Module rail, not CDP repayment: the whitepaper describes trading FXD at a fixed 1 FXD = 1 counter-stablecoin rate inside a pool, which is a holder-exercisable swap rather than the position-specific debt repayment that previously kept this coin unconfigured.",
-      "Access is whitelisted because the same whitepaper states Stable Swap keeps a private list of possible participants to protect the pegging mechanism, and that the FXD Stable Swap arbitrager group is private and not publicly open.",
-      "Output resolved 2026-09-01: the smart-contract architecture page names the deployed pair FXD<->xUSDT, and the documented XDC StableSwapModule 0x42c06188B8C03769A1F73B3f31b259271ee3B981 was read at XDC mainnet block 106731562 (chainId 50): stablecoin() = 0x49d3f7543335cf38fa10889ccff10207e22110b5 (the tracked FXD deployment) and token() = 0xd4b5f10d61916bd6e0860144a91ac658de8a1437, whose symbol() is xUSDT, name() is USDT@xinfin, and decimals() is 6. That is the exact XDC deployment Pharos already tracks under usdt-tether, so the counter-stablecoin is a tracked output rather than an untracked external identity.",
-      "The 10% ratio is a reviewed heuristic for StableSwap pool depth, not a published Fathom figure: no current public source exposes the module's counter-asset balance, per-account limits, or pause state on XDC, and Pharos does not model XDC contracts.",
+      "The reviewed 5% bound is retained only as the fallback when that live read is unavailable; it matches the Tron USDT PSM balance as a share of supply at the 2026-12-22 read and does not claim the full collateralized USDD system is instantly redeemable through the PSM",
+      "Capacity counts only the Tron PSM; separate zero-fee USDT PSMs on Ethereum and BNB Chain are not included.",
     ],
   },
   "hollar-hydrated": {
     ...psmSwapBase,
-    unresolvedOutputAssetKeys: ["asset:ausdt", "asset:ausdc"],
+    unresolvedOutputAssetKeys: ["asset:ausdt", "asset:ausdc", "asset:ausdt-wormhole", "asset:ausdc-wormhole"],
     unresolvedOutputDisposition: "reviewed-external",
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "psm-balance-share" },
+    capacityModel: { kind: "unquantified" },
     costModel: documentedVariableFee(
-      "Hydration's HSM charges a per-collateral `buy_back_fee` held on-chain as a Permill in the pallet's Collaterals storage; the published HOLLAR documentation does not publish that fee as a number", "undisclosed-reviewed",
+      "Hydration's HSM deducts no fee from a sale: it pays the stableswap-pool cost of the HOLLAR raised by the per-collateral buy_back_fee (0.01% on all four collaterals at block 18,447,755) and rejects prices above 0.998 of peg, so a seller receives about the pool price and at most 0.998 per HOLLAR", "undisclosed-reviewed",
     ),
     reviewedAt: REVIEWED_EXIT_CREDIT_AT,
     docs: [
@@ -411,24 +354,28 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
         "Hydration referendum 367: consolidate HSM collateral",
         "https://hydration.subsquare.io/referenda/367",
       ),
+      sourceRefRouteCapacity(
+        "Hydration referendum 465: Wormhole aUSDT and aUSDC as HSM collateral",
+        "https://hydration.subsquare.io/referenda/465",
+      ),
     ],
     notes: [
       "The modeled route is the Hollar Stability Mechanism's `sell` extrinsic, which is a holder-facing PSM swap rather than CDP repayment: the pallet takes any signed origin, burns the received HOLLAR, and pays the seller the configured collateral asset atomically.",
-      "Capacity is conditional by design. Hydration's own documentation states the HSM does not blindly buy any amount of HOLLAR at any time and instead decides when and how much to buy from stableswap-pool conditions; the pallet enforces that through a per-block buyback limit, a maximum buy price coefficient, and the HSM's collateral balance. The 10% ratio is a reviewed heuristic standing in for those unpublished limits, not a Hydration figure.",
-      "Output is one configured collateral asset per sale, not a basket: governance referendum 367 consolidates HSM collateral to aUSDT and aUSDC only. Neither has a tracked Pharos stablecoin id, so both reviewed identities are preserved as unresolved external outputs.",
-      "No fee bound is declared because `buy_back_fee` is a per-collateral on-chain Permill set by governance with no documented ceiling, and Pharos has no Hydration adapter to read its current value each run.",
+      "Capacity is conditional by design. The pallet limits each block's buybacks to a small share of the pool imbalance, rejects prices above a maximum coefficient, and can pay only from the collateral the HSM holds. At Hydration block 18,447,755 (2026-12-22) it held about 13,600 USD of aUSDT and aUSDC; sampled balances ranged from about 7,000 to 677,000 between September 30 and that date. Capacity is therefore left unquantified until a live read exists.",
+      "Output is one configured collateral asset per sale, not a basket. HSM collateral is aUSDT and aUSDC in both their Polkadot and Wormhole versions (four assets; the Wormhole pair was added by referendum 465 in November 2026). None has a tracked Pharos stablecoin id.",
+      "No fee bound is declared because the cost to a seller is the pool discount to par, at least 0.2% under the current 0.998 price limit and with no documented maximum. Governance can change these settings, and Pharos has no Hydration adapter to read them each run.",
     ],
   },
   "usdh-hubble": {
     ...psmSwapBase,
     outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "psm-balance-share" },
+    capacityModel: { kind: "supply-ratio", ratio: 0.89, confidence: "heuristic", basis: "psm-balance-share" },
     costModel: fixedFee(
       50,
       "Hubble's Peg Stability Module documentation lists 50 bps (0.5%) for depositing USDH to redeem another stablecoin, against 0 bps to mint",
     ),
-    routeStatus: "unknown",
-    reviewedAt: REVIEWED_EXIT_CREDIT_AT,
+    routeStatus: "open",
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRef(
         "Hubble Peg Stability Module",
@@ -442,8 +389,8 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "Configured 2026-08-12 as the documented PSM rail rather than CDP repayment: Hubble states USDH now maintains its peg primarily via the Peg Stability Module, which allows zero-slippage swaps between USDH and USDC, so the exit is available to holders who never opened a vault.",
-      "Route status is unknown, not open. Hubble publishes no PSM reserve-account mapping, capacity source, or pause flag, so nothing current proves the swap still executes. The USDH mint remains live on Solana — supply read 1,130,512.428495 at slot 438751843 on 2026-08-12 — which is why the route is modeled at all rather than rejected.",
-      "The 10% ratio is a reviewed heuristic for PSM USDC inventory and is not a published Hubble figure; it deliberately does not claim the overcollateralized vault system is instantly redeemable through the module.",
+      "Route status is open. The PSM reserve account 7AvwRQhSKtUUbEcP4eqYZbbKWgYyygehAqEp68nnc747 records the USDC deposit and a 50 bps burn fee, GlobalConfig 8HuhMF7ppoYdPD9fAdn9d9ZU1rL4ipty6CJEcZ5F17o1 has blockPsmBurn false, and holder redemptions were executing on December 22, 2026. CDP vault redemption is separately switched off (blockRedeem true).",
+      "The ratio reflects the PSM withdrawal cap of 1,000,000 USDC per 8 hours, which was below the 1,053,490 USDC held in the module on December 22, 2026. It does not claim the overcollateralized vaults are redeemable through the module.",
     ],
   },
   "dola-inverse-finance": {
@@ -473,89 +420,83 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssetType: "stable-basket",
     outputAssets: ["usdc-circle", "usdt-tether"],
     capacityModel: { kind: "unquantified" },
-    costModel: undisclosedReviewedFee(
-      "No current exact-BUCK PSM fee schedule was established. The published 30 bps PSM OUT tariff is for USDB, not legacy BUCK; fee-free BUCK-to-USDB migration does not bound the complete stablecoin exit.",
+    costModel: documentedVariableFee(
+      "The V1 Reservoirs charge 30 bps for BUCK to USDC and 100 bps for BUCK to USDT on chain (Sui checkpoint 358874000), but held almost none of either asset at that read. The alternative path migrates BUCK to USDB with no protocol fee, then pays the USDB PSM out fee, 50 bps on chain while the docs state 30 bps.",
+      "documented-variable",
     ),
-    reviewedAt: "2026-10-20",
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRef("Bucket legacy BUCK migration and fee-free 1:1 USDB conversion", "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md", ["route", "fees"]),
       sourceRef("Bucket USDB PSM tariff and output scope", "https://docs.bucketprotocol.io/mechanism/usdb-peg.md", ["route", "fees"]),
     ],
     notes: [
-      "Reviewed 2026-10-20: removed the unsupported 25% BUCK PSM capacity assumption and the USDB-scoped 30 bps tariff. Historical V1 reserve inventory and current V2 USDB collateral are not executable legacy BUCK payout capacity. This is a researched terms gap, not evidence of zero liquidity or a suspended channel.",
+      "Reviewed 2026-12-22: at Sui checkpoint 358874000 the V1 Reservoirs that pay USDC and USDT for BUCK held 0.000581 USDC and 0.036843 USDT, so this route had no usable payout balance. The remaining stablecoin path is the fee-free 1:1 migration to USDB followed by the USDB PSM, which then held 2,421.44 USDC and 33,989.20 USDSUI. Those are USDB balances, not dedicated BUCK payout capacity.",
     ],
   },
   "lisusd-lista": {
     ...psmSwapBase,
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdt-tether", "usdc-circle"],
-    capacityModel: { kind: "supply-ratio", ratio: 0.15, dailyLimitUsd: 500_000, confidence: "documented-bound" },
+    outputAssetType: "stable-single",
+    outputAssets: ["usdt-tether"],
+    capacityModel: { kind: "supply-ratio", ratio: 0.03, dailyLimitUsd: 500_000, confidence: "documented-bound" },
     costModel: fixedFee(
       200,
-      "Lista docs list a 2% fee on lisUSD -> centralized stablecoin conversions and a 500,000 lisUSD daily redemption limit",
+      "Lista PSM charges a 2% fee on lisUSD to USDT conversions, with a 500,000 lisUSD daily redemption limit",
     ),
-    reviewedAt: REVIEWED_BASKET_REDEMPTION_AT,
+    reviewedAt: "2026-12-23",
     docs: [
       sourceRefRouteCapacityFees("Lista docs", "https://docs.bsc.lista.org"),
       sourceRef("Lista website", "https://lista.org/", ["route"]),
     ],
     notes: [
       "Docs also publish a 500,000 lisUSD daily redemption limit for PSM exits",
-      "The reviewed 15% bound matches the tracked centralized-stablecoin PSM share rather than assuming the CDP-backed portion is instantly redeemable through the PSM",
+      "Reviewed 2026-12-23: the USDT PSM vault held 1,671,326 USDT at BSC block 140926358, about 3% of supply; the balance has ranged from about 0.6M to 2.1M USDT on sampled dates in 2026.",
     ],
   },
   "dusd-alto": {
     ...psmSwapBase,
-    outputAssets: ["usdc-circle"],
-    ...documentedBoundSupplyFull(REVIEWED_REMEDIATION_AT),
+    outputAssets: ["frxusd-frax"],
+    capacityModel: { kind: "fixed-usd", amountUsd: 4_197, confidence: "documented-bound" },
+    reviewedAt: "2026-12-22",
     costModel: fixedFee(
-      20,
-      "Alto docs describe a 0.20% (20 bps) fee on both PSM swap directions; PSM capacity is capped at 5M USDC which currently exceeds total DUSD supply",
+      5,
+      "Buying frxUSD with DUSD through Alto's Advanced Permissions frxUSD USM costs 0.05% by default, read on chain at Ethereum block 26689456",
     ),
     docs: [
-      sourceRefRouteCapacityFees("Alto DUSD Peg Stability Module", "https://docs.alto.money/alto-protocol/psm"),
-    ],
-  },
-  "silk-shade-protocol": {
-    ...basketRedeemBase,
-    ...documentedBoundSupplyFull(REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT),
-    outputAssetType: "mixed-collateral",
-    unresolvedOutputDisposition: "issuer-undisclosed",
-    reviewedAt: "2026-08-27",
-    costModel: undisclosedReviewedFee(
-      "Shade Protocol documents Silk redemption pools plus ShadeDAO bond-assisted arbitrage; public docs reviewed do not publish a single fixed bps redemption fee",
-    ),
-    docs: [
-      sourceRefRouteCapacity("Shade Protocol Silk docs", "https://docs.shadeprotocol.io/silk"),
+      sourceRefRouteCapacityFees(
+        "Alto Advanced Permissions frxUSD USM",
+        "https://etherscan.io/address/0xeb7518311543fb6152f31f3c5075cfcb835c95c7#readContract",
+      ),
       sourceRef(
-        "Shade Lend stability mechanisms",
-        "https://docs.shadeprotocol.io/shade-protocol/advanced-topics-apps/lend/stability-mechanisms",
-        ["route", "fees"],
+        "Alto mainnet deployment record",
+        "https://github.com/altomoney/security-review-engagements/blob/main/deployments/mainnet.md",
+        ["route"],
       ),
     ],
     notes: [
-      "Silk tracks a basket of GDP-weighted currencies; redemption pools combined with ShadeLend overcollateralization provide a reviewed basket-exit rail rather than a single-stable PSM",
-      "Output asset type is mixed-collateral because the redeemed basket is not guaranteed to be all-stablecoin; it can include native Shade collateral assets",
-      "Output re-reviewed 2026-08-27: Shade Lend docs state a holder may redeem SILK for collateral from a chosen vault, repaying and receiving pro-rata shares of that vault. The public documentation does not publish a canonical current vault whitelist; its membership is governance-mutable, and the earlier wBTC/USDC evidence was not current issuer-primary documentation. outputAssets is intentionally unset rather than publishing a partial payout composition.",
+      "Anyone can buy frxUSD with DUSD through this module, while minting through it is permissioned. Capacity is the frxUSD it held at Ethereum block 26689456 (2026-12-22). The public USDC PSM was closed on 2026-05-18.",
     ],
   },
   "eusd-electronic-usd": {
     ...basketRedeemBase,
     ...reviewedBasketRedemptionSupplyFull,
     capacityModel: { kind: "reserve-sync-metadata" },
-    outputAssets: ["usdc-circle", "usdt-tether"],
+    outputAssets: ["usdc-circle", "usdt-tether", "gtusdcp-gauntlet", "senpyusdmain-sentora"],
     reviewedAt: REVIEWED_EXIT_CREDIT_AT,
     costModel: fixedFee(
       0,
-      "Reserve's documented DTF fee schedule has exactly two fees — a TVL fee and a mint fee charged whenever a user mints new DTF tokens — so redeeming the pro-rata basket is charged 0 bps",
+      "eUSD is a Reserve Yield DTF (RToken). Its redeem function takes no fee and pays the pro-rata share of the current basket, so redemption costs 0 bps",
     ),
     docs: [
-      sourceRefRouteCapacityAccess(
-        "Reserve DTF minting & redeeming",
-        "https://docs.reserve.org/core-components/index-dtfs/minting-and-redeeming",
+      sourceRef(
+        "Reserve Yield DTF minting & redeeming",
+        "https://docs.reserve.org/core-components/yield-dtfs/minting-and-redeeming",
+        ["route", "access"],
       ),
-      sourceRef("Reserve DTF fees", "https://docs.reserve.org/core-components/index-dtfs/fees", ["fees"]),
-      sourceRef("Reserve DTF mint fee", "https://docs.reserve.org/core-components/index-dtfs/fees/mint-fee", ["fees"]),
+      sourceRef(
+        "Verified RTokenP1 source",
+        "https://sourcify.dev/server/v2/contract/1/0x258ce833cf9ad19208372763a00aa1565dd40b3c?fields=sources",
+        ["route", "capacity", "fees"],
+      ),
       sourceRef(
         "Reserve Electronic USD overview",
         "https://app.reserve.org/ethereum/token/0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f/overview",
@@ -564,7 +505,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "Redemption requires receiving the underlying basket composition rather than selecting a single stablecoin output",
-      "Fee bound declared 2026-08-12: the Reserve fee documentation enumerates a closed schedule of a TVL fee and a mint fee applied \"whenever a user mints new DTF tokens\", and the minting-and-redeeming page describes redemption as a permissionless direct conversion back into the underlying tokens with no charge, so the reviewed ceiling is 0 bps. The previously cited reserve-index doc URLs now 404 and were repointed to their core-components successors.",
+      "eUSD is a Reserve Yield DTF (RToken). Its redeem function takes no fee and pays the pro-rata share of the current basket, so the reviewed ceiling is 0 bps.",
       "Capacity became live-only 2026-08-12, matching the USD3 treatment: the route migrated to the Reserve DTF adapter, which reads the RToken's own `redemptionAvailable()` throttle each run as the direct redeemable bound, so the prior documented-bound full-supply model is removed with no fallback. The throttle refills over time and shrinks as it is drawn down, so no static supply figure represents it and an unavailable read leaves the route unrated rather than restoring full supply.",
       "Verified at Ethereum block 25737172: `redemptionAvailable()` returned exactly 5,000,000.00 against a supply of 22,834,920.56, and the basket handler reached through the RToken's own `main()` reported status SOUND (0). The throttle is therefore binding at roughly 22% of supply, which is what the full-supply model had been overstating.",
     ],
@@ -576,16 +517,17 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       "asset:xpr-network:xtokens:XUSDC",
       "asset:xpr-network:xtokens:XPYUSD",
       "asset:xpr-network:xtokens:XPAX",
+      "asset:xpr-network:mpd.token:MPD",
     ],
     unresolvedOutputDisposition: "reviewed-external",
-    reviewedAt: "2026-10-20",
-    accessModel: "whitelisted-onchain",
+    reviewedAt: "2026-12-22",
+    accessModel: "permissionless-onchain",
     outputAssetType: "stable-basket",
     costModel: fixedFee(
       0,
-      "Metal Dollar materials describe 1:1 redemption into supported basket stablecoins with no slippage, AMM dependency, or trading spread; no separate protocol redemption fee was identified",
+      "XPR Network treasury: zero mint and redemption fee, 1:1. The smaller Ethereum treasury charges a flat 1 XMD mint fee and a flat 1 token redemption fee and prices each asset at its Chainlink feed.",
     ),
-    holderEligibility: "whitelisted-primary",
+    holderEligibility: "any-holder",
     routeExitCorrelation: "same-stablecoin-pool-backing",
     docs: [
       sourceRefRouteCapacityAccess("Metal Dollar product page", "https://www.metallicus.com/metal-dollar"),
@@ -597,20 +539,21 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       sourceRefRouteCapacity("Metal Dollar site", "https://metaldollar.com/"),
     ],
     notes: [
-      "Holder must complete the XPR/Metal account-verification path and use WebAuth Wallet, so access is modeled as whitelisted onchain rather than permissionless.",
+      "XPR Network mint and redeem are open on chain: accounts without any KYC record redeem through xmd.treasury. Ethereum redeem is open to any non-frozen address while unpaused.",
       "Pharos does not currently model XPR Network contracts, so this remains a static documented-bound route unless a supported-chain capacity adapter is added later.",
-      "Source-scoped correction. The direct XMD redemption is an XPR Network treasury exchange into one selected basket token, including local xtokens XUSDC, XPYUSD or XPAX representations. These are not canonical Circle USDC, Paxos PYUSD or USDP. The reviewed guide does not establish a composed bridge withdrawal into those canonical assets, and current reserve research does not verify the wrapper escrow. Preserve the original documented route provenance and holder-verification requirement; keep the complete selected-output candidate set diagnostic without basket weights, combined capacity or canonical-parent valuation.",
+      "Source-scoped correction. The direct XMD redemption is an XPR Network treasury exchange into one selected basket token, including local xtokens XUSDC, XPYUSD or XPAX representations. These are not canonical Circle USDC, Paxos PYUSD or USDP. The reviewed guide does not establish a composed bridge withdrawal into those canonical assets, and current reserve research does not verify the wrapper escrow. Preserve the original documented route provenance; keep the complete selected-output candidate set diagnostic without basket weights, combined capacity or canonical-parent valuation.",
     ],
   },
   "iusd-indigo-protocol": {
     ...psmSwapBase,
+    settlementModel: "immediate",
     outputAssetType: "stable-basket",
     unresolvedOutputAssetKeys: ["usdc-circle", "usdrf-realfi"],
     unresolvedOutputDisposition: "reviewed-external",
-    capacityModel: { kind: "supply-ratio", ratio: 0.15577082, confidence: "heuristic", basis: "psm-balance-share" },
+    capacityModel: { kind: "supply-ratio", ratio: 0.4240, confidence: "heuristic", basis: "psm-balance-share" },
     costModel: fixedFee(50, "Both enabled iUSD pools reported a 0.5% redemption fee on 2026-12-18. The fee manager can change it."),
     routeExitCorrelation: "same-protocol-liquidity",
-    reviewedAt: "2026-12-18",
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRef("Indigo redemptions", "https://docs.indigoprotocol.io/readme/redemptions", [
         "route",
@@ -637,7 +580,8 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     notes: [
       "On 2026-12-18 the Indigo assets API listed two iUSD stablePools, both redemption-enabled at 1:1 before fees. USDCx is 1f3aec8bfe7ea4fe14c5f121e2a92e301afe414147860d557cac7e34.5553444378 and RealFi USDrf (on-chain name USDr) is 7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae.55534472. USDM was absent.",
       "The holder selects one pool. Keep the candidates diagnostic until a same-run observer binds the selected output, liquidity, enablement, fee and valuation. Neither combined capacity nor pro-rata payout is implied.",
-      "The 0.15577082 capacity ratio remains an explicitly historical heuristic, not a current inventory observation or lower bound. The 2026-10-01 analytics API reports psmSupply 80,450.178256 and totalSupply 1,409,341.531656; neither liability share nor a one-off availableLiquidity read is a durable executable-capacity floor. A reusable same-run pool observer is required before capacity-confidence promotion.",
+      "The capacity ratio is the USDCx and USDrf held in the two PSM pools (539,590) divided by iUSD supply (1,272,488) at Cardano block 14364099 on 2026-12-22. It is a dated inventory observation, not a durable floor. A reusable same-run pool observer is required before capacity-confidence promotion.",
+      "PSM swaps are order based: the holder locks iUSD at the order script and a filler executes it in a second transaction, typically within minutes. It is not a single atomic transaction and no completion deadline is guaranteed.",
       "Both observed pools report minRedemptionOrderAmount 10000 in raw API units. This is not evidence of a 10,000-token minimum. The docs describe direction-specific DAO enablement and optional fee management; observed enabled flags and balances are not permanent availability or a canonical-request receipt. Wallet connection remains ordinary onchain access rather than an allowlist.",
     ],
   },
@@ -714,7 +658,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     capacityModel: { kind: "unquantified" },
     costModel: fixedFee(
       0,
-      "EUSDPsm assetConfig(USDG) sets 0 bps mint and redeem fees on Robinhood Chain; separate CDP and LP redemptions charge 50 bps (EUSDLiquidityManager) and 100 to 200 bps (EUSDManagers A through D).",
+      "EUSDPsm assetConfig(USDG) sets 0 bps mint and redeem fees on Robinhood Chain; separate collateral redemptions charge 100 to 200 bps on EUSDManagers A through D, 0 bps on the legacy eSPY manager and 50 bps on eligible SPY/eUSD LP positions (LP redemption is off on the USDG/frxUSD liquidity manager).",
     ),
     reviewedAt: "2026-11-27",
     docs: [
@@ -726,7 +670,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "At pinned Robinhood Chain block 124275851 (2026-11-27T13:16:48Z), EUSDPsm (0xa24a434b7dae50e24e92b19e0907f8878458ccad) held 65,879.28 USDG against 141,513.73 total eUSD supply (46.55% cover; 1,000,000 eUSD debt ceiling, 0 bps fee, unpauseable redemptions). Because curated-validated lacks live PSM capacity telemetry, capacity remains unquantified.",
-      "Beyond PSM capacity, holders can permissionlessly redeem against EUSDLiquidityManager (50 bps) and EUSDManager CDP positions (100 to 200 bps on-chain redeemFeeBps).",
+      "Beyond PSM capacity, holders can permissionlessly redeem against EUSDManager CDP positions (100 to 200 bps on Managers A through D, no fee on the legacy eSPY manager) and against SPY/eUSD LP positions holding at least 75% SPY (50 bps); redeemMinAssetShareBps is 0 on the USDG/frxUSD liquidity manager, so redemption there reverts.",
     ],
   },
 };
@@ -734,7 +678,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
 const FINALIZED_PSM_AND_BASKET_BACKSTOP_REGISTRY = finalizeBackstopRegistry(
   defineRecordEntries(RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS),
   [
-    { stablecoinIds: ["dai-makerdao", "usds-sky", "dusd-alto"], reviewedAt: REVIEWED_REMEDIATION_AT },
+    { stablecoinIds: ["dai-makerdao", "usds-sky"], reviewedAt: REVIEWED_REMEDIATION_AT },
   ],
 );
 

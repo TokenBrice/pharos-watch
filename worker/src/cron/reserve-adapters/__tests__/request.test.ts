@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installAdapterNetwork } from "./reserve-adapter.test-support";
-import { createAdapterIoLimiter } from "../concurrency";
+import { createAdapterIoLimiter } from "../../../lib/reserve-observation/concurrency";
 import { getChainObservationRequests } from "../../../lib/chain-observation-context";
 import { createReserveAdapterRunner } from "../../reserve-adapter-runner";
 import { createAdapterLatencyCollector } from "../../sync-live-reserves-core";

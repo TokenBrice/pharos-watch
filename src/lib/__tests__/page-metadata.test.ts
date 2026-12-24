@@ -1,3 +1,4 @@
+import { hasVolatileAmount } from "@shared/lib/metadata-copy";
 import { describe, expect, it } from "vitest";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { ACTIVE_IDS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
@@ -10,7 +11,6 @@ import {
   composeDescription,
   getLatestDatedMilestoneDate,
   getPageSocialPreview,
-  hasVolatileAmount,
   stripSymbolFromQualifier,
 } from "@/lib/page-metadata";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
@@ -116,7 +116,7 @@ describe("active profile descriptions", () => {
   it("never cuts a series, keeps facts beside a tighter hook, and names only verified attestors", () => {
     const d = (id: string) => descriptionOf(trackedCoin(id));
     expect(d("usx-solstice")).toContain("Treasuries, and delta-neutral hedged positions.");
-    expect(d("frax-frax") + d("lisusd-lista")).toMatch(/exposure\. Safety Score & reserves\..*Lending\. Safety Score & reserves\./);
+      expect(d("frax-frax") + d("lisusd-lista")).toMatch(/liquidity\. Safety Score, reserves & freeze risk\..*PSM\. Safety Score & reserves\./);
     expect(d("usdt-tether")).toContain("short-term U.S. Treasuries.");
     expect(d("srusd-reservoir") + d("dusd-dialectic") + d("cadc-cad-coin") + d("euri-banking-circle")).not.toMatch(/RWA\.|entry\.|Trust\.|Ernst/);
   });

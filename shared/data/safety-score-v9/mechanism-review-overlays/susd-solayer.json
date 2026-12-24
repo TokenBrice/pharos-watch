@@ -1,0 +1,40 @@
+{
+  "overlays": [
+    {
+      "_order": 237,
+      "assetId": "susd-solayer",
+      "archetype": "tbill",
+      "reviewedAt": "2026-12-23T08:19:46Z",
+      "sources": [
+        {
+          "label": "Solayer sUSD sunset vault (USDC balance, read at Solana slot 484929731)",
+          "url": "https://solscan.io/account/DN2KzAeiHFnndVpjWSTw8UkwF9PZaFSthSnVoW1MVThQ"
+        },
+        {
+          "label": "Solayer sUSD sunset record (fixed redemption ratio, read 2026-12-23)",
+          "url": "https://solscan.io/account/EtKFLi9f8HnUpDbc9y8KeaA1dbYeYgUq34ruAJ9P2cZh"
+        }
+      ],
+      "notes": "Reviewed 2026-12-23 for the wind-down. fundClaimAndSeniority = limited: sUSD has been in sunset since 2026-10-23. Holders now have a pro rata redemption against USDC held by the Solayer program, at a fixed 1.147624 USDC per raw token. The vault authority is a program address, and a 3-of-5 Squads multisig can upgrade the program without a delay. No binding legal claim document for holders was found, so the rating stays limited. navValuation = limited: The redemption value is no longer a Treasury fund value. The sunset record fixes it at 707,958.346338 USDC for 616,890.721093 raw tokens, or 1.147624 per raw token, and the token rate is zero. The ratio can be checked on-chain, but the issuer set it and no independent attestation was found, so the rating stays limited. durationAndLiquidity = limited: The backing is USDC with no maturity. At Solana slot 484929731 (2026-12-23) the vault held 624,162.76 USDC against about 624,743 USDC owed on 544,379.93 raw tokens, or 99.91%. Payouts depend on batches run by the operator, and the issuer says withdrawals after December 31 will be manual and slower, so the rating stays limited. lossRecoveryDesign = weak: No backstop, insurance fund or holder recovery terms were found for the wind-down. The vault was about 581 USDC short of the full amount owed at Solana slot 484929731 (2026-12-23), and no public source explaining the difference was found. The rating stays weak. Historical review of 2026-07-20, before the sunset, when tokenized Treasury bills backed sUSD: sUSD is a Solana Token-2022 interest-bearing stablecoin minted by the Solayer sUSD Program against wrapped T-bill tokens. Solayer's RFQ Stakeholders doc establishes the underlying fund token: qualified liquidity providers (QLPs) subscribe to cUSDO — OpenEden's compounding wrapped USDO — and, since 2 November 2025, all former TBILL balances in Solana vaults were upgraded to cUSDO. OpenEden's docs establish that cUSDO is a wrapper of USDO, issued by OpenEden Digital Ltd, a Bermuda Monetary Authority licensed digital asset business operated as a Segregated Accounts Company, with reserves held in short-dated tokenized U.S. Treasury fund products (TBILL, BUIDL, Benji, USYC, VBILL per the USDO risks page). fundClaimAndSeniority = limited: the RFQ overview and FAQ document that sUSD is minted 1:1 against the wrapped T-bill token forwarded to and locked in the sUSD minting program, and the Transparency & Security doc states each market maker's T-bill balance sits in a program-derived account; but sUSD holders hold no direct claim on OpenEden, the SAC, or the reserve funds — redemption is an operational workflow fulfilled by QLPs returning USDC, no sUSD prospectus, offering document, or binding holder terms were published, and the Solayer docs describe mechanics rather than legal seniority. Issuer self-disclosed structure with material legal gaps supports limited only. navValuation = limited: Solayer documents minting sUSD based on the value of the wrapped T-bill and the Token-2022 interest multiplier, and OpenEden's transparency page documents a public reserves dashboard plus a Chainlink proof-of-reserves feed for USDO; however no documented NAV method and cadence struck by an independent fund administrator for the USDO reserve basket was established, and no sUSD-level independent attestation reconciling locked cUSDO to circulating sUSD was found. durationAndLiquidity = limited: the OpenEden Treasury Bills Vault risks page discloses a target weighted-average maturity of under 3 months for the TBILL portfolio and frames it as the redemption-liquidity mitigant, and the USDO risks page describes reserves as short-dated Treasury products; but no current measured WAM or maturity table was established, and Solayer documents no settlement-time commitment for sUSD withdrawals — the FAQ describes only the QLP-fulfillment sequence, with no disclosed behavior when no QLP fulfills an order. lossRecoveryDesign = weak: OpenEden's USDO risks page explicitly states reserve assets may be lost or inaccessible (wrongful conduct, digital attacks, issuer insolvency), that no deposit insurance is provided and assets are not insured against loss, and that the issuer reserves blocking/blacklisting and forfeiture rights; the bankruptcy-remoteness page establishes only one-way segregation protecting the reserve from OED's general creditors, not any recapitalization or holder make-whole; and no Solayer documentation establishes any backstop, insurance fund, or loss-absorption mechanism for sUSD holders — an explicit pass-through loss design with no documented recovery path. NOT established for all components: any binding legal claim document for sUSD holders, independent reserve attestation at the sUSD layer, current measured portfolio WAM, and any documented loss-absorption or recapitalization mechanism.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "navValuation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "measured",
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

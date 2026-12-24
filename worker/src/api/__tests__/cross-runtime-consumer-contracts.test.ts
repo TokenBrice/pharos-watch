@@ -1,3 +1,4 @@
+import { expectHeaders, queryRows } from "./p4-route-response.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -181,10 +182,10 @@ describe("GET /api/report-cards/v9 readers", () => {
 
 const NOW = 1_800_000_000;
 const mintBurnScopeTables = [
-  { match: "FROM mint_burn_admission", rows: [] },
-  { match: "FROM mint_burn_publication_policy", rows: [] },
-  { match: "pharos:mint-burn-scan-coverage:read", rows: [] },
-  { match: "pharos:mint-burn-legacy-evidence", rows: [] },
+  queryRows("FROM mint_burn_admission"),
+  queryRows("FROM mint_burn_publication_policy"),
+  queryRows("pharos:mint-burn-scan-coverage:read"),
+  queryRows("pharos:mint-burn-legacy-evidence"),
 ];
 const tapeRow = {
   id: 1, event_id: "freshness-event", type: "depeg.opened", severity: "warning", ts: NOW * 1000,
@@ -208,7 +209,7 @@ for (const feed of feeds) {
         const timestamp = state === "fresh" ? NOW - 30 : state === "retained-old" ? NOW - 8 * 86_400 : null;
         const db = mockD1([
           { match: "FROM cron_runs", rows: [], first: { started_at: timestamp }, ...(state === "lookup_failed" ? { throwError: new Error("history unavailable") } : {}) },
-          ...(feed.name === "depeg-events" ? [{ match: "pharos:depeg-event-projection:active-incidents", rows: [] }] : []),
+          ...(feed.name === "depeg-events" ? [queryRows("pharos:depeg-event-projection:active-incidents")] : []),
           { match: `FROM ${feed.table}`, rows: populated ? [feed.row] : [] },
           ...(feed.name === "mint-burn-events" ? mintBurnScopeTables : []),
         ]);
@@ -220,8 +221,10 @@ for (const feed of feeds) {
           expect(response.headers.get("X-Data-Age")).toBe("30");
           expect(response.headers.get("Cache-Control")).not.toBe("no-store");
         } else {
-          expect(response.headers.get("Cache-Control")).toBe("no-store");
-          expect(response.headers.get("X-Data-Age")).toBe(timestamp == null ? "unavailable" : String(8 * 86_400));
+          expectHeaders(response, {
+            "Cache-Control": "no-store",
+            "X-Data-Age": timestamp == null ? "unavailable" : String(8 * 86_400),
+          });
           if (timestamp == null) expect(response.headers.get("X-Data-Freshness")).toBe(state === "missing" ? "stale" : "unknown");
         }
         if (feed.name === "events") {
@@ -234,7 +237,7 @@ for (const feed of feeds) {
     if (feed.offset != null) {
       it("never counts an unobserved offset as population", async () => {
         const db = mockD1([
-          ...(feed.name === "depeg-events" ? [{ match: "pharos:depeg-event-projection:active-incidents", rows: [] }] : []),
+          ...(feed.name === "depeg-events" ? [queryRows("pharos:depeg-event-projection:active-incidents")] : []),
           { match: `FROM ${feed.table}`, rows: [] },
           ...(feed.name === "mint-burn-events" ? mintBurnScopeTables : []),
         ]);
@@ -250,9 +253,11 @@ it.each([handleSafetyScoreHistory, handleSafetyScoreHistoryV2])("does not refres
   const { db } = fixtures.open();
   const response = await handler(db, new URL("https://x/api/safety-score-history?stablecoin=usdt-tether"));
   expect(response.status).toBe(200);
-  expect(response.headers.get("Cache-Control")).toBe("no-store");
-  expect(response.headers.get("X-Data-Age")).toBe("unavailable");
-  expect(response.headers.get("X-Data-Freshness")).toBe("stale");
+  expectHeaders(response, {
+    "Cache-Control": "no-store",
+    "X-Data-Age": "unavailable",
+    "X-Data-Freshness": "stale",
+  });
 });
 
 it("keeps a stalled producer stale after its successful run ages out of retained history", async () => {
@@ -268,8 +273,10 @@ it("keeps a stalled producer stale after its successful run ages out of retained
     const response = await feed.handler(db, new URL(`https://x/api/${feed.name}?${feed.query}`));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ events: [] });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("X-Data-Freshness")).toBe("stale");
-    expect(response.headers.get("X-Data-Freshness-Reason")).toBe("producer-history-missing");
+    expectHeaders(response, {
+      "Cache-Control": "no-store",
+      "X-Data-Freshness": "stale",
+      "X-Data-Freshness-Reason": "producer-history-missing",
+    });
   }
 });

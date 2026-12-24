@@ -28,6 +28,7 @@ import {
 } from "../exit-route-scoring";
 import { exitRawUsd, exitUsdBoundary } from "./exit-execution-units";
 import { clampScore, roundTo } from "../math";
+import { SCORE_EPSILON } from "./backing-primitives";
 import { assertV9ValidatedPolicyEnvelope, unknownQuality } from "./policy";
 import { resolveV9StatusCauses, v9ScoringDisposition } from "./control-primitives";
 import { compareText, domainDigest, uniqueSorted } from "./primitives";
@@ -98,6 +99,7 @@ export interface V9ExitEvaluationRoute {
   minRedeemUsd: number | null;
   execution: V9ExitExecution;
   outputQuality: V9ExitOutputQuality;
+  outputAssetKeys?: readonly string[];
   outputResolved: boolean;
   outputValueRetention: number;
   unboundedDeliveryCap?: number;
@@ -362,6 +364,21 @@ export interface V9CreditableNonAtomicRedemptionInput {
 }
 
 /**
+ * A route output is resolved when it is both observed and valued. Two surfaces
+ * read this — the exit pillar's route projection and the access-posture
+ * credited-route test — and they must never drift, so it lives here once. A
+ * duplicated eligibility rule is exactly what let the posture publish
+ * "Primary exit: None" against a scored redemption route before 9.25.
+ */
+export function isV9ExitRouteOutputResolved(output: {
+  status: { observationState: V9FactStatusV2["observationState"] };
+  valuation: unknown | null;
+  sameNotionalEligible?: false;
+}): boolean {
+  return output.status.observationState === "known" && output.valuation !== null && output.sameNotionalEligible !== false;
+}
+
+/**
  * A documented, reliable, non-atomic redemption that earns discounted exit
  * credit rather than the atomic-only near-zero it used to score.
  *
@@ -382,21 +399,6 @@ export interface V9CreditableNonAtomicRedemptionInput {
  * remain gaps. Missing fee or settlement terms
  * are separately admitted with unknown subfactors and a bounded-recovery ceiling.
  */
-/**
- * A route output is resolved when it is both observed and valued. Two surfaces
- * read this — the exit pillar's route projection and the access-posture
- * credited-route test — and they must never drift, so it lives here once. A
- * duplicated eligibility rule is exactly what let the posture publish
- * "Primary exit: None" against a scored redemption route before 9.25.
- */
-export function isV9ExitRouteOutputResolved(output: {
-  status: { observationState: V9FactStatusV2["observationState"] };
-  valuation: unknown | null;
-  sameNotionalEligible?: false;
-}): boolean {
-  return output.status.observationState === "known" && output.valuation !== null && output.sameNotionalEligible !== false;
-}
-
 export function isV9CreditableNonAtomicRedemption(
   route: V9CreditableNonAtomicRedemptionInput,
   envelope: V9ValidatedPolicyEnvelope,
@@ -688,11 +690,47 @@ function feePreventsBonus(route: V9ExitEvaluationRoute): boolean {
   return hasUnquantifiedFee(route) && !routeCause(route, "cost").excluded;
 }
 
+/**
+ * Match a route's output asset keys against required serial parents, including
+ * `asset:<id>` prefixes and transitive serial wrapper descendants from
+ * `dependencyPlan.serialPaths`.
+ */
+export function resolveV9ExitMatchedSerialParentIds(
+  outputAssetKeys: readonly string[] | undefined,
+  serialParentExitCeilings: ReadonlyMap<string, number> | undefined,
+  wrapperParentByAssetId?: ReadonlyMap<string, readonly string[]>,
+): string[] {
+  if (!outputAssetKeys?.length || !serialParentExitCeilings || serialParentExitCeilings.size === 0) {
+    return [];
+  }
+  const matched = new Set<string>();
+  for (const rawKey of outputAssetKeys) {
+    if (serialParentExitCeilings.has(rawKey)) matched.add(rawKey);
+    const directId = rawKey.startsWith("asset:") ? rawKey.slice(6) : rawKey;
+    if (serialParentExitCeilings.has(directId)) matched.add(directId);
+    if (!wrapperParentByAssetId || wrapperParentByAssetId.size === 0) continue;
+    const visited = new Set<string>([directId]);
+    const queue: string[] = [directId];
+    for (let index = 0; index < queue.length; index++) {
+      const current = queue[index]!;
+      for (const parentId of wrapperParentByAssetId.get(current) ?? []) {
+        if (serialParentExitCeilings.has(parentId)) matched.add(parentId);
+        if (!visited.has(parentId)) {
+          visited.add(parentId);
+          queue.push(parentId);
+        }
+      }
+    }
+  }
+  return uniqueSorted([...matched]);
+}
+
 function evaluateRoute(
   route: V9ExitEvaluationRoute,
   request: V9ExitStressRequest,
   envelope: V9ValidatedPolicyEnvelope,
-): V9ExitRouteTrace {
+  routeParentCeiling?: number,
+): { trace: V9ExitRouteTrace; preParentCeilingScore: number | null } {
   const routeAttributionCause = route.applicability === "not-applicable"
     ? { cause: null, causeGapIds: [] as readonly string[], excluded: false }
     : routeCause(route);
@@ -723,33 +761,28 @@ function evaluateRoute(
     dailyLimitUsd: route.dailyLimitUsd,
     minRedeemUsd: route.minRedeemUsd,
   } as const;
+  const excluded = (exclusionReason: V9ReasonCode | null): { trace: V9ExitRouteTrace; preParentCeilingScore: number | null } => ({
+    trace: {
+      routeKey: route.routeKey,
+      ...attribution,
+      score: null,
+      included: false,
+      exclusionReason,
+      capacityPoint: null,
+      components: null,
+      confidenceFactor: null,
+      capsApplied: [],
+    },
+    preParentCeilingScore: null,
+  });
   const resolvedCapacity = resolveIncludedRouteCapacity(route, request, envelope);
   if (resolvedCapacity.state === "excluded") {
-    return {
-      routeKey: route.routeKey,
-      ...attribution,
-      score: null,
-      included: false,
-      exclusionReason: resolvedCapacity.exclusionReason,
-      capacityPoint: null,
-      components: null,
-      confidenceFactor: null,
-      capsApplied: [],
-    };
+    return excluded(resolvedCapacity.exclusionReason);
   }
   if (resolvedCapacity.state !== "included") {
-    return {
-      routeKey: route.routeKey,
-      ...attribution,
-      score: null,
-      included: false,
-      exclusionReason:
-        resolvedCapacity.state === "incomparable" ? "incomparable-route-requests" : "unsupported-same-notional-route",
-      capacityPoint: null,
-      components: null,
-      confidenceFactor: null,
-      capsApplied: [],
-    };
+    return excluded(
+      resolvedCapacity.state === "incomparable" ? "incomparable-route-requests" : "unsupported-same-notional-route",
+    );
   }
   const { capacityPoint, valuedExecutableUsd, costEvidence } = resolvedCapacity;
   const testedInput = testedExitInput(route, resolvedCapacity.sourcePoint);
@@ -761,17 +794,7 @@ function evaluateRoute(
     executableCapacityUsd: capacityPoint.executableUsd,
     requestedNotionalUsd: request.rawSupplyRequestUsd,
   }, policy)) {
-    return {
-      routeKey: route.routeKey,
-      ...attribution,
-      score: null,
-      included: false,
-      exclusionReason: "missing-same-notional-route",
-      capacityPoint: null,
-      components: null,
-      confidenceFactor: null,
-      capsApplied: [],
-    };
+    return excluded("missing-same-notional-route");
   }
   const coverageScore = interpolateExitBreakpointScore(completionRatio, policy.coverageRatioBreakpoints);
   const absoluteScore = interpolateExitBreakpointScore(valuedExecutableUsd, policy.absoluteCapacityBreakpoints);
@@ -918,32 +941,41 @@ function evaluateRoute(
     score = policy.boundedTermsRecoveryCeiling;
     capsApplied.push("bounded-terms");
   }
+  const preParentCeilingScore = clampScore(score);
+  let finalRouteScore = preParentCeilingScore;
+  if (routeParentCeiling !== undefined && routeParentCeiling < preParentCeilingScore - SCORE_EPSILON) {
+    finalRouteScore = clampScore(routeParentCeiling);
+    capsApplied.push("parent-exit-ceiling");
+  }
   return {
-    routeKey: route.routeKey,
-    ...attribution,
-    score: clampScore(score),
-    included: true,
-    exclusionReason: null,
-    confidenceDimensions,
-    ...(testedInput ? { testedInput } : {}),
-    costEvidence,
-    rawSameNotionalCostBps: routeCause(route, "cost").cause === null && !hasUnquantifiedFee(route) ? capacityPoint.executionCostBps : null,
-    supportedComponentCeiling: totalWeight > 0 ? weightedScore / totalWeight : null,
-    factorContributions,
-    capacityPoint: {
-      ...capacityPoint,
-      executableUsd: roundTo(valuedExecutableUsd, 2),
-      completionRatio: roundTo(completionRatio, 2),
-      executionCostBps: capacityPoint.executionCostBps,
+    trace: {
+      routeKey: route.routeKey,
+      ...attribution,
+      score: finalRouteScore,
+      included: true,
+      exclusionReason: null,
+      confidenceDimensions,
+      ...(testedInput ? { testedInput } : {}),
+      costEvidence,
+      rawSameNotionalCostBps: routeCause(route, "cost").cause === null && !hasUnquantifiedFee(route) ? capacityPoint.executionCostBps : null,
+      supportedComponentCeiling: totalWeight > 0 ? weightedScore / totalWeight : null,
+      factorContributions,
+      capacityPoint: {
+        ...capacityPoint,
+        executableUsd: roundTo(valuedExecutableUsd, 2),
+        completionRatio: roundTo(completionRatio, 2),
+        executionCostBps: capacityPoint.executionCostBps,
+      },
+      components: {
+        ...scoredComponents,
+        capacity: scoredComponents.capacity === null ? null : roundTo(scoredComponents.capacity, 2),
+        outputAssetQuality: scoredComponents.outputAssetQuality === null ? null : roundTo(scoredComponents.outputAssetQuality, 2),
+        cost: scoredComponents.cost === null ? null : roundTo(scoredComponents.cost, 2),
+      },
+      confidenceFactor,
+      capsApplied: uniqueSorted(capsApplied),
     },
-    components: {
-      ...scoredComponents,
-      capacity: scoredComponents.capacity === null ? null : roundTo(scoredComponents.capacity, 2),
-      outputAssetQuality: scoredComponents.outputAssetQuality === null ? null : roundTo(scoredComponents.outputAssetQuality, 2),
-      cost: scoredComponents.cost === null ? null : roundTo(scoredComponents.cost, 2),
-    },
-    confidenceFactor,
-    capsApplied,
+    preParentCeilingScore,
   };
 }
 
@@ -1062,6 +1094,7 @@ export function projectV9ExitEvaluationRoute(route: V9ExitRouteFactV2): V9ExitEv
     minRedeemUsd: route.minRedeemUsd ?? null,
     execution: mapExecution(route),
     outputQuality: mapOutputQuality(route),
+    outputAssetKeys: route.output.assetKeys,
     ...(route.retainsInputExposure ? { retainsInputExposure: true } : {}),
     outputResolved: isV9ExitRouteOutputResolved(route.output),
     outputValueRetention: Math.min(1, route.output.valuation?.valueRetentionRatio ?? 0),
@@ -1134,14 +1167,6 @@ export function projectV9ExitAssetFacts(
   };
 }
 
-export function evaluateV9ExitAssetFacts(
-  asset: Parameters<typeof projectV9ExitAssetFacts>[0],
-  envelope: V9ValidatedPolicyEnvelope,
-  executionContext?: { assetId: string; clockSec: number },
-): V9ExitEvaluationResult {
-  return evaluateV9Exit({ ...executionContext, ...projectV9ExitAssetFacts(asset) }, envelope);
-}
-
 /** Absence of an execution chain is not evidence of a separate failure domain. */
 function hasExitRailIdentity(route: V9ExitEvaluationRoute): boolean {
   if (!route.physicalResourceKeys.length || !route.failureDomains.length) return false;
@@ -1173,6 +1198,8 @@ export function evaluateV9Exit(
     portfolioFactStatus?: V9FactStatusV2;
     verifiedNoPoolsSupplyShare?: number;
     priorVerifiedEmptyExitCeiling?: V9AssetFactsBase["priorVerifiedEmptyExitCeiling"];
+    serialParentExitCeilings?: ReadonlyMap<string, number>;
+    wrapperParentByAssetId?: ReadonlyMap<string, readonly string[]>;
     gaps?: readonly V9FactGapV3[];
     routes: readonly V9ExitEvaluationRoute[];
   },
@@ -1213,13 +1240,35 @@ export function evaluateV9Exit(
       : { ...route, scoreEligible: false };
   }).sort((left, right) => compareText(left.routeKey, right.routeKey));
   const superseded = supersededModeledRoutes(routes, stressRequest, envelope);
-  const traces = routes.map((route) => {
-    const trace = evaluateRoute(route, stressRequest, envelope);
-    return !superseded.has(route.routeKey) ? trace : {
-      ...trace, included: false, score: null, effectiveScoringWeight: 0,
-      supportedComponentCeiling: null, exclusionReason: null,
-    };
+  const matchedParentIdsByRoute = routes.map((route) =>
+    resolveV9ExitMatchedSerialParentIds(
+      route.outputAssetKeys,
+      args.serialParentExitCeilings,
+      args.wrapperParentByAssetId,
+    ),
+  );
+  const routeEvaluations = routes.map((route, index) => {
+    const matchedParentIds = matchedParentIdsByRoute[index]!;
+    const routeParentCeiling =
+      matchedParentIds.length > 0 && args.serialParentExitCeilings !== undefined
+        ? Math.min(...matchedParentIds.map((id) => args.serialParentExitCeilings!.get(id)!))
+        : undefined;
+    const evaluatedRoute = evaluateRoute(route, stressRequest, envelope, routeParentCeiling);
+    return !superseded.has(route.routeKey)
+      ? evaluatedRoute
+      : {
+          trace: {
+            ...evaluatedRoute.trace,
+            included: false,
+            score: null,
+            effectiveScoringWeight: 0,
+            supportedComponentCeiling: null,
+            exclusionReason: null,
+          },
+          preParentCeilingScore: null,
+        };
   });
+  const traces = routeEvaluations.map((entry) => entry.trace);
   const negligible = new Map<string, V9ExitRouteTrace>();
   for (const [index, route] of routes.entries()) {
     if (route.lane !== "dex") continue;
@@ -1258,8 +1307,22 @@ export function evaluateV9Exit(
     return { ...withoutDust, routes: routes.map((route) => negligible.get(route.routeKey) ?? retained.get(route.routeKey)!) };
   }
   let evaluated = traces
-    .flatMap((trace, index) => (trace.score === null ? [] : [{ trace, route: routes[index]!, score: trace.score }]))
-    .sort((left, right) => right.score - left.score || compareText(left.route.routeKey, right.route.routeKey));
+    .flatMap((trace, index) =>
+      trace.score === null
+        ? []
+        : [{
+            trace,
+            route: routes[index]!,
+            score: trace.score,
+            preParentCeilingScore: routeEvaluations[index]!.preParentCeilingScore ?? trace.score,
+            parentExitIds: matchedParentIdsByRoute[index]!,
+          }],
+    )
+    .sort((left, right) =>
+      right.score - left.score ||
+      right.preParentCeilingScore - left.preParentCeilingScore ||
+      compareText(left.route.routeKey, right.route.routeKey),
+    );
   const diagnosticReasons = traces.flatMap((trace) => (trace.exclusionReason ? [trace.exclusionReason] : []));
   pillarMetadata.causeGapIds = uniqueSorted([...pillarMetadata.causeGapIds, ...traces.flatMap((trace) => trace.causeGapIds),
     ...routes.filter((route) => route.applicability !== "not-applicable").flatMap((route) => Object.keys(route.factorStatuses ?? {}).flatMap((key) =>
@@ -1347,11 +1410,25 @@ export function evaluateV9Exit(
     };
   }
 
-  type Candidate = typeof evaluated[number] & { domains: string[]; resources: string[]; identified: boolean; bonusEligible: boolean };
+  type Candidate = typeof evaluated[number] & {
+    domains: string[];
+    resources: string[];
+    parentExitIds: string[];
+    identified: boolean;
+    bonusEligible: boolean;
+  };
   const candidates: Candidate[] = evaluated.map((candidate) => ({
-    ...candidate, domains: uniqueSorted(candidate.route.failureDomains), resources: uniqueSorted(candidate.route.physicalResourceKeys),
-    identified: hasExitRailIdentity(candidate.route), bonusEligible: !feePreventsBonus(candidate.route),
+    ...candidate,
+    domains: uniqueSorted(candidate.route.failureDomains),
+    resources: uniqueSorted(candidate.route.physicalResourceKeys),
+    parentExitIds: candidate.parentExitIds,
+    identified: hasExitRailIdentity(candidate.route),
+    bonusEligible: !feePreventsBonus(candidate.route),
   }));
+  const routesIndependent = (left: Candidate, right: Candidate): boolean =>
+    disjoint(left.domains, right.domains) &&
+    disjoint(left.resources, right.resources) &&
+    disjoint(left.parentExitIds, right.parentExitIds);
   if (candidates.length > envelope.policy.semantic.exit.maximumScoreEligiblePortfolioCandidates) {
     const overflow = args.gaps?.find((gap) => args.portfolioFactStatus?.gapIds.includes(gap.gapId) &&
       gap.causeProof.cause === "A" && gap.causeProof.producerState === "unsupported-reader" &&
@@ -1371,17 +1448,24 @@ export function evaluateV9Exit(
   let diversificationBonus = 0;
   let bestScore = primary.score;
   const consider = (first: Candidate, second?: Candidate) => {
-    const main = second && (second.score > first.score ||
-      (second.score === first.score && compareText(second.route.routeKey, first.route.routeKey) < 0)) ? second : first;
+    const main = second && (
+      second.score > first.score ||
+      (second.score === first.score && (
+        second.preParentCeilingScore > first.preParentCeilingScore ||
+        (second.preParentCeilingScore === first.preParentCeilingScore &&
+          compareText(second.route.routeKey, first.route.routeKey) < 0)
+      ))
+    ) ? second : first;
     const backup = second ? main === first ? second : first : undefined;
     const bonus = backup && main.bonusEligible && backup.bonusEligible
       ? Math.min(100 - main.score, 100 * envelope.policy.semantic.exit.independentRouteBenefitLimit) * backup.score / 100 : 0;
     const combined = main.score + bonus;
     if (combined > bestScore || (combined === bestScore && (
       main.score > primary.score || (main.score === primary.score && (
-        (backup?.score ?? 0) > (independent?.score ?? 0) || ((backup?.score ?? 0) === (independent?.score ?? 0) && (
-          compareText(main.route.routeKey, primary.route.routeKey) < 0 ||
-          (main.route.routeKey === primary.route.routeKey && compareText(backup?.route.routeKey ?? "", independent?.route.routeKey ?? "") < 0)))))))) {
+        main.preParentCeilingScore > primary.preParentCeilingScore || (main.preParentCeilingScore === primary.preParentCeilingScore && (
+          (backup?.score ?? 0) > (independent?.score ?? 0) || ((backup?.score ?? 0) === (independent?.score ?? 0) && (
+            compareText(main.route.routeKey, primary.route.routeKey) < 0 ||
+            (main.route.routeKey === primary.route.routeKey && compareText(backup?.route.routeKey ?? "", independent?.route.routeKey ?? "") < 0)))))))))) {
       primary = main;
       independent = backup;
       diversificationBonus = bonus;
@@ -1393,7 +1477,7 @@ export function evaluateV9Exit(
     consider(left);
     for (let j = i + 1; j < candidates.length; j++) {
       const right = candidates[j]!;
-      if (left.identified && right.identified && disjoint(left.domains, right.domains) && disjoint(left.resources, right.resources)) consider(left, right);
+      if (left.identified && right.identified && routesIndependent(left, right)) consider(left, right);
     }
   }
   const hasOtherIncludedRoute = evaluated.length > 1;
@@ -1420,9 +1504,10 @@ export function evaluateV9Exit(
     diversificationBonus: roundTo(diversificationBonus, 2),
     reasons: uniqueSorted([
       ...(sizingUnknown ? ["missing-same-notional-route"] : []),
-      ...(primary.score === 0 ? ["no-viable-exit-path"] : []),
-      ...(hasOtherIncludedRoute && !candidates.some((candidate) => candidate !== primary &&
-        disjoint(primary.domains, candidate.domains) && disjoint(primary.resources, candidate.resources)) ? ["correlated-exit-routes"] : []),
+      ...(primary.score === 0 && candidates.every((candidate) => candidate.preParentCeilingScore === 0)
+        ? ["no-viable-exit-path"]
+        : []),
+      ...(hasOtherIncludedRoute && !candidates.some((candidate) => candidate !== primary && routesIndependent(primary, candidate)) ? ["correlated-exit-routes"] : []),
     ]) as V9ReasonCode[],
     routes: traces,
   };

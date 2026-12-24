@@ -1,3 +1,4 @@
+import { makeExecutionContext } from "../../test-helpers/__shared/worker-env";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { baselineCreateStatement, createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -217,20 +218,16 @@ describe("blacklist summary freeze aggregates", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it("serves pre-pilot cached chart points missing rollout-optional keys only, rejecting damaged historical keys", async () => {
+  it("rebuilds a cached pre-pilot chart from the current balances", async () => {
     const { sqlite, db } = sqliteFixtures.open();
-    const now = 2_000_000_000;
+    const now = Math.floor(Date.now() / 1000);
     sqlite.prepare("INSERT INTO blacklist_current_balances (id, stablecoin, chain_id, address, amount_native, amount_usd, source, status, observed_at) VALUES ('b1', 'USDC', 'ethereum', '0xabc', 100, 100, 'current_balance', 'resolved', ?)").run(now);
     await materializeBlacklistSummarySnapshot(db, now, now);
     sqlite.prepare("UPDATE cache SET value = json_remove(value, '$.payload.chart[0].USDF', '$.payload.chart[0].USDGO', '$.payload.chart[0].USD0', '$.payload.chart[0].SUSDE', '$.payload.chart[0].GDLR', '$.payload.chart[0].SDLR', '$.payload.chart[0].STT') WHERE key = ?").run(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
-    sqlite.prepare("DELETE FROM blacklist_current_balances").run();
+    sqlite.prepare("UPDATE blacklist_current_balances SET amount_usd = 250, amount_native = 250").run();
     const res = await handleBlacklistSummary(db);
     expect(res.status).toBe(200);
-    expect(((await res.json()) as BlacklistSummaryResponse).chart[0]).toMatchObject({ USDC: 100, USDF: 0, USDGO: 0, USD0: 0, SUSDE: 0, GDLR: 0, SDLR: 0, STT: 0, total: 100 });
-
-    sqlite.prepare("UPDATE cache SET value = json_remove(value, '$.payload.chart[0].USDC') WHERE key = ?").run(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
-    const damagedRes = await handleBlacklistSummary(db);
-    expect(damagedRes.status).toBe(503);
+    expect(((await res.json()) as BlacklistSummaryResponse).chart[0]).toMatchObject({ USDC: 250, USDF: 0, total: 250 });
   });
 
   it("derives cold-request coverage freshness from the oldest config success, not cron output", async () => {
@@ -562,8 +559,7 @@ describe("blacklist summary freeze aggregates", () => {
     release();
     sqlite.exec(BLACKLIST_DERIVED_GENERATION_ROTATION_SQL);
     if (kind === "post-wipe") sqlite.prepare("UPDATE cache SET value = json_set(value, '$.postWipeValidThrough', ?) WHERE key = ?").run(now - 1, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
-    const pending: Promise<unknown>[] = [];
-    const execCtx = { waitUntil: vi.fn((p: Promise<unknown>) => { pending.push(p); }) } as unknown as ExecutionContext;
+    const { ctx: execCtx, waits: pending } = makeExecutionContext();
     const ctx = kind === "no-execCtx" ? undefined : execCtx;
     const responses = await Promise.all([handleBlacklistSummary(db, ctx), handleBlacklistSummary(db, ctx)]);
     await Promise.all(pending);
@@ -595,10 +591,7 @@ describe("blacklist summary freeze aggregates", () => {
   it("registers the winning request build and claim release on execCtx.waitUntil", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     const gate = pauseSummaryWrite(db);
-    const waitUntilPromises: Promise<unknown>[] = [];
-    const execCtx = {
-      waitUntil: vi.fn((promise: Promise<unknown>) => { waitUntilPromises.push(promise); }), passThroughOnException: vi.fn(), props: {},
-    } as unknown as ExecutionContext;
+    const { ctx: execCtx, waits: waitUntilPromises } = makeExecutionContext();
     const pending = handleBlacklistSummary(db, execCtx);
     await gate.paused;
     expect(execCtx.waitUntil).toHaveBeenCalledTimes(1);

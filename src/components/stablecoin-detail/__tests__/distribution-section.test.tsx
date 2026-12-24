@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DistributionSection } from "@/components/stablecoin-detail/distribution-section";
@@ -27,37 +28,34 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function queryResult(data: unknown, dataUpdatedAt = Date.now()) {
+  return { data, isLoading: false, error: null, dataUpdatedAt, refetch: vi.fn() };
+}
+
+function failedQuery(error: Error) {
+  return { ...queryResult(undefined, 0), error };
+}
+
+/** Successful empty DEX read; the receipt clock and refetch spy are recreated per invocation. */
+const mockEmptyDex = () => useDexLiquidityMock.mockReturnValue(queryResult({}));
+
 it("keeps both distribution modules visible as unavailable when their sources fail", () => {
-  useStablecoinsMock.mockReturnValue({
-    data: undefined,
-    isLoading: false,
-    error: new Error("list failed"),
-    dataUpdatedAt: 0,
-    refetch: vi.fn(),
-  });
-  useDexLiquidityMock.mockReturnValue({
-    data: undefined,
-    isLoading: false,
-    error: new Error("liquidity failed"),
-    dataUpdatedAt: 0,
-    refetch: vi.fn(),
-  });
+  useStablecoinsMock.mockReturnValue(failedQuery(new Error("list failed")));
+  useDexLiquidityMock.mockReturnValue(failedQuery(new Error("liquidity failed")));
 
   render(<DistributionSection stablecoinId="usdc-circle" />);
 
   expect(screen.getAllByRole("alert")).toHaveLength(2);
-  expect(screen.getByText(/Chain distribution data is temporarily unavailable/)).toBeTruthy();
-  expect(screen.getByText(/DEX distribution data is temporarily unavailable/)).toBeTruthy();
+  expectText(/Chain distribution data is temporarily unavailable/);
+  expectText(/DEX distribution data is temporarily unavailable/);
 });
 
 it("keeps a frozen archive's chain context but never mounts the current DEX child", () => {
-  useStablecoinsMock.mockReturnValue({
-    data: undefined, isLoading: false, error: new Error("list failed"), dataUpdatedAt: 0, refetch: vi.fn(),
-  });
+  useStablecoinsMock.mockReturnValue(failedQuery(new Error("list failed")));
   render(<DistributionSection stablecoinId="buck-buck-assets" frozen />);
   expect(useDexLiquidityMock).not.toHaveBeenCalled();
-  expect(screen.getByText(/Chain distribution data is temporarily unavailable/)).toBeTruthy();
-  expect(screen.queryByText(/DEX distribution data/)).toBeNull();
+  expectText(/Chain distribution data is temporarily unavailable/);
+  expectNoText(/DEX distribution data/);
 });
 
 it.each([
@@ -65,21 +63,16 @@ it.each([
   { label: "registered partial", chainCirculating: { Ethereum: { current: null }, Base: { current: 100 } } },
   { label: "unregistered partial", chainCirculating: { Ethereum: { current: 100 }, "not-yet-registered-chain": { current: null } } },
 ])("renders unavailable rather than a distribution with an unknown chain balance ($label)", ({ chainCirculating }) => {
-  useStablecoinsMock.mockReturnValue({
-    data: { peggedAssets: [{
+  useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [{
       id: "usdc-circle",
       chainCirculating,
-    }] },
-    isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-  });
-  useDexLiquidityMock.mockReturnValue({
-    data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-  });
+    }] }));
+  mockEmptyDex();
 
   render(<DistributionSection stablecoinId="usdc-circle" />);
 
-  expect(screen.getByRole("alert")).toBeTruthy();
-  expect(screen.queryByRole("figure")).toBeNull();
+  expectRole("alert");
+  expectNoRole("figure");
 });
 
 describe("chain-dropout carry", () => {
@@ -104,11 +97,8 @@ describe("chain-dropout carry", () => {
     };
   }
   function renderCarried(headlineUsd: number) {
-    useStablecoinsMock.mockReturnValue({
-      data: { peggedAssets: [carriedBuidl(headlineUsd)] },
-      isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-    });
-    useDexLiquidityMock.mockReturnValue({ data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn() });
+    useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [carriedBuidl(headlineUsd)] }));
+    mockEmptyDex();
     render(<DistributionSection stablecoinId="buidl-blackrock" />);
   }
   const headlineUsd = 401_541_068.11 + 812_650_279.58 + 793_346_197.83 + tempoBaselineUsd;
@@ -121,42 +111,36 @@ describe("chain-dropout carry", () => {
     expect(contents.getByText("Tempo")).toBeTruthy();
     expect(contents.getByText("5.1%")).toBeTruthy();
     expect(contents.getByText("19.0%")).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
   });
 
   it("stays unavailable when the carried rows cannot sum to the headline", () => {
     renderCarried(headlineUsd + 7_287.34);
-    expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.queryByRole("figure", { name: /Circulating supply distribution/ })).toBeNull();
+    expectRole("alert");
+    expectNoRole("figure", { name: /Circulating supply distribution/ });
   });
 });
 
 it.each(["not-yet-registered-chain", "sUSDe unattributed OFT escrow", "savUSD unattributed CCIP escrow"])(
   "includes positive unattributed supply in the whole distribution denominator (%s)",
   (label) => {
-    useStablecoinsMock.mockReturnValue({
-      data: { peggedAssets: [{ id: "usdc-circle", chainCirculating: {
+    useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [{ id: "usdc-circle", chainCirculating: {
         Ethereum: { current: 100_000 }, [label]: { current: 100_000 },
-      } }] },
-      isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-    });
-    useDexLiquidityMock.mockReturnValue({
-      data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-    });
+      } }] }));
+    mockEmptyDex();
     render(<DistributionSection stablecoinId="usdc-circle" />);
     const figure = screen.getByRole("figure");
     expect(figure.getAttribute("aria-label")).toBe("Circulating supply distribution across 1 chain, plus $100.00K Unattributed supply");
-    expect(screen.getByText("Unattributed")).toBeTruthy();
+    expectText("Unattributed");
     expect(screen.getAllByText("50.0%")).toHaveLength(2);
-    expect(screen.queryByText("100%")).toBeNull();
+    expectNoText("100%");
   },
 );
 
 
 
 it("names the top six chains and folds the rest into a counted Other row", () => {
-  useStablecoinsMock.mockReturnValue({
-    data: {
+  useStablecoinsMock.mockReturnValue(queryResult({
       peggedAssets: [
         {
           id: "usdc-circle",
@@ -172,19 +156,8 @@ it("names the top six chains and folds the rest into a counted Other row", () =>
           },
         },
       ],
-    },
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: Date.now(),
-    refetch: vi.fn(),
-  });
-  useDexLiquidityMock.mockReturnValue({
-    data: {},
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: Date.now(),
-    refetch: vi.fn(),
-  });
+    }));
+  mockEmptyDex();
 
   render(<DistributionSection stablecoinId="usdc-circle" />);
 
@@ -215,15 +188,12 @@ it("links standing warnings for contributing chains beside the figures on a dire
 });
 
 it("keeps a dominant chain in the ranked list and flags deployments without tracked supply", () => {
-  useStablecoinsMock.mockReturnValue({
-    data: { peggedAssets: [{
+  useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [{
       id: "bold-liquity",
       chainCirculating: { Ethereum: { current: 99_700 }, Base: { current: 300 } },
       contracts: ["ethereum", "base", "arbitrum", "sonic"].map((chain) => ({ chain, address: "0x0", decimals: 18 })),
-    }] },
-    isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-  });
-  useDexLiquidityMock.mockReturnValue({ data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn() });
+    }] }));
+  mockEmptyDex();
   render(<DistributionSection stablecoinId="bold-liquity" />);
   const figure = screen.getByRole("figure", { name: "Circulating supply distribution across 2 chains" });
   // The same bar list as a spread-out coin, so the chain card balances its protocol twin.
@@ -239,16 +209,10 @@ it.each([
   { name: "small members folded into Other", protocolTvl: Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`protocol-${i}`, 1_000])), count: 51, other: true, shares: ["88.2%"] },
   { name: "one positive category", protocolTvl: { curve: 100_000, zero: 0 }, count: 1, other: false, shares: ["100%"] },
 ])("announces underlying categories, not display groups ($name)", ({ protocolTvl, count, other, shares }) => {
-  useStablecoinsMock.mockReturnValue({
-    data: { peggedAssets: [{ id: "usdc-circle", chainCirculating: { Ethereum: { current: 100_000 } } }] },
-    isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-  });
-  useDexLiquidityMock.mockReturnValue({
-    data: { "usdc-circle": { totalTvlUsd: 100_000, poolCount: count, protocolTvl } },
-    isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-  });
+  useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [{ id: "usdc-circle", chainCirculating: { Ethereum: { current: 100_000 } } }] }));
+  useDexLiquidityMock.mockReturnValue(queryResult({ "usdc-circle": { totalTvlUsd: 100_000, poolCount: count, protocolTvl } }));
   render(<DistributionSection stablecoinId="usdc-circle" />);
-  expect(screen.getByRole("figure", { name: "Circulating supply distribution across 1 chain" })).toBeTruthy();
+  expectRole("figure", { name: "Circulating supply distribution across 1 chain" });
   const figure = screen.getByRole("figure", { name: `DEX liquidity TVL distribution across ${count} ${count === 1 ? "protocol" : "protocols"}` });
   const contents = within(figure.parentElement!);
   expect(contents.queryByText(/^Other \(/) != null).toBe(other);
@@ -256,19 +220,15 @@ it.each([
 });
 
 it("names an entirely unattributed residual separately from known chains", () => {
-  useStablecoinsMock.mockReturnValue({
-    data: { peggedAssets: [{ id: "usdc-circle", chainCirculating: { "unknown-chain": { current: 100_000 } } }] },
-    isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-  });
-  useDexLiquidityMock.mockReturnValue({ data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn() });
+  useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [{ id: "usdc-circle", chainCirculating: { "unknown-chain": { current: 100_000 } } }] }));
+  mockEmptyDex();
   render(<DistributionSection stablecoinId="usdc-circle" />);
-  expect(screen.getByRole("figure", { name: "Circulating supply distribution across 0 chains, plus $100.00K Unattributed supply" })).toBeTruthy();
-  expect(screen.getByText("100%")).toBeTruthy();
+  expectRole("figure", { name: "Circulating supply distribution across 0 chains, plus $100.00K Unattributed supply" });
+  expectText("100%");
 });
 
 it("preserves observed positive shares alongside an explicit zero chain balance", () => {
-  useStablecoinsMock.mockReturnValue({
-    data: {
+  useStablecoinsMock.mockReturnValue(queryResult({
       peggedAssets: [
         {
           id: "usdc-circle",
@@ -279,27 +239,16 @@ it("preserves observed positive shares alongside an explicit zero chain balance"
           },
         },
       ],
-    },
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: Date.now(),
-    refetch: vi.fn(),
-  });
-  useDexLiquidityMock.mockReturnValue({
-    data: {},
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: Date.now(),
-    refetch: vi.fn(),
-  });
+    }));
+  mockEmptyDex();
 
   render(<DistributionSection stablecoinId="usdc-circle" />);
 
-  expect(screen.getByRole("figure", { name: "Circulating supply distribution across 2 chains" })).toBeTruthy();
-  expect(screen.getByText("60.0%")).toBeTruthy();
-  expect(screen.getByText("40.0%")).toBeTruthy();
-  expect(screen.queryByText("Solana")).toBeNull();
-  expect(screen.queryByText(/^Other/)).toBeNull();
+  expectRole("figure", { name: "Circulating supply distribution across 2 chains" });
+  expectText("60.0%");
+  expectText("40.0%");
+  expectNoText("Solana");
+  expectNoText(/^Other/);
 });
 
 it("keeps cached distribution visible without a notice through a failed refresh and its recovery", () => {
@@ -314,35 +263,27 @@ it("keeps cached distribution visible without a notice through a failed refresh 
     refetch: vi.fn(),
   };
   useStablecoinsMock.mockReturnValue({ ...cached, error: new Error("list refresh failed") });
-  useDexLiquidityMock.mockReturnValue({
-    data: {},
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: Date.now(),
-    refetch: vi.fn(),
-  });
+  mockEmptyDex();
 
   const { rerender } = render(<DistributionSection stablecoinId="usdc-circle" />);
 
   // Error must not win over data that is still worth showing, and a failed
   // refresh over that data is operator signal, not a reader notice.
-  expect(screen.queryByText(/Chain distribution data refresh failed/)).toBeNull();
-  expect(screen.getByText("60.0%")).toBeTruthy();
+  expectNoText(/Chain distribution data refresh failed/);
+  expectText("60.0%");
 
   useStablecoinsMock.mockReturnValue({ ...cached, error: null });
   rerender(<DistributionSection stablecoinId="usdc-circle" />);
 
-  expect(screen.queryByText(/refresh failed/i)).toBeNull();
-  expect(screen.getByText("60.0%")).toBeTruthy();
+  expectNoText(/refresh failed/i);
+  expectText("60.0%");
 });
 
 it.each([
   { poolCount: 2, totalTvlUsd: 0 },
   { poolCount: 0, totalTvlUsd: 100_000 },
 ])("keeps missing protocol attribution unavailable despite observed DEX activity (%j)", (aggregates) => {
-  useStablecoinsMock.mockReturnValue({
-    data: { peggedAssets: [] }, isLoading: false, error: null, dataUpdatedAt: 0, refetch: vi.fn(),
-  });
+  useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [] }, 0));
   const refetch = vi.fn();
   useDexLiquidityMock.mockReturnValue({
     data: { "usdc-circle": { ...aggregates, protocolTvl: {} } },
@@ -350,22 +291,17 @@ it.each([
   });
   render(<DistributionSection stablecoinId="usdc-circle" />);
   expect(screen.getByRole("alert").textContent).toContain("DEX protocol breakdown is temporarily unavailable");
-  expect(screen.queryByText(/No observed DEX liquidity pools/)).toBeNull();
+  expectNoText(/No observed DEX liquidity pools/);
   fireEvent.click(screen.getByRole("button", { name: "Retry dex protocol breakdown" }));
   expect(refetch).toHaveBeenCalledTimes(1);
 });
 
 it("omits the protocol distribution for genuinely empty observed DEX aggregates", () => {
-  useStablecoinsMock.mockReturnValue({
-    data: { peggedAssets: [] }, isLoading: false, error: null, dataUpdatedAt: 0, refetch: vi.fn(),
-  });
-  useDexLiquidityMock.mockReturnValue({
-    data: { "usdc-circle": { poolCount: 0, totalTvlUsd: 0, protocolTvl: {} } },
-    isLoading: false, error: null, dataUpdatedAt: 0, refetch: vi.fn(),
-  });
+  useStablecoinsMock.mockReturnValue(queryResult({ peggedAssets: [] }, 0));
+  useDexLiquidityMock.mockReturnValue(queryResult({ "usdc-circle": { poolCount: 0, totalTvlUsd: 0, protocolTvl: {} } }, 0));
   const { container } = render(<DistributionSection stablecoinId="usdc-circle" />);
   expect(container.querySelector("[role=alert]")).toBeNull();
-  expect(screen.queryByText("Liquidity by protocol")).toBeNull();
+  expectNoText("Liquidity by protocol");
 });
 
 function mockDistributions(meta: ApiMeta | null, receipt = Date.now(), error: Error | null = null) {
@@ -401,7 +337,7 @@ it("keeps both old producer generations through a successful refetch and failed 
   mockDistributions(meta, receipt + 30_000, new Error("refresh failed"));
   rerender(<DistributionSection stablecoinId="usdc-circle" />);
   assertProducer();
-  expect(screen.queryByText(/refresh failed/i)).toBeNull();
+  expectNoText(/refresh failed/i);
 });
 
 it.each([
@@ -464,18 +400,14 @@ it("uses served budgets for both distribution notices and freshness chips", () =
 });
 
 it("binds Supply by Chain to the one-coin distribution definition, not chain HHI", () => {
-  useStablecoinsMock.mockReturnValue({
-    data: undefined, isLoading: false, error: new Error("list failed"), dataUpdatedAt: 0, refetch: vi.fn(),
-  });
-  useDexLiquidityMock.mockReturnValue({
-    data: undefined, isLoading: false, error: new Error("liquidity failed"), dataUpdatedAt: 0, refetch: vi.fn(),
-  });
+  useStablecoinsMock.mockReturnValue(failedQuery(new Error("list failed")));
+  useDexLiquidityMock.mockReturnValue(failedQuery(new Error("liquidity failed")));
   render(<DistributionSection stablecoinId="usdc-circle" />);
   const triggers = screen.getAllByRole("button", { name: "Explain Supply by Chain" });
   expect(triggers.length).toBeGreaterThan(0);
-  expect(screen.queryByRole("button", { name: "Explain Concentration" })).toBeNull();
+  expectNoRole("button", { name: "Explain Concentration" });
   fireEvent.click(triggers[triggers.length - 1]);
-  expect(screen.getByText("Current circulating supply of this stablecoin on each chain, in USD.")).toBeTruthy();
-  expect(screen.queryByText(/HHI/)).toBeNull();
+  expectText("Current circulating supply of this stablecoin on each chain, in USD.");
+  expectNoText(/HHI/);
   expect(screen.getByRole("link", { name: "View methodology" }).getAttribute("href")).toMatch(/^\/methodology\/?#pricing-pipeline-methodology$/);
 });

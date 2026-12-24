@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
 import { ReferenceRatesStrip } from "@/components/yield/reference-rates-strip";
 import type {
   YieldBenchmarkMeta,
@@ -64,19 +65,11 @@ const safetySnapshot: YieldSafetySnapshotMeta = {
 
 describe("ReferenceRatesStrip", () => {
   beforeEach(() => {
-    vi.stubGlobal("ResizeObserver", class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    });
+    installNoopResizeObserver();
     vi.useFakeTimers({ now: FAKE_NOW });
   });
 
-  afterEach(() => {
-    cleanup();
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(cleanupFrontendTest);
 
   it.each([
     [7_201, false],

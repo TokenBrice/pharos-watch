@@ -68,6 +68,8 @@ export function useDependencyExposureMode(publication: DependencyGraphResponse |
     setSnapshot({ identity, publication, updated: snapshot.publication !== undefined });
   }
   const result = useMemo(() => snapshot.publication ? computeDependencyExposure(snapshot.publication, roots) : null, [snapshot, roots]);
-  return { result, publication: snapshot.publication, networkUpdated: snapshot.updated,
+  const current = snapshot.publication && publication
+    ? { ...snapshot.publication, publicationHealth: publication.publicationHealth } : undefined;
+  return { result, publication: current, networkUpdated: snapshot.updated,
     held: publication?.publicationHealth.status === "held" };
 }

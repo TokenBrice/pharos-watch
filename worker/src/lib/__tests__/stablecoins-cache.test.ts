@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
-import { mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { READ_INPUT_STATES } from "@shared/test-utils/boundary-contract-vectors.test-support";
 import { loadStablecoinsCache, validateStablecoinEntry } from "../stablecoins-cache";
 import {
@@ -52,14 +52,10 @@ function makeDbWithStablecoinsValue(value: string | null): D1Database {
     return mockD1([{ match: "cache", rows: [], first: null }]);
   }
   return mockD1([
-    {
-      match: "cache",
-      rows: [],
-      first: {
-        value,
-        updated_at: 1_700_000_000,
-      },
-    },
+    matchFirst("cache", {
+      value,
+      updated_at: 1_700_000_000,
+    }),
   ]);
 }
 
@@ -124,14 +120,28 @@ describe("loadStablecoinsCache", () => {
     }
   });
 
-  it("returns strict error when peggedAssets key is missing", async () => {
-    const db = makeDbWithStablecoinsValue(JSON.stringify({ fxFallbackRates: { EUR: 1.1 } }));
-
-    const result = await loadStablecoinsCache(db, { mode: "strict" });
-
+  it.each([
+    ["returns strict error when peggedAssets key is missing",
+      () => ({ fxFallbackRates: { EUR: 1.1 } }),
+      {}, "missing-pegged-assets"],
+    ["rejects bare array payloads in strict mode",
+      () => [{ id: "usdt-tether", symbol: "USDT" }],
+      {}, "invalid-payload-shape"],
+    ["rejects bare arrays even when their entries are malformed",
+      () => [{ id: "usdt-tether" }],
+      {}, "invalid-payload-shape"],
+    ["rejects partially malformed payloads in published-contract mode",
+      () => ({ peggedAssets: [makePublishedAsset(), { id: "broken-coin", symbol: "BROKEN" }] }),
+      { contract: "published" }, "published-contract-invalid"],
+    ["rejects malformed entries in strict critical-field mode",
+      () => ({ peggedAssets: [{ id: "usdt-tether", symbol: "USDT" }, { id: "broken-coin" }] }),
+      { contract: "critical-fields" }, "filtered-malformed-entries"],
+  ] as const)("%s", async (_title, payload, options, expectedReason) => {
+    const db = makeDbWithStablecoinsValue(JSON.stringify(payload()));
+    const result = await loadStablecoinsCache(db, { mode: "strict", ...options });
     expect(result.kind).toBe("error");
     if (result.kind === "error") {
-      expect(result.reason).toBe("missing-pegged-assets");
+      expect(result.reason).toBe(expectedReason);
     }
   });
 
@@ -148,30 +158,6 @@ describe("loadStablecoinsCache", () => {
     expect(lenient.kind).toBe("error");
     if (lenient.kind === "error") {
       expect(lenient.reason).toBe("invalid-payload-shape");
-    }
-  });
-
-  it("rejects bare array payloads in strict mode", async () => {
-    const db = makeDbWithStablecoinsValue(JSON.stringify([{ id: "usdt-tether", symbol: "USDT" }]));
-
-    const result = await loadStablecoinsCache(db, { mode: "strict" });
-
-    expect(result.kind).toBe("error");
-    if (result.kind === "error") {
-      expect(result.reason).toBe("invalid-payload-shape");
-    }
-  });
-
-  it("rejects bare arrays even when their entries are malformed", async () => {
-    const db = makeDbWithStablecoinsValue(JSON.stringify([{ id: "usdt-tether" }]));
-
-    const result = await loadStablecoinsCache(db, {
-      mode: "strict",
-    });
-
-    expect(result.kind).toBe("error");
-    if (result.kind === "error") {
-      expect(result.reason).toBe("invalid-payload-shape");
     }
   });
 
@@ -194,48 +180,6 @@ describe("loadStablecoinsCache", () => {
       expect(result.payload.peggedAssets).toHaveLength(1);
       expect(result.payload.peggedAssets[0]?.id).toBe("usdt-tether");
       expect(result.payload.fxFallbackRates).toEqual({ peggedEUR: 1.08 });
-    }
-  });
-
-  it("rejects partially malformed payloads in published-contract mode", async () => {
-    const db = makeDbWithStablecoinsValue(
-      JSON.stringify({
-        peggedAssets: [
-          makePublishedAsset(),
-          { id: "broken-coin", symbol: "BROKEN" },
-        ],
-      }),
-    );
-
-    const result = await loadStablecoinsCache(db, {
-      mode: "strict",
-      contract: "published",
-    });
-
-    expect(result.kind).toBe("error");
-    if (result.kind === "error") {
-      expect(result.reason).toBe("published-contract-invalid");
-    }
-  });
-
-  it("rejects malformed entries in strict critical-field mode", async () => {
-    const db = makeDbWithStablecoinsValue(
-      JSON.stringify({
-        peggedAssets: [
-          { id: "usdt-tether", symbol: "USDT" },
-          { id: "broken-coin" },
-        ],
-      }),
-    );
-
-    const result = await loadStablecoinsCache(db, {
-      mode: "strict",
-      contract: "critical-fields",
-    });
-
-    expect(result.kind).toBe("error");
-    if (result.kind === "error") {
-      expect(result.reason).toBe("filtered-malformed-entries");
     }
   });
 
@@ -449,11 +393,7 @@ describe("loadPublicationHealth", () => {
 
   it("keeps successful surfaces when one surface query throws", async () => {
     const db = mockPublicationD1([
-      {
-        match: "FROM yield_publication_generations",
-        rows: [],
-        throwError: new Error("D1_ERROR: query failed: yield publication ledger unavailable"),
-      },
+      matchRows("FROM yield_publication_generations", [], { throwError: new Error("D1_ERROR: query failed: yield publication ledger unavailable") }),
     ]);
 
     const health = await loadPublicationHealth(db, NOW);
@@ -472,11 +412,7 @@ describe("loadPublicationHealth", () => {
 
   it("reports a missing mandatory generic publication table", async () => {
     const db = mockPublicationD1([
-      {
-        match: "FROM surface_publication_generations",
-        rows: [],
-        throwError: new Error("D1_ERROR: no such table: surface_publication_generations"),
-      },
+      matchRows("FROM surface_publication_generations", [], { throwError: new Error("D1_ERROR: no such table: surface_publication_generations") }),
     ]);
 
     const health = await loadPublicationHealth(db, NOW);

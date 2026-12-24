@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { decodeState, encodeState, type UrlStateSchema } from "@/lib/url-state";
-import { replaceEncodedUrlState } from "@/lib/replace-encoded-url-state";
 
 type UseUrlStateOptions<T> = {
   enabled?: boolean;
@@ -22,12 +21,11 @@ export function useUrlState<T>(schema: UrlStateSchema<T>, options?: UseUrlStateO
     : decodeState(searchParams, schema), [enabled, fallback, schema, searchParams]);
   const replaceState = useCallback(
     (next: T) => {
-      replaceParams((params) => replaceEncodedUrlState(
-        params, encodeState(next, schema),
-        typeof clear !== "object"
-          ? { clear: "all", schemaKeys: Object.keys(schema) }
-          : { clear: "key", key: clear.key },
-      ));
+      replaceParams((params) => {
+        const keys = typeof clear === "object" ? [clear.key] : Object.keys(schema);
+        for (const key of keys) params.delete(key);
+        for (const [key, value] of new URLSearchParams(encodeState(next, schema))) params.set(key, value);
+      });
     }, [clear, replaceParams, schema],
   );
   const patchState = useCallback(

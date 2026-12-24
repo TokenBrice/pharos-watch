@@ -9,7 +9,7 @@
     "governance": "centralized",
     "rwa": true
   },
-  "collateral": "Digital Liquidity Fund DLF tokens representing a regulated basket of Turkish money-market funds; constituent funds, weights and maturities are not disclosed in the reviewed reserve dashboard",
+  "collateral": "Digital Liquidity Fund (DLF) units representing a regulated basket of Turkish money-market funds, held off chain; constituent funds, weights and maturities are not disclosed in the reviewed reserve dashboard",
   "pegMechanism": "iTRY targets one Turkish lira. KYC-approved, onchain-whitelisted users can request issuer minting or redemption at a one-TRY notional in supported digital assets. Payout assets, fees and operational timing remain subject to issuer terms; secondary holders rely on market liquidity or eligible counterparties. Fund yield accrues separately through wiTRY staking rather than plain iTRY balances. At the reviewed Ethereum pin, the caller, sender and recipient must all be whitelisted for ordinary transfers; the MegaETH representation has transfers enabled.",
   "mechanismArchetype": "tbill",
   "mechanismArchetypeReview": {
@@ -73,7 +73,7 @@
     }
   ],
   "collateralQuality": "rwa",
-  "custodyModel": "mixed",
+  "custodyModel": "unknown",
   "proofOfReserves": {
     "type": "real-time",
     "url": "https://accountable.brix.money/",

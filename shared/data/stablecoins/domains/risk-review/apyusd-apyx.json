@@ -363,10 +363,10 @@
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "Role 25 governs setCCIPPool and setCCIPAdmin for the Base representation; the CCIP pool remains a separate route-level controller.",
-          "caps": "Role 24 governs setSupplyCap with a 259200-second delay; the current destination cap is 100,000,000 apyUSD.",
-          "pausersAdminsUpgraders": "Role 25 governs upgradeToAndCall with a 604800-second delay; role 21 pauses immediately and role 22 unpauses after 14400 seconds."
+          "caps": "Role 24 governs setSupplyCap; the operator Safe waits 259200 seconds, but the AccessManager admin Safe can grant role 24 with no delay. Current destination cap is 100,000,000 apyUSD.",
+          "pausersAdminsUpgraders": "Role 25 governs upgradeToAndCall with a 604800-second delay; role 21 pauses immediately and role 22 unpauses after 14400 seconds. These delays bind the operator Safe only. 4-of-6 Safe 0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96 holds role 0 with zero role grant delays and can grant role 24 or 25 to a new account with no execution delay."
         },
-        "capDescription": "Base representation cap is changeable by delayed role 24; this is bridge-route administration, not native Ethereum issuance.",
+        "capDescription": "Base representation cap is changeable by role 24; the operator Safe is delayed, the AccessManager admin is not. This is bridge-route administration, not native Ethereum issuance.",
         "canRaiseCap": true,
         "observedAt": "2026-08-16",
         "observedBlock": 50063992,
@@ -376,7 +376,7 @@
             "url": "https://basescan.org/address/0x8afde6a90d2396a64eb97e8e69e7548289f78a1d"
           },
           {
-            "label": "Apyx apyUSD 3-of-6 Safe",
+            "label": "Apyx Safe on Etherscan (Ethereum instance, 4-of-7)",
             "url": "https://etherscan.io/address/0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
           },
           {
@@ -527,7 +527,7 @@
         "routeChecks": {
           "trustedPeerOrRemote": "Role 25 governs setCCIPPool (0x569bfaf2) and setCCIPAdmin (0xa8fa343c) on Monad AccessManager 0x5f48866016eb8735a2ea450e66314828bdde6edc with a 604800-second delay.",
           "caps": "Role 24 governs setSupplyCap (0xb6a3f59a) with a 259200-second delay; current destination supplyCap() is 100,000,000 apyUSD.",
-          "pausersAdminsUpgraders": "Role 25 governs upgradeToAndCall (0x4f1ef286) with a 604800-second delay; role 21 pauses (0x8456cb59) immediately (0s delay) and role 22 unpauses (0x3f4ba83a) after 14400 seconds."
+          "pausersAdminsUpgraders": "Role 25 governs upgradeToAndCall (0x4f1ef286) with a 604800-second delay; role 21 pauses (0x8456cb59) immediately (0s delay) and role 22 unpauses (0x3f4ba83a) after 14400 seconds. The AccessManager admin, 3-of-6 Safe 0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96, can remap these functions after the 259200-second target admin delay, shorter than the 604800-second operator delay."
         },
         "capDescription": "Monad representation cap is changeable by delayed role 24; this is bridge-route administration, not native Ethereum issuance.",
         "canRaiseCap": true,
@@ -543,7 +543,289 @@
             "url": "https://sourcify.dev/server/v2/contract/143/0x5f48866016eb8735a2ea450e66314828bdde6edc"
           }
         ],
-        "evidence": "At Monad block 124473582 (hash 0xb6774de769e542b9cda42f1b42ec3ce33d576bd9bbfe2f72095652b5e0207c69, 2026-11-22T15:47:13Z), AccessManager 0x5f48866016eb8735a2ea450e66314828bdde6edc mapped setCCIPPool (0x569bfaf2), setCCIPAdmin (0xa8fa343c), and upgradeToAndCall (0x4f1ef286) to role 25 (held by Safe 0xf9862efc1704ac05e687f66e5cd8c130e5663ce2, 604800s delay), setSupplyCap (0xb6a3f59a) to role 24 (259200s delay), pause (0x8456cb59) to role 21 (0s delay), and unpause (0x3f4ba83a) to role 22 (14400s delay). Safe 0xf9862efc1704ac05e687f66e5cd8c130e5663ce2 returned version 1.4.1, threshold 3, six owners, no enabled modules, and zero guard slot. Key custody and complete role-0 admin history remain unverified."
+        "evidence": "At Monad block 124473582 (hash 0xb6774de769e542b9cda42f1b42ec3ce33d576bd9bbfe2f72095652b5e0207c69, 2026-11-22T15:47:13Z), AccessManager 0x5f48866016eb8735a2ea450e66314828bdde6edc mapped setCCIPPool (0x569bfaf2), setCCIPAdmin (0xa8fa343c), and upgradeToAndCall (0x4f1ef286) to role 25 (held by Safe 0xf9862efc1704ac05e687f66e5cd8c130e5663ce2, 604800s delay), setSupplyCap (0xb6a3f59a) to role 24 (259200s delay), pause (0x8456cb59) to role 21 (0s delay), and unpause (0x3f4ba83a) to role 22 (14400s delay). Safe 0xf9862efc1704ac05e687f66e5cd8c130e5663ce2 returned version 1.4.1, threshold 3, six owners, no enabled modules, and zero guard slot. Role 0 is held by the 3-of-6 Safe 0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96 with zero execution delay (same six owners as the operator Safe), and the operator Safe does not hold it. Key custody and the complete role-0 history remain unverified."
+      },
+      {
+        "id": "apyusd-ethereum-ccip-lock-release-owner",
+        "label": "apyUSD Ethereum CCIP Lock/Release pool owner Safe",
+        "routeRefs": [
+          "ethereum:0x38eeb52f0771140d10c4e9a9a72349a329fe8a6a"
+        ],
+        "capabilities": [
+          "admin",
+          "escrow",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xf9862efc1704ac05e687f66e5cd8c130e5663ce2",
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0x6c927e5b7b895e7f41fbe8b35328ad2d5e324e79",
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 26688923,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "evidence": "At Ethereum block 26689032, LockReleaseTokenPool 1.6.1 0x0f1bac2ea0311130da778c1ca287204338739f73 returned owner() = this Safe and getRebalancer() = zero. It escrowed 5,119,297 apyUSD backing the Base, BNB Chain, Monad and Solana representations. The owner Safe can name a rebalancer, which may withdraw the escrowed tokens, and can add or change remote pools, with no enforced delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689032,
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:ethereum:0x0f1bac2ea0311130da778c1ca287204338739f73",
+          "safe:apyx:0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
+        ],
+        "sources": [
+          {
+            "label": "apyUSD Ethereum Lock/Release pool",
+            "url": "https://etherscan.io/address/0x0f1bac2ea0311130da778c1ca287204338739f73"
+          }
+        ]
+      },
+      {
+        "id": "apyusd-bsc-representation-access-manager",
+        "label": "apyUSD BNB Chain representation AccessManager and Apyx Safe",
+        "routeRefs": [
+          "bsc:0xa14556f13516c53ff035858ffd21e1625e7eadfd"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade",
+          "pause"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xf9862efc1704ac05e687f66e5cd8c130e5663ce2",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "owners": [
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 140915669,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "capDescription": "BNB Chain cap 200,000,000 apyUSD; the Safe can raise it immediately.",
+        "evidence": "AccessManager 0x5f48866016eb8735a2ea450e66314828bdde6edc: upgradeToAndCall, setCCIPPool, setCCIPAdmin, setSupplyCap, pause and unpause all resolve to role 0, held by the 3-of-6 Safe with zero delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140920400,
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:bsc:0x5f48866016eb8735a2ea450e66314828bdde6edc",
+          "safe:apyx:0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
+        ],
+        "sources": [
+          {
+            "label": "BNB Chain AccessManager",
+            "url": "https://bscscan.com/address/0x5f48866016eb8735a2ea450e66314828bdde6edc"
+          },
+          {
+            "label": "BNB Chain apyUSD token",
+            "url": "https://bscscan.com/address/0xa14556f13516c53ff035858ffd21e1625e7eadfd"
+          }
+        ]
+      },
+      {
+        "id": "apyusd-solana-mint-multisig",
+        "label": "apyUSD Solana representation mint authority",
+        "routeRefs": [
+          "solana:Ex8hKasfFCfj3yGuN5TyYRUjHePgVs3uYUJRT8geT7rv"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "EGsmQ5wbCC64pBRi13CAVWz7kPmsJ8fm8zAcJoeKvyc2",
+        "authorityType": "multisig",
+        "threshold": 1,
+        "signerCount": 2,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772014,
+        "evidence": "SPL Token multisig m=1 n=2: the CCIP pool signer PDA 4ge39ird7SRdqzd74vCaMMXSiE6qEK6Lbskeo4PYbjw1 and 5CcTTUPtSxF1iB5d2fGR7gYHbUBHL1orwzbuZdQGJ1CG, vault 0 of Squads V4 4RkAxZdhbLKxTi3G7okdMG7xqBZPi9QfemDUtHgZRMp5. Either can mint alone. The same vault is the freeze authority.",
+        "sources": [
+          {
+            "label": "Solana apyUSD mint authority account",
+            "url": "https://explorer.solana.com/address/EGsmQ5wbCC64pBRi13CAVWz7kPmsJ8fm8zAcJoeKvyc2"
+          }
+        ]
+      },
+      {
+        "id": "apyusd-solana-squads-vault",
+        "label": "apyUSD Solana Squads vault (mint, freeze, pool owner)",
+        "routeRefs": [
+          "solana:Ex8hKasfFCfj3yGuN5TyYRUjHePgVs3uYUJRT8geT7rv"
+        ],
+        "capabilities": [
+          "admin",
+          "bridge-mint",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "5CcTTUPtSxF1iB5d2fGR7gYHbUBHL1orwzbuZdQGJ1CG",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 6,
+        "timelockDelaySec": 0,
+        "evidence": "Vault 0 of Squads V4 4RkAxZdhbLKxTi3G7okdMG7xqBZPi9QfemDUtHgZRMp5 (threshold 3, voters KhtLdQSTJQTdhYJFRy35n8kK6kisERa25Ji4JYkg1fS, 3SNwvJV2T8AhSNWG4Rkf8sqfpMSUDWJUXsmDuGFLuGEL, 78mJSvZMj4jWcjSQXBL4ZrV3wBKvC5DhUu21s9jpCZwr, 7KgeCGq8ifc2Yr3xhaRguyw6KYsruHojUM9Y6yhmhMfs, B3M4a6poJ7jJiGESRriJwZgqmhi6xmRLbvheHMcQtP5k, FDM1Hb5GN53SoEaudpu4CgGcVs8QUk6wMuKALiDdKaax; no config authority). Freeze authority of the mint, owner and rate-limit admin of the CCIP pool, and one of the two signers of the 1-of-2 mint multisig, so it can mint without CCIP.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772014,
+        "failureDomainKeys": [
+          "contract:solana:4RkAxZdhbLKxTi3G7okdMG7xqBZPi9QfemDUtHgZRMp5"
+        ],
+        "sources": [
+          {
+            "label": "Apyx Solana Squads V4 multisig",
+            "url": "https://explorer.solana.com/address/4RkAxZdhbLKxTi3G7okdMG7xqBZPi9QfemDUtHgZRMp5"
+          },
+          {
+            "label": "Solana mint",
+            "url": "https://explorer.solana.com/address/Ex8hKasfFCfj3yGuN5TyYRUjHePgVs3uYUJRT8geT7rv"
+          },
+          {
+            "label": "Solana CCIP pool state",
+            "url": "https://explorer.solana.com/address/H8om8rLRoDiGgveP6rbdQ2irWgjzdfanSe9tdCr6FYxE"
+          }
+        ]
+      },
+      {
+        "id": "apyusd-base-access-manager-admin",
+        "label": "apyUSD Base AccessManager admin Safe",
+        "routeRefs": [
+          "base:0x2c271ddf484ac0386d216eb7eb9ff02d4dc0f6aa"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade",
+          "pause"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96",
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 6,
+        "timelockDelaySec": 0,
+        "safe": {
+          "owners": [
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 73947124,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73946993,
+        "failureDomainKeys": [
+          "contract:base:0x8afde6a90d2396a64eb97e8e69e7548289f78a1d",
+          "safe:apyx:0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+        ],
+        "capDescription": "The admin Safe can grant itself the cap role and raise the Base cap with no delay.",
+        "sources": [
+          {
+            "label": "Base AccessManager on BaseScan",
+            "url": "https://basescan.org/address/0x8afde6a90d2396a64eb97e8e69e7548289f78a1d"
+          },
+          {
+            "label": "Apyx admin Safe on BaseScan",
+            "url": "https://basescan.org/address/0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+          }
+        ],
+        "evidence": "At Base block 73946993, AccessManager 0x8afde6a90d2396a64eb97e8e69e7548289f78a1d returned hasRole(0, this Safe) = (true, 0) and a zero grant delay for roles 21 to 25. A simulated call from this Safe granted itself roles 24 and 25 and changed the cap and CCIP admin of 0x2c271ddf484ac0386d216eb7eb9ff02d4dc0f6aa in one transaction."
+      },
+      {
+        "id": "apyusd-monad-access-manager-admin",
+        "label": "apyUSD Monad AccessManager admin Safe",
+        "routeRefs": [
+          "monad:0xfd957d7e27d239da5455b82303b2f618f73a9c49"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade",
+          "pause"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "owners": [
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 133137777,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "capDescription": "The admin Safe can remap the cap function and raise the Monad cap after three days.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133137673,
+        "failureDomainKeys": [
+          "contract:monad:0x5f48866016eb8735a2ea450e66314828bdde6edc",
+          "safe:apyx:0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+        ],
+        "sources": [
+          {
+            "label": "Monad AccessManager",
+            "url": "https://monadscan.com/address/0x5f48866016eb8735a2ea450e66314828bdde6edc"
+          },
+          {
+            "label": "Apyx admin Safe on Monad",
+            "url": "https://monadscan.com/address/0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+          }
+        ],
+        "evidence": "At Monad block 133137673, AccessManager 0x5f48866016eb8735a2ea450e66314828bdde6edc returned hasRole(0, this Safe) = (true, 0). It can remap the token functions after a 259200-second target admin delay; new members of roles 21 to 25 activate after 604800 seconds."
       }
     ]
   }

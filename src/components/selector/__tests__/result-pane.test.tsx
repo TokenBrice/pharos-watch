@@ -7,10 +7,7 @@ import { baseRecommendation, mockSelectorOutput } from "@/app/screener/picker/pi
 import { SELECTOR_STATE_DEFAULTS } from "@/lib/selector-state";
 import { ResultPane } from "@/components/selector/result-pane";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/hooks/api-hooks", () => ({ useYieldRankings: () => ({ data: undefined }) }));
 vi.mock("@/hooks/use-stablecoins", () => ({
@@ -120,5 +117,36 @@ describe("ResultPane populated shortlist pipeline", () => {
     expect(
       shortlistSection.compareDocumentPosition(telegramSection) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("moves focus with the submitted input, never with a background refresh of the same answers", () => {
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => { cb(0); return 0; });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const output: SelectorOutput = mockSelectorOutput();
+    const props = {
+      state: { ...SELECTOR_STATE_DEFAULTS, profile: output.profile, step: "result" as const },
+      stateProfile: output.profile,
+      isMobile: false,
+      onAdjust: vi.fn(),
+      onStartOver: vi.fn(),
+      onEditAnswer: vi.fn(),
+      onRelax: vi.fn(),
+      onCopyShareLink: vi.fn().mockResolvedValue(undefined),
+      tradingStaleExceeded: false,
+      shareFallbackUrl: null,
+      sessionRecovered: false,
+    };
+    const { rerender } = render(<ResultPane {...props} selectorResult={{ status: "ready", output }} input={output.input} />);
+    const summaryHeading = document.getElementById("selector-summary");
+    expect(document.activeElement).toBe(summaryHeading);
+
+    const elsewhere = document.createElement("button");
+    document.body.append(elsewhere);
+    elsewhere.focus();
+    rerender(<ResultPane {...props} selectorResult={{ status: "ready", output: { ...output, timestamp: output.timestamp + 1 } }} input={output.input} />);
+    expect(document.activeElement).toBe(elsewhere);
+
+    rerender(<ResultPane {...props} selectorResult={{ status: "ready", output }} input={{ ...output.input, pegCurrency: "EUR" }} />);
+    expect(document.activeElement).toBe(summaryHeading);
   });
 });

@@ -21,7 +21,6 @@ import {
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import {
   buildSafetyScoreV9SupplyAdmission,
-  buildSafetyScoreV9SupplyReview as buildSupplyReview,
   diagnoseSafetyScoreV9NullSupplyReviewOutcome,
   safetyScoreV9RouteSupplyShare as routeSupplyShare,
   V9_DEPLOYMENT_SUPPLY_SHARE_REQUIRES_REVIEWED_ESCROW,
@@ -32,6 +31,7 @@ import { deriveXautRepresentationGroupSupplyAttribution } from "../safety-score-
 import { makeV9FixedInput, makeXautObservation, v9TestClockSec } from "../../test-helpers/v9-fixed-input";
 import { CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION } from "../safety-score-v9/curated-single-route-supply";
 import { ISSUE_1683_COMPACT_GRADES_ROWS } from "../../../../scripts/lib/doc-sync/report-cards-evidence-log";
+const buildSupplyReview = (...args: Parameters<typeof buildSafetyScoreV9SupplyAdmission>) => buildSafetyScoreV9SupplyAdmission(...args).review;
 
 function supplyRoute(routeId: string, chainId: string, contractAddress: string, currentSupplyUsd: number) {
   return { routeId, chainId, contractAddress, currentSupplyUsd };
@@ -122,7 +122,7 @@ function adaptAlpha(
   return adaptBridgeReview(meta, review, routeCount, new ReviewEvidenceBuilder("alpha", clockSec), clockSec, rows, censusDiagnostics);
 }
 
-describe("buildSafetyScoreV9SupplyReview", () => {
+describe("buildSafetyScoreV9SupplyAdmission review", () => {
   function expectNativeCoverage(bridge: ReturnType<typeof adaptAlpha>) {
     expect(bridge.review.status.applicability.state).toBe("not-applicable");
     expect(bridge.controls).toEqual([]);
@@ -465,7 +465,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
   });
 
   it("preserves the measured pool and emits one lapsed row when a representation-group member is retired", () => {
-    const clockSec = Date.parse("2026-12-07T11:18:04Z") / 1_000;
+    const clockSec = Date.parse("2026-12-23T11:18:04Z") / 1_000;
     const retired = structuredClone(xautProfile);
     const member = retired.routes!.find((route) => route.representationId === "xaut0-omnichain")!;
     Object.assign(member, { reviewDisposition: "retired", retiredReason: "Retired member route for pooled lapse parity", scope: "unknown", routeClass: "unknown", issuanceModel: "unknown", semantics: "unknown", riskTier: "opaque-or-unknown" });

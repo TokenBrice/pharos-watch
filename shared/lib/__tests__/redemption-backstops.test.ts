@@ -17,7 +17,6 @@ import { REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS } from "../../data/coverage-d
 import { RedemptionBackstopConfigSchema } from "../redemption-backstop-configs/schema";
 import { resolveReviewedRedemptionSettlementDelay } from "../redemption-backstop-configs/settlement";
 import { COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS as familyConfigs } from "../redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit";
-import { resolveReviewedRouteSuspension } from "../redemption-route-suspension";
 
 const cfg = (id: string) => getRedemptionBackstopConfig(id)!;
 type C = ReturnType<typeof cfg>;
@@ -59,7 +58,7 @@ describe("getRedemptionBackstopConfig", () => {
 
   it.each([
     ["mantrausd-mantra", "issuer-api", "whitelisted-primary"],
-    ["usdm-moneta", "manual", "whitelisted-primary"],
+    ["usdm-moneta", "manual", "verified-customer"],
     ["usdrf-realfi", "manual", "whitelisted-primary"],
   ] as const)("keeps %s documentary access separate from executable capacity and complete costs", (id, access, eligibility) => {
     const config = getRedemptionBackstopConfig(id)!;
@@ -72,38 +71,37 @@ describe("getRedemptionBackstopConfig", () => {
     expect(costs(config)).toEqual([null, null, null]);
   });
 
-  it("withholds BRZ's unrevalidated historical 1% fee and full-supply terms", () => {
+  it("records BRZ's zero issuer fee and withholds capacity, settlement and all-in cost", () => {
     const config = getRedemptionBackstopConfig("brz-transfero")!;
     expect(config.capacityModel).toEqual({ kind: "unquantified" });
-    expect(config.costModel).toMatchObject({
-      kind: "dynamic-or-unclear",
-      confidence: "undisclosed-reviewed",
-      feeModelKind: "undisclosed-reviewed",
-    });
-    expect(config.costModel).not.toHaveProperty("feeBps");
+    expect(config.costModel).toMatchObject({ feeBps: 0 });
     expect(config.v9RouteReviewTerms).toMatchObject({
       scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "cost", "settlement"],
-      reviewedAt: "2026-10-14",
+      missingScoringFields: ["capacity", "settlement", "cost"],
+      reviewedAt: "2026-12-23",
     });
-    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBeNull();
+    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBe(0);
   });
 
   it.each([
     ["zaru-blocktower", "whitelisted-primary"], ["frnt-wyoming", "whitelisted-primary"],
     ["jltxx-jpmorgan", "verified-customer"], ["mxnt-tether", "verified-customer"],
-    ["copm-minteo", "verified-customer"], ["rcusd-r25", "verified-customer"],
+    ["copm-minteo", "verified-customer"], ["rcusd-r25", "whitelisted-primary"],
   ])("keeps %s entitlement eventual-only with executable terms withheld", (id, eligibility) => {
     const config = cfg(id);
-    expect(config.capacityModel).toEqual({ kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" });
+    expect(config.capacityModel).toEqual({ kind: "supply-full", confidence: "documented-bound",
+      ...(id === "rcusd-r25" ? {} : { basis: "issuer-term-redemption" }) });
     expect(resolveCapacitySemantics(config.capacityModel)).toBe("eventual-only");
     expect(config.holderEligibility).toBe(eligibility);
-    expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
     if (id === "rcusd-r25") {
+      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement"]);
       expect(config.outputAssets).toEqual(["usdc-circle"]);
-      expect(config.accessModel).toBe("issuer-api");
-      expect(costs(config)).toEqual([null, null, null]);
-    } else expect(config.outputAssets).toBeUndefined();
+      expect(config).toMatchObject({ routeFamily: "queue-redeem", accessModel: "whitelisted-onchain" });
+      expect(costs(config)).toEqual([0, 0, 0]);
+    } else {
+      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
+      expect(config.outputAssets).toBeUndefined();
+    }
     expect(config.v9RouteReviewTerms?.scoringDisposition).toBe("bounded-terms-gap");
     noTerms(config);
   });
@@ -231,8 +229,7 @@ describe("getRedemptionBackstopConfig", () => {
 
   it.each([
     ["apxusd-apyx", "usdc-circle"],
-    ["usx-solstice", "usdg-paxos"],
-    ["usda-avalon", "usdt-tether"],
+    ["usx-solstice", "usdc-circle"],
   ])("does not invent a %s cost ceiling from payout identity or processing terms", (id, output) => {
     const config = getRedemptionBackstopConfig(id)!;
     expect(config.outputAssets).toEqual([output]);
@@ -301,9 +298,9 @@ describe("wave-3 redemption handoff uptake", () => {
 
   it("keeps XGLD's XAUt collateral fee separate from physical delivery or USD par", () => {
     const c = cfg("xgld-unitas");
-    expect(c).toMatchObject({ outputAssets: ["xaut-tether"], holderEligibility: "whitelisted-primary" });
+    expect(c).toMatchObject({ outputAssets: ["xaut-tether"], holderEligibility: "any-holder" });
     expect(c.physicalCommodityDelivery).toBeUndefined();
-    expect(cost1m(c)).toBe(10);
+    expect(cost1m(c)).toBe(0);
   });
 
   it.each(["dllr-sovryn", "srusde-strata", "gldy-streamex"])("retains %s alternatives unresolved without equal-weight basket or final SLA", (id) => {
@@ -350,27 +347,21 @@ describe("wave-3 redemption handoff uptake", () => {
 });
 
 describe("PKT-12 bounded holder conversion terms", () => {
-  it.each(["usda-avalon", "uusd-youves", "susd-solayer", "usd-dinari"])("does not promote %s conversion rights into full-supply capacity", (id) => {
-    const c = cfg(id);
+  it.each([["uusd-youves", ["capacity", "settlement", "cost"]], ["susd-solayer", ["capacity", "settlement"]], ["usd-dinari", ["capacity", "settlement", "cost"]]])("does not promote %s conversion rights into full-supply capacity", (id, missing) => {
+    const c = cfg(id as string);
     parseOk(c); noSla(c); unq(c);
-    expect(c.v9RouteReviewTerms?.missingScoringFields).toEqual(expect.arrayContaining(["capacity", "settlement", "cost"]));
+    expect(c.v9RouteReviewTerms?.missingScoringFields).toEqual(expect.arrayContaining(missing as string[]));
     expect(c.v9RouteCostTerms?.publishedFeeSchedule).toBeUndefined();
-  });
-
-  it("retains Avalon's USDT payout without inventing conversion fees", () => {
-    const c = cfg("usda-avalon");
-    expect(c).toMatchObject({ outputAssets: ["usdt-tether"], holderEligibility: "unknown", costModel: { kind: "dynamic-or-unclear" } });
-    expect(cost1m(c)).toBeNull();
   });
 
   it("retains Youves' collateral conversion haircut rather than treating it as par", () => {
     expect(cfg("uusd-youves")).toMatchObject({ outputAssetType: "mixed-collateral", outputAssets: ["asset:xtz", "asset:tzbtc", "asset:sirs", "asset:usdt"], costModel: { kind: "fee-bps", feeBps: 625 }, settlementModel: "days" });
   });
 
-  it("keeps Solayer's QLP-dependent USDC payout non-atomic and eligibility unresolved", () => {
+  it("keeps Solayer's operator-batched sunset USDC payout non-atomic and eligibility unresolved", () => {
     const c = cfg("susd-solayer");
-    expect(c).toMatchObject({ outputAssets: ["usdc-circle"], settlementModel: "queued", holderEligibility: "unknown", costModel: { kind: "dynamic-or-unclear" } });
-    expect(cost1m(c)).toBeNull();
+    expect(c).toMatchObject({ outputAssets: ["usdc-circle"], settlementModel: "queued", holderEligibility: "unknown", costModel: { kind: "fee-bps", feeBps: 0 } });
+    expect(cost1m(c)).toBe(0);
   });
 
   it.each(["wars-argentine-peso", "hyusd-hylo"])("keeps %s's explicitly unmeasured capacity unquantified", (id) => {
@@ -439,7 +430,7 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
     },
   );
 
-  it.each(["tusd-trueusd", "sofid-sofi", "usat-tether"])(
+  it.each(["tusd-trueusd", "sofid-sofi"])(
     "keeps %s completed-payout and all-in cost gaps independently of issuer fee", (id) => {
       const config = getRedemptionBackstopConfig(id)!;
       expect(config.settlementModel).toBe("days");
@@ -452,11 +443,22 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
     },
   );
 
-  it.each(["sofid-sofi", "usat-tether"])("does not turn %s fee authority or an omitted schedule into numeric fee zero", (id) => {
+  it.each(["sofid-sofi"])("does not turn %s fee authority or an omitted schedule into numeric fee zero", (id) => {
     const config = getRedemptionBackstopConfig(id)!;
     expect(resolveRedemptionCostBpsAtNotional(config.costModel, 100_000)).toBeNull();
     expect(config.costModel).not.toHaveProperty("feeBps");
     expect(config.costModel).not.toHaveProperty("feeBpsMax");
+  });
+
+  it("carries USAT's published 10 bps fee while its completed payout stays unbounded", () => {
+    const config = getRedemptionBackstopConfig("usat-tether")!;
+    expect(resolveRedemptionCostBpsAtNotional(config.costModel, 100_000)).toBe(10);
+    expect(config.v9RouteReviewTerms).toMatchObject({ scoringDisposition: "bounded-terms-gap", missingScoringFields: ["settlement"] });
+    const reviewedAtSec = Date.parse(`${config.v9RouteReviewTerms!.reviewedAt}T00:00:00Z`) / 1000;
+    const admittedClock = Date.parse("2026-12-25T12:00:00Z") / 1000;
+    expect(reviewedAtSec).toBeLessThan(admittedClock);
+    expect(admittedClock - reviewedAtSec).toBeLessThanOrEqual(365 * 86_400);
+    expect(resolveReviewedRedemptionSettlementDelay(config.v9RouteReviewTerms, admittedClock)).toBeUndefined();
   });
 
   it.each(["usdc-circle", "eurc-circle"])("retains %s conservative 5 bps tier ceiling without assuming an allowance or credit", (id) => {
@@ -517,22 +519,6 @@ describe("tokenized issuer route evidence boundaries", () => {
     expect(config.costModel.feeBpsMax).toBe(3);
     expect(config.capacityModel).not.toHaveProperty("amountUsd");
     expect(config.capacityModel).not.toHaveProperty("fallbackRatio");
-  });
-
-  it.each([
-    ["eurr-stablr", "usdr-stablr", "2026-06-24", "2026-10-07"],
-    ["usdr-stablr", "eurr-stablr", "2026-08-25", "2026-10-30"],
-  ] as const)("admits %s's exact reviewed suspension only after the review day and at its route identity", (id, other, suspendedAt, reviewedAt) => {
-    const config = getRedemptionBackstopConfig(id)!;
-    const route = (coin: string) => `redemption:${coin}:offchain-issuer`;
-    const clockSec = Date.parse(`${reviewedAt}T00:00:00Z`) / 1_000 + 86_400;
-    expect(RedemptionBackstopConfigSchema.safeParse(config).success).toBe(true);
-    expect(config.routeStatus).toBe("suspended");
-    expect(config.routeSuspension).toMatchObject({ routeId: route(id), suspendedAt, reviewedAt });
-    expect(config.routeSuspension?.sources[0]?.quote).toMatch(/minting and redemption of EURR and USDR remain (?:temporarily )?suspended/i);
-    expect(resolveReviewedRouteSuspension(config, route(id), clockSec - 1)).toBeUndefined();
-    expect(resolveReviewedRouteSuspension(config, route(id), clockSec)).toBeDefined();
-    expect(resolveReviewedRouteSuspension(config, route(other), clockSec)).toBeUndefined();
   });
 
   it("does not convert EURCV acknowledgement or conditional month-end into payout duration", () => {

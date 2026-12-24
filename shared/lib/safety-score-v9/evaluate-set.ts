@@ -24,6 +24,7 @@ import { stableJsonStringifyChunksV1 } from "../stable-json";
 import { isV9MaterialShare, v9StructuralSignalSharePct } from "./backing-primitives";
 import { assertV9FactSetCompiledInProcess } from "./compile";
 import { deploymentHoldingSlices } from "./control-bridge-join";
+import { isKnownRequired } from "./control-primitives";
 import {
   buildV9DependencyEvaluationPlan,
   createV9DependencyResolutionContext,
@@ -45,7 +46,7 @@ import {
   deploymentRiskEventKey,
   evaluateV9Asset,
   projectV9EffectiveBackingPillarScore,
-  resolveV9WrapperStrategyTier,
+  resolveV9WrapperFormDiscount,
   upstreamExitAccessScore,
   upstreamOracleNavProjection,
   type V9EvaluatedAsset,
@@ -70,14 +71,11 @@ import { computeV9CompactResultDigest } from "./trace";
 
 export {
   projectV9EffectiveBackingPillarScore,
-  resolveV9WrapperStrategyTier,
+  resolveV9WrapperFormDiscount,
 };
 export type { V9EvaluatedAsset };
 
 const V9_EVALUATED_SET_DIGEST_DOMAIN = "safety-score-v9.evaluated-set.v2";
-const DEFAULT_CHAIN_MATURITY_REVIEWS = new Map(
-  resolveChainMaturityAdmissionsAt().reviews.map((review) => [review.chainSlug, review]),
-);
 
 export interface V9EvaluatedSet {
   schemaVersion: 1;
@@ -135,7 +133,7 @@ function upstreamPillarCause(result: V9EvaluatedAsset, pillar: V9QualityPillar) 
 export class V9AssetEvaluationError extends Error {
   readonly assetId: string;
   readonly fieldPath: string | null;
-  readonly cause: unknown;
+  override readonly cause: unknown;
 
   constructor(assetId: string, cause: unknown) {
     const fieldPath = evaluationFieldPath(cause);
@@ -359,35 +357,20 @@ function boundedPooledChainShare(supply: V9AssetFactsBase["supply"]): number {
 
 function summarizeSupplyChainExposure(supply: V9AssetFactsBase["supply"]): V9SupplyChainExposure {
   const poolShare = boundedPooledChainShare(supply);
-  if (!isKnownRequiredStatus(supply.status)) {
-    return {
-      shareBySlug: new Map<string, number>(),
-      unattributedShare: 1,
-      unmatchedChainLabelPoolShare: poolShare,
-      complete: false,
-    };
-  }
-  if (supply.chainDistribution === null || supply.chainDistribution === undefined) {
-    return {
-      shareBySlug: new Map<string, number>(),
-      unattributedShare: 1,
-      unmatchedChainLabelPoolShare: poolShare,
-      complete: false,
-    };
-  }
+  const incomplete = (): V9SupplyChainExposure => ({
+    shareBySlug: new Map<string, number>(),
+    unattributedShare: 1,
+    unmatchedChainLabelPoolShare: poolShare,
+    complete: false,
+  });
+  if (!isKnownRequired(supply.status)) return incomplete();
+  if (supply.chainDistribution === null || supply.chainDistribution === undefined) return incomplete();
   const shareBySlug = new Map<string, number>();
   for (const row of supply.chainDistribution.chains) {
     const chainId = resolveChainId(row.chainId) ?? row.chainId.toLowerCase();
     // Retained facts can contain pre-canonical aliases. Ambiguous rows must not
     // be merged silently because that could understate a material chain share.
-    if (shareBySlug.has(chainId)) {
-      return {
-        shareBySlug: new Map<string, number>(),
-        unattributedShare: 1,
-        unmatchedChainLabelPoolShare: poolShare,
-        complete: false,
-      };
-    }
+    if (shareBySlug.has(chainId)) return incomplete();
     shareBySlug.set(chainId, row.supplyShare);
   }
   return {
@@ -448,10 +431,6 @@ function summarizeDexDomainExposure(
   );
 }
 
-function isKnownRequiredStatus(status: V9FactStatusV2): boolean {
-  return status.applicability.state === "required" && status.observationState === "known";
-}
-
 export interface V9ControlDomainScopeAssessment {
   economicLossScope: "deployment" | "global-claim";
   deploymentKeys: readonly string[];
@@ -493,7 +472,7 @@ export function assessV9ControlDomainScope(
     const control = asset.controls.find((candidate) => candidate.controlKey === member.pathKey);
     if (
       control === undefined ||
-      !isKnownRequiredStatus(control.status) ||
+      !isKnownRequired(control.status) ||
       control.scope !== "deployment" ||
       control.economicLossScope !== "deployment" ||
       control.claimImpairment === "unknown" ||
@@ -556,7 +535,7 @@ function isKnownCommonModeMember(
   assetsById: ReadonlyMap<string, V9PlanningFacts>,
 ): boolean {
   const status = commonModeMemberStatus(member, assetsById);
-  return status !== null && isKnownRequiredStatus(status);
+  return status !== null && isKnownRequired(status);
 }
 
 function isBoundedUnknownCommonModeMember(
@@ -575,7 +554,7 @@ function sharesReconcile(left: number, right: number): boolean {
 
 function bridgeSupplyIsConsistent(supply: V9AssetFactsBase["supply"]): boolean {
   const circulatingUsd = supply.circulatingUsd;
-  if (!isKnownRequiredStatus(supply.status) || circulatingUsd === null) return false;
+  if (!isKnownRequired(supply.status) || circulatingUsd === null) return false;
   const { selectedRouteSupplyShare, unknownRouteSupplyShare, unreviewedRouteSupplyShare } = supply;
   if (selectedRouteSupplyShare === null || unknownRouteSupplyShare === null || unreviewedRouteSupplyShare === null) {
     return false;
@@ -633,7 +612,7 @@ function summarizeBridgeDomainExposure(
     asset.supply.failureDomains.filter((domain) => domain.kind === "bridge-route").map(domainKey),
   );
   const domainKeys = new Set(supplyBridgeDomainKeys);
-  const bridgeReviewKnown = isKnownRequiredStatus(asset.bridge.status);
+  const bridgeReviewKnown = isKnownRequired(asset.bridge.status);
   const supplyConsistent = bridgeSupplyIsConsistent(asset.supply);
   let unresolvedJoin = !bridgeReviewKnown || !supplyConsistent;
 
@@ -664,7 +643,7 @@ function summarizeBridgeDomainExposure(
       control.materialSupplyShare <
         representationGroupMaterialShareThreshold;
     const validControl =
-      (isKnownRequiredStatus(control.status) ||
+      (isKnownRequired(control.status) ||
         boundedRepresentationGroupMechanism) &&
       control.controlKind === "bridge" &&
       control.capabilities.includes("bridge-mint");
@@ -849,7 +828,7 @@ function commonModeShareForDomain(
   failureDomain: V9FailureDomainRef,
   context: V9CommonModeContext,
   materiality: V9ValidatedPolicyEnvelope["policy"]["semantic"]["materiality"],
-  chainReviews: ReadonlyMap<string, ResolvedChainMaturityReview> = DEFAULT_CHAIN_MATURITY_REVIEWS,
+  chainReviews: ReadonlyMap<string, ResolvedChainMaturityReview>,
 ): V9CommonModeShareInfo | null {
   switch (failureDomain.kind) {
     case "chain": {
@@ -900,7 +879,7 @@ export function commonModeSignalSeverity(
   failureDomain: V9FailureDomainRef,
   context: V9CommonModeContext,
   materiality: V9ValidatedPolicyEnvelope["policy"]["semantic"]["materiality"],
-  chainReviews: ReadonlyMap<string, ResolvedChainMaturityReview> = DEFAULT_CHAIN_MATURITY_REVIEWS,
+  chainReviews: ReadonlyMap<string, ResolvedChainMaturityReview>,
 ): V9Severity {
   if (failureDomain.kind === "reserve-issuer") {
     // Single-obligor exposure is already priced by backing concentration;
@@ -1008,7 +987,7 @@ export function commonModeSignalsByAsset(
               ?.exitRoutes.find((candidate) => candidate.routeKey === member.pathKey);
             return (
               route?.lane === "dex" &&
-              isKnownRequiredStatus(route.status) &&
+              isKnownRequired(route.status) &&
               route.scoreEligible &&
               route.coverageClass !== "diagnostic" &&
               route.failureDomains.some((domain) => domainKey(domain) === domainKey(group.failureDomain))
@@ -1537,7 +1516,7 @@ export function evaluateV9FactSet(
 
 /**
  * Trusted same-process path for a V3 fact set just returned by
- * compileV9FactSetV3(). Stored, replayed, or otherwise external facts must use
+ * compileV9FactSetV3(). External or untrusted serialized fact sets must use
  * evaluateV9FactSet() so their schema and digest are verified first.
  */
 export function evaluateValidatedV9FactSet(

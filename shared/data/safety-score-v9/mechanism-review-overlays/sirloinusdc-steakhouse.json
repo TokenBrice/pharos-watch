@@ -1,0 +1,63 @@
+{
+  "overlays": [
+    {
+      "_order": 379,
+      "assetId": "sirloinusdc-steakhouse",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Morpho exact Steakhouse High Yield USDC Edition deployment",
+          "url": "https://app.morpho.org/base/vault/0xbeeff2490feffa212fac2f6553682c219e6a8845"
+        },
+        {
+          "label": "Exact verified VaultV2 source (base, 0xbeeff2490feffa212fac2f6553682c219e6a8845)",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xbeeff2490feffa212fac2f6553682c219e6a8845?fields=all"
+        },
+        {
+          "label": "Morpho current vault identity and asset API",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Steakhouse DeFi vault governing terms",
+          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        },
+        {
+          "label": "Morpho Vault V2 holder exit and adapter mechanics",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Exact MorphoMarketV1AdapterV2 and complete market accounting source",
+          "url": "https://base.blockscout.com/api/v2/smart-contracts/0x4a70dc70cef79f51cc7f79c08f863b2841311165"
+        },
+        {
+          "label": "Base block 52630636, 2026-10-15T07:50:19Z; complete vault, controller and market census",
+          "url": "https://api-base-mainnet-archive.n.dwellir.com"
+        }
+      ],
+      "notes": "Independently refreshed at Base block 52630636, 2026-10-15T07:50:19Z, exact vault 0xbeeff2490feffa212fac2f6553682c219e6a8845. totalSupply=450365980837563964002729394 raw 18-decimal shares; totalAssets=456333375359343 raw 6-decimal USDC; convertToAssets(1e18)=1013250 raw USDC, including pending fee-share dilution. The sole adapter has eight current markets whose expectedSupplyAssets sum exactly to totalAssets with zero idle underlying and zero adapter borrow shares/collateral. The former siUSD market is empty; JitoSOL is funded. HolderClaim, positionCustody and liabilityConservation remain limited operational evidence, not signed financial assurance or direct statutory fiat ownership. Strategy credit/liquidation, collateral custody and legal priority remain separate. No component-quality upgrade or funded recovery guarantee is inferred.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The exact vault and sole MorphoMarketV1 adapter are identified, but complete current borrower collateral, other-creditor, reuse, encumbrance and enforceable allocation-priority scope is not established by the public curator terms.",
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Verified exit and loss-recognition code supports ordinary holder withdrawals and NAV losses. It does not establish enforceable insolvency priority, independently verified funded recovery resources or full-supply stressed realization; the curator disclaims a fiduciary role.",
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        }
+      }
+    }
+  ]
+}

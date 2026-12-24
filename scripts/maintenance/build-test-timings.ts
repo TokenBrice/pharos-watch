@@ -11,6 +11,7 @@
  * 100 ms. Duplicate observations keep the slowest value so repeated inputs
  * cannot double-count.
  */
+import { NIGHTLY_TEST_TAG } from "../lib/nightly-test-tier.mts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { argv as processArgv } from "node:process";
@@ -23,6 +24,7 @@ const FILE_TIMINGS_REPORT_KIND = "pharos-vitest-file-timings";
 
 interface VitestAssertion {
   duration?: unknown;
+  tags?: unknown;
 }
 
 interface VitestFileResult {
@@ -40,6 +42,7 @@ export interface TestTimingsFile {
   version: number;
   generatedAt: string;
   files: Record<string, number>;
+  prFiles?: Record<string, number>;
   wallFiles?: Record<string, number>;
 }
 
@@ -78,6 +81,7 @@ export function mergeTestTimings(reportPaths: readonly string[], { cwd = process
   skipped: string[];
 } {
   const files: Record<string, number> = {};
+  const prFiles: Record<string, number> = {};
   const wallFiles: Record<string, number> = {};
   const skipped: string[] = [];
   const keepSlowest = (into: Record<string, number>, name: string, duration: number): void => {
@@ -105,6 +109,13 @@ export function mergeTestTimings(reportPaths: readonly string[], { cwd = process
     for (const result of report.testResults) {
       if (typeof result.name !== "string" || !result.name) continue;
       keepSlowest(files, result.name, assertionDurations(result));
+      // Vitest's JSON reporter includes inherited suite tags on each assertion.
+      // Older JSON reports cannot distinguish PR time from a nightly sweep.
+      const cases = result.assertionResults;
+      if (cases?.length && cases.every((test) => Array.isArray(test.tags))) {
+        const prCases = cases.filter((test) => !(test.tags as unknown[]).includes(NIGHTLY_TEST_TAG));
+        keepSlowest(prFiles, result.name, assertionDurations({ assertionResults: prCases }));
+      }
     }
   }
   const sort = (record: Record<string, number>) =>
@@ -114,6 +125,7 @@ export function mergeTestTimings(reportPaths: readonly string[], { cwd = process
       version: TEST_TIMINGS_VERSION,
       generatedAt: now.toISOString(),
       files: sort(files),
+      ...(Object.keys(prFiles).length > 0 ? { prFiles: sort(prFiles) } : {}),
       ...(Object.keys(wallFiles).length > 0 ? { wallFiles: sort(wallFiles) } : {}),
     },
     skipped,

@@ -10,104 +10,31 @@ const USD_CONTEXT: PriceValidationContext = {
 };
 
 describe("shouldWithholdTemporalJump", () => {
-  it("returns false when confidence=high with an authoritative agreement source", () => {
-    // pyth is hardOracle → canBeDepegAuthoritative=true; confidence high bypasses
-    // withholding despite a large 2100 bps move.
+  it.each([
+    ["returns false when confidence=high with an authoritative agreement source",
+      0.79, "pyth", "high", "pyth", "high", false],
+    ["returns false for soft-guardrail-exempt sources (pool-tvl-weighted)",
+      0.60, "pool-tvl-weighted", "low", "pyth", "high", false],
+    ["returns false when moveBps is below the 2000 bps threshold",
+      0.9, "coingecko", "low", "coingecko", "low", false],
+    ["returns true for uncorroborated curve-thin-onchain jumps",
+      0.7, "curve-thin-onchain", "fallback", "pyth", "high", true],
+    ["returns true when moveBps is at/above the 2000 bps threshold and no bypass applies",
+      0.78, "coingecko", "low", "coingecko", "low", true],
+  ] as const)("%s", (_title, price, source, confidence, previousSource, previousConfidence, expected) => {
     const withheld = shouldWithholdTemporalJump({
-      price: 0.79,
-      source: "pyth",
-      confidence: "high",
-      agreeSources: ["pyth"],
-      mode: "primary_authoritative",
-      validationContext: USD_CONTEXT,
-      previousTrustedPrice: {
-        price: 1.0,
-        source: "pyth",
-        confidence: "high",
-        observedAt: null,
-        agreeSources: ["pyth"],
-      },
-    });
-    expect(withheld).toBe(false);
-  });
-
-  it("returns false for soft-guardrail-exempt sources (pool-tvl-weighted)", () => {
-    const withheld = shouldWithholdTemporalJump({
-      price: 0.60,
-      source: "pool-tvl-weighted",
-      confidence: "low",
-      agreeSources: ["pool-tvl-weighted"],
-      mode: "primary_authoritative",
-      validationContext: USD_CONTEXT,
-      previousTrustedPrice: {
-        price: 1.0,
-        source: "pyth",
-        confidence: "high",
-        observedAt: null,
-        agreeSources: ["pyth"],
-      },
-    });
-    expect(withheld).toBe(false);
-  });
-
-  it("returns false when moveBps is below the 2000 bps threshold", () => {
-    // 1.0 → 0.9 = ~1053 bps, below 2000 threshold
-    const withheld = shouldWithholdTemporalJump({
-      price: 0.9,
-      source: "coingecko",
-      confidence: "low",
-      agreeSources: ["coingecko"],
-      mode: "primary_authoritative",
-      validationContext: USD_CONTEXT,
-      previousTrustedPrice: {
-        price: 1.0,
-        source: "coingecko",
-        confidence: "low",
-        observedAt: null,
-        agreeSources: ["coingecko"],
-      },
-    });
-    expect(withheld).toBe(false);
-  });
-
-  it("returns true for uncorroborated curve-thin-onchain jumps", () => {
-    const withheld = shouldWithholdTemporalJump({
-      price: 0.7,
-      source: "curve-thin-onchain",
-      confidence: "fallback",
-      agreeSources: ["curve-thin-onchain"],
+      price, source, confidence,
+      agreeSources: [source],
       mode: "primary_authoritative",
       validationContext: USD_CONTEXT,
       previousTrustedPrice: {
         price: 1,
-        source: "pyth",
-        confidence: "high",
+        source: previousSource,
+        confidence: previousConfidence,
         observedAt: null,
-        agreeSources: ["pyth"],
+        agreeSources: [previousSource],
       },
     });
-    expect(withheld).toBe(true);
-  });
-
-  it("returns true when moveBps is at/above the 2000 bps threshold and no bypass applies", () => {
-    // 1.0 → 0.78 = ~2472 bps, above 2000 threshold.
-    // Source is softAggregator (not authoritative), not guardrail-exempt, and 0.78 > 0.50
-    // (NOT severe downside), so no bypass should apply.
-    const withheld = shouldWithholdTemporalJump({
-      price: 0.78,
-      source: "coingecko",
-      confidence: "low",
-      agreeSources: ["coingecko"],
-      mode: "primary_authoritative",
-      validationContext: USD_CONTEXT,
-      previousTrustedPrice: {
-        price: 1.0,
-        source: "coingecko",
-        confidence: "low",
-        observedAt: null,
-        agreeSources: ["coingecko"],
-      },
-    });
-    expect(withheld).toBe(true);
+    expect(withheld).toBe(expected);
   });
 });

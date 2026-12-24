@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "rulings": [
+    {
+      "id": "DEC-20261014-1",
+      "date": "2026-10-14",
+      "domain": "liquidity-methodology",
+      "question": "Under the PKT-5 conditional activation review, should any shadow DEX family (Orca/Raydium CLMM, Meteora DLMM and the other reviewed families) start counting toward liquidity scores?",
+      "decision": "No admission. The conditional ruling permits only complete existing activation packets, and no family met its documented maturity gates, so none activated. Local quote success, elapsed time, target count and reviewed addresses are not activation.",
+      "bindsTo": [
+        "docs/process/dex-liquidity-appendix.md",
+        "shared/data/methodology-changelogs/liquidity-score/v6.json"
+      ],
+      "origin": "PKT-5 owner ruling"
+    },
+    {
+      "id": "DEC-20261021-1",
+      "date": "2026-10-21",
+      "domain": "status-model",
+      "question": "Should how long an asset's price or listing gap has lasted change the public impact status of listings and prices?",
+      "decision": "No. Every gap is named at any market cap, but duration never changes the impact status; only the shared breadth threshold degrades listings and prices.",
+      "bindsTo": [
+        "docs/status-dashboard.md"
+      ]
+    },
+    {
+      "id": "DEC-20261111-1",
+      "date": "2026-11-11",
+      "domain": "status-model",
+      "question": "Should a completed reserve post-sync observation with sustained adapter failures, score-ineligibility or stalled source clocks count as a failed run?",
+      "decision": "No. A completed observation returns ok together with its unchanged quality findings, so the findings stay visible with scoring refused while feed health reflects that the run completed.",
+      "bindsTo": [
+        "docs/status-dashboard.md"
+      ]
+    },
+    {
+      "id": "DEC-20261119-1",
+      "date": "2026-11-19",
+      "domain": "deployment",
+      "question": "Which production deployment is the oldest compatible rollback target for the November 2026 rollout?",
+      "decision": "Pin the compatible rollback floor at the deployment of commit 55d89c34f (Deploy to Cloudflare run 44618308234); later green main deploys of the same rollout are equally compatible targets.",
+      "bindsTo": [
+        "docs/deployment-process.md"
+      ]
+    },
+    {
+      "id": "DEC-20261121-1",
+      "date": "2026-11-21",
+      "domain": "api-access",
+      "question": "What use is allowed for each API key plan?",
+      "decision": "Supporter keys are for personal use: no reselling the data and no powering a paid service. Commercial and institutional keys carry no use or redistribution restriction beyond the license credit. Newsrooms and researchers at for-profit organizations use a team plan like any other team, and citing the free MIT datasets needs no key.",
+      "bindsTo": [
+        "docs/api-page.md"
+      ]
+    },
+    {
+      "id": "DEC-20261216-1",
+      "date": "2026-12-16",
+      "domain": "seo",
+      "question": "After the six-week Search Console readout, should stablecoin detail pages keep the treatment title format?",
+      "decision": "Revert sitewide to the control title format. No click-through difference was statistically significant and query-filtered results were worse for the treatment; the treatment stays available in code for a future re-test.",
+      "alternativesConsidered": [
+        "Keep the treatment title format sitewide"
+      ],
+      "bindsTo": [
+        "docs/stablecoin-detail-page.md"
+      ],
+      "origin": "#1647"
+    },
+    {
+      "id": "DEC-20261222-1",
+      "date": "2026-12-22",
+      "domain": "data-accuracy",
+      "question": "What may the 2026-12-22 chain verification run correct and release without a separate approval for each fact?",
+      "decision": "Release corrections whose fact was read on two providers and reproduced by an independent challenger: factual text without restyling, Safety Score and grade moves in either direction that follow from the corrected fact, and published supply changes when the issuer lists the deployment and the full roster reads cleanly. Pull requests may merge to main once hosted CI, focused checks and the challenge pass. Scoring rules, judgement labels, listings, lifecycle, new readers and facts that only an off-chain document can settle stay with the owner.",
+      "bindsTo": [
+        "docs/process/pinned-onchain-evidence.md"
+      ],
+      "origin": "Data-accuracy run instruction, 2026-12-22"
+    },
+    {
+      "id": "DEC-20261223-1",
+      "date": "2026-12-23",
+      "domain": "data-accuracy",
+      "question": "What may the 2026-12-23 review of calculated numbers change and release without a separate approval?",
+      "decision": "Merge and deploy code fixes for DEX liquidity, yield, detail history, supply history, freeze and depeg calculations once hosted CI, focused checks and a cross-model verdict pass. Lower published DEX totals, changed yield figures, and Safety Score or grade moves may ship when each follows from a finding that an independent challenger reproduced, together with the methodology versions and changelog entries the fixes require. Writes to the production database are not approved: stored-row repairs wait for a separate approval of the repair packet. Score weights, formulas and thresholds, authored coin facts, listings, lifecycle and supply definitions stay with the owner.",
+      "bindsTo": [
+        "docs/dex-liquidity.md",
+        "docs/yield-intelligence.md"
+      ],
+      "origin": "Calculated-numbers run instruction, 2026-12-23"
+    }
+  ]
+}

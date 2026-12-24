@@ -188,6 +188,8 @@ export interface DexPoolVolumeReading {
   volume24hUsd: number | null;
   volume7dUsd: number | null;
   observedAtSec: number | null;
+  /** Clock of the 7d value when a held 24h reading replaced the row's own (v7.69); absent means `observedAtSec`. */
+  volume7dObservedAtSec?: number | null;
   /**
    * Liquidity v6.92 dead-pool signature, stamped only by the staged merge: this
    * 24h reading is a trade-verified zero (a usable zero from a
@@ -358,7 +360,7 @@ export interface CurvePoolEntry {
   balanceDetails?: { symbol: string; balancePct: number; isTracked: boolean }[];
   /** Reviewed LP lock on this exact pool, sized from this run's LP total supply. */
   permanentLiquidity?: DexPermanentLiquidity;
-  /** Normalized symbol → USD price for each coin in the pool (from Curve API). */
+  /** Admitted Curve USD price keyed by the resolved stablecoin id. */
   tokenPrices: Record<string, number>;
   /** Original API observation clock shared by the token prices. */
   priceObservedAt?: number | null;
@@ -419,6 +421,8 @@ export interface DataSources {
   curveFailedChains: string[];
   /** Exact-address identity attachment summary from `poolsPro?project=curve-dex`. */
   curveIdentityAttachment?: CurveIdentityAttachment;
+  /** DEX projects whose `poolsPro` identity read failed; their rows keep opaque provider ids this run. */
+  poolIdentityFailedProjects?: string[];
   graphApiKey: string | null;
   dlYieldsAvailable: boolean;
   dlProtocolsAvailable: boolean;
@@ -487,6 +491,8 @@ export interface GtNewPool {
   priceCounterparty?: DexPriceObs["counterpartyPrice"];
   /** Pool symbol (e.g., "USDC / USDT") */
   symbol: string;
+  /** Tracked coin of each pool token, resolved by address; undefined entries are untracked tokens. */
+  tokenIds?: readonly (string | null | undefined)[];
   /** Discovery/source-specific pool type used for quality weighting */
   poolType: string;
   /**

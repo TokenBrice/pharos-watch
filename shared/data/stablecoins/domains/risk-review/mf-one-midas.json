@@ -83,5 +83,313 @@
     "evidence": "At Ethereum block 26095810, mF-ONE proxy 0x238a700ed6165261cf8b2e544ba797bc11e466ba used implementation 0x32fb951ce9be3cd9a0a406ea86647a3c7d6406e2 and shared MidasAccessControl 0x0312a9d1ff2372ddedcbb21e4b6389afc919ac4b. The verified inherited transfer path calls _onlyNotBlacklisted(from) and _onlyNotBlacklisted(to); the access-control contract lets role administrators grant or revoke BLACKLISTED_ROLE. This confirms the existing Yes verdict with deployment-bound code and state.",
     "reviewer": "Sol curation pass 2026-10-01 (CurA10PYUSD)",
     "reviewedAt": "2026-10-01"
+  },
+  "bridgeRouteRisk": {
+    "tier": "external-validated-network",
+    "summary": "mF-ONE has native issuer deployments on Ethereum and Robinhood Chain, connected by Midas LayerZero V2 MidasLzMintBurnOFTAdapter contracts. The adapters burn mF-ONE on the source chain and mint it on the destination chain with no locked token escrow, so supply is additive across both deployments. Each adapter is owned by a chain-local 2-of-3 Midas Safe that can change peers, endpoint configuration, and rate limits without delay.",
+    "reviewedAt": "2026-12-22",
+    "reviewer": "Pharos data accuracy review 2026-12-22",
+    "confidence": "verified",
+    "protocols": [
+      {
+        "source": "issuer",
+        "name": "Midas LzMintBurnOFTAdapter",
+        "slug": "midas-lz-mint-burn-oft-adapter",
+        "url": "https://github.com/midas-apps/contracts/blob/main/config/constants/addresses.ts",
+        "bridgeTypes": [
+          "burn-mint",
+          "LayerZero V2"
+        ]
+      },
+      {
+        "source": "docs",
+        "name": "LayerZero V2",
+        "slug": "layerzero",
+        "url": "https://docs.layerzero.network/v2/get-started/overview",
+        "bridgeTypes": [
+          "external-validated-network"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "label": "Midas contracts deployment registry",
+        "url": "https://github.com/midas-apps/contracts/blob/main/config/constants/addresses.ts"
+      },
+      {
+        "label": "Ethereum MidasLzMintBurnOFTAdapter verified source (Sourcify)",
+        "url": "https://sourcify.dev/server/v2/contract/1/0x4233cfcd2047ef862c9385b86636e2a648e92397?fields=all"
+      },
+      {
+        "label": "Robinhood Chain MidasLzMintBurnOFTAdapter verified source (Sourcify)",
+        "url": "https://sourcify.dev/server/v2/contract/4663/0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3?fields=all"
+      },
+      {
+        "label": "LayerZero V2 overview",
+        "url": "https://docs.layerzero.network/v2/get-started/overview"
+      }
+    ],
+    "routes": [
+      {
+        "id": "ethereum:0x238a700ed6165261cf8b2e544ba797bc11e466ba",
+        "destinationChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x238a700ed6165261cf8b2e544ba797bc11e466ba",
+        "protocol": "Midas native issuance with canonical-side LayerZero V2 adapter",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Ethereum is the primary native mF-ONE deployment. At block 26688880 M_FONE_MINT_OPERATOR_ROLE was held by operator EOA 0x4f75307888fd06b16594cc93ed478625ad65eeea, DepositVault proxy 0x41438435c20b1c2f1fca702d387889f346a0c3de, and non-proxy MidasLzMintBurnOFTAdapter 0x4233cfcd2047ef862c9385b86636e2a648e92397 (EID 30101, zero locked balance, owner 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89).",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688880,
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:ethereum:0x4233cfcd2047ef862c9385b86636e2a648e92397",
+          "safe:ethereum:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum MidasLzMintBurnOFTAdapter verified source (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x4233cfcd2047ef862c9385b86636e2a648e92397?fields=all"
+          },
+          {
+            "label": "Pinned Ethereum RPC reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ]
+      },
+      {
+        "id": "robinhood:0x8639dee23bb8a5153b150e55b2bdb40827d1afc8",
+        "destinationChain": "robinhood",
+        "canonicalChain": "robinhood",
+        "contractAddress": "0x8639dee23bb8a5153b150e55b2bdb40827d1afc8",
+        "protocol": "Midas native issuance with canonical-side LayerZero V2 adapter",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Robinhood Chain is a native mF-ONE issuance deployment with dust supply (0.063348 mF-ONE at block 144418231). At block 144431440 M_FONE_MINT_OPERATOR_ROLE on MidasAccessControl 0xe5f087203f9e7a6104c821ec25b1f0a4505d3cb5 was held by operator EOA 0x4f75307888fd06b16594cc93ed478625ad65eeea, DepositVault proxy 0x293a8fd4e85ca038f494651dd203b2c27079f69d, and non-proxy MidasLzMintBurnOFTAdapter 0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3 (EID 30416, zero locked balance, owner 2-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed).",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144431440,
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:robinhood:0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3",
+          "safe:robinhood:0x563e0fc290d535fc5549873aece97a16b001b9ed"
+        ],
+        "sources": [
+          {
+            "label": "Robinhood Chain MidasLzMintBurnOFTAdapter verified source (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/4663/0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3?fields=all"
+          },
+          {
+            "label": "Pinned Robinhood Chain RPC reads",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "mf-one-ethereum-layerzero-adapter",
+        "label": "mF-ONE Ethereum LayerZero mint/burn adapter",
+        "routeRefs": [
+          "ethereum:0x238a700ed6165261cf8b2e544ba797bc11e466ba"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x4233cfcd2047ef862c9385b86636e2a648e92397",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "contract:ethereum:0x4233cfcd2047ef862c9385b86636e2a648e92397",
+          "safe:ethereum:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "Reviewed peer is Robinhood Chain adapter 0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3 (EID 30416).",
+          "rateLimits": "Configured 2,000,000 mF-ONE per 86,400-second window to Robinhood Chain EID 30416.",
+          "lockboxOrEscrow": "Direct burn-and-mint adapter; locked mF-ONE balance is zero.",
+          "pausersAdminsUpgraders": "Non-proxy contract owned by 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89, which can reconfigure peers and rate limits."
+        },
+        "capDescription": "LayerZero burn-and-mint adapter; the owner-set rate limit applies to outgoing transfers and does not cap inbound mints.",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688880,
+        "sources": [
+          {
+            "label": "Ethereum MidasLzMintBurnOFTAdapter verified source (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x4233cfcd2047ef862c9385b86636e2a648e92397?fields=all"
+          },
+          {
+            "label": "Pinned Ethereum RPC reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26688880, Sourcify-verified MidasLzMintBurnOFTAdapter 0x4233cfcd2047ef862c9385b86636e2a648e92397 held M_FONE_MINT_OPERATOR_ROLE and M_FONE_BURN_OPERATOR_ROLE, had Robinhood Chain adapter 0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3 as its EID 30416 peer, and was owned by 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89. The rate limit and zero locked balance were read at block 26688764."
+      },
+      {
+        "id": "mf-one-robinhood-layerzero-adapter",
+        "label": "mF-ONE Robinhood Chain LayerZero mint/burn adapter",
+        "routeRefs": [
+          "robinhood:0x8639dee23bb8a5153b150e55b2bdb40827d1afc8"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "contract:robinhood:0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3",
+          "safe:robinhood:0x563e0fc290d535fc5549873aece97a16b001b9ed"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "Reviewed peer is Ethereum adapter 0x4233cfcd2047ef862c9385b86636e2a648e92397 (EID 30101).",
+          "rateLimits": "Configured 2,000,000 mF-ONE per 86,400-second window to Ethereum EID 30101.",
+          "lockboxOrEscrow": "Direct burn-and-mint adapter; locked mF-ONE balance is zero.",
+          "pausersAdminsUpgraders": "Non-proxy contract owned by 2-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed, which can reconfigure peers and rate limits."
+        },
+        "capDescription": "LayerZero burn-and-mint adapter; the owner-set rate limit applies to outgoing transfers and does not cap inbound mints.",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-22",
+        "observedBlock": 144431440,
+        "sources": [
+          {
+            "label": "Robinhood Chain MidasLzMintBurnOFTAdapter verified source (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/4663/0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3?fields=all"
+          },
+          {
+            "label": "Pinned Robinhood Chain RPC reads",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144431440, Sourcify-verified MidasLzMintBurnOFTAdapter 0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3 held M_FONE_MINT_OPERATOR_ROLE and M_FONE_BURN_OPERATOR_ROLE, had Ethereum adapter 0x4233cfcd2047ef862c9385b86636e2a648e92397 as its EID 30101 peer, and was owned by 2-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed. The rate limit and zero locked balance were read at block 144418231."
+      },
+      {
+        "id": "mf-one-ethereum-layerzero-adapter-owner-safe",
+        "label": "mF-ONE Ethereum LayerZero adapter owner Safe",
+        "routeRefs": [
+          "ethereum:0x238a700ed6165261cf8b2e544ba797bc11e466ba"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "safe:ethereum:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
+            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
+            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
+          "version": "1.4.1",
+          "observedBlock": 26688763,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "routeChecks": {
+          "trustedPeerOrRemote": "Owns adapter 0x4233cfcd2047ef862c9385b86636e2a648e92397 and configures its LayerZero peers and rate limits.",
+          "pausersAdminsUpgraders": "2-of-3 Safe v1.4.1 with no enabled modules and zero guard."
+        },
+        "capDescription": "Can change LayerZero peer mappings and rate limits immediately without a timelock.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688763,
+        "sources": [
+          {
+            "label": "Pinned Ethereum RPC reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26688763, 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (v1.4.1, zero modules, zero guard) owned the local mF-ONE MidasLzMintBurnOFTAdapter."
+      },
+      {
+        "id": "mf-one-robinhood-layerzero-adapter-owner-safe",
+        "label": "mF-ONE Robinhood Chain LayerZero adapter owner Safe",
+        "routeRefs": [
+          "robinhood:0x8639dee23bb8a5153b150e55b2bdb40827d1afc8"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0x563e0fc290d535fc5549873aece97a16b001b9ed",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "safe:robinhood:0x563e0fc290d535fc5549873aece97a16b001b9ed"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x1eafc8db09345084e8f567a85eb8b701b5070306",
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
+            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "observedBlock": 144418071,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "routeChecks": {
+          "trustedPeerOrRemote": "Owns adapter 0x830e5a872ea25115a44d9a1d166cce2ed7f1b1e3 and configures its LayerZero peers and rate limits.",
+          "pausersAdminsUpgraders": "2-of-3 Safe v1.4.1 with no enabled modules and zero guard."
+        },
+        "capDescription": "Can change LayerZero peer mappings and rate limits immediately without a timelock.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 144418071,
+        "sources": [
+          {
+            "label": "Pinned Robinhood Chain RPC reads",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144418071, 2-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed (v1.4.1, zero modules, zero guard) owned the local mF-ONE MidasLzMintBurnOFTAdapter."
+      }
+    ]
   }
 }

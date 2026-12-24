@@ -11962,7 +11962,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -11982,7 +11982,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x55ca12ba2b3aa68e9f8f2b745221a4eabf0e6edad7585a9779bf59df81a5de60",
@@ -12004,7 +12004,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xb58e61c3098d85632df34eecfb899a1ed80921cb",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xb58e61c3098d85632df34eecfb899a1ed80921cb",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -12024,7 +12024,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0xb58e61c3098d85632df34eecfb899a1ed80921cb",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0xb58e61c3098d85632df34eecfb899a1ed80921cb",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xcce10b8d60e1421a7cae4a62e63899efb20cd8da993760734278a88eb90fe6d5",
@@ -12046,7 +12046,7 @@
           "calldata": "0x18160ddd",
           "rawResult": "0x0000000000000000000000000000000000000000000001cf6b35163e049bf94f",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/4",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/4",
           "statement": "Successful pinned totalSupply() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12066,7 +12066,7 @@
           "calldata": "0x0d15fd77",
           "rawResult": "0x000000000000000000000000000000000015d386372c7f518d1843d5fcdf895d",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/5",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/5",
           "statement": "Successful pinned totalVotes() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12086,7 +12086,7 @@
           "calldata": "0xcd3293de",
           "rawResult": "0x0000000000000000000000001ba26788dfde592fec8bcb0eaff472a42be341b2",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/0",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/0",
           "statement": "Successful pinned reserve() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12106,7 +12106,7 @@
           "calldata": "0x91a0ac6a",
           "rawResult": "0x00000000000000000000000000000000000000000002feacecd0bb5c683416de",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/1",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/1",
           "statement": "Successful pinned equity() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12126,7 +12126,7 @@
           "calldata": "0x1a46c7e9",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000127500",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/2",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/2",
           "statement": "Successful pinned MIN_APPLICATION_PERIOD() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12146,7 +12146,7 @@
           "calldata": "0x18160ddd",
           "rawResult": "0x0000000000000000000000000000000000000000001ab79da89e53a0d47a9fc0",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/3",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/3",
           "statement": "Successful pinned totalSupply() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12166,7 +12166,7 @@
           "calldata": "0x76c7a3c7",
           "rawResult": "0x00000000000000000000000000000000000000000000003635c9adc5dea00000",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28055",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28055",
           "statement": "Successful pinned MIN_FEE() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12186,7 +12186,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x27117447509b1d5c5c9c63b8eee3064407591963",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/11",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/11",
           "statement": "Pinned caster facts: {\"controller\":\"0x27117447509b1d5c5c9c63b8eee3064407591963\",\"helpers\":[],\"votesRaw\":\"3730277552658794561793600000000000\",\"shareBpsFloor\":329,\"shareBpsCeil\":330,\"affiliation\":\"unknown\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0x27117447509b1d5c5c9c63b8eee3064407591963\",\"casterCodeHash\":\"0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993\",\"casterCodeSize\":23,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eip7702-eoa-key\",\"terminalAuthorities\":[\"0x27117447509b1d5c5c9c63b8eee3064407591963\"],\"implementation\":\"0x63c0c19a282a1b52b07dd5a65b58948a07dae32b\",\"replacementAuthority\":\"0x27117447509b1d5c5c9c63b8eee3064407591963\",\"replacementDelaySec\":0,\"replacementMechanism\":\"EIP-7702 authorization by account key changes/clears execution designation; account may also originate direct transactions.\",\"sourceRefs\":[\"ethereum:0x63c0c19a282a1b52b07dd5a65b58948a07dae32b\",\"https://eips.ethereum.org/EIPS/eip-7702\"],\"implementationAuthorization\":\"StatelessDeleGator signature recovery equals address(this); EntryPoint or self execute; DelegationManager executes only validated delegation chains.\",\"operatorEnumeration\":\"Off-chain signed delegation permission contexts are not publicly enumerable; their existence/beneficial recipients remain unknown.\",\"operatorContracts\":{\"delegationManager\":\"0xdb9b1e94b5b69df7e401ddbede43491141047db3\",\"entryPoint\":\"0x0000000071727de22e5e9d8baf0edac6f37da032\",\"entryPointRuntimeMatch\":\"mismatch; not certified by this dossier\",\"delegationManagerOwner\":\"0xb0403b32f54d0bd752113f4009e8b534c6669f44\",\"managerOwnerScope\":\"pause/unpause restriction only; no owner signature bypass in reviewed DelegationManager source\"}}",
           "artificial": false
         },
@@ -12206,7 +12206,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x2ffe0b7e6612e4b9e3b264fa70cad58eb8584779",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/8",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/8",
           "statement": "Pinned caster facts: {\"controller\":\"0x2ffe0b7e6612e4b9e3b264fa70cad58eb8584779\",\"helpers\":[\"0xf8f024a900afb9bf01fe30bb6571d46bc922a987\"],\"votesRaw\":\"6451486435676982530824080371125905\",\"shareBpsFloor\":569,\"shareBpsCeil\":570,\"affiliation\":\"unknown\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0x2ffe0b7e6612e4b9e3b264fa70cad58eb8584779\",\"casterCodeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"casterCodeSize\":0,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eoa-private-key\",\"terminalAuthorities\":[\"0x2ffe0b7e6612e4b9e3b264fa70cad58eb8584779\"],\"replacementAuthority\":\"0x2ffe0b7e6612e4b9e3b264fa70cad58eb8584779\",\"replacementDelaySec\":0,\"replacementMechanism\":\"Key holder can change FPS delegate immediately; changing the private-key controller off-chain is not enumerable.\"}",
           "artificial": false
         },
@@ -12226,7 +12226,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3a92d9c18224dcc2724f7bf381a30af4898da39c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/1",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/1",
           "statement": "Pinned caster facts: {\"controller\":\"0x3a92d9c18224dcc2724f7bf381a30af4898da39c\",\"helpers\":[],\"votesRaw\":\"10453621519542483372929422320328328\",\"shareBpsFloor\":922,\"shareBpsCeil\":923,\"affiliation\":\"unknown\",\"pinnedVotesDelegatedRaw\":\"10453621519542483372929422320328328\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0x3a92d9c18224dcc2724f7bf381a30af4898da39c\",\"casterCodeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"casterCodeSize\":0,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eoa-private-key\",\"terminalAuthorities\":[\"0x3a92d9c18224dcc2724f7bf381a30af4898da39c\"],\"replacementAuthority\":\"0x3a92d9c18224dcc2724f7bf381a30af4898da39c\",\"replacementDelaySec\":0,\"replacementMechanism\":\"Key holder can change FPS delegate immediately; changing the private-key controller off-chain is not enumerable.\"}",
           "artificial": false
         },
@@ -12246,7 +12246,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x4b2f77f6cac420a320b752bebc169f81428e1554",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/2",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/2",
           "statement": "Pinned caster facts: {\"controller\":\"0x4b2f77f6cac420a320b752bebc169f81428e1554\",\"helpers\":[],\"votesRaw\":\"10049240734764633873579358911244320\",\"shareBpsFloor\":886,\"shareBpsCeil\":887,\"affiliation\":\"unknown\",\"pinnedVotesDelegatedRaw\":\"10049240734764633873579358911244320\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0x4b2f77f6cac420a320b752bebc169f81428e1554\",\"casterCodeHash\":\"0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993\",\"casterCodeSize\":23,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eip7702-eoa-key\",\"terminalAuthorities\":[\"0x4b2f77f6cac420a320b752bebc169f81428e1554\"],\"implementation\":\"0x63c0c19a282a1b52b07dd5a65b58948a07dae32b\",\"replacementAuthority\":\"0x4b2f77f6cac420a320b752bebc169f81428e1554\",\"replacementDelaySec\":0,\"replacementMechanism\":\"EIP-7702 authorization by account key changes/clears execution designation; account may also originate direct transactions.\",\"sourceRefs\":[\"ethereum:0x63c0c19a282a1b52b07dd5a65b58948a07dae32b\",\"https://eips.ethereum.org/EIPS/eip-7702\"],\"implementationAuthorization\":\"StatelessDeleGator signature recovery equals address(this); EntryPoint or self execute; DelegationManager executes only validated delegation chains.\",\"operatorEnumeration\":\"Off-chain signed delegation permission contexts are not publicly enumerable; their existence/beneficial recipients remain unknown.\",\"operatorContracts\":{\"delegationManager\":\"0xdb9b1e94b5b69df7e401ddbede43491141047db3\",\"entryPoint\":\"0x0000000071727de22e5e9d8baf0edac6f37da032\",\"entryPointRuntimeMatch\":\"mismatch; not certified by this dossier\",\"delegationManagerOwner\":\"0xb0403b32f54d0bd752113f4009e8b534c6669f44\",\"managerOwnerScope\":\"pause/unpause restriction only; no owner signature bypass in reviewed DelegationManager source\"}}",
           "artificial": false
         },
@@ -12266,7 +12266,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x73771cea8e0bfa4721c6a1149f8e2245880f22fd",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/10",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/10",
           "statement": "Pinned caster facts: {\"controller\":\"0x73771cea8e0bfa4721c6a1149f8e2245880f22fd\",\"helpers\":[],\"votesRaw\":\"3967214808346836110994069742682112\",\"shareBpsFloor\":350,\"shareBpsCeil\":351,\"affiliation\":\"unknown\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0x73771cea8e0bfa4721c6a1149f8e2245880f22fd\",\"casterCodeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"casterCodeSize\":0,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eoa-private-key\",\"terminalAuthorities\":[\"0x73771cea8e0bfa4721c6a1149f8e2245880f22fd\"],\"replacementAuthority\":\"0x73771cea8e0bfa4721c6a1149f8e2245880f22fd\",\"replacementDelaySec\":0,\"replacementMechanism\":\"Key holder can change FPS delegate immediately; changing the private-key controller off-chain is not enumerable.\"}",
           "artificial": false
         },
@@ -12286,7 +12286,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c11befe062a9cd201cc634bc2f3dcb44b633d42",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/0",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/0",
           "statement": "Pinned caster facts: {\"controller\":\"0x8c11befe062a9cd201cc634bc2f3dcb44b633d42\",\"helpers\":[],\"votesRaw\":\"11426332293469997665186917148875135\",\"shareBpsFloor\":1008,\"shareBpsCeil\":1009,\"affiliation\":\"unknown\",\"pinnedVotesDelegatedRaw\":\"11426332293469997665186917148875135\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0x8c11befe062a9cd201cc634bc2f3dcb44b633d42\",\"casterCodeHash\":\"0x97e9a1df8609a814cba5808648feb5da2f2a857b571cff07403211d88076c505\",\"casterCodeSize\":45,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"custom-multisig\",\"implementation\":\"0x43ffaa65fe273d2ef9edd78418091d41b1aa40e8\",\"threshold\":2,\"terminalAuthorities\":[\"0xf0300b6500396ed87cb7986ee1e7bebc6ad9df9a\",\"0xf2ea77d5bdfb1172c7f8baf62885176c3eed6eef\",\"0xf36b52ec5e7b66897ff6640d263b21a991f4131c\"],\"signerThresholdMap\":[{\"address\":\"0x1adca7cd27604e25e539bdea8439894bd382758e\",\"signaturesNeeded\":0,\"codeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"codeSize\":0},{\"address\":\"0xf0300b6500396ed87cb7986ee1e7bebc6ad9df9a\",\"signaturesNeeded\":2,\"codeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"codeSize\":0},{\"address\":\"0xf2ea77d5bdfb1172c7f8baf62885176c3eed6eef\",\"signaturesNeeded\":2,\"codeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"codeSize\":0},{\"address\":\"0xf36b52ec5e7b66897ff6640d263b21a991f4131c\",\"signaturesNeeded\":2,\"codeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"codeSize\":0}],\"replacementAuthority\":\"Any valid 2-of-3 execute-to-self setSigner; individual signer can migrate own key without changing required signature count.\",\"replacementDelaySec\":0,\"replacementMechanism\":\"setSigner authorized for self or existing one-signature signer; no 1-signature signer at pin. No on-chain delay.\",\"sourceRefs\":[\"ethereum:0x43ffaa65fe273d2ef9edd78418091d41b1aa40e8\"],\"membersCanRedelegateIndependently\":false}",
           "artificial": false
         },
@@ -12306,7 +12306,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x8e048c43a777bfa29b9eda8ac0cd7d34c3ae0af8",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/13",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/13",
           "statement": "Pinned caster facts: {\"controller\":\"0x8e048c43a777bfa29b9eda8ac0cd7d34c3ae0af8\",\"helpers\":[],\"votesRaw\":\"2821315602540002735898239855503245\",\"shareBpsFloor\":248,\"shareBpsCeil\":249,\"affiliation\":\"unknown\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0x8e048c43a777bfa29b9eda8ac0cd7d34c3ae0af8\",\"casterCodeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"casterCodeSize\":0,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eoa-private-key\",\"terminalAuthorities\":[\"0x8e048c43a777bfa29b9eda8ac0cd7d34c3ae0af8\"],\"replacementAuthority\":\"0x8e048c43a777bfa29b9eda8ac0cd7d34c3ae0af8\",\"replacementDelaySec\":0,\"replacementMechanism\":\"Key holder can change FPS delegate immediately; changing the private-key controller off-chain is not enumerable.\"}",
           "artificial": false
         },
@@ -12326,7 +12326,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x9edd1d282d8a9b272fdc02d71f89fb0da05a3fd4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/12",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/12",
           "statement": "Pinned caster facts: {\"controller\":\"0x9edd1d282d8a9b272fdc02d71f89fb0da05a3fd4\",\"helpers\":[],\"votesRaw\":\"3714805286930743296000000000000000\",\"shareBpsFloor\":327,\"shareBpsCeil\":328,\"affiliation\":\"unknown\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0x9edd1d282d8a9b272fdc02d71f89fb0da05a3fd4\",\"casterCodeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"casterCodeSize\":0,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eoa-private-key\",\"terminalAuthorities\":[\"0x9edd1d282d8a9b272fdc02d71f89fb0da05a3fd4\"],\"replacementAuthority\":\"0x9edd1d282d8a9b272fdc02d71f89fb0da05a3fd4\",\"replacementDelaySec\":0,\"replacementMechanism\":\"Key holder can change FPS delegate immediately; changing the private-key controller off-chain is not enumerable.\"}",
           "artificial": false
         },
@@ -12346,7 +12346,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xbd6f210a624a792e7d30a2f7591dc7abce2f3c48",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/7",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/7",
           "statement": "Pinned caster facts: {\"controller\":\"0xbd6f210a624a792e7d30a2f7591dc7abce2f3c48\",\"helpers\":[\"0xf8f024a900afb9bf01fe30bb6571d46bc922a987\"],\"votesRaw\":\"6451486435676982530824080371125905\",\"shareBpsFloor\":569,\"shareBpsCeil\":570,\"affiliation\":\"unknown\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0xbd6f210a624a792e7d30a2f7591dc7abce2f3c48\",\"casterCodeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"casterCodeSize\":0,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eoa-private-key\",\"terminalAuthorities\":[\"0xbd6f210a624a792e7d30a2f7591dc7abce2f3c48\"],\"replacementAuthority\":\"0xbd6f210a624a792e7d30a2f7591dc7abce2f3c48\",\"replacementDelaySec\":0,\"replacementMechanism\":\"Key holder can change FPS delegate immediately; changing the private-key controller off-chain is not enumerable.\"}",
           "artificial": false
         },
@@ -12366,7 +12366,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xdea2ed23c9548c7b3e3c9df38b040599657727ee",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/4",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/4",
           "statement": "Pinned caster facts: {\"controller\":\"0xdea2ed23c9548c7b3e3c9df38b040599657727ee\",\"helpers\":[],\"votesRaw\":\"8232059248388939320574081031240570\",\"shareBpsFloor\":726,\"shareBpsCeil\":727,\"affiliation\":\"unknown\",\"pinnedVotesDelegatedRaw\":\"8232059248388939320574081031240570\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0xdea2ed23c9548c7b3e3c9df38b040599657727ee\",\"casterCodeHash\":\"0x4438d1261794d566fbb21191c7311e6a1f62995cdd886031dacc5a0bdf05292a\",\"casterCodeSize\":23,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eip7702-eoa-key\",\"terminalAuthorities\":[\"0xdea2ed23c9548c7b3e3c9df38b040599657727ee\"],\"implementation\":\"0x438f67c2aa7ff150352295dcb190c19fb6672ad5\",\"replacementAuthority\":\"0xdea2ed23c9548c7b3e3c9df38b040599657727ee\",\"replacementDelaySec\":0,\"replacementMechanism\":\"EIP-7702 authorization by account key changes/clears execution designation; account may also originate direct transactions.\",\"sourceRefs\":[\"ethereum:0x438f67c2aa7ff150352295dcb190c19fb6672ad5\",\"https://eips.ethereum.org/EIPS/eip-7702\"],\"implementationAuthorization\":\"AuthorizedExecutor checks recovered signer==address(this).\",\"operatorEnumeration\":\"Off-chain signed delegation permission contexts are not publicly enumerable; their existence/beneficial recipients remain unknown.\"}",
           "artificial": false
         },
@@ -12386,7 +12386,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf3208eae6e75e179eaa6baa75acabe3f2b236f6a",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/3",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/3",
           "statement": "Pinned caster facts: {\"controller\":\"0xf3208eae6e75e179eaa6baa75acabe3f2b236f6a\",\"helpers\":[],\"votesRaw\":\"8600477196109536890417000000000000\",\"shareBpsFloor\":758,\"shareBpsCeil\":759,\"affiliation\":\"unknown\",\"pinnedVotesDelegatedRaw\":\"8600477196109536890417000000000000\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0xf3208eae6e75e179eaa6baa75acabe3f2b236f6a\",\"casterCodeHash\":\"0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993\",\"casterCodeSize\":23,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eip7702-eoa-key\",\"terminalAuthorities\":[\"0xf3208eae6e75e179eaa6baa75acabe3f2b236f6a\"],\"implementation\":\"0x63c0c19a282a1b52b07dd5a65b58948a07dae32b\",\"replacementAuthority\":\"0xf3208eae6e75e179eaa6baa75acabe3f2b236f6a\",\"replacementDelaySec\":0,\"replacementMechanism\":\"EIP-7702 authorization by account key changes/clears execution designation; account may also originate direct transactions.\",\"sourceRefs\":[\"ethereum:0x63c0c19a282a1b52b07dd5a65b58948a07dae32b\",\"https://eips.ethereum.org/EIPS/eip-7702\"],\"implementationAuthorization\":\"StatelessDeleGator signature recovery equals address(this); EntryPoint or self execute; DelegationManager executes only validated delegation chains.\",\"operatorEnumeration\":\"Off-chain signed delegation permission contexts are not publicly enumerable; their existence/beneficial recipients remain unknown.\",\"operatorContracts\":{\"delegationManager\":\"0xdb9b1e94b5b69df7e401ddbede43491141047db3\",\"entryPoint\":\"0x0000000071727de22e5e9d8baf0edac6f37da032\",\"entryPointRuntimeMatch\":\"mismatch; not certified by this dossier\",\"delegationManagerOwner\":\"0xb0403b32f54d0bd752113f4009e8b534c6669f44\",\"managerOwnerScope\":\"pause/unpause restriction only; no owner signature bypass in reviewed DelegationManager source\"}}",
           "artificial": false
         },
@@ -12406,7 +12406,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf46e183e8b010cfdebe57a50064149e65504c2bf",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/14",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/14",
           "statement": "Pinned caster facts: {\"controller\":\"0xf46e183e8b010cfdebe57a50064149e65504c2bf\",\"helpers\":[],\"votesRaw\":\"2689686872178236930877249577549824\",\"shareBpsFloor\":237,\"shareBpsCeil\":238,\"affiliation\":\"unknown\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0xf46e183e8b010cfdebe57a50064149e65504c2bf\",\"casterCodeHash\":\"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\",\"casterCodeSize\":0,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"eoa-private-key\",\"terminalAuthorities\":[\"0xf46e183e8b010cfdebe57a50064149e65504c2bf\"],\"replacementAuthority\":\"0xf46e183e8b010cfdebe57a50064149e65504c2bf\",\"replacementDelaySec\":0,\"replacementMechanism\":\"Key holder can change FPS delegate immediately; changing the private-key controller off-chain is not enumerable.\"}",
           "artificial": false
         },
@@ -12426,7 +12426,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf8f024a900afb9bf01fe30bb6571d46bc922a987",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/6",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers/6",
           "statement": "Pinned caster facts: {\"controller\":\"0xf8f024a900afb9bf01fe30bb6571d46bc922a987\",\"helpers\":[],\"votesRaw\":\"6451486435676982530824080371125905\",\"shareBpsFloor\":569,\"shareBpsCeil\":570,\"affiliation\":\"unknown\",\"chain\":\"ethereum\",\"pin\":{\"block\":26118754,\"hash\":\"0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10\",\"timestamp\":\"2026-10-04T11:41:11+00:00\"},\"onchainCaster\":\"0xf8f024a900afb9bf01fe30bb6571d46bc922a987\",\"casterCodeHash\":\"0xb89c1b3bdf2cf8827818646bce9a8f6e372885f8c55e5c07acbd307cb133b000\",\"casterCodeSize\":171,\"outcomeEnforcement\":\"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\",\"holdersRetainDirectVotes\":true,\"fpsDelegationRevocable\":\"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\",\"fpsDelegationDelaySec\":0,\"sourceRef\":\"ethereum:0x1ba26788dfde592fec8bcb0eaff472a42be341b2\",\"terminalAuthorityKind\":\"safe\",\"threshold\":1,\"terminalAuthorities\":[\"0x214a403e6509381b3fe57d2febeea3aecb3e1a2b\",\"0xb6c8c8f8b5a745c306082a7044a6824d65a834ad\"],\"implementation\":\"0xd9db270c1b5e3bd161e8c8503c55ceabee709552\",\"modules\":[\"0xcfbfac74c26f8647cbdb8c5caf80bb5b32e43134\"],\"guard\":\"0x0000000000000000000000000000000000000000\",\"fallbackHandler\":\"0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5\",\"replacementAuthority\":\"Any 1-of-2 owner authorization can execute Safe self-call to replace owners/threshold/module/caster.\",\"replacementDelaySec\":0,\"replacementMechanism\":\"Safe owner/module changes enforce only current threshold, no timelock; guard slot zero.\",\"sourceRefs\":[\"ethereum:0xd9db270c1b5e3bd161e8c8503c55ceabee709552\"],\"membersCanRedelegateIndependently\":true,\"moduleScope\":\"AllowanceModule fixed transfer selector and configured token allowance only; no arbitrary vote/governance calldata entrypoint.\"}",
           "artificial": false
         },
@@ -12446,7 +12446,7 @@
           "calldata": "0x736c0d5b0000000000000000000000001adca7cd27604e25e539bdea8439894bd382758e",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000000",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c11befe062a9cd201cc634bc2f3dcb44b633d42",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28173",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28173",
           "statement": "Successful pinned signers(address) read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12466,7 +12466,7 @@
           "calldata": "0x736c0d5b000000000000000000000000f0300b6500396ed87cb7986ee1e7bebc6ad9df9a",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000002",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c11befe062a9cd201cc634bc2f3dcb44b633d42",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28174",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28174",
           "statement": "Successful pinned signers(address) read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12486,7 +12486,7 @@
           "calldata": "0x736c0d5b000000000000000000000000f2ea77d5bdfb1172c7f8baf62885176c3eed6eef",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000002",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c11befe062a9cd201cc634bc2f3dcb44b633d42",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28175",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28175",
           "statement": "Successful pinned signers(address) read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12506,7 +12506,7 @@
           "calldata": "0x736c0d5b000000000000000000000000f36b52ec5e7b66897ff6640d263b21a991f4131c",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000002",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c11befe062a9cd201cc634bc2f3dcb44b633d42",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28176",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28176",
           "statement": "Successful pinned signers(address) read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12526,7 +12526,7 @@
           "calldata": "0x7ca548c6",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000003",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c11befe062a9cd201cc634bc2f3dcb44b633d42",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28177",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28177",
           "statement": "Successful pinned signerCount() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12546,7 +12546,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf0300b6500396ed87cb7986ee1e7bebc6ad9df9a",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
           "statement": "Pinned ethereum:0x8c11befe062a9cd201cc634bc2f3dcb44b633d42 terminal signer or owner ethereum:0xf0300b6500396ed87cb7986ee1e7bebc6ad9df9a, threshold 2; source-defined replacement: setSigner authorized for self or existing one-signature signer; no 1-signature signer at pin. No on-chain delay.. This is custody over its own vote position, not an affirmative admission bypass.",
           "artificial": false
         },
@@ -12566,7 +12566,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf2ea77d5bdfb1172c7f8baf62885176c3eed6eef",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
           "statement": "Pinned ethereum:0x8c11befe062a9cd201cc634bc2f3dcb44b633d42 terminal signer or owner ethereum:0xf2ea77d5bdfb1172c7f8baf62885176c3eed6eef, threshold 2; source-defined replacement: setSigner authorized for self or existing one-signature signer; no 1-signature signer at pin. No on-chain delay.. This is custody over its own vote position, not an affirmative admission bypass.",
           "artificial": false
         },
@@ -12586,7 +12586,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf36b52ec5e7b66897ff6640d263b21a991f4131c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
           "statement": "Pinned ethereum:0x8c11befe062a9cd201cc634bc2f3dcb44b633d42 terminal signer or owner ethereum:0xf36b52ec5e7b66897ff6640d263b21a991f4131c, threshold 2; source-defined replacement: setSigner authorized for self or existing one-signature signer; no 1-signature signer at pin. No on-chain delay.. This is custody over its own vote position, not an affirmative admission bypass.",
           "artificial": false
         },
@@ -12606,7 +12606,7 @@
           "calldata": "0xea4d3c9b",
           "rawResult": "0x000000000000000000000000db9b1e94b5b69df7e401ddbede43491141047db3",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x4b2f77f6cac420a320b752bebc169f81428e1554",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29469",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29469",
           "statement": "Successful pinned delegationManager() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12626,7 +12626,7 @@
           "calldata": "0xb0d691fe",
           "rawResult": "0x0000000000000000000000000000000071727de22e5e9d8baf0edac6f37da032",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x4b2f77f6cac420a320b752bebc169f81428e1554",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29470",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29470",
           "statement": "Successful pinned entryPoint() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12646,7 +12646,7 @@
           "calldata": "0xea4d3c9b",
           "rawResult": "0x000000000000000000000000db9b1e94b5b69df7e401ddbede43491141047db3",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf3208eae6e75e179eaa6baa75acabe3f2b236f6a",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29471",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29471",
           "statement": "Successful pinned delegationManager() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12666,7 +12666,7 @@
           "calldata": "0xb0d691fe",
           "rawResult": "0x0000000000000000000000000000000071727de22e5e9d8baf0edac6f37da032",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf3208eae6e75e179eaa6baa75acabe3f2b236f6a",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29472",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29472",
           "statement": "Successful pinned entryPoint() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12686,7 +12686,7 @@
           "calldata": "0xa619486e",
           "rawResult": "0x000000000000000000000000d9db270c1b5e3bd161e8c8503c55ceabee709552",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf8f024a900afb9bf01fe30bb6571d46bc922a987",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28161",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28161",
           "statement": "Successful pinned masterCopy() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12706,7 +12706,7 @@
           "calldata": "0xe75235b8",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf8f024a900afb9bf01fe30bb6571d46bc922a987",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28162",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28162",
           "statement": "Successful pinned getThreshold() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12726,7 +12726,7 @@
           "calldata": "0xa0e67e2b",
           "rawResult": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002000000000000000000000000214a403e6509381b3fe57d2febeea3aecb3e1a2b000000000000000000000000b6c8c8f8b5a745c306082a7044a6824d65a834ad",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf8f024a900afb9bf01fe30bb6571d46bc922a987",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28163",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28163",
           "statement": "Successful pinned getOwners() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12746,7 +12746,7 @@
           "calldata": "0xcc2f845200000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000064",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000cfbfac74c26f8647cbdb8c5caf80bb5b32e43134",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf8f024a900afb9bf01fe30bb6571d46bc922a987",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28164",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28164",
           "statement": "Successful pinned getModulesPaginated(address,uint256) read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12766,7 +12766,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x214a403e6509381b3fe57d2febeea3aecb3e1a2b",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
           "statement": "Pinned ethereum:0xf8f024a900afb9bf01fe30bb6571d46bc922a987 terminal signer or owner ethereum:0x214a403e6509381b3fe57d2febeea3aecb3e1a2b, threshold 1; source-defined replacement: Safe owner/module changes enforce only current threshold, no timelock; guard slot zero.. This is custody over its own vote position, not an affirmative admission bypass.",
           "artificial": false
         },
@@ -12786,7 +12786,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb6c8c8f8b5a745c306082a7044a6824d65a834ad",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin/qualifyingControllers",
           "statement": "Pinned ethereum:0xf8f024a900afb9bf01fe30bb6571d46bc922a987 terminal signer or owner ethereum:0xb6c8c8f8b5a745c306082a7044a6824d65a834ad, threshold 1; source-defined replacement: Safe owner/module changes enforce only current threshold, no timelock; guard slot zero.. This is custody over its own vote position, not an affirmative admission bypass.",
           "artificial": false
         },
@@ -12806,7 +12806,7 @@
           "calldata": "0xea4d3c9b",
           "rawResult": "0x000000000000000000000000db9b1e94b5b69df7e401ddbede43491141047db3",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x27117447509b1d5c5c9c63b8eee3064407591963",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29473",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29473",
           "statement": "Successful pinned delegationManager() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12826,7 +12826,7 @@
           "calldata": "0xb0d691fe",
           "rawResult": "0x0000000000000000000000000000000071727de22e5e9d8baf0edac6f37da032",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x27117447509b1d5c5c9c63b8eee3064407591963",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29474",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29474",
           "statement": "Successful pinned entryPoint() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12846,7 +12846,7 @@
           "calldata": "0xc4d4803a",
           "rawResult": "0x000000000000000000000000b58e61c3098d85632df34eecfb899a1ed80921cb",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28065",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28065",
           "statement": "Successful pinned zchf() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12866,7 +12866,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -12886,7 +12886,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x586694d159a30d8bb461b1043d45bc78651c56825ea6eda6496cde59c5c27124",
@@ -12908,7 +12908,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7546762fdb1a6d9146b33960545c3f6394265219",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x7546762fdb1a6d9146b33960545c3f6394265219",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x7546762fdb1a6d9146b33960545c3f6394265219",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -12928,7 +12928,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7546762fdb1a6d9146b33960545c3f6394265219",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0x7546762fdb1a6d9146b33960545c3f6394265219",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0x7546762fdb1a6d9146b33960545c3f6394265219",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x282c57d00ca6588b4cb37660fc36c965a3b65354e674c4872218659cadbef136",
@@ -12950,7 +12950,7 @@
           "calldata": "0xc4d4803a",
           "rawResult": "0x000000000000000000000000b58e61c3098d85632df34eecfb899a1ed80921cb",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7546762fdb1a6d9146b33960545c3f6394265219",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28070",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28070",
           "statement": "Successful pinned zchf() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -12970,7 +12970,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf652c3ce52933cabf07199887e64301c0705620e",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xf652c3ce52933cabf07199887e64301c0705620e",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xf652c3ce52933cabf07199887e64301c0705620e",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -12990,7 +12990,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xc724701a14f15888205682c5a192b8bad78353ee",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xc724701a14f15888205682c5a192b8bad78353ee",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xc724701a14f15888205682c5a192b8bad78353ee",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13010,7 +13010,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xed58b9d4f63b3da63b13078e027c8c3f92d5d597",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xed58b9d4f63b3da63b13078e027c8c3f92d5d597",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xed58b9d4f63b3da63b13078e027c8c3f92d5d597",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13030,7 +13030,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0a8652afa21c58589751a17afb1c6e36edf019f",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xd0a8652afa21c58589751a17afb1c6e36edf019f",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xd0a8652afa21c58589751a17afb1c6e36edf019f",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13050,7 +13050,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7c245a2d29b88cb7c5fb118518fc7f03e85f2e99",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x7c245a2d29b88cb7c5fb118518fc7f03e85f2e99",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x7c245a2d29b88cb7c5fb118518fc7f03e85f2e99",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13070,7 +13070,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7c728e06a8f319bd2c725285589cb9f6fe1a31a3",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x7c728e06a8f319bd2c725285589cb9f6fe1a31a3",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x7c728e06a8f319bd2c725285589cb9f6fe1a31a3",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13090,7 +13090,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x98725ee62833096c1c9be26001f3cda9a6241ef3",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x98725ee62833096c1c9be26001f3cda9a6241ef3",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x98725ee62833096c1c9be26001f3cda9a6241ef3",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13110,7 +13110,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7f0306368ae8df8718d6f79cffc53a38bf6e981c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x7f0306368ae8df8718d6f79cffc53a38bf6e981c",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x7f0306368ae8df8718d6f79cffc53a38bf6e981c",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13130,7 +13130,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x260740ae473d1fdb70db9d99646dec6cfd3e2cb4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x260740ae473d1fdb70db9d99646dec6cfd3e2cb4",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x260740ae473d1fdb70db9d99646dec6cfd3e2cb4",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13150,7 +13150,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xa73ea04fef834e41a044f0bdddd959a9ff8fc639",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xa73ea04fef834e41a044f0bdddd959a9ff8fc639",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xa73ea04fef834e41a044f0bdddd959a9ff8fc639",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13170,7 +13170,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf465adc96b2f4df9f1b8d650758c733fb39100c3",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xf465adc96b2f4df9f1b8d650758c733fb39100c3",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xf465adc96b2f4df9f1b8d650758c733fb39100c3",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13190,7 +13190,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xfc22a33e5746a45517e9725c1d5cd958c37538a7",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xfc22a33e5746a45517e9725c1d5cd958c37538a7",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xfc22a33e5746a45517e9725c1d5cd958c37538a7",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13210,7 +13210,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x1d0d2eeca118afdfc474dab1f759d6d83ae6c840",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x1d0d2eeca118afdfc474dab1f759d6d83ae6c840",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x1d0d2eeca118afdfc474dab1f759d6d83ae6c840",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13230,7 +13230,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x974dfb4f9ff44ae0a03d9a1ce3195813b61f1d1e",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x974dfb4f9ff44ae0a03d9a1ce3195813b61f1d1e",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x974dfb4f9ff44ae0a03d9a1ce3195813b61f1d1e",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13250,7 +13250,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf35378277191c1f0d90869426f7177aa0393f77d",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xf35378277191c1f0d90869426f7177aa0393f77d",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xf35378277191c1f0d90869426f7177aa0393f77d",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13270,7 +13270,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xde12b620a8a714476a97efd14e6f7180ca653557",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xde12b620a8a714476a97efd14e6f7180ca653557",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xde12b620a8a714476a97efd14e6f7180ca653557",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13290,7 +13290,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xde12b620a8a714476a97efd14e6f7180ca653557",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0xde12b620a8a714476a97efd14e6f7180ca653557",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0xde12b620a8a714476a97efd14e6f7180ca653557",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x08833442c417c3f2895e1fa4819d2ff3ccd0a657c44c0f1d503376a04aead15c",
@@ -13312,7 +13312,7 @@
           "calldata": "0xc4d4803a",
           "rawResult": "0x000000000000000000000000b58e61c3098d85632df34eecfb899a1ed80921cb",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xde12b620a8a714476a97efd14e6f7180ca653557",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28078",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28078",
           "statement": "Successful pinned zchf() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -13332,7 +13332,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x49c431454c40ecbf848096f2753b2abc3a699a10",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x49c431454c40ecbf848096f2753b2abc3a699a10",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x49c431454c40ecbf848096f2753b2abc3a699a10",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13352,7 +13352,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x1eed91eefa0da607fa32088ad686fb8ca4254804",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x1eed91eefa0da607fa32088ad686fb8ca4254804",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x1eed91eefa0da607fa32088ad686fb8ca4254804",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13372,7 +13372,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb4a71ee7f3ed5bb508bfb5883b548dc601546709",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xb4a71ee7f3ed5bb508bfb5883b548dc601546709",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xb4a71ee7f3ed5bb508bfb5883b548dc601546709",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13392,7 +13392,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xae4be19e25a10ce9b67d76dc2c8c774f4850b215",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xae4be19e25a10ce9b67d76dc2c8c774f4850b215",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xae4be19e25a10ce9b67d76dc2c8c774f4850b215",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13412,7 +13412,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x145f888b9924ffee43f85b136ac4f63213ad77b2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x145f888b9924ffee43f85b136ac4f63213ad77b2",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x145f888b9924ffee43f85b136ac4f63213ad77b2",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13432,7 +13432,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xda4a4e0166c232192ee8cad3ee1345cb50204727",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xda4a4e0166c232192ee8cad3ee1345cb50204727",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xda4a4e0166c232192ee8cad3ee1345cb50204727",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13452,7 +13452,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xa99160993de03273750d3e253f75fe75f6084aaf",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xa99160993de03273750d3e253f75fe75f6084aaf",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xa99160993de03273750d3e253f75fe75f6084aaf",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13472,7 +13472,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x285408b13370f026f89eb072d6105138502b79ff",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x285408b13370f026f89eb072d6105138502b79ff",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x285408b13370f026f89eb072d6105138502b79ff",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13492,7 +13492,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xaad88d7e720df16d44e573cbecc79edb09fb82f2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xaad88d7e720df16d44e573cbecc79edb09fb82f2",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xaad88d7e720df16d44e573cbecc79edb09fb82f2",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13512,7 +13512,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x279d1a743a226e31d23b2074135bf096921d6c21",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x279d1a743a226e31d23b2074135bf096921d6c21",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x279d1a743a226e31d23b2074135bf096921d6c21",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13532,7 +13532,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x19c4aaced0b2370d99548a1fbf61c3bb61c77e2d",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x19c4aaced0b2370d99548a1fbf61c3bb61c77e2d",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x19c4aaced0b2370d99548a1fbf61c3bb61c77e2d",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13552,7 +13552,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x806aabf4fee5b213ba408d0fa1a6bb075a257166",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x806aabf4fee5b213ba408d0fa1a6bb075a257166",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x806aabf4fee5b213ba408d0fa1a6bb075a257166",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13572,7 +13572,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x0c98db77782c4cb8b96479719e695b524afead59",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x0c98db77782c4cb8b96479719e695b524afead59",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x0c98db77782c4cb8b96479719e695b524afead59",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13592,7 +13592,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x8e2dc1ed2ecf29def3a5c436455162d0639e2cf8",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x8e2dc1ed2ecf29def3a5c436455162d0639e2cf8",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x8e2dc1ed2ecf29def3a5c436455162d0639e2cf8",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13612,7 +13612,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x44bfc2a260f091f8365ba8b240cd9491903467b9",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x44bfc2a260f091f8365ba8b240cd9491903467b9",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x44bfc2a260f091f8365ba8b240cd9491903467b9",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13632,7 +13632,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xc862bdc0417ec73980ee79aae0eefdea68f88615",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xc862bdc0417ec73980ee79aae0eefdea68f88615",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xc862bdc0417ec73980ee79aae0eefdea68f88615",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13652,7 +13652,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3484c2aaf6cb7c27aa68c89edcdac878020a4da7",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x3484c2aaf6cb7c27aa68c89edcdac878020a4da7",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x3484c2aaf6cb7c27aa68c89edcdac878020a4da7",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13672,7 +13672,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x25bd3a5d6ee54f9ec5536c6ff20c0685d953a70a",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x25bd3a5d6ee54f9ec5536c6ff20c0685d953a70a",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x25bd3a5d6ee54f9ec5536c6ff20c0685d953a70a",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13692,7 +13692,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x826c54287c0c1e2a4d0fbf81e2e734c85c48d3f4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x826c54287c0c1e2a4d0fbf81e2e734c85c48d3f4",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x826c54287c0c1e2a4d0fbf81e2e734c85c48d3f4",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13712,7 +13712,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xedf850152f09a2611303af330dcfb4a40ba69229",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xedf850152f09a2611303af330dcfb4a40ba69229",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xedf850152f09a2611303af330dcfb4a40ba69229",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13732,7 +13732,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xab4f88dcf518df5544c692088bf6e754043967a9",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xab4f88dcf518df5544c692088bf6e754043967a9",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xab4f88dcf518df5544c692088bf6e754043967a9",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13752,7 +13752,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x224bc870a661cc77742d63b6c1fe82df1841e0d5",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x224bc870a661cc77742d63b6c1fe82df1841e0d5",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x224bc870a661cc77742d63b6c1fe82df1841e0d5",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13772,7 +13772,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x9cf4e932285474e72b82b288c4064054223ba502",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x9cf4e932285474e72b82b288c4064054223ba502",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x9cf4e932285474e72b82b288c4064054223ba502",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13792,7 +13792,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xd8954eb44dd9b56ee75fce0de344111105a0043e",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xd8954eb44dd9b56ee75fce0de344111105a0043e",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xd8954eb44dd9b56ee75fce0de344111105a0043e",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13812,7 +13812,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x6880881ae5a79f0c2657162a0f64072c075a60ce",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x6880881ae5a79f0c2657162a0f64072c075a60ce",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x6880881ae5a79f0c2657162a0f64072c075a60ce",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13832,7 +13832,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x5f2c10f779b7f0c44ee80128a3d7ac75b255bb95",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x5f2c10f779b7f0c44ee80128a3d7ac75b255bb95",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x5f2c10f779b7f0c44ee80128a3d7ac75b255bb95",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13852,7 +13852,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb51c8044fdbbbffc577f8d811125a7553d6ef4d0",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xb51c8044fdbbbffc577f8d811125a7553d6ef4d0",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xb51c8044fdbbbffc577f8d811125a7553d6ef4d0",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13872,7 +13872,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x9fabcdf8bc542b44569dd66c2c408636297d6f7e",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x9fabcdf8bc542b44569dd66c2c408636297d6f7e",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x9fabcdf8bc542b44569dd66c2c408636297d6f7e",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13892,7 +13892,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x781b12f6ab5d7034c7e72ff2fafea14a10394334",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x781b12f6ab5d7034c7e72ff2fafea14a10394334",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x781b12f6ab5d7034c7e72ff2fafea14a10394334",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13912,7 +13912,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xe8017ad9a703baae37c23549b3b30841caf3e873",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xe8017ad9a703baae37c23549b3b30841caf3e873",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xe8017ad9a703baae37c23549b3b30841caf3e873",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13932,7 +13932,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xce17dbdaae238c3636071afb363a2512be7b94b2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xce17dbdaae238c3636071afb363a2512be7b94b2",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xce17dbdaae238c3636071afb363a2512be7b94b2",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13952,7 +13952,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xe9a56577146aba06418bfd9ce4ef8262c0c2e2d4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xe9a56577146aba06418bfd9ce4ef8262c0c2e2d4",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xe9a56577146aba06418bfd9ce4ef8262c0c2e2d4",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13972,7 +13972,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3851143a7cd572c8fe1fe40b1f54b42740bc1d18",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x3851143a7cd572c8fe1fe40b1f54b42740bc1d18",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x3851143a7cd572c8fe1fe40b1f54b42740bc1d18",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -13992,7 +13992,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x194e0d684f1cc6d93843fead521f3d54a5879f4e",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x194e0d684f1cc6d93843fead521f3d54a5879f4e",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x194e0d684f1cc6d93843fead521f3d54a5879f4e",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14012,7 +14012,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xca14d52ce97a8c910d4f50cb52efe414ecab41be",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xca14d52ce97a8c910d4f50cb52efe414ecab41be",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xca14d52ce97a8c910d4f50cb52efe414ecab41be",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14032,7 +14032,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x944e3e86f0df07711877ae78cce9e9873caa10ca",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x944e3e86f0df07711877ae78cce9e9873caa10ca",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x944e3e86f0df07711877ae78cce9e9873caa10ca",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14052,7 +14052,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xcc3bd265762f59853797777bde3af377e51391ce",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xcc3bd265762f59853797777bde3af377e51391ce",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xcc3bd265762f59853797777bde3af377e51391ce",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14072,7 +14072,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x5c52e6b2576dae014deff063deb47fbc514ee63e",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x5c52e6b2576dae014deff063deb47fbc514ee63e",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x5c52e6b2576dae014deff063deb47fbc514ee63e",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14092,7 +14092,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x57ca596e65c3f671dc3e8be76d036f70374c8000",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x57ca596e65c3f671dc3e8be76d036f70374c8000",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x57ca596e65c3f671dc3e8be76d036f70374c8000",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14112,7 +14112,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14132,7 +14132,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x97d47bd1d66223dc37b958b9323c7fc23f829a152c614a94ad17c46d8917a3de",
@@ -14154,7 +14154,7 @@
           "calldata": "0x1ce832b5",
           "rawResult": "0x00000000000000000000000000000000000000000000000000000000671d683f",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28082",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28082",
           "statement": "Successful pinned horizon() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14174,7 +14174,7 @@
           "calldata": "0xa4d66daf",
           "rawResult": "0x000000000000000000000000000000000000000000084595161401484a000000",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28083",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28083",
           "statement": "Successful pinned limit() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14194,7 +14194,7 @@
           "calldata": "0x4f02c420",
           "rawResult": "0x000000000000000000000000000000000000000000000000003c657f072cb3a2",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28084",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28084",
           "statement": "Successful pinned minted() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14214,7 +14214,7 @@
           "calldata": "0xc4d4803a",
           "rawResult": "0x000000000000000000000000b58e61c3098d85632df34eecfb899a1ed80921cb",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7bbe8f18040af0032f4c2435e7a76db6f1e346df",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28085",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28085",
           "statement": "Successful pinned zchf() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14234,7 +14234,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3b71ba73299f925a837836160c3e1fec74340403",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x3b71ba73299f925a837836160c3e1fec74340403",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x3b71ba73299f925a837836160c3e1fec74340403",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14254,7 +14254,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3b71ba73299f925a837836160c3e1fec74340403",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0x3b71ba73299f925a837836160c3e1fec74340403",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0x3b71ba73299f925a837836160c3e1fec74340403",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xaeda9b8705a1f100ec0c3d148b8b8d53ba802bb6214292051352694e055ee8c7",
@@ -14276,7 +14276,7 @@
           "calldata": "0x1ce832b5",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000069dfd4fb",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3b71ba73299f925a837836160c3e1fec74340403",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28089",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28089",
           "statement": "Successful pinned horizon() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14296,7 +14296,7 @@
           "calldata": "0xa4d66daf",
           "rawResult": "0x00000000000000000000000000000000000000000001a784379d99db42000000",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3b71ba73299f925a837836160c3e1fec74340403",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28090",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28090",
           "statement": "Successful pinned limit() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14316,7 +14316,7 @@
           "calldata": "0x4f02c420",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000000",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3b71ba73299f925a837836160c3e1fec74340403",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28091",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28091",
           "statement": "Successful pinned minted() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14336,7 +14336,7 @@
           "calldata": "0xc4d4803a",
           "rawResult": "0x000000000000000000000000b58e61c3098d85632df34eecfb899a1ed80921cb",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3b71ba73299f925a837836160c3e1fec74340403",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28092",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28092",
           "statement": "Successful pinned zchf() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14356,7 +14356,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14376,7 +14376,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xf8259281adc8a5df2e51bb2c2db83f2ad385c1247bbd608142a6bff79edaf924",
@@ -14398,7 +14398,7 @@
           "calldata": "0x1ce832b5",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006bb781e7",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28097",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28097",
           "statement": "Successful pinned horizon() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14418,7 +14418,7 @@
           "calldata": "0xa4d66daf",
           "rawResult": "0x000000000000000000000000000000000000000000084595161401484a000000",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28098",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28098",
           "statement": "Successful pinned limit() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14438,7 +14438,7 @@
           "calldata": "0x4f02c420",
           "rawResult": "0x00000000000000000000000000000000000000000000a3550189b9d32e98a000",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28099",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28099",
           "statement": "Successful pinned minted() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14458,7 +14458,7 @@
           "calldata": "0xc4d4803a",
           "rawResult": "0x000000000000000000000000b58e61c3098d85632df34eecfb899a1ed80921cb",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28100",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28100",
           "statement": "Successful pinned zchf() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14478,7 +14478,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14498,7 +14498,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xc152974f02ed78e3e865911bd17e508c19c74a67d824aca9ba177aa9d61229eb",
@@ -14520,7 +14520,7 @@
           "calldata": "0x4df61d82",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000000003f480",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28103",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28103",
           "statement": "Successful pinned INTEREST_DELAY() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14540,7 +14540,7 @@
           "calldata": "0x06a7b376",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000002710",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28104",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28104",
           "statement": "Successful pinned currentRatePPM() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14560,7 +14560,7 @@
           "calldata": "0xb6f83c17",
           "rawResult": "0x00000000000000000000000000000000000000000000000000000000698b01ab",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28105",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28105",
           "statement": "Successful pinned nextChange() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14580,7 +14580,7 @@
           "calldata": "0x2e4b20ab",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000002710",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28106",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28106",
           "statement": "Successful pinned nextRatePPM() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14600,7 +14600,7 @@
           "calldata": "0xc4d4803a",
           "rawResult": "0x000000000000000000000000b58e61c3098d85632df34eecfb899a1ed80921cb",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28107",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28107",
           "statement": "Successful pinned zchf() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14620,7 +14620,7 @@
           "calldata": "0x4df61d82",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000000003f480",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28110",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28110",
           "statement": "Successful pinned INTEREST_DELAY() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14640,7 +14640,7 @@
           "calldata": "0x06a7b376",
           "rawResult": "0x00000000000000000000000000000000000000000000000000000000000088b8",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28112",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28112",
           "statement": "Successful pinned currentRatePPM() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14660,7 +14660,7 @@
           "calldata": "0xb6f83c17",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000069c580c7",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28113",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28113",
           "statement": "Successful pinned nextChange() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14680,7 +14680,7 @@
           "calldata": "0x2e4b20ab",
           "rawResult": "0x00000000000000000000000000000000000000000000000000000000000088b8",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28114",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28114",
           "statement": "Successful pinned nextRatePPM() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14700,7 +14700,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xad0107d3da540fd54b1931735b65110c909ea6b6",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xad0107d3da540fd54b1931735b65110c909ea6b6",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xad0107d3da540fd54b1931735b65110c909ea6b6",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14720,7 +14720,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xad0107d3da540fd54b1931735b65110c909ea6b6",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0xad0107d3da540fd54b1931735b65110c909ea6b6",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0xad0107d3da540fd54b1931735b65110c909ea6b6",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x57f1d7b63dce47adaf5cacaa859c815ea361bade47fb04b8a380736d53e95708",
@@ -14742,7 +14742,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf98c221661f51578f5e5236b189a493e2a8a1916",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xf98c221661f51578f5e5236b189a493e2a8a1916",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xf98c221661f51578f5e5236b189a493e2a8a1916",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14762,7 +14762,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf98c221661f51578f5e5236b189a493e2a8a1916",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0xf98c221661f51578f5e5236b189a493e2a8a1916",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0xf98c221661f51578f5e5236b189a493e2a8a1916",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xc077f206b1514603e356929180ff97613a716ec181d75880ca156a1871ba549c",
@@ -14784,7 +14784,7 @@
           "calldata": "0xc4d4803a",
           "rawResult": "0x000000000000000000000000b58e61c3098d85632df34eecfb899a1ed80921cb",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xf98c221661f51578f5e5236b189a493e2a8a1916",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28121",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28121",
           "statement": "Successful pinned zchf() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14804,7 +14804,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14824,7 +14824,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x9340b40a4bb922bcc0a83c328f0793924d28b9a4896c86bae3cc44f221aa8045",
@@ -14846,7 +14846,7 @@
           "calldata": "0xbb4b5734",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006bad937f",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28124",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28124",
           "statement": "Successful pinned EXPIRATION() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14866,7 +14866,7 @@
           "calldata": "0xaf8214ef",
           "rawResult": "0x0000000000000000000000000000000000000000000211654585005212800000",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28125",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28125",
           "statement": "Successful pinned LIMIT() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14886,7 +14886,7 @@
           "calldata": "0xd97e1474",
           "rawResult": "0x0000000000000000000000008746159d385f84cb550ab5ae015c0ddf6909b8f2",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28138",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28138",
           "statement": "Successful pinned positionImplementation() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14906,7 +14906,7 @@
           "calldata": "0x4c19386c",
           "rawResult": "0x00000000000000000000000000000000000000000001f60dcd0ee69cfab32e32",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28139",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28139",
           "statement": "Successful pinned totalBorrowed() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -14926,7 +14926,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x7546762fdb1a6d9146b33960545c3f6394265219",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/positionEventsEthereum",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/positionEventsEthereum",
           "statement": "Complete hub PositionOpened history through pinned block 26118754: 56 members, with each registry parent and Position runtime/state read independently preserved.",
           "artificial": false,
           "fromBlock": "0",
@@ -14955,7 +14955,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x0cde500e6940931ed190ded77bb48640c9486392",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x0cde500e6940931ed190ded77bb48640c9486392",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x0cde500e6940931ed190ded77bb48640c9486392",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -14975,7 +14975,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x0cde500e6940931ed190ded77bb48640c9486392",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0x0cde500e6940931ed190ded77bb48640c9486392",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0x0cde500e6940931ed190ded77bb48640c9486392",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x9d951a91cc120a424ef134e2d46a9f5e92362e41c85d76bb4332aa9ef53b01ce",
@@ -14997,7 +14997,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xde12b620a8a714476a97efd14e6f7180ca653557",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/positionEventsEthereum",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/positionEventsEthereum",
           "statement": "Complete hub PositionOpened history through pinned block 26118754: 186 members, with each registry parent and Position runtime/state read independently preserved.",
           "artificial": false,
           "fromBlock": "0",
@@ -15026,7 +15026,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x728310feaca72dc46cd5bf7d739556d5668472ba",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/ethereum:0x728310feaca72dc46cd5bf7d739556d5668472ba",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/ethereum:0x728310feaca72dc46cd5bf7d739556d5668472ba",
           "statement": "At ethereum 26118754, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -15046,7 +15046,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x728310feaca72dc46cd5bf7d739556d5668472ba",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/ethereum:0x728310feaca72dc46cd5bf7d739556d5668472ba",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/ethereum:0x728310feaca72dc46cd5bf7d739556d5668472ba",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x67a67b405771ab2526062e8794c1b36f7eb578fc3e4344b9579aed180c5c8779",
@@ -15068,7 +15068,7 @@
           "calldata": "0xf46eccc40000000000000000000000007546762fdb1a6d9146b33960545c3f6394265219",
           "rawResult": "0x00000000000000000000000000000000000000000000000000000000653d84a7",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28066",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28066",
           "statement": "Pinned registry authorization for ethereum:0x7546762fdb1a6d9146b33960545c3f6394265219. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15088,7 +15088,7 @@
           "calldata": "0xaa271e1a0000000000000000000000007546762fdb1a6d9146b33960545c3f6394265219",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28067",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28067",
           "statement": "Pinned registry authorization for ethereum:0x7546762fdb1a6d9146b33960545c3f6394265219. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15108,7 +15108,7 @@
           "calldata": "0xf46eccc4000000000000000000000000de12b620a8a714476a97efd14e6f7180ca653557",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006759e4e3",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28071",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28071",
           "statement": "Pinned registry authorization for ethereum:0xde12b620a8a714476a97efd14e6f7180ca653557. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15128,7 +15128,7 @@
           "calldata": "0xaa271e1a000000000000000000000000de12b620a8a714476a97efd14e6f7180ca653557",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28072",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28072",
           "statement": "Pinned registry authorization for ethereum:0xde12b620a8a714476a97efd14e6f7180ca653557. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15148,7 +15148,7 @@
           "calldata": "0xf46eccc40000000000000000000000007bbe8f18040af0032f4c2435e7a76db6f1e346df",
           "rawResult": "0x00000000000000000000000000000000000000000000000000000000653d864b",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28079",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28079",
           "statement": "Pinned registry authorization for ethereum:0x7bbe8f18040af0032f4c2435e7a76db6f1e346df. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15168,7 +15168,7 @@
           "calldata": "0xaa271e1a0000000000000000000000007bbe8f18040af0032f4c2435e7a76db6f1e346df",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28080",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28080",
           "statement": "Pinned registry authorization for ethereum:0x7bbe8f18040af0032f4c2435e7a76db6f1e346df. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15188,7 +15188,7 @@
           "calldata": "0xf46eccc40000000000000000000000003b71ba73299f925a837836160c3e1fec74340403",
           "rawResult": "0x00000000000000000000000000000000000000000000000000000000682211cf",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28086",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28086",
           "statement": "Pinned registry authorization for ethereum:0x3b71ba73299f925a837836160c3e1fec74340403. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15208,7 +15208,7 @@
           "calldata": "0xaa271e1a0000000000000000000000003b71ba73299f925a837836160c3e1fec74340403",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28087",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28087",
           "statement": "Pinned registry authorization for ethereum:0x3b71ba73299f925a837836160c3e1fec74340403. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15228,7 +15228,7 @@
           "calldata": "0xf46eccc40000000000000000000000003e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006a05f24b",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28093",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28093",
           "statement": "Pinned registry authorization for ethereum:0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15248,7 +15248,7 @@
           "calldata": "0xaa271e1a0000000000000000000000003e445ff4dddf0ff8ae7458c9746ed80bd664f6c1",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28094",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28094",
           "statement": "Pinned registry authorization for ethereum:0x3e445ff4dddf0ff8ae7458c9746ed80bd664f6c1. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15268,7 +15268,7 @@
           "calldata": "0xf46eccc40000000000000000000000003bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006759e43b",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28101",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28101",
           "statement": "Pinned registry authorization for ethereum:0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15288,7 +15288,7 @@
           "calldata": "0xaa271e1a0000000000000000000000003bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28102",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28102",
           "statement": "Pinned registry authorization for ethereum:0x3bf301b0e2003e75a3e86ab82bd1eff6a9dfb2ae. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15308,7 +15308,7 @@
           "calldata": "0xf46eccc400000000000000000000000027d9ad987bde08a0d083ef7e0e4043c857a17b38",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000068417d23",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28108",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28108",
           "statement": "Pinned registry authorization for ethereum:0x27d9ad987bde08a0d083ef7e0e4043c857a17b38. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15328,7 +15328,7 @@
           "calldata": "0xaa271e1a00000000000000000000000027d9ad987bde08a0d083ef7e0e4043c857a17b38",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28109",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28109",
           "statement": "Pinned registry authorization for ethereum:0x27d9ad987bde08a0d083ef7e0e4043c857a17b38. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15348,7 +15348,7 @@
           "calldata": "0xf46eccc4000000000000000000000000ad0107d3da540fd54b1931735b65110c909ea6b6",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006759e483",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28115",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28115",
           "statement": "Pinned registry authorization for ethereum:0xad0107d3da540fd54b1931735b65110c909ea6b6. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15368,7 +15368,7 @@
           "calldata": "0xaa271e1a000000000000000000000000ad0107d3da540fd54b1931735b65110c909ea6b6",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28116",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28116",
           "statement": "Pinned registry authorization for ethereum:0xad0107d3da540fd54b1931735b65110c909ea6b6. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15388,7 +15388,7 @@
           "calldata": "0xf46eccc4000000000000000000000000f98c221661f51578f5e5236b189a493e2a8a1916",
           "rawResult": "0x00000000000000000000000000000000000000000000000000000000686bdc33",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28117",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28117",
           "statement": "Pinned registry authorization for ethereum:0xf98c221661f51578f5e5236b189a493e2a8a1916. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15408,7 +15408,7 @@
           "calldata": "0xaa271e1a000000000000000000000000f98c221661f51578f5e5236b189a493e2a8a1916",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28118",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28118",
           "statement": "Pinned registry authorization for ethereum:0xf98c221661f51578f5e5236b189a493e2a8a1916. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15428,7 +15428,7 @@
           "calldata": "0xf46eccc4000000000000000000000000a1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006a99587b",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28122",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28122",
           "statement": "Pinned registry authorization for ethereum:0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15448,7 +15448,7 @@
           "calldata": "0xaa271e1a000000000000000000000000a1304e5aaf83cdb7c2b367f50b99bb0647ed8c58",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/28123",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/28123",
           "statement": "Pinned registry authorization for ethereum:0xa1304e5aaf83cdb7c2b367f50b99bb0647ed8c58. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -15468,7 +15468,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/minterEvents/zchf-frankencoin",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/minterEvents/zchf-frankencoin",
           "statement": "Full registry authorization history through 26118754; exact pinned permissions join the previously authored native module inventory. Two active bridge-only authorities remain in the separate bridge lane.",
           "artificial": false,
           "fromBlock": "0",
@@ -15528,7 +15528,7 @@
             }
           ],
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]",
           "statement": "Complete successful pinned holder-census getter reads from the archived raw ledger. Row addresses supply the exact calldata address words; values and disjoint own/delegated partitions are retained without missing or favorable defaults.",
           "artificial": false
         },
@@ -15548,7 +15548,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x1ba26788dfde592fec8bcb0eaff472a42be341b2",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/zchf-frankencoin",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/zchf-frankencoin",
           "statement": "Full discovery/controller dossier, including exact zero-weight candidate identities, source-defined census conservation and controller provenance. Exact archive keccak256 0x1622382da1fd2c9e72943d57ec98bc36a887b113dd36055cbe1abb09182c81fe. All unknown affiliation, caster and failed-read findings remain unknown.",
           "artificial": false
         },
@@ -15625,7 +15625,7 @@
             }
           ],
           "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xb58e61c3098d85632df34eecfb899a1ed80921cb",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]",
           "statement": "All 242 members retain individually pinned runtime, parent, original, owner, limit and minted captures. Member codeHash and codeSize are computed from those actual runtime bytes. Clone runtime target equals the named original; all 54 originals have separately verified exact source/runtime captures. Immutables.hub is source-bound to the pinned parent and reviewed factory; no missing getter is recast favorably.",
           "artificial": false
         }

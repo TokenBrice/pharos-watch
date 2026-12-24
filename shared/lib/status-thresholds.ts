@@ -681,5 +681,3 @@ export const STATUS_YIELD_DATA_COVERAGE_WATCH = {
  * status UI's "snapshot stale" badge, so the threshold cannot drift between the two.
  */
 export const TELEGRAM_LIFECYCLE_SNAPSHOT_REFRESH_SECONDS = 15 * 60;
-
-// --- Discovery scan ---

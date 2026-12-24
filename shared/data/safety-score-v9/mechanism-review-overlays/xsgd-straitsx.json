@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 225,
+      "assetId": "xsgd-straitsx",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "StraitsX Risk Warnings, Regulatory Notices & Disclosures, effective 18 July 2026 (reserve trust accounts for token-holders, named safeguarding banks CIMB/DBS/SCB, insolvency treatment)",
+          "url": "https://www.straitsx.com/legal/risk-warnings-regulatory-notices-disclosures"
+        },
+        {
+          "label": "StraitsX Purchasing and Redemption Additional T&Cs, effective 18 July 2026 (issuer entities, 1:1 redemption mechanism and conditions)",
+          "url": "https://www.straitsx.com/legal/purchasing-and-redemption"
+        },
+        {
+          "label": "KK Yap & Associates XSGD SCS Reserve Account Report as of 31 May 2026 (SSAE 3000 reasonable-assurance examination, trust-account and MAS-requirement confirmation, itemized reserves and per-chain circulation)",
+          "url": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6a44bcf4afadd295291e1be8_XSGD_SCS_Reserve_Account_Report_(31_May_2026).docx.pdf"
+        },
+        {
+          "label": "StraitsX XSGD product page and attestation archive (monthly publication claim; archive lists semi-monthly reports 15 Jan 2026 through 31 May 2026)",
+          "url": "https://www.straitsx.com/xsgd"
+        }
+      ],
+      "notes": "The StraitsX Additional T&Cs effective 18 July 2026 (in force at review) state that STX XSGD and STX XUSD hold Reserve Assets equal to at least 100% of par value 'in segregated accounts belonging to and on trust for the XSGD and XUSD token-holders, separate from the assets of STX XSGD and STX XUSD', that on issuer insolvency the trusted Reserve Assets will not be distributed to other unsecured creditors (holders file proof of debt with the liquidator), and that XSGD/XUSD are acknowledged by MAS as substantively compliant with its upcoming single-currency stablecoin framework; the purchasing-and-redemption terms document 1:1 issuance and redemption through StraitsX Payment Services, with direct issuer redemption above S$100,000. KK Yap & Associates' 31 May 2026 independent accountant's report under SSAE 3000 (Revised) provides reasonable assurance that 26,568,488 XSGD in circulation are covered by S$26,582,811 of mark-to-market reserve assets (S$15,013,117 cash plus S$11,569,694 MAS/government SGD bills with <=3 months residual maturity), and confirms the Company satisfied MAS requirements that 'reserve assets are held in segregated accounts on trust and in permitted custodians', in approved asset categories, valued daily, and SGD-denominated. This MAS-supervised holder trust with insolvency carve-out, documented in binding terms and independently examined, supports strong claim and segregation. Custody continuity is adequate: the disclosures name CIMB Bank Berhad Singapore Branch, DBS Bank Ltd and Standard Chartered Bank (Singapore) Ltd as the Permitted FIs maintaining the reserve trust accounts, and the examination independently confirms trust accounts at MAS-permitted custodians (licensed banks or SFA custodians), but per-bank allocations, custodian-failure replacement mechanics, and any sub-custodian chain are not disclosed. Assurance and reconciliation is adequate: the archive on straitsx.com/xsgd demonstrates a semi-monthly examination cadence with reports dated 15 Jan, 31 Jan, 15 Feb, 28 Feb, 15 Mar, 31 Mar, 15 Apr, 30 Apr, 15 May and 31 May 2026, each reconciling itemized reserves to per-chain circulation; the attestor is a niche ACRA-registered/ISCA firm, the latest report is dated 31 May 2026 (signed 23 June 2026), and no June 2026 report was published at the 20 July 2026 review date, so the cadence is current only within roughly one publication cycle. NOT established: the identity of any securities custodian for the SGD bill holdings, per-custodian reserve shares, reserve-yield allocation beyond the terms' statement that holders receive no interest, and any report after 31 May 2026.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

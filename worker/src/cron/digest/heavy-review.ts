@@ -4,10 +4,9 @@
  * this module only builds prompts and parses the auditor's verdicts.
  */
 import { z } from "zod";
-import { tryParseJson } from "../../lib/json-parse";
-import type { DigestValidationIssue, DigestValidationProfile } from "../daily-digest/response";
+import { extractDigestJson, type DigestValidationIssue, type DigestValidationProfile } from "../daily-digest/response";
 
-export const DIGEST_AUDIT_SYSTEM_PROMPT = `You are the fact-check desk for Pharos, a stablecoin analytics publication. You receive the exact evidence packet the writer received and the writer's draft edition. Audit the draft claim by claim against the evidence ONLY (no outside knowledge).
+export const DIGEST_AUDIT_SYSTEM_PROMPT = `You are the fact-check desk for Pharos, a stablecoin analytics publication, auditing both factual accuracy and editorial clarity. You receive the exact evidence packet the writer received and the writer's draft edition. Audit the draft claim by claim against the evidence ONLY (no outside knowledge), AND audit editorial clarity symmetrically.
 
 For every factual claim (numbers, directions, comparisons, rankings, durations, causes, implications) decide:
 - supported: directly stated in or arithmetically derivable from the evidence
@@ -15,14 +14,22 @@ For every factual claim (numbers, directions, comparisons, rankings, durations, 
 - contradicted: conflicts with the evidence
 - misleading: technically supported but framed to imply something the evidence does not show
 
-Recurring misleading patterns to check every time:
+Recurring factual over-claims to check every time:
 - a token-supply decline described as a burn, redemption, or outflow when the evidence has no mint/burn or flow data for that coin
-- a market-wide aggregate (Bank Run Gauge, PSI, total supply) attributed to specific coins without evidence of their contribution
+- a market-wide aggregate (Bank Run Gauge, PSI, total supply) attributed to specific coins without exact contribution evidence
 - a known subtotal or partial-coverage figure described as the whole market
-- an armed next-trigger threshold described as an observed value, or a displayed top-N subset described as a population
+- an armed watch-level threshold described as an observed value, or a displayed top-N subset described as a population
 - a date or window misread (e.g. "a week ago" pointing at the wrong day of a trajectory)
 
-Also list editorial problems a demanding editor would flag (weak or wrong lead choice given the candidates, missed bigger story, vague forward-look, filler). Be precise and terse. Do not rewrite the edition and do not flag house-style choices.
+Also flag editorial clutter in the "editorial" array:
+- defensive disclaimers ("No contribution data assigns...", "does not establish withdrawals", "records net token growth, not holders") — over-claims must be fixed by omitting causal verbs, never by appending caveats
+- newsroom self-reference ("tomorrow's lead", "next lead candidate", "next edition", "tomorrow's story")
+- 3-decimal or sub-1% gauge weights printed in prose
+- untranslated raw metric jargon like "intensity 100" or "intensity -85"
+- figure bloat (>15 figures in extended or >2 figures per sentence) or a forced threshold ending on a settled day
+- weak or wrong lead choice given the Story Clusters and Editorial Candidates
+
+Be precise and terse. Do not rewrite the edition and do not flag house-style choices.
 
 Return ONLY JSON: {"claims":[{"claim":"...","verdict":"supported|unsupported|contradicted|misleading","evidence":"quote or calculation","fix":"..."}],"editorial":[{"issue":"...","fix":"..."}]}`;
 
@@ -42,10 +49,8 @@ export type DigestAuditClaim = DigestAudit["claims"][number];
 
 /** Parse the auditor's JSON; null when it is missing or malformed. */
 export function parseDigestAudit(rawText: string): DigestAudit | null {
-  const start = rawText.indexOf("{");
-  const end = rawText.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  const decoded = tryParseJson(rawText.slice(start, end + 1), { onFailure: () => undefined });
+  const decoded = extractDigestJson(rawText);
+  if (decoded == null) return null;
   const parsed = DigestAuditSchema.safeParse(decoded);
   return parsed.success ? parsed.data : null;
 }
@@ -80,9 +85,13 @@ function auditProblems(audit: DigestAudit): DigestAuditClaim[] {
   return audit.claims.filter((claim) => claim.verdict !== "supported");
 }
 
-/** True when the audit or the validators gave the writer something to fix. */
+/**
+ * Trigger revision ONLY when the fact-check audit found an unsupported,
+ * contradicted, or misleading claim OR when a hard deterministic validator
+ * issue remains. Never revise solely for soft variety noise or clean audits.
+ */
 export function digestNeedsRevision(audit: DigestAudit, draftIssues: readonly DigestValidationIssue[]): boolean {
-  return auditProblems(audit).length > 0 || audit.editorial.length > 0 || draftIssues.length > 0;
+  return auditProblems(audit).length > 0 || draftIssues.some((issue) => issue.severity === "hard");
 }
 
 const RECENT_EDITION_LIMIT = 7;
@@ -112,10 +121,11 @@ export function buildDigestRevisionPrompt(options: {
       : []),
     "REVISION TASK:",
     "Below is a draft of this edition, a fact-check audit of it, and automated validator notes. Produce the final edition.",
-    "- Fix every unsupported, contradicted, or misleading claim (correct it from the evidence or remove it).",
-    "- Address editorial notes where you agree; you may change the lead if the audit shows a stronger unsuppressed candidate, but REQUIRED LEAD/MENTION rules still bind.",
-    "- Resolve validator notes where possible. Repeating a coin that today's evidence or a required lead makes unavoidable is acceptable.",
-    "- Keep the same JSON schema and all constraints from the system prompt. Return ONLY the JSON.",
+    "- Fix every unsupported, contradicted, or misleading claim by CUTTING or REPHRASING it cleanly; NEVER append negative disclaimers or defensive boilerplate ('No contribution data assigns...', 'does not establish withdrawals', 'records net token growth, not holders').",
+    "- Clean up any flagged editorial clutter (newsroom self-reference, raw 'intensity' scores, sub-1% or 3-decimal gauge weights, figure bloat >15).",
+    "- Address lead notes if the audit shows a stronger unsuppressed Story Cluster, while respecting REQUIRED LEAD/MENTION rules.",
+    "- Resolve hard validator notes. Repeating a coin that today's evidence or a required lead makes unavoidable is acceptable.",
+    "- Keep the same JSON schema and word/figure budgets from the system prompt. Return ONLY the JSON.",
     "",
     `DRAFT:\n${serializeDigestDraft(options.draft)}`,
     "",

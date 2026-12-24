@@ -1,4 +1,3 @@
-import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { concat, decodeAbiParameters, decodeEventLog, decodeFunctionData, encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiParameters, toFunctionSelector, toHex, toRlp } from "viem/utils";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -9,6 +8,7 @@ import { fetchEvmBlockHeader, fetchEvmRpcBatch, type EvmBlockHeader, type EvmRpc
 import type { ChainRpcConfig } from "../chain-registry";
 import type { SupplyAttributionAttemptDiagnostic } from "@shared/types/safety-score-v9-supply-attribution";
 import { emitSupplyAttributionDiagnostic } from "./supply-attribution-diagnostics";
+import { assertNoEvmPinReorg, authenticateEvmFinalizedPin } from "./pending-observer-primitives";
 
 const PAGES_PER_ATTEMPT = 8;
 const LOGS_PER_PAGE = 2048;
@@ -137,17 +137,18 @@ export async function observeL2MessengerPending(input: {
     if (input.headers.length !== 2) fail("pin-missing");
     for (let i = 0; i < 2; i++) {
       const pin = input.headers[i]!;
-      const finalized = await fetchEvmBlockHeader(chains[i]!, "finalized", { ...options, minBlockNumber: pin.number, observedHeadBlock: pinOptions.get(chains[i]!)?.observedHeadBlock });
-      const canonical = await fetchEvmBlockHeader(chains[i]!, pin.number, { ...options, observedHeadBlock: finalized?.number });
-      context = { chainId: chains[i]!, phase: "pin-authentication", method: "eth_getBlockByNumber", pinObservedAtSec: pin.timestamp, finalizedLagBlocks: finalized ? Math.max(0, pin.number - finalized.number) : null, operands: { pinNumber: pin.number, finalizedNumber: finalized?.number ?? null, finalizedObservedAtSec: finalized?.timestamp ?? null } };
-      emit({});
-      if (!finalized || finalized.number < pin.number || pin.number < starts[i]! || !canonical || canonical.hash !== pin.hash || canonical.timestamp !== pin.timestamp) fail("pin-not-finalized");
-      pinOptions.set(chains[i]!, { ...options, observedHeadBlock: finalized.number,
-        recentStatePin: {
-          chainId: chains[i]!, header: pin, finalized, observedAtSec: input.clockSec,
-          maxAgeSec: input.pinMaxAgeSec ?? V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.observationMaxAgeSec,
-        },
+      const { rpcOptions } = await authenticateEvmFinalizedPin({
+        chainId: chains[i]!,
+        pin,
+        clockSec: input.clockSec,
+        pinMaxAgeSec: input.pinMaxAgeSec,
+        minBlockNumber: starts[i]!,
+        options,
+        observedHeadBlock: pinOptions.get(chains[i]!)?.observedHeadBlock,
+        onDiagnostic: (detail) => { context = detail; emit({}); },
+        fail,
       });
+      pinOptions.set(chains[i]!, rpcOptions);
       const contracts = source.contracts.filter(row => row.chainId === chains[i]);
       const identities = source.identityReads.filter(row => row.chainId === chains[i]);
       const result = await read(i, pin, [
@@ -249,10 +250,15 @@ export async function observeL2MessengerPending(input: {
       cp.settlementPins = input.headers.map(pin => ({ number: pin.number, hash: pin.hash })) as L2MessengerPendingCheckpoint["settlementPins"];
       const serialized = stableJsonStringifyV1(cp);
       if (new TextEncoder().encode(serialized).length > CHECKPOINT_MAX_BYTES) fail("checkpoint-capacity");
-      for (let i = 0; i < 2; i++) {
-        const pin = input.headers[i]!, rechecked = await fetchEvmBlockHeader(chains[i]!, pin.number, { ...options, observedHeadBlock: pinOptions.get(chains[i]!)?.observedHeadBlock });
-        if (!rechecked || rechecked.hash !== pin.hash || rechecked.timestamp !== pin.timestamp) fail("pin-reorg");
-      }
+      await assertNoEvmPinReorg(
+        chains.map((chainId, i) => ({
+          chainId,
+          pin: input.headers[i]!,
+          observedHeadBlock: pinOptions.get(chainId)?.observedHeadBlock,
+        })),
+        options,
+        fail,
+      );
       if (input.db) await setCache(input.db, cacheKey, serialized, input.signal);
       for (let i = 0; i < 2; i++) {
         const cursor = cp.cursors[i]!, before = savedCursors[i]!, index = cursor.resume?.logIndex ?? -1;

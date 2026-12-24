@@ -1,13 +1,24 @@
-import { formatUnits, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
+import { formatUnits, isHex, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import {
+  compareEvidence,
+  memoizeRead,
+  paginateScenarioSafeModules,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
+  requireScenarioChain,
+  requireScenarioStorageWord,
+  scenarioDocumentWatch,
+  scenarioSourceAddress,
+  scenarioSourceBlock,
+  scenarioStageTargetAddress,
+} from "./context";
 
 const implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const adminSlot = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
 const guardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
 const singletonSlot = toHex(0n, { size: 32 });
-const sentinel = "0x0000000000000000000000000000000000000001";
 const abi = parseAbi([
   "function owner() view returns (address)",
   "function getToken() view returns (address)",
@@ -20,37 +31,25 @@ const abi = parseAbi([
   "function totalSupply() view returns (uint256)",
 ]);
 
-function baselineBlock(context: ScenarioCheckContext, chainId: number): bigint {
-  const sourceId = chainId === 1 ? "roles-eth" : "roles-bsc";
-  const source = context.record.sources.find((entry) => entry.id === sourceId);
-  if (source?.block === undefined) throw new Error(`USD1 ${sourceId} evidence block is missing`);
-  return BigInt(source.block);
-}
+const baselineBlock = (context: ScenarioCheckContext, chainId: number) =>
+  scenarioSourceBlock(context, chainId === 1 ? "roles-eth" : "roles-bsc");
 
-function tokenAddress(context: ScenarioCheckContext): Address {
-  const stages = context.record.branchPoint?.branches.flatMap((branch) => branch.stages) ?? [];
-  const token = stages.flatMap((stage) => stage.targets ?? []).find((target) => target.label === "USD1 token proxy");
-  if (!token) throw new Error("Recorded USD1 token proxy target is missing");
-  return token.address;
-}
+const tokenAddress = (context: ScenarioCheckContext) =>
+  scenarioStageTargetAddress(context, "USD1 token proxy");
 
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string) {
-  return { verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" as const : "changed" as const, observed, recorded, reason };
-}
-
-async function storedAddress(context: ScenarioCheckContext, chainId: number, address: Address, slot: Hex, blockNumber: bigint): Promise<Address> {
+async function readBytecode(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<Hex | null> {
   const { client } = requireScenarioChain(context, chainId);
-  const value = await client.getStorageAt({ address, slot, blockNumber });
-  if (!value || value.length !== 66) throw new Error(`Unavailable address storage at ${address}, slot ${slot}`);
-  return `0x${value.slice(-40)}`;
-}
-
-async function codeHash(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<string> {
-  const { client } = requireScenarioChain(context, chainId);
+  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
   const code = await client.getBytecode({ address, blockNumber });
-  if (!code || code === "0x") throw new Error(`No contract code at ${address}, chain ${chainId}, block ${blockNumber}`);
-  return keccak256(code);
+  if (code === undefined || code === "0x") return null;
+  if (typeof code !== "string" || !isHex(code, { even: true })) {
+    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
+  }
+  return code;
 }
+
+const codeHash = (context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint) =>
+  readScenarioCodeHash(context, chainId, address, blockNumber, keccak256);
 
 async function roleMembers(context: ScenarioCheckContext, chainId: number, governor: Address, role: string, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, chainId);
@@ -64,8 +63,7 @@ async function minters(context: ScenarioCheckContext, chainId: number, blockNumb
   const members = await roleMembers(context, chainId, governor, "MINTER_ROLE", blockNumber);
   const codeSizes: { address: string; codeBytes: number }[] = [];
   for (const address of members) {
-    const code = await client.getBytecode({ address, blockNumber });
-    // viem represents an eth_getCode result of 0x as undefined. RPC errors throw.
+    const code = await readBytecode(context, chainId, address, blockNumber);
     codeSizes.push({ address, codeBytes: code ? (code.length - 2) / 2 : 0 });
   }
   return { governor: governor.toLowerCase(), hasPlainEoa: codeSizes.some((entry) => entry.codeBytes === 0), minters: codeSizes };
@@ -75,7 +73,7 @@ async function mintPath(context: ScenarioCheckContext, chainId: number, blockNum
   const { client } = requireScenarioChain(context, chainId);
   const token = tokenAddress(context);
   const governor = await client.readContract({ address: token, abi, functionName: "owner", blockNumber });
-  const implementation = await storedAddress(context, chainId, token, implementationSlot, blockNumber);
+  const implementation = await readScenarioStoredAddress(context, chainId, token, implementationSlot, blockNumber);
   const checker = await client.readContract({ address: governor, abi, functionName: "getChecker", blockNumber });
   const governedToken = await client.readContract({ address: governor, abi, functionName: "getToken", blockNumber });
   return {
@@ -92,31 +90,25 @@ async function mintPath(context: ScenarioCheckContext, chainId: number, blockNum
 async function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, chainId);
   const threshold = await client.readContract({ address: safe, abi, functionName: "getThreshold", blockNumber });
+  if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} reported invalid zero threshold`);
   const owners = await client.readContract({ address: safe, abi, functionName: "getOwners", blockNumber });
-  const guard = await client.getStorageAt({ address: safe, slot: guardSlot, blockNumber });
-  if (!guard || guard.length !== 66) throw new Error(`Safe guard storage unavailable at ${safe}`);
-  const modules: string[] = [];
-  let cursor: Address = sentinel;
-  const seen = new Set<string>();
-  do {
-    if (seen.has(cursor.toLowerCase())) throw new Error(`Safe module pagination cycles at ${safe}`);
-    seen.add(cursor.toLowerCase());
-    const [page, next] = await client.readContract({ address: safe, abi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber });
-    modules.push(...page.map((module) => module.toLowerCase()));
-    cursor = next;
-  } while (cursor.toLowerCase() !== sentinel);
-  const singleton = await storedAddress(context, chainId, safe, singletonSlot, blockNumber);
+  const guard = await requireScenarioStorageWord(context, chainId, safe, guardSlot, blockNumber);
+  const modules = await paginateScenarioSafeModules(
+    (cursor) => client.readContract({ address: safe, abi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber }),
+    { cycleMessage: `Safe module pagination cycles at ${safe}` },
+  );
+  const singleton = await readScenarioStoredAddress(context, chainId, safe, singletonSlot, blockNumber);
   const ownerCodes: { address: string; codeHash: Hex | null }[] = [];
   for (const address of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
-    const code = await client.getBytecode({ address, blockNumber });
-    ownerCodes.push({ address: address.toLowerCase(), codeHash: code && code !== "0x" ? keccak256(code) : null });
+    const code = await readBytecode(context, chainId, address, blockNumber);
+    ownerCodes.push({ address: address.toLowerCase(), codeHash: code ? keccak256(code) : null });
   }
   return {
     threshold: threshold.toString(),
     ownerCount: owners.length,
     owners: ownerCodes,
     modules: modules.sort(),
-    guard: guard.toLowerCase(),
+    guard,
     safeCodeHash: await codeHash(context, chainId, safe, blockNumber),
     singleton: singleton.toLowerCase(),
     singletonCodeHash: await codeHash(context, chainId, singleton, blockNumber),
@@ -125,7 +117,7 @@ async function safeState(context: ScenarioCheckContext, chainId: number, safe: A
 
 async function upgradePath(context: ScenarioCheckContext, chainId: number, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, chainId);
-  const admin = await storedAddress(context, chainId, tokenAddress(context), adminSlot, blockNumber);
+  const admin = await readScenarioStoredAddress(context, chainId, tokenAddress(context), adminSlot, blockNumber);
   const safe = await client.readContract({ address: admin, abi, functionName: "owner", blockNumber });
   const state = safe.toLowerCase() === scenarioSourceAddress(context.record, "safe-proxyadmin").toLowerCase()
     ? await safeState(context, chainId, safe, blockNumber)
@@ -142,8 +134,8 @@ async function roleControls(context: ScenarioCheckContext, chainId: number, gove
     const members = await roleMembers(context, chainId, governor, role, blockNumber);
     const holders: ScenarioCheckValue[] = [];
     for (const address of members) {
-      const code = await client.getBytecode({ address, blockNumber });
-      if (!code || code === "0x") {
+      const code = await readBytecode(context, chainId, address, blockNumber);
+      if (!code) {
         holders.push({ address, codeBytes: 0 });
       } else if (address === adminSafe.toLowerCase()) {
         adminSafeState ??= await safeState(context, chainId, address, blockNumber);
@@ -202,7 +194,7 @@ const checks: readonly ScenarioCheck[] = [1, 56].flatMap((chainId): ScenarioChec
         const recordedUpgrade = await readUpgradePath(context, baseline);
         const observed = { checker, mint: observedMintCode, upgrade: observedUpgrade };
         const recorded = { checker: recordedChecker, mint: recordedMintCode, upgrade: recordedUpgrade };
-        const mintUnchanged = compare(observedMintCode, recordedMintCode).verdict === "holds";
+        const mintUnchanged = compareEvidence(observedMintCode, recordedMintCode).verdict === "holds";
         // The reviewed governor calls a configured checker; its default-admin handover delay is separate.
         if (mintUnchanged && checker !== zeroAddress) {
           return { verdict: "changed", observed, recorded, reason: "The source-reviewed mint route calls the configured checker." };
@@ -227,7 +219,7 @@ const checks: readonly ScenarioCheck[] = [1, 56].flatMap((chainId): ScenarioChec
           const upgrade = await readUpgradePath(context, block);
           return { mint, upgrade, controls: await roleControls(context, chainId, mint.governor, block) };
         };
-        return compare(await read(blockNumber), await read(baselineBlock(context, chainId)));
+        return compareEvidence(await read(blockNumber), await read(baselineBlock(context, chainId)));
       },
     },
     {
@@ -241,7 +233,7 @@ const checks: readonly ScenarioCheck[] = [1, 56].flatMap((chainId): ScenarioChec
         const read = async (block: bigint) => formatUnits(await client.readContract({
           address, abi, functionName: "totalSupply", blockNumber: block,
         }), 18);
-        return compare(await read(blockNumber), await read(baselineBlock(context, chainId)));
+        return compareEvidence(await read(blockNumber), await read(baselineBlock(context, chainId)));
       },
     },
   ];

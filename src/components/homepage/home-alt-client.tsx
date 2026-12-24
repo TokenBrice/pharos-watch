@@ -12,6 +12,7 @@ import { LazySection } from "@/components/lazy-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StablecoinOverviewSkeleton } from "@/components/stablecoin-directory/stablecoin-overview-skeleton";
 import { buildStablecoinUrl } from "@shared/lib/urls";
+import { readLocationHashId } from "@/lib/anchor-reveal";
 import { HOMEPAGE_TOP_CORE_STABLECOINS } from "@/lib/stablecoin-static-data";
 import type { HomepageOverviewPreview } from "@/lib/homepage-static-snapshot";
 
@@ -232,12 +233,7 @@ const HASH_TARGET_SECTIONS: Readonly<Record<string, string>> = {
 function useHashTargetForceMount() {
   const [target, setTarget] = useState<{ id: string; section: string } | null>(null);
   useEffect(() => {
-    let id: string;
-    try {
-      id = decodeURIComponent(window.location.hash.slice(1));
-    } catch {
-      return;
-    }
+    const id = readLocationHashId();
     const section = Object.hasOwn(HASH_TARGET_SECTIONS, id) ? HASH_TARGET_SECTIONS[id] : undefined;
     if (!section) return;
     // The initial hash is browser-only; preserve server/first-client markup.

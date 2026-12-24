@@ -18,17 +18,18 @@ import { TronJsonRpcReader } from "../../lib/tron-jsonrpc";
 import type { DwellirNativeCapability } from "../../lib/dwellir-native";
 import { fetchTronEventsWithRpc } from "./tron-rpc-source";
 import type { BlacklistScanResult, TronScanTelemetry } from "../../lib/blacklist/shared";
-import { processFetchedBlacklistRows } from "./post-fetch";
+import { isRereadBlacklistRow, processFetchedBlacklistRows } from "./post-fetch";
 import {
   blacklistShouldStopBeforeNextConfig,
   blacklistSubrequestBudgetReached,
   type BlacklistRunBudget,
 } from "../../lib/blacklist/run-budget";
+import { loadBlacklistConfigStates } from "../../lib/blacklist/config-states";
 import {
-  loadBlacklistConfigStates,
   recordApiErrorConfig,
   recordProcessedRows,
   type SyncBlacklistApiErrorConfig,
+  type SyncBlacklistCounters,
 } from "./sync-support";
 import {
   claimBlacklistConfigAttempt,
@@ -37,7 +38,7 @@ import {
   recordBlacklistConfigSkips,
   type BlacklistConfigAttempt,
   type BlacklistConfigState,
-} from "./state";
+} from "../../lib/blacklist/state";
 
 const COVERAGE_FAILURE_CONFIG_SAMPLE_LIMIT = 6;
 
@@ -67,18 +68,6 @@ function blacklistCoverageVerdict(
   return "failed";
 }
 
-type ScanCounters = {
-  totalInsertedRows: number;
-  enrichCounters: { attempted: number; succeeded: number; failed: number };
-  currentBalanceCacheCounters: {
-    updated: number;
-    failed: number;
-    skippedDueBudget: number;
-    budgetExhausted: boolean;
-    deferredToDebt: number;
-  };
-};
-
 export type BlacklistCommittedScan = { fromCursor: number; toCursor: number };
 
 type ScanState = {
@@ -92,7 +81,7 @@ type ScanState = {
   etherscanCircuitSkips: number;
   tronGridCircuitSkips: number;
   incompleteRuntimeConfigs: number;
-  counters: ScanCounters;
+  counters: SyncBlacklistCounters;
   apiErrorClasses: Record<string, number>;
   apiErrorConfigs: SyncBlacklistApiErrorConfig[];
   configsAttempted: number;
@@ -249,6 +238,14 @@ async function scanBlacklistConfig(args: {
       ? Math.floor(args.config.startBlock)
       : 0;
   const fromBlock = args.lastBlock > 0 ? args.lastBlock + 1 : configuredStartBlock;
+  if (fromBlock === 0) {
+    return {
+      rows: [], latestCursor: args.lastBlock, nextCursor: null, scannedToCursor: null, safeHead: null,
+      apiError: false, incomplete: true, usedRpcLogs: false, coverageOutcome: "incomplete",
+      topicCount: args.config.events.length, coveredTopicCount: 0, providerCalls: 0, maxSplitDepth: 0,
+      failureSamples: ["missing-bootstrap-block"],
+    };
+  }
   let knownChainHead = args.chainHeadCache.get(evmChainId) ?? null;
   if (knownChainHead == null && args.etherscanCircuitAllowed && !shouldPreferRpcLogScan(args.config.chain.chainId)) {
     knownChainHead = await getEvmBlockNumber(
@@ -257,6 +254,7 @@ async function scanBlacklistConfig(args: {
       args.etherscanLimiter,
       args.runBudget.subrequestBudget,
       args.signal,
+      args.runBudget.deadlineMs,
     );
     if (knownChainHead != null) args.chainHeadCache.set(evmChainId, knownChainHead);
   }
@@ -438,6 +436,7 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       runBudget: args.runBudget,
       signal: args.signal,
       chainRpcs: args.chainRpcs,
+      previousCursor: lastBlock,
     });
     recordProcessedRows(state.counters, processed);
 
@@ -467,10 +466,11 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       });
     }
     await finalizeSuccessfulConfigScan(args.db, configState, args.attempt, result, state, args.signal);
-    state.totalFetchedEvents += result.rows.length;
+    const newEventCount = result.rows.filter((row) => !isRereadBlacklistRow(row, lastBlock)).length;
+    state.totalFetchedEvents += newEventCount;
     const syncLabel = config.chain.type === "tron" ? "ts" : "block";
     logWorkerEventArgs("handler", "info",
-      `[sync-blacklist] ${config.stablecoin} on ${config.chain.chainName}: ${result.rows.length} new events, ${syncLabel} ${result.latestCursor}`,
+      `[sync-blacklist] ${config.stablecoin} on ${config.chain.chainName}: ${newEventCount} new events, ${syncLabel} ${result.latestCursor}`,
     );
   } catch (err) {
     await recordConfigScanException(args, err);

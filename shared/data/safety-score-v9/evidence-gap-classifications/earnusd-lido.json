@@ -1,0 +1,853 @@
+{
+  "entries": [
+    {
+      "_order": 470,
+      "id": "uw-earnusd-lido-7135b34de998d35c",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R07)",
+      "sourcesRefs": [
+        "source:3f2ad675e46d26a1555810af"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6354ed033ec1b1512ccebae6",
+        "surface:881ae248484ed6bcb3024bd9",
+        "surface:995b16724dd930194f36d8ff",
+        "surface:8a5988566cc2c16822902069",
+        "surface:4c464f17f92dd2b134b7368a",
+        "surface:7653a5bf9a6961cb65042c71",
+        "surface:a91d3bbff826eaef85ed0cfc",
+        "surface:21f25c4492103d227528cac1"
+      ],
+      "rationale": "The exact missing datum is the independent or issuer whole-liability reconciliation process/assurance for earnUSD shares versus all strategy assets. Architecture reports prices; security audits review code; treasury monitoring covers DAO holdings. Searches of issuer docs, audits, legal terms, dashboard and governance disclosures found no complete asset-liability assurance statement. No independent-attestation or continuous-reconciliation claim is inferred from NAV."
+    },
+    {
+      "_order": 471,
+      "id": "uw-earnusd-lido-42b1d922e98d2b70",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R07)",
+      "sourcesRefs": [
+        "source:6872ad93369c5e0784b22e80"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a91d3bbff826eaef85ed0cfc",
+        "surface:7653a5bf9a6961cb65042c71",
+        "surface:6425bb6b21c775eff62fb9d7",
+        "surface:e64d99de5fe976981490d9ac",
+        "surface:21f25c4492103d227528cac1",
+        "surface:34ecdca9a0bd8366e116ee60",
+        "surface:995b16724dd930194f36d8ff",
+        "surface:4c464f17f92dd2b134b7368a"
+      ],
+      "rationale": "Exact missing data are holder-beneficial custody segregation and insolvency remoteness across the wrapper's full downstream book, and whole-book reuse/claim-correlation restrictions. Published contracts locate immediate vaults; terms allow changing strategies and routing through third parties, but do not document legal rights across every downstream position or a complete reuse boundary. No-fiduciary wording is not converted into a definite adverse custody status."
+    },
+    {
+      "_order": 472,
+      "id": "uw-earnusd-lido-927bfe25c6ac9f61",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R07)",
+      "sourcesRefs": [
+        "source:6872ad93369c5e0784b22e80"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a91d3bbff826eaef85ed0cfc",
+        "surface:7653a5bf9a6961cb65042c71",
+        "surface:6425bb6b21c775eff62fb9d7",
+        "surface:e64d99de5fe976981490d9ac",
+        "surface:21f25c4492103d227528cac1",
+        "surface:34ecdca9a0bd8366e116ee60",
+        "surface:995b16724dd930194f36d8ff",
+        "surface:4c464f17f92dd2b134b7368a"
+      ],
+      "rationale": "Exact missing data are holder-beneficial custody segregation and insolvency remoteness across the wrapper's full downstream book, and whole-book reuse/claim-correlation restrictions. Published contracts locate immediate vaults; terms allow changing strategies and routing through third parties, but do not document legal rights across every downstream position or a complete reuse boundary. No-fiduciary wording is not converted into a definite adverse custody status."
+    },
+    {
+      "_order": 478,
+      "id": "uw-earnusd-lido-79f6becbba1954c3",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:58:29Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R07)",
+      "sourcesRefs": [
+        "source:72ad9270f0249fd0e0a254bb",
+        "source:673fb00dbee3e4a778584360"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7653a5bf9a6961cb65042c71",
+        "surface:6425bb6b21c775eff62fb9d7",
+        "surface:e64d99de5fe976981490d9ac",
+        "surface:21f25c4492103d227528cac1",
+        "surface:6354ed033ec1b1512ccebae6",
+        "surface:0d4d459b44d178b7ee2f47dd",
+        "surface:2388a398a4439c079e410647",
+        "surface:64fc3b933856deccae25d51e",
+        "surface:a0f4284e5f088b3fe2ca3e19",
+        "surface:83da0c1c1bc7db56d76324df"
+      ],
+      "rationale": "Exact missing datum is a publicly documented supervisor and authorization boundary governing earnUSD mint/strategist operations. Linked terms identify Runtime Global S.A. but no regulator/license. Exact-entity search plus Panama SMV's current juridical register and August 31 manager, advisor, private-fund and foreign-offered-fund lists yield no match. Lido's no-supervision statement governs its interface only and is not transferred to the token. Supervision remains unknown, not none."
+    },
+    {
+      "_order": 868,
+      "id": "uw-earnusd-lido-e9799f97a32f7f6d",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "componentKey": "control:mint-meta:earnusd-lido:01b7e766009f5bd6b71c",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:09ff36fed3057dbf466055b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:995b16724dd930194f36d8ff",
+        "surface:8a5988566cc2c16822902069",
+        "surface:881ae248484ed6bcb3024bd9",
+        "surface:4c464f17f92dd2b134b7368a",
+        "surface:7653a5bf9a6961cb65042c71",
+        "surface:21f25c4492103d227528cac1",
+        "surface:a91d3bbff826eaef85ed0cfc"
+      ],
+      "rationale": "Missing datum for each exact Safe is the human-independence/key-custody/signing-policy boundary, not its on-chain threshold. Deployment roles, audits, legal terms, vault disclosures and treasury governance identify actors and permissions without mapping these four rosters to independent humans or binding approval policies. Existing pinned on-chain owner/quorum observations are preserved; a roster is not proof of human independence."
+    },
+    {
+      "_order": 869,
+      "id": "uw-earnusd-lido-c0f1d4cee15ce665",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "componentKey": "control:mint-meta:earnusd-lido:7199def3b50d7094744a",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:09ff36fed3057dbf466055b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:995b16724dd930194f36d8ff",
+        "surface:8a5988566cc2c16822902069",
+        "surface:881ae248484ed6bcb3024bd9",
+        "surface:4c464f17f92dd2b134b7368a",
+        "surface:7653a5bf9a6961cb65042c71",
+        "surface:21f25c4492103d227528cac1",
+        "surface:a91d3bbff826eaef85ed0cfc"
+      ],
+      "rationale": "Missing datum for each exact Safe is the human-independence/key-custody/signing-policy boundary, not its on-chain threshold. Deployment roles, audits, legal terms, vault disclosures and treasury governance identify actors and permissions without mapping these four rosters to independent humans or binding approval policies. Existing pinned on-chain owner/quorum observations are preserved; a roster is not proof of human independence."
+    },
+    {
+      "_order": 870,
+      "id": "uw-earnusd-lido-f4da8901d265e2a3",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "componentKey": "control:mint-meta:earnusd-lido:87f8f76514e83baeaea3",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:09ff36fed3057dbf466055b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:995b16724dd930194f36d8ff",
+        "surface:8a5988566cc2c16822902069",
+        "surface:881ae248484ed6bcb3024bd9",
+        "surface:4c464f17f92dd2b134b7368a",
+        "surface:7653a5bf9a6961cb65042c71",
+        "surface:21f25c4492103d227528cac1",
+        "surface:a91d3bbff826eaef85ed0cfc"
+      ],
+      "rationale": "Missing datum for each exact Safe is the human-independence/key-custody/signing-policy boundary, not its on-chain threshold. Deployment roles, audits, legal terms, vault disclosures and treasury governance identify actors and permissions without mapping these four rosters to independent humans or binding approval policies. Existing pinned on-chain owner/quorum observations are preserved; a roster is not proof of human independence."
+    },
+    {
+      "_order": 871,
+      "id": "uw-earnusd-lido-b7c7754e3a9f68ec",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "componentKey": "control:mint-meta:earnusd-lido:d4820d60b8218389c4e6",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:09ff36fed3057dbf466055b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:995b16724dd930194f36d8ff",
+        "surface:8a5988566cc2c16822902069",
+        "surface:881ae248484ed6bcb3024bd9",
+        "surface:4c464f17f92dd2b134b7368a",
+        "surface:7653a5bf9a6961cb65042c71",
+        "surface:21f25c4492103d227528cac1",
+        "surface:a91d3bbff826eaef85ed0cfc"
+      ],
+      "rationale": "Missing datum for each exact Safe is the human-independence/key-custody/signing-policy boundary, not its on-chain threshold. Deployment roles, audits, legal terms, vault disclosures and treasury governance identify actors and permissions without mapping these four rosters to independent humans or binding approval policies. Existing pinned on-chain owner/quorum observations are preserved; a roster is not proof of human independence."
+    },
+    {
+      "_order": 1144,
+      "id": "campaign-20261009-lane13-earnusd-settlement",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:earnusd-lido:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:46:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane13Lido)",
+      "sourcesRefs": [
+        "source:52d2467237d20f5ac14252f7",
+        "source:072a42d97b723d3017438614",
+        "source:b9cab6def245a8e2adfbb2ce"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:21f25c4492103d227528cac1",
+        "surface:ad1a92d5c3f10501b97f6613",
+        "surface:3a797b3aa61ba5892f21c8f5"
+      ],
+      "rationale": "Reviewed the exact EarnUSD deployment registry, product withdrawal terms and RedeemQueue processing documentation. The typical three-day wait and oracle redeemInterval are not completion maxima. Funded batch processing is conditional on a valid report, available liquidity and trusted-actor execution. No contractual maximum is disclosed on these retrieved surfaces; retain null settlement SLA and classify only this route settlement datum C."
+    },
+    {
+      "_order": 1145,
+      "id": "campaign-20261009-lane13-earnusd-reserve-composition",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:46:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane13Lido)",
+      "sourcesRefs": [
+        "source:78dbc20b5bbd8838e8fcd2f3",
+        "source:20b28d000f8f64ad2970c922"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:21f25c4492103d227528cac1",
+        "surface:3a797b3aa61ba5892f21c8f5",
+        "surface:6b76622db3a75a09c73bf5aa",
+        "surface:556992cc47f242af3ddec9d8"
+      ],
+      "rationale": "Successfully retrieved the EarnUSD product page, exact deployment registry and official /v1/vaults API entry. Standing earnUSDc/earnUSDe identities and permitted USDC/USDT/USDe token lists do not establish current look-through reserve weights. The retrieved disclosure lacks a dated complete holding/encumbrance inventory, current allocation weights and matched whole-holder denominator. Do not convert NAV times supply, TVL aggregates or deposit assets into reserve percentages. This C conclusion is limited to the required complete composition on the successfully retrieved surfaces."
+    },
+    {
+      "_order": 1146,
+      "id": "campaign-20261009-lane13-earnusd-leverage",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "leverage",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "leverage"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T10:59:00Z",
+      "reviewer": "Rev_EarnusdLido",
+      "sourcesRefs": [
+        "source:6674ec2bc7f0374b0a52faa1",
+        "source:9a26c9764955b5478faaf9fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1afa9bb2725ea47c0252e363",
+        "surface:21f25c4492103d227528cac1",
+        "surface:3a797b3aa61ba5892f21c8f5",
+        "surface:6b76622db3a75a09c73bf5aa"
+      ],
+      "rationale": "The official exact-holder interface positively discloses use of leverage and liquidity provision. Retain that risk in asset prose and reserve risk factors; do not describe leverage as absent. The exact missing scoring datum remains complete current whole-allocation debt/borrowing inventory, measured gearing or an enforceable maximum. The aggregate API and current top-level share balances do not supply downstream gearing. C remains scoped to that missing quantitative whole-book evidence; no leverage band is fabricated."
+    },
+    {
+      "_order": 1147,
+      "id": "campaign-20261009-lane13-earnusd-oracle-scope",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:46:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane13Lido)",
+      "sourcesRefs": [
+        "source:119b7feb3f794bc31159b366",
+        "source:89909c33e763e91ce5f2e29e",
+        "source:580c2f17290253475b7a778e",
+        "source:45a0d5b21cd48d96d3c10b0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:881ae248484ed6bcb3024bd9",
+        "surface:3a797b3aa61ba5892f21c8f5",
+        "surface:21f25c4492103d227528cac1",
+        "surface:6b76622db3a75a09c73bf5aa"
+      ],
+      "rationale": "Reviewed the successfully retrieved exact Lido deployment registry, Oracle reporting specification and Mellow EarnUSD strategy disclosure. Top-level privileged internal pricing is known and retained. Neither identified Ethereum underlying Oracle addresses nor the generic Oracle contract specification establish every current material lending/collateral and cross-chain strategy pricing path, matched weights or branch applicability. Those exact downstream omissions keep the aggregate oracle applicability/profile bounded; do not turn an empty branch array into not-applicable."
+    },
+    {
+      "_order": 1430,
+      "id": "l67-earnusd-lido-queue-capacity-20261010",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:earnusd-lido:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:35:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L67USDx)",
+      "sourcesRefs": [
+        "source:7278bb695df740c4bd1c4fff",
+        "source:7f04ba3472296eff2f41e169",
+        "source:ea83af30818f10a8c16da138"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3a797b3aa61ba5892f21c8f5",
+        "surface:bd610ea7f4c3be35baff0498",
+        "surface:6354ed033ec1b1512ccebae6"
+      ],
+      "rationale": "Issuer docs establish a request-and-claim queue but do not publish committed same-notional executable capacity within a guaranteed completion horizon. Demand/pending-share views and conditional sync liquidity are not execution-complete capacity for a new async holder request. The existing executable observer is explicitly diagnostic-only; do not promote displayed zeros or full supply as guaranteed capacity. Research closes attribution only, not the capacity gap."
+    },
+    {
+      "_order": 1431,
+      "id": "l67-earnusd-lido-queue-cost-20261010",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:earnusd-lido:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:35:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L67USDx)",
+      "sourcesRefs": [
+        "source:5cd23b94f8e59345b81fc644",
+        "source:69213ef044527d0008a1fb75",
+        "source:42af30c17c3b93b66d915e95"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:874552bcd23484e418ac744b",
+        "surface:754b704e88be2133f344006c",
+        "surface:bd610ea7f4c3be35baff0498"
+      ],
+      "rationale": "The issuer publishes a mutable redemption-fee formula and the pinned fee configuration has zero redeemFeeD6 at Ethereum block 26165000 (2026-10-10T22:23:23Z), but this is not a binding all-in execution-cost maximum. No source supplies same-notional total cost including gas, conditional sync penalties, price changes and wallet charges. Preserve the public fee formula and observer, without substituting zero protocol fee for the required total-cost bound."
+    },
+    {
+      "_order": 1628,
+      "id": "rs004-v9g-earnusd-mint-review",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (Lido earnUSD mint review)",
+      "sourcesRefs": [
+        "source:7c1de0d56eb18a49d33b31fd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3a797b3aa61ba5892f21c8f5",
+        "surface:6354ed033ec1b1512ccebae6",
+        "surface:1afa9bb2725ea47c0252e363",
+        "surface:61687b2a13752ee29c7af36e"
+      ],
+      "rationale": "Two of the three mint obligations already carry reviewed non-disclosure: whole-liability reconciliation and supervision. The third is the aggregate mint review, which cannot become a known fact while those datums are undisclosed. Lido's current deployment page publishes every earnUSD component identity and each actor quorum, including the one-of-eight Mellow Pauser, so local issuance authorization is address-known rather than missing. What remains unpublished is the whole-series reconciliation of share liabilities against all strategy assets, any independent assurance over that reconciliation, the licensed supervisor of the operating entity, and a complete downstream mutable-target execution closure. This records issuer non-disclosure only: it makes no reconciliation finding, no solvency statement and no supervision conclusion, and leaves the compiled mint-review gap open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 529,
+      "id": "source:3f2ad675e46d26a1555810af",
+      "value": {
+        "url": "https://docs.lido.fi/earn/architecture/oracle/",
+        "observedAt": "2026-10-03T22:53:22Z",
+        "datumAsOf": null,
+        "location": "Security Considerations",
+        "excerpt": "Price validation is local and does not rely on external feeds.",
+        "assertion": "Public oracle controls validate trusted prices, not an independent whole-EarnUSD asset/liability financial reconciliation."
+      }
+    },
+    {
+      "_order": 530,
+      "id": "source:6872ad93369c5e0784b22e80",
+      "value": {
+        "url": "https://mellow.finance/Runtime-Labs-Vault-Legal-Notice.pdf",
+        "observedAt": "2026-10-03T22:53:22Z",
+        "datumAsOf": "2025-11-10",
+        "location": "Clause 18, page 5",
+        "excerpt": "we shall owe no fiduciary duties to you",
+        "assertion": "The governing strategist terms disclose a non-fiduciary agreement and broad third-party strategy risks, not whole-wrapper holder-beneficial segregation/remoteness or a complete reuse/correlation boundary."
+      }
+    },
+    {
+      "_order": 534,
+      "id": "source:72ad9270f0249fd0e0a254bb",
+      "value": {
+        "url": "https://mellow.finance/Runtime-Labs-Vault-Legal-Notice.pdf",
+        "observedAt": "2026-10-03T22:53:22Z",
+        "datumAsOf": "2025-11-10",
+        "location": "Clause 31(g), page 9",
+        "excerpt": "means Runtime Global S.A., a company established under the laws of the Republic of Panama.",
+        "assertion": "EarnUSD's linked governing terms identify the exact strategist legal entity and domicile, without a regulator or authorization identifier."
+      }
+    },
+    {
+      "_order": 535,
+      "id": "source:673fb00dbee3e4a778584360",
+      "value": {
+        "url": "https://supervalores.gob.pa/files/iper/pj_er/admin_inversiones/Listado_Administradores_inversion.pdf",
+        "observedAt": "2026-10-03T22:58:29Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Authorized investment administrators, full 22-entry table",
+        "excerpt": "Actualizado al 31 de agosto 2026",
+        "assertion": "Exact Runtime Global S.A. is absent from this complete dated authorized-manager list; this is a scoped negative search, not proof of no supervision anywhere."
+      }
+    },
+    {
+      "_order": 958,
+      "id": "source:09ff36fed3057dbf466055b4",
+      "value": {
+        "url": "https://docs.lido.fi/earn/deployment-contracts/",
+        "observedAt": "2026-10-03T22:53:22Z",
+        "datumAsOf": null,
+        "location": "Actors; Proxy Admin, Lazy/Active Vault Admin and earnUSD Curator rows",
+        "excerpt": "Roles governing the vaults. Addresses are shared across all chains.",
+        "assertion": "The exact four Safe addresses and numeric quorums are disclosed, but not independent human owners, key-custody arrangements or their off-chain signing-policy approval boundaries."
+      }
+    },
+    {
+      "_order": 1177,
+      "id": "source:52d2467237d20f5ac14252f7",
+      "value": {
+        "url": "https://docs.mellow.finance/lido-earn/earnusd",
+        "observedAt": "2026-10-09T10:46:00Z",
+        "datumAsOf": null,
+        "location": "Withdrawals",
+        "excerpt": "Withdrawals typically take about three days.",
+        "assertion": "The issuer publishes a typical wait, not a guaranteed maximum."
+      }
+    },
+    {
+      "_order": 1178,
+      "id": "source:072a42d97b723d3017438614",
+      "value": {
+        "url": "https://docs.mellow.finance/core-vaults/architecture/queues/redeemqueue.md",
+        "observedAt": "2026-10-09T10:46:00Z",
+        "datumAsOf": null,
+        "location": "Liquidity Processing (Two-Stage)",
+        "excerpt": "Once a valid report is submitted and sufficient liquidity is available",
+        "assertion": "Settlement depends on an oracle report and funded batches; the disclosure provides no guaranteed completion maximum."
+      }
+    },
+    {
+      "_order": 1179,
+      "id": "source:b9cab6def245a8e2adfbb2ce",
+      "value": {
+        "url": "https://docs.lido.fi/earn/deployment-contracts",
+        "observedAt": "2026-10-09T10:46:00Z",
+        "datumAsOf": null,
+        "location": "earnUSD",
+        "excerpt": "RedeemQueue (USDC)",
+        "assertion": "The USDC async queue is 0x9e36a74fe278906a76e7615263e46a83fc40c47f for the exact EarnUSD holder-share deployment."
+      }
+    },
+    {
+      "_order": 1180,
+      "id": "source:78dbc20b5bbd8838e8fcd2f3",
+      "value": {
+        "url": "https://docs.mellow.finance/lido-earn/earnusd",
+        "observedAt": "2026-10-09T10:46:00Z",
+        "datumAsOf": null,
+        "location": "Underlying vaults",
+        "excerpt": "The curator allocates funds from EarnUSD into the underlying vaults and rebalances between them as conditions change.",
+        "assertion": "The issuer discloses two underlying vaults and strategy selection but no complete dated holdings weights."
+      }
+    },
+    {
+      "_order": 1181,
+      "id": "source:20b28d000f8f64ad2970c922",
+      "value": {
+        "url": "https://points.mellow.finance/v1/vaults",
+        "observedAt": "2026-10-09T10:46:00Z",
+        "datumAsOf": null,
+        "location": "id=lido-earn-usd, vault=0x014e6da8f283c4af65b2aa0f201438680a004452",
+        "excerpt": "underlying_tokens; tvl_usd; tvl_usd_aggregate; total_supply",
+        "assertion": "The exact issuer API entry publishes permitted token identities, aggregate TVL, share supply, price and queue summaries; it does not publish a complete holding/encumbrance roster with reconciled weights and whole-holder denominator."
+      }
+    },
+    {
+      "_order": 1182,
+      "id": "source:6674ec2bc7f0374b0a52faa1",
+      "value": {
+        "url": "https://stake.lido.fi/earn/usd/withdraw",
+        "observedAt": "2026-10-15T10:59:00Z",
+        "datumAsOf": null,
+        "location": "Risk Disclosures",
+        "excerpt": "Its strategies include liquidity provision, which may lead to impermanent loss, and the use of leverage, introducing potential liquidation risk.",
+        "assertion": "Leverage risk is positively disclosed, but no whole-book gearing ratio, borrowing inventory or enforceable maximum is published here."
+      }
+    },
+    {
+      "_order": 1183,
+      "id": "source:9a26c9764955b5478faaf9fe",
+      "value": {
+        "url": "https://docs.mellow.finance/lido-earn/earnusd",
+        "observedAt": "2026-10-15T10:59:00Z",
+        "datumAsOf": null,
+        "location": "Underlying vaults",
+        "excerpt": "The curator allocates funds from EarnUSD into the underlying vaults and rebalances between them as conditions change.",
+        "assertion": "Two-vault structure does not supply current matched material weights, debt or gearing."
+      }
+    },
+    {
+      "_order": 1184,
+      "id": "source:119b7feb3f794bc31159b366",
+      "value": {
+        "url": "https://docs.lido.fi/earn/architecture/oracle/",
+        "observedAt": "2026-10-09T10:46:00Z",
+        "datumAsOf": null,
+        "location": "Overview; Key Responsibilities; Security Considerations",
+        "excerpt": "Price validation is local and does not rely on external feeds.",
+        "assertion": "The known root uses trusted internal reporting; the generic specification does not enumerate complete current downstream/cross-chain strategy price authorities and borrower-oracle applicability."
+      }
+    },
+    {
+      "_order": 1185,
+      "id": "source:89909c33e763e91ce5f2e29e",
+      "value": {
+        "url": "https://docs.lido.fi/earn/deployment-contracts",
+        "observedAt": "2026-10-09T10:46:00Z",
+        "datumAsOf": null,
+        "location": "earnUSDc and earnUSDe deployment sections",
+        "excerpt": "earnUSDc – Operational Conservative; earnUSDe – Operational Experimental",
+        "assertion": "The registry names underlying Oracle addresses on Ethereum/Base/Plasma/Mantle but supplies no complete runtime-selected strategy/collateral price-branch inventory with material weights."
+      }
+    },
+    {
+      "_order": 1186,
+      "id": "source:580c2f17290253475b7a778e",
+      "value": {
+        "url": "https://docs.mellow.finance/lido-earn/earnusd",
+        "observedAt": "2026-10-09T10:46:00Z",
+        "datumAsOf": null,
+        "location": "Underlying vaults",
+        "excerpt": "earnUSDc, the conservative vault, deployed on Ethereum and Base.",
+        "assertion": "The documented two-vault allocation and rebalancing establishes downstream pricing exposure, not a universal oracleless or top-level-only exemption for all underlying strategies."
+      }
+    },
+    {
+      "_order": 1187,
+      "id": "source:45a0d5b21cd48d96d3c10b0a",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0000000f0d3d1c31b72368366a4049c05e291d58",
+        "observedAt": "2026-10-09T10:46:00Z",
+        "datumAsOf": null,
+        "location": "Verified Oracle.sol implementation, submitReports and roles",
+        "excerpt": "Oracle",
+        "assertion": "Both named Ethereum downstream proxies identify this verified role-gated internal reporting implementation. This establishes their internal pricing authority only; it does not establish whole strategy/collateral branch applicability."
+      }
+    },
+    {
+      "_order": 1663,
+      "id": "source:7278bb695df740c4bd1c4fff",
+      "value": {
+        "url": "https://docs.lido.fi/earn/deployment-contracts",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": null,
+        "location": "earnUSD contract table",
+        "excerpt": "RedeemQueue (USDC) 0x9e36A74FE278906a76e7615263e46a83fC40c47F; ShareManager 0x4Ce1ac8F43E0E5BD7A346A98aF777bF8fbeA1981.",
+        "assertion": "Binds the reviewed async USDC redemption route to the exact catalogued earnUSD share contract."
+      }
+    },
+    {
+      "_order": 1664,
+      "id": "source:7f04ba3472296eff2f41e169",
+      "value": {
+        "url": "https://docs.lido.fi/earn/architecture/queues/redeemqueue/",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": null,
+        "location": "Liquidity Processing (Two-Stage) / getState",
+        "excerpt": "Once a valid report is submitted and sufficient liquidity is available, the vault curator (or any other trusted actor) invokes handleBatches(n).",
+        "assertion": "Queue demand and pending shares are published state variables, not guaranteed executable liquidity for a new same-notional request. Liquidity fulfillment remains conditional on reports, funding and servicing."
+      }
+    },
+    {
+      "_order": 1665,
+      "id": "source:ea83af30818f10a8c16da138",
+      "value": {
+        "url": "https://docs.lido.fi/earn/",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": null,
+        "location": "earnUSD / How withdrawals work",
+        "excerpt": "Users can withdraw USDC in two steps (request + claim) with a typical withdrawal waiting time of ~3 days.",
+        "assertion": "A typical delay is not a guaranteed completion bound or committed current same-notional capacity."
+      }
+    },
+    {
+      "_order": 1666,
+      "id": "source:5cd23b94f8e59345b81fc644",
+      "value": {
+        "url": "https://docs.lido.fi/earn/architecture/managers/feemanager/",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": null,
+        "location": "Fee Calculation Logic / Access Control",
+        "excerpt": "calculateRedeemFee(uint256 shares): shares * redeemFeeD6 / 1e6. Only the owner can modify fee parameters.",
+        "assertion": "Publishes a mutable protocol-fee formula, not a binding maximum for total holder execution costs including gas, syncing penalties, pricing effects and wallet charges."
+      }
+    },
+    {
+      "_order": 1667,
+      "id": "source:69213ef044527d0008a1fb75",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0000000de74e5d51651326e0a3e1aca94beaf6e1",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": null,
+        "location": "src/managers/FeeManager.sol / calculateRedeemFee and setFees",
+        "excerpt": "function setFees(uint24 depositFeeD6_, uint24 redeemFeeD6_, uint24 performanceFeeD6_, uint24 protocolFeeD6_) external onlyOwner",
+        "assertion": "The exact implementation permits fee changes. A pinned zero redeemFeeD6 is a dated observation and cannot become a permanent zero-cost/all-in bound."
+      }
+    },
+    {
+      "_order": 1668,
+      "id": "source:42af30c17c3b93b66d915e95",
+      "value": {
+        "url": "https://docs.lido.fi/earn/architecture/queues/redeemqueue/",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": null,
+        "location": "Oracle pricing / Liquidity settlement",
+        "excerpt": "Oracle pricing - shares are priced via a trusted price report. Liquidity settlement - vault liquidity is allocated to fulfill priced requests.",
+        "assertion": "Pricing and fulfillment are asynchronous; the sources do not disclose an executable total-cost maximum for the requested notional."
+      }
+    },
+    {
+      "_order": 2327,
+      "id": "source:7c1de0d56eb18a49d33b31fd",
+      "value": {
+        "url": "https://docs.lido.fi/earn/deployment-contracts",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "Deployments > earnUSD; Actors",
+        "excerpt": "earnUSD: Vault 0x014e6DA8F283C4aF65B2AA0f201438680A004452, ShareManager 0x4Ce1ac8F43E0E5BD7A346A98aF777bF8fbeA1981, Oracle 0x827044735c9708a2cf850e7Ea37EBa43bc786028, OracleSubmitter 0xB105DaEeFEb1390ce49172c99E3e12C607367156 ... Actors: Proxy Admin 0x81698f87C6482bF1ce9bFcfC0F103C4A0Adf0Af0 5/8, Active Vault Admin 0x982aB69785f5329BB59c36B19CBd4865353fEf10 3/8, Curator (earnETH, earnUSD) 0xe5abcc40196174Ae0d12153dE286F0D8E401769d 3/6, Oracle Updater 0x93a797643d74fC81e7A51F3f84a9D78F930435D1 3/8, Lido Pauser 0xA916fD5252160A7E56A6405741De76dc0Da5A0Cd 3/5, Mellow Pauser 0x6E887aF318c6b29CEE42Ea28953Bd0BAdb3cE638 1/8",
+        "assertion": "Publishes the earnUSD component registry and the role table with Ethereum quorums, including a one-of-eight Mellow Pauser. Publishes no whole-series asset-liability reconciliation, no independent assurance over share liabilities against strategy assets, and no licensed-supervisor disclosure for the operating entity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1371,
+      "id": "surface:6354ed033ec1b1512ccebae6",
+      "value": "https://docs.lido.fi/earn/"
+    },
+    {
+      "_order": 1372,
+      "id": "surface:881ae248484ed6bcb3024bd9",
+      "value": "https://docs.lido.fi/earn/architecture/oracle/"
+    },
+    {
+      "_order": 1373,
+      "id": "surface:995b16724dd930194f36d8ff",
+      "value": "https://docs.lido.fi/earn/deployment-contracts/"
+    },
+    {
+      "_order": 1374,
+      "id": "surface:8a5988566cc2c16822902069",
+      "value": "https://docs.lido.fi/earn/audits/"
+    },
+    {
+      "_order": 1375,
+      "id": "surface:4c464f17f92dd2b134b7368a",
+      "value": "https://research.lido.fi/t/lido-earn-competing-on-trust-5m-treasury-allocation/11228"
+    },
+    {
+      "_order": 1376,
+      "id": "surface:7653a5bf9a6961cb65042c71",
+      "value": "https://mellow.finance/Runtime-Labs-Vault-Legal-Notice.pdf"
+    },
+    {
+      "_order": 1377,
+      "id": "surface:a91d3bbff826eaef85ed0cfc",
+      "value": "https://stake.lido.fi/earn/usd"
+    },
+    {
+      "_order": 1378,
+      "id": "surface:21f25c4492103d227528cac1",
+      "value": "https://docs.mellow.finance/lido-earn/earnusd"
+    },
+    {
+      "_order": 1379,
+      "id": "surface:6425bb6b21c775eff62fb9d7",
+      "value": "https://lido.fi/terms-of-use"
+    },
+    {
+      "_order": 1380,
+      "id": "surface:e64d99de5fe976981490d9ac",
+      "value": "https://lido.fi/earn/risk-disclosures"
+    },
+    {
+      "_order": 1381,
+      "id": "surface:34ecdca9a0bd8366e116ee60",
+      "value": "https://help.lido.fi/en/articles/14038922-vault-overview-earnusd"
+    },
+    {
+      "_order": 1390,
+      "id": "surface:0d4d459b44d178b7ee2f47dd",
+      "value": "https://supervalores.gob.pa/informacion-de-personas-juridicas-o-entes-regulados/"
+    },
+    {
+      "_order": 1391,
+      "id": "surface:2388a398a4439c079e410647",
+      "value": "https://supervalores.gob.pa/files/iper/pj_er/admin_inversiones/Listado_Administradores_inversion.pdf"
+    },
+    {
+      "_order": 1392,
+      "id": "surface:64fc3b933856deccae25d51e",
+      "value": "https://supervalores.gob.pa/files/iper/pj_er/asesores_inversion/Listado_Asesores_Inversion.pdf"
+    },
+    {
+      "_order": 1393,
+      "id": "surface:a0f4284e5f088b3fe2ca3e19",
+      "value": "https://supervalores.gob.pa/files/iper/pj_er/soc_inv/Sociedades_Inversion_Privada.pdf"
+    },
+    {
+      "_order": 1394,
+      "id": "surface:83da0c1c1bc7db56d76324df",
+      "value": "https://supervalores.gob.pa/files/iper/pj_er/soc_inv/Sociedades_Inversion_Registradas_extranjero.pdf"
+    },
+    {
+      "_order": 2666,
+      "id": "surface:ad1a92d5c3f10501b97f6613",
+      "value": "https://docs.mellow.finance/core-vaults/architecture/queues/redeemqueue.md"
+    },
+    {
+      "_order": 2667,
+      "id": "surface:3a797b3aa61ba5892f21c8f5",
+      "value": "https://docs.lido.fi/earn/deployment-contracts"
+    },
+    {
+      "_order": 2668,
+      "id": "surface:6b76622db3a75a09c73bf5aa",
+      "value": "https://points.mellow.finance/v1/vaults"
+    },
+    {
+      "_order": 2669,
+      "id": "surface:556992cc47f242af3ddec9d8",
+      "value": "https://docs.mellow.finance/resources/api.md"
+    },
+    {
+      "_order": 2670,
+      "id": "surface:1afa9bb2725ea47c0252e363",
+      "value": "https://stake.lido.fi/earn/usd/withdraw"
+    },
+    {
+      "_order": 2871,
+      "id": "surface:bd610ea7f4c3be35baff0498",
+      "value": "https://docs.lido.fi/earn/architecture/queues/redeemqueue/"
+    },
+    {
+      "_order": 2872,
+      "id": "surface:874552bcd23484e418ac744b",
+      "value": "https://docs.lido.fi/earn/architecture/managers/feemanager/"
+    },
+    {
+      "_order": 2873,
+      "id": "surface:754b704e88be2133f344006c",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x0000000de74e5d51651326e0a3e1aca94beaf6e1"
+    },
+    {
+      "_order": 3272,
+      "id": "surface:61687b2a13752ee29c7af36e",
+      "value": "https://docs.lido.fi/earn/architecture/managers/sharemanager/"
+    }
+  ]
+}

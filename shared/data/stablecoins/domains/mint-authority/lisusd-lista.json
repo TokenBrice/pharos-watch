@@ -1,10 +1,10 @@
 {
   "id": "lisusd-lista",
   "mintAuthority": {
-    "mintPath": "user-collateralized-governed",
+    "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "lisUSD uses Maker-style wards(): role 1 mints, 2 manages, 3 admins. The CDP wind-down sets Vat.Line() = 0 and whitelists deposits, so new borrowing reverts and HayJoin (role 1) mints no new CDP debt; the 24h timelock is DEFAULT_ADMIN, a role-1 ward, and owns the ProxyAdmin. The 3-of-6 manager Safe (role 2) sets only the supply cap and domain separator, never minting. onlyAdmin also admits role-3 wards of unverified membership.",
+    "summary": "lisUSD uses Maker-style wards(): role 1 mints, 2 manages, 3 admins. The CDP is caged (Vat.live = 0) and HayJoin no longer holds the minter role. The 24h timelock is DEFAULT_ADMIN, a role-1 minter that can mint directly up to the supply cap, and owns the ProxyAdmin. The 3-of-6 manager Safe (role 2) sets only the supply cap and domain separator, never minting. onlyAdmin also admits role-3 wards of unverified membership.",
     "mintIncidents": [
       {
         "date": "2022-12-02",
@@ -27,26 +27,6 @@
       }
     ],
     "controls": [
-      {
-        "chain": "bsc",
-        "address": "0x4c798f81de7736620cd8e6510158b1fe758e22f7",
-        "label": "HayJoin CDP exit adapter (operational LISUSD minter ward, wards = 1)",
-        "role": "direct-minter",
-        "authorityType": "contract",
-        "directMintAbility": "cap-limited",
-        "canRaiseCap": false,
-        "capDescription": "LISUSD uses wards() Maker-style auth; mint() reverts with 'LisUSD/not-authorized-minter' unless caller is a ward with role 1. HayJoin mints only when users exit the CDP system, bounded by the supply cap (settable by the wards=2 manager Safe).",
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 125055872,
-        "sources": [
-          {
-            "label": "HayJoin implementation source (Sourcify)",
-            "url": "https://sourcify.dev/server/v2/contract/56/0xe8a0c55c6af970c84717e08fb9421196077a5f2c?fields=metadata"
-          }
-        ],
-        "evidence": "At BSC block 103638487: wards(0x4c798f81…) = 1 on the LISUSD token (minter role). The contract is an EIP-1967 proxy whose implementation 0xe8a0c5… is Sourcify-verified as HayJoin (contracts/join.sol), the Maker-style join adapter that calls hay.mint() on CDP exit. Its proxy admin is the same ProxyAdmin 0x1fa3e471… owned by the 24h timelock. Recent mint check: the only Transfer-from-zero events in the last 500K blocks (~4 days, scanned in 10K-block chunks via bsc.drpc.org) entered via the CDP Interaction entry point (0x2078a1…, itself not a ward), consistent with HayJoin being the sole operational minter."
-      },
       {
         "chain": "bsc",
         "address": "0x8d388136d578dCD791D081c6042284CED6d9B0c6",
@@ -82,15 +62,16 @@
       {
         "chain": "bsc",
         "address": "0x07D274a68393E8b8a2CCf19A2ce4Ba3518735253",
-        "label": "LISUSD admin timelock (24h delay, ward confirmed)",
+        "label": "LISUSD admin timelock and role-1 minter (24h delay)",
         "role": "minter-admin",
         "authorityType": "timelock",
         "directMintAbility": "can-authorize",
         "modulesOrGuardsStatus": "not-applicable",
         "timelockDelaySec": 86400,
-        "observedAt": "2026-10-01",
-        "observedBlock": 125055872,
-        "evidence": "At BSC block 103622030: eth_getCode = CONTRACT (len=14880). getMinDelay() = 86400 (24h). wards(this_address) on LISUSD = 1 (confirmed ward). Sourcify source labels DEFAULT_ADMIN as TimeLock and onlyAdmin gates rely()/deny() calls. Proxy admin (0x1fa3e471...) owner() = this timelock address."
+        "observedAt": "2026-12-23",
+        "observedBlock": 140926358,
+        "evidence": "At BSC block 103622030: eth_getCode = CONTRACT (len=14880). getMinDelay() = 86400 (24h). wards(this_address) on LISUSD = 1 (confirmed ward). Sourcify source labels DEFAULT_ADMIN as TimeLock and onlyAdmin gates rely()/deny() calls. Proxy admin (0x1fa3e471...) owner() = this timelock address. At BSC block 140926358 (2026-12-23), wards(timelock) = 1 and wards(HayJoin 0x4c798f81de7736620cd8e6510158b1fe758e22f7) = 0, so this timelock is the confirmed role-1 minter.",
+        "capDescription": "As a role-1 ward the timelock can also mint directly, after its 24-hour delay, up to the supply cap set by the manager Safe."
       },
       {
         "chain": "bsc",
@@ -115,7 +96,7 @@
           "url": "https://sourcify.dev/server/v2/contract/56/0xf5bd9b192092517d60e90c9af17b69b134c4d7f8?fields=sources"
         }
       ],
-      "evidence": "At BSC block 103638487 (2026-06-11): LISUSD (0x0782b6d8...) is an EIP-1967 proxy; impl = 0xf5bd9b19… (Sourcify-verified LisUSD); proxy admin = 0x1fa3e471… (owned by 24h timelock). The LisUSD source defines no Rely/Deny events. Correction from the same verified implementation source fetched 2026-10-01: rely/deny admit both the hardcoded DEFAULT_ADMIN and wards with role ADMIN (3); the historical address probes do not establish a complete ward census or exclude additional admins. Historically confirmed wards: timelock 0x07D274… = 1 (minter), HayJoin 0x4c798f81… = 1 (minter, the CDP exit adapter), manager Safe 0x8d3881… = 2 (3/6, guard present). The other ecosystem contracts in the historical probe list returned wards = 0, and a historical 500K-block mint scan found CDP Interaction to HayJoin mints. At BSC block 125055872 on 2026-10-01, token implementation and admin, HayJoin implementation and admin, ProxyAdmin owner, manager Safe owners/threshold, and timelock getMinDelay() = 86400 were unchanged. The historical event scan, guard and complete role membership were not re-certified. Economic-posture review from 2026-08-15 is retained: the manager Safe can raise the supply cap and no prudential supervisor or attestor is identified.",
+      "evidence": "At BSC block 103638487 (2026-06-11): LISUSD (0x0782b6d8...) is an EIP-1967 proxy; impl = 0xf5bd9b19… (Sourcify-verified LisUSD); proxy admin = 0x1fa3e471… (owned by 24h timelock). The LisUSD source defines no Rely/Deny events. Correction from the same verified implementation source fetched 2026-10-01: rely/deny admit both the hardcoded DEFAULT_ADMIN and wards with role ADMIN (3); the historical address probes do not establish a complete ward census or exclude additional admins. Historically confirmed wards: timelock 0x07D274… = 1 (minter), HayJoin 0x4c798f81… = 1 (minter, the CDP exit adapter), manager Safe 0x8d3881… = 2 (3/6, guard present). The other ecosystem contracts in the historical probe list returned wards = 0, and a historical 500K-block mint scan found CDP Interaction to HayJoin mints. At BSC block 125055872 on 2026-10-01, token implementation and admin, HayJoin implementation and admin, ProxyAdmin owner, manager Safe owners/threshold, and timelock getMinDelay() = 86400 were unchanged. The historical event scan, guard and complete role membership were not re-certified. Economic-posture review from 2026-08-15 is retained: the manager Safe can raise the supply cap and no prudential supervisor or attestor is identified. At BSC block 140926358 (2026-12-23), wards(HayJoin) = 0 and Vat.live = 0; the timelock is still a role-1 ward.",
       "reviewer": "Claude Phase 0c continuation; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15"
     },

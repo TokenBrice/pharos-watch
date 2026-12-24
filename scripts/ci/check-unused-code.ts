@@ -2,8 +2,9 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { walkAst as visit } from "./walk-ast.ts";
 import ts from "typescript";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { collectSourceFilesUnderRoot } from "../lib/source-files.mts";
 import { parseSourceFile } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
@@ -110,10 +111,10 @@ export interface UnusedCodeScanResult {
 // are scanned but never reported on: they are legitimate consumers of shared and
 // worker modules (build-data generators, maintenance CLIs, CI checks), and before
 // they were walked every script-side consumer showed up as a false "unused export".
+const CONFIG_ROOTS = ["eslint.config.mjs", "eslint.typed.config.mjs", "vitest.config.ts", "next.config.ts"];
 const SOURCE_DIRS = ["src", "shared", "worker/src", "functions", "scripts", "worker/scripts"];
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".mjs"]);
 const REPORTABLE_DIR_PREFIXES = ["src/", "shared/", "worker/src/", "functions/"];
-const UNUSED_EXPORT_DIR_PREFIXES = ["src/", "shared/", "worker/src/", "functions/"];
 const VITEST_CONFIG = "vitest.config.ts";
 const VENDORED_UI_PREFIX = "src/components/ui/";
 const VENDORED_UI_EXEMPTION_REASON =
@@ -201,6 +202,8 @@ const EXPORT_ALLOWLIST = new Map([
   ...withSection(DEBT_EXPORTS as Record<string, string>, "DEBT"),
 ]);
 
+const USAGE = "Usage: npm run check:unused-code [-- [--json] [--verbose] [--list-test-only-exports] [--skip-allowlist-audit]]\n";
+
 /**
  * Run the unused-code scan against one workspace root. This is the whole
  * pipeline that used to execute at module load: discovery, import analysis,
@@ -215,17 +218,27 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
   };
   ROOT = options.root ?? process.cwd();
   const argv = options.argv ?? process.argv.slice(2);
-  const AUDIT_ALLOWLIST = !argv.includes("--skip-allowlist-audit");
-  const LIST_TEST_ONLY_EXPORTS = argv.includes("--list-test-only-exports");
+  const { values } = parseStrictCliArgs(argv, { options: {
+    "skip-allowlist-audit": { type: "boolean" },
+    "list-test-only-exports": { type: "boolean" },
+    verbose: { type: "boolean" },
+    json: { type: "boolean" },
+  } });
+  if (values.help) {
+    io.out(USAGE);
+    return { status: 0, output: USAGE };
+  }
+  const AUDIT_ALLOWLIST = !values["skip-allowlist-audit"];
+  const LIST_TEST_ONLY_EXPORTS = values["list-test-only-exports"];
   const testOnlyExportBaseline = options.testOnlyExportBaseline ?? TEST_ONLY_EXPORT_BASELINE;
   let output = "";
   const out = (text: string) => {
     output += text;
-    io.out(text);
+    if (!values.json) io.out(text);
   };
   const err = (text: string) => {
     output += text;
-    io.err(text);
+    if (!values.json) io.err(text);
   };
 
   VITEST_ALIASES = loadVitestAliases();
@@ -253,6 +266,7 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
   productionExportUsage = new Map<string, Set<string>>(files.map((file) => [file, new Set<string>()]));
   productionAmbiguousUsage = new Set<string>();
   const opaqueImportCounts = new Map<string, number>();
+  const namespaceDetails: string[] = [];
 
 
 for (const [file, info] of moduleInfo.entries()) {
@@ -263,10 +277,11 @@ for (const [file, info] of moduleInfo.entries()) {
     runtimeInbound.get(dependency.resolved)?.add(file);
     if (dependency.kind === "re-export-named" || dependency.kind === "re-export-all") continue;
     if (dependency.kind === "namespace" && dependency.opaqueReason) {
-      if (dependency.opaqueReason === "computed or escaping namespace" || dependency.opaqueReason === "unresolved namespace binding") {
-        out(`Conservative namespace audit: ${relPathByFile.get(file)} -> ${relPathByFile.get(dependency.resolved)} (${dependency.opaqueReason})\n`);
-      } else {
-        opaqueImportCounts.set(dependency.opaqueReason, (opaqueImportCounts.get(dependency.opaqueReason) ?? 0) + 1);
+      opaqueImportCounts.set(dependency.opaqueReason, (opaqueImportCounts.get(dependency.opaqueReason) ?? 0) + 1);
+      if (values.verbose) {
+        const detail = `${fileRel} -> ${relPathByFile.get(dependency.resolved)} (${dependency.opaqueReason})`;
+        namespaceDetails.push(detail);
+        out(`Conservative namespace audit: ${detail}\n`);
       }
       ambiguousUsage.add(dependency.resolved);
       if (fromProduction) productionAmbiguousUsage.add(dependency.resolved);
@@ -331,11 +346,10 @@ for (const file of files) {
   const info = moduleInfo.get(file);
   if (!info) throw new Error(`Missing module analysis for ${file}`);
   if (
-    !isReportableModule(rel) ||
+    (!isReportableModule(rel) && !rel.startsWith("scripts/lib/") && !rel.startsWith("worker/scripts/lib/")) ||
     isTestFile(rel) ||
     isTestSupportFile(rel) ||
     isRootEntrypoint(rel) ||
-    isScriptConsumerDir(rel) ||
     isStringReferencedEntrypoint(rel)
   ) {
     continue;
@@ -353,7 +367,7 @@ for (const file of files) {
     continue;
   }
 
-  if (!isUnusedExportReportable(rel) || isVendoredUiPrimitive(rel) || info.hasWildcardExports) continue;
+  if (!isReportableModule(rel) || isVendoredUiPrimitive(rel) || info.hasWildcardExports) continue;
 
   const usedNames = namedExportUsage.get(file) ?? new Set();
   const productionNames = productionExportUsage.get(file) ?? new Set();
@@ -362,7 +376,7 @@ for (const file of files) {
     if (productionNames.has(name) || productionAmbiguousUsage.has(file) || info.localTypeUsage.has(name)) continue;
     const waived = EXPORT_ALLOWLIST.has(exportKey) || isCoveredByDefinitionSiteWaiver(file, name);
     if (usedNames.has(name) || ambiguousUsage.has(file)) {
-      // Report-only: credited by tests or test fixtures, never by production.
+      // Credited by tests or test fixtures, never by production.
       if (!waived) testOnlyExports.push(exportKey);
       continue;
     }
@@ -385,9 +399,7 @@ if (unusedExports.length > 0) {
   }
 }
 
-// Test-import separation runs report-only against a shrink-only count
-// baseline: only growth fails, so new test-only exports cannot accumulate.
-out(`Test-only exports (report-only): ${testOnlyExports.length} (shrink-only baseline ${testOnlyExportBaseline}).\n`);
+out(`Test-only exports: ${testOnlyExports.length} (shrink-only baseline ${testOnlyExportBaseline}).\n`);
 if (LIST_TEST_ONLY_EXPORTS) {
   for (const key of testOnlyExports) out(`  ${key.replace("::", " :: ")}\n`);
 }
@@ -398,11 +410,11 @@ if (testOnlyGrowth) {
     "drop the export or give it a production consumer (list with --list-test-only-exports).\n",
   );
 } else if (testOnlyExports.length < testOnlyExportBaseline) {
-  out(`Lower TEST_ONLY_EXPORT_BASELINE in scripts/lib/unused-code-allowlist.mts to ${testOnlyExports.length}.\n`);
+  err(`Lower TEST_ONLY_EXPORT_BASELINE in scripts/lib/unused-code-allowlist.mts to ${testOnlyExports.length}.\n`);
 }
 
+const stale: StaleAllowlistEntry[] = [];
 if (AUDIT_ALLOWLIST) {
-  const stale: StaleAllowlistEntry[] = [];
   for (const [entry, meta] of EXPORT_ALLOWLIST) {
     const [file = "", symbol = ""] = entry.split("::");
     if (!meta.reason) {
@@ -459,37 +471,41 @@ if (AUDIT_ALLOWLIST) {
       err(`  ${s.entry} — ${s.reason}\n`);
     }
     err(`\n${stale.length} stale entry/entries.\n`);
-    return { status: 1, output };
+  } else {
+    const debtCount = Object.keys(DEBT_MODULES).length + Object.keys(DEBT_EXPORTS).length;
+    const blindSpotCount = Object.keys(SCANNER_BLIND_SPOT_MODULES).length + Object.keys(SCANNER_BLIND_SPOT_EXPORTS).length;
+    out(`Allowlist audit: all entries valid (${blindSpotCount} SCANNER_BLIND_SPOTS, ${debtCount} DEBT).\n`);
   }
-  const debtCount = Object.keys(DEBT_MODULES).length + Object.keys(DEBT_EXPORTS).length;
-  const blindSpotCount = Object.keys(SCANNER_BLIND_SPOT_MODULES).length + Object.keys(SCANNER_BLIND_SPOT_EXPORTS).length;
-  out(
-    `Allowlist audit: all entries valid (${blindSpotCount} SCANNER_BLIND_SPOTS, ${debtCount} DEBT).\n`,
-  );
 }
 
-if (deadModules.length === 0 && unusedExports.length === 0) {
-  out("No dead internal modules or unused named exports found.\n");
-  return { status: testOnlyGrowth ? 1 : 0, output };
+const status = deadModules.length || unusedExports.length || stale.length
+  || testOnlyExports.length !== testOnlyExportBaseline ? 1 : 0;
+if (status === 0) out("No dead internal modules or unused named exports found.\n");
+if (values.json) {
+  output = JSON.stringify({
+    status, deadModules, unusedExports, testOnlyExportBaseline, testOnlyExportCount: testOnlyExports.length,
+    testOnlyExports: LIST_TEST_ONLY_EXPORTS ? testOnlyExports : undefined,
+    staleAllowlist: AUDIT_ALLOWLIST ? stale : undefined,
+    namespaceCounts: Object.fromEntries(opaqueImportCounts),
+    namespaceDetails: values.verbose ? namespaceDetails : undefined,
+  }) + "\n";
+  io.out(output);
+}
+return { status, output };
 }
 
-return { status: 1, output };
-}
-
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  const { status } = scanForUnusedCode();
-  if (status !== 0) process.exit(status);
-}
-
+runDirectCli(import.meta.url, () => {
+  process.exitCode = scanForUnusedCode().status;
+}, { usage: USAGE });
 
 function collectSourceFiles(): string[] {
   const excludedDirs = new Set(["node_modules", ".next", "out"]);
   const results = SOURCE_DIRS.flatMap((dir) =>
     collectSourceFilesUnderRoot(dir, ROOT, { extensions: SOURCE_EXTENSIONS, excludedDirs }).filter(
-      (f) => !f.endsWith(".d.ts"),
+      (f) => !/\.d\.[cm]?ts$/.test(f),
     ),
   );
-  return results.sort();
+  return [...results, ...CONFIG_ROOTS.map((file) => resolve(ROOT, file)).filter(existsSync)].sort();
 }
 
 function analyzeModule(file: string): ModuleInfo {
@@ -630,7 +646,39 @@ function analyzeModule(file: string): ModuleInfo {
         dependencies.push({ resolved, kind: "namespace", names: [], opaqueReason: "dynamic import result" });
       }
     }
+
+    // Track `new Worker(new URL("./worker.mjs", import.meta.url))` runtime thread edges.
+    if (
+      ts.isNewExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "Worker" &&
+      node.arguments &&
+      node.arguments.length >= 1
+    ) {
+      const firstArg = node.arguments[0]!;
+      if (
+        ts.isNewExpression(firstArg) &&
+        ts.isIdentifier(firstArg.expression) &&
+        firstArg.expression.text === "URL" &&
+        firstArg.arguments &&
+        firstArg.arguments.length >= 1 &&
+        ts.isStringLiteral(firstArg.arguments[0]!)
+      ) {
+        const resolved = resolveModule(file, firstArg.arguments[0]!.text);
+        if (resolved) {
+          dependencies.push({ resolved, kind: "side-effect", names: [] });
+        }
+      }
+    }
   });
+
+  // Track JSDoc `@typedef {import("../lib/...").Type}` type-check edges in plain JS/MJS files.
+  for (const match of sourceFile.text.matchAll(/@(?:typedef|type|param|returns)\s+\{[^}]*import\(\s*["']([^"']+)["']\s*\)/g)) {
+    const resolved = resolveModule(file, match[1]!);
+    if (resolved) {
+      dependencies.push({ resolved, kind: "side-effect", names: [] });
+    }
+  }
 
   // A type export used inside its defining module is an implementation detail,
   // not a declaration-only public surface. Only unreferenced exported types
@@ -745,37 +793,7 @@ function collectImportDependencies(
   if (!bindings) return deps;
 
   if (ts.isNamespaceImport(bindings)) {
-    const checker = getChecker();
-    const symbol = checker.getSymbolAtLocation(bindings.name);
-    if (!symbol) {
-      deps.push({ resolved, kind: "namespace", names: [], opaqueReason: "unresolved namespace binding" });
-      return deps;
-    }
-    const names = new Set<string>();
-    let opaqueReason: string | undefined;
-    visit(node.getSourceFile(), (reference) => {
-      if (!ts.isIdentifier(reference) || reference === bindings.name) return;
-      if (checker.getSymbolAtLocation(reference) !== symbol) return;
-      const parent = reference.parent;
-      if (ts.isPropertyAccessExpression(parent) && parent.expression === reference) {
-        names.add(parent.name.text);
-      } else if (ts.isQualifiedName(parent) && parent.left === reference) {
-        names.add(parent.right.text);
-      } else if (ts.isElementAccessExpression(parent) && parent.expression === reference &&
-                 (ts.isStringLiteral(parent.argumentExpression) || ts.isNoSubstitutionTemplateLiteral(parent.argumentExpression))) {
-        names.add(parent.argumentExpression.text);
-      } else if (ts.isCallExpression(parent) && parent.arguments[0] === reference &&
-                 ts.isPropertyAccessExpression(parent.expression) &&
-                 ts.isIdentifier(parent.expression.expression) &&
-                 ["vi", "jest"].includes(parent.expression.expression.text) &&
-                 parent.expression.name.text === "spyOn" &&
-                 parent.arguments[1] && ts.isStringLiteral(parent.arguments[1])) {
-        names.add(parent.arguments[1].text);
-      } else {
-        opaqueReason = "computed or escaping namespace";
-      }
-    });
-    deps.push({ resolved, kind: "namespace", names: [...names], opaqueReason });
+    deps.push(namespaceDependency(resolved, bindings.name, getChecker()));
     return deps;
   }
 
@@ -785,6 +803,38 @@ function collectImportDependencies(
     names: bindings.elements.map((element) => element.propertyName?.text ?? element.name.text),
   });
   return deps;
+}
+
+function namespaceDependency(resolved: string, binding: ts.Identifier, checker: ts.TypeChecker): Dependency {
+  const symbol = checker.getSymbolAtLocation(binding);
+  if (!symbol) {
+    return { resolved, kind: "namespace", names: [], opaqueReason: "unresolved namespace binding" };
+  }
+  const names = new Set<string>();
+  let opaqueReason: string | undefined;
+  visit(binding.getSourceFile(), (reference) => {
+    if (!ts.isIdentifier(reference) || reference === binding) return;
+    if (checker.getSymbolAtLocation(reference) !== symbol) return;
+    const parent = reference.parent;
+    if (ts.isPropertyAccessExpression(parent) && parent.expression === reference) {
+      names.add(parent.name.text);
+    } else if (ts.isQualifiedName(parent) && parent.left === reference) {
+      names.add(parent.right.text);
+    } else if (ts.isElementAccessExpression(parent) && parent.expression === reference &&
+               (ts.isStringLiteral(parent.argumentExpression) || ts.isNoSubstitutionTemplateLiteral(parent.argumentExpression))) {
+      names.add(parent.argumentExpression.text);
+    } else if (ts.isCallExpression(parent) && parent.arguments[0] === reference &&
+               ts.isPropertyAccessExpression(parent.expression) &&
+               ts.isIdentifier(parent.expression.expression) &&
+               ["vi", "jest"].includes(parent.expression.expression.text) &&
+               parent.expression.name.text === "spyOn" &&
+               parent.arguments[1] && ts.isStringLiteral(parent.arguments[1])) {
+      names.add(parent.arguments[1].text);
+    } else {
+      opaqueReason = "computed or escaping namespace";
+    }
+  });
+  return { resolved, kind: "namespace", names: [...names], opaqueReason };
 }
 
 function collectExportedNames(node: ts.Node, exports: Set<string>): void {
@@ -974,16 +1024,12 @@ function isReportableModule(relPath: string): boolean {
   return REPORTABLE_DIR_PREFIXES.some((prefix) => relPath.startsWith(prefix));
 }
 
-function isUnusedExportReportable(relPath: string): boolean {
-  return UNUSED_EXPORT_DIR_PREFIXES.some((prefix) => relPath.startsWith(prefix));
-}
-
 function isVendoredUiPrimitive(relPath: string): boolean {
   return relPath.startsWith(VENDORED_UI_PREFIX);
 }
 
 function isRootEntrypoint(relPath: string): boolean {
-  return ROOT_ENTRYPOINT_PATTERNS.some((pattern) => pattern.test(relPath)) || isNextAppRouterEntrypoint(relPath);
+  return CONFIG_ROOTS.includes(relPath) || ROOT_ENTRYPOINT_PATTERNS.some((pattern) => pattern.test(relPath)) || isNextAppRouterEntrypoint(relPath);
 }
 
 function isNextAppRouterEntrypoint(relPath: string): boolean {
@@ -1002,7 +1048,8 @@ function isTestSupportFile(relPath: string): boolean {
 }
 
 function isScriptConsumerDir(relPath: string): boolean {
-  return relPath.startsWith("scripts/") || relPath.startsWith("worker/scripts/");
+  return (relPath.startsWith("scripts/") || relPath.startsWith("worker/scripts/"))
+    && !relPath.includes("/lib/");
 }
 
 function isStringReferencedEntrypoint(relPath: string): boolean {
@@ -1144,9 +1191,4 @@ function collectRunStepBodies(yamlText: string): string[] {
 
 function isTestFile(relPath: string): boolean {
   return relPath.includes("/__tests__/") || /\.test\.[^/]+$/.test(relPath) || /\.spec\.[^/]+$/.test(relPath);
-}
-
-function visit(node: ts.Node, callback: (node: ts.Node) => void): void {
-  callback(node);
-  node.forEachChild((child) => visit(child, callback));
 }

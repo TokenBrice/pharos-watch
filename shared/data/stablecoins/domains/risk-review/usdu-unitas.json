@@ -96,13 +96,12 @@
     "protocols": [
       {
         "source": "docs",
-        "name": "Unitas roadmap — Cross-chain USDu (LayerZero), Design phase, ETA Q4 2025 (NOT live)",
-        "slug": "layerzero",
-        "url": "https://docs.unitas.so/",
+        "name": "Unitas roadmap: cross-chain USDu expansion (Q1 2026, marked live); no bridge interface on the token",
+        "url": "https://docs.unitas.so/overview/unitas-overview.md",
         "bridgeTypes": [
-          "planned-omnichain-oft"
+          "native-mint"
         ],
-        "note": "Future route only; not the current durable mechanism"
+        "note": "The roadmap no longer names a bridge provider; issuance is native on BSC and Solana."
       },
       {
         "source": "explorer",
@@ -132,8 +131,8 @@
     ],
     "sources": [
       {
-        "label": "Unitas docs (roadmap: cross-chain USDu via LayerZero, Design phase / Q4 2025, not live)",
-        "url": "https://docs.unitas.so/"
+        "label": "Unitas docs overview: roadmap and address table",
+        "url": "https://docs.unitas.so/overview/unitas-overview.md"
       },
       {
         "label": "Unitas docs: Minting USDu (USDC mint/redeem, whitelisted, per chain)",

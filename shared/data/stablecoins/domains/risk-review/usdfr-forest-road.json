@@ -11,7 +11,7 @@
       },
       {
         "label": "Exact USDfr implementation screens _update with ComplianceRegistry.canTransfer",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9eef9b0b566c82e0802ced653dc8c0a5df1edc26"
+        "url": "https://sourcify.dev/server/v2/contract/1/0x0f0b7bdcdf96a0ab129418e3b6349a0846b5b35c"
       },
       {
         "label": "Canonical Ethereum deployment addresses",
@@ -30,7 +30,7 @@
         "url": "https://forestroadvault.com/docs/security"
       }
     ],
-    "evidence": "ComplianceRegistry sanctions/jurisdiction blocks are checked on every USDfr transfer and prevent blocked senders and recipients from minting or redeeming. Primary KYC gates are separate from this holder blocklist. Underlying USDC adds freeze exposure. The security page separately discloses external-wrapper composability limitations, not a token blacklist absence."
+    "evidence": "ComplianceRegistry sanctions/jurisdiction blocks are checked on every USDfr transfer and prevent blocked senders and recipients from minting or redeeming. Primary KYC gates are separate from this holder blocklist. Underlying USDC adds freeze exposure. The security page separately discloses external-wrapper composability limitations, not a token blacklist absence. The token's burn function also lets a MINTER_ROLE holder burn any balance without an allowance; only the mint and redeem controller holds that role, and granting it to another address takes the two-day governance timelock."
   },
   "oracleRisk": {
     "tier": "privileged-internal-pricing",

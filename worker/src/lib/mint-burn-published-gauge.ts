@@ -62,6 +62,12 @@ export interface PublishedGaugeCoin {
   intensity: number | null;
   /** Known-valuation 24h net; `null` when the publication gated it. */
   net24hUsd: number | null;
+  /** Observed 24h gross (mint + burn) USD volume when published by the aggregate cache. */
+  gross24hUsd?: number;
+  /** Rolling 30d daily absolute flow baseline when published by the aggregate cache. */
+  baselineDailyAbsUsd?: number | null;
+  /** Number of baseline days observed by the producer (e.g. 7–30). */
+  baselineDataDays?: number | null;
   /** Observed tracked-chain supply; absent legacy weights remain unavailable. */
   gaugeWeightUsd: number | null;
   /** 24h window valuation; `unknown` on publications that predate completeness. */
@@ -175,6 +181,16 @@ function parseCoins(value: unknown): PublishedGaugeCoin[] | null {
     if (!coverage.success) return null;
     const gaugeWeight = MintBurnCoinFlowSchema.shape.gaugeWeightUsd.safeParse(entry.gaugeWeightUsd);
     if (!gaugeWeight.success) return null;
+    const baselineDailyAbs = MintBurnCoinFlowSchema.shape.baselineDailyAbsUsd.optional().safeParse(entry.baselineDailyAbsUsd);
+    if (!baselineDailyAbs.success) return null;
+    const baselineDays = MintBurnCoinFlowSchema.shape.baselineDataDays.optional().safeParse(entry.baselineDataDays);
+    if (!baselineDays.success) return null;
+    const mintVol24h = MintBurnCoinFlowSchema.shape.mintVolume24hUsd.optional().safeParse(entry.mintVolume24hUsd);
+    const burnVol24h = MintBurnCoinFlowSchema.shape.burnVolume24hUsd.optional().safeParse(entry.burnVolume24hUsd);
+    if (!mintVol24h.success || !burnVol24h.success) return null;
+    const gross24hUsd = mintVol24h.data != null && burnVol24h.data != null
+      ? mintVol24h.data + burnVol24h.data
+      : undefined;
     const classification = MintBurnCoinFlowSchema.shape.classification.safeParse(entry.classification);
     if (!classification.success) return null;
     if (intensity !== null && resolveMintBurnValuationCompleteness(baselineValuation) !== "complete") return null;
@@ -188,6 +204,9 @@ function parseCoins(value: unknown): PublishedGaugeCoin[] | null {
       symbol,
       intensity,
       net24hUsd: net24hUsd.value,
+      ...(gross24hUsd != null ? { gross24hUsd } : {}),
+      ...(baselineDailyAbs.data != null ? { baselineDailyAbsUsd: baselineDailyAbs.data } : {}),
+      ...(baselineDays.data != null ? { baselineDataDays: baselineDays.data } : {}),
       gaugeWeightUsd: gaugeWeight.data ?? null,
       valuation24h: resolveMintBurnValuation(valuation24h),
       baselineValuation: resolveMintBurnValuationCompleteness(baselineValuation),

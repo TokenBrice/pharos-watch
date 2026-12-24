@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { ReactNode } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MintBurnFlowsResponse } from "@shared/types/mint-burn";
 import { ApiFetchError } from "@/lib/api";
@@ -15,10 +15,7 @@ vi.mock("@/hooks/use-mint-burn-flows", () => ({
   useMintBurnFlows: useMintBurnFlowsMock,
 }));
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/components/feature-page-shell", () => ({
   FeaturePageShell: ({ children, headerSupplement }: { children: ReactNode; headerSupplement?: ReactNode }) => (
@@ -74,10 +71,7 @@ function makeQueryResult(overrides: Record<string, unknown> = {}) {
   };
 }
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+afterEach(() => { vi.clearAllMocks(); });
 
 describe("FlowsClient", () => {
   it("passes the summary evidence window to the hero and labels the footer as a sync clock", () => {

@@ -1,8 +1,8 @@
+import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { readRecord as asRecord } from "@shared/lib/type-guards";
 import { getActiveAssetServiceBreadthThreshold } from "@shared/lib/status-thresholds";
-import { toErrorMessage } from "@shared/lib/error-utils";
-import type { CanaryCheckResult } from "./canary-checks";
+import { degradedResult, errorResult, failedResult, okResult, unavailableResult, type CanaryCheckOutcome } from "./canary-check-results";
 import type { CanaryCheckContext, CanaryCheckDefinition } from "./canary-checks";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { boundedJson, parseObjectMetadata } from "./json-metadata";
@@ -20,10 +20,7 @@ import type { DepegObservationCensus } from "../cron/depeg-detection/types";
  * payload or stale-slot reconciliation row must not outrank it (ADR-29).
  */
 
-type CanaryFinding = Omit<CanaryCheckResult, "checkId" | "label" | "description" | "observedAt" | "durationMs">;
-
 const MAX_CANARY_METADATA_JSON_CHARS = 4_000;
-const MAX_CANARY_ERROR_CHARS = 800;
 /** Two producer intervals: older evidence is not a current measurement (R3). */
 const STABLECOINS_RUN_MAX_AGE_SEC = CRON_INTERVALS["sync-stablecoins"] * 2;
 
@@ -31,30 +28,6 @@ interface StablecoinsRunRow {
   started_at: number;
   status: string | null;
   metadata: string | null;
-}
-
-function boundedText(value: string, maxChars = MAX_CANARY_ERROR_CHARS): string {
-  return value.length <= maxChars ? value : `${value.slice(0, maxChars)}...`;
-}
-
-function okResult(metadata?: Record<string, unknown>): CanaryFinding {
-  return { status: "ok", severity: "info", executionStatus: "completed", executionFailureReason: null, metadata };
-}
-
-function degradedResult(error: string, metadata?: Record<string, unknown>): CanaryFinding {
-  return { status: "degraded", severity: "warning", executionStatus: "completed", executionFailureReason: null, error, metadata };
-}
-
-function errorResult(error: string, metadata?: Record<string, unknown>): CanaryFinding {
-  return { status: "error", severity: "error", executionStatus: "completed", executionFailureReason: null, error, metadata };
-}
-
-function failedResult(reason: string, metadata?: Record<string, unknown>): CanaryFinding {
-  return { ...errorResult(reason, metadata), executionStatus: "failed", executionFailureReason: reason };
-}
-
-function unavailableResult(error: unknown): CanaryFinding {
-  return failedResult("canary-source-unavailable", { error: boundedText(toErrorMessage(error)) });
 }
 
 function integerOrNull(value: unknown): number | null {
@@ -131,7 +104,7 @@ async function loadPublishedStablecoinsRuns(
 
 type StablecoinsMeasurementRows =
   | { ok: true; rows: StablecoinsRunRow[] }
-  | { ok: false; finding: CanaryFinding };
+  | { ok: false; finding: CanaryCheckOutcome };
 
 /**
  * Rows a pricing canary may grade. The newest attempt still owns the stale
@@ -176,13 +149,15 @@ function runTimeMetadata(row: StablecoinsRunRow, observedAt: number): Record<str
     producer: "sync-stablecoins",
     runStartedAt: row.started_at,
     runStatus: row.status,
-    runAgeSec: Math.max(0, observedAt - row.started_at),
+    runAgeSec: assessFreshnessTimestamp(observedAt, row.started_at).ageSeconds,
     maxAgeSec: STABLECOINS_RUN_MAX_AGE_SEC,
   };
 }
 
 function staleRunReason(row: StablecoinsRunRow, observedAt: number): string | null {
-  return observedAt - row.started_at > STABLECOINS_RUN_MAX_AGE_SEC ? "sync-stablecoins-run-stale" : null;
+  const clock = assessFreshnessTimestamp(observedAt, row.started_at);
+  if (clock.reason != null) return `sync-stablecoins-run-${clock.reason}`;
+  return clock.ageSeconds > STABLECOINS_RUN_MAX_AGE_SEC ? "sync-stablecoins-run-stale" : null;
 }
 
 /**
@@ -196,7 +171,7 @@ async function checkStablecoinsActivePriceCoverage(
   observedAt: number,
   _context: CanaryCheckContext,
   signal?: AbortSignal,
-): Promise<CanaryFinding> {
+): Promise<CanaryCheckOutcome> {
   try {
     // The latest published generation plus its predecessor for the diagnostic
     // baseline. Both checks share one bounded read path; the published-only
@@ -280,7 +255,7 @@ async function checkDepegObservationCoverage(
   observedAt: number,
   _context: CanaryCheckContext,
   signal?: AbortSignal,
-): Promise<CanaryFinding> {
+): Promise<CanaryCheckOutcome> {
   try {
     const measurement = await loadStablecoinsMeasurementRows(db, observedAt, signal);
     if (!measurement.ok) return measurement.finding;

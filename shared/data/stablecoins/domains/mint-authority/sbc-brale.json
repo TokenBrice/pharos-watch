@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "SBC is issued by Brale (FinCEN MSB / U.S. money transmitter) across EVM, Solana, Stellar, and Tempo deployments. The tracked EVM deployments use UUPS-upgradeable AccessControl contracts with chain-local UPGRADER_ROLE authorities: 3-of-6 Safes on Ethereum, Polygon, and Avalanche, and the Brale issuance EOA on Arbitrum, Optimism, Base, Celo, and Ethereum Classic. Solana uses a 1-of-2 SPL mint-authority multisig; Stellar uses its native issuer account; and Tempo TIP-20 assigns both DEFAULT_ADMIN and ISSUER to one Brale-controlled EOA.",
+    "summary": "SBC is issued by Brale (FinCEN MSB / U.S. money transmitter) across EVM, Solana, Stellar, and Tempo deployments. On Ethereum, Arbitrum, Optimism, Base, Polygon, Avalanche, Celo, and Ethereum Classic, SBC uses UUPS-upgradeable AccessControl contracts in which one Brale issuance EOA holds DEFAULT_ADMIN, MINTER, UPGRADER, PAUSER, and MODERATOR without a timelock, and MINTER can burn a denylisted holder's balance. Solana uses a 1-of-2 SPL mint-authority multisig whose signers are one wallet key and the LayerZero OFT store of an upgradeable program; Stellar uses its native issuer account; and Tempo TIP-20 assigns both DEFAULT_ADMIN and ISSUER to one Brale-controlled EOA.",
     "economicCapSemantics": "unbounded",
     "controls": [
       {
@@ -41,158 +41,82 @@
         ]
       },
       {
-        "label": "Proxy upgrade authority — Ethereum Safe (6 signers, threshold 3, UPGRADER_ROLE)",
-        "role": "proxy-admin",
-        "authorityType": "safe",
-        "directMintAbility": "upgrade-only",
-        "canRaiseCap": true,
-        "threshold": 3,
-        "signerCount": 6,
-        "modulesOrGuardsStatus": "none-detected",
-        "safe": {
-          "version": "1.3.0",
-          "owners": [
-            "0x3aa32480a1f03e07b213c5ea51f0a0360f678928",
-            "0x7a39c50acbbbde33c1b9d3cfaa70386aa1174328",
-            "0xc53fcfc7f823efb6ae37a32f14030e595386879f",
-            "0x49dda3d8b88c973315f0983ee63bf91b2c76c427",
-            "0x8f96fdb72a6aa0fcfca11c233c1dfb57d6e64df2",
-            "0x0a9e9d79c80a42fa681177288d4c7244de1894f1"
-          ],
-          "threshold": 3,
-          "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "fallbackHandler": "0x0000000000000000000000000000000000000000",
-          "masterCopy": "0xd9db270c1b5e3bd161e8c8503c55ceabee709552",
-          "observedBlock": 25712410,
-          "observedAt": "2026-08-08",
-          "source": "onchain"
-        },
-        "observedAt": "2026-08-08",
-        "observedBlock": 25712410,
-        "failureDomainKeys": [
-          "safe:ethereum:0x4d16d9e3358b68638e25f631ac861fa40a8fb87e"
-        ],
-        "evidence": "At Ethereum block 25712410, hasRole(UPGRADER_ROLE, 0x4d16d9e3358b68638e25f631ac861fa40a8fb87e) returned true and the SBC EIP-1967 implementation remained 0x935eda0060ba40ea409bb05fa2300abb4e215ac1. Contrary to the prior 'legacy multisig, not Safe' label, the authority bytecode is a Safe proxy: getOwners() returned the six listed EOAs, getThreshold() returned 3, VERSION() returned 1.3.0, getModulesPaginated() returned none, the canonical guard and fallback-handler slots were zero, and singleton slot 0 resolved Safe master copy 0xd9db270c1b5e3bd161e8c8503c55ceabee709552. The Brale minter EOA does not hold Ethereum UPGRADER_ROLE.",
-        "sources": [
-          {
-            "label": "SBC Ethereum proxy implementation",
-            "url": "https://etherscan.io/address/0x935eda0060ba40ea409bb05fa2300abb4e215ac1"
-          },
-          {
-            "label": "Ethereum SBC upgrade Safe",
-            "url": "https://etherscan.io/address/0x4d16d9e3358b68638e25f631ac861fa40a8fb87e"
-          },
-          {
-            "label": "Ethereum observation block 25712410",
-            "url": "https://etherscan.io/block/25712410"
-          }
-        ],
         "chain": "ethereum",
-        "address": "0x4d16d9e3358b68638e25f631ac861fa40a8fb87e",
+        "address": "0xb180f98037a63a3dca66b6b4ddbf250265b65110",
         "deploymentRefs": [
           "ethereum:0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16"
-        ]
+        ],
+        "label": "Proxy upgrade authority — Brale EOA (Ethereum UPGRADER_ROLE)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "ethereum:0xb180f98037a63a3dca66b6b4ddbf250265b65110"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688789,
+        "sources": [
+          {
+            "label": "SBC Ethereum token",
+            "url": "https://etherscan.io/address/0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16"
+          },
+          {
+            "label": "Ethereum observation block 26688789",
+            "url": "https://etherscan.io/block/26688789"
+          }
+        ],
+        "evidence": "At Ethereum block 26688789, hasRole(UPGRADER_ROLE, 0xb180f98037a63a3dca66b6b4ddbf250265b65110) returned true and eth_getCode for the authority returned 0x. The same EOA holds DEFAULT_ADMIN, MINTER, PAUSER, and MODERATOR. The former 3-of-6 Safe 0x4d16d9e3358b68638e25f631ac861fa40a8fb87e returned false for all five roles after its roles were revoked on 2026-12-11 (UPGRADER_ROLE at block 26608595)."
       },
       {
         "chain": "polygon",
-        "address": "0xcf64b5d44f6aa845d857a008d3c5465cfa80214a",
+        "address": "0xb180f98037a63a3dca66b6b4ddbf250265b65110",
         "deploymentRefs": [
           "polygon:0xfdcc3dd6671eab0709a4c0f3f53de9a333d80798"
         ],
-        "label": "Proxy upgrade authority — Polygon Safe (6 signers, threshold 3, UPGRADER_ROLE)",
+        "label": "Proxy upgrade authority — Brale EOA (Polygon UPGRADER_ROLE)",
         "role": "proxy-admin",
-        "authorityType": "safe",
+        "authorityType": "eoa",
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
-        "threshold": 3,
-        "signerCount": 6,
-        "modulesOrGuardsStatus": "none-detected",
-        "safe": {
-          "version": "1.3.0",
-          "owners": [
-            "0x3aa32480a1f03e07b213c5ea51f0a0360f678928",
-            "0x7a39c50acbbbde33c1b9d3cfaa70386aa1174328",
-            "0xc53fcfc7f823efb6ae37a32f14030e595386879f",
-            "0x49dda3d8b88c973315f0983ee63bf91b2c76c427",
-            "0x8f96fdb72a6aa0fcfca11c233c1dfb57d6e64df2",
-            "0x0a9e9d79c80a42fa681177288d4c7244de1894f1"
-          ],
-          "threshold": 3,
-          "enabledModules": [],
-          "guard": null,
-          "masterCopy": "0x3e5c63644e683549055b9be8653de26e0b4cd36e",
-          "observedBlock": 90219432,
-          "observedAt": "2026-07-14",
-          "source": "onchain"
-        },
-        "observedAt": "2026-07-14",
-        "observedBlock": 90219432,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99514232,
         "sources": [
           {
             "label": "Polygon SBC token",
             "url": "https://polygon.blockscout.com/address/0xfdcc3dd6671eab0709a4c0f3f53de9a333d80798"
           },
           {
-            "label": "Polygon upgrade Safe",
-            "url": "https://polygon.blockscout.com/address/0xcf64b5d44f6aa845d857a008d3c5465cfa80214a"
-          },
-          {
             "label": "Polygon RPC",
             "url": "https://polygon.drpc.org"
           }
         ],
-        "evidence": "At Polygon block 90219432, hasRole(UPGRADER_ROLE, 0xcf64b5d44f6aa845d857a008d3c5465cfa80214a) = true. The authority is a Gnosis Safe v1.3.0 proxy: getOwners() returned six owners, getThreshold() = 3, getModulesPaginated() returned an empty array, and Safe guard storage slot 6 was zero. The SBC EIP-1967 implementation slot contained 0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12 and the admin slot was zero."
+        "evidence": "At Polygon block 99514232, hasRole(UPGRADER_ROLE, 0xb180f98037a63a3dca66b6b4ddbf250265b65110) returned true and eth_getCode for the authority returned 0x. The same EOA holds DEFAULT_ADMIN, MINTER, PAUSER, and MODERATOR. The former 3-of-6 Safe 0xcf64b5d44f6aa845d857a008d3c5465cfa80214a returned false for all five roles after its roles were revoked on 2026-12-11 (UPGRADER_ROLE at block 98871076)."
       },
       {
         "chain": "avalanche",
-        "address": "0xa8cdd1c1d889bff3e8c149c7cf2059e5a3dcb7ac",
+        "address": "0xb180f98037a63a3dca66b6b4ddbf250265b65110",
         "deploymentRefs": [
           "avalanche:0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16"
         ],
-        "label": "Proxy upgrade authority — Avalanche Safe (6 signers, threshold 3, UPGRADER_ROLE)",
+        "label": "Proxy upgrade authority — Brale EOA (Avalanche UPGRADER_ROLE)",
         "role": "proxy-admin",
-        "authorityType": "safe",
+        "authorityType": "eoa",
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
-        "threshold": 3,
-        "signerCount": 6,
-        "modulesOrGuardsStatus": "none-detected",
-        "safe": {
-          "version": "1.3.0",
-          "owners": [
-            "0x3aa32480a1f03e07b213c5ea51f0a0360f678928",
-            "0x0a9e9d79c80a42fa681177288d4c7244de1894f1",
-            "0x49dda3d8b88c973315f0983ee63bf91b2c76c427",
-            "0x7a39c50acbbbde33c1b9d3cfaa70386aa1174328",
-            "0x8f96fdb72a6aa0fcfca11c233c1dfb57d6e64df2",
-            "0xc53fcfc7f823efb6ae37a32f14030e595386879f"
-          ],
-          "threshold": 3,
-          "enabledModules": [],
-          "guard": null,
-          "masterCopy": "0xfb1bffc9d739b8d520daf37df666da4c687191ea",
-          "observedBlock": 90290804,
-          "observedAt": "2026-07-14",
-          "source": "onchain"
-        },
-        "observedAt": "2026-07-14",
-        "observedBlock": 90290804,
+        "observedAt": "2026-12-22",
+        "observedBlock": 103835889,
         "sources": [
           {
             "label": "Avalanche SBC token",
             "url": "https://snowtrace.io/address/0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16"
           },
           {
-            "label": "Avalanche upgrade Safe",
-            "url": "https://snowtrace.io/address/0xa8cdd1c1d889bff3e8c149c7cf2059e5a3dcb7ac"
-          },
-          {
             "label": "Avalanche RPC",
             "url": "https://api.avax.network/ext/bc/C/rpc"
           }
         ],
-        "evidence": "At Avalanche block 90290804, hasRole(UPGRADER_ROLE, 0xa8cdd1c1d889bff3e8c149c7cf2059e5a3dcb7ac) = true. The authority is a Gnosis Safe v1.3.0 proxy: getOwners() returned six owners, getThreshold() = 3, getModulesPaginated() returned an empty array, and Safe guard storage slot 6 was zero. The SBC EIP-1967 implementation slot contained 0x935eda0060ba40ea409bb05fa2300abb4e215ac1 and the admin slot was zero."
+        "evidence": "At Avalanche block 103835889, hasRole(UPGRADER_ROLE, 0xb180f98037a63a3dca66b6b4ddbf250265b65110) returned true and eth_getCode for the authority returned 0x. The same EOA holds DEFAULT_ADMIN, MINTER, PAUSER, and MODERATOR. The former 3-of-6 Safe 0xa8cdd1c1d889bff3e8c149c7cf2059e5a3dcb7ac returned false for all five roles after its roles were revoked on 2026-12-11 (UPGRADER_ROLE at block 102863720)."
       },
       {
         "chain": "arbitrum",
@@ -321,7 +245,7 @@
             "url": "https://geth-at.etc-network.info"
           }
         ],
-        "evidence": "At Ethereum Classic block 24947752, hasRole(UPGRADER_ROLE, 0xb180f98037a63a3dca66b6b4ddbf250265b65110) = true and eth_getCode for the authority returned 0x, confirming the current upgrade authority is the Brale EOA. The EIP-1967 implementation slot contained 0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12 and the admin slot was zero. Re-verified 2026-07-30 at Ethereum Classic block 25052523 on etc.rivet.link, corroborated by geth-at.etc-network.info: UPGRADER_ROLE still held by the Brale EOA, implementation still 0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12, totalSupply 36,092.08 SBC (6 decimals)."
+        "evidence": "At Ethereum Classic block 24947752, hasRole(UPGRADER_ROLE, 0xb180f98037a63a3dca66b6b4ddbf250265b65110) = true and eth_getCode for the authority returned 0x, confirming the current upgrade authority is the Brale EOA. The EIP-1967 implementation slot contained 0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12 and the admin slot was zero. Re-verified 2026-07-30 at Ethereum Classic block 25052523 on etc.rivet.link, corroborated by geth-at.etc-network.info: UPGRADER_ROLE still held by the Brale EOA, implementation still 0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12, totalSupply 36,092.08 SBC (6 decimals). On 2026-10-08 the implementation was replaced with 0xfc5121b35df8b4c1fb4ae81f643b178b22f1a4dc."
       },
       {
         "chain": "solana",
@@ -337,8 +261,8 @@
         "threshold": 1,
         "signerCount": 2,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452217200,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484758405,
         "sources": [
           {
             "label": "SBC Solana mint",
@@ -353,7 +277,7 @@
             "url": "https://explorer.solana.com/address/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
           }
         ],
-        "evidence": "At Solana finalized slot 452217200 on 2026-10-01, getMultipleAccounts read the mint and authority in the same RPC context. Mint DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA has 9 decimals, owner TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, mintAuthority 8Dn2V6HX6gTwkCid2MUiv3mXvMkTcyxQeqTychdBRBSj, and freezeAuthority 3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH. The authority is an initialized SPL Token multisig with one required signer and two valid signers: EmJvvf2DK1oXaLg7k3cYpGUQcswYd2rtMZMkz3J1bPAL and 3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH. The earlier July observation recorded different signer keys; the one-of-two threshold and direct mint authority remain unchanged."
+        "evidence": "At Solana finalized slot 452217200 on 2026-10-01, getMultipleAccounts read the mint and authority in the same RPC context. Mint DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA has 9 decimals, owner TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, mintAuthority 8Dn2V6HX6gTwkCid2MUiv3mXvMkTcyxQeqTychdBRBSj, and freezeAuthority 3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH. The authority is an initialized SPL Token multisig with one required signer and two valid signers: EmJvvf2DK1oXaLg7k3cYpGUQcswYd2rtMZMkz3J1bPAL and 3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH. The earlier July observation recorded different signer keys; the one-of-two threshold and direct mint authority remain unchanged. At finalized slot 484758405 on 2026-12-22 the threshold and both signers were unchanged. One signer is a wallet key (3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH). The other, EmJvvf2DK1oXaLg7k3cYpGUQcswYd2rtMZMkz3J1bPAL, is the LayerZero OFT store of upgradeable program FBLPCK5w3wxpfxsdZfBcRfQCSXcC9x2cmocYHb5K6EZc, whose upgrade authority and store admin is the single wallet DRdvxXcgVTK9o3hWQ63ovjjg14tbe3nHAFcsXyyqrChF."
       },
       {
         "chain": "stellar",
@@ -423,7 +347,7 @@
     "reconciliation": "periodic",
     "supervision": "attestation-only",
     "review": {
-      "evidence": "Historical EVM role reads identify chain-local upgrade authorities: Ethereum Safe 0x4d16d9e3; Brale EOA 0xb180f98 on Arbitrum, Optimism, Base, Celo, and Ethereum Classic; Polygon Safe 0xcf64b5d4; Avalanche Safe 0xa8cdd1c1. Fresh pinned reads on 2026-10-01 confirmed these authorities, unchanged EIP-1967 implementations, and all three Safes' six owners, threshold three, empty modules, and zero canonical guard and fallback-handler slots. Solana finalized slot 452217200 confirms the one-of-two mint-authority multisig with the current signer keys recorded in its control. Stellar Horizon still reports one weight-one signer, zero thresholds, and revocation and clawback enabled. Tempo's role API fetched on 2026-10-01 identifies the recorded issuer EOA as ISSUER and DEFAULT_ADMIN; pinned block 42068475 reads confirm the supply cap is the maximum uint128 value and paused() is false. MCCPA's latest report covers August 31, 2026, is signed September 15, 2026, and reconciles $8,717,242 of reserve assets to 8,717,242 SBC issued. Brale's FinCEN MSB and state money-transmitter disclosures do not establish a bank, trust, or EMI charter; supervision remains attestation-only.",
+      "evidence": "Pinned reads on 2026-12-22 show EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holding DEFAULT_ADMIN, MINTER, UPGRADER, PAUSER, and MODERATOR on Ethereum, Arbitrum, Optimism, Base, Polygon, Avalanche, Celo, and Ethereum Classic. The former 3-of-6 Safes on Ethereum, Polygon, and Avalanche had every role revoked on 2026-12-11. The implementations on these eight chains were replaced on 2026-10-07 and 2026-10-08, adding a MINTER-gated clawback of denylisted balances. Solana finalized slot 452217200 confirms the one-of-two mint-authority multisig with the current signer keys recorded in its control. Stellar Horizon still reports one weight-one signer, zero thresholds, and revocation and clawback enabled. Tempo's role API fetched on 2026-10-01 identifies the recorded issuer EOA as ISSUER and DEFAULT_ADMIN; pinned block 42068475 reads confirm the supply cap is the maximum uint128 value and paused() is false. MCCPA's latest report covers August 31, 2026, is signed September 15, 2026, and reconciles $8,717,242 of reserve assets to 8,717,242 SBC issued. Brale's FinCEN MSB and state money-transmitter disclosures do not establish a bank, trust, or EMI charter; supervision remains attestation-only.",
       "reviewer": "Sol curation pass 2026-10-01 (CurB37SBC)",
       "reviewedAt": "2026-10-01",
       "disposition": "scoreable",
@@ -437,12 +361,8 @@
           "url": "https://etherscan.io/address/0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16"
         },
         {
-          "label": "Ethereum SBC upgrade Safe",
-          "url": "https://etherscan.io/address/0x4d16d9e3358b68638e25f631ac861fa40a8fb87e"
-        },
-        {
-          "label": "Ethereum observation block 25712410",
-          "url": "https://etherscan.io/block/25712410"
+          "label": "Ethereum observation block 26688789",
+          "url": "https://etherscan.io/block/26688789"
         },
         {
           "label": "Polygon SBC token",
@@ -504,24 +424,27 @@
         "0xde093684c796204224bc081f937aa059d903c52a"
       ],
       "implementationAddresses": [
-        "0x935eda0060ba40ea409bb05fa2300abb4e215ac1",
-        "0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12",
-        "0xe856714d339ac62cb71242d25e30867a6358778a"
+        "0x87603e4388c13a86d5c2c62431ece3e5f8185af5",
+        "0xfc5121b35df8b4c1fb4ae81f643b178b22f1a4dc",
+        "0x9f06bc5dfbb9a5938f4337458794fa23f6e9b1b1",
+        "0xcab3f6cd6a2786cc8b2018224f48437a27506e35",
+        "0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e"
       ],
       "adminAddresses": [
-        "0x4d16d9e3358b68638e25f631ac861fa40a8fb87e",
-        "0xcf64b5d44f6aa845d857a008d3c5465cfa80214a",
-        "0xa8cdd1c1d889bff3e8c149c7cf2059e5a3dcb7ac",
         "0xb180f98037a63a3dca66b6b4ddbf250265b65110"
       ],
       "canChangeMintLogic": true,
-      "controlRef": "Proxy upgrade authority — Ethereum Safe (6 signers, threshold 3, UPGRADER_ROLE)",
-      "observedAt": "2026-08-08",
-      "observedBlock": 25712410,
+      "controlRef": "Proxy upgrade authority — Brale EOA (Ethereum UPGRADER_ROLE)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688789,
       "sources": [
         {
           "label": "SBC Ethereum proxy implementation",
-          "url": "https://etherscan.io/address/0x935eda0060ba40ea409bb05fa2300abb4e215ac1"
+          "url": "https://etherscan.io/address/0x87603e4388c13a86d5c2c62431ece3e5f8185af5"
+        },
+        {
+          "label": "Verified BraleToken source (matching runtime apart from decimals, self-address constants and metadata hash)",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xe636c0398af55e5c1b70ec542edc5afc20395179"
         },
         {
           "label": "Brale SBC proof of reserve",
@@ -532,16 +455,8 @@
           "url": "https://etherscan.io/address/0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16"
         },
         {
-          "label": "Polygon upgrade Safe",
-          "url": "https://polygon.blockscout.com/address/0xcf64b5d44f6aa845d857a008d3c5465cfa80214a"
-        },
-        {
-          "label": "Avalanche upgrade Safe",
-          "url": "https://snowtrace.io/address/0xa8cdd1c1d889bff3e8c149c7cf2059e5a3dcb7ac"
-        },
-        {
-          "label": "Ethereum observation block 25712410",
-          "url": "https://etherscan.io/block/25712410"
+          "label": "Ethereum observation block 26688789",
+          "url": "https://etherscan.io/block/26688789"
         }
       ]
     }

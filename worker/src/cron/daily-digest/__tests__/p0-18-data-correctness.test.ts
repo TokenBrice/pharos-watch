@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { mockTapeD1, tapeInsertBindsForType } from "../../../lib/tape-projectors/__tests__/test-support";
 import { projectFreezeBlocked } from "../../../lib/tape-projectors/freeze";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { makeAsset } from "../../../test-helpers/__shared/fixtures";
 import type { DigestInputData } from "@shared/types/digest";
@@ -24,10 +24,10 @@ function blacklistDb(rows: Record<string, unknown>[]) {
 }
 
 function activeDepegContext(id: string, symbol: string, pegType: string, bps: number, reference: number) {
-  const ctx = makeCollectorCtx(mockD1([{ match: "FROM depeg_events e", rows: [{
+  const ctx = makeCollectorCtx(mockD1([matchRows("FROM depeg_events e", [{
     stablecoin_id: id, symbol, peg_type: pegType, quote_mode: "usd", direction: "below",
     peak_deviation_bps: bps, started_at: NOW - 86_400, peg_reference: reference,
-  }] }]));
+  }])]));
   ctx.nowSec = NOW;
   return ctx;
 }
@@ -130,24 +130,21 @@ describe("P0-18 daily digest data correctness", () => {
   });
   it("marks a blocked tape event when its amount is unknown", async () => {
     const db = mockTapeD1([
-      { match: "FROM cache WHERE key = ?", rows: [] },
+      matchCacheLookup(),
       { match: "FROM tape_events INDEXED BY idx_tape_type_ts", rows: [] },
       { match: "WITH changed AS MATERIALIZED", rows: [] },
-      {
-        match: "FROM blacklist_events",
-        rows: [{
-          id: "blacklist-unknown",
-          stablecoin: "USDC",
-          chain_id: "ethereum",
-          chain_name: "Ethereum",
-          event_type: "blacklist",
-          amount_usd_at_event: null,
-          timestamp: 1_800_000_000,
-          methodology_version: "3.1",
-          config_key: null,
-          rowid: 1,
-        }],
-      },
+      matchRows("FROM blacklist_events", [{
+        id: "blacklist-unknown",
+        stablecoin: "USDC",
+        chain_id: "ethereum",
+        chain_name: "Ethereum",
+        event_type: "blacklist",
+        amount_usd_at_event: null,
+        timestamp: 1_800_000_000,
+        methodology_version: "3.1",
+        config_key: null,
+        rowid: 1,
+      }]),
     ]);
 
     await expect(projectFreezeBlocked(db, { since: 0 })).resolves.toMatchObject({ projected: 1 });
@@ -163,13 +160,15 @@ describe("P0-18 daily digest data correctness", () => {
     const result = await collectBlacklistActivity(
       makeCollectorCtx(blacklistDb([
         { symbol: "USDC", chain_name: "Ethereum", event_type: "blacklist", amount_usd_at_event: null },
+        { symbol: "USDT", chain_name: "Tron", event_type: "destroy", amount_usd_at_event: 3e6 },
+        { symbol: "USDT", chain_name: "Tron", event_type: "blacklist", amount_usd_at_event: 1e6 },
       ])),
     );
 
     expect(result.value).toMatchObject({
-      eventCount: 1,
-      totalAmountUsd: 0,
-      unpricedEventCount: 1,
+      eventCount: 3, totalAmountUsd: 4e6, unpricedEventCount: 1,
+      freezeCount: 2, destroyCount: 1, freezeAmountUsd: 1e6, destroyAmountUsd: 3e6,
+      byIssuerChain: [{ symbol: "USDT", chain: "Tron", eventCount: 2, amountUsd: 4e6, freezeCount: 1, destroyCount: 1 }, { symbol: "USDC" }],
     });
     expect(result.degradedReasons).toEqual([]);
   });

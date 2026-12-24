@@ -59,10 +59,20 @@ export function isMaterialDigestGaugeShare(share: number | null | undefined): sh
   return share != null && Number.isFinite(share) && share >= MATERIAL_DIGEST_GAUGE_SHARE && share <= 1;
 }
 
-export function digestGaugeWeightFact(share: number | null | undefined): string {
+export function digestGaugeWeightFact(
+  share: number | null | undefined,
+  contributionPts?: number | null,
+): string {
   if (share == null || !Number.isFinite(share) || share < 0 || share > 1) {
-    return "Scored gauge weight share unavailable; no aggregate gauge attribution";
+    return "Scored gauge weight share unavailable; do not attribute aggregate gauge movement";
   }
-  return `Scored gauge weight share ${(share * 100).toFixed(3)}%`
-    + (isMaterialDigestGaugeShare(share) ? "" : " (negligible; cannot explain aggregate gauge movement)");
+  const pct = (share * 100).toFixed(1);
+  if (!isMaterialDigestGaugeShare(share)) {
+    return `Scored gauge weight ${pct}% (below 1% materiality floor; omit weight from prose and do not attribute aggregate gauge movement)`;
+  }
+  if (contributionPts != null && Number.isFinite(contributionPts)) {
+    const signed = `${contributionPts >= 0 ? "+" : ""}${contributionPts.toFixed(1)}`;
+    return `Scored gauge weight ${pct}%, contributing ${signed} pts to the Bank Run Gauge`;
+  }
+  return `Scored gauge weight ${pct}%`;
 }

@@ -6,7 +6,25 @@ import { attributedScoredParent as attrParent } from "../../types/safety-score-v
 import { countV9EvidenceObligations as countObl, iterateEvidenceResponsibilityFacts as iterFacts } from "../../types/safety-score-v9-public-evidence-facts";
 import { resolveCauseGapId as resolveGap } from "../../types/safety-score-v9-public-cause-gaps";
 import { resolveV9PublicWitnessTexts as resolveW } from "../../types/safety-score-v9-public-witness-texts";
-import { computeV9UnknownPricedWeightShare as unkShare, resolveV9PublicControlDetails as resCtrl, SafetyScoreV9BreakdownsSchema as BdSchema, SafetyScoreV9HistoricalBreakdownsSchema as HistBdSchema } from "../../types/safety-score-v9-public-breakdowns";
+import { computeV9UnknownPricedWeightShare as unkShare, SafetyScoreV9BreakdownsSchema as BdSchema, SafetyScoreV9HistoricalBreakdownsSchema as HistBdSchema, type SafetyScoreV9ControlBreakdown } from "../../types/safety-score-v9-public-breakdowns";
+import { normalizeDeploymentId } from "../../types/deployment-id";
+import { primaryV9NotRatedReason } from "../../types/safety-score-v9-public-attribution";
+
+function resCtrl(
+  breakdown: SafetyScoreV9ControlBreakdown,
+  component: SafetyScoreV9ControlBreakdown["components"][number],
+) {
+  return (component.controlDetailRefs ?? []).map((ref) => {
+    const detail = breakdown.controlDetails?.[ref];
+    if (!detail) throw new Error("Control detail reference is outside the breakdown table");
+    return {
+      ...detail, controlRef: normalizeDeploymentId(detail.authority?.authorityKey ?? "") || null,
+      minimumCryptographicSignatures: detail.minimumCryptographicSignatures ?? null,
+      executionScopeComplete: detail.executionScopeComplete ?? null, moduleImpact: detail.moduleImpact ?? "unresolved",
+      diagnostics: detail.diagnostics ?? [], executionPaths: detail.executionPaths ?? [],
+    };
+  });
+}
 import type { V9ResolvedDependencyInputs } from "../safety-score-v9/dependencies";
 import { readableV9PublicText as readText, readableV9PublicWitnesses as readW } from "../safety-score-v9/public-witness-texts";
 import type { V9CapTrace, V9NRReason } from "../safety-score-v9/formula";
@@ -16,7 +34,6 @@ import type { V9ProductionScoreTrace as Trace } from "../safety-score-v9/score";
 import { SafetyScoreV9CurrentCardSchema as CardSchema, SafetyScoreV9HistoricalTypedCardSchema as HistCardSchema, type V9OpenEvidence } from "../../types/safety-score-v9-public";
 import { SafetyScoreV9CurrentResponseSchema as RespSchema } from "../../types/safety-score-v9-publication-response";
 import { findSafetyScoreV9ParentAttributionIssues } from "../../types/safety-score-v9-public-attribution";
-import { projectSafetyGrades } from "../../types/report-cards-v9";
 import { makeDeploymentControl as mkCtrl, makeCompiledVotingControl as mkVote, makeOperationalIssuanceProcess as mkProc, FRAX_PROVIDER_ROW_EXCLUSION_FIXTURE as FRAX_EXCL } from "./safety-score-v9-fixtures.test-support";
 import { reviewedScope, weightedQuorum } from "./safety-score-v9-control-scope.test-support";
 import { ReviewedProviderRowExclusionSchema as ExclSchema } from "../../types/safety-score-v9-supply-attribution";
@@ -687,6 +704,25 @@ describe("Safety Score v9 public projection", () => {
     i.dependencyTypes = new Map([["serial:mechanism", "mechanism"], ["serial:wrapper", "wrapper"]]);
     i.trace.wrapperParentLimit = pureWrapperLimit();
     expect(pc(i).dependencies.serial).toMatchObject([{ upstreamAssetId: "mechanism", dependencyType: "mechanism", wrapperForm: null }, { upstreamAssetId: "wrapper", dependencyType: "wrapper", wrapperForm: "pure" }]);
+    const m = parentBoundFixture("mc", "Collateral.", { serial: [{ upstreamAssetId: "w", score: 80, blocked: false }], basket: [{ upstreamAssetId: "c", weight: 0.99, score: 95, boundedUnknown: false }] });
+    m.dependencyTypes = new Map([["serial:w", "wrapper"]]); m.wrapperForm = "strategy-vault";
+    m.trace.wrapperParentLimit = pureWrapperLimit({ parentKind: "concentrated-collateral", parentAssetId: "c" });
+    expect(pc(m).dependencies.serial[0]!.wrapperForm).toBe("strategy-vault");
+  });
+
+  it("emits dependency-limit adjustments and preserves Provisional share on capped U50 Exit", () => {
+    const mk = (on: boolean) => {
+      const i = rfx("dep"), dl = (b: number, a: number) => on ? { dependencyLimit: { scoreBefore: b, scoreAfter: a, delta: a - b, controllingParentAssetId: "p" } } : {};
+      i.backing = { ...i.backing!, contributions: i.backing!.contributions.map((c) => ({ ...c, factors: [{ componentKey: "u", score: 50, normalizedWeight: 0.5, effectiveScoringWeight: 0.5, ...unk("U", "g:b") }, { componentKey: "k", score: 92, normalizedWeight: 0.5, ...KNOWN, effectiveScoringWeight: 0.5 }] })) };
+      i.exit = { ...i.exit!, score: 50, primaryRouteKey: null, diversificationRouteKey: null, diversificationBonus: 0, routes: [] };
+      setScored(i, mkScoreIn({ assetId: "dep", pillars: { backing: mkPillar(on ? 70 : 92, dl(92, 70)), exit: mkPillar(on ? 30 : 50, { limitedEvidenceCauses: ["U"], ...dl(50, 30) }), control: mkPillar(on ? 65 : 94, dl(94, 65)) } }));
+      return pc(i);
+    };
+    const base = mk(false), c = mk(true);
+    expect(ok(c)).toBe(true); expect(c.provisional).toBe(true); expect(c.unknownPricedWeightShare).toBeCloseTo(base.unknownPricedWeightShare!);
+    expect(c.breakdowns!.backing.adjustments).toEqual([{ kind: "dependency-limit", scoreBefore: 92, scoreAfter: 70, delta: -22 }]);
+    expect(c.breakdowns!.control.adjustments).toEqual([{ kind: "dependency-limit", scoreBefore: 94, scoreAfter: 65, delta: -29 }]);
+    expect(c.breakdowns!.exit).toMatchObject({ evaluatedScore: 50, publishedScore: 30, adjustments: [{ kind: "dependency-limit", scoreBefore: 50, scoreAfter: 30, delta: -20 }] });
   });
 
   it("reconciles concentrated collateral separately without relaxing serial-parent validation", () => {
@@ -751,6 +787,17 @@ describe("Safety Score v9 public projection", () => {
     c.pillars.control.reasons = [{ code: "unresolved-control-identity", path: "control:mint", message: "A controller identity remains unresolved." }];
     c.breakdowns!.control.components = [{ ...c.breakdowns!.control.components[0]!, kind: "oracle", score: 45, label: "Privileged internal pricing", posture: "privileged-internal-pricing", binding: true }];
     expect(topDrv(c)?.reason).toBe("Privileged internal pricing limits Economic Control to 45/100.");
+  });
+
+  it("reports parent dependency-limit and parent-exit-ceiling headlines", () => {
+    for (const [p, l] of [["control", "Economic Control"], ["backing", "Backing"], ["exit", "Exit"]] as const) {
+      const c = resolveW(pc(rfx(`dl-${p}`))); c.weakestPillar = { pillar: p, score: 65 };
+      c.breakdowns![p].adjustments = [{ kind: "dependency-limit", scoreBefore: 80, scoreAfter: 65, delta: -15 }];
+      expect(topDrv(c)?.reason).toBe(`Parent asset limits ${l} to 65/100.`);
+    }
+    const ec = resolveW(pc(rfx("ec"))); ec.weakestPillar = { pillar: "exit", score: 58 };
+    ec.breakdowns!.exit.primaryRoute!.capsApplied = ["parent-exit-ceiling"];
+    expect(topDrv(ec)?.reason).toBe("Parent asset exit limits Exit to 58/100.");
   });
 
   it("rounds a fallback headline without rounding the scoring operands", () => {
@@ -1014,17 +1061,10 @@ describe("Safety Score v9 public NR cap suppression", () => {
     expect(findSafetyScoreV9ParentAttributionIssues(badSerialResp)).toEqual([
       expect.objectContaining({ cardId: "serial-fund-wrapper" }),
     ]);
-    // projectSafetyGrades reports tokenized-fund-not-graded even if nrReasons are unsorted/alphabetical (NS-05).
+    // primaryV9NotRatedReason reports tokenized-fund-not-graded even if nrReasons are unsorted/alphabetical (NS-05).
     const unsortedFund = { ...fund, nrReasons: [...fund.nrReasons].reverse() };
     expect(unsortedFund.nrReasons[0]!.code).toBe("critical-unresolved");
-    const grades = projectSafetyGrades({
-      asOfSec: resp.asOfSec,
-      updatedAt: resp.publishedAtSec,
-      cards: [unsortedFund],
-      methodology: { version: resp.policyVersion },
-      publicationHealth: { status: "current" },
-    } as Parameters<typeof projectSafetyGrades>[0]);
-    expect(grades.grades).toEqual([expect.objectContaining({ id: "buidl-blackrock", grade: "NR", score: null, notRatedReason: "tokenized-fund-not-graded" })]);
+    expect(primaryV9NotRatedReason(unsortedFund.nrReasons)).toBe("tokenized-fund-not-graded");
     // Pipeline-gap funds stay pipeline-gap (grade null), never masked as tokenized-fund-not-graded.
     const gapFund = pc(fx("buidl-blackrock", { score: null, grade: null, pillars: { backing: null, exit: null, control: 80 } }));
     expect(gapFund).toMatchObject({ ratingStatus: "pipeline-gap", grade: null, score: null });

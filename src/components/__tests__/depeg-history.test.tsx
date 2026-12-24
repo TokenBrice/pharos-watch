@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoLabel, expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { DepegHistory } from "@/components/depeg/depeg-history";
@@ -23,19 +24,14 @@ afterEach(() => {
 function mockEvents(events: DepegEvent[], overrides: Record<string, unknown> = {}) {
   const isFullyLoaded = overrides.isFullyLoaded ?? true;
   useInfiniteDepegEventsMock.mockReturnValue({
-    data: { events, total: events.length, totalExact: true },
-    isLoading: false,
-    error: null,
-    refetch: vi.fn(),
-    isFetchingNextPage: false,
-    loadedCount: events.length,
-    isFullyLoaded,
-    hasLoadedAllPages: isFullyLoaded,
-    isAutoLoadCapped: false,
-    hasNextPage: false,
-    ...overrides,
+    data: { events, total: events.length, totalExact: true }, isLoading: false, error: null, refetch: vi.fn(),
+    isFetchingNextPage: false, loadedCount: events.length, isFullyLoaded, hasLoadedAllPages: isFullyLoaded,
+    isAutoLoadCapped: false, hasNextPage: false, ...overrides,
   });
 }
+
+const renderUsdc = (props?: Omit<React.ComponentProps<typeof DepegHistory>, "stablecoinId">) =>
+  render(<DepegHistory stablecoinId="usdc-circle" {...props} />);
 
 describe("DepegHistory provenance badges", () => {
   it("shows the incident's UTC date and prices with their own quote basis", () => {
@@ -56,7 +52,7 @@ describe("DepegHistory provenance badges", () => {
     expect(table.getByText("$1.1500 USD")).toBeTruthy();
   });
 
-  it("uses the admitted recovery time on both live layouts and preserves detector intervals", () => {
+  it("uses the admitted recovery time in the responsive table and preserves detector intervals", () => {
     const startedAt = 1_700_000_000;
     const event = makeEvent({ startedAt, endedAt: startedAt + 1_800, closeReason: "recovered-primary" });
     mockEvents([
@@ -64,15 +60,12 @@ describe("DepegHistory provenance badges", () => {
       { ...event, id: 2 },
       { ...event, id: 3, analyticRecoveryAt: null },
     ]);
-    render(<DepegHistory stablecoinId="usdc-circle" />);
+    renderUsdc();
 
-    for (const layout of [
-      screen.getByTestId("stablecoin-depeg-history-table"),
-      screen.getByRole("list", { name: "Compact depeg event history" }),
-    ]) {
-      expect(within(layout).getByText("15m")).toBeTruthy();
-      expect(within(layout).getAllByText("30m")).toHaveLength(2);
-    }
+    expect(screen.queryByRole("list", { name: "Compact depeg event history" })).toBeNull();
+    const table = screen.getByTestId("stablecoin-depeg-history-table");
+    expect(within(table).getByText("15m")).toBeTruthy();
+    expect(within(table).getAllByText("30m")).toHaveLength(2);
   });
 
   it("keeps the older worst incident after pagination regardless of the 90-day chart seed", () => {
@@ -81,28 +74,25 @@ describe("DepegHistory provenance badges", () => {
     const old = makeEvent({ id: 1, startedAt: now - 300 * day, endedAt: now - 290 * day, peakDeviationBps: -1200 });
     const recent = makeEvent({ id: 2, startedAt: now - 20 * day, endedAt: now - 19 * day, peakDeviationBps: -150 });
     mockEvents([recent], { isFullyLoaded: false, isFetchingNextPage: true });
-    const view = render(<DepegHistory stablecoinId="usdc-circle"
-      historyCoverage={{ startedAt: now - 90 * day, source: "first-observation", status: "verified" }} />);
-    expect(screen.queryByText("Worst depeg")).toBeNull();
+    const view = renderUsdc({ historyCoverage: { startedAt: now - 90 * day, source: "first-observation", status: "verified" } });
+    expectNoText("Worst depeg");
     mockEvents([recent, old]);
-    view.rerender(<DepegHistory stablecoinId="usdc-circle"
-      historyCoverage={{ startedAt: now - 90 * day, source: "first-observation", status: "verified" }} />);
+    view.rerender(<DepegHistory stablecoinId="usdc-circle" historyCoverage={{ startedAt: now - 90 * day, source: "first-observation", status: "verified" }} />);
     expect(screen.getByText("Worst depeg").parentElement?.textContent).toContain("-1200 bps");
-    view.rerender(<DepegHistory stablecoinId="usdc-circle"
-      historyCoverage={{ startedAt: now - 365 * day, source: "audited-replay", status: "verified" }} />);
+    view.rerender(<DepegHistory stablecoinId="usdc-circle" historyCoverage={{ startedAt: now - 365 * day, source: "audited-replay", status: "verified" }} />);
     expect(screen.getByText("Worst depeg").parentElement?.textContent).toContain("-1200 bps");
   });
   it("withholds partial metrics until all history has loaded", () => {
     const events = [makeEvent()];
     mockEvents(events, { data: { events, total: 2, totalExact: true }, isFullyLoaded: false, isFetchingNextPage: true });
-    const view = render(<DepegHistory stablecoinId="usdc-circle" />);
-    expect(screen.getByText(/Loading full history.*1 \/ 2 incidents/)).toBeTruthy();
-    expect(screen.queryByText("Worst depeg")).toBeNull();
-    expect(screen.queryByText("Recorded recovery")).toBeNull();
-    expect(screen.queryByLabelText("Go to next page")).toBeNull();
+    const view = renderUsdc();
+    expectText(/Loading full history.*1 \/ 2 incidents/);
+    expectNoText("Worst depeg");
+    expectNoText("Recorded recovery");
+    expectNoLabel("Go to next page");
     mockEvents([...events, makeEvent({ id: 2, peakDeviationBps: -350, endedAt: null })]);
     view.rerender(<DepegHistory stablecoinId="usdc-circle" />);
-    expect(screen.queryByText(/Loading full history/)).toBeNull();
+    expectNoText(/Loading full history/);
     expect(screen.getByText("Worst depeg").parentElement?.textContent).toContain("-350 bps");
     expect(screen.getByText("Recorded recovery").parentElement?.textContent).toContain("Depegged now");
   });
@@ -115,7 +105,7 @@ describe("DepegHistory provenance badges", () => {
       makeEvent({ id: 4, provenance: { auditVerdict: "legacy_unknown" } as never, constituentEventCount: 5 }),
     ];
     mockEvents(events, { data: { events, total: events.length, totalExact } });
-    render(<DepegHistory stablecoinId="usdc-circle" />);
+    renderUsdc();
     expect(screen.getByText("Full history").parentElement?.textContent).toContain("2");
     expect(screen.getByText("Threshold crossings").parentElement?.textContent).toContain("9");
     expect(screen.getByTestId("stablecoin-depeg-history-table").querySelectorAll("tbody tr")).toHaveLength(4);
@@ -127,24 +117,23 @@ describe("DepegHistory provenance badges", () => {
       makeEvent({ id: 2, provenance: { auditVerdict: "confirmed" } }),
     ];
     mockEvents(events, { data: { events, total: 2, totalExact: false }, isFullyLoaded: false, isAutoLoadCapped: true });
-    render(<DepegHistory stablecoinId="usdc-circle" />);
+    renderUsdc();
     expect(screen.getByText("Partial history").parentElement?.textContent).toContain("1+");
   });
 
   it("never presents the cursor API's inexact page total as the incident count", () => {
     const events = [makeEvent(), makeEvent({ id: 2 })];
-    // includeTotal=false: `total` is a page lower bound (LUSD showed "newest 1,000 of 101").
     mockEvents(events, { data: { events, total: 3, totalExact: false }, isFullyLoaded: false, isAutoLoadCapped: true });
-    render(<DepegHistory stablecoinId="usdc-circle" />);
+    renderUsdc();
     expect(screen.getByText("Partial history").parentElement?.textContent).toContain("2+");
-    expect(screen.getByText(/Partial history: the newest 2 incidents are loaded/)).toBeTruthy();
-    expect(screen.queryByText(/of 3 incidents/)).toBeNull();
+    expectText(/Partial history: the newest 2 incidents are loaded/);
+    expectNoText(/of 3 incidents/);
   });
 
   it("offers retry after a failure with no retained rows", () => {
     const refetch = vi.fn();
     mockEvents([], { error: new Error("history unavailable"), refetch });
-    render(<DepegHistory stablecoinId="usdc-circle" />);
+    renderUsdc();
     expect(screen.queryByTestId("stablecoin-depeg-history-table")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /retry/i }));
     expect(refetch).toHaveBeenCalledOnce();
@@ -152,33 +141,25 @@ describe("DepegHistory provenance badges", () => {
 
   it("keeps retained rows without a reader notice after a failed refresh (ADR-42)", () => {
     mockEvents([makeEvent()], { error: new Error("history unavailable"), refetch: vi.fn() });
-    render(<DepegHistory stablecoinId="usdc-circle" />);
+    renderUsdc();
     expect(screen.getByTestId("stablecoin-depeg-history-table")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expectNoRole("button", { name: /retry/i });
   });
 
   it("keeps a complete retained list paginated after a failed refresh without claiming loading", () => {
     const now = Math.floor(Date.now() / 1000);
-    const events = Array.from({ length: 30 }, (_, index) => makeEvent({
-      id: index + 1, startedAt: now - index * 86_400,
-    }));
+    const events = Array.from({ length: 30 }, (_, index) => makeEvent({ id: index + 1, startedAt: now - index * 86_400 }));
     mockEvents(events, {
-      error: new Error("refresh failed"),
-      refetch: vi.fn(),
-      isFullyLoaded: false,
-      hasLoadedAllPages: true,
-      isAutoLoadCapped: false,
-      isFetchingNextPage: false,
-      hasNextPage: false,
+      error: new Error("refresh failed"), refetch: vi.fn(), isFullyLoaded: false, hasLoadedAllPages: true,
+      isAutoLoadCapped: false, isFetchingNextPage: false, hasNextPage: false,
       data: { events, total: 30, totalExact: false, nextCursor: null },
     });
-    render(<DepegHistory stablecoinId="usdc-circle" />);
+    renderUsdc();
 
-    expect(screen.queryByText(/Loading full history/)).toBeNull();
+    expectNoText(/Loading full history/);
     const incidents = screen.getByText("Full history").parentElement!.textContent ?? "";
     expect(incidents).toContain("30");
     expect(incidents).not.toContain("30+");
-    // Pagination stays available, so rows beyond the first fold remain reachable.
     fireEvent.click(screen.getByRole("button", { name: "Show all 30 incidents" }));
     expect(tableRowCount()).toBe(25);
     fireEvent.click(screen.getAllByRole("button", { name: "Go to next page" })[0]);
@@ -186,35 +167,17 @@ describe("DepegHistory provenance badges", () => {
   });
 
   it("renders pending_reason and confirmation_sources badges when present", () => {
-    mockEvents([
-      makeEvent({
-        id: 42,
-        confirmationSources: "DEX+CEX",
-        pendingReason: "large-cap",
-      }),
-    ]);
-
-    render(<DepegHistory stablecoinId="usdc-circle" />);
-
-    expect(screen.getByTestId("stablecoin-depeg-history-table").getAttribute("data-table-id")).toBe(
-      "stablecoin-depeg-history",
-    );
+    mockEvents([makeEvent({ id: 42, confirmationSources: "DEX+CEX", pendingReason: "large-cap" })]);
+    renderUsdc();
+    expect(screen.getByTestId("stablecoin-depeg-history-table").getAttribute("data-table-id")).toBe("stablecoin-depeg-history");
     expect(screen.getByTestId("event-source").textContent).toContain("live");
     expect(screen.getByTestId("event-pending-reason").textContent).toContain("large cap");
     expect(screen.getByTestId("event-confirmed-by").textContent).toContain("DEX, CEX");
   });
 
   it("omits both badges for legacy events where provenance fields are null", () => {
-    mockEvents([
-      makeEvent({
-        id: 7,
-        confirmationSources: null,
-        pendingReason: null,
-      }),
-    ]);
-
-    render(<DepegHistory stablecoinId="usdc-circle" />);
-
+    mockEvents([makeEvent({ id: 7, confirmationSources: null, pendingReason: null })]);
+    renderUsdc();
     expect(screen.getByTestId("event-source").textContent).toContain("live");
     expect(screen.queryByTestId("event-pending-reason")).toBeNull();
     expect(screen.queryByTestId("event-confirmed-by")).toBeNull();
@@ -240,12 +203,12 @@ describe("DepegHistory closure and occupancy claims", () => {
       makeEvent({ id: 1, startedAt: now - 60 * day, endedAt: now - 50 * day, closeReason: "recovered-primary" }),
       makeEvent({ id: 2, startedAt: now - 20 * day, endedAt: now - 10 * day, closeReason, recoveryPrice }),
     ]);
-    render(<DepegHistory stablecoinId="usdc-circle" recent90d={recent90d} />);
+    renderUsdc({ recent90d });
     const recovery = screen.getByText("Recorded recovery").parentElement!;
     expect(recovery.textContent).toMatch(/tracking closed/i);
     expect(recovery.textContent).toMatch(reason);
     expect(recovery.textContent).toMatch(/continuity unavailable/i);
-    expect(screen.queryByText(/\d+d (at peg|since last recorded recovery)/)).toBeNull();
+    expectNoText(/\d+d (at peg|since last recorded recovery)/);
     const occupancy = screen.getByRole("group", { name: /recent 90-day recorded-window peg occupancy/i });
     expect(occupancy.textContent).toMatch(/87\.5%.*recorded-window peg occupancy estimate/i);
     expect(occupancy.textContent).toMatch(/72d.*calculation basis/i);
@@ -259,9 +222,9 @@ describe("DepegHistory closure and occupancy claims", () => {
     (closeReason) => {
       vi.spyOn(Date, "now").mockReturnValue(now * 1000);
       mockEvents([makeEvent({ startedAt: now - 20 * day, endedAt: now, closeReason })]);
-      render(<DepegHistory stablecoinId="usdc-circle" recent90d={recent90d} />);
-      expect(screen.getByText(/0d since last recorded recovery/)).toBeTruthy();
-      expect(screen.queryByText(/\d+d at peg/)).toBeNull();
+      renderUsdc({ recent90d });
+      expectText(/0d since last recorded recovery/);
+      expectNoText(/\d+d at peg/);
       expect(screen.getByRole("group", { name: /recorded-window peg occupancy/i }).textContent).toMatch(/87\.5%.*estimate/i);
     },
   );
@@ -270,9 +233,9 @@ describe("DepegHistory closure and occupancy claims", () => {
     mockEvents([makeEvent({ closeReason: "coverage-lost-supply", recoveryPrice: null })], {
       isFullyLoaded: false, isAutoLoadCapped: true,
     });
-    render(<DepegHistory stablecoinId="usdc-circle" recent90d={recent90d} />);
-    expect(screen.queryByText("Recorded recovery")).toBeNull();
-    expect(screen.queryByText(/Tracking closed \(/)).toBeNull();
+    renderUsdc({ recent90d });
+    expectNoText("Recorded recovery");
+    expectNoText(/Tracking closed \(/);
     const occupancy = screen.getByRole("group", { name: /recorded-window peg occupancy/i });
     expect(occupancy.textContent).toMatch(/87\.5%.*estimate/i);
     expect(document.getElementById(occupancy.getAttribute("aria-describedby")!)?.textContent).toMatch(/unobserved time/i);
@@ -288,7 +251,7 @@ describe("DepegHistory incident fold", () => {
     mockEvents(Array.from({ length: 27 }, (_, i) => makeEvent({
       id: i + 1, startedAt: 1_700_000_000 - i * 86_400, pendingReason: `incident-${i + 1}`,
     })));
-    render(<DepegHistory stablecoinId="usdc-circle" />);
+    renderUsdc();
     const table = screen.getByTestId("stablecoin-depeg-history-table");
     const identities = () => within(table).getAllByTestId("event-pending-reason").map((node) => node.textContent);
     expect(identities()).toEqual(Array.from({ length: 6 }, (_, i) => `incident ${i + 1}`));
@@ -298,9 +261,8 @@ describe("DepegHistory incident fold", () => {
     expect(identities()).toEqual(["incident 26", "incident 27"]);
     fireEvent.click(screen.getByRole("button", { name: "Show less" }));
     expect(identities()).toEqual(Array.from({ length: 6 }, (_, i) => `incident ${i + 1}`));
-    expect(screen.queryByLabelText("Go to next page")).toBeNull();
+    expectNoLabel("Go to next page");
   });
-
 });
 
 describe("DepegHistory coverage anchor", () => {
@@ -309,9 +271,7 @@ describe("DepegHistory coverage anchor", () => {
     process.env.TZ = "America/Los_Angeles";
     try {
       mockEvents([makeEvent()]);
-      render(<DepegHistory stablecoinId="usdc-circle" historyCoverage={{
-        startedAt: Date.UTC(2024, 2, 1) / 1000, source: "asset-age", status: "assumed",
-      }} />);
+      renderUsdc({ historyCoverage: { startedAt: Date.UTC(2024, 2, 1) / 1000, source: "asset-age", status: "assumed" } });
       const anchor = screen.getByText(/^Peg Score window/).textContent ?? "";
       expect(anchor).toContain("since Mar 1, 2024");
       expect(anchor).not.toContain("Feb 29, 2024");
@@ -323,9 +283,7 @@ describe("DepegHistory coverage anchor", () => {
 
   it("publishes no second incident total beside the panel's own dispute-filtered count", () => {
     mockEvents([makeEvent({ provenance: { auditVerdict: "disputed" } })]);
-    render(<DepegHistory stablecoinId="usdc-circle" historyCoverage={{
-      startedAt: Date.UTC(2026, 1, 11) / 1000, source: "asset-age", status: "assumed",
-    }} />);
+    renderUsdc({ historyCoverage: { startedAt: Date.UTC(2026, 1, 11) / 1000, source: "asset-age", status: "assumed" } });
     const anchor = screen.getByText(/^Peg Score window/).textContent ?? "";
     expect(anchor).toContain("since Feb 11, 2026");
     expect(anchor).not.toMatch(/incident/i);
@@ -336,9 +294,7 @@ describe("DepegHistory embedded preview handoff", () => {
   it("suppresses its skeleton while loading and reports that the shell preview owns the panel", () => {
     const onDisplayStateChange = vi.fn();
     mockEvents([], { data: undefined, isLoading: true, isFullyLoaded: false });
-    const { container } = render(
-      <DepegHistory stablecoinId="usdc-circle" embeddedPreview onDisplayStateChange={onDisplayStateChange} />,
-    );
+    const { container } = renderUsdc({ embeddedPreview: true, onDisplayStateChange });
 
     expect(container.firstChild).toBeNull();
     expect(onDisplayStateChange).toHaveBeenLastCalledWith(false);
@@ -347,9 +303,7 @@ describe("DepegHistory embedded preview handoff", () => {
   it("keeps the preview beside the retry notice when the read fails with nothing admitted", () => {
     const onDisplayStateChange = vi.fn();
     mockEvents([], { error: new Error("history unavailable"), refetch: vi.fn() });
-    const { container } = render(
-      <DepegHistory stablecoinId="usdc-circle" embeddedPreview onDisplayStateChange={onDisplayStateChange} />,
-    );
+    const { container } = renderUsdc({ embeddedPreview: true, onDisplayStateChange });
 
     expect(within(container).getByRole("button", { name: /retry/i })).toBeTruthy();
     expect(container.querySelector("table")).toBeNull();
@@ -374,10 +328,10 @@ describe("DepegHistory embedded preview handoff", () => {
       <DepegHistory stablecoinId="usdc-circle" embeddedPreview onDisplayStateChange={onDisplayStateChange} />,
     );
 
-    expect(screen.getByText(/Recorded history can extend beyond the Peg Score window/)).toBeTruthy();
-    expect(screen.getByText("No depeg incidents in the recorded history.")).toBeTruthy();
-    expect(screen.queryByText(/archived incidents/)).toBeNull();
-    expect(screen.queryByText(/Recorded history; coverage may be incomplete/)).toBeNull();
+    expectText(/Recorded history can extend beyond the Peg Score window/);
+    expectText("No depeg incidents in the recorded history.");
+    expectNoText(/archived incidents/);
+    expectNoText(/Recorded history; coverage may be incomplete/);
     await waitFor(() => expect(onDisplayStateChange).toHaveBeenLastCalledWith(true));
   });
 

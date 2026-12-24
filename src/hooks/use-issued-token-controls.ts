@@ -13,6 +13,13 @@ export function useIssuedTokenControls(token: string | null, issuing: boolean) {
   const tokenCodeRef = useRef<HTMLElement | null>(null);
   const copyTokenButtonRef = useRef<HTMLButtonElement | null>(null);
 
+  const copyTimer = useRef<number | undefined>(undefined);
+  const copySequence = useRef(0);
+  useEffect(() => () => {
+    copySequence.current++;
+    window.clearTimeout(copyTimer.current);
+  }, [token]);
+
   useEffect(() => {
     if (!token) return;
     copyTokenButtonRef.current?.focus();
@@ -21,7 +28,10 @@ export function useIssuedTokenControls(token: string | null, issuing: boolean) {
   const retainIssuedToken = useUnsavedTokenGuard(token, tokenSecured, issuing);
 
   const copyText = useCallback((kind: "token" | "curl", value: string) => {
+    const sequence = ++copySequence.current;
+    window.clearTimeout(copyTimer.current);
     void writeClipboardText(value).then((result) => {
+      if (sequence !== copySequence.current) return;
       if (!result.ok) {
         setCopied(null);
         setCopyError("Copy failed. Select the text and copy it manually before leaving this page.");
@@ -33,7 +43,7 @@ export function useIssuedTokenControls(token: string | null, issuing: boolean) {
         clearPendingApiKey(value);
         setTokenSecured(true);
       }
-      window.setTimeout(() => setCopied(null), 1800);
+      copyTimer.current = window.setTimeout(() => setCopied(null), 1800);
     });
   }, []);
 

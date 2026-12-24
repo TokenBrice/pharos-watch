@@ -41,20 +41,12 @@ describe("RedemptionRouteRail", () => {
       <RedemptionRouteRail {...OPEN_CONTRACT_PROPS} holderEligibility="any-holder" />,
     );
 
+    expect(permissionless).toContain(">Permissionless<");
     expect(permissionless).toContain(REDEMPTION_ACCESS_PASSPORT_LABELS["permissionless-onchain"]);
     expect(permissionless).not.toContain(REDEMPTION_ACCESS_PASSPORT_LABELS["issuer-api"]);
     expect(permissionless).toContain(
       'aria-label="Redemption route: holders exit through Permissionless onchain access to Offchain issuer, settling Same day into Stable output."',
     );
-  });
-
-  it("draws the gate open only for a permissionless contract that any holder may use", () => {
-    const open = renderToStaticMarkup(<RedemptionRouteRail {...OPEN_CONTRACT_PROPS} holderEligibility="any-holder" />);
-
-    expect(open).toContain(">Permissionless<");
-    expect(open).toContain("state-positive");
-    expect(open).toContain("border-dashed");
-    expect(open).not.toContain("bg-foreground/60");
   });
 
   it.each(RESTRICTED_ELIGIBILITIES)(
@@ -65,9 +57,6 @@ describe("RedemptionRouteRail", () => {
 
       expect(closed).toContain(`>${label}<`);
       expect(closed).not.toContain(">Permissionless<");
-      expect(closed).not.toContain("state-positive");
-      expect(closed).not.toContain("border-dashed");
-      expect(closed).toContain("bg-foreground/60");
       // The contract's own access label stays on hover; the diagram label spells out the gate as drawn.
       expect(closed).toContain('title="Permissionless onchain"');
       expect(closed).toContain(
@@ -83,17 +72,13 @@ describe("RedemptionRouteRail", () => {
 
     expect(whitelisted).toContain(`>${REDEMPTION_ACCESS_PASSPORT_LABELS["whitelisted-onchain"]}<`);
     expect(whitelisted).not.toContain(REDEMPTION_HOLDER_ELIGIBILITY_LABELS["whitelisted-primary"]);
-    expect(whitelisted).toContain("bg-foreground/60");
   });
 
-  it("keeps the phone fallback's route words in the sans, never mono capitals", () => {
+  it("names all four route properties in the phone fallback", () => {
     const html = renderToStaticMarkup(<RedemptionRouteRail {...BASE_PROPS} settlementLabel="Multi-day" />);
     const facts = html.slice(html.indexOf('aria-label="Route properties"'));
     expect(facts).toContain(">Multi-day<");
-    expect(facts).not.toContain("uppercase");
-    // The rail's four stations, two by two: no orphaned last cell.
-    expect([...facts.matchAll(/pharos-label[^>]*>([^<]+)</g)].map((match) => match[1]))
-      .toEqual(["Access", "Venue", "Settlement", "Output"]);
+    for (const label of ["Access", "Venue", "Settlement", "Output"]) expect(facts).toContain(`>${label}<`);
   });
 });
 

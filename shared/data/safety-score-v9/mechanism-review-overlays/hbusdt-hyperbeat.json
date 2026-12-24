@@ -1,0 +1,45 @@
+{
+  "overlays": [
+    {
+      "_order": 253,
+      "assetId": "hbusdt-hyperbeat",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Hyperbeat USDT vault documentation (strategy description, Hyperbeat core as strategist, RockawayX risk oversight, 20% performance fee, Instant vs Classic two-day redemption, audit and risk FAQs)",
+          "url": "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault"
+        },
+        {
+          "label": "Hyperbeat proof-of-solvency documentation (real-time cryptographic asset-and-liability verification via the independent Accountable dashboard: Merkle Sum Trees, secure enclaves, zero-knowledge proofs)",
+          "url": "https://docs.hyperbeat.org/resources/proof-of-solvency"
+        },
+        {
+          "label": "Hyperbeat USDT (hbUSDT) builder/integration documentation (Midas-powered vault; deposit and redemption contract mechanics; redeemInstant with 0.5% fee or redeemRequest processed within 48 hours without fee; redemption status via Midas off-chain API)",
+          "url": "https://docs.hyperbeat.org/hyperbeat-builder-codes/vaults/hyperbeat-usdt.md"
+        },
+        {
+          "label": "Hyperbeat audits page (links to Hyperbeat audit reports repository and to Midas, August Digital, and Morpho audit resources)",
+          "url": "https://docs.hyperbeat.org/resources/audits.md"
+        },
+        {
+          "label": "Accountable Hyperbeat solvency dashboard (returned HTTP 503 Service Unavailable when queried during this review on 2026-07-20)",
+          "url": "https://accountable.hyperbeat.org/"
+        }
+      ],
+      "notes": "CLAIM AND SEGREGATION (limited). Hyperbeat's documentation describes hbUSDT as an automated DeFi strategy vault share over USDT-denominated deployments in the HyperEVM ecosystem, with a documented holder exit: Instant Redemption (immediate, 0.5% fee, liquidity permitting) or Classic Redemption through the named redemption contract, processed within 48 hours without fee or slippage. The holder claim is therefore a documented, contract-exercisable pro-rata vault claim. It is only self-reported documentation plus the contracts: the documentation's own Legal page is empty, no terms of service, trust, segregated-account, or bankruptcy-remoteness language was located for Hyperbeat or Midas in relation to hbUSDT, and the FAQ expressly discloses strategy risks (smart-contract risk, impermanent loss) rather than any reserve guarantee. That is self-reported with material gaps, hence limited. CUSTODY CONTINUITY (limited). Deposited assets are dynamically deployed into HyperEVM protocols under Hyperbeat core as strategist with RockawayX providing risk oversight — the 'custodian' is the set of on-chain destination protocols, not a named institutional custodian; there is no custodian-failure succession or replacement disclosure. Continuity evidence is the documented proof-of-solvency design (independent cryptographic verification of asset and liability data from on-chain and off-chain sources) and the documented redemption contracts; the gap is that no named custodian, venue allocation, or failure-handling arrangement is published, hence limited. ASSURANCE AND RECONCILIATION (limited). The proof-of-solvency documentation describes an independent, real-time solvency dashboard operated by Accountable using Merkle Sum Trees, secure enclaves (Nitro/SGX/SEV/TDX), and zero-knowledge proofs to reconcile assets and liabilities, and the vault FAQ reports three audits (Hacken twice, Sherlock once) with the audits page linking the report repositories. However, the Accountable dashboard returned HTTP 503 when queried during this review on 2026-07-20, so current continuous operation of the independent reconciliation could not be established (a prior Pharos review on 2026-07-15 likewise found the dashboard unavailable and the latest public proof timestamp 2026-05-18); the audits cover smart-contract code, not reserve reconciliation. Documented independent design plus named audits, but unverifiable current operation — limited, taking the lower tier over adequate. NOT ESTABLISHED: any legal claim or segregated reserve for holders; named custodians or per-venue asset allocations; current live operation of the Accountable proof feed; the content of the Hacken/Sherlock reports (linked but individual findings not reviewed here); any regulator registration of Hyperbeat or the vault. Holder exit update (HyperEVM block 54652942, 2026-12-23): the Midas redemption contract named above is paused and was already paused at block 40439370 on 2026-07-14. The open exit is an instant permissionless withdrawal on 0xa5aaed97162dea2ddd1f33144bba94a12a4bc16c that pays Hyperbeat USD+ (masterUSD) vault shares with no fee. The vault is being wound down.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

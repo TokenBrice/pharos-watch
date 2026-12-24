@@ -80,6 +80,6 @@
         "url": "https://gnosisscan.io/block/49496158"
       }
     ],
-    "uncertainty": "Smart-contract custody on Gnosis Chain provides technical separation of Savings xDAI vault shares under Bread.sol rules, including the rescueToken() guard against withdrawing the savings vault token. However, the proxy is upgradeable with zero timelock by the 5-of-10 Bread Cooperative Safe, and no legal segregation, bankruptcy-remoteness opinion, or enforceable off-chain prohibition against governance-initiated reuse exists."
+    "uncertainty": "Smart-contract custody on Gnosis Chain provides technical separation of Savings xDAI vault shares under Bread.sol rules, including the rescueToken() guard against withdrawing the savings vault token. However, the proxy is upgradeable with zero timelock by the 5-of-11 Bread Cooperative Safe, and no legal segregation, bankruptcy-remoteness opinion, or enforceable off-chain prohibition against governance-initiated reuse exists."
   }
 }

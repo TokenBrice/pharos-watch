@@ -87,6 +87,44 @@ export interface SupplyChainGuardResult {
   state: ChainDropoutState;
 }
 
+function resolveCanonicalChainId(
+  label: string,
+  row: NonNullable<PeggedAsset["chainCirculating"]>[string],
+): string | undefined {
+  return canonicalizeChainCirculating({ [label]: row }).keys().next().value;
+}
+
+function resetPairIncident(
+  pair: PairState,
+  release?: {
+    baselineUsd: number;
+    observedAt: number;
+    baselineSource?: PairState["baselineSource"];
+    releasedAt?: number;
+    clearPendingIncrease?: boolean;
+  },
+): void {
+  if (release) {
+    pair.baselineUsd = release.baselineUsd;
+    pair.baselineObservedAt = release.observedAt;
+    if (release.baselineSource) pair.baselineSource = release.baselineSource;
+    if (release.releasedAt != null) pair.releasedAt = release.releasedAt;
+    if (release.clearPendingIncrease) {
+      delete pair.pendingIncreaseUsd;
+      delete pair.pendingIncreaseAt;
+    }
+  }
+  pair.quarantinedSince = null;
+  delete pair.ambiguousSince;
+  delete pair.heldTotalUsd;
+}
+
+interface AssetConservation {
+  gains: number;
+  vettedTotal: number;
+  vettedComplete: boolean;
+}
+
 function pairKey(assetId: string, identity: string): string {
   return JSON.stringify([assetId, identity]);
 }
@@ -352,7 +390,7 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
     const canonical = canonicalizeChainCirculating(rows);
     const observedAt = previous.supplyObservedAt ?? now;
     for (const [label, row] of Object.entries(rows)) {
-      const chainId = canonicalizeChainCirculating({ [label]: row }).keys().next().value as string | undefined;
+      const chainId = resolveCanonicalChainId(label, row);
       // An aggregate remainder is not a provider chain observation or a dropout baseline.
       if (chainId && chainId === previous.supplyGapFill?.missingChainId) continue;
       const key = pairKey(assetId, chainId ?? `label:${label}`);
@@ -379,21 +417,11 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
   }
 }
 
-export async function guardChainDropouts(input: {
-  assets: PeggedAsset[];
-  now: number;
-  state: ChainDropoutState;
-  stateReadFailed?: boolean;
-  /** Last accepted publication; recovers sticky quarantines when the persisted state is unreadable. */
-  previousAssetsById?: ReadonlyMap<string, PeggedAsset>;
-  skipAssetIds?: ReadonlySet<string>;
-  chainRpcs?: Map<string, ChainRpcConfig>;
-  fxFallbackRates?: Record<string, number>;
-  signal?: AbortSignal;
-}): Promise<SupplyChainGuardResult> {
-  const { now, signal } = input;
-  // The caller owns this newly loaded generation; no module-global mutable state.
-  const state = input.state;
+function prepareDropoutState(
+  state: ChainDropoutState,
+  previousAssetsById: ReadonlyMap<string, PeggedAsset> | undefined,
+  now: number,
+): Set<string> {
   // A stale pair is older than the carry allowance relative to the previous run (the loaded state's newest
   // valid clock, never wall time, so a sync outage ages nothing), unquarantined and unreleased: it was last
   // written by a run that skipped its asset (out of scope, gap-filled or restored) and is no baseline. A change
@@ -410,7 +438,7 @@ export async function guardChainDropouts(input: {
   const staleKeys = new Set(Object.keys(state.pairs).filter((key) => state.pairs[key].quarantinedSince == null
     && state.pairs[key].releasedAt == null && stateClock - state.pairs[key].baselineObservedAt > SUPPLEMENTAL_RESTORE_MAX_AGE_SEC
     && newlyGuarded(state.pairs[key].assetId)));
-  if (input.previousAssetsById) recoverStateFromPublication(state, input.previousAssetsById, now, staleKeys);
+  if (previousAssetsById) recoverStateFromPublication(state, previousAssetsById, now, staleKeys);
   // A label pair whose chain has since been registered is that chain's pair. Left as `label:`, it reads as an
   // omitted identity, nulls the registered row and stays flagged forever. The chain's own pair wins.
   for (const [key, pair] of Object.entries(state.pairs)) {
@@ -432,12 +460,26 @@ export async function guardChainDropouts(input: {
     if (entry.policy === "retire-baseline" && entry.reviewedAt <= now && pair
       && pair.baselineObservedAt === entry.baselineObservedAt && pair.baselineUsd === entry.baselineUsd) delete state.pairs[key];
   }
-  const result: SupplyChainGuardResult = { flagged: 0, repaired: 0, quarantinedAssetIds: [], unavailableAssetIds: [], historyFetches: 0, stateReadFailed: input.stateReadFailed ?? false, state };
+  return staleKeys;
+}
+
+function collectDropoutCandidates(
+  assets: PeggedAsset[],
+  state: ChainDropoutState,
+  staleKeys: Set<string>,
+  now: number,
+  skipAssetIds: ReadonlySet<string> | undefined,
+  result: SupplyChainGuardResult,
+): {
+  candidates: Candidate[];
+  fillDefaultAssets: Map<PeggedAsset, number>;
+  conservation: Map<PeggedAsset, AssetConservation>;
+} {
   const candidates: Candidate[] = [];
   const fillDefaultAssets = new Map<PeggedAsset, number>();
   // Per asset: same-run gains on healthy chains, and the pre-run vetted whole-asset total
   // (each chain at its persisted/prev-day reference, before this run moves any baseline).
-  const conservation = new Map<PeggedAsset, { gains: number; vettedTotal: number; vettedComplete: boolean }>();
+  const conservation = new Map<PeggedAsset, AssetConservation>();
   const knownPairsByAssetId = new Map<string, PairState[]>();
   for (const [key, pair] of Object.entries(state.pairs)) {
     if ((pair.baselineUsd < CHAIN_DROPOUT_POLICY.minBaselineUsd && pair.quarantinedSince == null) || staleKeys.has(key)) continue;
@@ -445,11 +487,11 @@ export async function guardChainDropouts(input: {
     pairs.push(pair);
     knownPairsByAssetId.set(pair.assetId, pairs);
   }
-  for (const asset of input.assets) {
+  for (const asset of assets) {
     const meta = WORKER_ACTIVE_META_BY_ID.get(String(asset.id));
     // Scope is list-supplied supply, whatever the detail provider: a `llamaId` plus a DefiLlama (or not yet
     // defaulted) source. The llamaId excludes supplemental rows that carry `defillama` from another endpoint.
-    if (!meta || !meta.llamaId || asset.frozen || asset.supplyRestored || input.skipAssetIds?.has(meta.id) || (asset.supplySource && asset.supplySource !== "defillama")) continue;
+    if (!meta || !meta.llamaId || asset.frozen || asset.supplyRestored || skipAssetIds?.has(meta.id) || (asset.supplySource && asset.supplySource !== "defillama")) continue;
     const pegKey = asset.pegType ?? pegTypeFromCurrency(meta.flags.pegCurrency);
     if (!pegKey) continue;
     if (getCirculatingRawOrNull(asset) == null) continue;
@@ -462,7 +504,7 @@ export async function guardChainDropouts(input: {
     const rows = asset.chainCirculating ?? (asset.chainCirculating = {});
     const groups = new Map<string, { chainId?: string; labels: string[] }>();
     for (const [label, row] of Object.entries(rows)) {
-      const chainId = canonicalizeChainCirculating({ [label]: row }).keys().next().value as string | undefined;
+      const chainId = resolveCanonicalChainId(label, row);
       const identity = chainId ?? `label:${label}`;
       const group = groups.get(identity);
       if (group) group.labels.push(label);
@@ -533,12 +575,10 @@ export async function guardChainDropouts(input: {
       if (!flagged) {
         if (observation.current != null && !fillDefaultAssets.has(asset)) {
           acceptHealthyObservation(pair, observation.current, pendingIncrease, now);
-          pair.quarantinedSince = null;
+          resetPairIncident(pair);
           delete pair.chartPoint;
           delete pair.chartAttemptedAt;
           state.pairs[key] = pair;
-          delete pair.ambiguousSince;
-          delete pair.heldTotalUsd;
         }
         continue;
       }
@@ -548,29 +588,34 @@ export async function guardChainDropouts(input: {
       if (reviewed?.policy === "accept-observed-collapse" && !fillDefaultAssets.has(asset) && observation.current != null
         && (!reviewed.reviewedChainUsdRange || (observation.current >= reviewed.reviewedChainUsdRange[0]
           && observation.current <= reviewed.reviewedChainUsdRange[1]))) {
-        pair.baselineUsd = observation.current;
-        pair.baselineObservedAt = now;
-        pair.quarantinedSince = null;
-        pair.releasedAt = now;
-        delete pair.ambiguousSince;
-        delete pair.heldTotalUsd;
+        resetPairIncident(pair, { baselineUsd: observation.current, observedAt: now, releasedAt: now });
         continue;
       }
       candidates.push({ asset, labels: group.labels, pegKey, state: pair, resolved: false, firstFlaggedAt: pair.quarantinedSince!, evidence: { ...(group.chainId ? { chainId: group.chainId } : {}), chainLabel: pair.chainLabel, listCurrentUsd: observation.current, baselineUsd: pair.baselineUsd, baselineObservedAt: pair.baselineObservedAt, baselineSource, resolution: "unavailable" } });
     }
   }
-  const chainRpcs = input.chainRpcs ?? buildChainRpcs();
+  return { candidates, fillDefaultAssets, conservation };
+}
+
+async function applyNativeAndHistoryRepairs(
+  candidates: Candidate[],
+  state: ChainDropoutState,
+  chainRpcs: Map<string, ChainRpcConfig>,
+  fxFallbackRates: Record<string, number> | undefined,
+  now: number,
+  result: SupplyChainGuardResult,
+  signal?: AbortSignal,
+): Promise<Set<PeggedAsset>> {
   // A complete reviewed native/canonical aggregate can replace the whole
   // affected generation. Unlike an additive one-chain repair, this measures
   // every healthy leg too, so a persisted attribution hold cannot double count.
   const nativeRecovered = new Set<PeggedAsset>();
   const nativeAttempted = new Set<PeggedAsset>();
   for (const candidate of candidates) {
-    if (candidate.resolved) continue;
-    if (nativeAttempted.has(candidate.asset)) continue;
+    if (candidate.resolved || nativeAttempted.has(candidate.asset)) continue;
     const meta = WORKER_ACTIVE_META_BY_ID.get(candidate.state.assetId);
     const selected = meta ? selectCuratedAggregateOnchainSupplyProbeContracts(meta) : null;
-    const priceUsd = getPegReferencePriceUsd(candidate.state.assetId, candidate.pegKey, input.fxFallbackRates);
+    const priceUsd = getPegReferencePriceUsd(candidate.state.assetId, candidate.pegKey, fxFallbackRates);
     if (!meta || !selected || priceUsd == null) continue;
     nativeAttempted.add(candidate.asset);
     const observed = await fetchCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, signal);
@@ -581,9 +626,10 @@ export async function guardChainDropouts(input: {
       || observed.observedAt > nativeReadNow + SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC
       || nativeReadNow - observed.observedAt > 2 * CRON_INTERVALS["sync-stablecoins"]) continue;
     const rows = Object.values(observed.chainCirculating);
+    const rowsSum = rows.reduce((sum, row) => sum + row.current, 0);
     if (rows.some((row) => !Number.isFinite(row.current) || row.current < 0)
       || selected.some(({ config }) => !rows.some((row) => row.chainId === config.chain))
-      || rows.reduce((sum, row) => sum + row.current, 0) !== observed.mcap) continue;
+      || Math.abs(rowsSum - observed.mcap) > Math.max(0.01, observed.mcap * 1e-12)) continue;
     const affected = candidates.filter((entry) => entry.asset === candidate.asset);
     if (affected.some((entry) => !rows.some((row) => row.chainId === entry.state.chainId))) continue;
     for (const entry of affected) {
@@ -609,15 +655,13 @@ export async function guardChainDropouts(input: {
       delete pair.fillDefaultCarryBlocked;
       const row = rows.find((value) => value.chainId === pair.chainId);
       if (!row) continue;
-      pair.baselineUsd = row.current;
-      pair.baselineObservedAt = observed.observedAt;
-      pair.baselineSource = "state";
-      pair.quarantinedSince = null;
-      pair.releasedAt = observed.observedAt;
-      delete pair.ambiguousSince;
-      delete pair.heldTotalUsd;
-      delete pair.pendingIncreaseUsd;
-      delete pair.pendingIncreaseAt;
+      resetPairIncident(pair, {
+        baselineUsd: row.current,
+        observedAt: observed.observedAt,
+        baselineSource: "state",
+        releasedAt: observed.observedAt,
+        clearPendingIncrease: true,
+      });
     }
     result.repaired += affected.length;
     nativeRecovered.add(asset);
@@ -626,15 +670,12 @@ export async function guardChainDropouts(input: {
   for (const candidate of candidates) {
     throwIfAborted(signal);
     if (candidate.resolved || nativeRecovered.has(candidate.asset)) continue;
-    const onchain = await readOnchain(candidate, chainRpcs, input.fxFallbackRates, signal);
+    const onchain = await readOnchain(candidate, chainRpcs, fxFallbackRates, signal);
     if (onchain == null) continue;
-    if (onchain > CHAIN_DROPOUT_POLICY.collapseRatio * candidate.state.baselineUsd) {
-      repair(candidate, onchain, now, "onchain-total-supply");
-      result.repaired++;
-    } else {
+    repair(candidate, onchain, now, "onchain-total-supply");
+    result.repaired++;
+    if (onchain <= CHAIN_DROPOUT_POLICY.collapseRatio * candidate.state.baselineUsd) {
       // The native read is the vetted amount: publish it (not the disproven list value) and release.
-      repair(candidate, onchain, now, "onchain-total-supply");
-      result.repaired++;
       candidate.state.baselineUsd = onchain;
       candidate.state.baselineObservedAt = now;
       candidate.state.baselineSource = "state";
@@ -656,7 +697,19 @@ export async function guardChainDropouts(input: {
       result.repaired++;
     }
   }
-  for (const asset of input.assets) {
+  return nativeRecovered;
+}
+
+function finalizeDropoutAssetStates(
+  assets: PeggedAsset[],
+  candidates: Candidate[],
+  fillDefaultAssets: Map<PeggedAsset, number>,
+  conservation: Map<PeggedAsset, AssetConservation>,
+  nativeRecovered: Set<PeggedAsset>,
+  now: number,
+  result: SupplyChainGuardResult,
+): void {
+  for (const asset of assets) {
     if (nativeRecovered.has(asset)) continue;
     let affected = candidates.filter((candidate) => candidate.asset === asset && (!candidate.resolved || candidate.evidence.repairedCurrentUsd != null || candidate.evidence.reviewedExclusion != null));
     if (affected.length === 0) continue;
@@ -746,11 +799,12 @@ export async function guardChainDropouts(input: {
         if (listCurrent == null || !point || point.pointDate <= firstFlaggedAt || point.pointDate > now
           || now - point.pointDate > CHAIN_DROPOUT_POLICY.chartMaxAgeSec
           || point.valueUsd > CHAIN_DROPOUT_POLICY.collapseRatio * candidate.state.baselineUsd) continue;
-        candidate.state.baselineUsd = listCurrent;
-        candidate.state.baselineObservedAt = now;
-        candidate.state.baselineSource = "state";
-        candidate.state.quarantinedSince = null;
-        candidate.state.releasedAt = now;
+        resetPairIncident(candidate.state, {
+          baselineUsd: listCurrent,
+          observedAt: now,
+          baselineSource: "state",
+          releasedAt: now,
+        });
         candidate.resolved = true;
         warn("supply-chain-guard-immaterial-chart-release", "Later daily series confirms lower immaterial chain level; accepting list observation", {
           assetId: candidate.state.assetId, chainLabel: candidate.state.chainLabel, firstFlaggedAt,
@@ -825,27 +879,25 @@ export async function guardChainDropouts(input: {
           }
         }
       }
-    } else {
-      if (repairs.length > 0) {
-        asset.supplySource = "defillama-chain-repair";
-        // The aggregate clock is the oldest component observation: every admitted repair clock
-        // (native local reads included — the repair names when its own read observed the value)
-        // and, when the provider row names one, the incoming list clock. A repair without a usable
-        // clock leaves the aggregate clock missing; it never borrows another component's clock and
-        // is never synthesized as 0/NaN. A native-only repair therefore stamps the aggregate from
-        // its own read instead of publishing an unclocked partially current total.
-        const repairClocks = repairs
-          .map((candidate) => candidate.evidence.observedAt)
-          .filter((clock): clock is number => typeof clock === "number" && Number.isSafeInteger(clock) && clock > 0);
-        if (repairClocks.length === repairs.length) {
-          const incomingClock = supplyObservationClock(asset);
-          asset.supplyObservedAt = Math.min(
-            ...repairClocks,
-            ...(incomingClock == null ? [] : [incomingClock]),
-          );
-        } else {
-          delete asset.supplyObservedAt;
-        }
+    } else if (repairs.length > 0) {
+      asset.supplySource = "defillama-chain-repair";
+      // The aggregate clock is the oldest component observation: every admitted repair clock
+      // (native local reads included — the repair names when its own read observed the value)
+      // and, when the provider row names one, the incoming list clock. A repair without a usable
+      // clock leaves the aggregate clock missing; it never borrows another component's clock and
+      // is never synthesized as 0/NaN. A native-only repair therefore stamps the aggregate from
+      // its own read instead of publishing an unclocked partially current total.
+      const repairClocks = repairs
+        .map((candidate) => candidate.evidence.observedAt)
+        .filter((clock): clock is number => typeof clock === "number" && Number.isSafeInteger(clock) && clock > 0);
+      if (repairClocks.length === repairs.length) {
+        const incomingClock = supplyObservationClock(asset);
+        asset.supplyObservedAt = Math.min(
+          ...repairClocks,
+          ...(incomingClock == null ? [] : [incomingClock]),
+        );
+      } else {
+        delete asset.supplyObservedAt;
       }
     }
     // An exclusion-only row still names its incident; each exclusion also retains its own recovery clock.
@@ -858,6 +910,18 @@ export async function guardChainDropouts(input: {
       chains: affected.map((candidate) => candidate.evidence),
     };
   }
+}
+
+function enforceFillDefaultAndPerimeterRules(
+  assets: PeggedAsset[],
+  candidates: Candidate[],
+  fillDefaultAssets: Map<PeggedAsset, number>,
+  conservation: Map<PeggedAsset, AssetConservation>,
+  nativeRecovered: Set<PeggedAsset>,
+  state: ChainDropoutState,
+  now: number,
+  result: SupplyChainGuardResult,
+): void {
   // The same fill price rescales every list bucket, including history. A sub-$1M chain or an
   // already-rescaled baseline cannot detect that collapse; admit only native evidence or bounded guard carry.
   for (const [asset, listTotal] of fillDefaultAssets) {
@@ -922,11 +986,13 @@ export async function guardChainDropouts(input: {
   // from before the review count another quantity. Withhold each until it can no longer predate it (R1).
   for (const entry of SUPPLY_PERIMETER_CHANGES) {
     if (entry.stablecoinId == null || entry.changedAt > now) continue;
-    const asset = input.assets.find((candidate) => String(candidate.id) === entry.stablecoinId);
+    const asset = assets.find((candidate) => String(candidate.id) === entry.stablecoinId);
     if (!asset) continue;
     const ageDays = (now - entry.changedAt) / 86_400;
-    const rows = Object.entries(asset.chainCirculating ?? {}).filter(([label, row]) =>
-      entry.chainIds.some((chainId) => canonicalizeChainCirculating({ [label]: row }).has(chainId))).map(([, row]) => row);
+    const rows = Object.entries(asset.chainCirculating ?? {}).filter(([label, row]) => {
+      const chainId = resolveCanonicalChainId(label, row);
+      return chainId != null && entry.chainIds.some((id) => id === chainId);
+    }).map(([, row]) => row);
     for (const row of [asset, ...rows]) {
       if (ageDays < 2) row.circulatingPrevDay = null;
       if (ageDays < 8) row.circulatingPrevWeek = null;
@@ -938,6 +1004,44 @@ export async function guardChainDropouts(input: {
     if (pair.baselineUsd < CHAIN_DROPOUT_POLICY.minBaselineUsd && pair.quarantinedSince == null && pair.releasedAt == null
       && !((pair.pendingIncreaseUsd ?? 0) >= CHAIN_DROPOUT_POLICY.minBaselineUsd)) delete state.pairs[key];
   }
+}
+
+export async function guardChainDropouts(input: {
+  assets: PeggedAsset[];
+  now: number;
+  state: ChainDropoutState;
+  stateReadFailed?: boolean;
+  /** Last accepted publication; recovers sticky quarantines when the persisted state is unreadable. */
+  previousAssetsById?: ReadonlyMap<string, PeggedAsset>;
+  skipAssetIds?: ReadonlySet<string>;
+  chainRpcs?: Map<string, ChainRpcConfig>;
+  fxFallbackRates?: Record<string, number>;
+  signal?: AbortSignal;
+}): Promise<SupplyChainGuardResult> {
+  const { now, signal, state } = input;
+  const staleKeys = prepareDropoutState(state, input.previousAssetsById, now);
+  const result: SupplyChainGuardResult = {
+    flagged: 0,
+    repaired: 0,
+    quarantinedAssetIds: [],
+    unavailableAssetIds: [],
+    historyFetches: 0,
+    stateReadFailed: input.stateReadFailed ?? false,
+    state,
+  };
+  const { candidates, fillDefaultAssets, conservation } = collectDropoutCandidates(
+    input.assets, state, staleKeys, now, input.skipAssetIds, result,
+  );
+  const chainRpcs = input.chainRpcs ?? buildChainRpcs();
+  const nativeRecovered = await applyNativeAndHistoryRepairs(
+    candidates, state, chainRpcs, input.fxFallbackRates, now, result, signal,
+  );
+  finalizeDropoutAssetStates(
+    input.assets, candidates, fillDefaultAssets, conservation, nativeRecovered, now, result,
+  );
+  enforceFillDefaultAndPerimeterRules(
+    input.assets, candidates, fillDefaultAssets, conservation, nativeRecovered, state, now, result,
+  );
   if (result.flagged > 0) warn("supply-chain-dropout", "Guarded anomalous DefiLlama chain supply observations", { reason: "supply-chain-dropout", flagged: result.flagged, repaired: result.repaired, quarantinedAssetIds: result.quarantinedAssetIds, unavailableAssetIds: result.unavailableAssetIds, historyFetches: result.historyFetches, stateReadFailed: result.stateReadFailed });
   return result;
 }

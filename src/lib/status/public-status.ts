@@ -159,7 +159,7 @@ export function getPublicHealthWarningPresentation(
   if (warning.startsWith(CACHE_QUALITY_WARNING_PREFIXES[0])) {
     return {
       title: "Input quality notice",
-      detail: `The latest update reported incomplete inputs (${warning.slice(CACHE_QUALITY_WARNING_PREFIXES[0].length)}). The published data is current.`,
+      detail: `The latest update reported incomplete inputs (${warning.slice(CACHE_QUALITY_WARNING_PREFIXES[0].length)}).`,
     };
   }
 

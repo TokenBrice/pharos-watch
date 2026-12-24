@@ -107,8 +107,8 @@ describe("digest mirror publication", () => {
     expect(stored).toEqual([
       { date: "2026-07-18", title: "Daily title", text: "Daily", extended: "Details", generatedAt,
         digestType: "daily", editionNumber: 8, llm: { servedModel: "claude-sonnet-5" }, editorialStyleVersion: "v2", editorialStyleHash: "abc123" },
-      { date: "2026-07-18-weekly", title: "Signal & Noise", text: "Weekly", extended: "", generatedAt,
-        digestType: "weekly", editionNumber: 0 },
+      { date: "2026-07-18-weekly", title: "", text: "Weekly", extended: "", generatedAt,
+        digestType: "weekly" },
     ]);
   });
 

@@ -1,0 +1,171 @@
+{
+  "entries": [
+    {
+      "_order": 107,
+      "id": "uw-ausd-agora-265117b4ae7ae71c",
+      "assetId": "ausd-agora",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:05d32428c9edb7562d33255d",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:7d7fd35ae1f61fb1351a58bb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:726bf338747d54fd0b1c9c9b",
+        "surface:59b9268e0bf572f097b35579",
+        "surface:d497fc764529098662a7b48c",
+        "surface:ecfe07bf0d692a14354e30f5",
+        "surface:a1315dbcdc2f59e0795e273e"
+      ],
+      "rationale": "Maximum maturity of company cash and reserve-fund bank deposits is undisclosed. The examination identifies balances at regulated institutions but provides no account contract, maturity schedule or maximum tenor for either cash slice; general reserve/redemption terms supply no deposit-specific limit. Do not assume sight deposits or zero days."
+    },
+    {
+      "_order": 108,
+      "id": "uw-ausd-agora-28180024833cb305",
+      "assetId": "ausd-agora",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:af355100f3a266b999a640d4",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:7d7fd35ae1f61fb1351a58bb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:726bf338747d54fd0b1c9c9b",
+        "surface:59b9268e0bf572f097b35579",
+        "surface:d497fc764529098662a7b48c",
+        "surface:ecfe07bf0d692a14354e30f5",
+        "surface:a1315dbcdc2f59e0795e273e"
+      ],
+      "rationale": "Maximum maturity of company cash and reserve-fund bank deposits is undisclosed. The examination identifies balances at regulated institutions but provides no account contract, maturity schedule or maximum tenor for either cash slice; general reserve/redemption terms supply no deposit-specific limit. Do not assume sight deposits or zero days."
+    },
+    {
+      "_order": 109,
+      "id": "uw-ausd-agora-8b39295316ef5c6b",
+      "assetId": "ausd-agora",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1d9108a3bccb66cf27bfbc68",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:231bde08213b16e4f9efc440"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:726bf338747d54fd0b1c9c9b",
+        "surface:59b9268e0bf572f097b35579",
+        "surface:d497fc764529098662a7b48c",
+        "surface:ecfe07bf0d692a14354e30f5",
+        "surface:a1315dbcdc2f59e0795e273e"
+      ],
+      "rationale": "The combined USDC/PYUSD reserve slice has no published whole-position liquidity horizon. The examined report names tokens and controlled wallets but no individual split, applicable withdrawal entitlement, gates or full-slice final realization bound. Transfer speed and Agora holder redemption targets do not establish liquidity of this exact reserve basket."
+    },
+    {
+      "_order": 1994,
+      "id": "xnd-20261106-ausd-agora-capacity",
+      "assetId": "ausd-agora",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:ausd-agora:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:3bac59a38f732b5621a41882",
+        "source:c4853125802c572ebf1fdb24"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ecfe07bf0d692a14354e30f5",
+        "surface:726bf338747d54fd0b1c9c9b"
+      ],
+      "rationale": "Agora Bermuda’s current terms and AUSD product page establish contractual par redemption, with 48/96 business-hour aims and express illiquidity/unavailability/loss delay rights. No reviewed surface publishes an executable amount, quantitative limit, funded facility size or committed completed-payout SLA. Reserve assets and illustrative activity figures are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 147,
+      "id": "source:7d7fd35ae1f61fb1351a58bb",
+      "value": {
+        "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/444c4f3a9642d6a9149e8fa9736469cd03192f55cc7ff3d2326117b0397875b5/docs/assets/2026%20Aug%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
+        "observedAt": "2026-10-03T22:50:57Z",
+        "datumAsOf": "2026-08-31",
+        "location": "August 31 holdings, pages 6 and 9",
+        "excerpt": "Cash held in the Agora Reserve Fund at regulated financial institutions",
+        "assertion": "Separate fund/company cash amounts are disclosed, but no deposit tenor, maturity dates or maximum deposit terms."
+      }
+    },
+    {
+      "_order": 148,
+      "id": "source:231bde08213b16e4f9efc440",
+      "value": {
+        "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/444c4f3a9642d6a9149e8fa9736469cd03192f55cc7ff3d2326117b0397875b5/docs/assets/2026%20Aug%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
+        "observedAt": "2026-10-03T22:50:57Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Stablecoin criteria page 9",
+        "excerpt": "Stablecoin balances included in the Fair Value of Reserve Assets consist of U.S. dollar– denominated stablecoins, including USD Coin (USDC) and PayPal USD (PYUSD)",
+        "assertion": "Identities and wallet custody are disclosed without a full-slice realization/withdrawal maximum."
+      }
+    },
+    {
+      "_order": 2710,
+      "id": "source:3bac59a38f732b5621a41882",
+      "value": {
+        "url": "https://static.agora.finance/termsofuse.pdf",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2026-10-23",
+        "location": "Agora Bermuda Limited Terms, Redemptions, page 6",
+        "excerpt": "Agora aims to facilitate the redemption of AUSD within 48 business hours",
+        "assertion": "Agora’s terms make the 48/96 business-hour timing an aim and expressly reserve delay rights for reserve illiquidity/unavailability/loss, rather than commit completed payouts."
+      }
+    },
+    {
+      "_order": 2711,
+      "id": "source:c4853125802c572ebf1fdb24",
+      "value": {
+        "url": "https://www.agora.finance/product/ausd",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "What is AUSD?",
+        "excerpt": "1:1 with USD. Redeemable at par.",
+        "assertion": "The issuer product page confirms the AUSD par-redemption proposition without an executable capacity amount or facility allocation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 331,
+      "id": "surface:d497fc764529098662a7b48c",
+      "value": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/444c4f3a9642d6a9149e8fa9736469cd03192f55cc7ff3d2326117b0397875b5/docs/assets/2026%20Aug%20-%20Agora%20Dollar%20Reserve%20Report.pdf"
+    }
+  ]
+}

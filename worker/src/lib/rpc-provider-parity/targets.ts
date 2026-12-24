@@ -80,10 +80,8 @@ function reviewedBlockIntervalSec(chainId: string): number {
 
 /**
  * Address provenance: `shared/data/stablecoins/coins/usdc-circle.json`,
- * `usdt-tether.json` (plasma, megaeth), and `usde-ethena.json` (blast,
- * robinhood). Public pin provenance: onchain-supply-probe.ts and
- * public-rpc-registry.ts. The 2026-10-15 reviewed public pins for Celo, XDC,
- * Robinhood and Arc each matched Dwellir's numeric state and ten-block log
+ * `usdt-tether.json` (plasma, megaeth), and `usde-ethena.json` (robinhood). Public pin provenance: onchain-supply-probe.ts and
+ * public-rpc-registry.ts. The 2026-10-15 reviewed public pins for Celo, XDC and Arc each matched Dwellir's numeric state and ten-block log
  * identities in three serial reads; see the provider-parity API documentation.
  */
 /** 2026-10-05T19:15Z: every target's H1/Multicall3/ArbSys/H2 domain was probed.
@@ -117,14 +115,13 @@ export const RPC_PARITY_TARGETS: readonly RpcParityTarget[] = [
   { chainId: "zksync", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4", blockTimeSec: 1, comparator: { source: "pin", url: "https://mainnet.era.zksync.io" } },
   { chainId: "stable", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x8a2b28364102bea189d99a475c494330ef2bdd0b", blockTimeSec: 1, comparator: { source: "pin", url: "https://rpc.stable.xyz" } },
   { chainId: "megaeth", latestStateProbe: "multicall3-block-number", coinId: "usdt-tether", contract: "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb", blockTimeSec: 0.01, comparator: { source: "pin", url: "https://mainnet.megaeth.com/rpc" } },
-  // Reviewed keyless dRPC pin avoids the census Alchemy bearer origin.
-  { chainId: "worldchain", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x79a02482a880bce3f13e09da970dc34db4cd24d1", blockTimeSec: 2, comparator: { source: "pin", url: "https://worldchain.drpc.org" } },
+  // Reviewed keyless thirdweb pin avoids the census Alchemy bearer origin.
+  { chainId: "worldchain", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x79a02482a880bce3f13e09da970dc34db4cd24d1", blockTimeSec: 2, comparator: { source: "pin", url: "https://480.rpc.thirdweb.com" } },
   { chainId: "scroll", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x06efdbff2a14a7c8e15944d1f4a48f9f95f663a4", blockTimeSec: 3, comparator: { source: "pin", url: "https://rpc.scroll.io" } },
   { chainId: "unichain", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x078d782b760474a361dda0af3839290b0ef57ad6", blockTimeSec: 1, comparator: { source: "pin", url: "https://mainnet.unichain.org" } },
   { chainId: "xdc", latestStateProbe: "state-bracket", coinId: "usdc-circle", contract: "0xfa2958cb79b0491cc627c1557f441ef849ca8eb1", blockTimeSec: 2, comparator: { source: "pin", url: "https://erpc.xinfin.network" } },
-  { chainId: "blast", latestStateProbe: "multicall3-block-number", coinId: "usde-ethena", contract: "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34", blockTimeSec: 2, comparator: { source: "pin", url: "https://rpc.blast.io" } },
   { chainId: "manta", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xb73603c5d87fa094b7314c74ace2e64d165016fb", blockTimeSec: 12, comparator: { source: "pin", url: "https://pacific-rpc.manta.network/http" } },
-  { chainId: "robinhood", latestStateProbe: "arbsys-block-number", coinId: "usde-ethena", contract: "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34", blockTimeSec: 1, comparator: { source: "pin", url: "https://robinhood-rpc.publicnode.com" } },
+  { chainId: "robinhood", latestStateProbe: "arbsys-block-number", coinId: "usde-ethena", contract: "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34", blockTimeSec: 1, comparator: { source: "pin", url: "https://rpc.mainnet.chain.robinhood.com" } },
   { chainId: "arc", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x3600000000000000000000000000000000000000", blockTimeSec: 1, comparator: { source: "pin", url: "https://arc-rpc.publicnode.com" } },
   // Numeric USDC state and logs live-verified in the 2026-10-05 chain harness.
   { chainId: "etherlink", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x796ea11fa2dd751ed01b53c372ffdb4aaa8f00f9", blockTimeSec: 1, comparator: { source: "pin", url: "https://node.mainnet.etherlink.com" } },
@@ -139,6 +136,10 @@ export const RPC_PARITY_TARGETS: readonly RpcParityTarget[] = [
   // Ankr and the Viction public node matched three serial numeric reads.
   { chainId: "chiliz", latestStateProbe: "multicall3-block-number", coinId: "brz-transfero", contract: "0xe9185ee218cae427af7b9764a011bb89fea761b4", blockTimeSec: 3, comparator: { source: "pin", url: "https://rpc.ankr.com/chiliz" } },
   { chainId: "viction", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xcca4e6302510d555b654b3eab9c0fcb223bcfdf0", blockTimeSec: 2, comparator: { source: "pin", url: "https://rpc.viction.xyz" } },
+  // 2026-12-21: Multicall3 returns X Layer height. On Elysium (Orbit) it returns HyperEVM
+  // L1 height, so use ArbSys for local execution height.
+  { chainId: "xlayer", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x74b7f16337b8972027f6196a17a631ac6de26d22", blockTimeSec: 1, comparator: { source: "registry" } },
+  { chainId: "elysium", latestStateProbe: "arbsys-block-number", coinId: "usdc-circle", contract: "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65", blockTimeSec: 0.2, comparator: { source: "pin", url: "https://elysium-rpc.publicnode.com" } },
 ];
 
 /** Comparator as resolved for one run: the URL to call plus the claim it carries. */

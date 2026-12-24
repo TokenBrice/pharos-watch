@@ -1,16 +1,15 @@
-import { pinnedBlockPlan } from "./evm-observation-plan";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { encodeUint256 } from "../../lib/evm-selectors";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
   fetchDefiLlamaPrices,
   fetchOnchainMulticall3,
-  makeOnchainCallers,
+  bindAdapterCalls,
   notApplicableFreshnessMetadata,
   probeOptionalRedemptionRateBps,
   requireOnchainInput,
@@ -34,30 +33,14 @@ const LIQUITY_V1_RATIO_DECIMALS = 18;
 const WETH_ETHEREUM_ADDRESS = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2";
 const LIQUITY_V1_CR_DEGRADED_THRESHOLD = 1.2;
 
-type LiquityV1Params = LiveReserveAdapterParamsByKey["liquity-v1"];
 
-function readParams(config: LiveReservesConfig): LiquityV1Params {
-  return parseLiveReserveAdapterParams("liquity-v1", config.params);
-}
-
-export async function fetchLiquityV1Reserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchLiquityV1Reserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "liquity-v1");
-  const params = readParams(config);
+  const params = parseLiveReserveAdapterParams("liquity-v1", config.params);
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, ...params });
   ctx = plan.ctx;
   const timeoutMs = 12_000;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-    timeoutMs,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx, timeoutMs);
 
   const [protocolPriceRaw, redemptionFeeBps] = await Promise.all([
     onchain.uint256(LIQUITY_V1_PRICE_FEED_ADDRESS, LIQUITY_V1_FETCH_PRICE_SELECTOR),
@@ -233,4 +216,4 @@ export async function fetchLiquityV1Reserves(
       }),
     },
   };
-}
+};

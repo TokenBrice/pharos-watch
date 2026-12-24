@@ -61,6 +61,7 @@ export interface TelegramDigestAppendixMetadata {
 
 export interface PreparedTelegramDigestAppendices {
   appendixHtml: string | null;
+  cemeteryAppendixHtml?: string | null;
   metadata: TelegramDigestAppendixMetadata;
   successActions?: readonly TelegramDigestSuccessAction[];
 }
@@ -122,12 +123,13 @@ function buildFrozenAppendix(ids: Iterable<string>): string {
   const lines: string[] = ["<b>Newly Frozen Stablecoins</b>"];
   for (const id of ids) {
     const meta = WORKER_FROZEN_META_BY_ID.get(id);
-    if (!meta?.obituary) continue;
+    if (!meta) continue;
+    const epitaph = meta.obituary ? `: <i>${escapeAppendixText(meta.obituary.epitaph)}</i>` : "";
     lines.push(
-      `<code>${escapeAppendixText(meta.symbol)}</code> ${escapeAppendixText(meta.name)}: <i>${escapeAppendixText(meta.obituary.epitaph)}</i>`,
+      `<code>${escapeAppendixText(meta.symbol)}</code> ${escapeAppendixText(meta.name)}${epitaph}`,
     );
   }
-  return lines.join("\n");
+  return lines.length > 1 ? lines.join("\n") : "";
 }
 
 function buildTrackedSnapshotPayload(): string {
@@ -152,8 +154,8 @@ function buildLaunchedAppendix(coins: TrackedStablecoinMeta[]): string {
   return [
     "<b>Launched</b>",
     "Now live after pre-launch:",
-    ...coins.map((coin) => `<blockquote expandable>${formatTrackedCoin(coin)}</blockquote>`),
-  ].join("\n\n");
+    ...coins.map(formatTrackedCoin),
+  ].join("\n");
 }
 
 function parseSnapshotKeys(raw: string): Set<string> | null {
@@ -176,7 +178,7 @@ function parseFooterIndex(raw: string | null): number {
 }
 
 function formatCemeteryCoin(coin: DeadStablecoin): string {
-  const header = `<code>${escapeAppendixText(coin.symbol)}</code> ${escapeAppendixText(coin.name)} (${escapeAppendixText(coin.deathDate)}; ${CAUSE_META[coin.causeOfDeath].label})`;
+  const header = `<code>${escapeAppendixText(coin.symbol)}</code> ${escapeAppendixText(coin.name)} (${escapeAppendixText(coin.deathDate)}; ${escapeAppendixText(CAUSE_META[coin.causeOfDeath].label)})`;
   const lines = [header];
 
   if (coin.epitaph) {
@@ -197,9 +199,9 @@ function formatTrackedCoin(coin: TrackedStablecoinMeta): string {
 function buildCemeteryAppendix(coins: DeadStablecoin[], footer: string): string {
   return [
     "<b>New Cemetery Entries</b>",
-    ...coins.map((coin) => `<blockquote expandable>${formatCemeteryCoin(coin)}</blockquote>`),
-    `<blockquote expandable><i>${escapeAppendixText(footer)}</i></blockquote>`,
-  ].join("\n\n");
+    ...coins.map(formatCemeteryCoin),
+    `<i>${escapeAppendixText(footer)}</i>`,
+  ].join("\n");
 }
 
 function buildTrackedAppendix(
@@ -211,18 +213,18 @@ function buildTrackedAppendix(
   if (trackedCoins.length > 0) {
     sections.push(
       "Newly tracked stablecoins:",
-      ...trackedCoins.map((coin) => `<blockquote expandable>${formatTrackedCoin(coin)}</blockquote>`),
+      ...trackedCoins.map(formatTrackedCoin),
     );
   }
 
   if (preLaunchCoins.length > 0) {
     sections.push(
       "Newly tracked pre-launch stablecoins:",
-      ...preLaunchCoins.map((coin) => `<blockquote expandable>${formatTrackedCoin(coin)}</blockquote>`),
+      ...preLaunchCoins.map(formatTrackedCoin),
     );
   }
 
-  return sections.join("\n\n");
+  return sections.join("\n");
 }
 
 async function applyCacheWrites(db: D1Database, writes: readonly TelegramDigestSuccessAction[]): Promise<void> {
@@ -316,15 +318,25 @@ export async function queuePendingTrackedStablecoinAdditions(
     };
   }
 
-  const mergedPendingIds = new Set(pendingIds);
-  for (const id of queuedIds) {
-    mergedPendingIds.add(id);
-  }
-
-  await setCache(db, TRACKED_PENDING_CACHE_KEY, JSON.stringify([...mergedPendingIds]));
+  // Union only this producer's additions with the live row. A concurrent
+  // finalizer may already have removed IDs present in the earlier read.
+  const updated = await db.prepare(
+    `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = (
+       SELECT json_group_array(DISTINCT value) FROM (
+         SELECT value FROM json_each(cache.value) UNION ALL SELECT value FROM json_each(excluded.value)
+       )
+     ), updated_at = excluded.updated_at
+     WHERE json_type(cache.value) = 'array' AND NOT EXISTS (
+       SELECT 1 FROM json_each(cache.value) WHERE type != 'text'
+     )
+     RETURNING json_array_length(value) AS total`,
+  ).bind(TRACKED_PENDING_CACHE_KEY, JSON.stringify(queuedIds), Math.floor(Date.now() / 1000))
+    .first<{ total: number }>();
+  if (!updated) throw new Error("Invalid pending tracked stablecoins");
   return {
     queuedIds,
-    totalPending: mergedPendingIds.size,
+    totalPending: updated.total,
     baselineMissing: false,
   };
 }
@@ -385,6 +397,8 @@ export async function prepareTelegramDigestAppendices(
     },
     snapshotAppendixState,
   );
+
+  const cemetery = appendixSections.pop();
 
   // Promotions run before tracked additions: sync-stablecoins also queues a
   // promoted coin as newly tracked, and it is announced once, as a launch.
@@ -475,6 +489,7 @@ export async function prepareTelegramDigestAppendices(
     postSuccessWrites.push({ key: TRACKED_CONSUMED_CACHE_KEY, value: JSON.stringify([...evaluatedTrackedIds]) });
   }
 
+  const tracking = appendixSections.splice(0).reverse().join("\n\n");
   await prepareSetSnapshotAppendix(
     db,
     {
@@ -496,11 +511,14 @@ export async function prepareTelegramDigestAppendices(
 
   await applyCacheWrites(db, immediateWrites);
 
-  const appendixHtml = appendixSections.length > 0 ? appendixSections.join("\n\n") : null;
+  const box = (content?: string) => content ? `<blockquote expandable>${content}</blockquote>` : null;
+  const cemeteryAppendixHtml = box(cemetery);
+  const appendixHtml = [box(tracking), cemeteryAppendixHtml, box(appendixSections[0])].filter(Boolean).join("\n\n") || null;
   metadata.hasAppendix = appendixHtml != null;
 
   return {
     appendixHtml,
+    cemeteryAppendixHtml,
     metadata,
     successActions: postSuccessWrites,
   };

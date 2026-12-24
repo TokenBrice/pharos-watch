@@ -1,0 +1,57 @@
+{
+  "overlays": [
+    {
+      "_order": 234,
+      "assetId": "scusd-rings",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Trevee Earn Veda Vaults documentation — deposits flow into Veda BoringVaults, curators (Veda, Paladin, Tholgar) allocate to whitelisted strategies, scAssets minted as vault receipt tokens",
+          "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/veda-vaults.md"
+        },
+        {
+          "label": "Trevee Security Framework and Audits — Veda BoringVault audits (Spearbit, 0xMacro), 5-day redemption cooldown, 24h timelocks, strategy whitelisting criteria and deposit caps",
+          "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/security-framework-and-audits.md"
+        },
+        {
+          "label": "Trevee Treasury / Backing Address disclosure — published Ethereum and Sonic BoringVault backing addresses with Octav/Debank portfolio links",
+          "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/treasury-backing-address.md"
+        },
+        {
+          "label": "Veda Teller architecture documentation — deposit/mint and solver-processed bulkWithdraw redemption flow for BoringVault shares",
+          "url": "https://docs.veda.tech/architecture-and-flow-of-funds/teller"
+        },
+        {
+          "label": "Sonic public RPC — fixed-block eth_call reads of the scUSD BoringVault and Accountant at Sonic block 76221754",
+          "url": "https://rpc.soniclabs.com"
+        },
+        {
+          "label": "Ethereum PublicNode RPC — fixed-block eth_call reads of the scUSD BoringVault and Accountant at Ethereum block 25572117",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Trevee current backing disclosure re-opened 2026-10-20; addresses and accepted assets, not a reconciled strategy book",
+          "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/treasury-backing-address"
+        },
+        {
+          "label": "Veda core components: offchain Accountant updates and solver-dependent withdrawals, retrieved 2026-10-20",
+          "url": "https://docs.veda.tech/architecture-and-flow-of-funds/core-components.md"
+        }
+      ],
+      "notes": "scUSD is a Veda BoringVault receipt token (Trevee, formerly Rings) minted against whitelisted stablecoins (USDC, USDT, DAI, GHO, Sonic USDC.e) on Ethereum and Sonic. Public deposits have been switched off since March 2026. On 2026-12-23 the two vaults held 328,295.59 idle USDC against 328,262.78 scUSD across both chains; the vault managers can still allocate it into whitelisted DeFi lending strategies. CLAIM AND SEGREGATION (limited): Any holder redeems directly through the Teller's bulkWithdraw, which is public on both chains, pays at the Accountant rate and applies no cooldown, limited by the USDC held on that chain. Trevee's security framework still documents a 5-day cooldown for scAsset redemptions, and it documents 24-hour timelocks on protocol changes. The holder claim is therefore a documented, smart-contract-level pro-rata redemption against the vault. What was NOT established: no binding terms of use, trust agreement, or legal segregation/bankruptcy-remoteness document exists — trevee.xyz publishes no terms/legal pages at all — so there is no documented legal claim on segregated reserves. CUSTODY CONTINUITY (limited): Reserves sit in immutable, non-proxy BoringVault contracts (project-verified owner()=0x0 on both chains) with assets deployed only into audited protocols meeting documented whitelisting criteria ($100M+ TVL, 6+ months live) and per-protocol deposit caps (10% of protocol TVL on Ethereum, 25% on Sonic); governance runs through chain-specific 4/6 Safes behind 24-hour TimelockControllers and RolesAuthority, with Accountant exchange-rate updates bounded to 0.5% per update per 6 hours. There is no named off-chain custodian, no rehypothecation path, and no custodian-failure succession framework; the Sonic deployment concentrates backing on a younger chain. ASSURANCE AND RECONCILIATION (limited): Trevee publishes treasury/backing addresses for its Ethereum and Sonic vaults with third-party portfolio links (Octav, Debank) — self-reported, ad-hoc disclosure — and on-chain state is continuously verifiable: at Sonic block 76221754, scUSD totalSupply()=695,527.60 with Accountant getRate()=1.0, and at Ethereum block 25572117, totalSupply()=4,691.05 with getRate()=1.0 (6-decimal share token). The Veda BoringVault codebase is audited (Spearbit, 0xMacro per Trevee's security framework). What was NOT established: no independent attestation, examination, or even recurring third-party reserve report reconciles backing to circulation; the Accountant exchange rate is operator-reported within bounds, not independently verified. All tiers limited: documented vault structure plus on-chain verifiability, but self-reported disclosures only and no binding legal documents.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -109,6 +109,7 @@ function InteractiveExitRouteGroup({
   route,
   kind,
   selected,
+  activeKey,
   onPreview,
   onActivate,
   children,
@@ -116,13 +117,16 @@ function InteractiveExitRouteGroup({
   route: LiquidityExitRouteItem;
   kind: "protocol" | "chain";
   selected: LiquidityExitRouteSelection;
+  activeKey: string | null;
   onPreview: (selection: LiquidityExitRouteSelection) => void;
   onActivate: (selection: LiquidityExitRouteSelection) => void;
   children: React.ReactNode;
 }) {
   const nextSelection = selectionFromRoute(kind, route);
+  const routeSelectionKey = selectionKey(kind, route.key);
   const selectedKey = selectionKey(selected.kind, selected.key);
-  const isSelected = selectedKey === selectionKey(kind, route.key);
+  const isSelected = selectedKey === routeSelectionKey;
+  const isPressed = activeKey === routeSelectionKey;
   const isDimmed = selected.kind !== "throat" && !isSelected;
   const kindLabel = kind === "protocol" ? "protocol door" : "chain lane";
   const testId = kind === "protocol" ? `protocol-door-${route.key}` : `chain-lane-${route.key}`;
@@ -136,7 +140,7 @@ function InteractiveExitRouteGroup({
     <g
       role="button"
       tabIndex={0}
-      aria-pressed={isSelected}
+      aria-pressed={isPressed}
       className={`exit-route-instrument__route exit-route-instrument__route--${kind} ${isSelected ? "exit-route-instrument__route-selected" : ""} ${isDimmed ? "exit-route-instrument__route-dimmed" : ""}`}
       data-testid={testId}
       data-flow-intensity={route.flowIntensity}
@@ -156,12 +160,14 @@ function InteractiveExitRouteGroup({
 function ExitRouteInstrumentScene({
   model,
   selected,
+  activeKey,
   onPreview,
   onClearPreview,
   onActivate,
 }: {
   model: LiquidityExitRouteModel;
   selected: LiquidityExitRouteSelection;
+  activeKey: string | null;
   onPreview: (selection: LiquidityExitRouteSelection) => void;
   onClearPreview: () => void;
   onActivate: (selection: LiquidityExitRouteSelection) => void;
@@ -193,6 +199,9 @@ function ExitRouteInstrumentScene({
           className="exit-route-instrument__scene"
           data-testid="exit-route-instrument"
           onMouseLeave={onClearPreview}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) onClearPreview();
+          }}
         >
           <defs>
             <linearGradient id={channelFillId} x1="0" x2="1">
@@ -230,6 +239,7 @@ function ExitRouteInstrumentScene({
                 route={route}
                 kind="protocol"
                 selected={selected}
+                activeKey={activeKey}
                 onPreview={onPreview}
                 onActivate={onActivate}
               >
@@ -274,6 +284,7 @@ function ExitRouteInstrumentScene({
                 route={route}
                 kind="chain"
                 selected={selected}
+                activeKey={activeKey}
                 onPreview={onPreview}
                 onActivate={onActivate}
               >
@@ -309,7 +320,7 @@ function ExitRouteInstrumentScene({
           <g
             role="button"
             tabIndex={0}
-            aria-pressed={selected.kind === "throat"}
+            aria-pressed={activeKey === null}
             className={`exit-route-instrument__throat ${selected.kind === "throat" ? "exit-route-instrument__route-selected" : ""}`}
             data-testid="exit-throat"
             data-crowding-band={throat.band}
@@ -523,6 +534,7 @@ export function LiquidityExitRouteMap({
       <ExitRouteInstrumentScene
         model={model}
         selected={selected}
+        activeKey={activeKey}
         onPreview={handlePreviewRoute}
         onClearPreview={handleClearPreview}
         onActivate={handleActivateRoute}

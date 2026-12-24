@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BLACKLIST_STABLECOINS, type BlacklistStablecoin, type BlacklistSummaryResponse } from "@shared/types/blacklist";
@@ -97,21 +98,21 @@ describe("BlacklistStats", () => {
     stats.trackedAddressCount = 10;
     stats.trackedAmountGapCount = 4;
     render(<BlacklistStats summary={{ ...makeSummary(), stats }} isLoading={false} />);
-    expect(screen.getByText("$1.00K")).toBeTruthy();
-    expect(screen.queryByText(/partial/)).toBeNull();
+    expectText("$1.00K");
+    expectNoText(/partial/);
   });
 
   it("renders only observed enforcement totals and omits the duplicate Unfreezable market share card", () => {
     render(<BlacklistStats summary={{ ...makeSummary(), stats: makeStats() }} isLoading={false} />);
 
-    expect(screen.getByText("Tracked frozen total")).toBeTruthy();
-    expect(screen.getByText("last-known freeze snapshots")).toBeTruthy();
-    expect(screen.getByText("Total wiped value")).toBeTruthy();
-    expect(screen.queryByText(/Unfreezable market share/i)).toBeNull();
-    expect(screen.queryByText("Snapshot Basis")).toBeNull();
-    expect(screen.queryByText("Freeze Ledger")).toBeNull();
-    expect(screen.queryByText("USDT Blacklisted")).toBeNull();
-    expect(screen.queryByText("unique events")).toBeNull();
+    expectText("Tracked frozen total");
+    expectText("last-known freeze snapshots");
+    expectText("Total wiped value");
+    expectNoText(/Unfreezable market share/i);
+    expectNoText("Snapshot Basis");
+    expectNoText("Freeze Ledger");
+    expectNoText("USDT Blacklisted");
+    expectNoText("unique events");
   });
 
   it.each(["degraded", "stale"] as const)("shows the data-quality notice only for stale coverage (%s)", (status) => {
@@ -134,12 +135,12 @@ describe("BlacklistStats", () => {
     );
 
     if (status === "degraded") {
-      expect(screen.queryByText("Data quality")).toBeNull();
+      expectNoText("Data quality");
       return;
     }
-    expect(screen.getByText("Freeze ledger coverage is stale")).toBeTruthy();
-    expect(screen.getByText(/3 events have an ambiguous order/)).toBeTruthy();
-    expect(screen.getByText(/Tron transfers in separate transactions/)).toBeTruthy();
+    expectText("Freeze ledger coverage is stale");
+    expectText(/3 events have an ambiguous order/);
+    expectText(/Tron transfers in separate transactions/);
   });
 
   it("surfaces freeze-ledger data-quality warnings", () => {
@@ -171,12 +172,12 @@ describe("BlacklistStats", () => {
       />,
     );
 
-    expect(screen.getByText("Data quality")).toBeTruthy();
-    expect(screen.getByText("Freeze ledger coverage is stale")).toBeTruthy();
-    expect(screen.getByText("4 current-balance provider failures")).toBeTruthy();
-    expect(screen.getByText("2 tracked ledger gaps")).toBeTruthy();
-    expect(screen.getByText(/2 recoverable amount gaps across/)).toBeTruthy();
-    expect(screen.queryByText(/deferred coverage configs/)).toBeNull();
+    expectText("Data quality");
+    expectText("Freeze ledger coverage is stale");
+    expectText("4 current-balance provider failures");
+    expectText("2 tracked ledger gaps");
+    expectText(/2 recoverable amount gaps across/);
+    expectNoText(/deferred coverage configs/);
   });
 
   it("does not open the warning for permanent gaps or deferred coverage alone", () => {
@@ -208,7 +209,7 @@ describe("BlacklistStats", () => {
       />,
     );
 
-    expect(screen.queryByText("Data quality")).toBeNull();
+    expectNoText("Data quality");
   });
 
   it("renders an unavailable notice instead of zeroed totals when the summary query fails", () => {
@@ -224,7 +225,7 @@ describe("BlacklistStats", () => {
       "Freeze ledger data is temporarily unavailable. No status claim is being made.",
     );
     expect(screen.getAllByText("—")).toHaveLength(2);
-    expect(screen.queryByText("$0")).toBeNull();
+    expectNoText("$0");
   });
 });
 
@@ -291,7 +292,7 @@ describe("BlacklistFilters", () => {
     expect(props.onStablecoinChange).toHaveBeenCalledWith("USDT");
 
     // Reset button stays hidden when no filters are active.
-    expect(screen.queryByRole("button", { name: /reset filters/i })).toBeNull();
+    expectNoRole("button", { name: /reset filters/i });
   });
 
   it("shows Reset filters when any filter is active and reflects non-top-8 selection in combobox", () => {

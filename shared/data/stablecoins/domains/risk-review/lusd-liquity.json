@@ -130,7 +130,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "canonical-rollup-bridge",
-    "summary": "LUSD can only be minted on Ethereum mainnet. The Arbitrum One, OP Mainnet, Base, and zkSync Era deployments are canonical-bridge representations whose mint controllers were verified on-chain 2026-07-17 at pinned finalized blocks (Arbitrum ERC-20 gateway, OP Mainnet and Base L2StandardBridge, zkSync Era shared bridge). The Polygon deployment's route semantics remain unresolved at a negligible measured supply share.",
+    "summary": "LUSD can only be minted on Ethereum mainnet. The Arbitrum One, OP Mainnet, Base, and zkSync Era deployments are canonical-bridge representations whose mint controllers were verified on-chain 2026-07-17 at pinned finalized blocks (Arbitrum ERC-20 gateway, OP Mainnet and Base L2StandardBridge, zkSync Era shared bridge). The Polygon deployment is a canonical Polygon PoS bridge representation, minted through the ChildChainManagerProxy that holds DEPOSITOR_ROLE.",
     "reviewedAt": "2026-07-20",
     "reviewer": "KIMI-1 bridge-route evidence review; Kimi P2 control cohort dc-7 (lead pyusd-paypal)",
     "confidence": "verified",
@@ -430,7 +430,7 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Scroll LUSD is the canonical bridged token: gateway() reads 0xe2b4795039517653c5ae8c2a9bfdd783b48f447a, the Scroll L2 standard ERC20 gateway (2,206-byte code, read 2026-07-20), which is the mint authority for the representation. totalSupply $672k.",
+        "reviewNote": "Scroll LUSD is the canonical bridged token: gateway() reads 0xe2b4795039517653c5ae8c2a9bfdd783b48f447a, the Scroll L2 standard ERC20 gateway (2,206-byte code, read 2026-07-20), which is the mint authority for the representation. totalSupply about 672 LUSD (read 2026-07-19).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "controllerChain": "scroll",
@@ -463,14 +463,15 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "LUSD on this chain is the Celer cBridge mint-burn token (5,840-byte code): owner()/getOwner() = 0xf380166f8490f24af32bf47d1aa217fba62b6575, a 10,262-byte Celer bridge contract that is the sole mint authority for the representation. DefiLlama labels this deployment 'celer'. Read 2026-07-20.",
+        "reviewNote": "LUSD on this chain is Celer's MintSwapCanonicalToken. Mint and burn are limited to addresses holding a bridge cap: PeggedTokenBridge 0xd443FE6bf23A4C9B78312391A30ff881a097580E, which minted the whole outstanding supply, and PeggedTokenBridge V2 0x26c76F7FeF00e02a5DD4B5Cc8a0f717eB61e1E4b, which has minted none. Both caps are unlimited. The contract can also mint against another bridge's token if the owner sets a swap cap for it. The token owner 0xf380166F8490F24AF32Bf47D1aA217FBA62B6575 is Celer SimpleGovernance, which can add minters, raise caps and set swap caps through voter proposals: five voters with power 10000 each (0x2FB8783C14A71C08bFC1dE8Fc3D715Dd93039BF2, 0x34dFa1226F8b3E36FE597B34eEa809a2B5c0bBf9, 0xDfE4F07D1F36B8d559b25082460a4f6A72531de2, 0xED9fdF5B16F9F254bec5Ad389B80B48225186655, 0x9Ad3A3ca7d6B14E830De247c8ca3FaD9D4c9d88C) and one with power 1 (0x40C11BddeB38Dec685Eed3586BAeBf086fac9dA0). The default quorum is 60%, so three full-weight voters suffice; a 40% fast pass applies only to registered proposer proxies; there is no execution delay. DefiLlama labels this deployment 'celer'.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140908525,
         "controllerChain": "bsc",
-        "controllerAddress": "0xf380166f8490f24af32bf47d1aa217fba62b6575",
+        "controllerAddress": "0xd443FE6bf23A4C9B78312391A30ff881a097580E",
         "failureDomainKeys": [
           "protocol:celer-cbridge",
-          "contract:bsc:0xf380166f8490f24af32bf47d1aa217fba62b6575"
+          "contract:bsc:0xd443fe6bf23a4c9b78312391a30ff881a097580e"
         ],
         "sources": [
           {
@@ -480,6 +481,14 @@
           {
             "label": "DefiLlama liquity-usd adapter (per-chain LUSD contracts)",
             "url": "https://github.com/DefiLlama/peggedassets-server/blob/master/src/adapters/peggedAssets/liquity-usd/index.ts"
+          },
+          {
+            "label": "Celer PeggedTokenBridge, minter of this deployment",
+            "url": "https://bscscan.com/address/0xd443FE6bf23A4C9B78312391A30ff881a097580E"
+          },
+          {
+            "label": "Celer SimpleGovernance, token owner",
+            "url": "https://bscscan.com/address/0xf380166F8490F24AF32Bf47D1aA217FBA62B6575"
           }
         ]
       },
@@ -496,14 +505,15 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "LUSD on this chain is the Celer cBridge mint-burn token (5,840-byte code): owner()/getOwner() = 0xf380166f8490f24af32bf47d1aa217fba62b6575, a 10,262-byte Celer bridge contract that is the sole mint authority for the representation. DefiLlama labels this deployment 'celer'. Read 2026-07-20.",
+        "reviewNote": "LUSD on this chain is Celer's MintSwapCanonicalToken. Mint and burn are limited to addresses holding a bridge cap: PeggedTokenBridge 0x88DCDC47D2f83a99CF0000FDF667A468bB958a78, which minted the whole outstanding supply, and PeggedTokenBridge V2 0xb774C6f82d1d5dBD36894762330809e512feD195, which has minted none. Both caps are unlimited. The contract can also mint against another bridge's token if the owner sets a swap cap for it. The token owner 0xf380166F8490F24AF32Bf47D1aA217FBA62B6575 is Celer SimpleGovernance, which can add minters, raise caps and set swap caps through voter proposals: five voters with power 10000 each (0x2FB8783C14A71C08bFC1dE8Fc3D715Dd93039BF2, 0x34dFa1226F8b3E36FE597B34eEa809a2B5c0bBf9, 0xDfE4F07D1F36B8d559b25082460a4f6A72531de2, 0xED9fdF5B16F9F254bec5Ad389B80B48225186655, 0x9Ad3A3ca7d6B14E830De247c8ca3FaD9D4c9d88C) and one with power 1 (0x40C11BddeB38Dec685Eed3586BAeBf086fac9dA0). The default quorum is 60%, so three full-weight voters suffice; a 40% fast pass applies only to registered proposer proxies; there is no execution delay. DefiLlama labels this deployment 'celer'.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103835526,
         "controllerChain": "avalanche",
-        "controllerAddress": "0xf380166f8490f24af32bf47d1aa217fba62b6575",
+        "controllerAddress": "0x88DCDC47D2f83a99CF0000FDF667A468bB958a78",
         "failureDomainKeys": [
           "protocol:celer-cbridge",
-          "contract:avalanche:0xf380166f8490f24af32bf47d1aa217fba62b6575"
+          "contract:avalanche:0x88dcdc47d2f83a99cf0000fdf667a468bb958a78"
         ],
         "sources": [
           {
@@ -513,6 +523,14 @@
           {
             "label": "DefiLlama liquity-usd adapter (per-chain LUSD contracts)",
             "url": "https://github.com/DefiLlama/peggedassets-server/blob/master/src/adapters/peggedAssets/liquity-usd/index.ts"
+          },
+          {
+            "label": "Celer PeggedTokenBridge, minter of this deployment",
+            "url": "https://snowtrace.io/address/0x88DCDC47D2f83a99CF0000FDF667A468bB958a78"
+          },
+          {
+            "label": "Celer SimpleGovernance, token owner",
+            "url": "https://snowtrace.io/address/0xf380166F8490F24AF32Bf47D1aA217FBA62B6575"
           }
         ]
       },
@@ -529,14 +547,15 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "LUSD on this chain is the Celer cBridge mint-burn token (5,840-byte code): owner()/getOwner() = 0xf380166f8490f24af32bf47d1aa217fba62b6575, a 10,262-byte Celer bridge contract that is the sole mint authority for the representation. DefiLlama labels this deployment 'celer'. Read 2026-07-20.",
+        "reviewNote": "LUSD on this chain is Celer's MintSwapCanonicalToken. Mint and burn are limited to addresses holding a bridge cap: PeggedTokenBridge 0x38D1e20B0039bFBEEf4096be00175227F8939E51, which minted the whole outstanding supply, and PeggedTokenBridge V2 0x30F7Aa65d04d289cE319e88193A33A8eB1857fb9, which has minted none. Both caps are unlimited. The contract can also mint against another bridge's token if the owner sets a swap cap for it. The token owner 0xf380166F8490F24AF32Bf47D1aA217FBA62B6575 is Celer SimpleGovernance, which can add minters, raise caps and set swap caps through voter proposals: five voters with power 10000 each (0x2FB8783C14A71C08bFC1dE8Fc3D715Dd93039BF2, 0x34dFa1226F8b3E36FE597B34eEa809a2B5c0bBf9, 0xDfE4F07D1F36B8d559b25082460a4f6A72531de2, 0xED9fdF5B16F9F254bec5Ad389B80B48225186655, 0x9Ad3A3ca7d6B14E830De247c8ca3FaD9D4c9d88C) and one with power 1 (0x40C11BddeB38Dec685Eed3586BAeBf086fac9dA0). The default quorum is 60%, so three full-weight voters suffice; a 40% fast pass applies only to registered proposer proxies; there is no execution delay. DefiLlama labels this deployment 'celer'.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 124489060,
         "controllerChain": "fantom",
-        "controllerAddress": "0xf380166f8490f24af32bf47d1aa217fba62b6575",
+        "controllerAddress": "0x38D1e20B0039bFBEEf4096be00175227F8939E51",
         "failureDomainKeys": [
           "protocol:celer-cbridge",
-          "contract:fantom:0xf380166f8490f24af32bf47d1aa217fba62b6575"
+          "contract:fantom:0x38d1e20b0039bfbeef4096be00175227f8939e51"
         ],
         "sources": [
           {
@@ -546,6 +565,14 @@
           {
             "label": "DefiLlama liquity-usd adapter (per-chain LUSD contracts)",
             "url": "https://github.com/DefiLlama/peggedassets-server/blob/master/src/adapters/peggedAssets/liquity-usd/index.ts"
+          },
+          {
+            "label": "Celer PeggedTokenBridge, minter of this deployment",
+            "url": "https://ftmscan.com/address/0x38D1e20B0039bFBEEf4096be00175227F8939E51"
+          },
+          {
+            "label": "Celer SimpleGovernance, token owner",
+            "url": "https://ftmscan.com/address/0xf380166F8490F24AF32Bf47D1aA217FBA62B6575"
           }
         ]
       },
@@ -562,11 +589,11 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "LUSD on Polygon zkEVM (5,802-byte bridge-wrapped token, totalSupply $35 dust, read 2026-07-20) is a Polygon zkEVM bridge-wrapped asset: only the canonical PolygonZkEVMBridge 0x2a3DD3EB832aF982ec71669E178424b10Dca2fED can mint wrapped tokens on this chain. Public zkEVM RPC state is degraded after the chain sunset, so bridge bytecode could not be re-read on 2026-07-20; the controller identity follows the canonical-bridge architecture (corroborated by the same bridge verified on-chain for polygon-zkevm USDC on 2026-07-19).",
+        "reviewNote": "LUSD on Polygon zkEVM (5,802-byte bridge-wrapped token, totalSupply $35 dust, read 2026-07-20) is a Polygon zkEVM bridge-wrapped asset: only the canonical PolygonZkEVMBridge 0x2a3DD3EB832aF982ec71669E178424b10Dca2EDe can mint wrapped tokens on this chain. Public zkEVM RPC state is degraded after the chain sunset, so bridge bytecode could not be re-read on 2026-07-20; the controller identity follows the canonical-bridge architecture (corroborated by the same bridge verified on-chain for polygon-zkevm USDC on 2026-07-19).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "controllerChain": "polygon-zkevm",
-        "controllerAddress": "0x2a3DD3EB832aF982ec71669E178424b10Dca2fED",
+        "controllerAddress": "0x2a3DD3EB832aF982ec71669E178424b10Dca2EDe",
         "failureDomainKeys": [
           "protocol:polygon-zkevm-canonical-messaging",
           "contract:polygon-zkevm:0x2a3dd3eb832af982ec71669e178424b10dca2ede"
@@ -579,6 +606,120 @@
           {
             "label": "DefiLlama liquity-usd adapter (per-chain LUSD contracts)",
             "url": "https://github.com/DefiLlama/peggedassets-server/blob/master/src/adapters/peggedAssets/liquity-usd/index.ts"
+          }
+        ]
+      },
+      {
+        "id": "mantle:0xf93a85d53e4af0d62bdf3a83ccfc1ecf3eaf9f32",
+        "sourceChain": "ethereum",
+        "destinationChain": "mantle",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xf93a85d53e4af0d62bdf3a83ccfc1ecf3eaf9f32",
+        "protocol": "Mantle canonical bridge",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "canonical-rollup-bridge",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "LUSD on Mantle is the canonical bridge representation of Ethereum LUSD: l2Bridge() returns the L2 standard bridge and l1Token() returns Ethereum LUSD. Dust supply.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 104923127,
+        "controllerChain": "mantle",
+        "controllerAddress": "0x4200000000000000000000000000000000000010",
+        "failureDomainKeys": [
+          "protocol:mantle-canonical-bridge",
+          "contract:mantle:0x4200000000000000000000000000000000000010"
+        ],
+        "sources": [
+          {
+            "label": "Mantle LUSD token",
+            "url": "https://mantlescan.xyz/token/0xf93a85d53e4af0d62bdf3a83ccfc1ecf3eaf9f32"
+          },
+          {
+            "label": "Mantle L2StandardBridge contract",
+            "url": "https://mantlescan.xyz/address/0x4200000000000000000000000000000000000010"
+          },
+          {
+            "label": "Liquity V1 resources (deployment list)",
+            "url": "https://docs.liquity.org/liquity-v1/documentation/resources"
+          }
+        ]
+      },
+      {
+        "id": "linea:0x63ba74893621d3d12f13cec1e86517ec3d329837",
+        "sourceChain": "ethereum",
+        "destinationChain": "linea",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x63ba74893621d3d12f13cec1e86517ec3d329837",
+        "protocol": "Linea canonical TokenBridge",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "canonical-rollup-bridge",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "LUSD on Linea is the canonical TokenBridge representation of Ethereum LUSD: bridge() returns the TokenBridge, whose mapping points to Ethereum LUSD. The Ethereum bridge balance matches this supply.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965008,
+        "controllerChain": "linea",
+        "controllerAddress": "0x353012dc4a9a6cf55c941badc267f82004a8ceb9",
+        "failureDomainKeys": [
+          "protocol:linea-canonical-messaging",
+          "contract:linea:0x353012dc4a9a6cf55c941badc267f82004a8ceb9"
+        ],
+        "sources": [
+          {
+            "label": "Linea LUSD token",
+            "url": "https://lineascan.build/token/0x63ba74893621d3d12f13cec1e86517ec3d329837"
+          },
+          {
+            "label": "Linea TokenBridge contract",
+            "url": "https://lineascan.build/address/0x353012dc4a9a6cf55c941badc267f82004a8ceb9"
+          },
+          {
+            "label": "Liquity V1 resources (deployment list)",
+            "url": "https://docs.liquity.org/liquity-v1/documentation/resources"
+          }
+        ]
+      },
+      {
+        "id": "starknet:0x070a76fd48ca0ef910631754d77dd822147fe98a569b826ec85e3c33fde586ac",
+        "sourceChain": "ethereum",
+        "destinationChain": "starknet",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x070a76fd48ca0ef910631754d77dd822147fe98a569b826ec85e3c33fde586ac",
+        "protocol": "StarkGate LUSD bridge",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "LUSD on Starknet is the StarkGate representation of Ethereum LUSD: the dedicated L2 bridge maps this token to Ethereum LUSD in both directions. Tokens are locked in the Ethereum bridge 0xF3F62F23dF9C1D2C7C63D9ea6B90E8d24c7E3DF5. The bridge upgrade and admin keys were not reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 19923336,
+        "controllerChain": "starknet",
+        "controllerAddress": "0x05841ed9b790719b61dc98826246a7a3012dd35b0ed728e3c455af2647385c80",
+        "failureDomainKeys": [
+          "protocol:starkgate",
+          "contract:starknet:0x05841ed9b790719b61dc98826246a7a3012dd35b0ed728e3c455af2647385c80"
+        ],
+        "sources": [
+          {
+            "label": "Starknet LUSD token",
+            "url": "https://starkscan.co/contract/0x070a76fd48ca0ef910631754d77dd822147fe98a569b826ec85e3c33fde586ac"
+          },
+          {
+            "label": "StarkGate LUSD L2 bridge contract",
+            "url": "https://starkscan.co/contract/0x05841ed9b790719b61dc98826246a7a3012dd35b0ed728e3c455af2647385c80"
+          },
+          {
+            "label": "Liquity V1 resources (deployment list)",
+            "url": "https://docs.liquity.org/liquity-v1/documentation/resources"
           }
         ]
       }

@@ -1,0 +1,346 @@
+{
+  "entries": [
+    {
+      "_order": 592,
+      "id": "uw-zarsc-supercoin-e01ef9de488ded93",
+      "assetId": "zarsc-supercoin",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:99e61ca2b34b0583a2a8411f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc692731afc19c6f6d18b522",
+        "surface:46193e5cd4d5d762c32e998f",
+        "surface:b5d276731d9b9f92bb073fdb",
+        "surface:64847d7cc06af53c46173c32",
+        "surface:2cb7f5ea3c4fbbbf38876103",
+        "surface:48a46f795a68f2d4e410db1a"
+      ],
+      "rationale": "Whitepaper claims regular circulation reconciliation but does not disclose a periodic whole-issued-supply reserve reconciliation cadence and exception/remediation controls. August Moore procedures compare a dated snapshot after management-defined treasury exclusions; ISRS 4400 expressly provides no assurance. Those disclosed neighboring checks do not establish the missing whole-supply operating regime."
+    },
+    {
+      "_order": 593,
+      "id": "uw-zarsc-supercoin-1f55ded07b0dc087",
+      "assetId": "zarsc-supercoin",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:44c84df45350c23e37c8746c",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:4c6e2f493b3863c86edbea70"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc692731afc19c6f6d18b522",
+        "surface:b5d276731d9b9f92bb073fdb",
+        "surface:46193e5cd4d5d762c32e998f",
+        "surface:64847d7cc06af53c46173c32",
+        "surface:2cb7f5ea3c4fbbbf38876103",
+        "surface:48a46f795a68f2d4e410db1a"
+      ],
+      "rationale": "Admitted class is bank-deposit, not maturity-inapplicable cash. Terms, whitepaper and bank-account AUP disclose Absa current-account custody but no actual account agreement or contractual maximum maturity. Generic current-account conventions cannot supply a numeric maturity bound for this account."
+    },
+    {
+      "_order": 1051,
+      "id": "uw-zarsc-supercoin-4d809eabedda83b6",
+      "assetId": "zarsc-supercoin",
+      "scope": {
+        "componentKey": "control:mint-meta:zarsc-supercoin:03350eb1bdf3a5a6f213",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:a398f53710197faa8ae8d193",
+        "source:672ceb9d73b7d7add9358bab",
+        "source:e2566f9b6a8817f51b2ee92f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:46193e5cd4d5d762c32e998f",
+        "surface:df7af2d5ae2489cc5ee1daf4",
+        "surface:b0fa3fdc267cc2c9571466c8",
+        "surface:afcf8b3de0e12c1f454126e3",
+        "surface:b5d276731d9b9f92bb073fdb",
+        "surface:64847d7cc06af53c46173c32",
+        "surface:2cb7f5ea3c4fbbbf38876103",
+        "surface:d356826ffaa8509b50cb0d97"
+      ],
+      "rationale": "MPC custody for ZARsc’s Solana issuance is now curated from direct issuer/provider statements. The retained, narrowed keyCustody question concerns the beneficial humans, their organizational independence and the approval-policy boundary of mint signer UuicDY26j4dUf5QraXJ99PwPzGwZjRWZmnxcyMhJAgk. Issuer terms, technology/compliance/assurance pages and custody-provider story disclose no such facts. MPC’s separated environments are not independent-human evidence. The compiler correctly retains unknown custody while this residual question remains."
+    },
+    {
+      "_order": 1164,
+      "id": "campaign-lane18-v9g-778fa00f3ddb3ad5",
+      "assetId": "zarsc-supercoin",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "supervision",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "supervision"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:57Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane18Ember)",
+      "sourcesRefs": [
+        "source:96a18f826dd3c4847e065801",
+        "source:70cda3daa8c5882c9a5e1d76"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:64847d7cc06af53c46173c32",
+        "surface:46193e5cd4d5d762c32e998f"
+      ],
+      "rationale": "The reviewed issuer compliance page and binding terms describe a Category I/II CASP/FSP license, customer due diligence and compliance controls. They do not disclose token-issuance-specific prudential supervision of the native mint authority. A CASP license, Fireblocks custody and Moore AUP findings cannot substitute for the required supervision scope; supervision stays unknown."
+    },
+    {
+      "_order": 1548,
+      "id": "rs-081-zarsc-custody-continuity-20261029",
+      "assetId": "zarsc-supercoin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:49Z",
+      "reviewer": "SprintRS081 research sprint 2026-10-29 (RS-081)",
+      "sourcesRefs": [
+        "source:8cfd60bb3d0f86f2e8db30a8",
+        "source:fb690f4235b099106d49e5fa",
+        "source:4c3aa3f84c67e2f2d76314ec",
+        "source:13ee8b86042da8f9d03129c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:46193e5cd4d5d762c32e998f",
+        "surface:601159285e4878471fcc7d96",
+        "surface:99a06e1c2ba1426ce2d36747"
+      ],
+      "rationale": "Super Money publishes the reserve-account model (segregated account at a South African bank, Fireblocks-held treasury keys) and its September 30 2026 Moore report names Absa Bank Limited, but neither surface discloses a custody-continuity arrangement: no trust or safekeeping structure for holders, no segregation enforcement, no replacement-custodian plan, and clause 13.1.4.1 disclaims redemption on issuer insolvency or loss of reserve access. The Moore engagement is agreed-upon procedures that expressly does not verify internal controls or bank-level segregation. Custody continuity for holders is therefore not published by the issuer."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 631,
+      "id": "source:99e61ca2b34b0583a2a8411f",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/6a43ab66ff171ec1aca79e9b/6a47cf673480e0371e2fc333_White_Paper_Supercoin_2026.pdf",
+        "observedAt": "2026-10-03T23:15:36Z",
+        "datumAsOf": null,
+        "location": "Page 12 reserve backing",
+        "excerpt": "Every token in circulation is matched 1:1 by fiat held in segregated accounts, reconciled regularly, with independent third-party attestation by Moore.",
+        "assertion": "Regular reconciliation claimed without a fixed whole-issued-supply cadence/exception-control regime. AUP uses management-defined noncirculating exclusions."
+      }
+    },
+    {
+      "_order": 632,
+      "id": "source:4c6e2f493b3863c86edbea70",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6aab8e272c83908780b26065_ZARSC%20AUG%202026%20Stablecoin%20Attestation%2031082026%20FINAL.pdf",
+        "observedAt": "2026-10-03T23:15:36Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Procedure 1(d)",
+        "excerpt": "the reserve assets comprised liquid cash reserves held in a current account with Absa Bank Limited and denominated in South African Rand.",
+        "assertion": "Current-account custody identified without the actual governing account contract or a contractual maximum maturity."
+      }
+    },
+    {
+      "_order": 1099,
+      "id": "source:a398f53710197faa8ae8d193",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/6a43ab66ff171ec1aca79e9b/6a47cf673480e0371e2fc333_White_Paper_Supercoin_2026.pdf",
+        "observedAt": "2026-10-05T12:35:28Z",
+        "datumAsOf": null,
+        "location": "June 2026 v2 whitepaper, pages 9 and 12, Custody & Issuance / Mechanics",
+        "excerpt": "Mint and burn signing is performed through Fireblocks MPC custody and is tied strictly to verified fiat inflows and outflows.",
+        "assertion": "Primary whitepaper binds MPC to ZARsc issuance. General internal review/compliance language does not identify beneficial humans or the exact privileged key approval boundary."
+      }
+    },
+    {
+      "_order": 1100,
+      "id": "source:672ceb9d73b7d7add9358bab",
+      "value": {
+        "url": "https://www.supercoin.co.za/insights-news/every-zarsc-token-is-minted-held-and-redeemed-on-fireblocks-here-is-why-that-matters",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": "2026-08-17",
+        "location": "MPC issuance disclosure",
+        "excerpt": "Every ZARsc token is minted, held and redeemed through Fireblocks infrastructure.",
+        "assertion": "Establishes issuer mint-operation MPC custody, but not beneficial-human independence or the exact mint key’s approval policy."
+      }
+    },
+    {
+      "_order": 1101,
+      "id": "source:e2566f9b6a8817f51b2ee92f",
+      "value": {
+        "url": "https://www.fireblocks.com/customers/supercoin",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": "2026-05-01",
+        "location": "Accelerating Multi-Market Stablecoin Issuance",
+        "excerpt": "Fireblocks allows Supercoin to secure issuance on Solana using industry-grade MPC wallets",
+        "assertion": "Provider names exact issuer/chain/issuance role; it does not disclose identities or approval boundaries for the identified mint signer."
+      }
+    },
+    {
+      "_order": 1223,
+      "id": "source:96a18f826dd3c4847e065801",
+      "value": {
+        "url": "https://www.supercoin.co.za/compliance",
+        "observedAt": "2026-10-09T10:32:57Z",
+        "datumAsOf": null,
+        "location": "Our approach to Regulation and Compliance",
+        "excerpt": "Super Money (Pty) Ltd is a licensed financial services provider (FSP #53458)",
+        "assertion": "Discloses financial-services licensing without a token-issuance-specific prudential supervision remit."
+      }
+    },
+    {
+      "_order": 1224,
+      "id": "source:70cda3daa8c5882c9a5e1d76",
+      "value": {
+        "url": "https://www.supercoin.co.za/terms-of-service",
+        "observedAt": "2026-10-09T10:32:57Z",
+        "datumAsOf": null,
+        "location": "Clauses 1.1.1 and 9 Compliance and Controls",
+        "excerpt": "licensed as a Category I and II Crypto-Asset Service Provider (FSP no. 53458)",
+        "assertion": "CASP licensing and CDD controls are not proof of prudential supervision of native minting."
+      }
+    },
+    {
+      "_order": 2122,
+      "id": "source:8cfd60bb3d0f86f2e8db30a8",
+      "value": {
+        "url": "https://www.supercoin.co.za/terms-of-service",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": null,
+        "location": "Clause 8 (Reserves), 8.1-8.4",
+        "excerpt": "8.1. All Reserves are kept in a separate account held with a South African bank, managed by us. 8.2. The Reserve funds are not mixed with our own company funds. 8.4. Treasury keys are secured using Fireblocks' institutional custody infrastructure.",
+        "assertion": "The terms name no custodian bank, no trust or safekeeping account for holders, no segregation-enforcement mechanism, no replacement-custodian or continuity arrangement and no holder claim on the reserve account."
+      }
+    },
+    {
+      "_order": 2123,
+      "id": "source:fb690f4235b099106d49e5fa",
+      "value": {
+        "url": "https://www.supercoin.co.za/terms-of-service",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": null,
+        "location": "Clause 13.1.4.1 (Counterparty Risk)",
+        "excerpt": "If we become insolvent or are unable to access the Reserves, or decide in our sole discretion not to redeem your Supercoins, you may not be able to redeem your Supercoins for their intended value.",
+        "assertion": "The issuer expressly disclaims redemption on its own insolvency or loss of reserve access, so no continuity of custody or enforceable holder access is promised."
+      }
+    },
+    {
+      "_order": 2124,
+      "id": "source:4c3aa3f84c67e2f2d76314ec",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6ad8adcc2dde2a518e28202b_6ad8acbed517875aae5c68c9_ZARsc%2520Proof%2520of%2520Reserves%2520Report%2520(Agreed-Upon%2520Procedures)%2520-%2520Sept%2520Snapshot%25202026-09-30%25201400%2520UTC.pdf",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Procedure 5 findings (reserve account separation)",
+        "excerpt": "The account inspected under Procedure 3 is a current account in the name of Super Money SA (Pty) Ltd. No procedures were performed to independently verify separation from operational accounts beyond the inquiry and documentation inspected, and no procedure was performed to verify segregation of amounts within the reserve account from one another.",
+        "assertion": "The published assurance report identifies the reserve as the issuer's own current account at Absa Bank Limited and records that segregation was management representation only, leaving custody continuity and bankruptcy remoteness for holders unestablished."
+      }
+    },
+    {
+      "_order": 2125,
+      "id": "source:13ee8b86042da8f9d03129c4",
+      "value": {
+        "url": "https://www.supercoin.co.za/terms-of-service",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": null,
+        "location": "Site FAQ — 'How do I know the reserves are real?' and 'What is ZARsc?'",
+        "excerpt": "ZARsc reserves are held in segregated accounts at Tier 1 South African banks. Moore performs monthly agreed-upon procedures over the reserve position in accordance with ISRS 4400 (Revised), Agreed-Upon Procedures Engagements.",
+        "assertion": "The public reserve claim is generic ('Tier 1 South African banks') and the assurance is agreed-upon procedures, not an opinion on control design, custody continuity or holder priority."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1688,
+      "id": "surface:fc692731afc19c6f6d18b522",
+      "value": "https://www.supercoin.co.za/"
+    },
+    {
+      "_order": 1689,
+      "id": "surface:46193e5cd4d5d762c32e998f",
+      "value": "https://www.supercoin.co.za/terms-of-service"
+    },
+    {
+      "_order": 1690,
+      "id": "surface:b5d276731d9b9f92bb073fdb",
+      "value": "https://www.supercoin.co.za/assurance-reports"
+    },
+    {
+      "_order": 1691,
+      "id": "surface:64847d7cc06af53c46173c32",
+      "value": "https://www.supercoin.co.za/compliance"
+    },
+    {
+      "_order": 1692,
+      "id": "surface:2cb7f5ea3c4fbbbf38876103",
+      "value": "https://cdn.prod.website-files.com/6a43ab66ff171ec1aca79e9b/6a47cf673480e0371e2fc333_White_Paper_Supercoin_2026.pdf"
+    },
+    {
+      "_order": 1693,
+      "id": "surface:48a46f795a68f2d4e410db1a",
+      "value": "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6aab8e272c83908780b26065_ZARSC%20AUG%202026%20Stablecoin%20Attestation%2031082026%20FINAL.pdf"
+    },
+    {
+      "_order": 2637,
+      "id": "surface:df7af2d5ae2489cc5ee1daf4",
+      "value": "https://www.supercoin.co.za/insights-news/every-zarsc-token-is-minted-held-and-redeemed-on-fireblocks-here-is-why-that-matters"
+    },
+    {
+      "_order": 2638,
+      "id": "surface:b0fa3fdc267cc2c9571466c8",
+      "value": "https://www.fireblocks.com/customers/supercoin"
+    },
+    {
+      "_order": 2639,
+      "id": "surface:afcf8b3de0e12c1f454126e3",
+      "value": "https://www.supercoin.co.za/tech"
+    },
+    {
+      "_order": 2640,
+      "id": "surface:d356826ffaa8509b50cb0d97",
+      "value": "https://solscan.io/token/5ekaHEqpRUXH4RoZVRMErdJE74bibWAzihMtPcjKyceQ"
+    },
+    {
+      "_order": 3195,
+      "id": "surface:601159285e4878471fcc7d96",
+      "value": "https://www.supercoin.co.za/proof-of-reserves-reports"
+    },
+    {
+      "_order": 3196,
+      "id": "surface:99a06e1c2ba1426ce2d36747",
+      "value": "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6ad8adcc2dde2a518e28202b_6ad8acbed517875aae5c68c9_ZARsc%2520Proof%2520of%2520Reserves%2520Report%2520(Agreed-Upon%2520Procedures)%2520-%2520Sept%2520Snapshot%25202026-09-30%25201400%2520UTC.pdf"
+    }
+  ]
+}

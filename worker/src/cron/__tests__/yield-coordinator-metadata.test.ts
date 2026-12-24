@@ -1,6 +1,6 @@
 import { buildYieldDegradationReasons } from "../yield-sync/health-policy";
 import { describe, expect, it, vi } from "vitest";
-import { COMPARISON_ANCHOR_STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
+import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
 import { buildHardcodedUsdBenchmark } from "../yield-sync/benchmarks";
 import { buildComparisonAnchorFreshnessMeta, buildYieldSafetySnapshotMeta, buildYieldSyncMetadata } from "../yield-sync/run-result";
 import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
@@ -12,7 +12,7 @@ vi.mock("../../lib/yield-config/yield-opportunity-exclusions", () => ({
 }));
 
 const START_SEC = 1_800_000_000;
-const STALE_THRESHOLD_SEC = COMPARISON_ANCHOR_STALE_THRESHOLD_MS / 1000;
+const STALE_THRESHOLD_SEC = getComparisonAnchorStaleThresholdMs("onchain") / 1000;
 
 function makeEvaluatedSource(overrides: Partial<EvaluatedYieldSource>): EvaluatedYieldSource {
   return {

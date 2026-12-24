@@ -1,0 +1,255 @@
+{
+  "entries": [
+    {
+      "_order": 706,
+      "id": "uw-home-homecoin-62c98762ed768d3a",
+      "assetId": "home-homecoin",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R88)",
+      "sourcesRefs": [
+        "source:0f77a8c8743ff35a6f6ae444",
+        "source:a4e0c52f95c07627bee7151d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:537c03176d083ae65393e312",
+        "surface:48e7c419088d7a0717c871ed",
+        "surface:92faea433e31c923deafc304",
+        "surface:2cde67e4683f72cf52526b6b",
+        "surface:b5b17e9f45e8a2125fd873da",
+        "surface:39c171e7e34a014ed354779f",
+        "surface:d838a4c1500ccf24ad11bf0d",
+        "surface:ae1f0338a1ad1f95113a12a2",
+        "surface:c5d0e3362ba9f87509eae7a3",
+        "surface:4f352a2bb179dd5a29364397",
+        "surface:78cae80dd3e4feea99fe9fdd"
+      ],
+      "rationale": "No dated recurring reconciliation of all HOME liabilities/mint-burn movements against current USDC, outstanding loan balances and enforceable lien backing is disclosed in the issuer website, complete docs index/FAQ, whitepaper or Pool16 accounting source. Public lien descriptors and a historical design equality are not this datum. Linked code-audit hosts fail DNS; those failures are not evidence of financial non-disclosure. Preserve unknown, not none."
+    },
+    {
+      "_order": 736,
+      "id": "uw-home-homecoin-617b845a7e3711c9",
+      "assetId": "home-homecoin",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R10)",
+      "sourcesRefs": [
+        "source:920431c451ad7bb5a5527ebf",
+        "source:70a3c975a73f110c2028ee77"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:537c03176d083ae65393e312",
+        "surface:48e7c419088d7a0717c871ed",
+        "surface:2cde67e4683f72cf52526b6b",
+        "surface:b5b17e9f45e8a2125fd873da",
+        "surface:39c171e7e34a014ed354779f",
+        "surface:d838a4c1500ccf24ad11bf0d",
+        "surface:ae1f0338a1ad1f95113a12a2",
+        "surface:c5d0e3362ba9f87509eae7a3"
+      ],
+      "rationale": "The exact missing datum is a current whole-asset economically valued reserve composition. Public origination liens, loan principal/accrual getters and historical design equality are not a current loan valuation/default/enforceability report joined to current USDC and every HOME liability. Reused full wave-1 legal/whitepaper search plus fresh issuer/docs/source review finds no such denominator or valuation disclosure; no property equity or lien face amount is normalized to 100%."
+    },
+    {
+      "_order": 1540,
+      "id": "rs074-home-homecoin-oracle-20261029",
+      "assetId": "home-homecoin",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS074 research sprint 2026-10-29 (RS-074)",
+      "sourcesRefs": [
+        "source:46acdaaab78336022d1f2d82",
+        "source:55f07478b527d8c218d49e7b",
+        "source:26dccea60329efd7d262eb63"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:537c03176d083ae65393e312",
+        "surface:c262140fdb52c5b1f8f5fa51",
+        "surface:b5b17e9f45e8a2125fd873da",
+        "surface:2cde67e4683f72cf52526b6b",
+        "surface:b60ff4ba874bfe43f74d4ace",
+        "surface:39c171e7e34a014ed354779f"
+      ],
+      "rationale": "Read 2026-10-29 across the issuer GitBook (README, FAQ, table of contents, DEX Pools page) and the HomeCoin/Bacon whitepaper v1.4: the issuer states \"These guidelines are read from an on-chain oracle and enforced by the Pan when an Egg is deposited to create a loan\" and that county lien-record oracles are planned, but publishes no oracle inventory - no provider, feed path, contract address, chain, heartbeat, staleness bound, fallback behaviour, failure domain, or valuation authority for HOME portfolio pricing. Origination valuation is described only as an approved servicer calculating home worth. www.homecoin.finance failed its TLS handshake on 2026-10-29, so the negative evidence rests on the reachable issuer corpus (GitBook and whitepaper); a reviewable oracle profile is unresolvable from issuer disclosures."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 751,
+      "id": "source:0f77a8c8743ff35a6f6ae444",
+      "value": {
+        "url": "https://raw.githubusercontent.com/homecoin-finance/gitbook/live/getting-started/faq.md",
+        "observedAt": "2026-10-03T23:09:43Z",
+        "datumAsOf": null,
+        "location": "Are there a predetermined amount of HOME tokens?",
+        "excerpt": "HOME is minted when a home owner takes out a loan. There’s not a predetermined number of HOME available.",
+        "assertion": "Mint origination is described; a current recurring whole-supply/backing reconciliation is not."
+      }
+    },
+    {
+      "_order": 752,
+      "id": "source:a4e0c52f95c07627bee7151d",
+      "value": {
+        "url": "https://social-feed-media.s3.ap-southeast-1.amazonaws.com/pdfs/1674044427141-BACON.pdf",
+        "observedAt": "2026-10-03T23:04:08Z",
+        "datumAsOf": "2022-07-25",
+        "location": "Whitepaper v1.4, Pans, p.6",
+        "excerpt": "The amount of USDC in the Pan plus the amount of outstanding loans is always equal to the amount of outstanding HOME.",
+        "assertion": "Historical design invariant, not a dated procedure/cadence reconciling current lien validity, borrower payment status and all HOME liabilities."
+      }
+    },
+    {
+      "_order": 787,
+      "id": "source:920431c451ad7bb5a5527ebf",
+      "value": {
+        "url": "https://raw.githubusercontent.com/homecoin-finance/gitbook/live/getting-started/faq.md",
+        "observedAt": "2026-10-03T23:51:12Z",
+        "datumAsOf": null,
+        "location": "Home NFT data disclosure",
+        "excerpt": "The NFT contains basic data about the lien and the house.",
+        "assertion": "Origination lien metadata is public, but not a current economically valued whole-reserve composition."
+      }
+    },
+    {
+      "_order": 788,
+      "id": "source:70a3c975a73f110c2028ee77",
+      "value": {
+        "url": "https://www.homecoin.finance/",
+        "observedAt": "2026-10-03T23:51:12Z",
+        "datumAsOf": null,
+        "location": "Homes backing HOME",
+        "excerpt": "Total HOME Value",
+        "assertion": "The undated property-value aggregate does not identify financially valued current loan backing plus USDC on a common denominator."
+      }
+    },
+    {
+      "_order": 2057,
+      "id": "source:46acdaaab78336022d1f2d82",
+      "value": {
+        "url": "https://social-feed-media.s3.ap-southeast-1.amazonaws.com/pdfs/1674044427141-BACON.pdf",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2022-07-25",
+        "location": "HomeCoin Whitepaper v1.4, Pans section",
+        "excerpt": "These guidelines are read from an on-chain oracle and enforced by the Pan when an Egg is deposited to create a loan.",
+        "assertion": "The issuer asserts an on-chain oracle enforces conforming-loan guidelines, yet names no oracle provider, feed, contract address, heartbeat, staleness bound, fallback path, failure domain, or pricing authority."
+      }
+    },
+    {
+      "_order": 2058,
+      "id": "source:55f07478b527d8c218d49e7b",
+      "value": {
+        "url": "https://raw.githubusercontent.com/homecoin-finance/gitbook/live/getting-started/faq.md",
+        "observedAt": "2026-10-29T19:13:00Z",
+        "datumAsOf": null,
+        "location": "FAQ - Smart Loan origination steps",
+        "excerpt": "An approved Servicer such as LoanSnap calculates how much your home is worth and finds any existing loans on your home.",
+        "assertion": "Home valuation is performed by an approved servicer during origination; no oracle feed identity, price-source authority, valuation cadence, or failure behaviour is published."
+      }
+    },
+    {
+      "_order": 2059,
+      "id": "source:26dccea60329efd7d262eb63",
+      "value": {
+        "url": "https://raw.githubusercontent.com/homecoin-finance/gitbook/live/README.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "How is Home Different - Transparent",
+        "excerpt": "At any time, all overcollateralized loans backing Home may be viewed on the blockchain or on www.homecoin.finance. The information includes the home's location, value and lien amount, among other things. Other stablecoins rely on auditors.",
+        "assertion": "The issuer claims per-home lien and value transparency; that is a disclosure claim, not an oracle inventory or a reviewed economic-control topology."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1991,
+      "id": "surface:537c03176d083ae65393e312",
+      "value": "https://www.homecoin.finance/"
+    },
+    {
+      "_order": 1992,
+      "id": "surface:48e7c419088d7a0717c871ed",
+      "value": "https://www.homecoin.finance/home-benefits"
+    },
+    {
+      "_order": 1993,
+      "id": "surface:92faea433e31c923deafc304",
+      "value": "https://github.com/homecoin-finance/gitbook"
+    },
+    {
+      "_order": 1994,
+      "id": "surface:2cde67e4683f72cf52526b6b",
+      "value": "https://raw.githubusercontent.com/homecoin-finance/gitbook/live/SUMMARY.md"
+    },
+    {
+      "_order": 1995,
+      "id": "surface:b5b17e9f45e8a2125fd873da",
+      "value": "https://raw.githubusercontent.com/homecoin-finance/gitbook/live/getting-started/faq.md"
+    },
+    {
+      "_order": 1996,
+      "id": "surface:39c171e7e34a014ed354779f",
+      "value": "https://social-feed-media.s3.ap-southeast-1.amazonaws.com/pdfs/1674044427141-BACON.pdf"
+    },
+    {
+      "_order": 1997,
+      "id": "surface:d838a4c1500ccf24ad11bf0d",
+      "value": "https://app.homecoin.finance/"
+    },
+    {
+      "_order": 1998,
+      "id": "surface:ae1f0338a1ad1f95113a12a2",
+      "value": "https://etherscan.io/address/0xb8919522331c59f5c16bdfaa6a121a6e03a91f62"
+    },
+    {
+      "_order": 1999,
+      "id": "surface:c5d0e3362ba9f87509eae7a3",
+      "value": "https://raw.githubusercontent.com/homecoin-finance/HomeDAO/e2742bb707aa6d75eb310ed8729c3ca04f91d296/contracts/PoolCore/Pool16.sol"
+    },
+    {
+      "_order": 2000,
+      "id": "surface:4f352a2bb179dd5a29364397",
+      "value": "https://files.baconcoin.com/baconcoin-blocksec-audit.pdf"
+    },
+    {
+      "_order": 2001,
+      "id": "surface:78cae80dd3e4feea99fe9fdd",
+      "value": "https://files.baconcoin.finance/bacon-protocol-full-audit.pdf"
+    },
+    {
+      "_order": 3161,
+      "id": "surface:c262140fdb52c5b1f8f5fa51",
+      "value": "https://raw.githubusercontent.com/homecoin-finance/gitbook/live/README.md"
+    },
+    {
+      "_order": 3162,
+      "id": "surface:b60ff4ba874bfe43f74d4ace",
+      "value": "https://raw.githubusercontent.com/homecoin-finance/gitbook/live/resources/dex-pools.md"
+    }
+  ]
+}

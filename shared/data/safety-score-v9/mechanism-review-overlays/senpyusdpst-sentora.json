@@ -1,0 +1,85 @@
+{
+  "overlays": [
+    {
+      "_order": 376,
+      "assetId": "senpyusdpst-sentora",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Exact Sentora vault",
+          "url": "https://app.morpho.org/ethereum/vault/0x8381a156958711e230f325428b5eb4b6555c75d9"
+        },
+        {
+          "label": "Pinned RPC identity, accounting and controls",
+          "url": "https://eth-mainnet.g.alchemy.com/v2"
+        },
+        {
+          "label": "Morpho Vault V2 documentation",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Exact VaultV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8381a156958711e230f325428b5eb4b6555c75d9"
+        },
+        {
+          "label": "MorphoMarketV1AdapterV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+        },
+        {
+          "label": "Paxos USD stablecoin terms, section 3.5",
+          "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
+        },
+        {
+          "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+          "url": "https://sentora.com/legal/terms-of-use"
+        },
+        {
+          "label": "Morpho Vault V2 and MarketV1AdapterV2 security audits; no financial assurance",
+          "url": "https://docs.morpho.org/get-started/resources/audits/"
+        },
+        {
+          "label": "Morpho Vault V2 actual loss socialization; reviewed 2026-10-07, no guide publication date claimed",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/bad-debt/"
+        },
+        {
+          "label": "Morpho Vault V2 hard-market write-off and phantom-interest emergency procedure; reviewed 2026-10-07",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/emergency/"
+        },
+        {
+          "label": "Immutable VaultV2 loss-accounting source pin, code tree dated 2026-10-01",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Morpho immutable source-tree commit date 2026-10-01T16:21:56Z",
+          "url": "https://github.com/morpho-org/vault-v2/commit/c034336f82b0415f786fa15fc61fa81bf5256e31"
+        },
+        {
+          "label": "Dwellir Ethereum block 26197000, 2026-10-15T09:24:59Z: exact accounting, roles and gates",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        }
+      ],
+      "notes": "Fresh exact-deployment review at Ethereum block 26197000 (hash 0x7f8f6377ac8f3948e1ac61d81c1a236b58c7ef57ef2743f18189cca1127aa66d; 2026-10-15T09:24:59Z). totalAssets raw 68353678138750 equals idle PYUSD raw 3237009198161 plus sole adapter realAssets raw 65116668940589; totalSupply raw is 67815111844226194785652874. The sole current adapter supplies the Huma PST market at 86% LLTV, with zero borrowShares and posted collateral. convertToAssets(1e18) returns 1007940 raw PYUSD. The full constructor-to-pin event census reconciles mint shares to deposits and fee accrual transaction-by-transaction, with zero unexplained issuance. liquidityAdapter is zero; ordinary cash exit is idle-bound. forceDeallocate currently charges 1%. New accounting supersedes the older quantitative census; the prior one-share redeem simulation remains historical October 2 evidence, not a new execution receipt. Reopened current vault, bad-debt, emergency and legal sources preserve the existing limited component findings and unavailable legal allocation rights. Claim, conservation and immediate position custody earn limited quality from exact source plus pinned complete accounting. No independent whole-vault signed reconciliation, legal priority or funded default backstop was established; missing legal allocation stays unavailable; scoped operational defaultRecovery is limited as reviewed below. Raw minted totalSupply excludes any not-yet-accrued fee shares as documented by VaultV2. Parent attestations and security audits are not vault financial assurance. Sentora June 2026 terms describe non-custodial vault configurations and BVI governing law. Those issuer terms and the dated VaultV2/MarketV1AdapterV2 code-security audit inventory do not establish collateral insolvency priority, funded recovery or financial assurance. receiveAssetsGate is withdrawal access; sendAssetsGate is deposit access. The Morpho audit index dates ChainSecurity and Blackthorn Vault V2 security reviews to 2025-09-15; those reports cover code security, not financial reserve-to-liability assurance. Recovery review 2026-10-07 by Sol unknown-resolver wave 2026-10-07 (MECH_2): limited defaultRecovery is established for this exact immutable receipt and its previously pinned October 2 MorphoMarketV1AdapterV2 inventory, not for ultimate borrower-collateral legal claims. Primary code tree c034336f82b0415f786fa15fc61fa81bf5256e31 is dated 2026-10-01T16:21:56Z; the existing chain/accounting observations keep their original source dates and blocks. VaultV2 accrueInterestView aggregates adapter realAssets and books the lower actual totalAssets; after recognized market losses, surviving receipt shares bear the NAV reduction proportionally without burning share balances. The exact scoped priority is equal receipt-share incidence after recognition, not equal realized outcomes through time or enforceable insolvency seniority. For an irrecoverably reverting Morpho market, the documented hard-deprecation procedure zeroes caps, submits and executes adapter burnShares after its configured timelock, then deallocates zero to synchronize accounting: written-off supply shares are lost forever, not recovered. Phantom interest before recognition can favor early exiters and leave remaining holders a larger loss; management fees can continue during losses. Emergency deallocation remains role/configuration/liquidity dependent; forceDeallocate is not bad-debt recovery and grants no guaranteed cash exit. This establishes only the existing limited operational procedure rung, not independently verified funded resources, sponsor support, legal priority, financial assurance or stressed realization value. No default occurrence or recovered amount is asserted. All other component grades and unresolved allocation/encumbrance rights are unchanged.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Complete current lender inventory is visible, but exact-holder enforceable allocation/encumbrance rights and competing-creditor protections are not published in the reviewed vault documents.",
+          "sourceUrl": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

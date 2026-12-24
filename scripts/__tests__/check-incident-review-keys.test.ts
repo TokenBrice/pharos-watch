@@ -1,12 +1,14 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { existsSync, writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkIncidentReviewKeys,
   INCIDENT_REVIEWS_PATH,
   runIncidentReviewKeyCheck,
 } from "../ci/check-incident-review-keys";
+
+import { compileRegistry, emptyShard, loadShards } from "../build-data/build-safety-score-v9-sharded-registries";
+import { planEvidenceUpsert } from "../maintenance/v9-evidence-upsert";
+import { createTempRepoTracker } from "./helpers/test-state";
 
 const ASSET = "alpha-fixture";
 const ROUTE = "ethereum:0x1111111111111111111111111111111111111111";
@@ -20,18 +22,13 @@ interface FixtureOptions {
   mint?: unknown;
 }
 
-const cleanups: string[] = [];
+const tempRepo = createTempRepoTracker("incident-review-keys");
+const writeJson = tempRepo.writeJson;
 
 afterEach(() => {
-  for (const dir of cleanups.splice(0)) rmSync(dir, { recursive: true, force: true });
+  tempRepo.cleanup();
   vi.restoreAllMocks();
 });
-
-function writeJson(dir: string, path: string, value: unknown): void {
-  const absolute = join(dir, path);
-  mkdirSync(dirname(absolute), { recursive: true });
-  writeFileSync(absolute, `${JSON.stringify(value, null, 2)}\n`);
-}
 
 const makeReview = (reviewId: string, scope: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
   reviewId, assetId: ASSET, scope, reviewedAt: "2026-10-22", windowEndSec: 1000, ...extra,
@@ -59,8 +56,7 @@ function migrationRow(reviewId: string, overrides: Record<string, unknown> = {})
 }
 
 function fixtureRoot(options: FixtureOptions = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "incident-review-keys-"));
-  cleanups.push(dir);
+  const dir = tempRepo.makeRoot();
   const reviews = options.reviews ?? [laneReview(), aggregateReview(), singleReview(), deploymentMintReview(), mintReview(), deploymentReview(), retiredReview()];
   const rows = options.rows ?? [
     migrationRow("review-lane"),
@@ -201,4 +197,36 @@ describe("incident review key CLI", () => {
     expect(runIncidentReviewKeyCheck([], dir, stdout, stderr)).toBe(1);
     expect(stderr.write).toHaveBeenCalledWith(expect.stringContaining("has no negativeReviews array"));
   });
+});
+
+it("plans an idempotent scoped replacement and rejects duplicate keys or stale evidence", () => {
+  const root = fixtureRoot();
+  const name = "evidence-gap-classifications";
+  writeJson(root, name + "/global.json", emptyShard(name));
+  const reviewedAt = "2026-01-01T00:00:00Z";
+  const scope = { pillar: "exit", componentKey: "fee", factorKey: null, exposureId: null,
+    requiredDatum: "fee", routeKey: "dex:dex-liquidity-100:route" };
+  const source = { url: "https://example.org/", observedAt: reviewedAt, datumAsOf: null,
+    location: "Terms", excerpt: "Fee", assertion: "Published" };
+  const entry = { assetId: ASSET, scope, reviewedAt, reviewer: "reviewer", cause: "B",
+    assertion: "required-data-public", sources: [source] };
+  const [file] = planEvidenceUpsert("entries", entry, root).writes;
+  expect(existsSync(file!.path)).toBe(false);
+  writeFileSync(file!.path, file!.contents);
+  expect(planEvidenceUpsert("entries", entry, root).writes).toEqual([]);
+  const renewal = { ...entry, scope: { ...scope, routeKey: "dex:dex-liquidity-200:route" },
+    sources: [{ ...source, excerpt: "Updated fee" }] };
+  const plan = planEvidenceUpsert("entries", renewal, root);
+  expect(plan.action).toBe("replace");
+  const shard = JSON.parse(plan.writes[0]!.contents);
+  expect(shard.entries).toHaveLength(1);
+  expect(shard.sourceObservations).toHaveLength(1);
+  expect(shard.sourceObservations[0].id).not.toEqual(JSON.parse(file!.contents).sourceObservations[0].id);
+  const shards = loadShards(name, root);
+  shards.set(ASSET, shard);
+  shard.entries.push({ ...shard.entries[0], _order: 2 });
+  expect(() => compileRegistry(name, shards)).toThrow(/Duplicate classification/);
+  shard.entries.pop();
+  shard.sourceObservations[0].value = { ...source, location: "Different" };
+  expect(() => compileRegistry(name, shards)).toThrow(/Stale observation/);
 });

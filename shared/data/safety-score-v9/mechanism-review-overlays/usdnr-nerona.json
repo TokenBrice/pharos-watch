@@ -1,0 +1,53 @@
+{
+  "overlays": [
+    {
+      "_order": 233,
+      "assetId": "usdnr-nerona",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Nerona docs — Minting USDnr",
+          "url": "https://docs.nerona.xyz/minting-usdnr"
+        },
+        {
+          "label": "Nerona docs — Redemptions",
+          "url": "https://docs.nerona.xyz/redemptions"
+        },
+        {
+          "label": "M0 MinterGateway documentation",
+          "url": "https://docs.m0.org/protocol/minting-burning"
+        },
+        {
+          "label": "M0 Extensions documentation",
+          "url": "https://docs.m0.org/protocol/extensions"
+        },
+        {
+          "label": "M0 whitepaper — Protocol",
+          "url": "https://docs.m0.org/home/fundamentals/whitepaper/protocol/"
+        },
+        {
+          "label": "M0 Protocol API (GraphQL)",
+          "url": "https://protocol-api.m0.org/graphql"
+        }
+      ],
+      "notes": "USDnr is an M0 extension: a 1:1 wrapper of M0's $M, which is backed by U.S. Treasury bills held in Special Purpose Vehicles under the MinterGateway regime. fundClaimAndSeniority = limited: Nerona's minting doc states every USDnr is backed 1:1 by wrapped M (wM), that the backing sits with M0 and its T-Bill custody partners, that Nerona does not hold the underlying assets, and that there is no rehypothecation; M0's Extensions documentation states extensions wrap/unwrap 1:1 against $M through the SwapFacility and remain fully backed by eligible collateral. This is a documented structural (programmatic) claim, not a fund share: no prospectus or offering document gives USDnr holders a legal senior claim on the SPV collateral, and the M0 whitepaper frames $M as Minter debt backed by attested collateral rather than fund units. Self-reported issuer docs plus protocol docs with material legal gaps support limited, not adequate. navValuation = adequate: the MinterGateway documentation and whitepaper establish a binding collateral-valuation regime — Minters must post validator-signed (EIP-712, governance-set signature threshold, ordered deduplication, replay-protected timestamps) on-chain collateral updates at least once per UPDATE_COLLATERAL_INTERVAL (documented as typically daily), and stale collateral is treated as zero for all protocol calculations, halting minting; a MINT_RATIO enforces over-collateralization. Independent Validators with custody-record access are the third-party check, and the M0 Protocol API (GraphQL, queried 2026-07-20) shows live collateralUpdated events with same-day timestamps plus a CollateralCurrent endpoint exposing remainingTerm and yieldToMaturity, confirming the attestation loop operates. Not strong: the regime is not regulator-supervised, the live validator set and threshold were not enumerated in this review, and the attested value is Minter-reported and Validator-checked rather than an administrator-struck fund NAV. durationAndLiquidity = limited: Nerona's redemptions doc documents instant 1:1 unwrap of USDnr into wM and wM-to-USDC conversion through the 0.01% Uniswap V3 pool on Ethereum, describing wM as 1:1 redeemable against T-Bills at the M0 layer; underlying assets are described as short-duration U.S. Treasury bills. No WAM or maturity table for the Minter SPV portfolio was disclosed, the M0-layer redemption timeline for wM was not documented, and wM/USDC pool depth was not measured, so the liquidity horizon rests on issuer self-description only. lossRecoveryDesign = adequate (measured): the whitepaper and MinterGateway documentation establish programmatic loss containment — over-collateralization via MINT_RATIO, penalty rates on delinquent or excess debt, Validator cancel/freeze powers over mints and Minters, permanent Minter deactivation that fixes inactiveOwedM while the Minter's collateral remains backing it, and an open burn path letting anyone repay a deactivated Minter's debt as an informal liquidation; mirroring the musd-metamask overlay precedent on the identical M0 mechanism. NOT established: any legal loss-allocation waterfall or recapitalization commitment to USDnr holders, the MXON Minter's regulatory status, the composition or independent audit of SPV collateral, and any Nerona-level backstop (Nerona docs are silent on loss absorption).",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

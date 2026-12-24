@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Newspaper, Send } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useDigestPromo } from "@/hooks/api-hooks";
 import { formatDigestDateLabel } from "@/lib/digest";
 import { digestDisplay } from "@/lib/fonts/digest";
@@ -19,7 +20,8 @@ function compactDigestText(value: string | null | undefined): string | null {
  * clipping, using the Newsreader editorial carve-out.
  */
 export function DailyDigestCard(): React.JSX.Element {
-  const { data } = useDigestPromo();
+  const { data, isLoading } = useDigestPromo();
+  const showSkeleton = isLoading && !data;
   const latest = data?.latest;
   const title = latest
     ? compactDigestText(latest.digestTitle) ?? "Daily Digest"
@@ -60,7 +62,14 @@ export function DailyDigestCard(): React.JSX.Element {
 
         {/* Lead edition */}
         <div className="flex flex-col justify-center gap-2 p-5 sm:p-6">
-          {latest ? (
+          {showSkeleton ? (
+            <div className="space-y-2.5" aria-hidden="true">
+              <Skeleton className="h-3 w-28" />
+              <Skeleton className="h-5 w-4/5" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+            </div>
+          ) : latest ? (
             <>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                 <span className="pharos-label">Latest edition</span>
@@ -103,7 +112,12 @@ export function DailyDigestCard(): React.JSX.Element {
         {/* Prior editions */}
         <div className="flex flex-col justify-center gap-2.5 bg-muted/20 p-5 sm:p-6">
           <p className="pharos-label">Recent archive</p>
-          {previousEditions.length > 0 ? (
+          {showSkeleton ? (
+            <div className="space-y-2.5" aria-hidden="true">
+              <Skeleton className="h-4 w-11/12" />
+              <Skeleton className="h-4 w-4/5" />
+            </div>
+          ) : previousEditions.length > 0 ? (
             <ul className="divide-y divide-border/50">
               {previousEditions.map((entry, idx) => (
                 <DigestArchiveLeaf key={`${entry.slug || "edition"}-${entry.editionNumber ?? idx}`} entry={entry} />

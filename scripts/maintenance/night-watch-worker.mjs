@@ -12,6 +12,7 @@ import { CliUsageError, parseStrictCliArgs, parseCliInteger, runCliEntrypoint } 
 import { summarizeWorkerEvidence, renderWorkerEvidenceTable } from "./worker-evidence-report.mjs";
 import {
   collectWorkerCronSnapshot,
+  workerProbeErrors,
   WORKER_WATCH_DEFAULTS,
 } from "./watch-worker-cron.mjs";
 
@@ -167,6 +168,7 @@ async function collectProbeOnlySnapshot(args) {
   return {
     collectedAt: new Date().toISOString(),
     mode: "probe-only",
+    probeErrors: workerProbeErrors(probes),
     probes,
     recentRuns: [],
     slots: [],
@@ -256,7 +258,8 @@ function uniqueBy(items, keyFn) {
 
 function findLatestStatusPayload(snapshots) {
   for (const snapshot of [...snapshots].reverse()) {
-    const payload = snapshot.probes?.status?.payload;
+    if (!snapshot.probes?.status?.ok || snapshot.probeErrors?.some((error) => error.startsWith("status:"))) continue;
+    const payload = snapshot.probes.status.payload;
     if (payload && typeof payload === "object" && !Array.isArray(payload)) return payload;
   }
   return null;
@@ -319,13 +322,17 @@ function epochInWindow(value, startSec, endSec) {
   return Number.isFinite(epoch) && epoch >= startSec && epoch <= endSec;
 }
 
-export function buildNightWatchCoverage(scheduleMatrix, snapshots, window) {
-  const startSec = Math.floor(new Date(window.start).getTime() / 1000);
-  const endSec = Math.floor(new Date(window.end).getTime() / 1000);
-  const runs = uniqueBy(
+function windowRuns(snapshots, startSec, endSec) {
+  return uniqueBy(
     flattenSnapshots(snapshots, "recentRuns").filter((run) => epochInWindow(run.slot_started_at ?? run.started_at, startSec, endSec)),
     (run) => `${run.job}|${run.schedule_key ?? "unknown"}|${run.invocation_id ?? run.slot_started_at ?? "manual"}|${run.started_at ?? "unknown"}`,
   );
+}
+
+export function buildNightWatchCoverage(scheduleMatrix, snapshots, window) {
+  const startSec = Math.floor(new Date(window.start).getTime() / 1000);
+  const endSec = Math.floor(new Date(window.end).getTime() / 1000);
+  const runs = windowRuns(snapshots, startSec, endSec);
   const slots = uniqueBy(
     flattenSnapshots(snapshots, "slots").filter((slot) => epochInWindow(slot.slot_started_at, startSec, endSec)),
     (slot) => `${slot.slot_key}|${slot.slot_started_at}`,
@@ -473,10 +480,7 @@ function summarizeFindings(snapshots, statusPayload, coverage, args) {
   const findings = [];
   const startSec = Math.floor(new Date(args.start).getTime() / 1000);
   const endSec = Math.floor(new Date(args.end).getTime() / 1000);
-  const runs = uniqueBy(
-    flattenSnapshots(snapshots, "recentRuns").filter((run) => epochInWindow(run.slot_started_at ?? run.started_at, startSec, endSec)),
-    (run) => `${run.job}|${run.schedule_key ?? "unknown"}|${run.invocation_id ?? run.slot_started_at ?? "manual"}|${run.started_at ?? "unknown"}`,
-  );
+  const runs = windowRuns(snapshots, startSec, endSec);
   const nonOkRuns = runs.filter((run) => run.status && run.status !== "ok");
   if (nonOkRuns.length > 0) {
     findings.push({
@@ -549,6 +553,8 @@ function summarizeAnalysis(evidence) {
   const probeGaps = [];
   const artifactGaps = [];
   for (const snapshot of evidence.snapshots) {
+    for (const error of snapshot.probeErrors ?? []) probeGaps.push(`${snapshot.collectedAt}: ${error}`);
+    for (const key of snapshot.truncated ?? []) probeGaps.push(`${snapshot.collectedAt}: ${key} truncated`);
     if (snapshot.mode === "d1-error") {
       probeGaps.push(`${snapshot.collectedAt}: D1 snapshot failed (${snapshot.error ?? "unknown error"})`);
     }
@@ -573,18 +579,13 @@ function summarizeAnalysis(evidence) {
   if (evidence.options.includeWorkerTail) probeGaps.push("Worker tail requested; attach Cloudflare tail output manually in the report appendix");
 
   const findings = summarizeFindings(evidence.snapshots, statusPayload, coverage, evidence.options);
-  const runs = uniqueBy(
-    flattenSnapshots(evidence.snapshots, "recentRuns").filter((run) => epochInWindow(
-      run.slot_started_at ?? run.started_at,
-      Math.floor(new Date(evidence.options.start).getTime() / 1000),
-      Math.floor(new Date(evidence.options.end).getTime() / 1000),
-    )),
-    (run) => `${run.job}|${run.schedule_key ?? "unknown"}|${run.invocation_id ?? run.slot_started_at ?? "manual"}|${run.started_at ?? "unknown"}`,
-  );
+  const runs = windowRuns(evidence.snapshots,
+    Math.floor(new Date(evidence.options.start).getTime() / 1000),
+    Math.floor(new Date(evidence.options.end).getTime() / 1000));
   return {
     generatedAt: new Date().toISOString(),
     health: {
-      latestHealthStatus: [...evidence.snapshots].reverse().find((snapshot) => snapshot.probes?.health)?.probes.health.payload?.status ?? null,
+      latestHealthStatus: [...evidence.snapshots].reverse().find((snapshot) => snapshot.probes?.health?.ok && !snapshot.probeErrors?.some((error) => error.startsWith("health:")))?.probes.health.payload?.status ?? null,
       latestStatusOverall: statusPayload?.overallStatus ?? statusPayload?.status ?? null,
       latestStatusRaw: statusPayload?.rawOverallStatus ?? null,
     },

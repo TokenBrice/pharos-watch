@@ -3,11 +3,15 @@ import {
   compileNativeV3FactSet, coreFixture, createV9FactGapV3, createV9FactStatus, publishedEvidence,
   V9_CANDIDATE_POLICY_V1, AS_OF_SEC,
 } from "./safety-score-v9-facts.fixture-support";
+import { certifyCauseAGap, wrapperChainFixture } from "./safety-score-v9-facts.test-support";
 import { evaluateValidatedV9FactSet, evaluateValidatedV9FactSetForPublication, projectV9EffectiveBackingPillarScore } from "../safety-score-v9/evaluate-set";
-import { createV9ContagionScenarioEvaluator, evaluateV9ContagionScenario } from "../safety-score-v9/contagion";
-import { ContagionResultSchema, type ContagionShock } from "../../types/contagion";
+import { createV9ContagionScenarioEvaluator, type V9ContagionInput } from "../safety-score-v9/contagion";
+import { ContagionResultSchema, type ContagionScenario, type ContagionShock } from "../../types/contagion";
 import { V9FactSetCoreV3Schema } from "../../types/safety-score-v9-facts";
 import { stableJsonStringifyV1 } from "../stable-json";
+
+const evaluateV9ContagionScenario = (input: V9ContagionInput, definition: ContagionScenario) =>
+  createV9ContagionScenarioEvaluator(input)(definition);
 
 function fixture() {
   const compiled = compileNativeV3FactSet(coreFixture());
@@ -230,5 +234,16 @@ describe("hypothetical V9 contagion reruns", () => {
     expect(result.assets.find((asset) => asset.assetId === "beta")!.trace.finalScore).toBe(
       baseline.assets.find((asset) => asset.assetId === "beta")!.trace.finalScore,
     );
+  });
+
+  it("propagates a backing shock through an excluded unknown-priced serial wrapper parent", () => {
+    const { input } = fixture(), { core, g } = wrapperChainFixture(true);
+    const gap = createV9FactGapV3({ gapId: "gap:gb", reasonCode: "missing-reserve-composition", ownerDomain: "backing", policyRuleId: "backing.reserves", observationState: "missing", responsibility: "unresearched", path: { kind: "local-component", componentKey: "reserve-envelope" }, message: "x" });
+    g.gaps.push(gap); certifyCauseAGap(g, gap);
+    g.reserveStatus = { ...g.reserveStatus, observationState: "missing", evidenceRefIds: [], gapIds: [gap.gapId] };
+    g.reserveExposures = [];
+    const row = evaluateV9ContagionScenario({ ...input, rawCompileInput: core }, { id: "s", shocks: [{ kind: "score-limit", assetId: "gamma", dimension: "backing", limit: 20 }] }).rows.find((r) => r.coinId === "beta")!;
+    expect(row).toMatchObject({ failure: null, scenarioPillars: { backing: { score: 20 } } });
+    expect(row.changedDimensions).toContain("backing");
   });
 });

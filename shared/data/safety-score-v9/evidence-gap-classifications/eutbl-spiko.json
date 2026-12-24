@@ -1,0 +1,78 @@
+{
+  "entries": [
+    {
+      "_order": 1305,
+      "id": "campaign-lane53-v9g-85473817b0dda3a7",
+      "assetId": "eutbl-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:eutbl-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane53Spiko)",
+      "sourcesRefs": [
+        "source:6ce737fab115fb4793505c39",
+        "source:73483aafd72cfbf9699579a1",
+        "source:8a68161d025594a390820257"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:768a180b1dab4b2bde4f7eeb",
+        "surface:534d697f5afeeaf143850af3",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Reviewed the exact fund prospectus section EUTBL pages 33–35, current withdrawal recipe and standard/instant documentation. Normal order execution and NAV settlement remain business-calendar-, gate- and suspension-dependent. No unconditional elapsed-second maximum to completed same-notional final bank receipt is published. No conversion of D/D+1 business-day operation into seconds is admitted. EUTBL instant service remains investor/bank/day and eligibility scoped; a €500,000 daily customer limit is not an asset-wide standard-route settlement guarantee."
+    },
+    {
+      "_order": 2018,
+      "id": "xnd-20261106-eutbl-spiko-capacity",
+      "assetId": "eutbl-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:eutbl-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:8474fad8b18585c081dd72a3",
+        "source:69ae806c2fc3763b67d2f33b",
+        "source:ba4d2df8113fe23290553f20",
+        "source:e06c4d893d3017f611c06d3d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b8cf5bfa4d7d9023dd62974c",
+        "surface:a2bf59c431bf0e7c32cfa765",
+        "surface:a3f535818bd155b9eb6f1f48",
+        "surface:81eb80f3da6d7d0638f99a0b"
+      ],
+      "rationale": "Spiko documents EUTBL bank withdrawal and states \"Instant transfers are supported for amounts up to €500,000 per day\". This investor/share-class allowance depends on remaining allowance and destination-bank support, while the governing terms qualify instant timing; no issuer-wide funded executable capacity is quantified."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1459,
+      "id": "source:6ce737fab115fb4793505c39",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-10-09T10:37:27Z",
+        "datumAsOf": "2026-09-01",
+        "location": "EUTBL pages 33–35 order execution, holidays and redemption cap clauses",
+        "excerpt": "Orders deferred in this manner do not take precedence over subsequent redemption requests.",
+        "assertion": "Order/NAV calendars and gate durations are not an unconditional maximum to completed final-bank settlement."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

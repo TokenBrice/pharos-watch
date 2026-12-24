@@ -2,7 +2,7 @@
 
 Operational reference for the split status surfaces: public `/status/` read-only health monitoring and Access-gated route-based operator workspaces under `/admin/` and `/admin-api/`, including backend status computation, hysteresis, discrepancy detection, endpoint probing, guarded actions, credential operations, and durable audit history.
 
-> **Agent navigation** — Grep the heading you need: Frontend Flow (query/host seams) · Backend Contract (`GET /api/status`) · Timestamp admission · Cron health model · Resource-pressure evidence · Data quality status · Public status projection · Live reserve sync health · Telegram bot metrics · Synthetic self-check · History endpoint · Guarded Admin Actions · Price Source Health Card · D1 Usage Card · Matched-block integrity · Rendering And Refresh Contract · Source Owners.
+> **Agent navigation** — Grep the heading you need: Frontend Flow (query/host seams) · Backend Contract (`GET /api/status`) · Timestamp admission · Cron health model · Resource-pressure evidence · Data quality status · Public status projection · Live reserve sync health · Telegram bot metrics · Synthetic self-check · History endpoint · Guarded Admin Actions · Price Source Health Card · D1 Usage Card · Matched-block integrity · Rendering And Refresh Contract · Source Owners. Largest sections: [Synthetic self-check](#synthetic-self-check) ~28 KB.
 
 ---
 
@@ -261,7 +261,7 @@ V9's neutral pre-compile `v9-capture-already-accepted` requires a successful `cu
 
 The [persistence appendix](#cron-metadata-persistence-budget) owns write-time byte budgets and diagnostic compaction. Consumer fields/counters retain their shape and unavailable values; persistence limits never drop evidence or prevent terminal accounting.
 
-`sync-stablecoins` stores the [depeg census](./depeg-detection.md#cron-scheduling) as `quality.depegObservation`; unavailable inputs add `depeg-observation-incomplete`, leaving execution status unchanged. If detection stops before the census, it is null; `quality.depegObservationUnavailableReason` names why. The depeg canary cohort reads that persisted evidence: `depeg-detection-census` degrades after two consecutive censuses above a 5% unacknowledged unavailable share (raw census counts are retained) or when the newest completed census misses two producer intervals, and adds named findings for stalled pending confirmation (error when a candidate passes the dynamic limit for its reason plus one producer interval, or on an `unconfirmed-severe` expiry; base-window counts stay metadata), unreviewed open events without a trusted observation past the 75-minute `DEX_FRESHNESS_SEC` canary allowance (public coverage continuity remains 1,200 seconds), and a USD-pegged DEX recovery-band onset suppression with no candidate or event. Their thresholds live in `STATUS_DEPEG_DETECTION_THRESHOLDS`.
+`sync-stablecoins` stores the [depeg census](./process/depeg-detection-appendix.md#cron-scheduling) as `quality.depegObservation`; unavailable inputs add `depeg-observation-incomplete`, leaving execution status unchanged. If detection stops before the census, it is null; `quality.depegObservationUnavailableReason` names why. The depeg canary cohort reads that persisted evidence: `depeg-detection-census` degrades after two consecutive censuses above a 5% unacknowledged unavailable share (raw census counts are retained) or when the newest completed census misses two producer intervals, and adds named findings for stalled pending confirmation (error when a candidate passes the dynamic limit for its reason plus one producer interval, or on an `unconfirmed-severe` expiry; base-window counts stay metadata), unreviewed open events without a trusted observation past the 75-minute `DEX_FRESHNESS_SEC` canary allowance (public coverage continuity remains 1,200 seconds), and a USD-pegged DEX recovery-band onset suppression with no candidate or event. Their thresholds live in `STATUS_DEPEG_DETECTION_THRESHOLDS`.
 
 
 
@@ -657,7 +657,7 @@ For event-backed domains, `datasetFreshness` follows confirmed writer output rat
 
 - `blacklist`: confirmed `sync-blacklist` output, not `MAX(blacklist_events.timestamp)`
 - `mintBurn`: confirmed critical/extended mint-burn output, not `MAX(mint_burn_events.timestamp)`
-- `depegs`: the newest `sync-stablecoins` run whose `capabilities.depegPipeline` is true and whose [census](./depeg-detection.md#cron-scheduling) is present, not the stablecoins cache publication (which is renewed even when detection is held or fails) and not `MAX(depeg_events.started_at)`
+- `depegs`: the newest `sync-stablecoins` run whose `capabilities.depegPipeline` is true and whose [census](./process/depeg-detection-appendix.md#cron-scheduling) is present, not the stablecoins cache publication (which is renewed even when detection is held or fails) and not `MAX(depeg_events.started_at)`
 
 The `dex_pricing_bridge_stale` diagnostic compares the `dex-liquidity` dataset publication age with its descriptor's endpoint budget (14,400 seconds; the exact boundary remains eligible). Its `dexLiquidityAgeSeconds` metric does not measure individual `dex_prices` observations, whose independent trust window remains 4,500 seconds.
 

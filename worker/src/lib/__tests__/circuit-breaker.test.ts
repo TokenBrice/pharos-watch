@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { DatabaseSync } from "node:sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { filterD1HistoryEntries, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import type { CircuitRecord } from "../circuit-breaker";
 import {
   getCircuitRecord,
@@ -34,6 +35,15 @@ function makeRecord(overrides: Partial<CircuitRecord> = {}): CircuitRecord {
   };
 }
 
+/** Writes a raw circuit cache row for a source; `record` may be a pre-serialized string. */
+function seedCircuitRow(sqlite: DatabaseSync, source: string, record: Parameters<typeof makeRecord>[0] | string, updatedAt: number) {
+  sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+    `circuit:${source}`, typeof record === "string" ? record : JSON.stringify(makeRecord(record)), updatedAt,
+  );
+}
+const cacheWrite = (db: ReturnType<typeof mockDbWithCircuit>) =>
+  db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache"));
+
 function mockDbWithCircuit(source: string, record: CircuitRecord | null) {
   const cacheRows = record
     ? [{ key: `circuit:${source}`, value: JSON.stringify(record), updated_at: 100 }]
@@ -45,12 +55,7 @@ function countCircuitRecordReads(
   db: { getHistory: () => Array<{ sql: string; binds: unknown[] }> },
   source: string,
 ): number {
-  return db
-    .getHistory()
-    .filter((entry) =>
-      entry.sql.includes("SELECT value, updated_at FROM cache WHERE key = ?") &&
-      entry.binds[0] === `circuit:${source}`
-    ).length;
+  return filterD1HistoryEntries(db, "SELECT value, updated_at FROM cache WHERE key = ?", [0, `circuit:${source}`]).length;
 }
 
 function circuitCacheKeysTouched(db: { getHistory: () => Array<{ sql: string; binds: unknown[] }> }): string[] {
@@ -105,10 +110,7 @@ describe("circuit-breaker", () => {
     });
 
     it("fails closed for malformed JSON instead of inventing a closed record", async () => {
-      const db = mockD1([{
-        match: "cache",
-        rows: [{ key: "circuit:test", value: "not-json", updated_at: 100 }],
-      }]);
+      const db = mockD1([matchRows("cache", [{ key: "circuit:test", value: "not-json", updated_at: 100 }])]);
       await expect(getCircuitRecord(db, "test")).rejects.toThrow("Invalid circuit record for test");
     });
 
@@ -117,10 +119,7 @@ describe("circuit-breaker", () => {
       async (field) => {
         const stored = JSON.stringify({ ...makeRecord({ state: "open", consecutiveFailures: 3 }), [field]: "overflow" })
           .replace('"overflow"', "1e999");
-        const db = mockD1([{
-          match: "cache",
-          rows: [{ key: "circuit:overflow", value: stored, updated_at: 100 }],
-        }]);
+        const db = mockD1([matchRows("cache", [{ key: "circuit:overflow", value: stored, updated_at: 100 }])]);
         await expect(getCircuitRecord(db, "overflow")).rejects.toThrow("Invalid circuit record for overflow");
         expect(await getCircuitStates(db)).toEqual({});
       },
@@ -204,6 +203,28 @@ describe("circuit-breaker", () => {
       expect(outcome.after.consecutiveFailures).toBe(1);
     });
 
+    it("invalidates a read that finished while the D1 write was pending", async () => {
+      const { db } = fixtures.open();
+      const prepare = db.prepare.bind(db);
+      vi.spyOn(db, "prepare").mockImplementation((sql) => {
+        const statement = prepare(sql);
+        if (!sql.includes("INSERT INTO cache")) return statement;
+        const bind = statement.bind.bind(statement);
+        statement.bind = (...args: unknown[]) => {
+          const bound = bind(...args);
+          const run = bound.run.bind(bound);
+          bound.run = async <T>() => {
+            expect(await getCircuitRecord(db, "racing")).toEqual(makeRecord());
+            return run<T>();
+          };
+          return bound;
+        };
+        return statement;
+      });
+      const outcome = await recordOutcome(db, "racing", false);
+      expect((await getCircuitRecord(db, "racing")).consecutiveFailures).toBe(outcome.after.consecutiveFailures);
+    });
+
     it("isolates memo records for the same source in different databases", async () => {
       const first = fixtures.open();
       const second = fixtures.open();
@@ -262,6 +283,15 @@ describe("circuit-breaker", () => {
       expect(await shouldAttemptFetch(db, "src")).toBe(true);
     });
 
+    it("skips open/half-open probes when allowHalfOpenProbe is false", async () => {
+      const now = Math.floor(Date.now() / 1000), opt = { allowHalfOpenProbe: false };
+      const openDb = mockDbWithCircuit("src", makeRecord({ state: "open", consecutiveFailures: 3, openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 1 }));
+      expect(await shouldAttemptFetch(openDb, "src", opt)).toBe(false);
+      expect(openDb.getHistory().some(({ sql }) => sql.includes("INSERT INTO cache"))).toBe(false);
+      expect(await shouldAttemptFetch(mockDbWithCircuit("src", makeRecord({ state: "half-open", openedAt: now - 60 })), "src", opt)).toBe(false);
+      expect(await shouldAttemptFetch(mockDbWithCircuit("src", makeRecord({ state: "closed" })), "src", opt)).toBe(true);
+    });
+
     it("reverts to open when a half-open probe never recorded an outcome", async () => {
       const now = Math.floor(Date.now() / 1000);
       const db = mockDbWithCircuit("src", makeRecord({
@@ -277,16 +307,7 @@ describe("circuit-breaker", () => {
     it("stamps openedAt on open → half-open so ancient lastFailureAt does not immediately expire the probe", async () => {
       const now = Math.floor(Date.now() / 1000);
       const { db, sqlite } = fixtures.open();
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-        "circuit:dexscreener-liquidity",
-        JSON.stringify(makeRecord({
-          state: "open",
-          consecutiveFailures: 3,
-          lastFailureAt: now - 86_400,
-          openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 1,
-        })),
-        now - CIRCUIT_PROBE_INTERVAL_SEC - 1,
-      );
+      seedCircuitRow(sqlite, "dexscreener-liquidity", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 86_400, openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 1 }, now - CIRCUIT_PROBE_INTERVAL_SEC - 1);
       expect(await shouldAttemptFetch(db, "dexscreener-liquidity")).toBe(true);
       expect(await getCircuitRecord(db, "dexscreener-liquidity")).toMatchObject({
         state: "half-open",
@@ -353,9 +374,7 @@ describe("circuit-breaker", () => {
       const db = mockDbWithCircuit("src", stored);
       await recordOutcome(db, "src", true);
 
-      const write = db
-        .getHistory()
-        .find((entry) => entry.sql.includes("INSERT INTO cache"));
+      const write = cacheWrite(db);
       expect(write?.binds[0]).toBe("circuit:src");
       expect(JSON.parse(String(write?.binds[1]))).toMatchObject({
         state: "closed",
@@ -392,7 +411,7 @@ describe("circuit-breaker", () => {
 
     it("applies the same fail-closed repair to every source", async () => {
       const { db, sqlite } = fixtures.open();
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("circuit:coingecko-prices", "not-json", 100);
+      seedCircuitRow(sqlite, "coingecko-prices", "not-json", 100);
       expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
       expect((await recordOutcome(db, "coingecko-prices", false)).after)
         .toMatchObject({ state: "open", consecutiveFailures: CIRCUIT_OPEN_THRESHOLD + 1 });
@@ -401,7 +420,7 @@ describe("circuit-breaker", () => {
 
     it("persists the repair on denial so the breaker can probe again", async () => {
       const { db, sqlite } = fixtures.open();
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("circuit:coingecko-prices", "not-json", 100);
+      seedCircuitRow(sqlite, "coingecko-prices", "not-json", 100);
       expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
       const repaired = sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:coingecko-prices'").get() as { value: string };
       expect(JSON.parse(repaired.value)).toMatchObject({
@@ -415,7 +434,7 @@ describe("circuit-breaker", () => {
 
     it("still denies admission when the fail-closed repair cannot be persisted", async () => {
       const { db, sqlite } = fixtures.open();
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("circuit:coingecko-prices", "not-json", 100);
+      seedCircuitRow(sqlite, "coingecko-prices", "not-json", 100);
       const prepare = db.prepare.bind(db);
       vi.spyOn(db, "prepare").mockImplementation((sql) => {
         if (sql.includes("INSERT INTO cache")) throw new Error("D1 unavailable");
@@ -427,11 +446,7 @@ describe("circuit-breaker", () => {
     it("denies a future-dated open record and repairs it without erasing the outage", async () => {
       const { db, sqlite } = fixtures.open();
       const now = Math.floor(Date.now() / 1000);
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-        "circuit:coingecko-prices",
-        JSON.stringify(makeRecord({ state: "open", consecutiveFailures: 3, lastFailureAt: now - 60, openedAt: now - 60 })),
-        now + 120,
-      );
+      seedCircuitRow(sqlite, "coingecko-prices", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 60, openedAt: now - 60 }, now + 120);
       expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
       expect((await recordOutcome(db, "coingecko-prices", false)).after).toMatchObject({
         state: "open",
@@ -444,11 +459,7 @@ describe("circuit-breaker", () => {
     it("labels a future-dated row invalid instead of publishing its stored state", async () => {
       const { db, sqlite } = fixtures.open();
       const now = Math.floor(Date.now() / 1000);
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-        "circuit:coingecko-prices",
-        JSON.stringify(makeRecord({ state: "open", consecutiveFailures: 3, lastFailureAt: now - 60, openedAt: now - 60 })),
-        now + 120,
-      );
+      seedCircuitRow(sqlite, "coingecko-prices", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 60, openedAt: now - 60 }, now + 120);
       const result = await getCircuitRecordsForSources(db, ["coingecko-prices"]);
       expect(result.records).toEqual({});
       expect(result.invalidSources).toEqual(["coingecko-prices"]);
@@ -490,6 +501,8 @@ describe("circuit-breaker", () => {
       const states = await getCircuitStates(db);
       expect(states).toEqual({ "source-a": closed, "source-b": open });
       expect(Object.keys(states)).toEqual(["source-b", "source-a"]);
+      sqlite.prepare("INSERT INTO cache VALUES (?, '{}', 100)").run(`circuit:${CIRCUIT_SOURCE.DEXSCREENER_PRICES}`);
+      await expect(getCircuitStates(db)).rejects.toThrow("Invalid circuit record");
       expect(sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((row) => row.detail))
         .toContain("SEARCH cache USING INDEX sqlite_autoindex_cache_1 (key>? AND key<?)");
     });
@@ -536,9 +549,7 @@ describe("circuit-breaker", () => {
       const stored = makeRecord({ state: "half-open", consecutiveFailures: 3 });
       const db = mockDbWithCircuit("src", stored);
       await recoverBreakerOnNoCandidate(db, "src");
-      const write = db
-        .getHistory()
-        .find((entry) => entry.sql.includes("INSERT INTO cache"));
+      const write = cacheWrite(db);
       expect(write?.binds[0]).toBe("circuit:src");
       expect(JSON.parse(String(write?.binds[1]))).toMatchObject({ state: "closed", consecutiveFailures: 0 });
     });
@@ -547,9 +558,7 @@ describe("circuit-breaker", () => {
       const stored = makeRecord({ state: "closed" });
       const db = mockDbWithCircuit("src", stored);
       await recoverBreakerOnNoCandidate(db, "src");
-      const write = db
-        .getHistory()
-        .find((entry) => entry.sql.includes("INSERT INTO cache"));
+      const write = cacheWrite(db);
       expect(write).toBeUndefined();
     });
 
@@ -558,18 +567,13 @@ describe("circuit-breaker", () => {
       const stored = makeRecord({ state: "open", consecutiveFailures: 5, openedAt: now - 3600 });
       const db = mockDbWithCircuit("src", stored);
       await recoverBreakerOnNoCandidate(db, "src");
-      const write = db
-        .getHistory()
-        .find((entry) => entry.sql.includes("INSERT INTO cache"));
+      const write = cacheWrite(db);
       expect(write?.binds[0]).toBe("circuit:src");
       expect(JSON.parse(String(write?.binds[1]))).toMatchObject({ state: "closed", consecutiveFailures: 0 });
     });
 
     it("leaves a repaired corrupt row open instead of publishing an unmeasured success", async () => {
-      const db = mockD1([{
-        match: "cache",
-        rows: [{ key: "circuit:src", value: "not-json", updated_at: 100 }],
-      }]);
+      const db = mockD1([matchRows("cache", [{ key: "circuit:src", value: "not-json", updated_at: 100 }])]);
 
       await recoverBreakerOnNoCandidate(db, "src");
 

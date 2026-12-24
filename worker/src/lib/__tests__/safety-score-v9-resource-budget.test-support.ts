@@ -84,11 +84,11 @@ const SITES: Site[] = [
   candidateSites("facts-compiled", "variable", "compiledFacts"),
   candidateSites("evaluation-complete", "variable", "projected"),
   phaseSite("worker/src/lib/safety-score-v9/candidate.ts", "publishEvaluatedCandidate", "candidate-finalized", "variable", "candidate"),
-  publicationSites("gate-assessed", "assignment", "assessment", { contains: "assessV9Publication(" }),
+  publicationSites("gate-assessed", "variable", "assessment", { contains: "assessV9PublicationWithFallback(" }),
   publicationSites("replay-serialized", "assignment", "replayCaptureValue"),
   phaseSite("worker/src/lib/safety-score-v9/publication-store.ts", "persistSafetyScoreV9Publication", "score-index-serialized", "assignment", "scoreIndexValue"),
   phaseSite("worker/src/lib/safety-score-v9/publication-store.ts", "persistSafetyScoreV9Publication", "publication-committed", "call", "executeAtomicBatch"),
-  publicationSites("alert-envelope-projected", "call", "persistAlertSafetyV9SourceEnvelope"),
+  publicationSites("alert-envelope-projected", "call", "persistAlertEnvelopeBestEffort"),
   publicationSites("journal-complete", "variable", "journal", { contains: 'outcome: "accepted"' }),
   archiveSites("archive-string-built", "variable", "value"),
   archiveSites("archive-upload-pending", "variable", "upload"),
@@ -723,7 +723,7 @@ export const SAFETY_SCORE_V9_CONTAGION_PROBE_SOURCE = `
           import { measurePublicationByteBudget } from "@shared/lib/safety-score-v9-resource-bytes";
           import { createSafetyScoreV9FullRegistryInput } from "./fixtures/safety-score-v9-full-registry-input.ts";
           import { buildSafetyScoreV9BaselineExtensionFromNormalizedInput } from "../safety-score-v9/extension.ts";
-          import { compileSafetyScoreV9FactSetFromNormalizedInput } from "../safety-score-v9/fact-set.ts";
+          import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set.ts";
           import { createV9ContagionScenarioEvaluator } from "@shared/lib/safety-score-v9/contagion";
           import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
           import { createReportCardEvidenceJournalV1 } from "@shared/lib/report-card-evidence-journal";
@@ -779,7 +779,7 @@ export const SAFETY_SCORE_V9_CONTAGION_PROBE_SOURCE = `
           }
           let extension = buildSafetyScoreV9BaselineExtensionFromNormalizedInput(input, { allowRegistryMismatch: Boolean(capturePath) });
           if (process.env.CONTAGION_MATRIX === "1") {
-            const compiled = compileSafetyScoreV9FactSetFromNormalizedInput(input, extension);
+            const compiled = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(input, materializeSafetyScoreV9FactSetExtension(input, extension)).factSet;
             const { v9FactSetDigest, ...rawCompileInput } = compiled;
             extension = null;
             const policy = loadV9CandidateMethodologyPolicy(input.clockSec);

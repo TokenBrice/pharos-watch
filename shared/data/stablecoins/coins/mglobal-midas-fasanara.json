@@ -37,7 +37,7 @@
     "url": "https://midas.app/transparency",
     "provider": "Midas Attestation Engine: on-chain NAV/proof-of-reserves/price, independently verified via Chainlink, Canary, LlamaRisk and vLayer",
     "attestorTier": "self",
-    "cadence": "daily-nav"
+    "cadence": "monthly"
   },
   "links": [
     {
@@ -65,6 +65,11 @@
     {
       "chain": "ethereum",
       "address": "0x7433806912eae67919e66aea853d46fa0aef98a8",
+      "decimals": 18
+    },
+    {
+      "chain": "avalanche",
+      "address": "0x25c2067d8b04931a6e2eb078ea8d65c8b8500031",
       "decimals": 18
     }
   ],

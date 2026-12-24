@@ -1,10 +1,9 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { decodeAbiParameters } from "viem/utils";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData, encodeUint256 } from "../../lib/evm-selectors";
 import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
-import type { AdapterContext, AdapterResult } from "./types";
-import { resolveCoinContractAddress } from "./evm";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import { resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import {
   boolObservation,
   customObservation,
@@ -12,7 +11,7 @@ import {
   pinnedBlockPlan,
   uint256Observation,
   type AnyEvmObservationField,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
@@ -161,7 +160,7 @@ export function adaptThreeJaneUsd3Snapshot(snapshot: ThreeJaneUsd3Snapshot): Ada
     ? "USD3 availableWithdrawLimit(address(0)) currently reports no withdrawable USDC"
     : snapshot.isShutdown
       ? "USD3 is shut down, but the strategy still reports bounded recoverable USDC liquidity"
-      : "USD3 withdrawals are permissionless and bounded by current idle USDC plus redeemable waUSDC liquidity";
+      : "USD3 withdrawals are permissionless and bounded by idle USDC plus redeemable waUSDC liquidity, net of ring-fenced liquidity and redemption floors";
 
   return {
     slices: slicesFromValues([
@@ -230,12 +229,7 @@ export function adaptThreeJaneUsd3Snapshot(snapshot: ThreeJaneUsd3Snapshot): Ada
   };
 }
 
-export async function fetchThreeJaneUsd3Reserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchThreeJaneUsd3Reserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   if (input.chain !== "ethereum") {
     throw new Error(`${ADAPTER_KEY} only supports ethereum, got "${input.chain}"`);
@@ -330,4 +324,4 @@ export async function fetchThreeJaneUsd3Reserves(
     availableWithdrawRaw: core.values.availableWithdraw,
     isShutdown: core.values.isShutdown,
   });
-}
+};

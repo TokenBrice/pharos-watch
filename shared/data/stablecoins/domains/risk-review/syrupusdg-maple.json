@@ -24,7 +24,7 @@
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc3530358e54bc81efce4a2e12a898e996b091753"
       }
     ],
-    "evidence": "The canonical Ethereum MaplePool 0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a held 225,669,422.449087 syrupUSDG (6dp) at block 26224764 (2026-10-19); it is the only measured deployment with supply. Its manager 0x6c48CD22086F3Db3F23E7cEeDD5c429D93FF3327 routes transfer, redeem and withdraw through canCall(), which consults MaplePoolPermissionManager 0xBe10aDcE8B6E3E02Db384E7FaDA5395DD113D8b3. The pool is configured at FUNCTION_LEVEL (permissionLevels=1, not PUBLIC): redemption and withdrawal require lender bitmap bit 0x10, while the transfer bitmap is zero. At that block holders 0x62d63197660c080236193ca60b70e49a08e90368 (45.8M shares) and 0x120391e1512287f0eb8036037d464de2da602543 (178.6M shares) returned hasPermission(pool,holder,\"P:redeem\")=false and hasPermission(...,\"P:transfer\")=true. The pool delegate 0x54e28Bb2D530Ee10386dbcA6E7e84EfaC809292C and the permission-manager admin can change lender allowlist entries and bitmaps, so an existing holder can be denied redemption; this is an active holder-targeted control on the material deployment. The Solana mint CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f retains freezeAuthority 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp but had zero supply at archived slot 457211351, so it is disclosed and does not set the verdict. The declared parent usdg-paxos is Yes and the pool's reserve claim is USDG-denominated, but a direct control takes precedence.",
+    "evidence": "The canonical Ethereum MaplePool 0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a held 225,669,422.449087 syrupUSDG (6dp) at block 26224764 (2026-10-19); it is the only measured deployment with supply. Its manager 0x6c48CD22086F3Db3F23E7cEeDD5c429D93FF3327 routes transfer, redeem and withdraw through canCall(), which consults MaplePoolPermissionManager 0xBe10aDcE8B6E3E02Db384E7FaDA5395DD113D8b3. The pool is configured at FUNCTION_LEVEL (permissionLevels=1, not PUBLIC): redemption requests are open to any holder while the requestRedeem bitmap is zero, as it was at Ethereum blocks 26224764 and 26688766, and the queue redeems as the WithdrawalManager; lender bit 0x10 binds a holder only for direct redemption and share removal. The transfer bitmap is zero. At that block holders 0x62d63197660c080236193ca60b70e49a08e90368 (45.8M shares) and 0x120391e1512287f0eb8036037d464de2da602543 (178.6M shares) returned hasPermission(pool,holder,\"P:redeem\")=false and hasPermission(...,\"P:transfer\")=true. The pool delegate 0x54e28Bb2D530Ee10386dbcA6E7e84EfaC809292C and protocol admins can change the pool bitmaps, remove queued requests or set a holder to manual withdrawal, which then requires that bit, so an existing holder can still be denied redemption; this is an active holder-targeted control on the material deployment. The Solana mint CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f retains freezeAuthority 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp but had zero supply at archived slot 457211351, so it is disclosed and does not set the verdict. The declared parent usdg-paxos is Yes and the pool's reserve claim is USDG-denominated, but a direct control takes precedence.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -77,7 +77,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "Ethereum is canonical Maple share issuance; Robinhood, Arbitrum, Ink and Solana are CCIP BurnMint representations backed through Ethereum LockRelease escrow. Fresh October 15 pins confirm the five token identities, four EVM pool owners, full enumerable RBACTimelock roles and nested bypass configurations. All four pool-owner timelocks now show a 10800-second ordinary delay, with immediate bypass paths. Separate Maple GovernorTimelocks hold token-admin roles on Arbitrum and Ink; Arbitrum's live registry administrator is its CCIP pool-owner timelock, distinct from the token's CCIP registration getter. Solana retains a 1-of-2 mint multisig and direct holder-freeze key. Migration completion, full validator/program execution reach and runtime supply materiality remain separately unresolved.",
+    "summary": "Ethereum is canonical Maple share issuance; Robinhood, Arbitrum, Ink, Solana and X Layer are CCIP BurnMint representations backed through Ethereum LockRelease escrow. October 15 pins confirm the first five token identities, four EVM pool owners, full enumerable RBACTimelock roles and nested bypass configurations. All four pool-owner timelocks now show a 10800-second ordinary delay, with immediate bypass paths. Separate Maple GovernorTimelocks hold token-admin roles on Arbitrum and Ink; Arbitrum's live registry administrator is its CCIP pool-owner timelock, distinct from the token's CCIP registration getter. X Layer, read on 2026-12-23, uses the same pool type; its owner reports a 10800-second delay but its roles were not enumerated. Solana retains a 1-of-2 mint multisig and direct holder-freeze key. Migration completion, full validator/program execution reach and runtime supply materiality remain separately unresolved.",
     "reviewedAt": "2026-10-15",
     "reviewer": "Rev_SyrupusdgMaple",
     "confidence": "manual-review",
@@ -288,6 +288,41 @@
         "observedBlock": 58563029
       },
       {
+        "id": "xlayer:0x2fd3eb40826fd396d6fc24c2dca83e5f56828faf",
+        "sourceChain": "ethereum",
+        "destinationChain": "xlayer",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x2fd3eb40826fd396d6fc24c2dca83e5f56828faf",
+        "protocol": "Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "sources": [
+          {
+            "label": "Maple syrupUSD crosschain mainnet addresses",
+            "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+          },
+          {
+            "label": "X Layer block 79216030, 2026-12-23: token, pool, roles and owner",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ],
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip",
+          "issuer:maple"
+        ],
+        "reviewNote": "Maple's address page identifies this exact token and the Ethereum home pool supports the X Layer selector; the home pool is LockRelease, so the end-to-end route is lock-mint. No independent native monetary supply is asserted.",
+        "observedBlock": 79216030
+      },
+      {
         "id": "solana:CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f",
         "sourceChain": "ethereum",
         "destinationChain": "solana",
@@ -331,6 +366,7 @@
           "robinhood:0x40858070814a57fdf33a613ae84fe0a8b4a874f7",
           "arbitrum:0xe1b0dc5a21b10f1634fbfbe9976fba2ee2e1c762",
           "ink:0xebe9ed66efe0948d0c1b72b0157fc17733667018",
+          "xlayer:0x2fd3eb40826fd396d6fc24c2dca83e5f56828faf",
           "solana:CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f"
         ],
         "capabilities": [
@@ -365,6 +401,7 @@
           "robinhood:0x40858070814a57fdf33a613ae84fe0a8b4a874f7",
           "arbitrum:0xe1b0dc5a21b10f1634fbfbe9976fba2ee2e1c762",
           "ink:0xebe9ed66efe0948d0c1b72b0157fc17733667018",
+          "xlayer:0x2fd3eb40826fd396d6fc24c2dca83e5f56828faf",
           "solana:CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f"
         ],
         "capabilities": [
@@ -404,7 +441,7 @@
             "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
           }
         ],
-        "evidence": "At Ethereum block 26197300 (2026-10-15T10:25:11Z), escrow owner remains this RBACTimelock and getMinDelay() is 10800 seconds. Full enumerable census: ADMIN self; PROPOSER 0xe53289f32c8e690b7173aa33affe9b6b0cb0012f, 0xd6597750bf74dcaec57e0f9ad2ec998d837005bf, 0xd9757aa52907798d1af2fda7a6c0cc733e5acf7e; EXECUTOR 0xf3e54a1fda3d4351c8bd5065678c0f5ddd0d7bcb; CANCELLER those three proposers, 0xad97c0270a243270136e40278155c12ce7c7f87b and 0x117ec8ad107976e1dbcc21717ff78407bc36aadc; BYPASSER solely 0x117ec8ad107976e1dbcc21717ff78407bc36aadc. Verified bypasserExecuteBatch bypasses the ordinary delay and blocked-selector checks. Bypasser owner() is this timelock and pendingOwner() is zero. Full getConfig() retains 69 signer leaves, 32 groups and root quorum 3, not a conventional 3-of-69 multisig. Thus the execution-delay floor remains zero. Runtime/source correspondence, signer custody, validator execution, complete liability reach and replacement-pool migration history are not certified."
+        "evidence": "At Ethereum block 26197300 (2026-10-15T10:25:11Z), escrow owner remains this RBACTimelock and getMinDelay() is 10800 seconds. Full enumerable census: ADMIN self; PROPOSER 0xe53289f32c8e690b7173aa33affe9b6b0cb0012f, 0xd6597750bf74dcaec57e0f9ad2ec998d837005bf, 0xd9757aa52907798d1af2fda7a6c0cc733e5acf7e; EXECUTOR 0xf3e54a1fda3d4351c8bd5065678c0f5ddd0d7bcb; CANCELLER those three proposers, 0xad97c0270a243270136e40278155c12ce7c7f87b and 0x117ec8ad107976e1dbcc21717ff78407bc36aadc; BYPASSER solely 0x117ec8ad107976e1dbcc21717ff78407bc36aadc. Verified bypasserExecuteBatch bypasses the ordinary delay and blocked-selector checks. Bypasser owner() is this timelock and pendingOwner() is zero. Full getConfig() retains 69 signer leaves, 32 groups and root quorum 3, not a conventional 3-of-69 multisig. Thus the execution-delay floor remains zero. Runtime/source correspondence, signer custody, validator execution, complete liability reach and replacement-pool migration history are not certified. At Ethereum block 26691920 (2026-12-23), 0xd6597750bf74dcaec57e0f9ad2ec998d837005bf is no longer a proposer or canceller; the other role holders are unchanged and the bypasser configuration has 66 signer leaves with root quorum 3."
       },
       {
         "id": "arbitrum-ccip-burn-mint-pool",
@@ -475,7 +512,7 @@
             "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "At Arbitrum block 515037637 (2026-10-15T10:52:40Z), full enumerable census confirms ADMIN self; PROPOSER 0x69b798425cfff3ae962f6118fd6d6646c829a8c5, 0x5972428082b6e1b6670014cf373b3e42b42aef13 and 0x0cff501cdb93e72221231ca5b6b1a3321a338b14; EXECUTOR 0x36af00c67605a4891c065d54d1ab5af877197a6a; CANCELLER those proposers, 0x4ea3f791511d35aa859455bd60af526537040bb3 and 0xf4c257b5c6c526d56367a602e87b1932d13e67cb; BYPASSER solely 0xf4c257b5c6c526d56367a602e87b1932d13e67cb. Ordinary getMinDelay() is now 10800 seconds, superseding the old 86400 observation; ADMIN/BYPASSER execute without that delay. Bypasser owner() is this timelock, pendingOwner() zero and full getConfig() retains 69 leaves, 32 groups and root quorum 3. Live TokenAdminRegistry 0x39ae1032cf4b334a1ed41cdd0833bdd7c7e7751e also identifies this timelock as syrupUSDG administrator, zero pending administrator and the authored pool mapping. No conventional Safe quorum, signer-custody or complete execution certificate is inferred."
+        "evidence": "At Arbitrum block 515037637 (2026-10-15T10:52:40Z), full enumerable census confirms ADMIN self; PROPOSER 0x69b798425cfff3ae962f6118fd6d6646c829a8c5, 0x5972428082b6e1b6670014cf373b3e42b42aef13 and 0x0cff501cdb93e72221231ca5b6b1a3321a338b14; EXECUTOR 0x36af00c67605a4891c065d54d1ab5af877197a6a; CANCELLER those proposers, 0x4ea3f791511d35aa859455bd60af526537040bb3 and 0xf4c257b5c6c526d56367a602e87b1932d13e67cb; BYPASSER solely 0xf4c257b5c6c526d56367a602e87b1932d13e67cb. Ordinary getMinDelay() is now 10800 seconds, superseding the old 86400 observation; ADMIN/BYPASSER execute without that delay. Bypasser owner() is this timelock, pendingOwner() zero and full getConfig() retains 69 leaves, 32 groups and root quorum 3. Live TokenAdminRegistry 0x39ae1032cf4b334a1ed41cdd0833bdd7c7e7751e also identifies this timelock as syrupUSDG administrator, zero pending administrator and the authored pool mapping. No conventional Safe quorum, signer-custody or complete execution certificate is inferred. At Arbitrum block 535925020 (2026-12-23), 0x5972428082b6e1b6670014cf373b3e42b42aef13 is no longer a proposer or canceller; the other proposer, executor, canceller and bypasser holders are unchanged and the bypasser configuration has 66 signer leaves with root quorum 3."
       },
       {
         "id": "ink-ccip-burn-mint-pool",
@@ -550,7 +587,99 @@
             "url": "https://api-ink-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "At Ink block 58563029 (2026-10-15T10:50:40Z), full enumerable census confirms ADMIN self; PROPOSER 0x9c65f4bf2da23892345505eb92823e0ec30018a6 and 0x26d3681dfc9e4c8c79cfbf461adec8a21d5d73c5; EXECUTOR 0x3b1efc61edba80b02d79819a088f7d795df789c2; CANCELLER both proposers, both bypassers, 0xaa2b6500981c8a05b7a391c526ff0dd77ab8748f and 0x06fc836cf9839b1cd891c440a0a45242da6ae1c9; BYPASSER 0x8d9001df517fd5f88d8bbb8efed5b08de174386e and 0x3237c0d7b58bec8dc17f00103b784bd6678f789e. Ordinary getMinDelay() remains 10800 seconds; ADMIN/BYPASSER bypass delay and blocked functions. Both bypassers' owner() is this timelock, pendingOwner() is zero and full getConfig() retains 69 leaves and distinct 32-group trees with root quorum 3. No simple Safe quorum or human-independence credit is inferred. Complete lane/validator execution remains unresolved."
+        "evidence": "At Ink block 58563029 (2026-10-15T10:50:40Z), full enumerable census confirms ADMIN self; PROPOSER 0x9c65f4bf2da23892345505eb92823e0ec30018a6 and 0x26d3681dfc9e4c8c79cfbf461adec8a21d5d73c5; EXECUTOR 0x3b1efc61edba80b02d79819a088f7d795df789c2; CANCELLER both proposers, both bypassers, 0xaa2b6500981c8a05b7a391c526ff0dd77ab8748f and 0x06fc836cf9839b1cd891c440a0a45242da6ae1c9; BYPASSER 0x8d9001df517fd5f88d8bbb8efed5b08de174386e and 0x3237c0d7b58bec8dc17f00103b784bd6678f789e. Ordinary getMinDelay() remains 10800 seconds; ADMIN/BYPASSER bypass delay and blocked functions. Both bypassers' owner() is this timelock, pendingOwner() is zero and full getConfig() retains 69 leaves and distinct 32-group trees with root quorum 3. No simple Safe quorum or human-independence credit is inferred. Complete lane/validator execution remains unresolved. At Ink block 64516358 (2026-12-23), bypasser 0x3237c0d7b58bec8dc17f00103b784bd6678f789e has 66 signer leaves and 0x8d9001df517fd5f88d8bbb8efed5b08de174386e still has 69, each with root quorum 3."
+      },
+      {
+        "id": "xlayer-ccip-burn-mint-pool",
+        "routeRefs": [
+          "xlayer:0x2fd3eb40826fd396d6fc24c2dca83e5f56828faf"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0xcbc13bb13b81d03d96b5d6410e5975f68cbf54ed",
+        "label": "syrupUSDG xlayer CCIP BurnMint pool",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "unknown",
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 79216030,
+        "sources": [
+          {
+            "label": "Maple syrupUSD crosschain mainnet addresses",
+            "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+          },
+          {
+            "label": "X Layer block 79216030, 2026-12-23: token, pool, roles and owner",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ],
+        "evidence": "At X Layer block 79216030 (2026-12-23), getToken() returns the authored six-decimal syrupUSDG token, typeAndVersion() is BurnMintTokenPool 2.0.0 and owner() is 0x17826aeeadda9e5f15917fdfe7f05dcba931ae61. Token hasRole confirms this pool holds MINTER_ROLE; totalSupply() was 0.0001 syrupUSDG. Complete token role history and owner/validator execution reach remain unresolved."
+      },
+      {
+        "id": "xlayer-ccip-pool-owner",
+        "routeRefs": [
+          "xlayer:0x2fd3eb40826fd396d6fc24c2dca83e5f56828faf"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x17826aeeadda9e5f15917fdfe7f05dcba931ae61",
+        "label": "syrupUSDG xlayer CCIP pool owner",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "unknown",
+        "failureDomainKeys": [
+          "controller:xlayer:0x17826aeeadda9e5f15917fdfe7f05dcba931ae61",
+          "bridge:chainlink-ccip"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 79216214,
+        "sources": [
+          {
+            "label": "Maple syrupUSD crosschain mainnet addresses",
+            "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+          },
+          {
+            "label": "X Layer block 79216030, 2026-12-23: token, pool, roles and owner",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ],
+        "evidence": "At X Layer block 79216214 (2026-12-23), pool owner() returns this contract and its getMinDelay() is 10800 seconds. Proposer, executor and bypasser roles were not read, so no delay is credited."
+      },
+      {
+        "id": "xlayer-maple-token-admin",
+        "routeRefs": [
+          "xlayer:0x2fd3eb40826fd396d6fc24c2dca83e5f56828faf"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b",
+        "label": "syrupUSDG X Layer Maple token-role administrator",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "unknown",
+        "failureDomainKeys": [
+          "issuer:maple"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 79216030,
+        "sources": [
+          {
+            "label": "Maple syrupUSD crosschain mainnet addresses",
+            "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+          },
+          {
+            "label": "X Layer block 79216030, 2026-12-23: token, pool, roles and owner",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ],
+        "evidence": "At X Layer block 79216030 (2026-12-23), hasRole(DEFAULT_ADMIN_ROLE, this address) is true and getCCIPAdmin() returns it; maxSupply() is zero (no token-level maximum). The contract behind this address on X Layer, its delay and its signers were not read, and the matching Ethereum address proves nothing about them."
       },
       {
         "id": "robinhood-ccip-burn-mint-pool",
@@ -621,7 +750,7 @@
             "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "At Robinhood block 89167787 (2026-10-15T10:52:57Z), full enumerable census confirms ADMIN self; PROPOSER 0x76a443768a5e3b8d1aed0105fc250877841deb40; EXECUTOR 0x3c23e6fb09064e9a64829fa8fee27ad19a27bfa9; CANCELLER proposer, 0x70003d849a20e33997fea69bbc8a366d6ab0e131 and 0x0cff501cdb93e72221231ca5b6b1a3321a338b14; BYPASSER solely 0x0cff501cdb93e72221231ca5b6b1a3321a338b14. Ordinary getMinDelay() remains 10800 seconds; ADMIN/BYPASSER bypass it. Bypasser owner() is this timelock, pendingOwner() zero and full getConfig() retains 69 leaves and a 32-group tree with root quorum 3. Previously retrieved verified ManyChainMultiSig source describes nested signatures and nonce-ordered raw target calls; the fresh configuration does not establish runtime/source correspondence, independent humans or an execution-complete certificate."
+        "evidence": "At Robinhood block 89167787 (2026-10-15T10:52:57Z), full enumerable census confirms ADMIN self; PROPOSER 0x76a443768a5e3b8d1aed0105fc250877841deb40; EXECUTOR 0x3c23e6fb09064e9a64829fa8fee27ad19a27bfa9; CANCELLER proposer, 0x70003d849a20e33997fea69bbc8a366d6ab0e131 and 0x0cff501cdb93e72221231ca5b6b1a3321a338b14; BYPASSER solely 0x0cff501cdb93e72221231ca5b6b1a3321a338b14. Ordinary getMinDelay() remains 10800 seconds; ADMIN/BYPASSER bypass it. Bypasser owner() is this timelock, pendingOwner() zero and full getConfig() retains 69 leaves and a 32-group tree with root quorum 3. Previously retrieved verified ManyChainMultiSig source describes nested signatures and nonce-ordered raw target calls; the fresh configuration does not establish runtime/source correspondence, independent humans or an execution-complete certificate. At Robinhood block 144753709 (2026-12-23), the bypasser configuration has 66 signer leaves with root quorum 3."
       },
       {
         "id": "solana-syrupusdg-mint-authority",

@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { makeExecutionContext } from "../../test-helpers/__shared/auth";
 import { makePublicHealth } from "../../lib/__tests__/public-health.test-support";
 import type * as PublicHealthModule from "../../lib/public-health-assessment";
 import type { HealthResponse } from "@shared/types/status";
@@ -10,7 +9,7 @@ import type { StatusHealthValue } from "@shared/types/status/core";
 import { projectPublicStatus } from "@shared/lib/public-status-components";
 import { observeMockD1Cost } from "../../lib/__tests__/d1-cost.test-support";
 import { evaluateAccessGate } from "../../handlers/http/gates";
-import { createWorkerEnv } from "../../test-helpers/__shared/worker-env";
+import { createWorkerEnv, makeExecutionContext } from "../../test-helpers/__shared/worker-env";
 
 function buildProbeResponse(
   input: unknown,
@@ -64,7 +63,6 @@ const getProbePathIdentityMock = vi.fn(
     `${probe.plane}|${probe.lane}|${probe.origin}|${probe.path}`,
 );
 const writeStatusRawSnapshotMock = vi.fn(async () => true);
-const writeStatusPublicHealthSnapshotMock = vi.fn(async () => true);
 const loadStatusSupplementsMock = vi.fn(async () => ({ sectionErrors: {} }));
 const assessPublicHealthMock = vi.fn(async () => makePublicHealth());
 const updateDiscrepancyObservationMock = vi.fn(async () => ({
@@ -112,10 +110,6 @@ vi.mock("../../lib/status-evaluation", () => ({
 vi.mock("../../lib/status/raw-snapshot", () => ({
   writeStatusRawSnapshot: writeStatusRawSnapshotMock,
 }));
-vi.mock("../../lib/status/public-health-snapshot", () => ({
-  STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY: "status:public-health-snapshot:v1",
-  writeStatusPublicHealthSnapshot: writeStatusPublicHealthSnapshotMock,
-}));
 vi.mock("../../lib/status/supplements", () => ({
   loadStatusSupplements: loadStatusSupplementsMock,
 }));
@@ -157,7 +151,6 @@ const {
   isBootstrapCacheMiss,
   classifyProbeStatus,
   selectStatusProbePathsForRun,
-  STATUS_DEEP_PROBE_FULL_SWEEP_WINDOW_SEC,
 } = await import("../status-self-check");
 const { STATUS_PROBE_THRESHOLDS } = await import("@shared/lib/status-thresholds");
 
@@ -218,7 +211,6 @@ describe("runStatusSelfCheck", () => {
     writeStatusProbeRunMock.mockResolvedValue(true);
     updateProbePathFailureStreaksMock.mockResolvedValue({ persistentFailures: [], persistenceSucceeded: true });
     writeStatusRawSnapshotMock.mockResolvedValue(true);
-    writeStatusPublicHealthSnapshotMock.mockResolvedValue(true);
     loadStatusSupplementsMock.mockResolvedValue({ sectionErrors: {} });
     assessPublicHealthMock.mockResolvedValue(makePublicHealth());
     fetchMock = mockFetch([], { requireMatch: true });
@@ -494,7 +486,7 @@ describe("runStatusSelfCheck", () => {
     });
 
     await runStatusSelfCheck({} as D1Database, {
-      ctx: { waitUntil: vi.fn() } as unknown as ExecutionContext,
+      ctx: makeExecutionContext().ctx,
       reportProgress,
     });
 
@@ -590,7 +582,7 @@ describe("runStatusSelfCheck", () => {
     expect(selectedAtStart.paths[0]).toBe("/api/health");
     expect(selectedNextBucket.paths[0]).toBe("/api/health");
     expect(selectedThirdBucket.paths[0]).toBe("/api/health");
-    expect(selectedAtStart.fullSweepWindowSec).toBe(STATUS_DEEP_PROBE_FULL_SWEEP_WINDOW_SEC);
+    expect(selectedAtStart.fullSweepWindowSec).toBe(3 * 900);
     expect([...selectedAtStart.paths, ...selectedNextBucket.paths, ...selectedThirdBucket.paths]).toEqual(
       expect.arrayContaining(["/api/a", "/api/b", "/api/c", "/api/d"]),
     );
@@ -696,7 +688,6 @@ describe("runStatusSelfCheck", () => {
       reason: "status-self-check-evidence-read-failed", failedOutputs: [], outputPublishedAt: null,
     });
     expect(reconcilePublicStatusStateMock).not.toHaveBeenCalled();
-    expect(writeStatusPublicHealthSnapshotMock).not.toHaveBeenCalled();
   });
 
   it.each([true, false])("publishes the public snapshot only with its state batch (read failed: %s)", async (readFailed) => {
@@ -890,10 +881,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it("uses external health and internal deep probes for the default production origin when execution context is available", async () => {
-    const ctx = {
-      waitUntil: vi.fn(),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const ctx = makeExecutionContext().ctx;
 
     const result = await runStatusSelfCheck({} as D1Database, {
       selfUrl: "https://api.pharos.watch",
@@ -908,10 +896,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it.each([undefined, "session-key"])("probes production lanes externally (session key: %s)", async (siteSessionSigningKey) => {
-    const ctx = {
-      waitUntil: vi.fn(),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const ctx = makeExecutionContext().ctx;
 
     const result = await runStatusSelfCheck({} as D1Database, {
       selfUrl: "https://api.pharos.watch",
@@ -950,10 +935,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it("treats the site-api auth gate as healthy when no shared secret is configured", async () => {
-    const ctx = {
-      waitUntil: vi.fn(),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const ctx = makeExecutionContext().ctx;
     fetchMock.mockImplementation(async (input: unknown) => buildProbeResponse(input));
 
     const result = await runStatusSelfCheck({} as D1Database, {
@@ -976,10 +958,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it("surfaces internal-vs-external discrepancies in details", async () => {
-    const ctx = {
-      waitUntil: vi.fn(),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const ctx = makeExecutionContext().ctx;
     fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) =>
       buildProbeResponse(input, "healthy", init, { body: {}, status: 503 }),
     );
@@ -1047,11 +1026,7 @@ describe("runStatusSelfCheck", () => {
     // and its count is zero again. The persistent marker keeps the escape
     // hatch closed for a producer that has already been observed running.
     const deadProducerDb = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        rows: [],
-        first: { key: "status-self-check:bootstrap-observed:sync-usds-status", value: "{}", updated_at: 1 },
-      },
+      matchFirst("FROM cache WHERE key = ?", { key: "status-self-check:bootstrap-observed:sync-usds-status", value: "{}", updated_at: 1 }),
       { match: "COUNT(*) AS cnt FROM cron_runs WHERE job =", rows: [], first: { cnt: 0 } },
     ]);
 

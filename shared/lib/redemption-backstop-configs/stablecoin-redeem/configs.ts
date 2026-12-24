@@ -14,7 +14,6 @@ import {
 import {
   REVIEWED_DIRECT_REDEMPTION_AT,
   REVIEWED_EXIT_CREDIT_AT,
-  REVIEWED_FOLLOWUP_REMEDIATION_AT,
   REVIEWED_MAY_BATCH_AT,
   REVIEWED_REMEDIATION_AT,
   REVIEWED_STABLECOIN_AUDIT_AT,
@@ -66,7 +65,7 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
         "The modeled route composes the ERC-4626 unwrap into rUSD with the downstream Reservoir PSM exit, so its final output is USDC",
         "Fresh capacity telemetry must bind canonical USDC, Ethereum block/header clock, PSM identity and the Savingcoin rUSD asset and rounded conversion. The balance-sheet API remains unverified composition evidence, not executable cash.",
         "rUSD, srUSD and wsrUSD all share PSM 0x4809010926aec940b550d34a46a52739f996d75d; the USDC inventory is one shared resource, never three additive buffers.",
-        "When the PSM read is unavailable the adapter withholds telemetry entirely, and the route falls back to the reviewed 25 bps minimum USDC PSM balance documented by Reservoir",
+        "When the PSM read is unavailable the adapter withholds telemetry entirely, and no static capacity is assumed",
         "Branch identity reviewed 2026-10-07: verified Savingcoin constructor and deployed code identify rUSD 0x09d4214c03d01f49544c0448dbe3a27f768f2b34 as the underlying; withdraw burns wsrUSD and mints rUSD. This is not an obligatory srUSD SavingModule redemption. Only fresh admitted branch reads may establish the current zero protocol fee; unavailable fee evidence remains unquantified.",
         "Holder eligibility reviewed 2026-10-09T10:31:38Z by Sol curation campaign 2026-10-09 (Lane02Reservoir): Savingcoin withdraw/redeem has no holder allowlist or administrative role gate; the immutable rUSD output then enters PSM redeem, which is external whenNotPaused with no holder role gate. Any holder can invoke the native on-chain route with the necessary balance/allowance, subject to the current PSM pause and available USDC. The issuer product's non-U.S./non-sanctioned user restriction is retained as interface/legal context, not invented on-chain whitelisting.",
         "Current savings documentation states wsrUSD carries no fees and has no lock-up; it conditions immediate redemptions on available PSM liquidity. Verified Savingcoin _withdraw burns shares and mints rUSD without the separate srUSD SavingModule fee. Preserve the existing formula/rounded-conversion fee model and current-state producer requirements: zero stated protocol fee is not zero rounding loss, gas, all-in same-notional cost, or an unconditional whole-position settlement guarantee.",
@@ -95,7 +94,7 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
       ],
       notes: [
         "Added 2026-08-12: base rUSD redeems directly through Reservoir's USDC PSM (0x4809010926aec940b550D34a46A52739f996D75D). Its redeem(uint256) and redeem(address,uint256) are `external whenNotPaused` with no role gate in the verified source, so the route is permissionless while the PSM is unpaused.",
-        "Fresh capacity telemetry must bind canonical USDC, the PSM identity and Ethereum block/header clock; failed reads withhold the amount, while a readable pause or empty pool is an adverse measured fact. The 0.0025 documented fallback remains separate from live evidence.",
+        "Fresh capacity telemetry must bind canonical USDC, the PSM identity and Ethereum block/header clock; failed reads withhold the amount, while a readable pause or empty pool is an adverse measured fact. When the PSM read is unavailable no static capacity is assumed: Reservoir documents a 25 to 50 bps minimum, but the on-chain refill target was 30,000 USDC on 2026-12-23 and the module was near empty.",
         "rUSD, srUSD and wsrUSD all share PSM 0x4809010926aec940b550d34a46a52739f996d75d; the USDC inventory is one shared resource, never three additive buffers. Balance-sheet API assets do not establish PSM cash.",
         "Sol curation campaign 2026-10-11 (L50RUSD), observed 2026-10-10T23:37:47Z: the native Ethereum USDC PSM's two redeem overloads have no holder role or allowlist gate. The immutable rUSD token uses ERC20Burnable.burnFrom with holder balance and allowance checks and no holder whitelist. Any native rUSD holder with sufficient balance and PSM allowance can invoke the route, subject to PSM pause state and available USDC; this does not establish a currently successful execution or extend atomic settlement to the whole position.",
         "Static terms were re-read at the same observation time: official Core addresses bind this exact PSM and native rUSD; verified _redeem burns rUSD and transfers immutable USDC in one transaction with no protocol fee; PSM documentation retains its 25 to 50 bps minimum balance target and hourly refill claim. The issuer product's non-U.S./non-sanctioned availability restriction is interface/legal context, not an on-chain holder whitelist. No gas bound, present inventory, current pause state or unconditional whole-supply deadline is inferred.",
@@ -123,7 +122,7 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
       notes: [
         "The modeled route composes the srUSD exit into rUSD with the downstream Reservoir PSM exit, so its final output is USDC",
         "Fresh capacity telemetry must bind canonical USDC, the Ethereum block/header clock and the SavingModule identity, rounded conversion and fee burden before using downstream PSM cash; failed savings-leg reads cannot inherit base-rUSD capacity.",
-        "rUSD, srUSD and wsrUSD all share PSM 0x4809010926aec940b550d34a46a52739f996d75d; the USDC inventory is one shared resource, never three additive buffers. Unavailable live evidence retains the separate 0.0025 documented fallback, not a live-direct label.",
+        "rUSD, srUSD and wsrUSD all share PSM 0x4809010926aec940b550d34a46a52739f996d75d; the USDC inventory is one shared resource, never three additive buffers. When live evidence is unavailable no static capacity is assumed.",
         "Holder eligibility reviewed 2026-10-10T23:34:44Z by Sol curation campaign 2026-10-11 (L66SrUSD): both verified SavingModule redeem overloads are external without a holder role or allowlist gate. They burn the caller's srUSD using allowance and mint rUSD to the requested recipient. Both verified PSM redeem overloads are external whenNotPaused without a holder role gate and burn rUSD for immutable canonical Ethereum USDC. Any holder with the necessary balance and allowance can invoke the native contract legs, subject to token authority, PSM pause and USDC liquidity. The issuer's non-U.S./non-sanctioned eligibility restrictions and interface termination rights remain legal/interface context, not invented contract whitelisting.",
         "Fee construction reviewed 2026-10-10T23:34:44Z by Sol curation campaign 2026-10-11 (L66SrUSD): SavingModule.setRedeemFee requires fee < 1e6, so the integer parameter maximum is 999999, a 99.9999% surcharge on the rounded preview burn amount. This is a real construction bound, not an unbounded parameter or the current fee. It is not an all-in same-notional cost ceiling: previewRedeem rounds up, the final burn rounds down, exchange-rate state and gas remain separate. Retain formula-confidence and the per-run redeemFee/rounded-conversion reads; do not reuse the historical 1.34 bps observation as a current fee or publish an unverified low static ceiling.",
         "No lock-up is documented, but immediate USDC redemption is explicitly conditional on PSM liquidity. The legal terms admit reserve-sale funding delays without a maximum, so this review creates no unconditional whole-position cash-realization SLA or supply-sized executable capacity.",
@@ -136,8 +135,6 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
       capacityModel: {
         kind: "reserve-sync-metadata",
         requiredOutputAssetKeys: ["usdc-circle"],
-        fallbackRatio: 0.0025,
-        confidence: "documented-bound",
         basis: "hot-buffer",
       },
       ...row,
@@ -147,7 +144,7 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
 // Compact semantic projection of the reviewed USDe fee description.
 export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
   compactFeeBasis: {
-    feeBasis: "10 bps for USDT/USDC redemption under the reviewed USDe terms",
+    feeBasis: "Per-asset Ethena redemption fee that changes over time",
     termsClock: "config",
   },
   config: defineStablecoinRedeemConfig({
@@ -160,9 +157,9 @@ export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
       fallbackRatio: 0.005,
       basis: "hot-buffer",
     },
-    costModel: fixedFee(
-      10,
-      "Ethena's public fees API reports mint_fee_bps/redeem_fee_bps = 10 for USDT/USDC benefactors, and the USDe terms and conditions cite a reimbursement charge of 10 basis points",
+    costModel: documentedVariableFee(
+      "Ethena's public fees API sets redemption fees per output asset and account, and the rates change over time (0 bps for USDC and 20 bps for USDT for the accounts queried on 2026-12-23); the USDe terms pass through gas and execution costs and name no fixed rate",
+      "documented-variable",
     ),
     reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
     docs: [
@@ -176,6 +173,7 @@ export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
     ],
     notes: [
       "Ethena's collateral API does not isolate immediately liquid assets within Liquid Cash, so live reserve metadata does not override the reviewed 0.5% hot-buffer fallback",
+      "Ethena also accepts redemptions into USDtb, PYUSD, USDG, RLUSD and USAT (asset availability API, read 2026-12-23). The live reader counts only USDT and USDC, which held almost all of the redeemable balance on that date.",
     ],
   }),
 };
@@ -277,7 +275,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
         id: "susdc-spark-v1",
         outputAsset: "usdc-circle",
         sourceUrl: "https://eth.blockscout.com/api/v2/smart-contracts/0xf943Cb8D5f06f2bBF352878ebEF3Ec5C537A20bA",
-        note: "This config covers only UsdcVault redeem into USDC through sUSDS redemption and the PSM. The alternate exit() payout in sUSDS is not registered or conflated with this endpoint; current PSM fees, enablement and USDC liquidity must be measured.",
+        note: "This config covers only UsdcVault redeem into USDC through sUSDS redemption and the PSM. The alternate exit() payout in sUSDS is not registered or conflated with this endpoint; current PSM fees, enablement and USDC liquidity must be measured. On Optimism and Unichain direct USDC redemption ended with Spark's November 23, 2026 deprecation, and only exit() into local sUSDS remains there.",
       },
       {
         id: "svzchf-frankencoin",
@@ -323,16 +321,16 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   "onyc-onre": defineStablecoinRedeemConfig({
     outputAssets: ["usdg-paxos"],
     capacityModel: { kind: "unquantified" },
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     settlementModel: "atomic",
     executionModel: "deterministic-onchain",
     outputAssetType: "stable-single",
     costModel: {
       ...documentedVariableFee(
-        "OnRe charges a minimum 30 bps service fee plus a state-dependent convex liquidity haircut; quote_swap_sell gives the executable USDG output",
+        "OnRe charges a minimum 20 bps fee on instant redemptions on Solana and Ethereum, with a flat minimum of 5 ONyc on Solana and 1.5 ONyc on Ethereum, plus a state-dependent convex liquidity haircut; quote_swap_sell (Solana) or previewExecution (Ethereum) gives the executable USDG output",
         "formula",
       ),
-      feeBpsMin: 30,
+      feeBpsMin: 20,
     },
     v9RouteReviewTerms: {
       settlementModel: "atomic",
@@ -354,7 +352,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "The prior monthly 2.5%-of-NAV capacity and 30-day queue terms are not the current primary channel. The approximately 15% capital liquidity reserve is a changeable management target, not an executable capacity bound.",
       "Current quotes depend on vault balance, pressure-adjusted liquidity and demand. Global kill switch, offer/pair enablement and sufficient vault liquidity must be checked; no favorable capacity or all-in cost is inferred without that read.",
       "Executable USDG liquidity is unquantified, not an observed zero balance; the OnRe holdings adapter has no redeemable-capacity telemetry.",
-      "Correction, retrieved 2026-10-20: the current Redemptions and Onchain Liquidity and Fees and Commissions pages both state 30 bps (0.30%), superseding the historical 25 bps floor. This is not a maximum fee or measured same-notional quote; capacity and cost remain withheld, and the original review start is unchanged.",
+      "Observed 2026-12-22: the onchain instant-redemption fee is 20 bps on Solana and Ethereum, matching the 0.20% minimum on the issuer's Fees and Commissions page and superseding the 30 bps recorded on 2026-10-20. The separate queued request path on Solana is configured at 25 bps. This is not a maximum fee or measured same-notional quote; capacity and cost remain withheld, and the original review start is unchanged.",
+      "Observed 2026-12-22: the OnRe application requires a verified wallet (AML/ATF) to redeem through its interface, but the instant-sell functions on the Solana program and the Ethereum Diamond apply no wallet approval, so any holder can call them directly or through a router. OnRe administrators can disable the offers, change the terms or activate the kill switch.",
     ],
   }),
   "usd3-3jane": erc4626InstantConfig({
@@ -372,53 +371,32 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Fresh 3Jane onchain reserve telemetry reads availableWithdrawLimit(address(0)) as the current direct USDC exit bound and preserves any configured commitment delay; private-credit NAV outside that bound is not treated as immediately redeemable.",
-    ],
-  }),
-  "dusd-dtrinity": defineStablecoinRedeemConfig({
-    executionModel: "deterministic-basket",
-    outputAssetType: "stable-basket",
-    unresolvedOutputAssetKeys: [
-      "usdc-circle",
-      "usdt-tether",
-      "usds-sky",
-      "susds-sky",
-      "frxusd-frax",
-      "sfrxusd-frax",
-      "dai-makerdao",
-      "sdai-sky",
-      "asset:vbusdc",
-      "asset:vbusdt",
-      "ausd-agora",
-    ],
-    unresolvedOutputDisposition: "reviewed-external",
-    capacityModel: { kind: "supply-ratio", ratio: 0.4, confidence: "heuristic", basis: "strategy-buffer" },
-    costModel: fixedFee(50, "Protocol docs describe redemption fees of up to 50 bps"),
-    reviewedAt: "2026-07-27",
-    docs: [
-      sourceRef("dTRINITY dUSD reserve assets", "https://docs.dtrinity.org/protocol-components/dusd", [
-        "route",
-        "capacity",
-        "fees",
-        "settlement",
-      ]),
-    ],
-    notes: [
-      "The 40% ratio is a reviewed heuristic reflecting tracked stable-bucket share rather than a published instant-liquidity floor.",
-      "2026-07-27 recheck (Kimi data review): the dTRINITY reserve table marks 11 symbols redeem-eligible across Ethereum (USDC, USDT, USDS, sUSDS, frxUSD, sfrxUSD), Fraxtal (adds DAI, sDAI), and Katana (adds vbUSDC, vbUSDT, AUSD); the two Curve LP receipts are mint-only and correctly excluded from the redeem set.",
-      "outputAssets remains unset so the route resolves as an unresolved basket: vbUSDC and vbUSDT (Katana Vault Bridge) have no tracked Pharos ids. unresolvedOutputAssetKeys preserves the complete 11-member identity set diagnostically without making the basket scoreable.",
+      "Fresh 3Jane onchain reserve telemetry reads availableWithdrawLimit(address(0)) as the current direct USDC exit bound, which is net of ring-fenced liquidity and redemption floors; private-credit NAV outside that bound is not treated as immediately redeemable.",
     ],
   }),
   "ousd-origin-protocol": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
     outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "reserve-sync-metadata" },
-    costModel: fixedFee(25, "Origin docs list a 0.25% exit fee on OUSD redemptions"),
+    capacityModel: { kind: "supply-full", confidence: "documented-bound" },
+    settlementModel: "queued",
+    v9RouteReviewTerms: {
+      settlementModel: "queued",
+      settlementDelaySec: 86400,
+      reviewedAt: "2026-12-22",
+      docs: [
+        sourceRef(
+          "Origin Dollar (OUSD): redemptions",
+          "https://docs.originprotocol.com/yield-bearing-tokens/origin-dollar-ousd",
+          ["route", "settlement"],
+        ),
+      ],
+    },
+    costModel: fixedFee(0, "OUSD Vault withdrawals pay USDC 1:1; the verified Vault charges no redemption fee"),
     docs: [
       sourceRefRouteCapacity("Origin Dollar (OUSD)", "https://docs.originprotocol.com/yield-bearing-tokens/origin-dollar-ousd"),
       sourceRef(
-        "Origin March 2023 token holder update",
-        "https://www.originprotocol.com/blog/march-2023-token-holder-update?lang=en",
-        ["route", "fees"],
+        "Verified OUSD Vault implementation",
+        "https://etherscan.io/address/0x82948060c4b72684bededec342350ab344975145#code",
+        ["route", "fees", "settlement"],
       ),
       sourceRefRouteCapacity(
         "Origin pricing and peg management",
@@ -426,8 +404,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Origin docs still describe pro-rata basket redemption semantics; current OUSD collateral is USDC only",
-      "Fresh Origin vault telemetry reads the vault's idle stablecoin balances as current direct redemption capacity; if the live snapshot is unavailable, the route is left unrated instead of using the prior full-supply model.",
+      "Vault redemption is a two-step queue: requestWithdrawal burns OUSD, and claimWithdrawal pays USDC after at least 10 minutes and only once the queue is funded. Origin documents up to 24 hours when liquidity must be pulled from strategies; the contract does not enforce that upper bound.",
+      "Capacity is eventual, not immediate. Requests are funded by withdrawing USDC from the Vault's strategies, and at Ethereum block 26688696 (2026-12-22) the Vault held only 14.11 idle USDC, all owed to earlier requests, with a vaultBuffer() of zero. The Vault's idle balance is reserve evidence, not capacity for a new request.",
     ],
   }),
   "ustb-superstate": defineStablecoinRedeemConfig({
@@ -460,7 +438,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Route remodeled 2026-08-12 from the same-day fiat issuer rail to the on-chain rail the live adapter already measures: Superstate's smart-contract docs describe the USTB RedemptionIdle `redeem` function burning USTB and returning USDC in one transaction, and the fund page states USDC proceeds are delivered immediately including on non-business days, subject to available liquidity.",
-      "Access stays whitelisted rather than permissionless because every holder must sit on Superstate's AllowlistV3 contract, which only admits addresses that cleared KYC and the investment agreement.",
+      "Access stays whitelisted rather than permissionless because every holder must be allowed on Superstate's AllowlistV4 contract, which admits investors that cleared KYC and the investment agreement, plus audited DeFi protocols at Superstate's discretion.",
       "Fresh live reserve telemetry uses the on-chain USDC balance of Superstate's RedemptionIdle contract as the bounded current direct capacity, with the liquidity API's Circle USD availability kept as context",
       "NAV/AUM remains reserve evidence only and is not used as immediate redemption capacity",
     ],
@@ -508,7 +486,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Fresh live reserve metadata uses the bridge's current CHFAU balance as the immediate redeemable lower bound for permissionless ZCHF -> CHFAU exits",
-      "Frankencoin's price API does not yet publish CHFAU, so reserve telemetry values CHFAU at the existing VCHF CHF-price proxy",
+      "Frankencoin's price API lists CHFAU at a fixed 1 CHF with a placeholder timestamp that the freshness check rejects, so reserve telemetry values CHFAU at the VCHF price proxy",
       "Fallback retains a conservative 0.85% bridge-buffer ratio derived from the reviewed CHFAU bridge inventory relative to ZCHF supply on May 25, 2026",
     ],
   }),
@@ -516,15 +494,16 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     outputAssets: ["usdc-circle"],
     settlementModel: "immediate",
     executionModel: "rules-based-nav",
-    capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.2, basis: "strategy-buffer" },
+    capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.06, basis: "strategy-buffer" },
     costModel: fixedFee(
-      0,
-      "YO docs state protocol deposit and withdrawal fees are currently set to 0; instant redemptions depend on the available liquidity buffer.",
+      0.1,
+      "YoVault feeOnWithdraw is 0.001% (0.1 bps) on Base, Ethereum and Arbitrum and stays in the vault because no fee recipient is set; deposit fee is 0. Instant redemptions depend on the available liquidity buffer.",
     ),
     reviewedAt: "2026-04-16",
     notes: [
-      "The 20% ratio is a reviewed heuristic reflecting ERC-4626 vault liquidity-buffer behavior rather than a published instant-liquidity floor",
-      "Fresh ERC-4626 reserve telemetry reads the vault's idle underlying balance as current direct redemption capacity; the prior reviewed 20% heuristic is retained only as fallback when live metadata is unavailable.",
+      "Shares redeem only on the chain where they are held, so idle USDC on Base, Ethereum and Arbitrum is never one combined exit. At 2026-12-22 the vaults held 95,532 USDC on Base (block 73921025), 880,595 on Ethereum (26688599) and 2,788 on Arbitrum (535783413).",
+      "Live reserve telemetry reads only the Base vault's idle USDC as current direct redemption capacity, while circulating supply counts all three vaults, so the live figure is the Base limit and not an all-chain total.",
+      "The 6% fallback applies only when live metadata is unavailable. It approximates the largest single-chain idle balance, about 6.2% of the three-vault NAV at 2026-12-22, and is not a published instant-liquidity floor.",
     ],
   }),
   "wsrusd-reservoir": RESERVOIR_REDEEM_CONFIGS["wsrusd-reservoir"]!,
@@ -551,7 +530,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "sDAI is the Dai Savings Rate wrapper: holders exit at the live ERC-4626 exchange rate into DAI rather than through a queued or discretionary process",
-      "Fresh ERC-4626 reserve telemetry reads the vault's idle DAI balance as current direct wrapper capacity; downstream par-exit quality is inherited from DAI's own PSM-backed redemption surface.",
+      "Fresh ERC-4626 reserve telemetry counts the vault's full totalAssets() as current direct wrapper capacity, because the DAI sits in the Dai Savings Rate Pot and redemption pulls it out atomically (the vault holds almost no idle DAI); downstream par-exit quality is inherited from DAI's own PSM-backed redemption surface.",
     ],
   }),
   "sdola-inverse-finance": erc4626InstantConfig({
@@ -573,7 +552,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     notes: [
       "Modeled route is the permissionless sDOLA wrapper exit into DOLA, not the downstream DOLA-to-USDS PSM path.",
       "Config-level cap reflects that unwrapping to DOLA does not by itself guarantee a full stablecoin exit; DOLA's own PSM capacity remains separately bounded.",
-      "Fresh ERC-4626 reserve telemetry reads the vault's idle DOLA balance as current direct wrapper capacity; if the live snapshot is unavailable, the route is left unrated instead of using the prior full-supply model.",
+      "Fresh ERC-4626 reserve telemetry reads the vault's totalAssets() as current direct wrapper capacity, since withdrawals unstake DOLA from the DOLA Savings Account atomically; if the live snapshot is unavailable, the route is left unrated instead of using the prior full-supply model.",
     ],
   }),
   "sfrxusd-frax": defineStablecoinRedeemConfig({
@@ -665,19 +644,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Capacity correction researched 2026-10-20: the cited issuer sources publish no 50% USDT custody allocation or same-notional redemption bound. The delta-neutral book cannot establish withdrawable capacity.",
     ],
   }),
-  "usr-resolv": defineStablecoinRedeemConfig({
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "documented-bound" },
-    costModel: undisclosedReviewedFee(),
-    reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-    docs: [
-      sourceRefRouteCapacity("Resolv docs", "https://docs.resolv.xyz/"),
-      sourceRef("Resolv Apostro reserves", "https://info.apostro.xyz/resolv-reserves", ["capacity"]),
-    ],
-    notes: [
-      "Resolv docs describe USR as mintable and redeemable 1:1 by users against collateral",
-      "The reviewed 10% bound matches the tracked USD stablecoin buffer rather than assuming the full delta-neutral reserve stack is immediately withdrawable",
-    ],
-  }),
   "yusd-aegis": defineStablecoinRedeemConfig({
     outputAssetType: "stable-basket",
     outputAssets: ["usdt-tether", "usdc-circle", "dai-makerdao"],
@@ -697,11 +663,13 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ],
     },
     capacityModel: { kind: "supply-ratio", ratio: 0.15, confidence: "heuristic" },
-    costModel: undisclosedReviewedFee(
-      "Aegis documents 1:1 minting and redemption for approved users, but does not publish a fixed redemption fee",
+    costModel: fixedFee(
+      10,
+      "Aegis publishes a 10 bps redemption fee, matching AegisMinting redeemFeeBP on Ethereum and BNB Chain and paid in YUSD to the insurance fund address; the admin can change it. The payout is the lower of the signed amount and the Chainlink value, and on Ethereum also of the Aegis oracle value",
     ),
-    reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
+    reviewedAt: "2026-12-22",
     docs: [
+      sourceRef("Aegis YUSD strategy and fees", "https://aegis.im/strategies/yusd", ["fees", "access", "settlement"]),
       sourceRefRouteCapacityAccess("Aegis liquidity", "https://docs.aegis.im/overview/liquidity"),
       sourceRef("Aegis FAQ", "https://docs.aegis.im/aegis-faq/how-can-i-get-my-earned-yusd", ["route"]),
       sourceRef("Aegis Accountable dashboard", "https://aegis.accountable.capital/", ["capacity"]),
@@ -723,7 +691,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     accessModel: "whitelisted-onchain",
     settlementModel: "days",
     executionModel: "rules-based-nav",
-    capacityModel: { kind: "supply-ratio", ratio: 0.15, confidence: "heuristic" },
+    capacityModel: { kind: "supply-ratio", ratio: 0.15, dailyLimitUsd: 5_000_000, confidence: "heuristic" },
     costModel: undisclosedReviewedFee(
       "Noon's current Mint & Redeem and Fees pages publish zero protocol fees, excluding gas. Binding USN Terms of Service Sections 2 and 6 still allow applicable swap fees, and Section 7 permits fee increases with fourteen days' publication notice; a complete all-in redemption cost ceiling is not established.",
     ),
@@ -776,20 +744,20 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ]),
     ],
     notes: [
-      "Direct mint and redemption are issuer-processed off-chain through the Company's designated interface for KYC-verified users only: ToS Section 6 commits to 1:1 redemption less applicable fees within five Business Days while reserving the right to delay redemptions, Section 29 reserves absolute and unfettered discretion to gate redemptions, and a submitted redemption request is unsecured debt owed by the Company",
+      "Redemption runs on-chain through RedeemHandlerV2 (Ethereum 0xAb0c423975B446e785E21B9b10F3B421c8ED9197) for whitelisted, KYC-verified users only: a holder queues a request with directRedeem and an issuer-held approver key executes it, burning USN and paying USDC or USDT from an issuer treasury wallet, and a request not approved within 48 hours expires. ToS Section 6 commits to 1:1 redemption less applicable fees within five Business Days while reserving the right to delay redemptions, Section 29 reserves absolute and unfettered discretion to gate redemptions, and a submitted redemption request is unsecured debt owed by the Company",
       "The reviewed reserve mix is majority Fasanara FTAC private credit with a three-month redemption window (64.4% of the 2026-10-27 Accountable attestation), with delta-neutral funding-rate arbitrage a listed ToS Section 5 reserve category and the second-largest slice at 22.8% ($8.85M Hyperliquid book). The 15% capacity ratio remains a historical heuristic estimate, not an observed immediate buffer or an issuer-guaranteed floor.",
       "Noon's published liquidity waterfall (20% of TVL same-day, 60% at T+3, 100% at T+5) is non-binding: it is stated in calendar days against the ToS Business-Day SLA and rests on an undisclosed multi-party PLMS facility, so it is not credited as settlement or capacity evidence",
       "The published collateral wallets are not read as live capacity: their balances are transient ($3.05M of USDC/USDT at the cited 2026-09-14 block fell to about $0.33M at Ethereum block 26,299,805 (2026-10-29)), one listed wallet is a plain EOA ops account, and they do not reconcile with Accountable's Undeployed bucket",
-      "The recovered operational mint/redeem documentation states a TVL-relative redemption quota, not a fixed USD amount. No same-run protocol TVL measurement or equivalence to circulating USN supply is established, so dailyLimitUsd remains unconfigured; the exact published percentage is recorded in the redemption-backstops documentation. Operational same-day settlement does not supersede the binding five-Business-Day terms and extraordinary gating.",
+      "Noon documentation states a same-day redemption quota of 20% of protocol TVL, while the on-chain RedeemHandlerV2 caps approved direct redemptions at 5,000,000 USN per UTC day (read 2026-12-22; adjustable by its admin). The 15% capacity estimate is limited to that daily cap. Operational same-day settlement does not supersede the binding five-Business-Day terms and extraordinary gating.",
     ],
   }),
   "aid-gaib": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
+    capacityModel: { kind: "supply-ratio", ratio: 0.0035, confidence: "documented-bound" },
     costModel: fixedFee(
       10,
-      "GAIB docs currently show a 10 bps sell fee in the dApp — confirmed by the deployed redeemer's redemptionFeeBps() reading 10 on-chain — while direct AID minting and redemption are reserved for whitelisted users and partners",
+      "GAIB docs currently show a 10 bps sell fee in the dApp, confirmed by the deployed redeemer's redemptionFeeBps() reading 10 on-chain; the minter and redeemer contracts carry no holder allowlist, although GAIB's AID page describes direct minting and redemption as reserved for whitelisted users and partners",
     ),
     reviewedAt: REVIEWED_EXIT_CREDIT_AT,
     docs: [
@@ -801,90 +769,26 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       sourceRefRouteCapacity("GAIB economy", "https://docs.gaib.ai/gaib-overview/gaib-economy"),
     ],
     notes: [
-      "Regular users typically exit AID through the GAIB app or DEX liquidity, while the modeled primary redemption rail is the whitelisted direct burn-and-withdraw contract path",
-      "GAIB documents 1:1 direct AID-to-USDC redemption for whitelisted users and partners; the removed live-reserve read represented only ERC-20 supply liveness as a fixed reserve slice, not the mixed Treasury/stablecoin reserve, and no live payout-float telemetry is available now, so this route models eventual supply redemption without an immediate payout-float claim",
-    ],
-  }),
-  "u-united-stables": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
-    reviewedAt: "2026-08-27",
-    accessModel: "whitelisted-onchain",
-    outputAssetType: "stable-basket",
-    unresolvedOutputDisposition: "issuer-undisclosed",
-    costModel: documentedVariableFee(
-      "United Stables terms state that redemption fees are disclosed before the transaction and may change; the terms publish no fixed fee schedule", "undisclosed-reviewed",
-    ),
-    docs: [
-      sourceRef("United Stables", "https://www.u.tech/", ["capacity"]),
-      sourceRef("United Stables terms", "https://www.u.tech/terms/", ["route", "fees", "access"]),
-    ],
-    notes: [
-      "Output re-reviewed 2026-08-27: the terms define Eligible Assets as issuer-approved assets that may include USD, certain stablecoins, and other assets designated over time. They permit United Stables to satisfy a redemption with any eligible reserve asset, including cash, at its sole discretion. The terms do not name a complete guaranteed output set, so outputAssets is intentionally unset.",
+      "The modeled primary redemption rail is the direct burn-and-withdraw contract path, callable by any AID holder not on the deny list; DEX liquidity is the other exit",
+      "The deployed redeemer pays USDC 1:1 less the fee, only up to the USDC it holds at that moment, which GAIB refills at its own discretion. At Ethereum block 26691843 (2026-12-23) it held 56,366.07 USDC against 15,969,124 AID, about 0.35% of supply, so modeled capacity is limited to that share. The ratio is a dated reading of the balance, not live telemetry, and it can rise or fall between reviews.",
     ],
   }),
   "usx-solstice": defineReviewedStablecoinRedeemConfig("2026-10-07", {
-    outputAssets: ["usdg-paxos"],
+    outputAssets: ["usdc-circle"],
     accessModel: "whitelisted-onchain",
     costModel: undisclosedReviewedFee(
-      "KYC'd institutional partners mint USX with USDC, USDG or USDT and redeem for USDG as the primary output; the current no-spread statement does not disclose a numeric redemption fee schedule",
+      "KYC'd institutional partners mint USX with USDC, USDG or USDT; on-chain redemptions are paid in USDC, although Solstice docs name USDG as the primary output. The current no-spread statement does not disclose a numeric redemption fee schedule",
     ),
     docs: [
       sourceRef("Solstice current USX institutional redemption terms (reviewed 2026-10-07)", "https://docs.solstice.finance/solstice-for-users/usx", ["route", "access", "fees", "settlement"]),
     ],
     notes: [
       "Retail users access USX primarily through DEX liquidity or the Solstice platform, while the primary mint/redeem rail is institution-only",
-      "Reviewed 2026-10-07: current Solstice docs identify USDG as the primary redemption asset. Deposited USDC/USDT and a no-spread statement do not establish alternative redemption outputs, a numeric fee ceiling or completed settlement time.",
-    ],
-  }),
-  "usda-avalon": defineReviewedStablecoinRedeemConfig("2026-10-07", {
-    routeStatus: "suspended",
-    routeSuspension: {
-      routeId: "redemption:usda-avalon:stablecoin-redeem",
-      channel: "Avalon ordinary USDa-to-USDT conversion facility",
-      suspendedAt: "2026-10-03",
-      reviewedAt: "2026-10-20",
-      reviewer: "Bottom-up refinement 2026-10-21",
-      reason: "Avalon announced USDa discontinuation across all supported chains and replaced normal service with a claim-and-withdrawal process due by October 10. That ordinary-channel cessation does not establish exhaustion or closure of a separate recovery claim.",
-      sources: [{
-        url: "https://medium.com/@avalonlabs/important-notice-regarding-recent-asset-adjustments-1c2831aae329",
-        quote: "After exhausting all available remediation options, we have concluded that discontinuing USDa across all supported chains is the most effective measure to protect remaining USDa holders from further harm.",
-      }],
-    },
-    capacityModel: { kind: "unquantified" },
-    holderEligibility: "unknown",
-    outputAssets: ["usdt-tether"],
-    settlementModel: "days",
-    executionModel: "rules-based-nav",
-    costModel: undisclosedReviewedFee(
-      "Legacy 1:1 conversion is not a current all-in fee commitment. The October 3 discontinuation notice imposes a 5% monthly custodial fee on balances unredeemed after October 10; claim verification, bridge and network costs remain separately unbounded.",
-    ),
-    v9RouteReviewTerms: {
-      settlementModel: "days",
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "cost", "settlement"],
-      rationale: "The conversion procedure does not quantify funded USDT capacity or establish a full-supply holder entitlement. One-business-day claim availability after bridging to Ethereum and depositing in the conversion vault is not an initial-request-to-final-USDT-transfer maximum. A 1:1 conversion ratio does not disclose a numeric fee schedule or price bridge/network charges.",
-      reviewedAt: "2026-10-07",
-      docs: [
-        sourceRef("Avalon USDa conversion terms (reviewed 2026-10-07)", "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/how-to-use-usda", ["route", "fees", "settlement"]),
-      ],
-    },
-    docs: [
-      sourceRef("Avalon October 3 USDa discontinuation notice, primary article (retrieved 2026-10-20)", "https://medium.com/@avalonlabs/important-notice-regarding-recent-asset-adjustments-1c2831aae329", ["route", "access", "fees", "settlement"]),
-      sourceRef(
-        "How to Use USDa",
-        "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/how-to-use-usda",
-        ["route", "capacity", "fees", "settlement"],
-      ),
-      sourceRef(
-        "USDa risk management",
-        "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/risk-management",
-        ["capacity"],
-      ),
-    ],
-    notes: [
-      "The modeled rail is the ordinary Ethereum USDa-to-USDT conversion facility, now suspended by the issuer's October 3 all-chain discontinuation notice. The separate recovery process requires claim verification; the October 10 withdrawal deadline has passed and remaining balances incur a 5% monthly custodial fee. No funded recovery capacity, guaranteed completion date, reopened ordinary channel or whole-token exhaustion is inferred. Original October 7 conversion-term review dates remain historical and are not renewed.",
+      "Reviewed 2026-12-22: on-chain redemptions through the USX program are paid in USDC. Solstice docs name USDG as the primary redemption asset, but the program's USDG depository has held only test amounts since its 2026-04-06 setup.",
     ],
   }),
   "usd0-usual": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
+    capacityModel: { kind: "supply-ratio", ratio: 0.054, confidence: "documented-bound" },
     outputAssets: ["asset:usyc", "asset:m", "asset:ustbl"],
     outputAssetType: "mixed-collateral",
     costModel: fixedFee(
@@ -912,6 +816,10 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
         "https://eth.blockscout.com/address/0xde6e1F680C4816446C8D515989E2358636A38b04?tab=contract",
         ["fees"],
       ),
+    ],
+    notes: [
+      "DaoCollateral can only pay out collateral that the 8-of-15 treasury Safe holds and has approved for it. At Ethereum block 26688560 (2026-12-22) that was about $28.9M of UsualM open to any holder, 5.4% of the $535.0M supply, plus about $13.0M of USYC and USTBL payable only to allowlisted addresses and about $7.1M of eUSD0-4 shares that are a claim on USD0 itself. The U0R position had zero allowance.",
+      "USYC and USTBL can only be received by addresses their issuers have allowlisted. The M leg pays the UsualM wrapper, which only role holders can unwrap into M. eUSD0-4 vault shares, a claim on USD0, are also a registered output.",
     ],
   }),
   "usdai-usd-ai": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
@@ -975,7 +883,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     outputAssets: ["usdc-circle"],
     capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle"] },
     costModel: documentedVariableFee(
-      "The verified Ethereum USDC custodian implementation exposes redeemFee as an 18-decimal fraction. Historical implementation reads at block 26141525 (2026-10-07T15:52:35Z) returned wasInitialized true and redeemFee zero; they do not establish the proxy's fee. setMintRedeemFee requires redeemFee < 1e18, giving a conservative 100% issuer-fee ceiling, not a fixed/current fee. previewRedeem floors decimal conversion and the fee deduction; transaction gas is separate.",
+      "The verified Ethereum USDC custodian implementation exposes redeemFee as an 18-decimal fraction. The holder-facing proxy 0x4f95c5ba0c7c69fb2f9340e190ccee890b3bd87c returned redeemFee zero at block 26691844 (2026-12-23T08:16:59Z), and its owner can change it. setMintRedeemFee requires redeemFee < 1e18, giving a conservative 100% issuer-fee ceiling, not a fixed/current fee. previewRedeem floors decimal conversion and the fee deduction; transaction gas is separate.",
       "formula",
     ),
     docs: [
@@ -1000,7 +908,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     outputAssets: ["usdc-circle"],
     capacityModel: {
       kind: "reserve-sync-metadata",
-      fallbackRatio: 0.1,
+      fallbackRatio: 0.04,
       confidence: "documented-bound",
       basis: "hot-buffer",
     },
@@ -1024,32 +932,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Current model keeps the reviewed 10% USDC liquidity buffer disclosed in public materials as the immediate bound rather than assuming the full reserve stack is always user-accessible through the primary mint/redeem rail",
-    ],
-  }),
-  "msusd-main-street": defineStablecoinRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    settlementModel: "days",
-    executionModel: "rules-based-nav",
-    capacityModel: { kind: "supply-ratio", ratio: 0.2, confidence: "documented-bound", basis: "strategy-buffer" },
-    costModel: undisclosedReviewedFee(),
-    reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-    docs: [
-      sourceRef(
-        "Main Street minting pathway",
-        "https://mainstreet-finance.gitbook.io/mainstreet.finance/msusd-and-strategy-vaults/minting-pathway",
-        ["route", "access"],
-      ),
-      sourceRef(
-        "Main Street redemption process",
-        "https://mainstreet-finance.gitbook.io/mainstreet.finance/msusd-and-strategy-vaults/redemption-process",
-        ["route", "capacity", "settlement"],
-      ),
-      sourceRef("Main Street website", "https://mainstreet.finance/", ["route"]),
-    ],
-    notes: [
-      "Main Street documents 1:1 USDC redemption for verified users, but also documents dynamic capacity, a cooldown, asset conversion, and strategy unwinds before settlement.",
-      "The reviewed 20% bound follows the documented concurrent-redemption capacity limit instead of assuming the full supply is immediately backed by segregated USDC.",
+      "Immediate capacity is the USDC held in the JupUSD program vault, which is refilled from custodial reserves and was about 4.5% of supply on 2026-12-22; the rest of the reserve is not reachable in the redemption transaction.",
     ],
   }),
   "bbqusdc-steakhouse": erc4626InstantConfig({
@@ -1074,7 +957,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Fresh ERC-4626 reserve telemetry reads the vault's idle USDC balance as current direct redemption capacity; the prior reviewed 5% strategy-buffer ratio is retained only as fallback when live metadata is unavailable.",
+      "Fresh ERC-4626 reserve telemetry reads the USDC currently withdrawable from the vault, as reported by Morpho's API, as current direct redemption capacity; the prior reviewed 5% strategy-buffer ratio is retained only as fallback when live metadata is unavailable.",
     ],
   }),
   "wm-m0": defineStablecoinRedeemConfig({
@@ -1083,7 +966,9 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       kind: "reserve-sync-metadata",
       requiredOutputAssetKeys: ["m-m0"],
     },
-    reviewedAt: "2026-10-09",
+    reviewedAt: "2026-12-22",
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "whitelisted-primary",
     totalScoreCap: 70,
     costModel: fixedFee(
       0,
@@ -1100,20 +985,25 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
         "https://docs.m0.org/build/accessing-liquidity",
         ["route", "access", "fees", "settlement"],
       ),
+      sourceRef(
+        "Verified SwapFacility implementation: M_SWAPPER_ROLE on M conversions",
+        "https://sourcify.dev/server/v2/contract/1/0x45bf08d042a8958f01f8e8319b791e4584550da8",
+        ["route", "access"],
+      ),
       sourceRef("M0 deployment identities", "https://docs.m0.org/resources/addresses/m0-platform", ["route"]),
       sourceRef("M0 Dashboard", "https://dashboard.m0.org/", ["capacity"]),
     ],
     notes: [
-      "Reviewed 2026-10-09 by Sol curation campaign 2026-10-09 (Lane03M0): Ethereum wM wrap/unwrap entrypoints are callable only by SwapFacility. Users convert through the facility; _unwrap checks pause and the original caller's freeze state, burns the facility's wM and sends nominal M to the facility.",
+      "Ethereum wM wrap and unwrap are callable only by SwapFacility 0xB6807116b3B1B321a390594e31ECD6e0076f6278, and its M to wM and wM to M conversions require M_SWAPPER_ROLE. _unwrap checks pause and the original caller's freeze state, burns the facility's wM and sends nominal M to the facility. Other holders can use the facility only to swap wM 1:1 into another open M0 extension.",
       "The reviewed implementation was previously identity-bound to Ethereum wM at block 26095800 in the October 1 risk review; this source review does not claim a fresh proxy/storage checkpoint or identical controls on every chain.",
-      "M0 documents approved-extension conversions as atomic, permissionless for end users and without trading fees. The configuration is conditional on the exact facility and extension remaining enabled, the caller being unfrozen, and the wrapper being unpaused.",
+      "M0 documents extension-to-extension swaps as atomic, permissionless and without trading fees. Conversions to or from M need an approved M swapper, and all paths depend on the extension staying enabled, the caller being unfrozen and the wrapper being unpaused.",
       "Live M-balance metadata is a reserve-derived bound, not an exact holder execution certificate or same-notional unwind curve. It cannot prove current allowance, access, gas, rounding, settlement confidence or downstream USD realization.",
       "Unwrapping returns M, not USDC or fiat. Current M0 Orchestration coverage is per liquidity source and requires an authenticated supported-assets/quote read; generic 1:1 or any-size statements do not establish an executable current exit quote.",
     ],
   }),
   "ftusd-flying-tulip": defineStablecoinRedeemConfig({
     outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "usdt-tether"],
+    outputAssets: ["usdc-circle", "usdt-tether", "crvusd-curve", "usde-ethena", "usdg-paxos", "ussd-sonic-labs"],
     capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "strategy-buffer" },
     costModel: documentedVariableFee(
       "The verified Ethereum MintAndRedeem implementation deducts ceil(ftUSDAmount * collateralInfo(collateralToken).redeemFeeBps / 10000), then converts the post-fee amount at the current redeem factor with floor rounding. The collateral fee is mutable and must be read at the producer's common block; a pinned 7-bps observation is not a perpetual or all-chain fee schedule. Current oracle/output valuation, gas and optional relayer charges remain separate, and the formula guarantees neither executable availability nor funded capacity.",
@@ -1131,8 +1021,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       sourceRef("Verified Ethereum MintAndRedeem implementation", "https://eth.blockscout.com/api/v2/smart-contracts/0x8852B132B72613a16f1E3960978a3d45c0A7c3C6", ["fees"]),
     ],
     notes: [
-      "Flying Tulip's current buy flow names USDC and USDT inputs, and the sell flow returns ftUSD to the selected input asset; the small Sonic USSD reserve position is not documented as a direct holder redemption output.",
-      "The 10% ratio is a reviewed heuristic reflecting typical delta-neutral protocol on-hand stable buffers rather than a published instant-liquidity floor for this specific protocol.",
+      "The MintAndRedeem contracts pay any enabled collateral the holder selects: USDC, USDT, USDe, crvUSD and USDG on Ethereum, USDC and USSD on Sonic, and USDC and USDT on BNB Smart Chain, limited by that collateral's balance and circuit breaker. The issuer's buy and sell flow copy names USDC and USDT.",
+      "The 10% ratio matches the on-chain CircuitBreakerV2 limit: each collateral wrapper pays up to 10% of its balance immediately (replenishing over time), and a larger redemption is queued and claimable after a 6 hour settlement delay. Immediate delivery also depends on liquidity in the lending venues behind the wrapper.",
       "Ethereum proxy 0xAa48EcBC843cF7E9A29155D112b8Cb27902bD23C resolves to implementation 0x8852B132B72613a16f1E3960978a3d45c0A7c3C6 at block 26154449 (2026-10-09T11:07:35Z); its constructor binds catalog ftUSD 0xF7D85EC4E7710f71992752eac2111312e73E9C9C. USDC and USDT collateralInfo return enabled=true, decimals=6 and redeemFeeBps=7 at this pin. Sonic was not measured. See agents/curation-campaign/W4C07Tether-ftusd-fees.json for block hash, calldata and results; a current exact-notional producer quote is still required.",
     ],
   }),
@@ -1149,13 +1039,14 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       sourceRef("M0 Dashboard", "https://dashboard.m0.org/", ["capacity"]),
     ],
     notes: [
-      "1:1 wrapper around M: mint by wrapping, redeem through Startale's M0 SwapFacility extension; underlying M is backed by T-bill collateral attested by M0 Validators",
+      "1:1 wrapper around M: mint by wrapping, redeem through M0's shared SwapFacility; underlying M is backed by T-bill collateral attested by M0 Validators",
       "Fresh live reserve metadata reads the current M balance held by the USDSC extension and verifies the configured SwapFacility path is enabled for the approved swapper.",
       "Config-level cap reflects that the USDSC->M unwrap does not by itself return the holder to a liquid stablecoin; the downstream M redemption rail still gates actual par exit",
     ],
   }),
   "apxusd-apyx": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
     accessModel: "whitelisted-onchain",
+    settlementModel: "queued",
     outputAssetType: "stable-single",
     outputAssets: ["usdc-circle"],
     executionModel: "rules-based-nav",
@@ -1192,6 +1083,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Retail users primarily access apxUSD via the Curve pool, while direct minting and redemption are reserved for whitelisted participants who rebalance the market",
       "Output reviewed 2026-10-01: the product docs state 'the protocol liquidates preferred shares to USDC to settle redemption obligations; holders do not receive preferred shares directly.' The direct payout is USDC, not the reserve share basket or an assumed USDC/USDT choice. No basket weights are required.",
       "Terms reviewed 2026-10-07: Redemption Value reflects preferred-share liquidation and may include spreads/offchain execution expenses without a public numeric maximum. Neither rapid processing nor the USDC output establishes a finite completion SLA or bounded cost.",
+      "Apyx's June 2026 post-mortem describes minting and redemption as manual and KYC-gated: preferred shares are sold through a brokerage, proceeds are wired and converted to USDC. No completion time is published. A role-gated contract on Ethereum (0xebef87e7e8b3f006193007ea5d7d48e3e7ef934e) also takes apxUSD redemption requests and pays USDC after a 30-minute delay, but by 2026-12-22 it had executed one 50 apxUSD redemption and held about 1,800 USDC.",
     ],
   }),
   "pusd-polymarket": defineStablecoinRedeemConfig({
@@ -1218,7 +1110,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "wrap()/unwrap() burn and mint pUSD 1:1 against a dedicated Polygon vault holding native USDC and bridged USDC.e; fresh reserve telemetry reads that vault's live USDC balance as current direct redemption capacity",
-      "The backing vault is a smart account (arbitrary execution) owned by a 12h-timelock-gated 3/6 Safe, and the pUSD token itself is UUPS-upgradeable behind the same timelock, so admin/upgrade risk is not captured by the live vault-balance ratio alone",
+      "The backing vault is a smart account (arbitrary execution) owned by a 12h-timelock-gated 3/7 Safe, and the pUSD token itself is UUPS-upgradeable behind the same timelock, so admin/upgrade risk is not captured by the live vault-balance ratio alone",
     ],
   }),
   "susd-solayer": defineReviewedStablecoinRedeemConfig(REVIEWED_MAY_BATCH_AT, {
@@ -1227,14 +1119,16 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     holderEligibility: "unknown",
     outputAssets: ["usdc-circle"],
     executionModel: "rules-based-nav",
-    costModel: undisclosedReviewedFee(
-      "Solayer docs describe sUSD mint and redemption through protocol rails; public docs reviewed do not publish a fixed redemption fee",
+    reviewedAt: "2026-12-22",
+    costModel: fixedFee(
+      0,
+      "Post-sunset withdrawals pay the full pro-rata ratio with no protocol fee deducted (verified on chain 2026-12-22); Solana network fee applies",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
-      rationale: "The holder returns sUSD, the protocol routes wrapped T-Bills to RFQ, and a qualified liquidity provider must fulfill the USDC payout. This multi-stage process is not an atomic holder exit and establishes neither funded same-notional capacity nor a completed-payout maximum. Geographic eligibility restrictions apply; quote commission and network charges have no complete published bound.",
-      reviewedAt: "2026-10-14",
+      missingScoringFields: ["capacity", "settlement"],
+      rationale: "Since the 2026-10-23 sunset the holder submits sUSD to the Solayer program and an operator batch pays USDC from the program vault at a fixed 1.147624 USDC per raw token, typically at the next business-day run. The payout is queued, not atomic. Geographic eligibility restrictions apply. No live capacity read or completed-payout maximum is configured.",
+      reviewedAt: "2026-12-22",
       docs: [
         sourceRef("Solayer sUSD withdrawal RFQ process (reviewed 2026-10-14; undated primary page)", "https://docs.solayer.org/susd/decentralized-rfq-protocol/process", ["route", "capacity", "settlement"]),
         sourceRef("Solayer sUSD eligibility and risks (reviewed 2026-10-14; undated primary page)", "https://docs.solayer.org/susd/protocol-info/eligibility%26risks", ["access"]),
@@ -1251,27 +1145,14 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ]),
     ],
     notes: [
-      "The configured holder endpoint is USDC after QLP fulfillment, not redemption of the reserve token directly. No static full-supply, atomic completion, zero commission or unrestricted global eligibility is inferred.",
+      "Output is USDC from the program vault; no QLP fulfillment or reserve-token step remains. Issuer says self-serve withdrawals end December 31, 2026.",
       "The issuer eligibility page excludes persons located, organized or resident in the United States, Cuba, Iran, North Korea, South Korea or Syria; citizens of the listed countries other than the United States are excluded regardless of residence.",
-    ],
-  }),
-  "usx-dforce": defineReviewedStablecoinRedeemConfig(REVIEWED_MAY_BATCH_AT, {
-    outputAssetType: "stable-basket",
-    costModel: undisclosedReviewedFee(
-      "dForce docs describe USX mint and redemption through supported collateral/stablecoin routes; public docs reviewed do not publish a single fixed redemption fee",
-    ),
-    docs: [
-      sourceRef("dForce USX stablecoin", "https://docs.dforce.network/ecosystem/usx-stablecoin", [
-        "route",
-        "capacity",
-        "settlement",
-      ]),
-      sourceRefRouteCapacityFees("dForce USX LSR", "https://docs.usx.finance/minting-and-redeeming/lsr"),
     ],
   }),
   "xdai-gnosis": defineReviewedStablecoinRedeemConfig(REVIEWED_MAY_BATCH_AT, {
     outputAssetType: "stable-basket",
     outputAssets: ["dai-makerdao", "usds-sky"],
+    settlementModel: "immediate",
     costModel: fixedFee(
       0,
       "The canonical xDAI native Home Bridge has feeManagerContract() at the zero address at Gnosis block 48574355 (2026-10-03), and the Foreign Bridge transfers the full signed amount in USDS or swaps to the same DAI amount; the general OmniBridge 0.1% fee does not apply to this rail, while network gas and validator delay remain",
@@ -1332,7 +1213,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   "susn-noon": erc4626InstantConfig({
     symbol: "USN",
     reviewedAt: REVIEWED_SUSN_WITHDRAWAL_RAIL_AT,
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     settlementModel: "days",
     totalScoreCap: 65,
     feeDescription:
@@ -1375,7 +1256,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Exits run a holder-initiated request/claim rail with no operator step: a withdraw moves USN to the WithdrawalHandler with a timestamp in the same transaction, and claimWithdrawal pays after the handler's on-chain withdrawPeriod (604,800 seconds today, live-read each run by the redemption observer).",
+      "Exits run a holder-initiated request/claim rail with no operator step: a withdraw moves USN to the WithdrawalHandler with a timestamp in the same transaction, and claimWithdrawal pays after the handler's on-chain withdrawPeriod (604,800 seconds today, live-read each run by the redemption observer). Any holder that is not blacklisted can use this rail; Section 4 of the staking terms has users represent that they completed KYC and AML checks, but no contract enforces it.",
       "withdrawPeriod is changeable only through the 48-hour GenericTimelock that admins the handler, but the value is unbounded and a change applies retroactively to requests already in flight; ten whitelisted addresses keep a one-transaction instant path.",
       "Capacity is the vault's measured idle USN read on-chain each run (100% of totalAssets as of the 2026-09-22 review), combined with the 7-day settlement bound; if the live snapshot is unavailable, the route is left unrated instead of using a prior model.",
       "Noon's current liquidity documentation states a seven-day sUSN-to-USN cooldown. The July 31, 2026 staking terms, Section 11, separately permit a temporary freeze on all staking withdrawals and interest payments during a treasury Suspension Event. These documented terms do not establish current same-notional measuredUnwind capacity, a full USD-realization bound or an exact-complete route certificate.",
@@ -1415,8 +1296,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ({ id: _id, ...row }) => erc4626InstantConfig(row),
   ),
   "gtusdc-gauntlet": gauntletMorphoConfig(
-    "Gauntlet USDC Core vault",
-    "https://app.morpho.org/ethereum/vault/0xdd0f28e19c1780eb6396170735d45153d261490d/gauntlet-usdc-core",
+    "Gauntlet USDC Prime V1 vault",
+    "https://app.morpho.org/ethereum/vault/0xdd0f28e19c1780eb6396170735d45153d261490d/gauntlet-usdc-prime",
   ),
   "gtusdcp-gauntlet": gauntletMorphoConfig(
     "Gauntlet USDC Prime vault",
@@ -1433,6 +1314,20 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Fresh ERC-4626 reserve telemetry measures Yearn V3 default-queue withdrawable capacity from total idle USDC plus each funded strategy's maxRedeem(vault) value; if the live snapshot is unavailable, the route is left unrated instead of falling back to full NAV.",
+    ],
+  }),
+  "yvusd-yearn": erc4626InstantConfig({
+    symbol: "USDC",
+    reviewedAt: "2026-12-21",
+    feeDescription:
+      "Yearn v3 vault withdrawals redeem yvUSD to USDC at the live vault accounting exchange rate with no separate withdrawal fee; realized strategy losses reduce share NAV.",
+    docs: [
+      sourceRefFull("Yearn yvUSD vault documentation", "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"),
+      sourceRefFull("Sourcify verified VaultV3 v3.0.4 implementation", "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"),
+    ],
+    notes: [
+      "Fresh ERC-4626 reserve telemetry measures Yearn V3 default-queue withdrawable capacity from accounted idle USDC plus debt-capped funded default-queue strategy liquidity; if the live snapshot is unavailable, the route is left unrated instead of falling back to full NAV.",
+      "Off-queue cross-chain, leveraged, and fixed-term positions can constrain larger immediate exits; Locked yvUSD is a separate lock wrapper with its own cooldown.",
     ],
   }),
   "sgho-aave": erc4626InstantConfig({
@@ -1472,7 +1367,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     symbol: "cUSD",
     reviewedAt: "2026-05-17",
     feeDescription:
-      "stcUSD unstakes to cUSD fee-free at the live vault exchange rate (only accrued-yield/lockedProfit NAV growth, no separate stcUSD wrapper fee); the 0.25% (0% whitelisted) fee is the downstream cUSD mint/burn/redeem leg, not the stcUSD step",
+      "stcUSD unstakes to cUSD fee-free at the live vault exchange rate (only accrued-yield/lockedProfit NAV growth, no separate stcUSD wrapper fee); cUSD mint, burn and redeem fees belong to the downstream cUSD leg, not the stcUSD step, and the cUSD redeem fee read on chain is zero.",
     docs: [
       sourceRefFull("Cap stcUSD mechanics", "https://docs.cap.app/protocol-overview/stcusd-mechanics"),
       sourceRefRouteCapacity("Cap cUSD mechanics", "https://docs.cap.app/protocol-overview/cusd-mechanics"),
@@ -1505,8 +1400,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     notes: [
       "sBOLD exits into BOLD through ERC-4626 withdrawal/redeem mechanics; downstream BOLD par exit remains Liquity's collateral-redemption route.",
       "K3 docs note deposit and withdrawal operations can be temporarily restricted when accumulated collateral exposure exceeds configured operational limits.",
-      "Fresh ERC-4626 reserve telemetry measures same-run Stability-Pool-withdrawable BOLD from the vault's own calcFragments() liquid-BOLD word (compounded SP deposits) rather than the idle BOLD balance, which sits at ~1 BOLD because sBOLD deploys its BOLD into Liquity V2 Stability Pools; if the live snapshot is unavailable, the route is left unrated instead of using the prior full-supply model. Verified on Ethereum at block 25585860 (2026-07-23): calcFragments() returned boldAmount == totalAssets == 0x06615c0dee43f9767b13a5 (~77M BOLD) with collInBold 0, while the asset balanceOf(vault) was ~1 BOLD (the dead share); the liquid-BOLD word is the exact value sBOLD._maxWithdraw caps redemptions at.",
-      "Live SP-withdrawable capacity is scored at documented-bound confidence (modelConfidence medium), not the adapter's live-direct default: the measured liquid-BOLD excludes not-yet-swapped collateral gains and K3 can temporarily restrict withdrawals on collateral-exposure thresholds, so the read is a bounded proxy for instantaneous redeemability rather than an unconditional direct quote.",
+      "Fresh ERC-4626 reserve telemetry measures same-run Stability-Pool-withdrawable BOLD from the vault's own calcFragments() liquid-BOLD word (compounded SP deposits) rather than the idle BOLD balance, which sits at ~1 BOLD because sBOLD deploys its BOLD into Liquity V2 Stability Pools; if the live snapshot is unavailable, the route is left unrated instead of using the prior full-supply model. Verified on Ethereum at block 25585860 (2026-07-22): calcFragments() returned boldAmount == totalAssets == about 7.7M BOLD with collInBold 0, while the asset balanceOf(vault) was ~1 BOLD (the dead share); the liquid-BOLD word is the exact value sBOLD._maxWithdraw caps redemptions at.",
+      "Live SP-withdrawable capacity resolves at live-direct confidence only when the same run reads collateral value in BOLD within maxCollInBold(); otherwise it drops to documented-bound. The measured liquid BOLD excludes not-yet-swapped collateral gains, and K3 can temporarily restrict withdrawals on collateral-exposure thresholds.",
     ],
   }),
   "ybold-yearn": erc4626InstantConfig({
@@ -1593,7 +1488,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
         sourceRef("YieldFi fees", "https://docs.yield.fi/fees", ["fees"]),
       ],
       notes: [
-        "The current issuer-served yUSD page source, retrieved on 2026-10-11, explicitly renders a pause notice for the yusd/vyusd products pending SAGA remediation. The reviewed suspension applies only to this ordinary YieldFi yUSD redemption facility. It establishes neither a pause onset date, a loss amount, bridge-controller incident states nor cessation of independent DEX or independently proven contract-only exits.",
+        "The current issuer-served yUSD page source, retrieved on 2026-10-11, explicitly renders a pause notice for the yusd/vyusd products pending SAGA remediation. The reviewed suspension applies only to this ordinary YieldFi yUSD redemption facility. The Ethereum vault has been paused on chain since 2026-02-02 (block 24366647), and isPaused still returned true at block 26692369 on 2026-12-23. The notice establishes neither a loss amount, bridge-controller incident states nor cessation of independent DEX or independently proven contract-only exits.",
         "The historical yUSD route is an ERC-4626 vault over USDC; redemption burns shares immediately but underlying USDC is delivered through a queued request after the cooldown period. These historical terms and the reserve telemetry below do not reopen the suspended facility.",
         "Because yUSD allocates into delta-neutral and private-credit strategy positions, the reviewed route uses the documented queued route with a conservative 10% strategy-buffer capacity instead of scoring against full supply.",
         "Fresh ERC-4626 reserve telemetry reads the vault's idle USDC balance as the current redeemable bound while the queued request flow still governs settlement; the reviewed 10% strategy-buffer ratio is retained only as fallback when live metadata is unavailable.",
@@ -1603,11 +1498,11 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     routeSuspension: {
       routeId: "redemption:yusd-yieldfi:stablecoin-redeem",
       channel: "YieldFi ordinary yUSD native mint and queued redemption facility",
-      suspendedAt: "2026-10-11",
+      suspendedAt: "2026-02-02",
       reviewedAt: "2026-10-11",
       reviewer: "Sol curation campaign 2026-10-11 (G43SYUSD)",
       reason:
-        "The current issuer-served yUSD page source unconditionally renders the quoted pause notice for the yusd/vyusd product selection. The issuer's legacy V2 directory binds Ethereum yUSD to the tracked 0x19ebd191f7a24ece672ba13a302212b5ef7f35cb deployment. The suspension-as-of date is the observation date, not an inferred onset. This review withdraws only the configured ordinary yUSD redemption facility; it does not establish zero total exit capacity, loss severity, bridge-controller incidents or the state of independent DEX/contract-only alternatives. Generic T+2 token terms do not demonstrate restoration of this product-specific suspended channel.",
+        "The current issuer-served yUSD page source unconditionally renders the quoted pause notice for the yusd/vyusd product selection. The issuer's legacy V2 directory binds Ethereum yUSD to the tracked 0x19ebd191f7a24ece672ba13a302212b5ef7f35cb deployment. The Ethereum vault was paused on 2026-02-02 at block 24366647 (transaction 0x31db024a3222b213c524a8f90015b37106d14b1d4f827a0ba4920992efbd23d6). This review withdraws only the configured ordinary yUSD redemption facility; it does not establish zero total exit capacity, loss severity, bridge-controller incidents or the state of independent DEX/contract-only alternatives. Generic T+2 token terms do not demonstrate restoration of this product-specific suspended channel.",
       sources: [
         {
           url: "https://v2.yield.fi/_next/static/chunks/app/(v2)/yusd/page-b0ef0075975349ae.js",
@@ -1635,7 +1530,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "sAID is not a $1-pegged wrapper; this route models the holder-exercisable withdrawal into AID at unstaking NAV, including possible unrealized-loss haircuts.",
-      "Final AID redemption into supported stablecoins remains whitelisted for primary-market users, while regular users generally exit AID through app or DEX liquidity.",
+      "Final AID redemption into USDC is open to any AID holder not on the deny list, but pays only up to the USDC the AID redeemer holds at that moment, which GAIB refills at its own discretion; DEX liquidity is the other exit. At Ethereum block 26691843 (2026-12-23) that was 56,366.07 USDC, about 0.35% of AID supply.",
       "The verified implementation uses a request-relative cooldown and a separately funded FIFO queue with partial fills; issuer docs describe monthly cohorts. Neither representation establishes an unconditional completion maximum. Idle AID is diagnostic backing, not immediate same-notional executable withdrawal capacity. The async-request reserve declaration withholds that false credit on fresh producer cycles.",
       "Output type corrected 2026-07-19: the withdrawal pays AID (tracked aid-gaib, a $1-target stablecoin) — the previously declared output asset — so the nav placeholder type was replaced with stable-single; the unstaking-NAV conversion-rate and haircut caveats above are unchanged and remain captured by the queued rules-based-nav execution model.",
     ],
@@ -1670,69 +1565,39 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Fee bound declared 2026-08-12: the pinned source above computes `conversion_fee = yield_coin_price / 1000` in the REDEEM_YIELD branch, a fixed 10 bps deduction enforced by consensus rather than a governance-settable parameter, so the prior undisclosed-fee marker is replaced by a fixed bound.",
     ],
   }),
-  "aa-falconx-mev-capital": defineReviewedStablecoinRedeemConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
+  "aa-falconx-mev-capital": defineReviewedStablecoinRedeemConfig("2026-12-22", {
     outputAssets: ["usdc-circle"],
     accessModel: "whitelisted-onchain",
     settlementModel: "days",
     executionModel: "rules-based-nav",
     outputAssetType: "stable-single",
-    costModel: undisclosedReviewedFee(
-      "Idle Perpetual Yield Tranches expose CDO tranche redemption mechanics; public materials reviewed do not publish one fixed senior-tranche redemption fee",
+    costModel: fixedFee(
+      0,
+      "Pareto's FalconX vault charges no separate redemption fee on a normal withdrawal; the request deducts the vault's running fees for the waiting cycle (0.2% annual management fee and 0% performance fee at the December 2026 read), which the vault owner can change",
     ),
     docs: [
-      sourceRefFull("Idle Yield Tranches methods", "https://docs.idle.finance/developers/yield-tranches/methods"),
+      sourceRefFull("Pareto live credit vaults", "https://docs.pareto.credit/product/credit-vaults/live-vaults"),
       sourceRefRouteCapacityAccess(
         "Pareto credit vault addresses",
         "https://docs.pareto.credit/developers/addresses/product/credit-vaults",
       ),
+      sourceRef("Pareto credit vault fees", "https://docs.pareto.credit/product/credit-vaults/fees", ["fees"]),
     ],
     notes: [
-      "Modeled as a NAV tranche exit to underlying USDC exposure, with whitelist and CDO-liquidity constraints rather than an issuer fiat redemption route.",
-    ],
-  }),
-  "usdb-blast": defineReviewedStablecoinRedeemConfig(REVIEWED_FOLLOWUP_REMEDIATION_AT, {
-    outputAssets: ["dai-makerdao"],
-    settlementModel: "days",
-    outputAssetType: "stable-single",
-    costModel: undisclosedReviewedFee(
-      "Blast docs describe USDB redemption for DAI when bridging back to Ethereum; bridge gas and withdrawal costs are variable and no separate fixed redemption fee was identified",
-    ),
-    routeExitCorrelation: "wrapper-to-parent-dependency",
-    docs: [
-      sourceRefFull("Blast developer docs", "https://docs.blast.io/"),
-      sourceRef("Blast EOA withdrawal guide, observed 2026-10-11T08:41:09Z", "https://docs.blast.io/withdrawals/withdraw-to-ethereum", ["route", "access", "settlement"]),
-      sourceRef("Blast contract-holder USDB withdrawal guide, observed 2026-10-11T08:41:09Z", "https://docs.blast.io/withdrawals/usdb-from-contracts", ["route", "access", "settlement"]),
-      sourceRef("Blast wind-down bridge notice, observed 2026-10-11T08:41:09Z", "https://blast.io/en/bridge", ["route"]),
-    ],
-    notes: [
-      "Models the canonical Blast bridge exit from USDB to Ethereum DAI, not secondary-market USDB liquidity on Blast.",
-      "Existing live reserve telemetry tracks the Blast USDB yield manager, but this static route only claims documented eventual bridge redeemability.",
-      "Sol curation campaign 2026-10-11 (G48NUSD), observed 2026-10-11T08:41:09Z: the current wind-down guide describes readiness to prove after up to approximately one hour, a one-day challenge period, then USD withdrawal-queue processing up to one day after finalization. The older mainnet bridge page still says approximately seven days. These operational instructions do not establish an enforceable unconditional elapsed maximum, whole-position reserve liquidity or default-recovery priority; no numeric settlement bound or capacity refresh is authored.",
-      "The bridge website supports regular EOAs, not contract wallets. Contract holders have a separate documented L2BlastBridge.bridgeERC20To route using USDB 0x4300000000000000000000000000000000000003 and Ethereum DAI 0x6b175474e89094c44da98b954eedeac495271d0f. The L2 holder must be able to call the bridge, and the designated Ethereum recipient must itself call USDYieldManager.claimWithdrawal and be able to transfer DAI. Proof and portal finalization may be submitted by another gas-funded EOA. The guide discloses payout adjustment on uncovered underlying yield loss; it supplies no bound on that deduction or all-in network costs.",
-    ],
-  }),
-  "usdv-solomon": defineStablecoinRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "unquantified" },
-    costModel: documentedVariableFee(
-      "No current all-in legacy USDv redemption fee bound is published; the former mint-fee disclosure is not a redemption quote and current documentation describes the separate replacement token", "documented-variable",
-    ),
-    reviewedAt: "2026-10-20",
-    docs: [
-      sourceRef("Solomon original USDv wind-down announcement", "https://blog.solomonlabs.org/p/winding-down-the-original-usdv", ["route", "access", "settlement"]),
-    ],
-    notes: [
-      "Modeled as the whitelisted USDv to USDC redemption path via Solomon protocol reserves, not as full strategy-collateral redeemability.",
-      "The historical 0.5% reserve-buffer assumption is withdrawn: no current source establishes that buffer for the exact legacy mint. Strategy assets, replacement-token reserves and issuer statements about market liquidity are not executable redemption capacity.",
+      "Pareto epoch credit vault: allowlisted holders request USDC at vault NAV, directly between lending cycles or through Pareto's queue contract during a cycle; payment follows the next cycle and depends on borrower repayment, not on cash held in the vault.",
     ],
   }),
   "weusd-picwe": defineReviewedStablecoinRedeemConfig(REVIEWED_YIELD_COVERAGE_WAVE_AT, {
     outputAssets: ["usdc-circle"],
+    reviewedAt: "2026-12-22",
+    capacityModel: { kind: "fixed-usd", amountUsd: 4232, confidence: "documented-bound" },
     costModel: fixedFee(100, "PicWe docs describe a 1% WEUSD redemption fee"),
     docs: [
       sourceRefFull("PicWe WEUSD", "https://docs.picwe.org/what-is-weusd"),
       sourceRef("PicWe mint and redeem", "https://docs.picwe.org/mint-and-redeem", ["route", "fees"]),
+    ],
+    notes: [
+      "On-chain redeemable USDC reserves totalled 4,232 on 2026-12-22, under 1% of supply; BSC held 0.62 USDC against 21,393 WEUSD and the legacy Movement package, which carries about 95% of supply, held 58 USDT and 13 MOVE.",
     ],
   }),
   "autousd-auto-finance": erc4626InstantConfig({
@@ -1780,19 +1645,62 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "The holder path submits a request to an operator-processed queue. The reviewed route therefore publishes queued settlement; no positive capacity is eligible for the shared 300-second horizon without a bounded completion path.",
       "Fresh specialized telemetry pins the vault, validator, protocol-config proxies and implementations, reads pause/queue state and the current admin-configurable fee, and keeps idle USDC diagnostic-only. Identity or state-read drift fails closed with no static capacity fallback.",
       "Fee reviewed 2026-10-07: withdrawalFee(vault) measured 5 bps at Ethereum block 26142848. That historical reading is not a permanent schedule; stale, failed or inadmissible live fee evidence leaves the fee unquantified. Standard ERC-4626 redeem/withdraw are disabled and preview conversion is not the validator's charged fee.",
+      "Holders can also swap eEARN for USDC in one transaction through Ember AtomicLiquidity on Ethereum (0xb6DF89360A0BFcebde4392429E0c88D793ab676d, swapEmberShares). It is open to any non-blacklisted holder while its withdrawal allow-lists are empty. The base fee is 20 bps and rises with utilization. A further 10% is held back, and the operator later decides how much of it to release. Swaps start at 100 USDC and are limited by the module's own liquidity, about 192,000 USDC before fee and holdback on 2026-12-22. This is not capacity for the whole supply and is not counted in the queued route.",
+    ],
+  }),
+  "scusd-rings": defineStablecoinRedeemConfig({
+    outputAssets: ["usdc-circle"],
+    capacityModel: { kind: "supply-ratio", ratio: 0.93, confidence: "documented-bound", basis: "hot-buffer" },
+    costModel: fixedFee(0, "Direct Teller redemption pays the Accountant exchange rate with no redemption fee or cooldown"),
+    reviewedAt: "2026-12-22",
+    docs: [
+      sourceRef("LayerZeroTeller on Ethereum (bulkWithdraw)", "https://etherscan.io/address/0x358cfacf00d0b4634849821bb3d1965b472c776a#code", ["route", "access", "fees", "settlement"]),
+      sourceRef("scUSD BoringVault on Ethereum", "https://etherscan.io/address/0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae", ["capacity"]),
+      sourceRef("scUSD BoringVault on Sonic", "https://sonicscan.org/address/0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae", ["capacity"]),
+    ],
+    notes: [
+      "Any holder redeems scUSD 1:1 at the Accountant rate in one transaction through Teller bulkWithdraw (public on both chains since 2026-04-14), limited by the USDC held in that chain's BoringVault. The on-chain withdraw queue accepts no new requests.",
+      "At the end of December 22, 2026 the vaults held 328,387.73 USDC against 328,354.92 scUSD across Sonic and Ethereum. Sonic alone held 305,618.10 USDC against 327,017.02 scUSD, so the last holders there may need to bridge to Ethereum. Capacity is therefore set to the Sonic vault balance, 93% of total supply. The vault manager can redeploy this USDC, so it is a current balance and not a guaranteed buffer.",
+    ],
+  }),
+  "usdu-unitas": defineStablecoinRedeemConfig({
+    accessModel: "whitelisted-onchain",
+    settlementModel: "same-day",
+    executionModel: "rules-based-nav",
+    outputAssets: ["usdt-tether"],
+    capacityModel: { kind: "unquantified" },
+    costModel: {
+      ...documentedVariableFee(
+        "Unitas docs list 0 to 0.5% for collateral redemption depending on chain and campaign; the payout amount is set in each signed order, and a sampled December 2026 redemption paid 1:1",
+        "documented-variable",
+      ),
+      feeBpsMin: 0,
+      feeBpsMax: 50,
+    },
+    reviewedAt: "2026-12-22",
+    docs: [
+      sourceRefRouteCapacityAccess("Unitas minting USDu", "https://docs.unitas.so/solution-design/minting-usdu"),
+      sourceRef("Unitas overview", "https://docs.unitas.so/", ["route", "fees"]),
+      sourceRef("Unitas off-exchange settlement", "https://docs.unitas.so/off-exchange-settlement", ["settlement"]),
+      sourceRef("Unitas terms of service", "https://docs.unitas.so/resources/terms-of-service", ["route"]),
+      sourceRefRouteCapacity("Unitas delta-neutral stability", "https://docs.unitas.so/solution-overview/delta-neutral-stability"),
+    ],
+    notes: [
+      "An issuer-operated role submits each redemption. The contract burns USDu and transfers one stablecoin in the same transaction, with no request or claim queue: USDT on BNB Smart Chain, where about 90% of supply sits, and USDC on Solana.",
+      "Current terms describe pro-rata underlying collateral subject to protocol rules and throttles without a complete payout-identity commitment.",
     ],
   }),
   "trusd-tori": defineStablecoinRedeemConfig({
     accessModel: "whitelisted-onchain",
     holderEligibility: "issuer-discretionary",
     outputAssetType: "stable-single",
-    unresolvedOutputAssetKeys: ["usdc-circle", "usdt-tether"],
+    unresolvedOutputAssetKeys: ["usdc-circle", "usdt-tether", "ausd-agora"],
     unresolvedOutputDisposition: "reviewed-external",
     capacityModel: { kind: "unquantified" },
     executionModel: "rules-based-nav",
     costModel: fixedFee(10, "Tori documents a 0.1% fee on direct trUSD minting and redemption"),
     routeExitCorrelation: "same-protocol-liquidity",
-    reviewedAt: "2026-08-13",
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRef("Institutional access and direct mint/redeem", "https://docs.tori.finance/resources/institutional", [
         "route",
@@ -1805,8 +1713,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       sourceRef("Risk disclosures", "https://docs.tori.finance/resources/risks", ["capacity", "route"]),
     ],
     notes: [
-      "The modeled primary rail is direct trUSD redemption by KYC/AML and risk-verified participants using whitelisted wallets, paying USDC or USDT at NAV/market rate.",
-      "The historical 2026-08-13 10% strategy-buffer heuristic is withdrawn after source re-review 2026-10-20: the cited sources publish no funded exact-request capacity. USDC or USDT is selected per signed order, not a measured basket; output-bound observations must preserve that branch identity and the shared protocol resource. The original review start and prior pins remain.",
+      "The modeled primary rail is direct trUSD redemption by KYC/AML and risk-verified participants using whitelisted wallets, paying USDC, USDT or AUSD at NAV/market rate.",
+      "The historical 2026-08-13 10% strategy-buffer heuristic is withdrawn after source re-review 2026-10-20: the cited sources publish no funded exact-request capacity. USDC, USDT or AUSD is selected per signed order, not a measured basket; output-bound observations must preserve that branch identity and the shared protocol resource. The original review start and prior pins remain.",
       "Unverified users' market swaps are secondary liquidity and are excluded from the redemption backstop.",
     ],
   }),
@@ -1863,7 +1771,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   "suiusde-sui": defineStablecoinRedeemConfig({
     accessModel: "whitelisted-onchain",
     outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "strategy-buffer" },
+    capacityModel: { kind: "supply-ratio", ratio: 0.0146, confidence: "heuristic", basis: "strategy-buffer" },
     costModel: {
       ...documentedVariableFee(
         "On-chain CollateralConfig.default_fee for USDC is currently 10 bps (0.10%) and all 12 benefactors have no overrides at Sui checkpoint 348506669; deployed Move package constants::max_fee_bps() enforces a hard 100 bps (1.00%) ceiling across both default and per-benefactor fees.",
@@ -1927,7 +1835,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "The modeled route is suiUSDe's own role-gated Sui redemption into USDC, not a generic bridge to parent USDe; the SDK builds the redemption and USDC transfer in one transaction.",
-      "The reviewed 10% strategy-buffer heuristic avoids treating suiUSDe's delta-neutral reserve stack as immediately redeemable full supply; enablement, pause state, global/collateral/benefactor limits, and current redeem balance remain operational controls outside this static bound.",
+      "The 1.46% ratio follows the Treasury redeem balance and does not treat suiUSDe's delta-neutral reserve stack as immediately redeemable; enablement, pause state, global/collateral/benefactor limits, and current redeem balance remain operational controls outside this static bound. Atomic redemption pays only from the Treasury redeem balance, which held 156,809 USDC (about 1.5% of supply) at Sui checkpoint 358880086; larger redemptions need that balance to be replenished first.",
     ],
   }),
   ...defineConfigFamily(
@@ -2061,6 +1969,19 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       outputAssets: ["usdc-circle"],
       routeExitCorrelation: "wrapper-to-parent-dependency",
       capacityModel: { kind: "unquantified" },
+      routeStatus: "suspended",
+      routeSuspension: {
+        routeId: "redemption:iusd-initia:stablecoin-redeem",
+        channel: "iUSD vault burn into USDC.inj",
+        suspendedAt: "2026-12-16",
+        reviewedAt: "2026-12-23",
+        reviewer: "Pharos Initia halt review",
+        reason: "Initia halted on December 16, 2026 at block 24692814, so no redemption can execute. At that block the vault held 590 USDC.inj against 1,449,615 iUSD, about 0.04% of supply.",
+        sources: [{
+          url: "https://rpc.initia.xyz/status",
+          quote: "\"latest_block_height\":\"24692814\"",
+        }],
+      },
       costModel: fixedFee(0, "iUSD vault::burn takes no protocol fee parameter (gas only); IBC egress of USDC.inj to Injective/Circle is a separate hop."),
       v9RouteReviewTerms: {
         settlementModel: "atomic",
@@ -2149,10 +2070,10 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
 const FINALIZED_STABLECOIN_REDEEM_BACKSTOP_REGISTRY = finalizeBackstopRegistry(
   defineRecordEntries(RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS, { sourceFilePath: SOURCE_FILE_PATH }),
   [
-    { stablecoinIds: ["u-united-stables", "usd0-usual"] },
-    { stablecoinIds: ["dusd-dtrinity", "yousd-yield-optimizer"], reviewedAt: REVIEWED_REMEDIATION_AT },
+    { stablecoinIds: ["usd0-usual"] },
+    { stablecoinIds: ["yousd-yield-optimizer"], reviewedAt: REVIEWED_REMEDIATION_AT },
     {
-      stablecoinIds: ["pusd-polymarket", "susd-solayer", "usx-dforce", "xdai-gnosis"],
+      stablecoinIds: ["pusd-polymarket", "susd-solayer", "xdai-gnosis"],
       reviewedAt: REVIEWED_MAY_BATCH_AT,
     },
   ],

@@ -1,13 +1,11 @@
 import { z } from "zod";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { DependencyTypeSchema } from "@shared/types/dependency-types";
 import onedReserves from "@shared/data/stablecoins/domains/reserves/oned-gennius.json";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { fetchJsonWithRetry, requireJsonInput, verifiedFreshnessMetadata } from "./helpers";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 
 const KEY = "coinbase-oned-por";
 const OPERATION = "ProofOfReservesPageQuery";
@@ -106,9 +104,7 @@ export function parseCoinbaseOnedPor(payload: unknown, nowSec: number): AdapterR
   };
 }
 
-export async function fetchCoinbaseOnedPorReserves(
-  _coin: ReserveAdapterCoin, config: LiveReservesConfig, signal: AbortSignal, ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchCoinbaseOnedPorReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const primary = requireJsonInput(config.inputs.primary, KEY);
   if (primary.url !== COINBASE_ONED_POR_URL) fail("persisted-query-drift", "configured query identity differs from reviewed endpoint");
   let payload: unknown;
@@ -121,4 +117,4 @@ export async function fetchCoinbaseOnedPorReserves(
     fail(/json|parse/i.test(detail) ? "schema-drift" : /HTTP\s*\d{3}/i.test(detail) ? "http-error" : "transport-error", detail);
   }
   return parseCoinbaseOnedPor(payload, ctx?.nowSec ?? Math.floor(Date.now() / 1000));
-}
+};

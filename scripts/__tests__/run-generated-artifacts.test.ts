@@ -54,7 +54,7 @@ describe("PR dataset integrity runner", () => {
     await runGeneratedArtifacts({ argv: ["--check", "--only=public-datasets", ...(integrityOnly ? ["--integrity-only"] : [])], log: () => {}, runCommandImpl });
     expect(runCommandImpl.mock.calls.map(([command]) => command)).toEqual(units.flatMap(({ commands }) => commands));
     expect(units.find(({ id }) => id === "public-datasets")?.commands)
-      .toEqual([`tsx scripts/maintenance/generate-public-datasets.ts --check${integrityOnly ? " --integrity-only" : ""}`]);
+      .toEqual([`node --import tsx scripts/maintenance/generate-public-datasets.ts --check${integrityOnly ? " --integrity-only" : ""}`]);
   });
 });
 
@@ -93,15 +93,22 @@ describe("generated-artifact runner lifecycle selection", () => {
     });
   });
 
-  it.each(["sitemap-dates", "runbook-index,sitemap-dates"])("rejects explicit uncheckable selection %s before any child executes", async (ids) => {
+  it.each([
+    ...["sitemap-dates", "runbook-index,sitemap-dates"].map(id =>
+      [["--check", `--only=${id}`], /sitemap-dates.*git-history-derived.*bootstrap:generated:history/] as const),
+    ...["", ",", "a,,b"].map(ids => [[`--only=${ids}`], /--only/] as const),
+    [["--only", "runbook-index, "], /--only/],
+    [["--only=runbook-index", "--build-lifecycle=compile-input,post-refresh"], /--build-lifecycle=.*run-generated-artifacts.ts --only=runbook-index/],
+    [["--only=runbook-index", "--check", "--phase=2"], /--check --phase=2.*npm run check:generated-artifacts -- --only=runbook-index/],
+  ] as const)("rejects malformed or filtered selection %j before scheduling", async (argv, message) => {
     const child = vi.fn(async () => 0);
-    await expect(run(["--check", `--only=${ids}`], child)).rejects.toThrow(/sitemap-dates.*git-history-derived.*bootstrap:generated:history/);
+    await expect(run([...argv], child)).rejects.toMatchObject({ exitCode: 2, message: expect.stringMatching(message) });
     expect(child).not.toHaveBeenCalled();
   });
 
-  it("reports a legitimate empty intersection without running children", async () => {
+  it("reports an empty automatic selection without running children", async () => {
     const log = vi.fn(), child = vi.fn(async () => 0);
-    expect(await run(["--check", "--only=runbook-index", "--phase=2"], child, log)).toMatchObject({ status: 0, results: [] });
+    expect(await run(["--check", "--build-lifecycle=compile-input", "--phase=3"], child, log)).toMatchObject({ status: 0, results: [] });
     expect(child).not.toHaveBeenCalled();
     expect(log).toHaveBeenCalledWith(expect.stringContaining("no checks executed"));
   });
@@ -200,7 +207,7 @@ describe("generated-artifact runner lifecycle selection", () => {
 
 describe("evaluation manifest scheduling", () => {
   const id = "safety-score-v9-evaluation-build", only = `--only=${id}`;
-  it.each([["", 0, 7], ["--check", 0, 7], ["--dry-run", 0, 0], ["--check", 1, 6]] as const)(
+  it.each([["", 0, 8], ["--check", 0, 8], ["--dry-run", 0, 0], ["--check", 1, 7]] as const)(
     "forwards mode %s with prerequisite status %s", async (mode, failure, count) => {
       expect(pkg.scripts[`generate:${id}`]).toBe(`node --import tsx scripts/maintenance/run-generated-artifacts.ts ${only}`);
       const child = vi.fn(async (cmd: string) => {
@@ -209,7 +216,7 @@ describe("evaluation manifest scheduling", () => {
       });
       expect((await run([only, ...(mode ? [mode] : [])], child)).status).toBe(failure);
       expect(child).toHaveBeenCalledTimes(count);
-      if (!failure && count) expect(child.mock.lastCall?.[0]).toBe(["tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts", mode].filter(Boolean).join(" "));
+      if (!failure && count) expect(child.mock.lastCall?.[0]).toBe(["node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts", mode].filter(Boolean).join(" "));
       if (failure) expect(child.mock.calls.some(([cmd]) => cmd.includes("evaluation-build-manifest"))).toBe(false);
     },
   );
@@ -271,7 +278,7 @@ describe("generated artifact lifecycle", () => {
     expect(snapshot({ bootstrap: true }).command).toContain("PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP=1");
     expect(snapshot({ buildLifecycles: ["compile-input"] })).toBeUndefined();
     expect(snapshot({ buildLifecycles: ["post-refresh"] }).command).toBe(
-      "node --import tsx scripts/build-data/build-stablecoin-detail-snapshots.ts",
+      "node --import tsx scripts/build-data/build-stablecoin-detail-snapshots.ts --execute",
     );
     expect(snapshot({ check: true }).command).toContain("PHAROS_DETAIL_SNAPSHOT_CHECK=1");
     expect(selectedIds({ only: [detail] })).toEqual([catalog, detail]);
@@ -541,7 +548,7 @@ it("rejects bootstrap/cache repairs of a stale committed manifest, including sta
     git("config", "user.email", "fixture@example.invalid");
     git("config", "user.name", "Fixture");
     git("config", "core.hooksPath", "/dev/null");
-    write(".gitignore", "src/generated/\n");
+    write(".gitignore", "src/generated/\ndata/generated/\n");
     // JSON data members hash their canonical parse, so fixtures must be valid JSON.
     for (const source of V9_EVALUATION_BUILD_SOURCE_PATHS) write(source, source.endsWith(".json") ? `${JSON.stringify({ source })}\n` : `${source}\n`);
     write(output, generate());
@@ -554,7 +561,7 @@ it("rejects bootstrap/cache repairs of a stale committed manifest, including sta
     git("commit", "-qm", "Source-only change");
     const repaired = generate();
     write(output, repaired); // The bootstrap repairs this before --check runs.
-    write("src/generated/stablecoin-detail-snapshots/fixture.json", "ignored output\n");
+    write("data/generated/stablecoin-detail-snapshots/fixture.json", "ignored output\n");
     expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
     git("checkout", "--", output);
     write(output, repaired); // A restore-only consumer receives those same cache bytes.
@@ -621,5 +628,38 @@ describe("atomic artifact write", () => {
     withRoot((root) => {
       expect(() => atomicWriteFileSync(join(root, "missing-dir", "x.json"), "new")).toThrow(/ENOENT/);
     });
+  });
+});
+
+it("reports exact drift, repairs and rechecks, preserving runtime failures", async () => {
+  const log = vi.fn();
+  const argv = ["--check", "--only=runbook-index", "--fix", "--json"];
+  const child = vi.fn().mockResolvedValueOnce({ status: 1, aborted: false, output: 'PHAROS_ARTIFACT_DRIFT=["docs/README.md"]' })
+    .mockResolvedValue(0);
+  expect((await runGeneratedArtifacts({ argv, log, runCommandImpl: child })).status).toBe(0);
+  expect(child.mock.calls.map(([cmd]) => cmd.includes("--check"))).toEqual([true, false, true]);
+  expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({ repaired: true, drifted: [{
+    id: "runbook-index", paths: ["docs/README.md"], checkCommand: "npm run check:generated-artifacts -- --only=runbook-index",
+    repairCommand: "npm run generated:write -- --only=runbook-index",
+  }] });
+  child.mockReset().mockResolvedValue(1);
+  expect((await runGeneratedArtifacts({ argv, log, runCommandImpl: child })).status).toBe(1);
+  expect(child).toHaveBeenCalledTimes(1);
+});
+
+it("keeps empty automatic plans empty and rejects ambiguous selections", async () => {
+  const child = vi.fn(async () => 0);
+  for (const args of [["--staged", "--base=HEAD"], ["--changed", "--only=x"], ["--json", "--json"]]) {
+    await expect(run(args, child)).rejects.toMatchObject({ exitCode: 2 });
+  }
+  await withTempRepo("selection", {}, async cwd => {
+    execFileSync("git", ["init", "-q"], { cwd });
+    await runGeneratedArtifacts({ argv: ["--staged"], cwd, runCommandImpl: child });
+    expect(child).not.toHaveBeenCalled();
+    mkdirSync(join(cwd, "docs"));
+    writeFileSync(join(cwd, "docs/doc-ownership.json"), "{}");
+    execFileSync("git", ["add", "."], { cwd });
+    await runGeneratedArtifacts({ argv: ["--staged", "--check"], cwd, runCommandImpl: child });
+    expect(child).toHaveBeenCalledWith(expect.stringContaining("generate-runbook-index"), expect.anything(), expect.anything());
   });
 });

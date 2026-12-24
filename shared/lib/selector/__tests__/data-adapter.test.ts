@@ -6,9 +6,15 @@ import { applyInputDrivenExclusions, evaluateExclusions, hasRequiredSignals } fr
 import { buildClosestSurvivors } from "../output-helpers";
 import { evaluateReferenceAdmission } from "../../reference-admission";
 import { asRawDeviationBps } from "../../../types/reference-admission";
-import { selectYieldSource } from "../yield-source";
+import { resolveYieldSourceRail } from "../yield-source";
+import type { MergedRow, RecommendedSource, SelectorInput } from "../types";
 import { makeInput } from "./fixture";
 import type * as ClientRegistry from "../../stablecoins/client-registry";
+
+const selectYieldSource = (row: MergedRow, input: SelectorInput): RecommendedSource | null => {
+  const { rail, exclusion } = resolveYieldSourceRail(row, input);
+  return exclusion == null ? rail?.source ?? null : null;
+};
 
 // Non-isolated suites may have loaded the adapter before this registry mock.
 vi.hoisted(() => vi.resetModules());

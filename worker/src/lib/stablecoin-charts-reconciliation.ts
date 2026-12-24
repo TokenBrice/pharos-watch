@@ -97,7 +97,6 @@ export function buildDateFencedSupplementalChartConfigs(
 ): StructuralSupplementalChartConfig[] {
   const v2Ids = new Set(v2ActiveCoins.map((meta) => meta.id));
   const configs: StructuralSupplementalChartConfig[] = [];
-  const seen = new Set<string>();
 
   const pushFenced = (config: StructuralSupplementalChartConfig): void => {
     const dlSince = DEFILLAMA_CHART_PRESENT_SINCE_WITHOUT_LLAMA_ID[config.id];
@@ -113,7 +112,6 @@ export function buildDateFencedSupplementalChartConfigs(
   for (const meta of v2ActiveCoins) {
     const base = toStructuralSupplementalConfig(meta);
     if (!base) continue;
-    seen.add(meta.id);
     if (v1ActiveIds.has(meta.id)) {
       pushFenced(base);
     } else {
@@ -126,12 +124,11 @@ export function buildDateFencedSupplementalChartConfigs(
   }
 
   for (const id of v1ActiveIds) {
-    if (seen.has(id) || v2Ids.has(id)) continue;
+    if (v2Ids.has(id)) continue;
     const meta = trackedMetaById.get(id);
     if (!meta) continue;
     const base = toStructuralSupplementalConfig(meta);
     if (!base) continue;
-    seen.add(id);
     const postCutoverExitSec = getCoreAggregatePostCutoverExitSec(id);
     const inactiveFrom = postCutoverExitSec != null && postCutoverExitSec > cutoverSec
       ? postCutoverExitSec

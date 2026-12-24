@@ -8,10 +8,9 @@ import type { V9EconomicControlResult } from "@shared/lib/safety-score-v9/contro
 import { V9EconomicControlReviewV2Schema, type V9EconomicControlReviewV2 } from "@shared/types/safety-score-v9-facts";
 import { OracleRiskProfileSchema } from "@shared/types/stablecoin-meta-control-schemas";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { makeV9FixedInput, V9_EVALUATION_TEST_TIMEOUT_MS } from "../../test-helpers/v9-fixed-input";
-import { internalPriceMeta, metaMap, reviewedOracleMeta } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, internalPriceMeta, metaMap, reviewedOracleMeta } from "./safety-score-v9-fact-set.test-support";
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import {
   canonicalizeLenderBookObservation,
@@ -56,7 +55,7 @@ function evaluate(profile: OracleRiskProfile, clockSec?: number, meta = reviewed
   const fixed = makeV9FixedInput({ clockSec });
   meta.oracleRisk = OracleRiskProfileSchema.parse(profile);
   const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(meta) });
-  const facts = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
+  const facts = compileSafetyScoreV9FactSet(fixed, extension);
   const evaluated = evaluateV9FactSet(facts, V9_CANDIDATE_POLICY_V1).assets[0]!;
   return { extension, facts, oracle: facts.assets[0]!.economicControlReview.oracle, control: evaluated.control, trace: evaluated.trace };
 }
@@ -691,7 +690,7 @@ describe("admitted Morpho share-accounting oracle exception", { timeout: V9_EVAL
     const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(meta) });
     expect(extension.assets[0]!.admissionQuarantine).toBeUndefined();
     expect(extension.assets[0]!.economicControlReview!.oracle.tier).toBe("standard-external");
-    const facts = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
+    const facts = compileSafetyScoreV9FactSet(fixed, extension);
     const evaluated = evaluateV9FactSet(facts, V9_CANDIDATE_POLICY_V1).assets[0]!;
     expect(evaluated.control.structuralFailures.filter((failure) => failure.kind === "weak-oracle-branch")).toEqual([]);
     expect(evaluated.trace.caps.filter((cap) => cap.kind.startsWith("signal:weak-oracle-branch"))).toEqual([]);

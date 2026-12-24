@@ -1,3 +1,4 @@
+import { mockD1, type MockPreparedStatement } from "@shared/test-utils/mock-d1";
 import { afterEach, describe, expect, it, vi, onTestFinished } from "vitest";
 
 vi.mock("../../lib/db", async (importOriginal) => {
@@ -62,15 +63,6 @@ if (!INACTIVE_TRACKED_STABLECOIN) {
   throw new Error("dex-liquidity persistence tests require at least one tracked inactive stablecoin");
 }
 
-interface PreparedStatementWithMeta extends D1PreparedStatement {
-  sql: string;
-  boundValues: unknown[];
-}
-
-interface DexPersistenceMockDb extends D1Database {
-  getHistory(): Array<{ sql: string; binds: unknown[] }>;
-}
-
 function makeDb(options: {
   historyError?: unknown;
   candidateCoverage?: {
@@ -82,85 +74,33 @@ function makeDb(options: {
   onCensusRead?: () => void;
   currentRouteRows?: Array<{ stablecoin_id: string; score_components_json: string | null }>;
   orphanIds?: string[];
-} = {}): DexPersistenceMockDb {
-  const history: Array<{ sql: string; binds: unknown[] }> = [];
-
-  function createStatement(sql: string, boundValues: unknown[] = []): PreparedStatementWithMeta {
-    return {
-      sql,
-      boundValues,
-      bind: (...args: unknown[]) => createStatement(sql, args),
-      all: async <T>() => {
-        history.push({ sql, binds: [...boundValues] });
-        if (sql.includes("SELECT stablecoin_id, score_components_json")) {
-          return {
-            results: (options.currentRouteRows ?? []) as T[],
-            success: true,
-            meta: {},
-          };
-        }
-        if (sql.includes("FROM dex_liquidity_history")) {
-          if (options.historyError != null) {
-            throw (options.historyError instanceof Error ? options.historyError : new Error(String(options.historyError)));
-          }
-          return {
-            results: [] as T[],
-            success: true,
-            meta: {},
-          };
-        }
-        if (sql.includes("FROM dex_deployment_outcomes")) {
-          options.onCensusRead?.();
-          return {
-            results: (options.deploymentOutcomeRows ?? []) as T[],
-            success: true,
-            meta: {},
-          };
-        }
-        if (sql.includes("SELECT DISTINCT stablecoin_id")) {
-          return {
-            results: (options.orphanIds ?? []).map((stablecoin_id) => ({ stablecoin_id })) as T[],
-            success: true,
-            meta: {},
-          };
-        }
-        return { results: [] as T[], success: true, meta: {} };
+} = {}) {
+  return mockD1([
+    { match: "SELECT stablecoin_id, score_components_json", rows: options.currentRouteRows ?? [] },
+    { match: "FROM dex_liquidity_history", rows: [], throwError: options.historyError },
+    {
+      match: "FROM dex_deployment_outcomes",
+      get rows() {
+        options.onCensusRead?.();
+        return (options.deploymentOutcomeRows ?? []).map((row) => ({ ...row }));
       },
-      first: async <T>() => {
-        history.push({ sql, binds: [...boundValues] });
-        if (sql.includes("FROM dex_liquidity_run_rows") && sql.includes("row_count")) {
-          return (options.candidateCoverage ?? {
-            row_count: ACTIVE_STABLECOINS.length + 1,
-            active_asset_rows: ACTIVE_STABLECOINS.length,
-            global_rows: 1,
-          }) as T;
-        }
-        return null as T | null;
-      },
-      run: async () => {
-        history.push({ sql, binds: [...boundValues] });
-        const results = sql.endsWith(" RETURNING generation_id")
-          ? [{ generation_id: "expired" }]
-          : sql.endsWith(" RETURNING 1") ? [{ "1": 1 }] : [];
-        return { success: true, meta: { changes: 1 }, results };
-      },
-    } as unknown as PreparedStatementWithMeta;
-  }
-
-  return {
-    prepare: (sql: string) => createStatement(sql),
-    batch: async () => [],
-    exec: async () => ({ count: 0, duration: 0 }),
-    dump: async () => new ArrayBuffer(0),
-    getHistory: () => history.map((entry) => ({ sql: entry.sql, binds: [...entry.binds] })),
-  } as unknown as DexPersistenceMockDb;
+    },
+    { match: "SELECT DISTINCT stablecoin_id", rows: (options.orphanIds ?? []).map((stablecoin_id) => ({ stablecoin_id })) },
+    { match: "COUNT(*) AS row_count", rows: [options.candidateCoverage ?? {
+      row_count: ACTIVE_STABLECOINS.length + 1, active_asset_rows: ACTIVE_STABLECOINS.length, global_rows: 1,
+    }] },
+    { match: " RETURNING generation_id", rows: [{ generation_id: "expired" }] },
+    { match: " RETURNING 1", rows: [{ "1": 1 }] },
+    { match: "INSERT INTO dex_liquidity_publication_generations", rows: [] },
+    { match: "UPDATE dex_liquidity_publication_generations", rows: [] },
+    { match: "SELECT state, current_row_count", rows: [] },
+    { match: "SELECT MIN(generation.started_at) AS oldest_remaining_at", rows: [] },
+  ]);
 }
-
-
 
 const DEX_LIQUIDITY_RUN_ROW_BIND_COUNT = 32;
 
-function extractDexLiquidityRunRows(statements: readonly PreparedStatementWithMeta[]): unknown[][] {
+function extractDexLiquidityRunRows(statements: readonly MockPreparedStatement[]): unknown[][] {
   const rows: unknown[][] = [];
   for (const statement of statements) {
     if (statement.boundValues.length % DEX_LIQUIDITY_RUN_ROW_BIND_COUNT !== 0) {
@@ -179,9 +119,9 @@ function extractDexLiquidityRunRows(statements: readonly PreparedStatementWithMe
   return rows;
 }
 
-function getPreparedBatchStatements(sqlFragment: string): PreparedStatementWithMeta[] {
+function getPreparedBatchStatements(sqlFragment: string): MockPreparedStatement[] {
   return vi.mocked(batchExecute).mock.calls.flatMap(([, statements]) =>
-    (statements as PreparedStatementWithMeta[]).filter((statement) => statement.sql.includes(sqlFragment))
+    (statements as MockPreparedStatement[]).filter((statement) => statement.sql.includes(sqlFragment))
   );
 }
 
@@ -318,7 +258,7 @@ describe("dex-liquidity persistence", () => {
       "__global__",
     ]);
     const candidateCalls = vi.mocked(batchExecute).mock.calls.filter(([, statements]) =>
-      (statements as PreparedStatementWithMeta[]).some((statement) =>
+      (statements as MockPreparedStatement[]).some((statement) =>
         statement.sql.includes("INSERT OR REPLACE INTO dex_liquidity_run_rows")
       )
     );
@@ -873,7 +813,7 @@ describe("dex-liquidity persistence", () => {
   it("stages the generation when the orphan-cleanup tail flush fails", async () => {
     const metrics = initMetrics("usdt-tether", "USDT");
     vi.mocked(batchExecute).mockImplementation(async (_db, statements) => {
-      if ((statements as PreparedStatementWithMeta[]).some((statement) =>
+      if ((statements as MockPreparedStatement[]).some((statement) =>
         statement.sql.includes("DELETE FROM dex_")
       )) {
         throw new Error("orphan cleanup unavailable");
@@ -942,7 +882,7 @@ describe("dex-liquidity persistence", () => {
     ).find((row) => row[1] === "usdt-tether");
     const currentRoute = JSON.parse(String(currentRow?.[22])).exitRouteObservations[0].routeId;
     const historyRoute = vi.mocked(executeAtomicBatch).mock.calls
-      .flatMap(([, statements]) => statements as PreparedStatementWithMeta[])
+      .flatMap(([, statements]) => statements as MockPreparedStatement[])
       .filter((statement) => statement.sql.includes("INSERT INTO dex_liquidity_history"))
       .flatMap((statement) => statement.boundValues)
       .find((value) => typeof value === "string" && value.includes(previousObservation.routeId));
@@ -987,7 +927,7 @@ describe("dex-liquidity persistence", () => {
     });
     await expect(persistMinimalUsdt(db)).rejects.toThrow("Incomplete DEX liquidity generation");
     const publishCalls = vi.mocked(batchExecute).mock.calls.filter(([, statements]) =>
-      (statements as PreparedStatementWithMeta[]).some((stmt) => stmt.sql.includes("INSERT INTO dex_liquidity")),
+      (statements as MockPreparedStatement[]).some((stmt) => stmt.sql.includes("INSERT INTO dex_liquidity")),
     );
     expect(publishCalls).toHaveLength(0);
     expect(db.getHistory().some((entry) => entry.binds.includes("freshness:dex-liquidity"))).toBe(false);

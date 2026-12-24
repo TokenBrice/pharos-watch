@@ -1,5 +1,4 @@
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -20,14 +19,10 @@ import {
 import installCriticalCoverageFilter from "../lib/critical-coverage-filter.mts";
 import { readCriticalCoverageMaps } from "../lib/critical-coverage-shards.mts";
 import { buildCriticalCoverageArgs, CRITICAL_TEST_FILES } from "../lib/critical-test-files.mts";
+import { createTempRepoTracker } from "./helpers/test-state";
 
-const temporaryDirectories: string[] = [];
-
-function fixture() {
-  const cwd = mkdtempSync(join(tmpdir(), "pharos-ownership-"));
-  temporaryDirectories.push(cwd);
-  return cwd;
-}
+const tempRepo = createTempRepoTracker("pharos-ownership");
+const fixture = tempRepo.makeRoot;
 
 function targetFixture() {
   const cwd = fixture();
@@ -36,9 +31,7 @@ function targetFixture() {
   return cwd;
 }
 
-afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { force: true, recursive: true });
-});
+afterEach(tempRepo.cleanup);
 
 describe("critical ownership derivation", () => {
   it("does not enroll mock-only references as executable ownership", () => {

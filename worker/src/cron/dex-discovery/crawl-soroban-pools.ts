@@ -1,10 +1,8 @@
 import { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
-export { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { isAquariusSorobanDeployment } from "@shared/lib/dex-deployment-coverage";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
-import { USER_AGENT } from "../../lib/constants";
-import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+import { fetchDexDiscoveryJsonEndpoint } from "./fetch-json-endpoint";
 import {
   buildStageSignal,
   toStagedPool,
@@ -48,9 +46,6 @@ export interface SorobanPoolsStageResult {
   providerChecks: DexDeploymentProviderCheck[];
   stoppedEarly?: boolean;
 }
-
-/** The shared registry owns the nine-token Aquarius scope; keep the re-export for stage callers. */
-export { isAquariusSorobanDeployment };
 
 function parseFiniteNonNegative(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
@@ -191,23 +186,16 @@ export async function crawlSorobanPoolsStage(input: {
     // The Aquarius ticker endpoint is one bounded, unpaginated fetch. It is
     // shared across this coin's Soroban deployments and filtered locally by
     // canonical contract id, so no per-pool follow-up requests are needed.
-    const result = await fetchJsonWithRetry<unknown>(
-      AQUARIUS_TICKERS_URL,
-      {
-        headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-        signal: buildStageSignal(input.context.signal, input.context.deadlineMs, AQUARIUS_REQUEST_TIMEOUT_MS),
-      },
-      0,
-      {
-        timeoutMs: AQUARIUS_REQUEST_TIMEOUT_MS,
-        maxResponseBytes: AQUARIUS_MAX_RESPONSE_BYTES,
-      },
-    );
-
-    if (!result) {
+    const result = await fetchDexDiscoveryJsonEndpoint({
+      url: AQUARIUS_TICKERS_URL, maxRetries: 0, maxResponseBytes: AQUARIUS_MAX_RESPONSE_BYTES,
+      timeoutMs: AQUARIUS_REQUEST_TIMEOUT_MS,
+      signal: buildStageSignal(input.context.signal, input.context.deadlineMs, AQUARIUS_REQUEST_TIMEOUT_MS),
+    });
+    input.context.signal?.throwIfAborted();
+    if (result.kind === "failure") {
       return {
         providerChecks: targets.map((target) =>
-          makeDexDeploymentProviderCheck(target, AQUARIUS_PROVIDER, "failure", { retryable: true }),
+          makeDexDeploymentProviderCheck(target, AQUARIUS_PROVIDER, "failure", { retryable: result.retryable }),
         ),
       };
     }

@@ -33,3 +33,5 @@ export function createWorkerEnv(overrides: Partial<Env> = {}): Env {
     ...overrides,
   };
 }
+
+export { makeExecutionContext } from "./auth";

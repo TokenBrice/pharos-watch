@@ -1,1 +1,1 @@
-../../../.codex/skills/ci-slim-pass/SKILL.md
+../../../.agents/skills/ci-slim-pass/SKILL.md

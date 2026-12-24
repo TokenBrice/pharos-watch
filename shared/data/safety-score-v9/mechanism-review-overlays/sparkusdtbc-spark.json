@@ -1,0 +1,73 @@
+{
+  "overlays": [
+    {
+      "_order": 383,
+      "assetId": "sparkusdtbc-spark",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Morpho exact vault portfolio and control API, accessed 2026-10-02",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Verified exact vault deployment and source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb0c424116172b55cbb6dd3136f5989f7959e5b91"
+        },
+        {
+          "label": "Credential-free RPC endpoint; pinned read in review notes",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Morpho vault framework and holder exit mechanics",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Morpho Vault V2 actual loss socialization; reviewed 2026-10-07, no guide publication date claimed",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/bad-debt/"
+        },
+        {
+          "label": "Morpho Vault V2 hard-market write-off and phantom-interest emergency procedure; reviewed 2026-10-07",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/emergency/"
+        },
+        {
+          "label": "Immutable VaultV2 loss-accounting source pin, code tree dated 2026-10-01",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Immutable MorphoMarketV1AdapterV2 irreversible burnShares source pin, code tree dated 2026-10-01",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+        },
+        {
+          "label": "Morpho immutable source-tree commit date 2026-10-01T16:21:56Z",
+          "url": "https://github.com/morpho-org/vault-v2/commit/c034336f82b0415f786fa15fc61fa81bf5256e31"
+        },
+        {
+          "label": "Ethereum block 26197390 (hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, timestamp 2026-10-15T10:43:11.000Z); accounting, roles, gates, fees, runtime and complete market census",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Pinned Ethereum block 26197390 (hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, timestamp 2026-10-15T10:43:11.000Z): totalSupply=76314545914654098613391774 (18 decimals), totalAssets=77544999649970 (6-decimal USDT), convertToAssets(10^18)=1016123 USDT base units. Idle USDT=0; sole adapter 0xef4cb7e87f212f128f0b24cf35861e52b3c78a6a realAssets equals vault totalAssets at this pin. At this pin only, the four expectedSupplyAssets sum to the vault denominator 77544999649970: sUSDS=7678890857988 (9.9024964764%), wstETH=46289560215238 (59.6938041449%), WBTC=23576548519424 (30.4036993047%), cbBTC=57320 (0.0000000739%). This observed reconciliation is not an invariant: VaultV2 can cap recognized accrual through maxRate. All four adapter positions have zero borrow shares and zero posted collateral. These are lender receivables, not borrower collateral held by the vault or guaranteed USDT realization. At this same block ordinary holder 0x1601843c5e9bc251a3272907010afa41fa18347e redeem(10^18,holder,holder) returned 1016123 USDT base units through eth_call; no transaction was broadcast. Exact VaultV2 and sole adapter runtimes match verified source. Operational inventory establishes limited holderClaim, liabilityConservation and immediate positionCustody, not independent financial assurance, ultimate custody, legal priority or stressed realization. Encumbrance/allocation remains sourced unavailable. Metrics remain empty for this native family. Recovery review 2026-10-07 by Sol unknown-resolver wave 2026-10-07 (MECH_2): limited defaultRecovery is established for this exact immutable receipt and its previously pinned October 2 MorphoMarketV1AdapterV2 inventory, not for ultimate borrower-collateral legal claims. Primary code tree c034336f82b0415f786fa15fc61fa81bf5256e31 is dated 2026-10-01T16:21:56Z; the existing chain/accounting observations keep their original source dates and blocks. VaultV2 accrueInterestView aggregates adapter realAssets and books the lower actual totalAssets; after recognized market losses, surviving receipt shares bear the NAV reduction proportionally without burning share balances. The exact scoped priority is equal receipt-share incidence after recognition, not equal realized outcomes through time or enforceable insolvency seniority. For an irrecoverably reverting Morpho market, the documented hard-deprecation procedure zeroes caps, submits and executes adapter burnShares after its configured timelock, then deallocates zero to synchronize accounting: written-off supply shares are lost forever, not recovered. Phantom interest before recognition can favor early exiters and leave remaining holders a larger loss; management fees can continue during losses. Emergency deallocation remains role/configuration/liquidity dependent; forceDeallocate is not bad-debt recovery and grants no guaranteed cash exit. This establishes only the existing limited operational procedure rung, not independently verified funded resources, sponsor support, legal priority, financial assurance or stressed realization value. No default occurrence or recovered amount is asserted. All other component grades and unresolved allocation/encumbrance rights are unchanged. Fresh 2026-10-15 review confirms the same loss-accounting procedure in the exact deployed source; no new default occurrence, funded recovery or improved qualitative rung is asserted.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed code and current accounting inventory do not establish enforceable allocation, all competing creditor claims or independently reconciled encumbrance and insolvency priority.",
+          "sourceUrl": "https://api.morpho.org/graphql"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

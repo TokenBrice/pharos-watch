@@ -1,3 +1,4 @@
+import { checkInlineEscapeComments } from "../ci/check-inline-escape-comments";
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -23,7 +24,7 @@ const validDirectFetchRegistry = [
     description: "Demo direct provider",
     files: ["worker/src/provider.ts"],
     tests: ["worker/src/provider.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/provider.ts"],
     directFetchJustification: "Demo provider owns direct fetch classification for this fixture.",
     resilience: {
       transport: "direct-fetch",
@@ -77,7 +78,7 @@ describe("provider resilience checker", () => {
     const parityTrial = PROVIDER_RESILIENCE_REGISTRY.find((entry) => entry.id === "rpc-provider-parity-trial")!;
     expect(parityTrial.requiredMarkers).toContain("CIRCUIT_SOURCE.DWELLIR_EVM");
 
-    const violations = scanRegistered("AbortSignal.timeout; cancelResponseBodyQuietly;");
+    const violations = scanRegistered("fetch(url); AbortSignal.timeout; cancelResponseBodyQuietly;");
     expect(violations.map((v) => v.kind)).toEqual(["missing-circuit-source-marker"]);
   });
 
@@ -107,7 +108,6 @@ describe("provider resilience checker", () => {
       description: "Demo wrapper provider",
       files: ["worker/src/provider.ts"],
       tests: ["worker/src/provider.test.ts"],
-      allowBareFetch: false,
       resilience: {
         transport: "fetchWithRetry",
         timeout: "Uses fetchWithRetry.",
@@ -117,6 +117,23 @@ describe("provider resilience checker", () => {
       requiredMarkers: ["fetchWithRetry"],
     }]);
     expect(violations.map((v) => v.kind)).toContain("direct-fetch-not-allowed");
+  });
+
+  it("rejects moving a direct fetch to another file in the same registry entry", () => {
+    const other = "worker/src/other.ts";
+    const entry = validDirectFetchRegistry[0]!;
+    withTempRepo("provider", {
+      "worker/src/provider.ts": "CIRCUIT_SOURCE.DEMO; AbortSignal.timeout; cancelResponseBodyQuietly;",
+      "worker/src/provider.test.ts": "",
+      [other]: "fetch(url);",
+    }, (cwd) => {
+      expect(scan(cwd, [{ ...entry, files: [...entry.files, other] }])).toMatchObject([
+        { kind: "stale-fetch-grant", file: entry.files[0] },
+        { kind: "direct-fetch-not-allowed", file: other },
+      ]);
+      expect(scan(cwd, [{ ...entry, bareFetchFiles: [other] }]).map((v) => v.kind))
+        .toEqual(["invalid-fetch-grant", "unregistered-direct-fetch"]);
+    });
   });
 
   it("still scans a bare fetch spelled with a unicode escape", () => {
@@ -178,6 +195,7 @@ describe("fetch body timeout guardrail", () => {
   });
 
   it.each([
+    ["conditional replacement", "let res = await fetchWithRetry(u);\nif (cache) res = new Response();\nres.text();", ["res.text@1:3"]],
     ["qualified and aliased calls", "const retryFetch = fetchWithRetry;\nconst first = await deps.fetchWithRetry(u);\nconst second = await retryFetch(u);\nawait first.text();\nawait second.json();",
       ["first.text@2:4", "second.json@3:5"]],
     ["later same-line reads after unrelated json/text calls", "const res = await fetchWithRetry(u);\ncache.json(await res.text());", ["res.text@1:2"]],
@@ -249,10 +267,11 @@ function f<T>(e: JsonRequestExecutor, { get: load, post: save }: JsonRequestExec
     } });
     const esc = "// pharos-allow-fail-open: reviewed\n";
     const repo = { ".ci/static-guard-baselines.json": doc(1), "worker/src/a.ts": `${esc}const s = "// pharos-allow-d1-scan: doc example";\n`, "src/x.test.ts": esc };
-    expect(runMain(repo)).toEqual([0, []]);
-    expect(runMain({ ...repo, "worker/scripts/b.ts": "const t = `a ${1} b`;\n// pharos-allow-d1-scan: reviewed\n" }))
-      .toEqual([1, ["  - worker/scripts/b.ts:2 [pharos-allow-d1-scan] // pharos-allow-d1-scan: reviewed"]]);
-    expect(runMain({ ...repo, "worker/src/a.ts": "" })[1]).toEqual([expect.stringContaining("[stale-baseline]")]);
+    const scan = (files: Record<string, string>) => withTempRepo("inline", files, (cwd) => checkInlineEscapeComments(cwd, { checkRatchet: false }).violations);
+    expect(scan(repo)).toEqual([]);
+    expect(scan({ ...repo, "worker/scripts/b.ts": "const t = `a ${1} b`;\n// pharos-allow-d1-scan: reviewed\n" }))
+      .toEqual([expect.stringContaining("worker/scripts/b.ts:2 unapproved escape")]);
+    expect(scan({ ...repo, "worker/src/a.ts": "" })).toEqual([expect.stringContaining("baseline allows 1")]);
     expect(compareBaselineRatchet(base, JSON.parse(doc(1, true)))).toEqual([]);
     expect(compareBaselineRatchet(JSON.parse(doc(1)), JSON.parse(doc(2)))).toHaveLength(1);
   });

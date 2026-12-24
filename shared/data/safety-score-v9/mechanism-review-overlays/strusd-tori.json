@@ -1,0 +1,81 @@
+{
+  "overlays": [
+    {
+      "_order": 389,
+      "assetId": "strusd-tori",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Tori strUSD staking and unstaking terms",
+          "url": "https://docs.tori.finance/products/strusd.md"
+        },
+        {
+          "label": "Tori canonical vault and CCIP deployments",
+          "url": "https://docs.tori.finance/resources/contracts.md"
+        },
+        {
+          "label": "Tori roles and timelock disclosure",
+          "url": "https://docs.tori.finance/security/roles.md"
+        },
+        {
+          "label": "Verified StakedTrUSD implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6561272e3ebc9f2e07cdb12b7c474db9132b977a"
+        },
+        {
+          "label": "Tori holder-binding trUSD and strUSD Terms, last updated 2026-08-08, sections 1A, 3 and 11: no reserve claim or direct economic recourse",
+          "url": "https://docs.tori.finance/legal/trusd-terms.md"
+        },
+        {
+          "label": "Pinned Ethereum block 26197398",
+          "url": "https://etherscan.io/block/26197398"
+        },
+        {
+          "label": "Tori audit scopes, dates and continuous bug bounty",
+          "url": "https://docs.tori.finance/security/audits.md"
+        },
+        {
+          "label": "Sherlock protocol report, audit 15-22 January 2026",
+          "url": "https://github.com/sherlock-protocol/sherlock-reports/blob/main/audits/2026.02.10%20-%20Final%20-%20Tori%20Finance%20Collaborative%20Audit%20Report%201770734349.pdf"
+        },
+        {
+          "label": "Nethermind full-protocol review, 24-26 March 2026",
+          "url": "https://github.com/NethermindEth/PublicAuditReports/blob/main/NM_0854_Tori.pdf"
+        },
+        {
+          "label": "ethereum pinned block 26197398, 2026-10-15T10:44:47.000Z",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "monad pinned block 113592633, 2026-10-15T10:45:00.000Z",
+          "url": "https://api-monad-mainnet-full.n.dwellir.com"
+        },
+        {
+          "label": "pharos pinned block 20300349, 2026-10-15T10:44:57.000Z",
+          "url": "https://api.zan.top/public/pharos-mainnet"
+        }
+      ],
+      "notes": "At Ethereum block 26197398 (2026-10-15T10:44:47Z), the exact vault has 53468176.729689242647566242 shares, 55128315.719349813868587824 accounted trUSD and 55131848.085401401170175124 actual trUSD. The 3532.3660515873015873-trUSD difference exactly equals getUnvestedAmount. Ethereum CCIP escrow holds 9629711.608474332752276164 shares, equal to 9629707.003502209826753858 Monad shares at block 113592633 (10:45:00Z) plus 4.604972122925522306 Pharos shares at block 20300349 (10:44:57Z). These pins are within 13 seconds and corroborate the operating claim; equality alone does not authenticate complete in-flight liabilities or admit production supply attribution. The immutable silo separately holds 6101169.460821163463636619 trUSD for burned cooldown claims. Vault implementation and silo deployed runtimes match their verified source exactly. Limited claim/conservation/custody quality remains local, not financial assurance or additional native issuance. The seven-day cooldown is mutable up to 90 days. Restricted-holder redistribution/seizure and rewarder reportLoss (500 basis points, at least 86400 seconds apart) remain adverse control facts. Enforceable allocation, holder-beneficial segregation and creditor priority remain unavailable: binding terms deny direct reserve ownership and economic recourse. Default recovery remains weak on that documented rights deficiency; no stressed-recovery credit is inferred from ERC-4626 previews. Sherlock/Nethermind cover earlier code, not proven build-equivalent current code.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Reviewed code identifies the immediate vault claim but does not establish enforceable whole-holder insolvency allocation, reserve segregation or creditor priority. Restricted-holder shares and silo claims are subject to admin redistribution/seizure; parent terms deny reserve recourse.",
+          "sourceUrl": "https://docs.tori.finance/legal/trusd-terms.md"
+        },
+        "defaultRecovery": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

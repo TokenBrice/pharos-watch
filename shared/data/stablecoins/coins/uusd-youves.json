@@ -2,13 +2,13 @@
   "id": "uusd-youves",
   "name": "Youves uUSD",
   "symbol": "UUSD",
-  "oneLiner": "uUSD is Youves's overcollateralized CDP dollar on Tezos, minted against XTZ, tzBTC, USDt, or SIRS at collateral-specific target ratios with a savings pool.",
+  "oneLiner": "uUSD is Youves's overcollateralized CDP dollar on Tezos, backed by XTZ, tzBTC, USDt or SIRS vaults; new V3 minting stopped on December 14, 2026.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
   "collateral": "XTZ, tzBTC, USDt, or SIRS (tez/tzBTC LP) in Tezos vaults. Official V3 documentation lists frontend targets/emergency ratios of 200%/160% for XTZ, 200%/135% for SIRS and one tzBTC engine, and 115%/110% for USDt and a separately listed tzBTC engine. Frontend target ratios are not enforced by V3 contracts. The separately listed 115%/110% tzBTC engine is not in the token-authorized census at level 15180739. Legacy v1/v2 documented targets were 300%.",
-  "pegMechanism": "Overcollateralized CDP on Tezos with variable collateral ratios; liquidations triggered at emergency ratio with 12.5% reward; savings pool provides additional peg stability",
+  "pegMechanism": "Overcollateralized CDP on Tezos with collateral-specific ratios; vaults below the emergency ratio can be liquidated with a 12.5% premium (10% on the USDt engine), which on the V3 engines has gone to the protocol's reward collector instead of the liquidator since December 14, 2026; the savings pool no longer receives protocol interest.",
   "mechanismArchetype": "cdp",
   "llamaId": "75",
   "detailProvider": "defillama",
@@ -40,6 +40,20 @@
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "governanceQuality": "multisig",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Tether is ending USDt on Tezos",
+      "message": "Tether stopped issuing USDt on Tezos on December 18, 2026, and eligible customers can redeem it until December 18, 2027. USDt is one of the collateral types behind uUSD.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Tether announcement (2026-12-18)",
+          "url": "https://tether.io/news/tether-announces-strategic-transition-to-discontinue-usdt-support-on-tezos-and-kava/"
+        }
+      ]
+    }
+  ],
   "liveReservesConfig": {
     "adapter": "youves-tezos",
     "version": 1,

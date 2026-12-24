@@ -88,4 +88,15 @@ describe("template coverage", () => {
       ...row, isRecentListing: true,
     })).not.toBe(expected);
   });
+
+  it("lets specific lowest-dimension warnings precede the generic weakest-pillar prose (V05-B39)", () => {
+    const row = makeRow({
+      currentDeviationBps: -64,
+      safetyWeakestPillar: { pillar: "backing", score: 58 },
+    });
+    expect(renderWatchText(lowest("pegStability", ["current-deviation"]), "trading", row)).toMatch(/\b64\b/);
+    expect(renderWatchText(lowest("liquidity"), "treasury", makeRow({
+      safetyWeakestPillar: { pillar: "backing", score: 58 },
+    }))).toMatch(/Safety Score weakest pillar is Backing at 58/);
+  });
 });

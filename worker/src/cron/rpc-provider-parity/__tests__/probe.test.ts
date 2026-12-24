@@ -157,7 +157,7 @@ describe("rpc parity probe", () => {
         return rpcResult(contract.data === "0x42cbb15c" ? "0x64" : "0x7");
       }
       if (call.method === "eth_getLogs" && !isDwellir(call.url)) return {
-        kind: "json", body: { error: { code: -32005, message: `range exceeds policy for ${drpcKey}` } },
+        kind: "json", body: { jsonrpc: "2.0", id: 1, error: { code: -32005, message: `range exceeds policy for ${drpcKey}` } },
       };
       return rpcResult([]);
     });
@@ -183,7 +183,7 @@ describe("rpc parity probe", () => {
           const target = call.params[0];
           if (target && typeof target === "object" && "data" in target && target.data === "0x42cbb15c") return rpcResult("0x65");
           if (isDwellir(call.url) && call.params[1] === "0x65") return {
-            kind: "json", body: { error: { code: -32603, message: `${message} ${API_KEY} https://rpc.example/secret` } },
+            kind: "json", body: { jsonrpc: "2.0", id: 1, error: { code: -32603, message: `${message} ${API_KEY} https://rpc.example/secret` } },
           };
           return rpcResult("0x7");
         }
@@ -219,7 +219,7 @@ describe("rpc parity probe", () => {
       if (call.method === "eth_call") {
         const target = call.params[0];
         if (target && typeof target === "object" && "data" in target && target.data === "0x42cbb15c") return rpcResult("0x64");
-        return { kind: "json", body: { error: { code: -32000, message: `header not found ${"x".repeat(300)}` } } };
+        return { kind: "json", body: { jsonrpc: "2.0", id: 1, error: { code: -32000, message: `header not found ${"x".repeat(300)}` } } };
       }
       return rpcResult([]);
     });
@@ -235,7 +235,7 @@ describe("rpc parity probe", () => {
         const target = call.params[0];
         if (target && typeof target === "object" && "data" in target && target.data === "0x42cbb15c") return rpcResult("0x64");
         if (isDwellir(call.url) && call.params[1] === "0x64") return {
-          kind: "json", body: { error: { code: -32603, message: "No state available" } },
+          kind: "json", body: { jsonrpc: "2.0", id: 1, error: { code: -32603, message: "No state available" } },
         };
         return rpcResult("0x7");
       }
@@ -935,7 +935,7 @@ describe("rpc parity probe", () => {
     });
   });
 
-  it.each(["arbitrum", "robinhood"])("uses ArbSys, not L1-numbered Multicall3, on %s", async (chainId) => {
+  it.each(["arbitrum", "robinhood", "elysium"])("uses ArbSys, not L1-numbered Multicall3, on %s", async (chainId) => {
     const localHead = chainId === "arbitrum" ? 512_015_100 : 81_024_812;
     const transport = createFakeTransport((call) => {
       if (call.method === "eth_blockNumber") return rpcResult(`0x${localHead.toString(16)}`);
@@ -943,7 +943,7 @@ describe("rpc parity probe", () => {
         const state = call.params[0];
         const usesArbSys = state !== null && typeof state === "object"
           && "to" in state && state.to === "0x0000000000000000000000000000000000000064";
-        // The old sentinel returns an Ethereum height: it must never be requested.
+        // The old sentinel returns an L1 height: it must never be requested.
         return rpcResult(usesArbSys ? `0x${localHead.toString(16)}` : "0x18eb11e");
       }
       return rpcResult(call.method === "eth_call" ? "0x7" : []);
@@ -951,7 +951,7 @@ describe("rpc parity probe", () => {
     const { samples: [sample] } = await runProbe({ targets: [target(chainId)], fetchText: transport.fetchText });
     expect(sample.sentinelFreshness).toMatchObject({
       method: "arbsys-block-number", verdict: "fresh", reason: "served-block-in-range",
-      servedBlock: localHead, lagBlocks: 0, discriminating: true, toleranceBlocks: chainId === "arbitrum" ? 24 : 6,
+      servedBlock: localHead, lagBlocks: 0, discriminating: true, toleranceBlocks: chainId === "arbitrum" ? 24 : chainId === "elysium" ? 30 : 6,
     });
     expect(transport.calls.find((call) => call.params[1] === "latest")?.params[0]).toEqual({
       to: "0x0000000000000000000000000000000000000064", data: "0xa3b1b31d",
@@ -1051,13 +1051,13 @@ describe("rpc parity probe", () => {
       chainRpcs: buildChainRpcs("worldchain-parity-test-alchemy-key"),
     });
     expect(sample).toMatchObject({
-      comparator: { operator: "public", host: "worldchain.drpc.org", source: "pin" },
+      comparator: { operator: "public", host: "480.rpc.thirdweb.com", source: "pin" },
       stateChecked: true, stateMatched: true, logChecked: true, logMatched: true,
     });
     const comparatorCalls = transport.calls.filter((call) => !isDwellir(call.url));
     expect(comparatorCalls.map((call) => call.method)).toEqual(["eth_blockNumber", "eth_call", "eth_getLogs"]);
     for (const call of comparatorCalls) {
-      expect(call.url).toBe("https://worldchain.drpc.org");
+      expect(call.url).toBe("https://480.rpc.thirdweb.com");
       expect(call.headers.authorization).toBeUndefined();
       expect(call.headers["x-api-key"]).toBeUndefined();
     }

@@ -94,7 +94,7 @@ function createApiQueryFnWithMeta<T>(
   };
 }
 
-function createPollingQueryOptions<T>(
+export function createPollingQueryOptions<T>(
   key: readonly unknown[],
   queryFn: PollingQueryFunction<T>,
   cronInterval: number,

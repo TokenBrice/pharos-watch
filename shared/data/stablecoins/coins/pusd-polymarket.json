@@ -7,8 +7,11 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
+  "variantOf": "usdc-circle",
+  "variantKind": "pure-wrapper",
+  "pegReferenceId": "usdc-circle",
   "collateral": "USDC and bridged USDC.e backing on Polygon used for Polymarket prediction-market account balances",
-  "pegMechanism": "Supported USDC deposits mint pUSD; holders can approve the CollateralOfframp and call unwrap to receive USDC.e on Polygon, subject to the shared administrative pause gate",
+  "pegMechanism": "Supported USDC deposits mint pUSD; holders can approve the CollateralOfframp and call unwrap to receive USDC.e on Polygon, subject to an administrative pause on the offramp",
   "detailProvider": "defillama",
   "geckoId": "polymarket-usd",
   "llamaId": "406",

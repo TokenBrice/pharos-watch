@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  abiWord,
+  addressWord,
+  expectedSlice,
+  expectAdapterWarning,
   installAdapterNetwork,
   runAdapter,
   type AdapterNetwork,
@@ -52,16 +56,8 @@ const GNOSIS_BLOCK = {
   hash: `0x${"b".repeat(64)}`,
 };
 
-function word(value: bigint): `0x${string}` {
-  return `0x${value.toString(16).padStart(64, "0")}`;
-}
-
 function bytes4Word(value: string): `0x${string}` {
   return `0x${value.slice(2).padEnd(64, "0")}`;
-}
-
-function addressWord(address: string): `0x${string}` {
-  return `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
 }
 
 const DEFAULTS = {
@@ -95,27 +91,27 @@ function rpcTable(options: NetworkOptions): Record<string, XdaiResponse | ((call
     "foreign-daiToken": addressWord(ADDRESSES.usds),
     "foreign-sDaiToken": addressWord(ADDRESSES.susds),
     "foreign-erc20token": addressWord(ADDRESSES.usds),
-    "foreign-interestEnabled": word(1n),
-    "foreign-investedAmount": word(DEFAULTS.investedUsds),
+    "foreign-interestEnabled": abiWord(1n),
+    "foreign-investedAmount": abiWord(DEFAULTS.investedUsds),
     "foreign-bridgeMode": bytes4Word("0x18762d46"),
-    "usds-balance": word(DEFAULTS.liquidUsds),
-    "usds-decimals": word(18n),
-    "susds-balance": word(DEFAULTS.susdsShares),
+    "usds-balance": abiWord(DEFAULTS.liquidUsds),
+    "usds-decimals": abiWord(18n),
+    "susds-balance": abiWord(DEFAULTS.susdsShares),
     "susds-asset": addressWord(ADDRESSES.usds),
-    "susds-decimals": word(18n),
-    "susds-maxWithdraw": word(DEFAULTS.maxWithdraw),
-    "dai-balance": word(0n),
-    "dai-decimals": word(18n),
-    "sdai-balance": word(0n),
-    "sdai-decimals": word(18n),
+    "susds-decimals": abiWord(18n),
+    "susds-maxWithdraw": abiWord(DEFAULTS.maxWithdraw),
+    "dai-balance": abiWord(0n),
+    "dai-decimals": abiWord(18n),
+    "sdai-balance": abiWord(0n),
+    "sdai-decimals": abiWord(18n),
     ...(options.ethereum ?? {}),
   };
   const gnosis = {
     "home-blockReward": addressWord(ADDRESSES.blockReward),
     "home-usdsDeposit": addressWord(ADDRESSES.deposit),
     "home-bridgeMode": bytes4Word("0x18762d46"),
-    mintedTotallyByBridge: word(MINTED),
-    totalBurntCoins: word(BURNT),
+    mintedTotallyByBridge: abiWord(MINTED),
+    totalBurntCoins: abiWord(BURNT),
     ...(options.gnosis ?? {}),
   };
   const entries: Record<string, XdaiResponse | ((call: { selector: string }) => XdaiResponse)> = {
@@ -131,7 +127,7 @@ function rpcTable(options: NetworkOptions): Record<string, XdaiResponse | ((call
     [`ethereum:${ADDRESSES.susds}:0x38d52e0f`]: ethereum["susds-asset"],
     [`ethereum:${ADDRESSES.susds}:0x313ce567`]: ethereum["susds-decimals"],
     [`ethereum:${ADDRESSES.susds}:0xce96cb77`]: ethereum["susds-maxWithdraw"],
-    [`ethereum:${ADDRESSES.susds}:0x07a2d13a`]: word(options.convertedAssets ?? DEFAULTS.susdsAssets),
+    [`ethereum:${ADDRESSES.susds}:0x07a2d13a`]: abiWord(options.convertedAssets ?? DEFAULTS.susdsAssets),
     [`ethereum:${ADDRESSES.dai}:0x70a08231`]: ethereum["dai-balance"],
     [`ethereum:${ADDRESSES.dai}:0x313ce567`]: ethereum["dai-decimals"],
     [`ethereum:${ADDRESSES.sdai}:0x70a08231`]: ethereum["sdai-balance"],
@@ -211,11 +207,11 @@ async function fetchFixture(
 
 describe("xdai-bridge adapter", () => {
   it("keeps a raw 1-wei liquid USDS balance as a positive share and omits an observed zero", async () => {
-    const dust = await fetchFixture(installXdaiNetwork({ ethereum: { "usds-balance": word(1n) } }));
+    const dust = await fetchFixture(installXdaiNetwork({ ethereum: { "usds-balance": abiWord(1n) } }));
     const liquid = dust.slices.find((slice) => slice.coinId === "usds-sky");
     expect(liquid?.pct).toBeGreaterThan(0);
     expect(liquid?.pct).toBeLessThan(1e-18);
-    const zero = await fetchFixture(installXdaiNetwork({ ethereum: { "usds-balance": word(0n) } }));
+    const zero = await fetchFixture(installXdaiNetwork({ ethereum: { "usds-balance": abiWord(0n) } }));
     expect(zero.slices.some((slice) => slice.coinId === "usds-sky")).toBe(false);
   });
 
@@ -287,7 +283,7 @@ describe("xdai-bridge adapter", () => {
 
   it("rejects invalid mint-minus-burn arithmetic", async () => {
     const network = installXdaiNetwork({
-      gnosis: { totalBurntCoins: word(MINTED + 1n) },
+      gnosis: { totalBurntCoins: abiWord(MINTED + 1n) },
     });
 
     await expect(fetchFixture(network)).rejects.toThrow("burnt xDAI exceeds minted xDAI");
@@ -295,14 +291,14 @@ describe("xdai-bridge adapter", () => {
 
   it("keeps the observed coverage ratio and degrades on a material shortfall", async () => {
     const network = installXdaiNetwork({
-      ethereum: { "usds-balance": word(0n) },
+      ethereum: { "usds-balance": abiWord(0n) },
       convertedAssets: 60_000_000n * 10n ** 18n,
     });
 
     const output = await fetchFixture(network);
 
     expect(output.metadata?.collateralizationRatio).toBeLessThan(1);
-    expect(output.warnings).toContainEqual(expect.objectContaining({ code: "xdai-reserve-undercollateralized", effect: "degraded" }));
+    expectAdapterWarning(output, "xdai-reserve-undercollateralized", "degraded");
   });
 
   it("rejects excessive cross-chain timestamp skew", async () => {
@@ -359,7 +355,7 @@ describe("xdai-bridge adapter", () => {
 
   it("fails closed when legacy DAI/sDAI exposure becomes material", async () => {
     const network = installXdaiNetwork({
-      ethereum: { "dai-balance": word(100_000n * 10n ** 18n) },
+      ethereum: { "dai-balance": abiWord(100_000n * 10n ** 18n) },
     });
 
     await expect(fetchFixture(network)).rejects.toThrow("material legacy DAI/sDAI balance");
@@ -442,11 +438,7 @@ describe("fetchEscrowBalanceReserves", () => {
   it("emits the escrowed slice and same-run direct capacity from one pinned view call", async () => {
     const { result, network } = await runEscrow(coin, escrowConfig);
     expect(network.rpcCalls[0]).toMatchObject({ chain: "ethereum", contract: XRESERVE.toLowerCase(), data: escrowCall });
-    expect(result.slices).toEqual([{
-      sourceKey: `escrow-balance:${XRESERVE.toLowerCase()}`,
-      name: "USDC held as Circle xReserve native collateral for the Movement domain",
-      pct: 100, risk: "very-low", coinId: "usdc-circle", depType: "wrapper",
-    }]);
+    expect(result.slices).toEqual([expectedSlice(`escrow-balance:${XRESERVE.toLowerCase()}`, "USDC held as Circle xReserve native collateral for the Movement domain", 100, "very-low", "usdc-circle", "wrapper")]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable", chain: "ethereum", contractAddress: XRESERVE,
       escrowBalanceRaw: "1791066499458", escrowBalanceUsd: 1_791_066.499458,
@@ -473,14 +465,14 @@ describe("fetchEscrowBalanceReserves", () => {
     const { result, network } = await runEscrow(coin, escrowConfig, { balance: 0n });
     expect(result.slices).toMatchObject([{ coinId: "usdc-circle", depType: "wrapper", pct: 100 }]);
     expect(result.metadata).toMatchObject({ escrowBalanceRaw: "0", escrowBalanceUsd: 0, redemption: { capacityUsd: 0, routeStatus: "open", routeStatusSource: "onchain" } });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "escrow-balance-zero", effect: "degraded" }));
+    expectAdapterWarning(result, "escrow-balance-zero", "degraded");
     expect(network.rpcCalls.map((c) => c.data)).toContain(pauseCall);
   });
 
   it("uses the same observed-zero accounting for bounded multi-read capacity", async () => {
     const { result } = await runEscrow(coin, multiReadConfig, { selectorBalance: `0x${"0".repeat(128)}`, tokenBalance: 0n });
     expect(result.metadata).toMatchObject({ escrowBalancesRaw: ["0", "0"], redemption: { capacityUsd: 0 } });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "escrow-balance-zero", effect: "degraded" }));
+    expectAdapterWarning(result, "escrow-balance-zero", "degraded");
   });
 
   it.each([0n, 100_000_000n])("keeps zero escrow ratios defined only for positive liabilities (%s)", async (supply) => {
@@ -520,7 +512,7 @@ describe("fetchEscrowBalanceReserves", () => {
     for (const badFee of [null, 10n ** 18n]) {
       const { result } = await runEscrow(coin, feeConfig, { redeemFee: badFee });
       expect(result.metadata?.redemption?.feeBps).toBeUndefined();
-      expect(result.warnings).toContainEqual(expect.objectContaining({ code: "escrow-redemption-fee-unavailable", effect: "info" }));
+      expectAdapterWarning(result, "escrow-redemption-fee-unavailable", "info");
     }
   });
 
@@ -645,22 +637,14 @@ describe("MegaUSD on-chain custody roster", () => {
     const { result } = await run();
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "megausd-custody:usdc",
-        name: "USDC cash-equivalent reserves",
-        pct: expect.closeTo((USDC_TOTAL / TOTAL) * 100, 10),
-        risk: "low",
-        coinId: "usdc-circle",
-        depType: "collateral",
-      },
-      {
-        sourceKey: "megausd-custody:usdtb",
-        name: "USDtb cash-equivalent reserves",
-        pct: expect.closeTo((USDTB_TOTAL / TOTAL) * 100, 10),
-        risk: "low",
-        coinId: "usdtb-ethena",
-        depType: "collateral",
-      },
+      expectedSlice(
+        "megausd-custody:usdc", "USDC cash-equivalent reserves",
+        expect.closeTo((USDC_TOTAL / TOTAL) * 100, 10), "low", "usdc-circle", "collateral",
+      ),
+      expectedSlice(
+        "megausd-custody:usdtb", "USDtb cash-equivalent reserves",
+        expect.closeTo((USDTB_TOTAL / TOTAL) * 100, 10), "low", "usdtb-ethena", "collateral",
+      ),
     ]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
@@ -822,9 +806,18 @@ describe("fetchParallelizerBalancesReserves", () => {
   it("enumerates balances, aggregates reviewed names, and quantifies unlinked residuals", async () => {
     const { result, network } = await runParallel(parallelizerNetwork());
     expect(result.slices).toEqual([
-      { sourceKey: `parallelizer-balances:${SUSDE}`, name: "sUSDe (Ethereum + HyperEVM branches)", pct: expect.closeTo(200 / 3, 8), risk: "medium", coinId: "susde-ethena", depType: "collateral" },
-      { sourceKey: `parallelizer-balances:${PARALLELIZER_FRXUSD}`, name: "frxUSD (Ethereum branch)", pct: expect.closeTo(200 / 9, 8), risk: "low", coinId: "frxusd-frax", depType: "collateral" },
-      { sourceKey: `parallelizer-balances:${UNKNOWN}`, name: `Untracked Parallelizer collateral ${UNKNOWN.toLowerCase()}`, pct: expect.closeTo(100 / 9, 8), risk: "high" },
+      expectedSlice(
+        `parallelizer-balances:${SUSDE}`, "sUSDe (Ethereum + HyperEVM branches)",
+        expect.closeTo(200 / 3, 8), "medium", "susde-ethena", "collateral",
+      ),
+      expectedSlice(
+        `parallelizer-balances:${PARALLELIZER_FRXUSD}`, "frxUSD (Ethereum branch)",
+        expect.closeTo(200 / 9, 8), "low", "frxusd-frax", "collateral",
+      ),
+      expectedSlice(
+        `parallelizer-balances:${UNKNOWN}`, `Untracked Parallelizer collateral ${UNKNOWN.toLowerCase()}`,
+        expect.closeTo(100 / 9, 8), "high",
+      ),
     ]);
     expectWarnings(result, ["parallelizer-unlinked-collateral"]);
     expect(result.metadata).toMatchObject({

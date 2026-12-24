@@ -1,7 +1,8 @@
+import { queryRows } from "./p4-route-response.test-support";
 import { refreshBlacklistAmountRepairQueue } from "../../lib/blacklist/amount-repair-queue";
 import { makeApiRequest, makeApiUrl, readJsonResponse, stubCryptoForAuth } from "../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { mockD1, findD1HistoryEntry } from "@shared/test-utils/mock-d1";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { D1_BATCH_SIZE } from "../../lib/constants";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -257,10 +258,10 @@ describe("handleRemediateBlacklistAmountGaps", () => {
   });
 
   it.each([true, false])("excludes Tron before the bounded default candidate selection (dryRun=%s)", async (dryRun) => {
-    const db = mockD1([{ match: "FROM blacklist_events", rows: [] }, { match: "DELETE FROM cache", rows: [] }]);
+    const db = mockD1([queryRows("FROM blacklist_events"), queryRows("DELETE FROM cache")]);
     const response = await postRemediate(db, { query: `dryRun=${dryRun}` });
     expect(response.status).toBe(200);
-    const selection = db.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"));
+    const selection = findD1HistoryEntry(db, "FROM blacklist_events");
     expect(selection?.sql).toContain("chain_id != 'tron'");
     expect(db.getHistory().some((entry) => entry.sql.includes("UPDATE blacklist_events"))).toBe(false);
   });
@@ -294,7 +295,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
 
   it("still surveys the full window in dry-run mode", async () => {
     const rows = Array.from({ length: D1_BATCH_SIZE + 1 }, (_v, i) => mockGapRow({ id: `gap-${i}`, tx_hash: `0x${i}`, block_number: i, timestamp: i }));
-    const db = mockD1([{ match: "FROM blacklist_events", rows }, { match: "UPDATE blacklist_events", rows: [] }, { match: "DELETE FROM cache", rows: [] }]);
+    const db = mockD1([{ match: "FROM blacklist_events", rows }, queryRows("UPDATE blacklist_events"), queryRows("DELETE FROM cache")]);
     const batchSizes: number[] = [];
     const originalBatch = db.batch.bind(db);
     db.batch = async (statements: D1PreparedStatement[]) => { batchSizes.push(statements.length); return originalBatch(statements); };
@@ -314,10 +315,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
   });
 
   it("returns a dry-run summary for targeted legacy gaps", async () => {
-    const db = mockD1([{
-      match: "FROM blacklist_events",
-      rows: [mockGapRow({ stablecoin: "USDC", chain_id: "avalanche", block_number: 12_757_005, timestamp: 1_648_614_948 })],
-    }]);
+    const db = mockD1([queryRows("FROM blacklist_events", [mockGapRow({ stablecoin: "USDC", chain_id: "avalanche", block_number: 12_757_005, timestamp: 1_648_614_948 })])]);
     const body = await readJsonResponse<RemediateBody>(
       await postRemediate(db, { adminKey: "secret-key", body: { chainId: "avalanche", stablecoin: "USDC", dryRun: true } }),
       200,
@@ -333,32 +331,29 @@ describe("handleRemediateBlacklistAmountGaps", () => {
 
   it("includes recoverable amount gaps with existing provenance by default", async () => {
     const contract = "0xf81ac2e1a0373dde1bce01e2fe694a9b7e3bfcb9";
-    const db = mockD1([{
-      match: "FROM blacklist_events",
-      rows: [mockGapRow({ stablecoin: "XUSD", chain_id: "bsc", block_number: 55_583_873, timestamp: 1_753_685_880, contract_address: contract, config_key: `bsc-${contract}` })],
-    }]);
+    const db = mockD1([queryRows("FROM blacklist_events", [mockGapRow({ stablecoin: "XUSD", chain_id: "bsc", block_number: 55_583_873, timestamp: 1_753_685_880, contract_address: contract, config_key: `bsc-${contract}` })])]);
     const body = await readJsonResponse<RemediateBody>(await postRemediate(db, { adminKey: "secret-key" }), 200);
     expect(body.filters.onlyMissingProvenance).toBe(false);
     expect(body.candidateCount).toBe(1);
     expect(body.resolutionCounts.resolved).toBe(1);
-    const selectCall = db.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"));
+    const selectCall = findD1HistoryEntry(db, "FROM blacklist_events");
     expect(selectCall?.sql).not.toContain("contract_address IS NULL OR config_key IS NULL");
   });
 
   it("keeps provenance-only filtering when explicitly requested", async () => {
-    const db = mockD1([{ match: "FROM blacklist_events", rows: [] }]);
+    const db = mockD1([queryRows("FROM blacklist_events")]);
     const body = await readJsonResponse<RemediateBody>(await postRemediate(db, { query: "onlyMissingProvenance=true", adminKey: "secret-key" }), 200);
     expect(body.filters.onlyMissingProvenance).toBe(true);
     expect(body.candidateCount).toBe(0);
-    const selectCall = db.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"));
+    const selectCall = findD1HistoryEntry(db, "FROM blacklist_events");
     expect(selectCall?.sql).toContain("contract_address IS NULL OR config_key IS NULL");
   });
 
   it("clamps a negative body-supplied maxAttempts to 0 instead of disabling the attempt-count filter", async () => {
-    const db = mockD1([{ match: "FROM blacklist_events", rows: [] }]);
+    const db = mockD1([queryRows("FROM blacklist_events")]);
     const body = await readJsonResponse<RemediateBody>(await postRemediate(db, { adminKey: "secret-key", body: { dryRun: true, maxAttempts: -5 } }), 200);
     expect(body.filters.maxAttempts).toBe(0);
-    const selectCall = db.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"));
+    const selectCall = findD1HistoryEntry(db, "FROM blacklist_events");
     // maxAttempts clamped to 0 means the COALESCE(amount_attempt_count, 0) <= ? guard is skipped,
     // not a negative bound that would silently match every row.
     expect(selectCall?.sql).not.toContain("COALESCE(amount_attempt_count, 0) <= ?");

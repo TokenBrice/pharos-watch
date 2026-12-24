@@ -1,7 +1,6 @@
 import { z } from "zod";
 import * as projections from "@shared/lib/report-cards-v9-projections";
 import { deriveReportCardsBaseInputGenerationId } from "@shared/lib/report-cards-base-input-identity";
-import { computeDexLiquidityPayloadFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
 import { iterateEvidenceResponsibilityFacts } from "@shared/types/safety-score-v9-public-evidence-facts";
 import { resolveCauseGapId } from "@shared/types/safety-score-v9-public-cause-gaps";
 import { resolveV9PublicWitnessTexts } from "@shared/types/safety-score-v9-public-witness-texts";
@@ -33,7 +32,7 @@ import {
 } from "../safety-score-v9/candidate";
 import { computeSafetyScoreV9CandidateId, computeSafetyScoreV9ProducerCapabilityDigest } from "../safety-score-v9/candidate-identity";
 import {
-  compileSafetyScoreV9FactSetFromValidatedExtension,
+  compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
   type SafetyScoreV9FactSetExtensionV2,
 } from "../safety-score-v9/fact-set";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
@@ -46,7 +45,7 @@ import {
 } from "../../test-helpers/v9-fixed-input";
 import { localControl } from "./safety-score-v9-fact-set.test-support";
 import { eligibleReserveMeta } from "./safety-score-v9-reserve-admission.test-support";
-import { normalizeNativeV9Input, normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
+import { computeNativeDexLiquidityPayloadFingerprint, normalizeNativeV9Input, normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { createNativeSafetyScoreV9CohortInput } from "./fixtures/safety-score-v9-full-registry-input";
 import {
   buildSafetyScoreV9AcceptedPublicationBaseline,
@@ -271,7 +270,7 @@ function reviewedExtension(fixedInput = exactFixedInput("alpha")): SafetyScoreV9
 }
 
 function refreshDexIdentity(fixedInput: ReturnType<typeof exactFixedInput>) {
-  fixedInput.dexPayloadFingerprint = computeDexLiquidityPayloadFingerprint(fixedInput.dexLiqMap, fixedInput.dexGenerationId);
+  fixedInput.dexPayloadFingerprint = computeNativeDexLiquidityPayloadFingerprint(fixedInput.dexLiqMap, fixedInput.dexGenerationId);
   fixedInput.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixedInput);
 }
 
@@ -531,7 +530,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     ["zaru-blocktower", "selected-slices"],
     ["axcnh-anchorx", "unverified"],
     ["mxne-real-mxn", "report-confidence-unverified", Date.parse("2026-11-19T12:00:00Z") / 1000],
-    ["mxnb-juno", "report-assurance-method-unsupported", Date.parse("2026-11-19T12:00:00Z") / 1000],
+    ["mxnb-juno", "report-assurance-method-unsupported", Date.parse("2026-12-23T12:00:00Z") / 1000],
     ["cngn-compliant-naira", "report-publication-date-missing"],
     ["iusd-initia", undefined, Date.parse("2026-11-29T00:17:24Z") / 1000],
     ["susdat-saturn", undefined, Date.parse("2026-12-12T11:35:00Z") / 1000],
@@ -951,10 +950,10 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     const clockBoundPolicy = loadV9CandidateMethodologyPolicy(input.fixedInput.clockSec);
     const strictEvaluation = evaluateV9FactSet(full.compiledFacts, clockBoundPolicy);
     const trustedEvaluation = evaluateValidatedV9FactSet(full.compiledFacts, clockBoundPolicy);
-    const trustedCompilation = compileSafetyScoreV9FactSetFromValidatedExtension(
+    const trustedCompilation = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
       full.fixedInput,
       full.extension,
-    );
+    ).factSet;
     const compact = buildSafetyScoreV9PublicationFromNormalizedInput({
       fixedInput: full.fixedInput,
       extension: full.extension,
@@ -989,10 +988,10 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       evaluateValidatedV9FactSet(structuredClone(full.compiledFacts), clockBoundPolicy),
     ).toThrow("requires an in-process compiled fact set");
     expect(() =>
-      compileSafetyScoreV9FactSetFromValidatedExtension(
+      compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
         full.fixedInput,
         structuredClone(full.extension),
-      ),
+      ).factSet,
     ).toThrow("requires an in-process materialized extension");
   });
 

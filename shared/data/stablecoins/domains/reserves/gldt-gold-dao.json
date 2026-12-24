@@ -7,7 +7,7 @@
       "pct": 100,
       "risk": "low",
       "assetClass": "commodity-allocated",
-      "issuerOrObligor": "Gold DAO GLD NFT swap canister over Bity Tokenisation SA gold certificates for physical bars held at Loomis Schweiz AG, Kloten",
+      "issuerOrObligor": "ORIGYN GLDT swap canister over Bity Tokenisation SA gold certificates for physical bars held at Loomis Schweiz AG, Kloten",
       "riskFactors": [
         "custody",
         "market",
@@ -56,7 +56,7 @@
         "jurisdiction": "Switzerland"
       },
       {
-        "name": "Gold DAO GLD NFT swap canister (Internet Computer)",
+        "name": "ORIGYN GLDT swap canister (Internet Computer)",
         "role": "other"
       }
     ],

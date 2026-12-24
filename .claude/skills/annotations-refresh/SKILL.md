@@ -1,1 +1,1 @@
-../../../.codex/skills/annotations-refresh/SKILL.md
+../../../.agents/skills/annotations-refresh/SKILL.md

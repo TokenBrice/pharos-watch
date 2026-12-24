@@ -1,0 +1,88 @@
+{
+  "overlays": [
+    {
+      "_order": 275,
+      "assetId": "avusd-avant",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Avant avUSD transparency API (NAV, category totals, and position-level long and perpetual values; period ended 2026-07-14)",
+          "url": "https://app.avantprotocol.com/api/metrics/avusd"
+        },
+        {
+          "label": "Avant current contract-address registry (Avalanche avUSD, avUSDx, and PriceStorage)",
+          "url": "https://docs.avantprotocol.com/security/contract-addresses.md"
+        },
+        {
+          "label": "Avant Reserve Fund documentation",
+          "url": "https://docs.avantprotocol.com/security/reserve-fund.md"
+        },
+        {
+          "label": "Avant risk-management documentation (senior and junior tranche loss order)",
+          "url": "https://docs.avantprotocol.com/security/risk-management.md"
+        },
+        {
+          "label": "Avant yield-strategy documentation (spot-plus-short basis strategy and other permitted strategies)",
+          "url": "https://docs.avantprotocol.com/yield-strategies-and-revenue/yield-generation.md"
+        },
+        {
+          "label": "Avalanche C-Chain PublicNode RPC used for pinned eth_call reads at block 90805928",
+          "url": "https://avalanche-c-chain-rpc.publicnode.com"
+        },
+        {
+          "label": "Pinned Avalanche C-Chain block 90805928",
+          "url": "https://snowtrace.io/block/90805928"
+        }
+      ],
+      "notes": "The issuer transparency API snapshot for period end 2026-07-14T23:59:59Z reported net NAV $109,542,061.586870. Its full non-stable long buckets totaled $7,778,586.877108 (Other $7,772,670.011409, ETH and derivatives $3,784.872934, AVAX and derivatives $2,128.729902, BTC and derivatives $3.262863), while two Hyperliquid shorts totaled $7,764,260.363849 (HYPE $7,256,093.408 and ENA $508,166.955849), giving hedgeCoverageRatio 0.998158. This is an observed aggregate delta proxy, not a venue-account reconciliation; stablecoin lending and borrowing exposures were excluded from both numerator and denominator. At Avalanche block 90805928 (2026-07-20T17:04:34Z; hash 0x21fa976fc596bc2a07dbebfa97c53b10cd4ccd6f65f4781649ede079ff7d676a), avUSD totalSupply was 115,456,958.7139768425, avUSDx totalSupply was 11,808,378.3524378076, and PriceStorage.lastPrice was 1.228506 (timestamp 2026-07-16T23:59:25Z), valuing the documented junior tranche at $14,506,663.656240. That gives marginBufferPct 12.564564 as junior capital divided by senior avUSD supply and lossAbsorptionShare 0.111621 as junior capital divided by combined senior-plus-junior capital. Avant documents that its Reserve Fund and future governance layer precede avUSDx in the loss order, but their current funded balances were not established and therefore are excluded from the numeric loss-absorption metric. All components remain limited: the issuer publishes aggregate strategy values and a structural tranche, but not current venue account equity, maintenance margin, liquidation thresholds, per-venue hedge reconciliation, funding stress outputs, or executable unwind depth. NOT established: derivatives-account margin and liquidation headroom; current state after the 2026-07-14 portfolio snapshot; the Reserve Fund's current balance, assets, and enforceable availability; identities and terms behind the API's Unknown locations and private-deal exposures; counterparties for pending transfers and bridges; or a stress-tested 1-7-day redemption capacity. The historical 12.564564% value was junior-tranche capital divided by senior token supply, not derivatives-account equity minus maintenance requirements over a matched margin denominator. The cited API does not establish venue margin headroom. Fresh partial measurement at Avalanche block 103830826 (2026-12-22): avUSD supply 88,837,451 and avUSDx junior capital of $13,427,247 at PriceStorage 1.296404 give lossAbsorptionShare 0.131299 and junior-to-senior coverage 0.151144. Only these two values are refreshed.",
+      "metrics": {
+        "hedgeCoverageRatio": 0.998158,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": 0.131299
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "measured"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The historical 12.564564% value was junior-tranche capital divided by senior token supply, not derivatives-account equity minus maintenance requirements over a matched margin denominator. The cited API does not establish venue margin headroom.",
+          "sourceUrl": "https://app.avantprotocol.com/api/metrics/avusd"
+        },
+        "lossAbsorptionShare": {
+          "state": "measured"
+        }
+      },
+      "analogousMetrics": {
+        "juniorToSeniorCoverageRatio": 0.151144
+      },
+      "components": {
+        "venueAndCustody": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

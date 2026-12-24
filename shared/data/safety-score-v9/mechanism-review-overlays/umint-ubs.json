@@ -1,0 +1,66 @@
+{
+  "overlays": [
+    {
+      "_order": 395,
+      "assetId": "umint-ubs",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "DigiFT native uMINT disclosure within STEP2 application (March 20, 2025)",
+          "url": "https://forum.arbitrum.foundation/t/digift-dr-umint-step2-application/28764"
+        },
+        {
+          "label": "UBS production subscription and redemption (November 4, 2025)",
+          "url": "https://www.ubs.com/global/en/media/display-page-ndp/en-20251104-chainlink.html"
+        },
+        {
+          "label": "UBS Ethereum uMINT launch",
+          "url": "https://www.ubs.com/global/en/media/display-page-ndp/en-20241101-first-tokenized-investment-fund.html"
+        },
+        {
+          "label": "Verified deployed token implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc06036793272219179f846ef6bfc3b16e820df0b"
+        },
+        {
+          "label": "Ethereum token deployment",
+          "url": "https://etherscan.io/address/0xc06036793272219179f846ef6bfc3b16e820df0b#code"
+        },
+        {
+          "label": "Fresh DL CoinGecko-mirror NAV",
+          "url": "https://coins.llama.fi/prices/current/coingecko:ubs_umint_eth"
+        },
+        {
+          "label": "DigiFT named native underlying fund and shareholder rights",
+          "url": "https://gov.ethenafoundation.com/t/reserve-fund-ubs-money-market-investment-fund-umint/474"
+        },
+        {
+          "label": "Pinned native Ethereum state, block 26197389 (2026-10-15T10:42:59Z)",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        }
+      ],
+      "notes": "Native Ethereum Class AT-acc (USD) shares, ISIN SGXZ89386486, were re-read at block 26197389 (2026-10-15T10:42:59Z): totalSupply is 99,425.48 native shares; paused=false; standalone CMTAT_EVCC retains its immutable mint bytecode. Seven deployment-to-pin role events and current role getters establish default admin and a separate minter/burner, not enforcer. The January 24, 2025 native DigiFT disclosure names UBS (Irl) Select Money Market Fund - USD as the all-or-substantially-all underlying investment and describes native shareholder rights and Singapore VCC statutory segregation, with foreign-court recognition risk. The exact underlying share class, current holdings, binding native PPM, current financial reconciliation and stressed liquidity remain unavailable. The tbill family describes NAV-based money-market fund mechanics, not Treasury-only holdings. The March 2025 detailed section attributes Aaa-mf to Moody's and AAAmmf to Fitch; introductory reversed labels are not admitted ratings. No current agency opinion or independent financial report is inferred. Runtime DL mirror returned NAV 107.471 on October 15; native shares, not stale CoinGecko market capitalization or DR receipt units, support the existing supplemental supply lane. Existing unavailable NAV-quality/duration/recovery component dispositions remain.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "Native disclosures describe daily NAV and identify the feeder strategy, but do not publish the exact underlying share class, current positions or binding native valuation/reconciliation policy. Fresh NAV and pinned native shares establish runtime observability, not independent financial valuation quality.",
+          "sourceUrl": "https://gov.ethenafoundation.com/t/reserve-fund-ubs-money-market-investment-fund-umint/474"
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "The March 2025 dossier describes high-quality money-market instruments and historical daily T+0 dealing. Current itemized maturity/credit/liquidity composition, binding native PPM and stressed liquidation capacity are not public; historical policy limits are not current holdings.",
+          "sourceUrl": "https://forum.arbitrum.foundation/t/digift-dr-umint-step2-application/28764"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "The retrieved disclosure does not provide a current independently signed whole-token reserve/NAV-to-liability reconciliation or a complete holder loss waterfall and liquidation-priority schedule. Named auditors and custody providers are not admitted financial assurance.",
+          "sourceUrl": "https://forum.arbitrum.foundation/t/digift-dr-umint-step2-application/28764"
+        }
+      }
+    }
+  ]
+}

@@ -177,6 +177,7 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
         provider: "geckoterminal",
         status: "success",
         paginationComplete: true,
+        providerReturnedRows: 0,
       })),
     );
     expect(result.providerChecks).not.toContainEqual(
@@ -238,6 +239,7 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
         provider: "geckoterminal",
         status: "success",
         paginationComplete: true,
+        providerReturnedRows: 0,
       })),
     );
   });

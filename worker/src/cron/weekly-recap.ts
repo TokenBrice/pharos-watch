@@ -8,13 +8,10 @@ import type { TelegramCreds } from "../telegram/delivery/telegram";
 import type { TwitterCreds } from "../lib/twitter";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
-import { logMalformedJsonPath } from "../lib/json-decode-observability";
-import { parseJson, parseJsonObject } from "../lib/json-parse";
+import { parseJsonObject } from "../lib/json-parse";
 import {
   buildDigestQualityAssessment,
-  classifyDigestChannelStatus,
   finalizeDigestCronResult,
-  hasNonDeliveringDisposition,
   reportDigestCircuitOpen,
   reportDigestGenerationComplete,
   reportDigestLlmAttempt,
@@ -24,7 +21,7 @@ import {
 import { requestDigestCopy, resolveDigestLlmConfig } from "./digest/llm-request";
 import { reportCronProgress } from "../lib/cron-progress";
 import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER, NON_INTERNAL_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../lib/digest-sql-filters";
-import { REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES } from "./digest-input-quality";
+import { isWatchdogCriticalDigestDegradedSource } from "./digest-input-quality";
 import { buildRecentDigestMeta } from "./daily-digest/runtime-helpers";
 import { buildWeeklyInputData } from "./weekly-recap/input-data";
 import { collectWeeklyBlacklistPeriods } from "./weekly-recap/blacklist";
@@ -32,32 +29,21 @@ import { WEEKLY_SYSTEM_PROMPT, buildWeeklyLeadRequirements, buildWeeklyPrompt } 
 import type { DailyDigestSourceRow } from "./weekly-recap/types";
 import type { DigestSafetyContext } from "@shared/types/digest";
 import {
-  digestSafetyContextFromPersistedInput,
   loadDigestSafetyContext,
 } from "../lib/digest-safety-context";
 import { resolveDigestSafetyMap } from "../lib/digest-safety-map";
 import {
-  buildDigestTelegramPublication,
+  buildWeeklyTelegramPublication,
   buildDigestTwitterPublication,
-  deliverDigestEdition,
+  recoverDigestEdition,
   publishDigestEdition,
-  readDigestTelegramOutboxState,
+  readStoredDigest,
   type DigestCredentialDiagnostics,
 } from "./digest/publish";
 import { WEEKLY_RECAP_LLM_CONFIG, type DigestLlmConfig } from "./digest/llm-config";
 import { resolveDigestStyleGateMode } from "../lib/digest-style-gate";
 import { resolveDigestLlmProfile } from "../lib/digest-llm-profile";
-import { readTwitterDigestDeliveryStatus, weeklyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
-
-interface ExistingWeeklyDigestRow {
-  generated_at: number;
-  digest_title: string | null;
-  digest_text: string;
-  digest_extended: string | null;
-  digest_meta: string | null;
-  input_data: string | null;
-}
-
+import { weeklyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
 
 export async function generateWeeklyRecap(
   db: D1Database,
@@ -117,166 +103,43 @@ export async function generateWeeklyRecap(
 
   // A non-blocked edition with retryable channel state remains eligible for
   // duplicate-safe delivery recovery.
-  const editionDayEnd = editionDayStart + DAY_SECONDS;
-  const existing = await db
-    .prepare(
-      `SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta, input_data
-         FROM daily_digest
-        WHERE generated_at >= ?
-          AND generated_at < ?
-          AND ${DIGEST_META_TYPE_SQL} = 'weekly'
-          AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
-          AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-        ORDER BY generated_at DESC
-        LIMIT 1`,
-    )
-    .bind(editionDayStart, editionDayEnd)
-    .first<ExistingWeeklyDigestRow>();
+  const existing = await readStoredDigest(db, "weekly", editionDayStart);
   if (existing) {
-    const markerKey = weeklyTwitterMarkerKey(digestDate);
-    const editionKey = `weekly:${digestDate}`;
-    const twitterStatus = twitterCreds ? await readTwitterDigestDeliveryStatus(db, markerKey) : null;
-    const telegramState = telegramCreds ? await readDigestTelegramOutboxState(db, editionKey) : null;
-    const telegramStatus = telegramCreds ? `outbox-${telegramState ?? "execution_unknown"}` : null;
-    const dispositions = {
-      twitter: classifyDigestChannelStatus(twitterStatus ?? (twitterCreds ? "pending" : "skipped: no-creds")),
-      telegram: classifyDigestChannelStatus(telegramStatus ?? "no-creds"),
-    };
-    // Production diagnostics are always arrays (empty when every credential is
-    // configured), so an absent-or-empty list is the no-missing-credentials case.
-    const twitterMissing = credentialDiagnostics.twitterMissing ?? [];
-    const telegramMissing = credentialDiagnostics.telegramMissing ?? [];
-    if (!hasNonDeliveringDisposition(dispositions)
-      && twitterMissing.length === 0 && telegramMissing.length === 0) {
-      await reportCronProgress(reportProgress, {
-        stage: "skipped",
-        message: "Skipping weekly recap because this week already exists",
-        providerFamily: "digest",
-        itemsDone: 0,
-        itemsTotal: 1,
-        metadata: {
-          skipped: "weekly-recap-exists",
-          existingGeneratedAt: existing.generated_at,
-        },
-      });
+    const recovered = await recoverDigestEdition({
+      db, kind: "weekly", row: existing, twitterCreds, telegramCreds, credentialDiagnostics, signal, reportProgress,
+    });
+    if (recovered.alreadyDelivered) {
       return createNeutralSkippedCronResult("weekly-recap-exists", {
-        skipped: "weekly-recap-exists",
-        existingGeneratedAt: existing.generated_at,
+        skipped: "weekly-recap-exists", existingGeneratedAt: existing.generated_at,
       });
     }
-    await reportCronProgress(reportProgress, {
-      stage: "channel-delivery-retry",
-      message: "Retrying weekly recap channel delivery",
-      providerFamily: "digest",
-      itemsDone: 0,
-      itemsTotal: 1,
-      metadata: {
-        existingGeneratedAt: existing.generated_at,
-      },
-    });
-    const parsedExistingInput = parseJson(existing.input_data, {
-      context: "daily_digest.input_data",
-      onFailure: ({ message }) =>
-        logMalformedJsonPath(
-          {
-            scope: "cron",
-            owner: "weekly-recap",
-            context: "daily_digest.input_data",
-            reason: "json-parse-failed",
-            source: "daily_digest",
-            updatedAt: existing.generated_at,
-          },
-          new Error(message),
-        ),
-    });
-    const existingInput = parsedExistingInput.ok
-      ? parsedExistingInput.value
-      : null;
-    const safetyContext = digestSafetyContextFromPersistedInput(existingInput);
-    const retryNowSec = Math.floor(Date.now() / 1000);
-    const safetyMap = twitterCreds && twitterStatus == null
-      ? await resolveDigestSafetyMap(digestDate, retryNowSec, signal)
-      : null;
-    const retryDegradedReasons: string[] = [];
-    const retry = await deliverDigestEdition({
-      db,
-      kind: "weekly",
-      generatedAt: existing.generated_at,
-      deliveryAt: retryNowSec,
-      digestDate,
-      editionNumber: null,
-      copy: {
-        title: existing.digest_title ?? "",
-        text: existing.digest_text,
-        extended: existing.digest_extended ?? existing.digest_text,
-        meta: existing.digest_meta,
-      },
-      safetyContext,
-      qualityGateStatus: null,
-      degradedReasons: retryDegradedReasons,
-      safetyMap,
-      twitter: twitterStatus == null
-        ? buildDigestTwitterPublication(twitterCreds, markerKey, credentialDiagnostics.twitterMissing)
-        : null,
-      // Existing weekly payloads are immutable; absent legacy evidence refuses
-      // delivery rather than treating a missing outbox row as proof of unsent.
-      telegram: null,
-      signal,
-      reportProgress,
-    });
-    const tweetStatus = twitterStatus ?? retry.tweetStatus;
-    const finalTelegramState = telegramState == null ? null : await readDigestTelegramOutboxState(db, editionKey);
-    const finalTelegramStatus = telegramStatus == null
-      ? (credentialDiagnostics.telegramMissing != null ? "no-creds" : retry.telegramStatus)
-      : `outbox-${finalTelegramState ?? "execution_unknown"}`;
-    const finalDispositions = {
-      twitter: twitterCreds || credentialDiagnostics.twitterMissing == null
-        ? classifyDigestChannelStatus(tweetStatus) : "terminal-unsent" as const,
-      telegram: telegramCreds || credentialDiagnostics.telegramMissing == null
-        ? classifyDigestChannelStatus(finalTelegramStatus) : "terminal-unsent" as const,
-    };
-    await reportCronProgress(reportProgress, {
-      stage: "complete",
-      message: "Completed weekly recap channel retry",
-      providerFamily: "digest",
-      itemsDone: 1,
-      itemsTotal: 1,
-      metadata: {
-        twitterStatus: tweetStatus,
-        telegramStatus: finalTelegramStatus,
-      },
-    });
+    const { channels, degradedReasons, deliveryComplete, tweetStatus, telegramStatus } = recovered;
     return createCronResult({
       itemCount: 0,
-      ...(retryDegradedReasons.length > 0 || hasNonDeliveringDisposition(finalDispositions)
-        ? { status: "degraded" as const }
-        : {}),
+      ...(degradedReasons.length || !deliveryComplete ? { status: "degraded" as const } : {}),
       metadata: {
-        reason: retryDegradedReasons.join(",") || (hasNonDeliveringDisposition(finalDispositions) ? "delivery-not-completed" : "delivery-completed"),
-        summary: `weekly: existing recap delivery retry, tweet: ${tweetStatus}, telegram: ${finalTelegramStatus}`,
-        channels: {
-          twitter: { status: tweetStatus, disposition: finalDispositions.twitter },
-          telegram: { status: finalTelegramStatus, disposition: finalDispositions.telegram },
-        },
-        degradedReasons: retryDegradedReasons,
+        reason: degradedReasons[0] ?? (deliveryComplete ? "delivery-completed" : "delivery-not-completed"),
+        summary: `weekly: existing recap delivery retry, tweet: ${tweetStatus}, telegram: ${telegramStatus}`,
+        channels, degradedReasons,
       },
     });
   }
 
   const recentWeeklyRows = await db
     .prepare(
-      `SELECT digest_title, digest_text, digest_meta
+      `SELECT digest_title, digest_text, digest_meta, digest_extended
        FROM daily_digest
        WHERE ${DIGEST_META_TYPE_SQL} = 'weekly'
          AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
          AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
        ORDER BY generated_at DESC LIMIT 4`,
     )
-    .all<{ digest_title: string | null; digest_text: string; digest_meta: string | null }>();
+    .all<{ digest_title: string | null; digest_text: string; digest_meta: string | null; digest_extended: string | null }>();
   const recentWeeklyMeta = buildRecentDigestMeta(recentWeeklyRows.results ?? []).map((entry) => ({
     meta: entry.meta as Record<string, unknown> | null,
     title: entry.title,
     rawText: entry.rawText,
+    extended: entry.extended,
   }));
 
   await reportCronProgress(reportProgress, {
@@ -303,7 +166,7 @@ export async function generateWeeklyRecap(
                   ORDER BY generated_at DESC
                 ) AS row_rank
          FROM daily_digest
-         WHERE generated_at >= ? AND generated_at <= ? AND (${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
+         WHERE generated_at >= ? AND generated_at <= ? AND (${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
        )
        SELECT generated_at, digest_title, digest_text, input_data
        FROM latest_daily
@@ -374,16 +237,13 @@ export async function generateWeeklyRecap(
       reason: "source-load-failed",
     };
   }
-  // A recovery run can read later editions. Its weekly event cutoff stays at the primary slot.
+  // Both event ledgers close at Monday midnight, independent of publication time.
   const eventPeriods = {
-    current: { start: eventCutoff - 7 * DAY_SECONDS, end: eventCutoff },
-    prior: { start: eventCutoff - 14 * DAY_SECONDS, end: eventCutoff - 7 * DAY_SECONDS },
-  };
-  const blacklist = await collectWeeklyBlacklistPeriods(db, eventPeriods, signal);
-  const weeklyData = buildWeeklyInputData(currentRows, priorRows, safetyContext, {
     current: { start: editionDayStart - 7 * DAY_SECONDS, end: editionDayStart },
     prior: { start: editionDayStart - 14 * DAY_SECONDS, end: editionDayStart - 7 * DAY_SECONDS },
-  }, eventPeriods, blacklist);
+  };
+  const blacklist = await collectWeeklyBlacklistPeriods(db, eventPeriods, signal);
+  const weeklyData = buildWeeklyInputData(currentRows, priorRows, safetyContext, eventPeriods, eventPeriods, blacklist);
   if (!weeklyData) {
     await reportCronProgress(reportProgress, {
       stage: "input-unavailable",
@@ -439,6 +299,9 @@ export async function generateWeeklyRecap(
       kind: "weekly",
       styleGateMode,
       recentMeta: recentWeeklyMeta,
+      recentTitles: recentWeeklyMeta.flatMap(({ title }) => title ? [title] : []),
+      suppressedCandidateIds: weeklyData.weeklySignals.riskLeaderboard.filter((signal) => signal.suppressReason).map(({ id }) => id),
+      depegFacts: weeklyData.dailyDigests.at(-1)?.inputData.topDepegs,
       leadRequirements: buildWeeklyLeadRequirements(weeklyData),
       forbidSafetyClaims: safetyContext.status !== "available",
     },
@@ -468,9 +331,8 @@ export async function generateWeeklyRecap(
   // and friends) stays recorded in `weeklyData.degradedSourcesThisWeek` for the
   // prompt and the publication watchdog, which own those signals; escalating
   // it here would hold the cron degraded permanently (f8a6cdbee).
-  const criticalSources = REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES as readonly string[];
   for (const source of weeklyData.degradedSourcesThisWeek ?? []) {
-    if (criticalSources.includes(source) && !degradedReasons.includes(source)) degradedReasons.push(source);
+    if (isWatchdogCriticalDigestDegradedSource(source) && !degradedReasons.includes(source)) degradedReasons.push(source);
   }
   await reportDigestGenerationComplete(
     reportProgress,
@@ -499,7 +361,6 @@ export async function generateWeeklyRecap(
     db,
     kind: "weekly",
     generatedAt,
-    deliveryAt: publicationNowSec,
     digestDate,
     editionNumber: null,
     copy: {
@@ -518,16 +379,7 @@ export async function generateWeeklyRecap(
       weeklyTwitterMarkerKey(digestDate),
       credentialDiagnostics.twitterMissing,
     ),
-    telegram: buildDigestTelegramPublication(
-      telegramCreds,
-      credentialDiagnostics.telegramMissing,
-      {
-        editionKey: `weekly:${digestDate}`,
-        title: `Weekly Recap: ${digestCopy.digestTitle || `Week of ${weeklyData.weekStartDate}`}`,
-        routeDate: `${digestDate}-weekly`,
-        alreadySentStatus: "ok+already-sent",
-      },
-    ),
+    telegram: buildWeeklyTelegramPublication(digestDate, telegramCreds, credentialDiagnostics.telegramMissing),
     signal,
     reportProgress,
   });

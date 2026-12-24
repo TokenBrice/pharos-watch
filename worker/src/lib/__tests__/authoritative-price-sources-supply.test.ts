@@ -7,7 +7,7 @@ import {
   resetAuthoritativePriceSourceMocks,
 } from "./authoritative-price-sources.test-support";
 
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { resolveVaultNavSupplyPrice } from "../authoritative-price-sources/erc4626-nav";
 import type { PeggedAsset } from "../pegged-asset";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -122,10 +122,7 @@ describe("resolveVaultNavSupplyPrice", () => {
     const nowSec = NOW_SEC;
     const db = mockD1([
       { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
-      {
-        match: "FROM authoritative_vault_rates",
-        rows: [{ stablecoin_id: "eearn-ember", rate: 1.0392, observed_at: nowSec - 3600 }],
-      },
+      matchRows("FROM authoritative_vault_rates", [{ stablecoin_id: "eearn-ember", rate: 1.0392, observed_at: nowSec - 3600 }]),
     ], { assertMatchesUsed: true });
 
     const override = await resolveVaultNavSupplyPrice("eearn-ember", previousPayload(nowSec), db);
@@ -240,30 +237,27 @@ describe("resolveVaultNavSupplyPrice", () => {
   });
 
   it("uses the durable supply-valuation NAV rate while live RPC circuit admission is blocked", async () => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const nowSec = NOW_SEC;
-      const circuit = JSON.stringify({
-        state: "open", consecutiveFailures: 3, openedAt: nowSec,
-        lastFailureAt: nowSec, lastSuccessAt: null,
-      });
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-        `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`, circuit, nowSec,
-      );
-      sqlite.prepare("INSERT INTO authoritative_vault_rates (stablecoin_id, rate, observed_at, updated_at) VALUES (?, ?, ?, ?)").run(
-        "eearn-ember", 1.0392, nowSec - 3600, nowSec - 3600,
-      );
-      const override = await resolveVaultNavSupplyPrice("eearn-ember", previousPayload(nowSec), db);
-      expect(override).toMatchObject({
-        price: 1.0392 * 0.9999, source: "protocol-redeem-cached-rate", confidence: "low", observedAt: nowSec - 3600,
-      });
-      expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
-      expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(
-        `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`,
-      )).toEqual({ value: circuit });
-    } finally {
-      sqlite.close();
-    }
+    const { db, sqlite: handle } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    const nowSec = NOW_SEC;
+    const circuit = JSON.stringify({
+      state: "open", consecutiveFailures: 3, openedAt: nowSec,
+      lastFailureAt: nowSec, lastSuccessAt: null,
+    });
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+      `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`, circuit, nowSec,
+    );
+    sqlite.prepare("INSERT INTO authoritative_vault_rates (stablecoin_id, rate, observed_at, updated_at) VALUES (?, ?, ?, ?)").run(
+      "eearn-ember", 1.0392, nowSec - 3600, nowSec - 3600,
+    );
+    const override = await resolveVaultNavSupplyPrice("eearn-ember", previousPayload(nowSec), db);
+    expect(override).toMatchObject({
+      price: 1.0392 * 0.9999, source: "protocol-redeem-cached-rate", confidence: "low", observedAt: nowSec - 3600,
+    });
+    expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(
+      `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`,
+    )).toEqual({ value: circuit });
   });
 
   it("returns null and records a grouped failure when the live read fails with no cached rate", async () => {

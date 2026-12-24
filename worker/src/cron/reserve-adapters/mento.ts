@@ -1,10 +1,9 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { CANONICAL_ETH_RESERVE_RISK, getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { isRecord } from "@shared/lib/type-guards";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
@@ -28,7 +27,7 @@ import { requireJsonInput } from "./input-guards";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { extractEscapedJsonValueAfterKey } from "./html";
 import { fetchMentoRedemptionMetadata, MentoFxMarketClosedError } from "./mento-redemption";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { parseDecimalNumber } from "./strict-amount";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
@@ -843,12 +842,7 @@ async function corroborateMentoEthereumSfrxUsd(
   return corroborated;
 }
 
-export async function fetchMentoReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchMentoReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "mento");
   const dashboardWarnings: LiveReserveWarning[] = [];
   const params = parseLiveReserveAdapterParams("mento", config.params);
@@ -971,4 +965,4 @@ export async function fetchMentoReserves(
       ));
     return { ...result, warnings };
   }
-}
+};

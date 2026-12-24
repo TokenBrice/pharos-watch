@@ -561,27 +561,15 @@ export const handleDepegResolver = async (db: D1Database): Promise<Response> => 
   const cached = await loadDepegResolverSnapshot(db);
   if (cached.kind === "ok") {
     const contract = validateDdrPublicCacheContract(cached.payload);
-    if (!contract.ok) {
-      const manifestFallback = await manifestFallbackResponse(db, contract.reason);
-      if (manifestFallback) {
-        return jsonFreshDegradedResponse(manifestFallback, manifestFallback._meta.computedAt, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
-      }
-      logWorkerEventArgs("api", "warn", `[depeg-resolver] cache contract invalid; serving degraded reason=${contract.reason}`);
-      const nowSec = Math.floor(Date.now() / 1000);
-      const payload = await decorateDdrResponse(db, degradedResponse(contract.reason));
-      return jsonFreshDegradedResponse(payload, nowSec, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
-    }
-    const latestManifest = await loadLatestPublicationManifest(db);
-    const manifestContract = cacheMatchesLatestManifest(cached.payload, latestManifest);
-    if (!manifestContract.ok) {
-      const manifestFallback = await manifestFallbackResponse(db, manifestContract.reason);
-      if (manifestFallback) {
-        return jsonFreshDegradedResponse(manifestFallback, manifestFallback._meta.computedAt, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
-      }
-      logWorkerEventArgs("api", "warn", `[depeg-resolver] cache manifest mismatch; serving degraded reason=${manifestContract.reason}`);
-      const nowSec = Math.floor(Date.now() / 1000);
-      const payload = await decorateDdrResponse(db, degradedResponse(manifestContract.reason));
-      return jsonFreshDegradedResponse(payload, nowSec, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
+    const accepted = contract.ok
+      ? cacheMatchesLatestManifest(cached.payload, await loadLatestPublicationManifest(db))
+      : contract;
+    if (!accepted.ok) {
+      const fallback = await manifestFallbackResponse(db, accepted.reason);
+      if (fallback) return jsonFreshDegradedResponse(fallback, fallback._meta.computedAt, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
+      logWorkerEventArgs("api", "warn", `[depeg-resolver] cache rejected; serving degraded reason=${accepted.reason}`);
+      const payload = await decorateDdrResponse(db, degradedResponse(accepted.reason));
+      return jsonFreshDegradedResponse(payload, null, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
     }
     const nowSec = Math.floor(Date.now() / 1000);
     // `live.stale` is a payload invariant evaluated at serve time: the cron
@@ -599,7 +587,6 @@ export const handleDepegResolver = async (db: D1Database): Promise<Response> => 
   // serve a degraded 200 with no rows rather than failing — the module renders an
   // "unavailable" state and recovers on the next precompute.
   logWorkerEventArgs("api", "warn", `[depeg-resolver] snapshot unavailable; serving degraded reason=${cached.reason}`);
-  const nowSec = Math.floor(Date.now() / 1000);
   const payload = await decorateDdrResponse(db, degradedResponse(cached.reason));
-  return jsonFreshDegradedResponse(payload, nowSec, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
+  return jsonFreshDegradedResponse(payload, null, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
 };

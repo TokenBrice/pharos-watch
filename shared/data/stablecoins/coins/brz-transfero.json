@@ -33,7 +33,7 @@
       "sources": [
         {
           "label": "Transfero BRZ reserve report (as of 2024-03-31; current product page link)",
-          "url": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf"
+          "url": "https://framerusercontent.com/assets/V47VWlW1vweuthJeGg6C3tF8WCs.pdf"
         },
         {
           "label": "Transfero BRZ product disclosure (published 2026-08-28; observed 2026-08-29)",
@@ -54,7 +54,11 @@
     },
     {
       "label": "Whitepaper",
-      "url": "https://framerusercontent.com/assets/GFtIQP1hPK7HoQ6lvk68orcX3o.pdf"
+      "url": "https://framerusercontent.com/assets/AJgVNV1uyiCx2cH0AgcWTXdW4.pdf"
+    },
+    {
+      "label": "Holder Terms",
+      "url": "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf"
     }
   ],
   "jurisdiction": {
@@ -132,6 +136,11 @@
       "chain": "chiliz",
       "address": "0xE9185Ee218cae427aF7B9764A011bb89FeA761B4",
       "decimals": 18
+    },
+    {
+      "chain": "tempo",
+      "address": "0x20c0000000000000000000009bf0d22be57c9f67",
+      "decimals": 6
     }
   ],
   "custodyModel": "institutional-regulated",

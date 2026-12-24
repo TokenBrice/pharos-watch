@@ -20,7 +20,6 @@ import { AUTO_LENDING_POOL_MAP, LENDING_PROTOCOL_ALLOWLIST } from "../lib/yield-
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../lib/yield-config/yield-config-explicit-pools";
 import { YIELD_ADAPTER_MANIFEST } from "../lib/yield-config/yield-config";
 import { YIELD_POOL_MAP } from "../lib/yield-config/yield-config-pools";
-import { YIELD_WEIGHTED_POOL_GROUPS } from "../lib/yield-config/yield-config-weighted-pools";
 import { computeSafetyScoresSnapshot, type PublishedSafetyScoresResultMap } from "../lib/safety-scores";
 import { loadStablecoinSupplyMapFromCacheValue, type StablecoinSupplyMapState } from "./yield-sync/state";
 import type { YieldAdapterLifecycleEntry } from "../lib/yield-config/yield-config-registry";
@@ -413,7 +412,6 @@ export async function runYieldCoverageAudit(
     ...Object.values(YIELD_POOL_MAP),
     ...Object.values(AUTO_LENDING_POOL_MAP),
     ...explicit.eligible,
-    ...Object.values(YIELD_WEIGHTED_POOL_GROUPS).flatMap((config) => config.poolIds),
   ]);
   const gaps = identifyCoverageGaps(
     dlPools.filter((pool) => !failedExplicitIds.has(pool.pool)),

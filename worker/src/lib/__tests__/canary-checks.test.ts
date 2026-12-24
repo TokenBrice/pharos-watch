@@ -1,7 +1,8 @@
+import { writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CANARY_INCIDENT_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, matchFirst, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import {
   makeWorkerReportCardsV9Response,
   makeWorkerV9Card,
@@ -81,9 +82,9 @@ const TAPE_SCORE_V2_INSERT = `INSERT INTO safety_score_history_v2
 const TAPE_D1 = [
   { match: "canary:tape-oldest-unprojected", rows: [],
     first: Object.fromEntries(TAPE_CLASSES.map((name) => [name, NOW - 60])) },
-  { match: "FROM cache WHERE key IN", rows: TAPE_CLASSES.map((eventClass) => ({
+  matchRows("FROM cache WHERE key IN", TAPE_CLASSES.map((eventClass) => ({
     key: tapeProjectorCursorKey(eventClass), value: String(NOW - 120), updated_at: NOW - 120,
-  })) },
+  }))),
   { match: "canary:tape-class-liveness", rows: [], first: {
     psi_at: NOW - 60, dews_at: NOW - 60, score_legacy_at: NOW - 60,
     score_v2_at: NOW - 60, yield_history_at: NOW - 60, yield_decisions_at: NOW - 60,
@@ -406,7 +407,6 @@ function healthyD1(
     missingTables ? missingTable("canary-dex-current-summary", "dex_liquidity_publication_generations") : {
       match: "canary-dex-current-summary",
       first: {
-        row_count: latestPublishedRows,
         unpublished_rows: unpublishedRows,
         generation_count: generationCount,
         latest_updated_at: NOW - 30,
@@ -441,30 +441,23 @@ function healthyD1(
       },
       rows: [],
     }] : []),
-    {
-      match: "FROM cache WHERE key = ?",
-      rows: [
-        {
-          key: "stablecoins",
-          value: stablecoinsPayload(dex.stablecoinsActiveCount),
-          updatedAt: NOW - 60,
-          updated_at: NOW - 60,
-        },
-        ...(!missingTables ? [dewsPointerRow(publishedDewsRows)] : []),
-        ...gbpCanaryCacheRows({
-          freshRuns: dex.gbpFreshRuns,
-          fallback: dex.gbpFallback,
-          usdRecordDateMissing: dex.usdRecordDateMissing,
-        }),
-        supplyCompletionRow(),
-        ...canaryPublicationCacheRows(),
-      ],
-    },
-    {
-      match: "SELECT COUNT(*) AS count FROM supply_history WHERE snapshot_date = ?",
-      first: { count: [...ACTIVE_IDS].length },
-      rows: [],
-    },
+    matchCacheLookup([
+      {
+        key: "stablecoins",
+        value: stablecoinsPayload(dex.stablecoinsActiveCount),
+        updatedAt: NOW - 60,
+        updated_at: NOW - 60,
+      },
+      ...(!missingTables ? [dewsPointerRow(publishedDewsRows)] : []),
+      ...gbpCanaryCacheRows({
+        freshRuns: dex.gbpFreshRuns,
+        fallback: dex.gbpFallback,
+        usdRecordDateMissing: dex.usdRecordDateMissing,
+      }),
+      supplyCompletionRow(),
+      ...canaryPublicationCacheRows(),
+    ]),
+    matchFirst("FROM json_each(?2) expected", { count: [...ACTIVE_IDS].length, missingOwnedRows: 0 }),
     ...(!missingTables ? TAPE_D1 : []),
     {
       match: "pharos:canary:public-dataset-snapshot",
@@ -490,26 +483,22 @@ function healthyD1(
           },
       rows: [],
     },
-    missingTables ? missingTable("FROM stability_index_samples", "stability_index_samples") : {
-      match: "FROM stability_index_samples",
-      first: {
-        stored_at: NOW - (noisy ? 20_000 : 60),
-        score: 82,
-        band: "STABLE",
-        methodology_version: "v1",
-        ...(!noisy ? { input_snapshot: dex.psiInputSnapshot ?? JSON.stringify({
-          universeCoverage: {
-            expected: 200,
-            present: 200,
-            admittedSupply: 200,
-            missingFromCacheIds: [],
-            supplyUnavailableIds: [],
-            trendUnavailableIds: [],
-          },
-        }) } : {}),
-      },
-      rows: [],
-    },
+    missingTables ? missingTable("FROM stability_index_samples", "stability_index_samples") : matchFirst("FROM stability_index_samples", {
+      stored_at: NOW - (noisy ? 20_000 : 60),
+      score: 82,
+      band: "STABLE",
+      methodology_version: "v1",
+      ...(!noisy ? { input_snapshot: dex.psiInputSnapshot ?? JSON.stringify({
+        universeCoverage: {
+          expected: 200,
+          present: 200,
+          admittedSupply: 200,
+          missingFromCacheIds: [],
+          supplyUnavailableIds: [],
+          trendUnavailableIds: [],
+        },
+      }) } : {}),
+    }),
     ...(missingTables ? [
       missingTable("FROM stress_signals_latest", "stress_signals_latest"),
       missingTable("FROM stress_signals", "stress_signals"),
@@ -527,10 +516,7 @@ function healthyD1(
     ...depegCanaryFixtures().map((fixture) => missingTables
       ? { ...fixture, ...missingTable(fixture.match, "depeg canary source") }
       : fixture),
-    {
-      match: "INSERT INTO cache",
-      rows: [],
-    },
+    matchRows("INSERT INTO cache"),
   ]);
 }
 
@@ -639,7 +625,10 @@ describe("worker data invariant canaries", () => {
     const insert = sqlite.prepare(yieldClass
       ? TAPE_YIELD_INSERT
       : "INSERT INTO stress_signals VALUES ('a', ?, 1, 'CALM', '{}')");
-    for (const at of new Set([sourceMax - (gap ?? 0), oldest, sourceMax])) if (at <= sourceMax) insert.run(at);
+    for (const at of new Set([sourceMax - (gap ?? 0), oldest, sourceMax])) if (at <= sourceMax) {
+      insert.run(at);
+      if (!yieldClass) await writeDewsPublishedGeneration(db, at, ["a"]);
+    }
     if (stale) sqlite.prepare(TAPE_YIELD_INSERT).run(now - 200000);
     if (gap != null) sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run(tapeProjectorCursorKey(eventClass), String(sourceMax - gap), now);
@@ -729,6 +718,10 @@ describe("worker data invariant canaries", () => {
          selected_apy_30d,selected_reason,alternatives_json,created_at)
         VALUES ('g','a','a','a','a',1,'a','[]',${NOW - 7000});
     `);
+    for (const at of [NOW - 12000, NOW - 11000, NOW - 60]) await writeDewsPublishedGeneration(db, at, ["a"]);
+    // Unpublished rows on either side of the queue must not move either clock.
+    sqlite.prepare("INSERT INTO stress_signals VALUES ('a', ?, 1, 'CALM', '{}')").run(NOW - 12500);
+    sqlite.prepare("INSERT INTO stress_signals VALUES ('a', ?, 1, 'CALM', '{}')").run(NOW);
     sqlite.prepare(TAPE_YIELD_INSERT).run(NOW - 8000);
     const insertV2 = sqlite.prepare(TAPE_SCORE_V2_INSERT);
     insertV2.run("up", NOW - 10000, "organic-grade-change", "B+", NOW - 10000, null);
@@ -874,7 +867,7 @@ describe("worker data invariant canaries", () => {
     const observedAt = Date.parse(`${recordDate}T00:00:00Z`) / 1000 + 5 * 86_400 + offset;
     vi.useFakeTimers();
     vi.setSystemTime(new Date(observedAt * 1000));
-    const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: gbpCanaryCacheRows({ recordDate, fetchedAt: observedAt }) }]);
+    const db = mockD1([matchCacheLookup(gbpCanaryCacheRows({ recordDate, fetchedAt: observedAt }))]);
     const summary = await runCanaryChecks(db, { mode: "status", observedAt });
     for (const currency of ["gbp", "usd"]) {
       expect(findCheck(summary, `yield-${currency}-benchmark-current`)).toMatchObject({
@@ -886,7 +879,7 @@ describe("worker data invariant canaries", () => {
 
   it.each(["{}", "{", '{"consecutiveFreshRuns":-1}', '{"consecutiveFreshRuns":1.5}'])(
     "keeps malformed benchmark publication streak unknown (%s)", async (streakValue) => {
-      const summary = await runNow(mockD1([{ match: "FROM cache WHERE key = ?", rows: gbpCanaryCacheRows({ streakValue }) }]));
+      const summary = await runNow(mockD1([matchCacheLookup(gbpCanaryCacheRows({ streakValue }))]));
       for (const currency of ["gbp", "usd"]) {
         expect(findCheck(summary, `yield-${currency}-benchmark-current`)).toMatchObject({
           executionStatus: "failed", executionFailureReason: "benchmark-fresh-streak-unavailable",
@@ -946,7 +939,11 @@ describe("worker data invariant canaries", () => {
         metadata: expect.objectContaining({ rowCount: 368, latestPublishedRows: 368, latestGenerationPublishedRows: 367 }) }, false],
   ] as const)("DEX publication check: %s", async (_label, fixtureOpts, expected, worstOk) => {
     useCanaryClock();
-    const summary = await runNow(healthyD1(fixtureOpts));
+    const db = healthyD1(fixtureOpts);
+    const summary = await runNow(db);
+    const query = db.getHistory().find(({ sql }) => sql.includes("canary-dex-current-summary"));
+    expect(query?.sql).toBeDefined();
+    expect(query?.sql).not.toContain("current_row_count");
     expect(findCheck(summary, "dex-liquidity-current-publication")).toMatchObject(expected);
     if (worstOk) expect(summary.worstStatus).toBe("ok");
   });
@@ -1158,6 +1155,12 @@ describe("pricing canaries", () => {
   it("fails closed when the run does not report priced coverage", async () => {
     expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({ includeCoverage: false }))).toMatchObject({
       status: "error", executionStatus: "failed", executionFailureReason: "active-price-coverage-unreported",
+    });
+  });
+
+  it("withholds pricing coverage from a future run", async () => {
+    expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({ startedAt: NOW + 86400 }))).toMatchObject({
+      executionFailureReason: "sync-stablecoins-run-future-timestamp", metadata: { runAgeSec: null },
     });
   });
 

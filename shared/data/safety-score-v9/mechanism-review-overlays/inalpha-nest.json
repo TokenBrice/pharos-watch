@@ -1,0 +1,90 @@
+{
+  "overlays": [
+    {
+      "_order": 311,
+      "assetId": "inalpha-nest",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Nest available vaults (nALPHA)",
+          "url": "https://docs.nest.credit/about/available-vaults/"
+        },
+        {
+          "label": "Nest vaults (hourly NAV checks)",
+          "url": "https://docs.nest.credit/about/vaults/"
+        },
+        {
+          "label": "Nest liquidity and redemptions",
+          "url": "https://docs.nest.credit/about/liquidity-and-redemptions/"
+        },
+        {
+          "label": "Nest flow of funds",
+          "url": "https://docs.nest.credit/security-and-compliance/flow-of-funds/"
+        },
+        {
+          "label": "Legacy inALPHA price API",
+          "url": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/price"
+        },
+        {
+          "label": "Legacy inALPHA positions API",
+          "url": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/positions"
+        },
+        {
+          "label": "Legacy inALPHA last-price-update API",
+          "url": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/last-price-update"
+        },
+        {
+          "label": "Nest terms and conditions",
+          "url": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        }
+      ],
+      "notes": "October 2, 2026 identity correction: this overlay previously cited active nest-alpha-vault, a different contract from legacy inALPHA. The hourly numeric cadence is withdrawn; the exact legacy API has only February 23 last-update observations. Source-scope correction researched 2026-10-20: the limited valuationCadence component is likewise unavailable for the exact legacy token. Legal enforceability and recovery were graded weak without a measured holder-claim impairment or an evidenced recovery deficiency. Nest's interface risk allocation and software/third-party disclaimers are not an exact-token priority instrument or recovery assessment. Those components now remain unavailable rather than weak-from-missing. No original review start or authority pin is renewed; unrelated historical components are unchanged and not re-attested. Source-scoped correction.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The exact legacy inALPHA positions endpoint does not provide a complete current reconciled book or portfolio WAM/WAL. The active nALPHA directory refers to another token, 0x593ccca4c4bf58b7526a4c164ceef4003c6388db, and cannot identify the legacy 0x64ab176c545bb85eca75d53c3ffcb361deafb855 book.",
+          "sourceUrl": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/positions"
+        },
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "Exact legacy vault 0x64ab176c545bb85eca75d53c3ffcb361deafb855 last-price-update returned February 23, 2026 observations on October 2. Active nest-alpha-vault is different contract 0x593ccca4c4bf58b7526a4c164ceef4003c6388db and cannot supply legacy valuation cadence.",
+          "sourceUrl": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/last-price-update"
+        }
+      },
+      "components": {
+        "valuationCadence": {
+          "applicability": "unavailable",
+          "rationale": "The cited active-vault disclosure does not establish a cadence for legacy inALPHA. Its exact last-price-update endpoint still exposes only February 23, 2026 observations when researched 2026-10-20; an old last update and a different token's operating process cannot support a current limited cadence claim.",
+          "sourceUrl": "https://api.nest.credit/v1/vaults/nest-alpha-lp-vault/last-price-update"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. The cited Nest terms govern interface/protocol use and allocate market, code and third-party-service risk to users; they do not establish the legal priority or impairment of the exact legacy inALPHA holder claim. Searched exact legacy positions/price, current vault directory, flow of funds and binding terms on 2026-10-20 without finding a legacy-token enforceable holder instrument. Missing claim evidence is not a measured weak legal right; the original review start is retained.",
+          "sourceUrl": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. The original weak recovery grade has no measured loss-workout or recovery deficiency in its cited source set. Exact legacy APIs and current Nest terms, liquidity and flow-of-funds disclosures searched 2026-10-20 do not publish a legacy inALPHA holder waterfall, funded first-loss layer, workout procedure or recapitalization commitment. Unestablished recovery design remains unavailable, not weak; original review start is unchanged.",
+          "sourceUrl": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        },
+        "seniority": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -166,6 +166,7 @@ export async function runMintBurnGrowthWatchdog(
     throw new Error("Mint/burn growth watchdog row count unavailable");
   }
   const rowCount = row.rowCount;
+  const growthFinding = rowCount >= MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD;
   const activity = await loadCollapsedLegs(
     db,
     Math.floor(Date.now() / 1000),
@@ -193,12 +194,12 @@ export async function runMintBurnGrowthWatchdog(
       metadata: {
         ...metadata,
         reason: activity.reason,
-        firedRuleIds: [],
+        rowCountThresholdExceeded: growthFinding,
+        firedRuleIds: growthFinding ? ["mint-burn-row-growth"] : [],
       },
     });
   }
 
-  const growthFinding = rowCount >= MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD;
   const activityFinding = activity.legs.length > 0;
   if (!growthFinding && !activityFinding) {
     return createCronResult({

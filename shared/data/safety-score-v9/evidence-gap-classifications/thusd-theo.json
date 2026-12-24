@@ -1,0 +1,550 @@
+{
+  "entries": [
+    {
+      "_order": 523,
+      "id": "uw-thusd-theo-be974cb6665e0309",
+      "assetId": "thusd-theo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:651f0355c23e76f1f43f9175",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R37)",
+      "sourcesRefs": [
+        "source:915dedcb33e6e25264eb42b5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:c66854970c8696370bb24c14",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:71d4baffa652997709208bdf",
+        "surface:811ec41ca2df196e7b50d5d8",
+        "surface:c9d91cdfa015f0ec74ab484f"
+      ],
+      "rationale": "For the exact gold-carry reserve slice, maturityDaysMax and liquidityHorizon remain undisclosed. Lease terms, maturity-ladder construction, futures-market depth, and institutional counterparties are described, but no numerical longest lease term or bounded whole-slice cash-realization horizon is published. Market depth and collateral insurance are not liquidity guarantees."
+    },
+    {
+      "_order": 524,
+      "id": "uw-thusd-theo-be1bbc87b3174dd1",
+      "assetId": "thusd-theo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:651f0355c23e76f1f43f9175",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R37)",
+      "sourcesRefs": [
+        "source:915dedcb33e6e25264eb42b5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:c66854970c8696370bb24c14",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:71d4baffa652997709208bdf",
+        "surface:811ec41ca2df196e7b50d5d8",
+        "surface:c9d91cdfa015f0ec74ab484f"
+      ],
+      "rationale": "For the exact gold-carry reserve slice, maturityDaysMax and liquidityHorizon remain undisclosed. Lease terms, maturity-ladder construction, futures-market depth, and institutional counterparties are described, but no numerical longest lease term or bounded whole-slice cash-realization horizon is published. Market depth and collateral insurance are not liquidity guarantees."
+    },
+    {
+      "_order": 525,
+      "id": "uw-thusd-theo-c45595d265e57fe2",
+      "assetId": "thusd-theo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9c0f8b4554581ebba8504c2e",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R37)",
+      "sourcesRefs": [
+        "source:adb3cd14fe726aad476c10fb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:c66854970c8696370bb24c14",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:71d4baffa652997709208bdf"
+      ],
+      "rationale": "For thUSD’s exact thBILL reserve slice, no contractual maturityDaysMax or bounded whole-position liquidityHorizon is disclosed. ULTRA/FILQ custody and daily NAV are published; thBILL docs advertise T+1 while the website advertises T+0, neither a stress-inclusive hard maximum. Holders have no direct fund-unit claim. Short-duration fund language cannot be converted into a maturity maximum."
+    },
+    {
+      "_order": 526,
+      "id": "uw-thusd-theo-39c4bae2da0cced3",
+      "assetId": "thusd-theo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9c0f8b4554581ebba8504c2e",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R37)",
+      "sourcesRefs": [
+        "source:adb3cd14fe726aad476c10fb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:c66854970c8696370bb24c14",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:71d4baffa652997709208bdf"
+      ],
+      "rationale": "For thUSD’s exact thBILL reserve slice, no contractual maturityDaysMax or bounded whole-position liquidityHorizon is disclosed. ULTRA/FILQ custody and daily NAV are published; thBILL docs advertise T+1 while the website advertises T+0, neither a stress-inclusive hard maximum. Holders have no direct fund-unit claim. Short-duration fund language cannot be converted into a maturity maximum."
+    },
+    {
+      "_order": 527,
+      "id": "uw-thusd-theo-3c902d363b2296d4",
+      "assetId": "thusd-theo",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R37)",
+      "sourcesRefs": [
+        "source:304ff3823af33ad967635d46"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a9140b38fb62f4b0fe4c4535",
+        "surface:b8a76776a067dd3dc50821a7",
+        "surface:bf5ea1090b1bd5deefcd16f0",
+        "surface:c66854970c8696370bb24c14",
+        "surface:4a2db82d3ad91cac767c9d77",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:ce904464faefe8fdca9e31c6",
+        "surface:da183c45cad91a4d30b27dc6",
+        "surface:c9d91cdfa015f0ec74ab484f",
+        "surface:71d4baffa652997709208bdf",
+        "surface:4999547f6fe5ea87188816b3"
+      ],
+      "rationale": "For each asset’s mint reconciliation datum, no explicit periodic whole-supply liability/backing reconciliation procedure and frequency is disclosed. Dashboard reserve and custody attestations, fund NAV reporting, contract roles, signed mint orders, and partial API composition are available; none proves recurring reconciliation of all minted and cross-chain liabilities to the complete offchain asset book. Daily fund NAV is not token-liability reconciliation."
+    },
+    {
+      "_order": 1947,
+      "id": "rs2047-thusd-gold-lease-liquidity-20261030",
+      "assetId": "thusd-theo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:77b7aab428e2583a04ada2a8",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:4f57a9b21117d3138d52b30e",
+        "source:57871918792cf88cd48c5873",
+        "source:a9e2c5fcd193cb5345ff6424",
+        "source:fc0f361bfaf4df47bfe198de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:c46fa552f7cc66d58900169b",
+        "surface:a2d3e4401316989e984e555a",
+        "surface:d2b6a77458c033f84b26ff30",
+        "surface:4181400ed51ffc16cb18cc02",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:9cd4969eb90274d37741819e"
+      ],
+      "rationale": "The reviewed October 29 composition gives the gold lease book 46.60% of the book, and the required datum is a bounded whole-position interval to realize that slice as USD. The live issuer transparency page groups only USDC, USDT and metals cash as reserves 'for redemptions and instant liquidity'; the leased metals sit under actively-deployed positions with an amount and no deadline. The credit-desk page prices lease tenor and recall notice as negotiated per counterparty ('a lease that can be recalled at a few days' notice ... months') without publishing a thUSD book-level tenor ladder or the recall right actually held, and direct minting/redemption of the metal tokens is not open (thSLVR has no secondary venue). Market depth of the gold leasing market, transfer speed of a metal token, and generic 'short revolving leases' language cannot be converted into a full-position realization maximum, so liquidityHorizon stays unknown. This replaces no prior classification for this exposure; the older thBILL-slice conclusion is restated here for a different exposure with fresh dated sources."
+    },
+    {
+      "_order": 1948,
+      "id": "rs2047-thusd-gold-lease-maturity-20261030",
+      "assetId": "thusd-theo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:77b7aab428e2583a04ada2a8",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:57871918792cf88cd48c5873",
+        "source:fc0f361bfaf4df47bfe198de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:c46fa552f7cc66d58900169b",
+        "surface:a2d3e4401316989e984e555a",
+        "surface:d2b6a77458c033f84b26ff30",
+        "surface:4181400ed51ffc16cb18cc02",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:9cd4969eb90274d37741819e"
+      ],
+      "rationale": "No contractual maturityDaysMax is published for the gold lease book. The issuer's lease documentation states only qualitative tenor pricing (longer commitments pay more; term leases 'tie the metal up for the term') and the risk page describes lessee margin, guarantees and title retention without any dated book. A weighted-average tenor, a typical lease length or the 'months' example cannot be converted into a hard maximum, and assetClass 'other' is not a policy maturity-not-applicable class, so the datum remains undisclosed rather than derivable."
+    },
+    {
+      "_order": 1949,
+      "id": "rs2047-thusd-silver-lease-liquidity-20261030",
+      "assetId": "thusd-theo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:c9399814c2f335f981878c8c",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:4f57a9b21117d3138d52b30e",
+        "source:57871918792cf88cd48c5873",
+        "source:a9e2c5fcd193cb5345ff6424",
+        "source:fc0f361bfaf4df47bfe198de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:c46fa552f7cc66d58900169b",
+        "surface:a2d3e4401316989e984e555a",
+        "surface:d2b6a77458c033f84b26ff30",
+        "surface:4181400ed51ffc16cb18cc02",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:9cd4969eb90274d37741819e"
+      ],
+      "rationale": "The silver lease book is 23.69% of the book. The issuer's live transparency page keeps it out of the instant-liquidity reserve; the credit-desk page says the silver book is smaller and less liquid than gold and that each book's rate is set separately, and the metal-token page states that direct redemption of thSLVR is not yet open and secondary liquidity 'is in the works'. With no open issuer redemption, no secondary venue and no published recall right or lease tenor, no full-position USD realization interval can be established; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1950,
+      "id": "rs2047-thusd-silver-lease-maturity-20261030",
+      "assetId": "thusd-theo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:c9399814c2f335f981878c8c",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:57871918792cf88cd48c5873",
+        "source:a9e2c5fcd193cb5345ff6424"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:c46fa552f7cc66d58900169b",
+        "surface:a2d3e4401316989e984e555a",
+        "surface:d2b6a77458c033f84b26ff30",
+        "surface:4181400ed51ffc16cb18cc02",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:9cd4969eb90274d37741819e"
+      ],
+      "rationale": "No contractual maturityDaysMax is published for the silver lease book: the issuer discloses no lease-maturity ladder, the term structure is described only as negotiated per counterparty, and the metal-token redemption process is not open. Nothing in the current disclosures states a hard maximum tenor, so the datum remains undisclosed; converting 'more sensitive to the industrial cycle' or a qualitative 'months' tenor into days would be inventing a bound."
+    },
+    {
+      "_order": 1951,
+      "id": "rs2047-thusd-futures-account-liquidity-20261030",
+      "assetId": "thusd-theo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:9579a060a967672128c1d924",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:4f57a9b21117d3138d52b30e",
+        "source:28387d2aa9c6e5927dee3a70",
+        "source:fc0f361bfaf4df47bfe198de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:c46fa552f7cc66d58900169b",
+        "surface:a2d3e4401316989e984e555a",
+        "surface:d2b6a77458c033f84b26ff30",
+        "surface:4181400ed51ffc16cb18cc02",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:9cd4969eb90274d37741819e"
+      ],
+      "rationale": "The futures-account slice is 18.79% of the book: cash and T-bills held as FCM margin against short CME gold futures. The issuer publishes the T-bill collateral and a 3-sigma single-day margin invariant but no margin-call calendar, no close-out procedure and no maximum interval to convert FCM equity to USD, and its transparency page excludes the futures account from the instant-liquidity reserve. CFTC segregation and T-bill assets shorten credit risk; they do not by themselves bound realization of the whole margin position, so liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1952,
+      "id": "rs2047-thusd-futures-account-maturity-20261030",
+      "assetId": "thusd-theo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:9579a060a967672128c1d924",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:28387d2aa9c6e5927dee3a70",
+        "source:fc0f361bfaf4df47bfe198de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:c46fa552f7cc66d58900169b",
+        "surface:a2d3e4401316989e984e555a",
+        "surface:d2b6a77458c033f84b26ff30",
+        "surface:4181400ed51ffc16cb18cc02",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:9cd4969eb90274d37741819e"
+      ],
+      "rationale": "The issuer states that cash FCM collateral is held in T-bills but publishes no instrument list, weighted maturity or hard maximum maturity for that collateral, and no maturity-applicability proof for the exposure. There is therefore no contractual maturityDaysMax to admit, and the futures account is not a policy maturity-not-applicable asset class, so the datum stays undisclosed."
+    },
+    {
+      "_order": 1953,
+      "id": "rs2047-thusd-secured-credit-liquidity-20261030",
+      "assetId": "thusd-theo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:3d493e3351968bd2471566fd",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:5e6660858bcecac92e169965",
+        "source:4f57a9b21117d3138d52b30e",
+        "source:fc0f361bfaf4df47bfe198de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:c46fa552f7cc66d58900169b",
+        "surface:a2d3e4401316989e984e555a",
+        "surface:d2b6a77458c033f84b26ff30",
+        "surface:4181400ed51ffc16cb18cc02",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:9cd4969eb90274d37741819e"
+      ],
+      "rationale": "The secured credit book is 3.70% of the book (USD 4,997,500 on the live page) and is disclosed only as an amount inside the actively-deployed total; obligors, collateral, tenor and repayment terms are not published. With no stated maturity, amortization or demand feature, no maximum interval to realize the whole position as USD exists in the issuer's disclosures, so liquidityHorizon stays unknown. The 2026-10-29 reserve review already records the same obligor/collateral non-disclosure for the composition review."
+    },
+    {
+      "_order": 1954,
+      "id": "rs2047-thusd-secured-credit-maturity-20261030",
+      "assetId": "thusd-theo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:3d493e3351968bd2471566fd",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:5e6660858bcecac92e169965",
+        "source:fc0f361bfaf4df47bfe198de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75acc081ffd4e188be1db7ff",
+        "surface:c46fa552f7cc66d58900169b",
+        "surface:a2d3e4401316989e984e555a",
+        "surface:d2b6a77458c033f84b26ff30",
+        "surface:4181400ed51ffc16cb18cc02",
+        "surface:3ee7ee3a57bb06959b439a60",
+        "surface:9cd4969eb90274d37741819e"
+      ],
+      "rationale": "No contractual maturityDaysMax is published for the secured credit book: the issuer discloses neither the loan terms nor a maximum tenor, and the composition review's known-unknown note already records that the book's obligors, collateral and tenor are unpublished. A hard maximum cannot be derived from the 3.72% weight or from the generic description of a secured credit line, so the datum stays undisclosed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 580,
+      "id": "source:915dedcb33e6e25264eb42b5",
+      "value": {
+        "url": "https://theo.xyz/articles/how-thusd-works-gold-carry-trade-explained",
+        "observedAt": "2026-10-03T22:56:45Z",
+        "datumAsOf": "2026-06-04",
+        "location": "Yield Stream 1: The Gold Lease",
+        "excerpt": "the borrower returns the same physical gold at the end of the term, plus interest.",
+        "assertion": "Gold leases are term-based; neither the longest lease term nor whole-position stressed cash settlement is specified."
+      }
+    },
+    {
+      "_order": 581,
+      "id": "source:adb3cd14fe726aad476c10fb",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thbill/mint-and-redeem.md",
+        "observedAt": "2026-10-03T22:56:45Z",
+        "datumAsOf": null,
+        "location": "What holders receive",
+        "excerpt": "Holders have no claim on the underlying fund units or the securities held by those funds.",
+        "assertion": "The reserve claim is thBILL, not direct Treasury ownership; underlying fund short duration does not establish a claim maximum."
+      }
+    },
+    {
+      "_order": 2659,
+      "id": "source:4f57a9b21117d3138d52b30e",
+      "value": {
+        "url": "https://app.theo.xyz/transparency",
+        "observedAt": "2026-10-30T11:02:30Z",
+        "datumAsOf": "2026-10-30",
+        "location": "Reserve composition / Liquidity Reserve",
+        "excerpt": "### Liquidity Reserve\n\nStablecoin and USD reserves for redemptions and instant liquidity\n\n**$520,889**0.39%",
+        "assertion": "The issuer's live transparency page reserves the 'instant liquidity' grouping for USDC, USDT and metals cash only; the leased metals, futures-account and secured-credit positions sit under 'Actively Deployed' with no realization deadline."
+      }
+    },
+    {
+      "_order": 2660,
+      "id": "source:57871918792cf88cd48c5873",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thgold-and-thslvr/how-thgold-and-thslvr-generate-yield.md",
+        "observedAt": "2026-10-30T11:02:28Z",
+        "datumAsOf": null,
+        "location": "Why duration matters",
+        "excerpt": "A lease that can be recalled at a few days' notice is worth less to a borrower than one they can rely on for months, and it is priced accordingly.",
+        "assertion": "Lease recall notice and term length are described only as negotiated per counterparty; the issuer publishes no thUSD book-level tenor ladder, recall right or maximum realization interval, and explicitly says the desk does not match leases ounce for ounce."
+      }
+    },
+    {
+      "_order": 2661,
+      "id": "source:a9e2c5fcd193cb5345ff6424",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thgold-and-thslvr/mint-and-redeem.md",
+        "observedAt": "2026-10-30T11:02:48Z",
+        "datumAsOf": null,
+        "location": "Mint & redeem",
+        "excerpt": "**Coming soon.** Direct minting and redemption of thGOLD and thSLVR are not yet open. ... thGOLD can be bought on secondary venues and staked as normal. Secondary liquidity for thSLVR is in the works.",
+        "assertion": "The metal positions backing thUSD have no open issuer redemption window and thSLVR has no secondary venue today, so neither a redemption settlement maximum nor a market exit bound exists for those slices."
+      }
+    },
+    {
+      "_order": 2662,
+      "id": "source:fc0f361bfaf4df47bfe198de",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thusd/risks.md",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "Counterparty and custody",
+        "excerpt": "Theo maintains tight margin requirements and guarantees from lessees and only leases to counterparties with excellent credit profile.",
+        "assertion": "The issuer's own risk page discusses lease-counterparty, custodian, margin and bridge risk but publishes no liquidity-horizon, recall or maturity bound for any reserve leg."
+      }
+    },
+    {
+      "_order": 2663,
+      "id": "source:28387d2aa9c6e5927dee3a70",
+      "value": {
+        "url": "https://docs.theo.xyz/products/thusd/how-thusd-generates-yield.md",
+        "observedAt": "2026-10-30T11:02:27Z",
+        "datumAsOf": null,
+        "location": "What happens to $100",
+        "excerpt": "Cash held as FCM collateral sits in t-bills and earns the t-bill rate.",
+        "assertion": "The futures leg is described as T-bill-collateralised FCM margin with no stated close-out, margin-call or cash-realization maximum."
+      }
+    },
+    {
+      "_order": 2664,
+      "id": "source:5e6660858bcecac92e169965",
+      "value": {
+        "url": "https://app.theo.xyz/transparency",
+        "observedAt": "2026-10-30T11:02:30Z",
+        "datumAsOf": "2026-10-30",
+        "location": "Reserve composition / Actively Deployed",
+        "excerpt": "### Actively Deployed\n\nActive positions\n\n**$134,485,270**99.61%  ... Secured Credit $4,997,500 3.72%",
+        "assertion": "The secured-credit book is published only as an amount inside the actively-deployed total, with no obligor, collateral, tenor or liquidation timetable."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1532,
+      "id": "surface:811ec41ca2df196e7b50d5d8",
+      "value": "https://docs.theo.xyz/products/thusd.md"
+    },
+    {
+      "_order": 3461,
+      "id": "surface:c46fa552f7cc66d58900169b",
+      "value": "https://docs.theo.xyz/products/thusd/how-thusd-generates-yield.md"
+    },
+    {
+      "_order": 3462,
+      "id": "surface:a2d3e4401316989e984e555a",
+      "value": "https://docs.theo.xyz/products/thgold-and-thslvr/how-thgold-and-thslvr-generate-yield.md"
+    },
+    {
+      "_order": 3463,
+      "id": "surface:d2b6a77458c033f84b26ff30",
+      "value": "https://docs.theo.xyz/products/thgold-and-thslvr/mint-and-redeem.md"
+    },
+    {
+      "_order": 3464,
+      "id": "surface:4181400ed51ffc16cb18cc02",
+      "value": "https://docs.theo.xyz/products/thusd/risks.md"
+    }
+  ]
+}

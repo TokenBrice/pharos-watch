@@ -148,7 +148,7 @@
           "observedBlock": 26095940,
           "source": "onchain"
         },
-        "capDescription": "CurrencyOS.addYamato/setDeps (registering new Yamato mint sources) and its UUPS _authorizeUpgrade are both gated onlyGovernance.",
+        "capDescription": "CurrencyOS.addYamato (registering new Yamato mint sources), the CurrencyOS UUPS _authorizeUpgrade and Yamato.setDeps (replacing Yamato's module contracts) are all gated onlyGovernance.",
         "sources": [
           {
             "label": "CurrencyOS contract on Etherscan",

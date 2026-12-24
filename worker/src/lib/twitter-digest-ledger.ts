@@ -1,3 +1,4 @@
+import { getCache, getCaches } from "./db-cache";
 import { z } from "zod";
 import { throwIfAborted } from "./abort";
 import { runWithOverloadRetry } from "./d1-overload-retry";
@@ -47,7 +48,7 @@ const TwitterDigestDeliveryRecordSchema = z.object({
   schemaVersion: z.literal(1),
   state: z.enum(["queued", "sending", "sent", "execution_unknown", "failed"]),
   editionNumber: z.number().nullable().default(null),
-  attempts: z.number(),
+  attempts: z.number().int().nonnegative(),
   createdAt: z.number(),
   updatedAt: z.number(),
   sendingAt: z.number().optional(),
@@ -83,6 +84,29 @@ function isLegacyDeliveryMarker(value: string): boolean {
   return parsed.state === "sent" || (parsed.state == null && typeof parsed.sentAt === "number");
 }
 
+export async function readTwitterLedgerDelivered(db: D1Database, key: string, signal?: AbortSignal): Promise<boolean> {
+  const marker = await getCache(db, key, signal, undefined, { waitOutResourceWindow: true });
+  return marker != null && isLegacyDeliveryMarker(marker.value);
+}
+
+export function dailyTwitterMarkerKey(date: string): string {
+  return `daily-digest:twitter-sent:${date}`;
+}
+
+export async function readRetryableTwitterKeys(db: D1Database, keys: readonly string[], signal?: AbortSignal): Promise<string[]> {
+  const rows = await getCaches(db, keys, signal);
+  return [...rows].flatMap(([key, { value }]) => {
+    const record = parseRecord(value);
+    return record && (record.state === "queued" || record.state === "failed")
+      && record.attempts < TWITTER_DIGEST_MAX_ATTEMPTS ? [key] : [];
+  });
+}
+
+function readLedgerRow(db: D1Database, key: string, signal?: AbortSignal) {
+  return runWithOverloadRetry(() =>
+    db.prepare("SELECT value FROM cache WHERE key = ?").bind(key).first<{ value: string }>(), 3, signal);
+}
+
 /** Existing editions need durable evidence before another attempt is allowed. */
 export async function readTwitterDigestDeliveryStatus(
   db: D1Database,
@@ -98,7 +122,7 @@ export async function readTwitterDigestDeliveryStatus(
   }
   if (record.state === "sent") return "skipped: already-sent";
   if (record.state === "execution_unknown") return "skipped: execution-unknown";
-  if (record.state === "failed" && record.attempts >= TWITTER_DIGEST_MAX_ATTEMPTS) {
+  if (record.state !== "sending" && record.attempts >= TWITTER_DIGEST_MAX_ATTEMPTS) {
     return "skipped: attempt-limit";
   }
   // The claim owner resolves live/expired sending and fences every attempt.
@@ -129,14 +153,7 @@ async function replaceRecord(
   // pre-write value. Read the row back: only the intended record (including
   // this claim's token) proves the write landed; a different record is a lost
   // fence.
-  const row = await runWithOverloadRetry(() =>
-    db
-      .prepare("SELECT value FROM cache WHERE key = ?")
-      .bind(key)
-      .first<{ value: string }>(),
-    3,
-    signal,
-  );
+  const row = await readLedgerRow(db, key, signal);
   throwIfAborted(signal);
   if (!row) throw new Error(`Twitter digest delivery ledger disappeared (${key})`);
   return row.value === nextValue;
@@ -180,25 +197,55 @@ export async function queueTwitterDigestDelivery(
   return { queued, queuedValue, inserted: Number(insert.meta.changes ?? 0) === 1 };
 }
 
+async function reconcileSendingClaim(
+  db: D1Database, key: string, candidateValue: string, candidate: TwitterDigestDeliveryRecord,
+  nowSec: number, signal?: AbortSignal,
+): Promise<TwitterDigestLedgerResult> {
+  if (nowSec - (candidate.sendingAt ?? candidate.updatedAt) < TWITTER_DIGEST_SENDING_TTL_SEC) {
+    return { status: "skipped", reason: "in-flight" };
+  }
+  const executionUnknown: TwitterDigestDeliveryRecord = {
+    ...candidate,
+    state: "execution_unknown",
+    updatedAt: nowSec,
+    completedAt: nowSec,
+    lastError: "delivery_owner_lost",
+  };
+  if (!(await replaceRecord(db, key, candidateValue, executionUnknown, signal))) {
+    return { status: "skipped", reason: "in-flight" };
+  }
+  logExecutionUnknown(key, candidate.attempts, "delivery_owner_lost");
+  return { status: "skipped", reason: "execution-unknown" };
+}
+
+/** Settle abandoned claims even after the edition leaves the retry window. */
+export async function reconcileAbandonedTwitterClaims(db: D1Database, nowSec: number, signal?: AbortSignal) {
+  const cutoff = nowSec - TWITTER_DIGEST_SENDING_TTL_SEC;
+  const rows = await db.prepare(`SELECT key, value FROM cache
+    WHERE (key GLOB 'daily-digest:twitter-sent:*' OR key GLOB 'weekly-recap:twitter-sent:*')
+      AND updated_at <= ?
+      AND CASE WHEN json_valid(value) THEN
+        json_extract(value, '$.state') = 'sending' AND COALESCE(json_extract(value, '$.sendingAt'), updated_at) <= ?
+      END
+    ORDER BY updated_at LIMIT 10`).bind(cutoff, cutoff).all<{ key: string; value: string }>();
+  for (const { key, value } of rows.results) {
+    const record = parseRecord(value);
+    if (record?.state === "sending") await reconcileSendingClaim(db, key, value, record, nowSec, signal);
+  }
+}
+
 async function claimDelivery(
   db: D1Database,
   key: string,
   editionNumber: number | null,
-  nowSec: number,
   signal?: AbortSignal,
 ): Promise<{ record: TwitterDigestDeliveryRecord; value: string } | TwitterDigestLedgerResult> {
+  const nowSec = Math.floor(Date.now() / 1000);
   const { queued, queuedValue, inserted } = await queueTwitterDigestDelivery(db, key, editionNumber, nowSec, signal);
   let candidate = queued;
   let candidateValue = queuedValue;
   if (!inserted) {
-    const row = await runWithOverloadRetry(() =>
-      db
-        .prepare("SELECT value FROM cache WHERE key = ?")
-        .bind(key)
-        .first<{ value: string }>(),
-      3,
-      signal,
-    );
+    const row = await readLedgerRow(db, key, signal);
     if (!row) throw new Error(`Twitter digest delivery ledger disappeared (${key})`);
     candidateValue = row.value;
     const parsed = parseRecord(row.value);
@@ -212,23 +259,9 @@ async function claimDelivery(
     if (candidate.state === "sent") return { status: "skipped", reason: "already-sent" };
     if (candidate.state === "execution_unknown") return { status: "skipped", reason: "execution-unknown" };
     if (candidate.state === "sending") {
-      if (nowSec - (candidate.sendingAt ?? candidate.updatedAt) < TWITTER_DIGEST_SENDING_TTL_SEC) {
-        return { status: "skipped", reason: "in-flight" };
-      }
-      const executionUnknown: TwitterDigestDeliveryRecord = {
-        ...candidate,
-        state: "execution_unknown",
-        updatedAt: nowSec,
-        completedAt: nowSec,
-        lastError: "delivery_owner_lost",
-      };
-      if (!(await replaceRecord(db, key, candidateValue, executionUnknown, signal))) {
-        return { status: "skipped", reason: "in-flight" };
-      }
-      logExecutionUnknown(key, candidate.attempts, "delivery_owner_lost");
-      return { status: "skipped", reason: "execution-unknown" };
+      return reconcileSendingClaim(db, key, candidateValue, candidate, nowSec, signal);
     }
-    if (candidate.state === "failed" && candidate.attempts >= TWITTER_DIGEST_MAX_ATTEMPTS) {
+    if (candidate.attempts >= TWITTER_DIGEST_MAX_ATTEMPTS) {
       logAttemptsExhausted(key, candidate.attempts);
       return { status: "skipped", reason: "attempt-limit" };
     }
@@ -245,7 +278,9 @@ async function claimDelivery(
     lastError: undefined,
     claimToken: createClaimToken(nowSec),
   };
-  if (!(await replaceRecord(db, key, candidateValue, sending, signal))) {
+  // Settle the claim before observing cancellation in the pre-send path.
+  throwIfAborted(signal);
+  if (!(await replaceRecord(db, key, candidateValue, sending))) {
     return { status: "skipped", reason: "in-flight" };
   }
   return { record: sending, value: JSON.stringify(sending) };
@@ -256,7 +291,7 @@ function logExecutionUnknown(key: string, attempts: number, error: string): void
     scope: "handler",
     level: "error",
     event: "twitter_digest_execution_unknown",
-    job: "daily-digest",
+    job: key.startsWith("weekly-recap:") ? "weekly-recap" : "daily-digest",
     message: "Twitter digest delivery outcome is unknown; automatic retry is disabled pending manual reconciliation",
     metadata: {
       key,
@@ -272,7 +307,7 @@ function logAttemptsExhausted(key: string, attempts: number): void {
     scope: "handler",
     level: "error",
     event: "twitter_digest_attempts_exhausted",
-    job: "daily-digest",
+    job: key.startsWith("weekly-recap:") ? "weekly-recap" : "daily-digest",
     message: "Twitter digest delivery attempts are exhausted; automatic retry is disabled",
     metadata: {
       key,
@@ -286,13 +321,13 @@ export async function deliverTwitterDigestWithLedger(
   db: D1Database,
   key: string,
   editionNumber: number | null,
-  nowSec: number,
+  _generatedAt: number,
   post: () => Promise<TwitterDigestPostResult>,
   signal?: AbortSignal,
 ): Promise<TwitterDigestLedgerResult> {
   let claim: Awaited<ReturnType<typeof claimDelivery>>;
   try {
-    claim = await claimDelivery(db, key, editionNumber, nowSec, signal);
+    claim = await claimDelivery(db, key, editionNumber, signal);
   } catch (error) {
     throw new TwitterDigestLedgerPersistenceError(`Twitter digest delivery ledger write failed (${key}): ${toErrorMessage(error)}`);
   }
@@ -305,17 +340,18 @@ export async function deliverTwitterDigestWithLedger(
     const failureKind = (error as TwitterDeliveryErrorShape | null)?.twitterDeliveryFailureKind;
     const definitive = failureKind === "definitive_failure";
     const retryable = failureKind === "retryable_failure";
+    const nowSec = Math.floor(Date.now() / 1000);
     const terminal: TwitterDigestDeliveryRecord = {
       ...claim.record,
       state: definitive || retryable ? "failed" : "execution_unknown",
-      attempts: retryable ? Math.max(0, claim.record.attempts - 1) : claim.record.attempts,
+      attempts: retryable && signal?.aborted ? claim.record.attempts - 1 : claim.record.attempts,
       updatedAt: nowSec,
       completedAt: nowSec,
       lastError: toErrorMessage(error).slice(0, 300),
     };
     let persisted: boolean;
     try {
-      persisted = await replaceRecord(db, key, claim.value, terminal, signal);
+      persisted = await replaceRecord(db, key, claim.value, terminal);
     } catch (persistenceError) {
       logExecutionUnknown(key, claim.record.attempts, "terminal_state_persistence_failed");
       throw new TwitterDigestLedgerPersistenceError(`Twitter digest terminal state write failed (${key}): ${toErrorMessage(persistenceError)}`);
@@ -328,6 +364,7 @@ export async function deliverTwitterDigestWithLedger(
     throw error;
   }
 
+  const nowSec = Math.floor(Date.now() / 1000);
   const sent: TwitterDigestDeliveryRecord = {
     ...claim.record,
     state: "sent",
@@ -337,7 +374,7 @@ export async function deliverTwitterDigestWithLedger(
   };
   let sentPersisted: boolean;
   try {
-    sentPersisted = await replaceRecord(db, key, claim.value, sent, signal);
+    sentPersisted = await replaceRecord(db, key, claim.value, sent);
   } catch (error) {
     logExecutionUnknown(key, claim.record.attempts, "accepted_tweet_persistence_failed");
     throw new TwitterDigestLedgerPersistenceError(`Twitter digest sent state write failed (${key}): ${toErrorMessage(error)}`);

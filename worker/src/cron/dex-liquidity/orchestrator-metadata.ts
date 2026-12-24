@@ -1,3 +1,4 @@
+import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import type { HistoricalSnapshotWriteResult, PersistScoresResult } from "./persistence";
 import type { DexLiquidityPostScoreAnalysis } from "./orchestrator-analysis";
 import type { DeadPoolExclusionSummary, DexPricePersistenceDiagnostics } from "./scoring";
@@ -118,6 +119,7 @@ export function buildDexLiquidityCronMetadata(params: {
     ...(qualityReasons.length > 0
       ? { quality: { ...(sourceFamilyDriftFlags.length > 0 ? { degraded: true } : {}), reasons: qualityReasons } }
       : {}),
+    methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION,
     rowsRead: sourceState.primaryRawPoolCount,
     rowsWritten: persistence.skipped || persistence.skippedReason === "liquidity-cadence-reuse"
       ? 0 : scoreState.scoreResults.size,

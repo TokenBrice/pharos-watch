@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_PATHS, getPublicApiAccess, getSiteDataAccess } from "@shared/lib/api-endpoints";
 import { projectStablecoinLiveSummary as project } from "@shared/lib/stablecoin-live-summary";
@@ -106,9 +107,11 @@ describe("site-only stablecoin live summary", () => {
     expect(new TextEncoder().encode(text).length).toBeLessThan(2_048);
     expect(_meta).toMatchObject({ updatedAt: NOW - 60, ageSeconds: 60, status: "fresh",
       freshBudgetSec: 4_800, degradedBudgetSec: 7_200 });
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(NOW - 60));
-    expect(response.headers.get("Cache-Control")).toBe("public, max-age=10, s-maxage=240");
-    expect(response.headers.get("Content-Length")).toBeNull();
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(NOW - 60),
+      "Cache-Control": "public, max-age=10, s-maxage=240",
+      "Content-Length": null,
+    });
     expect(resolveStablecoinDetail).toHaveBeenCalledExactlyOnceWith(db, id, ctx, "provider-key");
   });
 
@@ -220,7 +223,7 @@ describe("site-only stablecoin live summary", () => {
       .toMatchObject({ circulatingPrevWeek: {}, circulatingPrevMonth: {} });
   });
 
-  it("uses supplyChangeBaselines native anchors for native-supply sources without altering provider-history coins", () => {
+  it("uses supplyChangeBaselines native anchors for native-supply sources without altering provider-history coins", async () => {
     // EURS has no reviewed native plan, so every native source is admitted (state-clocked plans admit only onchain-*).
     const postCutover = Date.parse("2026-12-10T12:00:00Z") / 1000;
     const providerTokens = [
@@ -235,6 +238,21 @@ describe("site-only stablecoin live summary", () => {
       expect(native(source, { week: week(502_000_000, 459_000_000), month: null })).toEqual({ current: 459_466_721, prevWeek: 459_000_000, prevMonth: null });
       expect(native(source, { week: week(0, 0) })).toEqual({ current: 459_466_721, prevWeek: 0, prevMonth: null });
       expect(native(source)).toEqual({ current: 459_466_721, prevWeek: null, prevMonth: null });
+    }
+    // 2026-12-23: CoinGecko counts JPYC's issuer wallets; SBC really moved.
+    // A response cached before the field existed follows the coin's own detail provider.
+    for (const [id, tokensSource, current, week, month, last, kept] of [
+      ["jpyc-jpyc", "coingecko-market-cap", 2_308_150_532, 14_075_482_436, 12_975_482_436, 12_975_482_436, false],
+      ["jpyc-jpyc", undefined, 2_308_150_532, 14_075_482_436, 12_975_482_436, 12_975_482_436, false],
+      ["audf-forte", "coingecko-market-cap", 5_401_357, 5_250_357, 5_250_355, 5_250_357, true],
+      ["sbc-brale", "defillama", 19_222_850, 8_885_239, 10_822_768, 14_254_976, true],
+      ["sbc-brale", undefined, 19_222_850, 8_885_239, 10_822_768, 14_254_976, true],
+    ] as const) {
+      resolveDetail.mockResolvedValue(resolved({
+        currentCirculatingUSD: { peggedVAR: 1 }, currentCirculatingNative: current, currentSupplyObservedAt: NOW, tokensSource,
+        tokens: [[30, month], [7, week], [0, last]].map(([days, native]) => ({ date: NOW - days! * DAY, totalCirculating: { peggedVAR: native! } })),
+      }));
+      expect(await (await live(id)).json(), id).toMatchObject({ nativeSupply: { current, prevWeek: kept ? week : null, prevMonth: kept ? month : null } });
     }
     // Non-native provider sources carrying partial/null baselines keep same-producer token history.
     for (const source of ["defillama", "coingecko-fallback"] as const) {
@@ -260,9 +278,11 @@ describe("site-only stablecoin live summary", () => {
       ...(warning && { "Cache-Control": "no-store", Warning: warning }),
     }));
     const response = await live();
-    expect(response.headers.get("X-Data-Freshness")).toBe(status);
-    expect(response.headers.get("X-Data-Freshness-Reason")).toBe(reason);
-    if (warning) expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Data-Freshness": status,
+      "X-Data-Freshness-Reason": reason,
+    });
+    if (warning) expectNoStore(response);
     expect(await response.json()).toMatchObject({ _meta: { updatedAt, status,
       freshBudgetSec: 4_800, degradedBudgetSec: 7_200, ...(warning && { warning }) } });
   });
@@ -275,7 +295,7 @@ describe("site-only stablecoin live summary", () => {
     const response = await live();
     expect(await response.json()).toMatchObject({ _meta: { updatedAt: null, ageSeconds: null, status: "unknown",
       reason: "producer-timestamp-unavailable" } });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
   });
 
   it("retains body producer provenance ahead of newer HTTP clocks", async () => {
@@ -296,7 +316,7 @@ describe("site-only stablecoin live summary", () => {
     resolveDetail.mockResolvedValue(resolved(detail));
     const response = await live();
     expect(response.status).toBe(502);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     expect(await response.json()).toEqual({ error: `Invalid stablecoin detail ${kind}` });
   });
 

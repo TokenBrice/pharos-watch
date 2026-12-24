@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { runLocalTrustedGitleaks } from "../ci/run-gitleaks.ts";
 import { assertPinnedRuntime, readRuntimeVersions, type RuntimeVersions } from "../lib/runtime-guard.mts";
-import { computeReceiptOutcome, explainPrCheckReceipt, firstActionableError, writePrCheckReceipt, type PrCheckReceiptLeaf, type PrReceiptCheckout } from "../lib/pr-check-receipt.mts";
+import { firstActionableError } from "../lib/gate-lanes.mts";
 import { buildPrStaticCheckPlan, createPrStaticLeafCommand, prStaticLeafArgs } from "./run-pr-static-checks.ts";
 import { collectPrTestPaths, selectPlanTestFiles } from "./run-pr-tests.ts";
 import { createPrTestPlan } from "../lib/pr-test-plan.mts";
@@ -22,13 +22,15 @@ import {
   type OutputWriter,
 } from "../lib/report-violations.mts";
 import { PR_DOC_COMMANDS, PR_LOCAL_V9_RESOURCE_COMMAND, PR_PREPARE_COMMANDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
-import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const DOC_CHECK_LANES = PR_DOC_COMMANDS.map((command) => command.id as PrCheckLane);
 const PREPARE_LANES = PR_PREPARE_COMMANDS.map((command) => command.id as PrCheckLane);
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface PrCheckFlags {
+  help?: boolean;
+  json?: boolean;
   forwardedTestArgs: string[];
   noFetch: boolean;
   /** Opt in to the CI-owned pages-artifact lane locally. */
@@ -41,6 +43,9 @@ export type PrCheckLane =
   | "classifier-smoke"
   | "gitleaks"
   | "verified-doc-links"
+  | "agent-guides"
+  | "doc-corpus-budget"
+  | "route-context-budgets"
   | "doc-sync"
   | "doc-ownership-invariants"
   | "doc-artifacts"
@@ -53,6 +58,14 @@ export type PrCheckClassification = Pick<
   DeployClassification,
   "docsChanged" | "docsOnly" | "pagesArtifactRequired" | "pagesChanged"
 > & Partial<Pick<DeployClassification, "v9ResourceRequired">>;
+
+interface LocalLeaf {
+  id: string;
+  command: string;
+  status: "passed" | "failed" | "not-selected" | "deferred-to-ci";
+  durationMs: number;
+  firstError?: string;
+}
 
 interface PrCheckCommand extends SpawnCommand {
   extraEnv?: Record<string, string>;
@@ -67,34 +80,25 @@ export interface RunPrChecksOptions {
   repoRoot?: string;
   runtimeVersions?: () => RuntimeVersions;
   inspectCheckout?: (base: string, head: string) => { headSha: string; requestedHeadSha: string; mergeBase: string; treeClean: boolean };
-  inspectReceiptCheckout?: (base: string) => PrReceiptCheckout;
   selectPlanTestFiles?: (base: string, changedFiles: readonly string[], env: NodeJS.ProcessEnv) => string[];
   runSecrets?: typeof runLocalTrustedGitleaks;
-  writeReceipt?: typeof writePrCheckReceipt;
 }
 
-
 export function extractPrCheckFlags(rest: readonly string[]): PrCheckFlags {
-  const forwardedTestArgs: string[] = [];
-  let noFetch = false;
-  let withPages = false;
-  let plan = false;
-
-  for (const arg of rest) {
-    if (arg === "--no-fetch") {
-      noFetch = true;
-    } else if (arg === "--with-pages") {
-      withPages = true;
-    } else if (arg === "--plan") {
-      plan = true;
-    } else if (arg === "--json") {
-      // The output mode belongs to this runner, not the downstream test lane.
-    } else {
-      forwardedTestArgs.push(arg);
-    }
-  }
-
-  return { forwardedTestArgs, noFetch, withPages, plan };
+  // Vitest owns the remaining arguments, including its own --name=value options.
+  const runner = (arg: string) => /^(?:-h|--(?:help|no-fetch|with-pages|plan|json)(?:=|$))/.test(arg);
+  const { values } = parseStrictCliArgs(rest.filter(runner), { options: {
+    "no-fetch": { type: "boolean" }, "with-pages": { type: "boolean" },
+    plan: { type: "boolean" }, json: { type: "boolean" },
+  } });
+  return {
+    forwardedTestArgs: rest.filter((arg) => !runner(arg)),
+    noFetch: values["no-fetch"] === true,
+    withPages: values["with-pages"] === true,
+    plan: values.plan === true,
+    json: values.json === true,
+    help: values.help === true,
+  };
 }
 
 export function buildPrCheckPlan(
@@ -228,6 +232,9 @@ export function createLaneCommand(
         `--base=${resolvedBaseSha}`, `--head=${head}`,
       ]));
     case "verified-doc-links":
+    case "agent-guides":
+    case "doc-corpus-budget":
+    case "route-context-budgets":
     case "doc-sync":
     case "doc-ownership-invariants":
     case "doc-artifacts":
@@ -257,19 +264,6 @@ export function inspectPrCheckout(base: string, head: string, repoRoot = process
   };
 }
 
-/** Local identity only: do not refresh refs or require a resolvable merge base. */
-export function inspectPrReceiptCheckout(base: string, repoRoot = process.cwd()): PrReceiptCheckout {
-  const git = (...args: string[]) => execFileSync("git", args, {
-    cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
-  }).trim();
-  const headSha = git("rev-parse", "--verify", "HEAD^{commit}");
-  const treeClean = git("status", "--porcelain", "--untracked-files=all").length === 0;
-  let localBaseSha: string | undefined;
-  try { localBaseSha = git("rev-parse", "--verify", `${base}^{commit}`); } catch { /* An unavailable cached base is a limitation, not a failed gate. */ }
-  return { headSha, treeClean, baseRef: base, localBaseSha };
-}
-
 function expandStaticLeaves(
   commands: readonly PrCheckCommand[], changedFiles: readonly string[], base: string, head: string,
 ): PrCheckCommand[] {
@@ -292,47 +286,24 @@ export async function runPrChecks(
     repoRoot = process.cwd(),
     runtimeVersions = readRuntimeVersions,
     inspectCheckout: inspect = (base, head) => inspectPrCheckout(base, head, repoRoot),
-    inspectReceiptCheckout = (base) => inspectPrReceiptCheckout(base, repoRoot),
     selectPlanTestFiles: selectTests = (base, files, env) => selectPlanTestFiles(base, files, env).files,
     runSecrets = runLocalTrustedGitleaks,
-    writeReceipt = writePrCheckReceipt,
   }: RunPrChecksOptions = {},
 ): Promise<number> {
-  // Dispatch before runtime guards, fetches, selection, and the receipt-writing finally block.
-  if (argv.includes("--explain-receipt") || argv.some((arg) => arg.startsWith("--explain-receipt="))) {
-    try {
-      const { values } = parseStrictCliArgs(argv, { options: { "explain-receipt": { type: "boolean" } } });
-      if (values.help) {
-        stdout.write("Usage: npm run check:pr -- --explain-receipt\nRead-only current-HEAD receipt explanation; no fetch, checks, writes or push authorization.\n");
-        return 0;
-      }
-      const { base } = parseChangedFileArgs([], env);
-      stdout.write(`${explainPrCheckReceipt(inspectReceiptCheckout(base), repoRoot)}\n`);
-      return 0;
-    } catch (error) {
-      stderr.write(`[check:pr] Receipt explanation failed: ${error instanceof Error ? error.message : String(error)}\n`);
-      return error instanceof Error && "exitCode" in error && error.exitCode === 2 ? 2 : 1;
-    }
-  }
+  const { base, head, rest, staged } = parseChangedFileArgs(argv, env);
+  const flags = extractPrCheckFlags(rest);
+  if (writeCliHelpIfRequested(flags, "Usage: npm run check:pr -- [--base ref] [--head ref] [--no-fetch] [--with-pages] [--plan] [--json] [Vitest args]", stdout)) return 0;
   const startedAt = now();
-  let runtime: RuntimeVersions = { node: process.version.replace(/^v/, ""), npm: "unavailable" };
-  let baseSha = "";
-  let headSha = "";
-  let treeClean = false;
-  let weakened = false;
   const incompleteReasons: string[] = [];
-  let flags: PrCheckFlags = { noFetch: false, withPages: false, plan: false, forwardedTestArgs: [] };
-  const leaves: PrCheckReceiptLeaf[] = [];
-  const json = argv.includes("--json");
+  const leaves: LocalLeaf[] = [];
+  const json = flags.json === true;
   const log = (message: string) => (json ? stderr : stdout).write(`${message}\n`);
   const warn = (message: string) => stderr.write(`${message}\n`);
   try {
-    runtime = runtimeVersions();
+    const runtime = runtimeVersions();
     assertPinnedRuntime(runtime, repoRoot);
-    const { base, head, rest, staged } = parseChangedFileArgs(argv, env);
-    flags = extractPrCheckFlags(rest);
     if (staged) throw new Error("check:pr tests the checkout; use check:focused --staged for index-selected iteration.");
-    weakened = flags.plan || flags.forwardedTestArgs.length > 0;
+    if (flags.forwardedTestArgs.length) incompleteReasons.push("forwarded-test-args");
     if (flags.forwardedTestArgs.some((arg) => /^--plan(?:-out|-only)?(?:=|$)/.test(arg))) {
       throw new Error("Test plan-only flags do not execute checks. Use check:pr --plan for a non-executing runner-wide plan.");
     }
@@ -351,7 +322,7 @@ export async function runPrChecks(
       if (baseUnverified) warn("[check:pr] Warning: could not refresh origin/main; local diagnostics use the available base.");
     }
     let staleBase = false;
-    baseSha = await resolveBaseSha(base, env, runCommandImpl, now, {
+    const baseSha = await resolveBaseSha(base, env, runCommandImpl, now, {
       log,
       warn: (message) => {
         if (/older than 24h|could not/.test(message)) staleBase = true;
@@ -359,17 +330,16 @@ export async function runPrChecks(
       },
     });
     const checkout = inspect(baseSha, head);
-    headSha = checkout.headSha;
-    treeClean = checkout.treeClean;
+    const { headSha, treeClean } = checkout;
     if (!treeClean) {
-      weakened = true;
       incompleteReasons.push("dirty-worktree");
       warn("[check:pr] WARNING: dirty-worktree — tracked or untracked edits are outside the committed range. Checks provide authoring feedback; hosted CI is the readiness authority.");
     }
     if (checkout.requestedHeadSha !== headSha) {
       throw new Error(`--head=${head} resolves to ${checkout.requestedHeadSha}, not checked-out HEAD ${headSha}. Tests inspect the checkout; check out the requested commit first.`);
     }
-    weakened ||= baseUnverified || (noFetch && staleBase);
+    if (baseUnverified) incompleteReasons.push("base-refresh-failed");
+    if (noFetch && staleBase) incompleteReasons.push("stale-base");
     const changedFiles = collectChangedFiles({ base: baseSha, head: headSha, cwd: repoRoot });
     const classification = classifyChangedFiles(changedFiles);
     const lanes = buildPrCheckPlan(changedFiles, classification, flags);
@@ -392,22 +362,22 @@ export async function runPrChecks(
     if (flags.plan) {
       log(`[check:pr] Selected lanes: ${lanes.join(", ")}`);
       for (const command of commands) log(`[check:pr] ${command.lane}: ${command.cmd}`);
+      let testFiles: string[] = [];
       if (lanes.includes("pr-tests")) {
         const testPaths = collectPrTestPaths(changedFiles, { cwd: repoRoot });
         const plan = createPrTestPlan(baseSha, selectTests(baseSha, testPaths, env));
+        testFiles = plan.shards.flat();
         log(`[check:pr] Selected test files (${plan.fileCount}):\n${plan.shards.flat().join("\n")}`);
         log(`[check:pr] CI partitions (${plan.shardCount}; local tests are unsharded): ${JSON.stringify(plan.shards)}`);
       } else log("[check:pr] Selected test files/partitions: none (docs-only).");
       for (const leaf of leaves.filter((candidate) => candidate.status === "deferred-to-ci")) {
         log(`[check:pr] ${leaf.id}: deferred to the GitHub PR gate (run locally with --with-pages).`);
       }
+      if (json) stdout.write(`${JSON.stringify({ status: "plan", base: baseSha, head: headSha, lanes, commands, testFiles, incompleteReasons })}\n`);
       log("[check:pr] PLAN ONLY: no checks executed; not readiness proof. Test discovery may import modules. No fetch, clean install/bootstrap assertion, merge checkout, CI artifact transport or production acceptance.");
-      leaves.push(...commands.map((command): PrCheckReceiptLeaf => ({
-        id: command.lane, command: command.cmd, status: "skipped", durationMs: 0,
-      })));
       return 0;
     }
-    const runLeaf = async (command: PrCheckCommand): Promise<PrCheckReceiptLeaf> => {
+    const runLeaf = async (command: PrCheckCommand): Promise<LocalLeaf> => {
       log(`[check:pr] ${command.cmd}`);
       const leafStarted = now();
       let result: CommandResult;
@@ -439,7 +409,7 @@ export async function runPrChecks(
     // Vitest lanes and the read-only secret/docs/static leaves run as two
     // concurrent serial tracks. pages-artifact overlays release data into the
     // checkout and deletes .next/out, so it runs alone after both finish.
-    const executed = new Map<PrCheckCommand, PrCheckReceiptLeaf>();
+    const executed = new Map<PrCheckCommand, LocalLeaf>();
     const runTrack = async (track: readonly PrCheckCommand[]) => {
       for (const command of track) executed.set(command, await runLeaf(command));
     };
@@ -455,7 +425,7 @@ export async function runPrChecks(
     leaves.push(...commands.map((command) => executed.get(command)!));
     log("[check:pr] Final leaf summary (status | milliseconds | command | first actionable error):");
     for (const leaf of leaves) log(`${leaf.status} | ${leaf.durationMs} | ${leaf.command}${leaf.firstError ? ` | ${leaf.firstError}` : ""}`);
-    const outcome = computeReceiptOutcome(leaves, weakened);
+    const outcome = leaves.some((leaf) => leaf.status === "failed") ? "failed" : incompleteReasons.length ? "incomplete" : "passed";
     reportGateResult({
       base: baseSha, head: headSha, changedFiles, classification,
       lanes: leaves.filter((leaf) => leaf.status !== "not-selected" && leaf.status !== "deferred-to-ci").map((leaf) => ({
@@ -464,30 +434,11 @@ export async function runPrChecks(
       status: outcome, incompleteReasons, durationMs: Math.max(0, now() - startedAt),
     }, { json, label: "check:pr", stdout, stderr });
     log(`[check:pr] Outcome: ${outcome}${outcome === "incomplete" ? " (limited local diagnostic coverage)" : ""}`);
-    if (incompleteReasons.includes("dirty-worktree")) {
-      warn("[check:pr] dirty-worktree: local receipts are optional diagnostics; hosted CI is the readiness authority.");
-    }
     return outcome === "failed" ? 1 : 0;
   } catch (error) {
     const firstError = error instanceof Error ? error.message : String(error);
     warn(`[check:pr] ${firstError}`);
-    leaves.push({ id: "setup", command: "check:pr setup", status: "failed", durationMs: Math.max(0, now() - startedAt), firstError });
     return 1;
-  } finally {
-    // Also replace any old passing receipt when setup or runtime validation fails.
-    if (!headSha) {
-      try {
-        headSha = execFileSync("git", ["rev-parse", "--verify", "HEAD^{commit}"], { cwd: repoRoot, encoding: "utf8" }).trim();
-      } catch { /* Outside a Git checkout there is no commit identity to record. */ }
-    }
-    if (headSha) writeReceipt({
-      schemaVersion: 1, ...runtime, baseSha, headSha, treeClean,
-      flags: { ...flags, noFetchEnv: env.PHAROS_PR_NO_FETCH === "1" }, weakened,
-      incompleteReasons,
-      startedAt: new Date(startedAt).toISOString(), finishedAt: new Date(now()).toISOString(),
-      leaves: flags.plan ? leaves.map((leaf) => ["failed", "not-selected", "deferred-to-ci"].includes(leaf.status) ? leaf : { ...leaf, status: "skipped" }) : leaves,
-      outcome: computeReceiptOutcome(leaves, weakened),
-    }, repoRoot);
   }
 }
 

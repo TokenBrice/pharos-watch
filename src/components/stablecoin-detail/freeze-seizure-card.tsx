@@ -12,9 +12,8 @@ import {
   StationLabel,
   type RailStationTone,
 } from "@/components/stablecoin-detail/rail-station";
-import { FreshnessIndicator } from "@/components/status/freshness-indicator";
+import { ModuleFreshnessStamp, useModuleDataHealth } from "@/components/stablecoin-detail/module-data-health";
 import { StaleDataBanner } from "@/components/stale-data-banner";
-import { deriveDataHealth } from "@/lib/data-health";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
 import { Badge } from "@/components/ui/badge";
 import { useBlacklistSummary } from "@/hooks/use-blacklist-events";
@@ -28,7 +27,6 @@ import type { TransferReviewView } from "@/lib/transfer-review";
 import { SEVERITY_TONE_CLASS, type SeverityTone } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 import { formatBlacklistValuation } from "@/lib/blacklist-valuation";
-import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { formatCompactUsdShort } from "@shared/lib/format";
 import { numberValue } from "@shared/lib/type-guards";
 import type { BlacklistSummaryResponse } from "@shared/types/blacklist";
@@ -370,7 +368,7 @@ export function FreezeSeizureModule({
     isLoading: usageQuery.isLoading,
     hasData: !!usageQuery.data,
   };
-  const health = deriveDataHealth(healthInput, usageQuery.dataUpdatedAt);
+  const health = useModuleDataHealth(healthInput, tracked && near && summary != null);
 
   if (!summary) return null;
 
@@ -422,12 +420,7 @@ export function FreezeSeizureModule({
             {display.label}
           </Badge>
           {usedStation ? (
-            <FreshnessIndicator
-              compact
-              updatedAtMs={health.dataUpdatedAt}
-              staleAfterMs={API_FRESHNESS_MAX_AGE_SEC.blacklistSummary * 1000}
-              labelPrefix="Usage updated"
-            />
+            <ModuleFreshnessStamp health={health} labelPrefix="Usage updated" />
           ) : null}
         </>
       }

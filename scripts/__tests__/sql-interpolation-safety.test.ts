@@ -9,6 +9,11 @@ import {
   sqlArityMismatches,
 } from "../ci/check-sql-interpolation-safety.ts";
 
+import { checkInlineEscapeComments, scanInlineEscapeComments } from "../ci/check-inline-escape-comments";
+import {
+  applyGuardBaselineToViolations, compareBaselineRatchet, failOpenSiteFingerprint, guardSiteFingerprint, loadStaticGuardBaselines,
+  STATIC_GUARD_IDS, STATIC_GUARD_BASELINE_PATH, validateStaticGuardBaselineDocument, verifyStaticGuardBaselineRatchet,
+} from "../lib/static-guard-baseline.mjs";
 import { withTempRepo } from "./helpers/test-state";
 const FIXTURE_ROOT = new URL("./fixtures/sql-safety/", import.meta.url);
 
@@ -81,6 +86,7 @@ describe("scanSqlInterpolationSafety", () => {
   });
 
   it.each([
+    "// SAFETY: 1234567   \nconst q = `SELECT * FROM ${table}`;",
     "// SAFETY:   \nconst q = db.prepare(`UPDATE ${table} SET a=?`).first();",
     "// SAFETY:\nconst q = db.prepare(`SELECT * FROM ${table}`).raw();",
     "// SAFETY: fixed table only.\nconst safe = `SELECT * FROM ${fixedTable}`;\nconst unsafe = `SELECT * FROM ${requestTable}`;",
@@ -120,9 +126,17 @@ describe("scanSqlInterpolationSafety", () => {
     ]);
   });
 
+  it.each(["WHERE id !=", "WHERE id <>", "WHERE id <", "WHERE id >", "WHERE id LIKE", "WHERE id IN (",
+    "ORDER BY", "LIMIT", "WHERE id BETWEEN", "VALUES ("])("requires a review for %s interpolation", (clause) => {
+    const sql = 'const q = `SELECT id FROM sample ' + clause + ' ${value}`;';
+    const scan = (source: string) => scanSqlSafetySource("worker/src/api/f.ts", source, { orPredicateNames: new Set() });
+    expect(scan(sql).map((v) => v.rule)).toEqual(["interpolation"]);
+    expect(scan("// SAFETY: reviewed query fixture\n" + sql)).toEqual([]);
+  });
+
   it.each([
-    ["a", "worker/src/cron/mint-burn/f.ts", 'await db.prepare("SELECT 1").all(); await runWithOverloadRetry(() => db.prepare("SELECT 1").all());\n// pharos-allow-d1-overload: bounded ok\nawait db.prepare("SELECT 1").first();', ["d1-overload-unguarded"]],
-    ["b/c/d", "worker/src/api/f.ts", 'const SQL="a=1 OR b=2",p=`SELECT id FROM t WHERE ${SQL} AND c=3`,ok=`SELECT id FROM t WHERE (${SQL}) AND c=3`,u="SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6",a="DELETE FROM cron_runs WHERE started_at<?",b="SELECT * FROM depeg_events WHERE s=1",c="SELECT j FROM cron_runs WHERE COALESCE(slot_started_at,started_at)>=?",d="SELECT key FROM cache WHERE key LIKE \'p:%\'",ok1="SELECT j FROM cron_runs WHERE started_at>=? AND COALESCE(slot_started_at,started_at)>=?";\n// pharos-allow-d1-scan: narrow ok\nconst ok2="SELECT key FROM cache WHERE key LIKE \'p:%\'";', ["sql-unparenthesized-or", "sql-compound-select-limit", ...Array(4).fill("d1-heavy-table-scan")]],
+    ["a", "worker/src/cron/mint-burn/f.ts", 'await db.prepare("SELECT 1").all(); await runWithOverloadRetry(() => db.prepare("SELECT 1").all());', ["d1-overload-unguarded"]],
+    ["b/c/d", "worker/src/api/f.ts", 'const SQL="a=1 OR b=2",p=`SELECT id FROM t WHERE ${SQL} AND c=3`,ok=`SELECT id FROM t WHERE (${SQL}) AND c=3`,u="SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6",a="DELETE FROM cron_runs WHERE started_at<?",b="SELECT * FROM depeg_events WHERE s=1",c="SELECT j FROM cron_runs WHERE COALESCE(slot_started_at,started_at)>=?",d="SELECT key FROM cache WHERE key LIKE \'p:%\'",ok1="SELECT j FROM cron_runs WHERE started_at>=? AND COALESCE(slot_started_at,started_at)>=?";', ["sql-unparenthesized-or", "sql-compound-select-limit", ...Array(3).fill("d1-heavy-table-scan")]],
     ["raw", "worker/src/cron/mint-burn/f.ts", 'while(x) db.prepare("REPLACE INTO t VALUES (?)").bind(x).raw();', ["d1-overload-unguarded", "d1-unbatched-loop-write"]],
     ["e", "worker/src/lib/f.ts", 'for (const x of xs) await db.prepare("INSERT INTO t(a) VALUES (?)").bind(x).run(); while (true) await db.prepare("DELETE FROM t WHERE rowid IN (SELECT rowid FROM t LIMIT ?)").bind(10).run();', ["d1-unbatched-loop-write"]],
   ] as const)("G3 %s", (_n, file, src, expected) => {
@@ -142,6 +156,164 @@ describe("scanSqlInterpolationSafety", () => {
       withTempRepo("sql-b", { ".ci/static-guard-baselines.json": b, "worker/src/a.ts": `const q = "SELECT key FROM cache WHERE key ${pred}";` }, (cwd) => {
         expect(scanSqlInterpolationSafety(["worker/src"], cwd, { checkRatchet: false }).violations.map((v) => v.rule)).toEqual(exp);
       });
+    }
+  });
+});
+
+describe("static guard site ratchet", () => {
+  const guard = "g3-sql-d1-safety";
+  const site = { file: "a.ts", rule: "scan", line: 1, text: "alpha" };
+  const entry = (fingerprints: string[]) => ({ count: fingerprints.length, reason: "legacy scan", fingerprints });
+  const doc = (fingerprints: string[]) => ({
+    schemaVersion: 2 as const, guards: { [guard]: { "a.ts": { scan: entry(fingerprints) } } },
+  });
+
+  it("matches a multiset, including reordered duplicates, and rejects replacement or downgrade", () => {
+    const other = { ...site, text: "beta" };
+    const [a, b] = [site, other].map(guardSiteFingerprint);
+    const base = doc([a, a, b]);
+    const baseline = base.guards[guard];
+    expect(compareBaselineRatchet(base, doc([b, a]))).toEqual([]);
+    expect(compareBaselineRatchet(base, doc([b, b]))).toHaveLength(1);
+    expect(compareBaselineRatchet(base, { schemaVersion: 2, guards: { [guard]: { "a.ts": { scan: 3 } } } })).toHaveLength(1);
+    expect(applyGuardBaselineToViolations(guard, [other, site, other], { baseline }).violations).toEqual([other]);
+    expect(applyGuardBaselineToViolations(guard, [other, site], { baseline }).stale).toHaveLength(1);
+    expect(applyGuardBaselineToViolations(guard, [site, site, site, other], { baseline }).violations).toEqual([site]);
+  });
+
+  it("detects replaced G1 source sites while ESLint still consumes numeric counts", () => {
+    const rule = "catchFailOpenReturn";
+    const src = ["try { read(); } catch {", "  return [];", "}"];
+    const guards = Object.fromEntries(STATIC_GUARD_IDS.map((id) => [id, {}]));
+    guards["g1-fail-open-reads"] = { "a.ts": { [rule]: entry([failOpenSiteFingerprint(rule, src, 1)]) } };
+    const verify = (source: string) => withTempRepo("g1", {
+      "a.ts": source, [STATIC_GUARD_BASELINE_PATH]: JSON.stringify({ schemaVersion: 2, guards }),
+    }, (cwd) => verifyStaticGuardBaselineRatchet({ cwd, baseRef: "" }));
+    expect(verify("\n" + src.join("\n"))).toEqual([]);
+    expect(verify(src.join("\n").replace("read()", "other()"))).toEqual([expect.stringContaining("fingerprint")]);
+  });
+
+  it("distinguishes real comments, grandfathered ESLint directives and invalid reviews", () => {
+    const file = "shared/a.ts";
+    const code = '// SAFETY: small\nconst s = "// SAFETY:";\n/* eslint-disable no-alert */\nalert(s);';
+    const files = { [file]: code, "src/a.test.ts": code, "scripts/generated/a.ts": code, "functions/fixtures/a.ts": code };
+    const { sites } = withTempRepo("inline", files, scanInlineEscapeComments);
+    expect(sites.map((s) => s.rule)).toEqual(["safety", "eslint-disable"]);
+    const rules = Object.fromEntries(sites.map((s) => [s.rule, entry([guardSiteFingerprint(s)])]));
+    const guards = Object.fromEntries(STATIC_GUARD_IDS.map((id) => [id, {}]));
+    guards["inline-escape-comments"] = { [file]: rules };
+    const json = JSON.stringify({ schemaVersion: 2, guards });
+    const check = (source: string) => withTempRepo("inline", {
+      [file]: source, [STATIC_GUARD_BASELINE_PATH]: json,
+    }, (cwd) => {
+      const numeric = loadStaticGuardBaselines(cwd);
+      expect(numeric.guards["inline-escape-comments"][file].safety).toBe(1);
+      numeric.guards["inline-escape-comments"] = {};
+      expect(JSON.parse(JSON.stringify(numeric)).guards).toEqual(guards);
+      return checkInlineEscapeComments(cwd, { checkRatchet: false }).violations;
+    });
+    expect(check(code)).toEqual([expect.stringContaining("SAFETY requires")]);
+    expect(check(code.replace("alert(s)", "alert(t)"))).toContainEqual(expect.stringContaining("expected --"));
+    expect(check(code + "\nfoo(); // eslint-disable-line demo -- long enough")).toContainEqual(expect.stringContaining("unapproved"));
+    expect(() => validateStaticGuardBaselineDocument(JSON.parse(json.replace('"count":1', '"count":2')))).toThrow(/fingerprints/);
+  });
+
+  it("rejects unfetched base commits and allows one-time v2->v3 interpolation seeding only", () => {
+    const guards = Object.fromEntries(STATIC_GUARD_IDS.map((id) => [id, {}]));
+    const v2 = { schemaVersion: 2 as const, guards };
+    const v3Seeded = { schemaVersion: 3 as const, guards: { ...guards, [guard]: { "a.ts": { interpolation: entry(["f1"]) } } } };
+    const v3Grown = { schemaVersion: 3 as const, guards: { ...guards, [guard]: { "a.ts": { interpolation: entry(["f1", "f2"]) } } } };
+    expect(compareBaselineRatchet(v2, v3Seeded)).toEqual([]);
+    expect(compareBaselineRatchet(v3Seeded, v3Grown)).toHaveLength(1);
+    const missingBase = withTempRepo("shallow", { "a.ts": "", [STATIC_GUARD_BASELINE_PATH]: JSON.stringify(v3Seeded) }, (cwd) =>
+      verifyStaticGuardBaselineRatchet({
+        cwd,
+        baseRef: "deadbeef",
+        execGit: () => { throw new Error("fatal: Not a valid object name"); },
+      }));
+    expect(missingBase).toEqual([expect.stringContaining("not available locally")]);
+  });
+
+  it("admits safe buildInClause placeholders and IS NOT NULL partial delete indexes while rejecting unsafe IN interpolation", () => {
+    const safe = `import { buildInClause } from "./lib/d1-primitives"; const c = buildInClause(ids); const q = \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; const d = "DELETE FROM telegram_change_log WHERE chat_id = ?";`;
+    const unsafe = "const q = `SELECT 1 FROM t WHERE id IN (${rawIds})`;";
+    expect(scanSqlSafetySource("worker/src/a.ts", safe)).toEqual([]);
+    expect(scanSqlSafetySource("worker/src/a.ts", unsafe).map((v) => v.rule)).toEqual(["interpolation"]);
+  });
+
+  it("rejects dynamic join separators, custom map receivers, aliased/mutated helpers, and clause-extent interpolations", () => {
+    const cases = [
+      // Major 1: dynamic or non-comma join separators and non-array custom .map() receivers
+      `function f(ids: string[], sep: string) { const p = ids.map(() => "?").join(sep); return \`SELECT 1 FROM t WHERE id IN (\${p})\`; }`,
+      `function f(n: number, sep: string) { return \`INSERT INTO t(a,b) VALUES (\${Array(n).fill("?").join(sep)})\`; }`,
+      `function f(ids: string[]) { return \`SELECT 1 FROM t WHERE id IN (\${ids.map(() => "?").join(" OR ")})\`; }`,
+      `function f(Array: any, n: number) { return \`INSERT INTO t(a) VALUES (\${Array(n).fill("?").join(",")})\`; }`,
+      `const fake = { map: () => ["1 OR 1=1"] }; function f() { return \`SELECT 1 FROM t WHERE id IN (\${fake.map(() => "?").join(",")})\`; }`,
+      `const [elem] = [{ map: () => ["1 OR 1=1"] }]; function f() { return \`SELECT 1 FROM t WHERE id IN (\${elem.map(() => "?").join(",")})\`; }`,
+      `function f([elem]: [{ map: () => string[] }]) { return \`SELECT 1 FROM t WHERE id IN (\${elem.map(() => "?").join(",")})\`; }`,
+      `import { chunkArray } from "./lib/db"; function f(xs: { map: () => string[] }[]) { for (const [elem] of chunkArray(xs, 1)) { return \`SELECT 1 FROM t WHERE id IN (\${elem.map(() => "?").join(",")})\`; } }`,
+      `import { chunkArray } from "./lib/db"; function f(xs: { map: () => string[] }[]) { return chunkArray(xs, 1).map(([elem]) => \`SELECT 1 FROM t WHERE id IN (\${elem.map(() => "?").join(",")})\`); }`,
+      `function f(fake: { map: (fn: () => string) => string[] }) { return \`SELECT 1 FROM t WHERE id IN (\${fake.map(() => "?").join(",")})\`; }`,
+      // Major 2: shadowed literal const, aliased/foreign/unimported helper, or shadowed callback parameter
+      `const dir = "ASC"; function f(dir: string) { return \`SELECT id FROM t ORDER BY \${dir}\`; }`,
+      `const dir = "ASC"; function f({ dir }: { dir: string }) { return \`SELECT id FROM t ORDER BY \${dir}\`; }`,
+      `import { evil as buildInClause } from "./lib/d1-primitives"; function f(x: string[]) { const c = buildInClause(x); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/other"; function f(x: string[]) { const c = buildInClause(x); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `const buildInClause = (x: string) => ({ sql: x }); function f(x: string) { const c = buildInClause(x); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `function f(x: string[]) { const c = buildInClause(x); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { runChunkedInFilter } from "./lib/other"; function f(ids: string[]) { return runChunkedInFilter(ids, (sql: string) => \`SELECT 1 FROM t WHERE id IN (\${sql})\`, async () => {}); }`,
+      `import { runChunkedInFilter } from "./lib/db"; function f(ids: string[], inner: string) { return runChunkedInFilter(ids, (sql: string) => { const g = (sql: string) => \`SELECT 1 FROM t WHERE id IN (\${sql})\`; return g(inner); }, async () => {}); }`,
+      // Major 3 & 4: dot/computed/destructuring/Object.assign property mutation and chunk callback param reassignment
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); c.sql = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); c["sql"] = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); [c.sql] = ["1 OR 1=1"]; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); [(c).sql] = ["1 OR 1=1"]; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); ({ x: (c)["sql"] } = { x: "1 OR 1=1" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); ({ x: c["sql"] } = { x: "1 OR 1=1" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[], k: string) { const c = buildInClause(ids); c[k] = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); Object.assign(c, { sql: "1 OR 1=1" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { runChunkedInFilter } from "./lib/db"; function f(ids: string[], evil: string) { return runChunkedInFilter(ids, (sql: string) => { sql = evil; return \`SELECT 1 FROM t WHERE id IN (\${sql})\`; }, async () => {}); }`,
+      // Major 5: quoted comment delimiters, later VALUES/IN, grouped/parenthesized BETWEEN bounds, later ORDER BY directions, LIMIT/OFFSET
+      `function f(x: string) { return \`INSERT INTO t(a, b) VALUES (?, \${x})\`; }`,
+      `function f(x: string) { return \`INSERT INTO t(a, b) VALUES (?, '\${x}')\`; }`,
+      `function f(x: string) { return \`INSERT INTO t(a, b) VALUES ('/*', \${x})\`; }`,
+      `function f(x: string) { return \`INSERT INTO t(a, b) VALUES ('--x', \${x})\`; }`,
+      `function f(x: string) { return \`INSERT INTO t(a) VALUES (?), (\${x})\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE id IN (?, \${x})\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE id IN ('a', '\${x}')\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE created_at BETWEEN ? AND \${x}\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE created_at BETWEEN ? AND (\${x})\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE (created_at BETWEEN ? AND \${x})\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE (created_at BETWEEN ? AND (\${x}))\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE created_at BETWEEN 'a' AND '\${x}'\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t ORDER BY id ASC, \${x}\`; }`,
+      `function f(dir: string) { return \`SELECT 1 FROM t ORDER BY id ASC, name \${dir}\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t LIMIT ?, \${x}\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t LIMIT 10 OFFSET (\${x})\`; }`,
+    ];
+    for (const src of cases) {
+      expect(scanSqlSafetySource("worker/src/a.ts", src).map((v) => v.rule), src).toEqual(["interpolation"]);
+    }
+    // Nested shadow function inside an owning helper module must not inherit module export trust
+    expect(scanSqlSafetySource(
+      "worker/src/lib/d1-primitives.ts",
+      `function wrap(x: string) { function buildInClause(s: string) { return { sql: s }; } const c = buildInClause(x); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+    ).map((v) => v.rule)).toEqual(["interpolation"]);
+
+    // Positive controls: proven arrays, owning helper exports, shadowed-param mutation does not taint outer binding, static literal ternary
+    const safeCases = [
+      `const dir = "ASC"; function f() { return \`SELECT id FROM t ORDER BY \${dir}\`; }`,
+      `function f(desc: boolean) { const dir = desc ? "DESC" : "ASC"; return \`SELECT id FROM t ORDER BY id \${dir}\`; }`,
+      `function f(ids: string[]) { const p = ids.map(() => "?").join(", "); return \`SELECT 1 FROM t WHERE id IN (\${p})\`; }`,
+      `function f(n: number) { return \`INSERT INTO t(a,b) VALUES (\${new Array(n).fill("?").join(",")})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); const inner = (c: { sql: string }) => { [(c).sql] = ["x"]; }; inner({ sql: "" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { runChunkedInFilter } from "./lib/db"; function f(ids: string[]) { return runChunkedInFilter(ids, (sql: string) => \`SELECT 1 FROM t WHERE id IN (\${sql})\`, async () => {}); }`,
+      `function f() { return \`SELECT 1 FROM t WHERE created_at BETWEEN 0 AND \${Number.MAX_SAFE_INTEGER}\`; }`,
+      `function f(expr: string) { return \`INSERT INTO t(a) VALUES (1); SELECT (a, \${expr}) FROM u\`; }`,
+      `function f(expr: string) { return \`SELECT (SELECT 1 FROM (VALUES (1))), (a, \${expr}) FROM u\`; }`,
+    ];
+    for (const src of safeCases) {
+      expect(scanSqlSafetySource("worker/src/a.ts", src), src).toEqual([]);
     }
   });
 });

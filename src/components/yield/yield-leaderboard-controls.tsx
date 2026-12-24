@@ -16,7 +16,7 @@ interface YieldLeaderboardControlsProps {
 }
 
 // Pill primitive shared by every yield filter control. Frost stays out of
-// controls: active reads as the near-black control-ink fill from the design
+// controls: active reads as the near-black active control fill from the design
 // system, at-rest is muted-on-translucent. `aria-pressed` + adjacent
 // label/count text are load-bearing for the controls tests.
 function ChipButton({
@@ -25,7 +25,6 @@ function ChipButton({
   active,
   onClick,
   title,
-  ariaPressed,
   dataActive,
   leadingIcon,
 }: {
@@ -34,7 +33,6 @@ function ChipButton({
   active: boolean;
   onClick: () => void;
   title?: string;
-  ariaPressed?: boolean;
   dataActive?: boolean;
   leadingIcon?: ReactNode;
 }) {
@@ -43,7 +41,7 @@ function ChipButton({
       type="button"
       onClick={onClick}
       title={title}
-      aria-pressed={ariaPressed ?? active}
+      aria-pressed={active}
       {...(dataActive !== undefined ? { "data-active": String(dataActive) } : {})}
       className={cn(
         "pharos-control-pill pharos-focus-ring shrink-0 gap-1",
@@ -141,6 +139,14 @@ export function YieldLeaderboardControls({
   const { filters, options, presets } = viewModel;
   const panelId = useId();
   const [showFilters, setShowFilters] = useState(false);
+  const [searchDraft, setSearchDraft] = useState(filters.q);
+  const [syncedFilterQ, setSyncedFilterQ] = useState(filters.q);
+  if (syncedFilterQ !== filters.q) {
+    setSyncedFilterQ(filters.q);
+    if (searchDraft.trim() !== filters.q) {
+      setSearchDraft(filters.q);
+    }
+  }
   const yieldTypeTabs = options.yieldType.filter((option) => option.count > 0);
   // Counts come from the stacked view model, so a chip never promises rows its
   // click cannot produce (the landing band hides warning rows).
@@ -170,8 +176,12 @@ export function YieldLeaderboardControls({
           <input
             type="search"
             aria-label="Search yield opportunities"
-            value={filters.q}
-            onChange={(event) => onFilterChange("q", event.target.value)}
+            value={searchDraft}
+            onChange={(event) => {
+              const raw = event.target.value;
+              setSearchDraft(raw);
+              onFilterChange("q", raw);
+            }}
             placeholder="Search stablecoin..."
             className="pharos-focus-ring min-h-11 w-full rounded-full border border-border/70 bg-background/70 py-2 pl-8 pr-3 text-sm text-foreground placeholder:text-muted-foreground outline-none sm:min-h-9 sm:py-1.5"
           />
@@ -198,7 +208,6 @@ export function YieldLeaderboardControls({
           label="Include tokenized funds"
           count={tokenizedFundCount > 0 ? tokenizedFundCount : undefined}
           active={includeFundsActive}
-          ariaPressed={includeFundsActive}
           dataActive={includeFundsActive}
           title="Include tracked tokenized funds (not stablecoins) in yield rankings"
           onClick={() => onFilterChange("includeFunds", includeFundsActive ? "all" : "true")}
@@ -279,7 +288,6 @@ export function YieldLeaderboardControls({
               label="Watching"
               count={watchlistCount}
               active={watchlistActive}
-              ariaPressed={watchlistActive}
               dataActive={watchlistActive}
               title="Show only yields you are watching"
               onClick={() => onFilterChange("watchlist", watchlistActive ? "all" : "only")}
@@ -294,7 +302,6 @@ export function YieldLeaderboardControls({
               label="Needs attention"
               count={attentionCount}
               active={attentionActive}
-              ariaPressed={attentionActive}
               dataActive={attentionActive}
               title="Show watched yields with warnings or source changes"
               onClick={() => onApplyPreset("watchlist-warnings")}

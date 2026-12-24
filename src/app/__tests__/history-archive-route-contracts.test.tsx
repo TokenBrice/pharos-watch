@@ -10,15 +10,11 @@ import {
   methodologyHistoryAnchor,
 } from "@shared/lib/methodology-versions/archives";
 import { changelogs } from "@/data/changelogs";
-import { CHANGELOG_MONTH_ARCHIVES, RECENT_CHANGELOGS } from "@/lib/changelog-history";
+import { CHANGELOG_MONTH_ARCHIVES, INDEXABLE_CHANGELOG_MONTH_ARCHIVES, RECENT_CHANGELOGS, isIndexableChangelogMonth } from "@/lib/changelog-history";
 import { PUBLIC_ROUTE_PATHS } from "@/lib/public-route-inventory";
 
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_FOUND"); } }));
-vi.mock("next/link", async () => {
-  // Vitest hoists mock factories, so load the real shared mock helper inside the factory.
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 vi.mock("@/components/longform-scrollspy-nav", () => ({ LongformScrollspyNav: () => null }));
 
 import MethodologyPage from "@/app/methodology/[slug]/page";
@@ -121,6 +117,11 @@ describe("registry-backed static history documents", () => {
     for (const archive of CHANGELOG_MONTH_ARCHIVES) expect(html).toContain(archive.path);
     expect(RECENT_CHANGELOGS).toHaveLength(2);
     expect(CHANGELOG_MONTH_ARCHIVES.flatMap((archive) => archive.entries)).toEqual(changelogs);
+    // Structured data targets only indexable month shards, never a noindex archive.
+    const hubJsonLd = JSON.parse([...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map((match) => match[1]).find((body) => body.includes("Pharos Changelog"))!);
+    const jsonLdMonths = hubJsonLd.itemListElement.map(({ item }: { item: { url: string } }) => new URL(item.url).pathname.split("/")[3]);
+    expect(jsonLdMonths.length).toBe(INDEXABLE_CHANGELOG_MONTH_ARCHIVES.flatMap((archive) => archive.entries).length);
+    for (const month of jsonLdMonths) expect(isIndexableChangelogMonth(month), month).toBe(true);
     expect(new TextEncoder().encode(html).length).toBeLessThan(300 * 1024);
   });
 

@@ -1,12 +1,8 @@
-import { decodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiParameters } from "viem/utils";
+import { decodeAbiParameters, encodeFunctionData, parseAbi, parseAbiParameters } from "viem/utils";
 import type { PeggedAsset } from "../pegged-asset";
-import { throwIfAborted } from "../abort";
 import { CIRCUIT_SOURCE } from "../constants";
-import { fetchEvmRpcBatch, type EvmRpcBatchCall } from "../evm-rpc";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
 import {
-  ETHEREUM_CHAIN,
   PROTOCOL_REDEEM_SOURCE,
   quoteUsdcPrice,
   resolveTrustedOverrideParent,
@@ -15,6 +11,7 @@ import {
   type LivePriceContext,
   type PriceSourceProvider,
 } from "./helpers";
+import { ETHEREUM_HEX_BYTES, ETHEREUM_HEX_WORD, fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
 
 const NUSD_ID = "nusd-nexus";
 const NEXUS_POOL = "0x1116898dda4015ed8ddefb84b6e8bc24528af2d8";
@@ -38,8 +35,6 @@ const DEPTH_NUSD = 1_000;
 const MIN_USDC_RESERVE_RAW = 10_000n * 10n ** 6n;
 const MAX_QUOTE_IMPACT_RATIO = 0.05;
 const MAX_BLOCK_AGE_SEC = 5 * 60;
-const WORD = /^0x[0-9a-fA-F]{64}$/;
-const HEX_BYTES = /^0x[0-9a-fA-F]+$/;
 
 const ABI = parseAbi([
   "function paused() view returns (bool)",
@@ -84,62 +79,35 @@ async function fetchNusdSynapsePoolPrice(
   );
   if (!parent) return null;
 
-  const options = {
+  const pinned = await fetchCanonicalPinnedEthereumState({
+    context,
+    reviewedCodeHashes: REVIEWED_CODE_HASHES,
+    maxBlockAgeSec: MAX_BLOCK_AGE_SEC,
+    buildCalls: (_block, call) => [
+      call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "paused" })),
+      call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "swapStorage" })),
+      call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "getToken", args: [0] })),
+      call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "getToken", args: [1] })),
+      call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "getToken", args: [2] })),
+      call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "getTokenBalance", args: [1] })),
+      call(USDC, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [NEXUS_POOL] })),
+      call(USDC, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
+      call(USDC, encodeFunctionData({ abi: ABI, functionName: "paused" })),
+      call(USDC, encodeFunctionData({ abi: ABI, functionName: "isBlacklisted", args: [NEXUS_POOL] })),
+      call(NUSD, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
+      call(NUSD, encodeFunctionData({ abi: ABI, functionName: "totalSupply" })),
+      call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "calculateRemoveLiquidityOneToken", args: [BigInt(SMALL_NUSD) * UNIT_18, 1] })),
+      call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "calculateRemoveLiquidityOneToken", args: [BigInt(DEPTH_NUSD) * UNIT_18, 1] })),
+    ],
+    reject,
     signal,
-    extraRpcUrls: getPublicFallbackRpcUrls(ETHEREUM_CHAIN),
-    chainRpcs: context.chainRpcs,
-    maxRetries: 0,
-  };
-  const head = (await fetchEvmRpcBatch(ETHEREUM_CHAIN, [
-    { method: "eth_getBlockByNumber", params: ["latest", false] },
-  ], options))?.[0] as { number?: string; hash?: string; timestamp?: string } | undefined;
-  throwIfAborted(signal);
-  if (!head) return reject("head-unavailable");
-  if (!/^0x[0-9a-f]+$/i.test(head.number ?? "") || !WORD.test(head.hash ?? "") ||
-      !/^0x[0-9a-f]+$/i.test(head.timestamp ?? "")) return reject("head-invalid");
-  const blockNumber = Number(BigInt(head.number!));
-  const blockTs = Number(BigInt(head.timestamp!));
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (!Number.isSafeInteger(blockNumber) || blockNumber <= 0 || BigInt(head.hash!) === 0n) return reject("head-invalid");
-  if (!Number.isSafeInteger(blockTs) || blockTs <= 0 || blockTs > nowSec + 60 || nowSec - blockTs > MAX_BLOCK_AGE_SEC) {
-    return reject("head-stale-or-invalid");
-  }
+  });
+  if (!pinned) return null;
 
-  const block = { blockHash: head.hash, requireCanonical: true };
-  const call = (to: string, data: string): EvmRpcBatchCall => ({ method: "eth_call", params: [{ to, data }, block] });
-  const batch: EvmRpcBatchCall[] = [
-    ...REVIEWED_CODE_HASHES.map(([address]): EvmRpcBatchCall => ({ method: "eth_getCode", params: [address, block] })),
-    call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "paused" })),
-    call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "swapStorage" })),
-    call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "getToken", args: [0] })),
-    call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "getToken", args: [1] })),
-    call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "getToken", args: [2] })),
-    call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "getTokenBalance", args: [1] })),
-    call(USDC, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [NEXUS_POOL] })),
-    call(USDC, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
-    call(USDC, encodeFunctionData({ abi: ABI, functionName: "paused" })),
-    call(USDC, encodeFunctionData({ abi: ABI, functionName: "isBlacklisted", args: [NEXUS_POOL] })),
-    call(NUSD, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
-    call(NUSD, encodeFunctionData({ abi: ABI, functionName: "totalSupply" })),
-    call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "calculateRemoveLiquidityOneToken", args: [BigInt(SMALL_NUSD) * UNIT_18, 1] })),
-    call(NEXUS_POOL, encodeFunctionData({ abi: ABI, functionName: "calculateRemoveLiquidityOneToken", args: [BigInt(DEPTH_NUSD) * UNIT_18, 1] })),
-  ];
-  const results = await fetchEvmRpcBatch(ETHEREUM_CHAIN, batch, options);
-  throwIfAborted(signal);
-  if (!results) return reject("state-unavailable");
-  if (results.length !== batch.length) return reject("state-invalid");
-
-  const codes = results.slice(0, REVIEWED_CODE_HASHES.length);
-  const calls = results.slice(REVIEWED_CODE_HASHES.length);
-  if (
-    codes.some((code, i) =>
-      typeof code !== "string" || code.length % 2 !== 0 || !HEX_BYTES.test(code) ||
-      keccak256(code as `0x${string}`) !== REVIEWED_CODE_HASHES[i][1],
-    )
-  ) return reject("runtime-code");
+  const calls = pinned.callResults;
   if (
     !calls.every((value, i): value is `0x${string}` =>
-      typeof value === "string" && (i === 1 ? HEX_BYTES.test(value) && value.length >= 2 + 7 * 64 : WORD.test(value)),
+      typeof value === "string" && (i === 1 ? ETHEREUM_HEX_BYTES.test(value) && value.length >= 2 + 7 * 64 : ETHEREUM_HEX_WORD.test(value)),
     )
   ) return reject("state-invalid");
 
@@ -180,12 +148,7 @@ async function fetchNusdSynapsePoolPrice(
     return reject("quote-invalid");
   }
   if (Math.abs(depthPrice - smallPrice) / smallPrice > MAX_QUOTE_IMPACT_RATIO) return reject("quote-depth");
-
-  const closing = (await fetchEvmRpcBatch(ETHEREUM_CHAIN, [
-    { method: "eth_getBlockByNumber", params: [head.number, false] },
-  ], options))?.[0] as { hash?: string } | undefined;
-  throwIfAborted(signal);
-  if (closing?.hash !== head.hash) return reject("canonical-check");
+  if (!(await pinned.verifyCanonical())) return null;
 
   const freshParent = resolveTrustedOverrideParent(
     context,
@@ -197,12 +160,12 @@ async function fetchNusdSynapsePoolPrice(
 
   const price = smallPrice * freshParent.trustedParent.price;
   if (!Number.isFinite(price) || price <= 0) return reject("price-invalid");
-  const parentOlder = freshParent.trustedParent.observedAt < blockTs;
+  const parentOlder = freshParent.trustedParent.observedAt < pinned.blockTs;
   return {
     price,
     source: PROTOCOL_REDEEM_SOURCE,
     confidence: "fallback",
-    observedAt: parentOlder ? freshParent.trustedParent.observedAt : blockTs,
+    observedAt: parentOlder ? freshParent.trustedParent.observedAt : pinned.blockTs,
     observedAtMode: parentOlder ? freshParent.trustedParent.observedAtMode ?? "upstream" : "upstream",
   };
 }

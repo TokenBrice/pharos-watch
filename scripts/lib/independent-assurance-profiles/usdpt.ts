@@ -1,4 +1,4 @@
-import type { CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "USDPT",
@@ -49,7 +49,7 @@ export const PROFILE: CompilerProfile = {
     { label: "no nonredeemable tokens", pattern: /There are no temporary or permanent USDPT nonredeemable tokens\./ },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump; bounded digit runs, no nested quantifier ambiguity.

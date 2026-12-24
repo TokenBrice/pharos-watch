@@ -1,0 +1,143 @@
+{
+  "entries": [
+    {
+      "_order": 311,
+      "id": "uw-ousd-origin-protocol-c74c3e9309a235aa",
+      "assetId": "ousd-origin-protocol",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:025c06aba382752c36beabb5",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:12:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R92)",
+      "sourcesRefs": [
+        "source:35b983146a1f05c41ca76118",
+        "source:da111cc12ee323c3034bc9e2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da14ba6080a54acaf8c92246",
+        "surface:61e79cd8eeff90a24117b213",
+        "surface:2ee31a481c7d367ff9b21ef4",
+        "surface:e90a2681d7f4cbb491d91450",
+        "surface:d020ae6d47680cfe6e9c0c7f",
+        "surface:240c0f9148e5a0e2152c1b57",
+        "surface:6bc3f515dfd77018b17e4447"
+      ],
+      "rationale": "Exact aggregate USDC protocol-position slice spans Morpho and Curve strategies. Official docs disclose utilization-dependent withdrawals and a buffer-based holder redemption process; itemized API discloses only current partial liquidity. No fixed horizon for realizing the entire aggregate reserve basket is published. Do not substitute the 10-minute/24-hour holder processing statement or onchain execution speed for full-slice liquidity."
+    },
+    {
+      "_order": 1339,
+      "id": "w4c05-v9g-78665bf1a48d3cd2-20261009",
+      "assetId": "ousd-origin-protocol",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:ousd-origin-protocol:0a4e3ae406b58c7aad34",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T14:50:40Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
+      "sourcesRefs": [
+        "source:e096af2ca4fa51b4639b66d3",
+        "source:9bda521f2da8096f650ea705"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 366,
+      "id": "source:35b983146a1f05c41ca76118",
+      "value": {
+        "url": "https://docs.originprotocol.com/yield-bearing-tokens/origin-dollar-ousd",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": null,
+        "location": "Utilization Rates & Strategy Rebalancing",
+        "excerpt": "When a lending market reaches 100% utilization, meaning all supplied capital is currently borrowed, OUSD cannot withdraw from that market until borrowers repay or new suppliers enter.",
+        "assertion": "No fixed full-position realization horizon follows from borrower-dependent withdrawal; holder redemption timing is not a guarantee for liquidating the entire reserve basket."
+      }
+    },
+    {
+      "_order": 367,
+      "id": "source:da111cc12ee323c3034bc9e2",
+      "value": {
+        "url": "https://api.originprotocol.com/api/v2/1:OUSD/collaterals",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": null,
+        "location": "Ethereum Vault liquidAmount",
+        "excerpt": "\"liquidAmount\": 987854.982911",
+        "assertion": "Publishes measured partial liquidity, not a whole-basket fixed withdrawal horizon."
+      }
+    },
+    {
+      "_order": 1507,
+      "id": "source:e096af2ca4fa51b4639b66d3",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x41675c099f32341bf84bfc5382af534df5c7461a",
+        "observedAt": "2026-10-09T14:50:40Z",
+        "datumAsOf": "2026-10-02",
+        "location": "Safe 1.4.1 verified singleton: module pagination, guarded execution and fallback routing",
+        "excerpt": "getModulesPaginated",
+        "assertion": "Pinned source/runtime-correspondence evidence now closes only the exhaustive five-module plus zero-guard/fallback census. Public mutable operator, factory/strategy/booster and extensible fallback reach remains uncurated; no complete execution scope or noninterference certificate is asserted."
+      }
+    },
+    {
+      "_order": 1508,
+      "id": "source:9bda521f2da8096f650ea705",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5",
+        "observedAt": "2026-10-09T14:50:40Z",
+        "datumAsOf": null,
+        "location": "ExtensibleFallbackHandler verified source",
+        "excerpt": "ExtensibleFallbackHandler",
+        "assertion": "Source exposes dynamic handler configuration that still needs a Safe-bound census, alongside all five module reach proofs."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 905,
+      "id": "surface:da14ba6080a54acaf8c92246",
+      "value": "https://docs.originprotocol.com/yield-bearing-tokens/origin-dollar-ousd"
+    },
+    {
+      "_order": 906,
+      "id": "surface:61e79cd8eeff90a24117b213",
+      "value": "https://docs.originprotocol.com/llms.txt"
+    },
+    {
+      "_order": 907,
+      "id": "surface:2ee31a481c7d367ff9b21ef4",
+      "value": "https://docs.originprotocol.com/security-and-risk/risk-framework.md"
+    },
+    {
+      "_order": 908,
+      "id": "surface:e90a2681d7f4cbb491d91450",
+      "value": "https://docs.originprotocol.com/resources/faq.md"
+    },
+    {
+      "_order": 909,
+      "id": "surface:d020ae6d47680cfe6e9c0c7f",
+      "value": "https://api.originprotocol.com/api/v2/1:OUSD/collaterals"
+    },
+    {
+      "_order": 910,
+      "id": "surface:240c0f9148e5a0e2152c1b57",
+      "value": "https://docs.originprotocol.com/registry/contracts/safe-modules-registry.md"
+    },
+    {
+      "_order": 911,
+      "id": "surface:6bc3f515dfd77018b17e4447",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x82948060c4b72684bededec342350ab344975145"
+    }
+  ]
+}

@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USYC has materially unbounded native issuer issuance on Ethereum and Solana: Ethereum max-allowance minters and immediate token-owner upgrade control, plus Solana program-controlled mint and upgrade surfaces. BSC USYC is an issuer-operated Cross Chain Teller representation sourced from Ethereum; its bridge minter, Entitlements/admin, shared allowance, and token upgrade controls are scored under bridgeRouteRisk, not canonical Mint Authority.",
+    "summary": "USYC has materially unbounded native issuer issuance on Ethereum and Solana: Ethereum max-allowance minters, immediate token-owner upgrade control, and separate EOA keys that can upgrade the Teller and PriceReporter minter proxies without delay, plus Solana program-controlled mint and upgrade surfaces. BSC USYC is an issuer-operated Cross Chain Teller representation sourced from Ethereum; its bridge minter, Entitlements/admin, shared allowance, and token upgrade controls are scored under bridgeRouteRisk, not canonical Mint Authority. Arc is also an issuer-native Teller deployment with unlimited minter allowances; its supply was zero on December 23, 2026.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -169,7 +169,7 @@
             "url": "https://eth.blockscout.com/address/0x9fde717a21c5b272b8956d3aa0c3551e1ffd23d7"
           }
         ],
-        "evidence": "At Ethereum block 25526129, minterAllowance(0x9fde...23D7) returned uint256.max. The allowance is not decremented by minting and there is no global supply cap."
+        "evidence": "At Ethereum block 25526129, minterAllowance(0x9fde...23D7) returned uint256.max. The allowance is not decremented by minting and there is no global supply cap. The proxy was upgraded at Ethereum block 25603344 (July 24, 2026) to verified implementation 0x88bd154df6ab08f71443e845841727162d88f65b. Its transmit() can be called only by the FundAdmin role and mints the fund fee to a recipient that FundAdmin sets. At block 26691848 its allowance was still uint256.max."
       },
       {
         "chain": "ethereum",
@@ -247,6 +247,58 @@
         "evidence": "At Ethereum block 25526129, this zero-code EOA was token owner. The UUPS implementation's _authorizeUpgrade is onlyOwner, so the account could replace native mint logic immediately with no on-chain delay. The current implementation still requires minterAllowance and does not give the owner a direct mint path by itself."
       },
       {
+        "chain": "ethereum",
+        "address": "0x8b1a2015758578669e1ddbd98242648130a3a55b",
+        "deploymentRefs": [
+          "ethereum:0x136471a34f6ef19fe571effc1ca711fdb8e49f2b"
+        ],
+        "label": "USYC Ethereum Teller upgrade owner",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "eoa:evm:0x8b1a2015758578669e1ddbd98242648130a3a55b"
+        ],
+        "capDescription": "Can replace the Teller implementation immediately, which would remove the USDC subscription condition on a max-allowance minter.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689452,
+        "sources": [
+          {
+            "label": "USYC Teller verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xb69ecb156dc0028198028c501340d5367845ca72"
+          }
+        ],
+        "evidence": "At Ethereum block 26689452, owner() on Teller proxy 0xeE35F963BFC71b51eC95147f26c030D674ea30e6 returned this address, which has no bytecode. The verified UUPS implementation lets only the owner authorize an upgrade, with no delay, and the proxy's USYC minterAllowance was uint256.max."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x0a18ae6fc841226d611931d38ecec8893ac89f5a",
+        "deploymentRefs": [
+          "ethereum:0x136471a34f6ef19fe571effc1ca711fdb8e49f2b"
+        ],
+        "label": "USYC Ethereum PriceReporter upgrade owner",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "eoa:evm:0x0a18ae6fc841226d611931d38ecec8893ac89f5a"
+        ],
+        "capDescription": "Can replace the PriceReporter implementation, a max-allowance minter, immediately and so mint USYC.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689452,
+        "sources": [
+          {
+            "label": "USYC PriceReporter verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x88bd154df6ab08f71443e845841727162d88f65b"
+          }
+        ],
+        "evidence": "At Ethereum block 26689452, owner() on PriceReporter proxy 0x9fde717a21c5b272B8956d3AA0c3551E1FFd23D7 returned this address, which has no bytecode. The verified UUPS implementation lets only the owner authorize an upgrade, with no delay, and the proxy's USYC minterAllowance was uint256.max."
+      },
+      {
         "chain": "solana",
         "address": "DZ7j2YLDq7847t2HtCWaDQUTpLJ4BinPGsY8w9Aai63y",
         "deploymentRefs": [
@@ -277,7 +329,7 @@
             "url": "https://solscan.io/account/EMfvuBR8rre2f7sNqdDyPzQW7kgBUsVtxg7nX93YwAdm"
           }
         ],
-        "evidence": "At finalized Solana slot 452213698, USYC Token-2022 mint and freeze authority remained this non-executable account, owned by the documented EMfvuBR8rre2f7sNqdDyPzQW7kgBUsVtxg7nX93YwAdm Teller and Permissions program. The historical slot 432714278 review identified ForceMint and minter-allowance instructions in the deployed binary. Operational permission-account identities and off-chain custody thresholds remain undisclosed."
+        "evidence": "At finalized Solana slot 452213698, USYC Token-2022 mint and freeze authority remained this non-executable account, owned by the documented EMfvuBR8rre2f7sNqdDyPzQW7kgBUsVtxg7nX93YwAdm Teller and Permissions program. The historical slot 432714278 review identified ForceMint and minter-allowance instructions in the deployed binary. Operational permission-account identities and off-chain custody thresholds remain undisclosed. At slot 484929401 the same account was also the Token-2022 permanent delegate, which can transfer or burn from any holder account, and new accounts started frozen. Pausing and the transfer fee (0 basis points, not paused) are controlled by a separate wallet, EMMxaez3JFNMRFdKZgnC3KtZck6gmSS4n6AMHXUMvPZL, which cannot mint."
       },
       {
         "chain": "solana",

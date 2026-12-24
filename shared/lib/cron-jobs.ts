@@ -597,7 +597,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     group: "multi-hourly",
     scheduleKey: "twoHourlyDexDiscovery",
     triggerMode: "isolated",
-    maxConnections: 2, // Nested Curve fan-out is capped at two requests
+    maxConnections: 2, // Curve census fetches run serially within the discovery budget
   },
   {
     job: "sync-cl-exit-depth",

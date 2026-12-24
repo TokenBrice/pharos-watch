@@ -208,9 +208,7 @@ function buildHistoryUpsert(
 }
 
 function createRedemptionBackstopRunId(): string {
-  const cryptoObj = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (cryptoObj?.randomUUID) return `redemption:${cryptoObj.randomUUID()}`;
-  return `redemption:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`;
+  return `redemption:${crypto.randomUUID()}`;
 }
 
 function buildRunStartInsert(
@@ -268,7 +266,8 @@ function buildRunCompleteUpdate(
               max_updated_at = ?,
               metadata_json = COALESCE(?, metadata_json)
         WHERE run_id = ?
-          AND status = 'running'`,
+          AND status = 'running'
+          AND expected_count = ?`,
     )
     .bind(
       args.completedAt,
@@ -277,6 +276,7 @@ function buildRunCompleteUpdate(
       args.maxUpdatedAt,
       args.metadata ? JSON.stringify(args.metadata) : null,
       args.runId,
+      args.writtenCount,
     );
 }
 
@@ -619,6 +619,11 @@ export async function upsertRedemptionBackstopSnapshots(
   const startedAt = Math.floor(Date.now() / 1000);
   const snapshotDate = bucketUnixMillisecondsToUtcDay(Date.now()) / 1000;
   const expectedCount = options?.expectedCount ?? records.length;
+  if (expectedCount !== records.length) {
+    throw new Error(
+      `Redemption backstop snapshot count mismatch: expected ${expectedCount}, received ${records.length}`,
+    );
+  }
   const attemptedCount = records.length;
   let runStarted = false;
   let runRowsWrittenCount = 0;

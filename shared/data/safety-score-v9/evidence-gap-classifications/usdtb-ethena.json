@@ -1,0 +1,291 @@
+{
+  "entries": [
+    {
+      "_order": 707,
+      "id": "uw-usdtb-ethena-053d1b553c1d8404",
+      "assetId": "usdtb-ethena",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cb3fc3b7281d1846a32f9118",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R05)",
+      "sourcesRefs": [
+        "source:285d36f16592e6286ef131f8",
+        "source:7cb453169c1dc5513704440e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:77fdfdbdacfeae8f4040ea34",
+        "surface:771f5b4a3c39e6a73d6c017d",
+        "surface:0931a8d76fe52bdc665f54f6",
+        "surface:b475ee2e97723fa28d104731",
+        "surface:772333e45b3b413b9f476ed2",
+        "surface:e649743eb2fd11696f180efa",
+        "surface:83a540f8ff7add37f50f8881"
+      ],
+      "rationale": "No instrument-level maximum maturity or exhaustive demand-deposit-only covenant for the exact live assetsInMotion settlement float is published. Wave 1 treated the August examined cash schedule as the October live bucket; the live API instead separately reports an aggregate with no account/instrument details. Historical demand deposits are not term claims, but their N/A cannot be exported to all current settlement float. This C concerns the live bucket's undisclosed contractual bound, not the disclosed August demand-deposit claim."
+    },
+    {
+      "_order": 1757,
+      "id": "rs2-012-usdtb-ethena-oft-control-20261030",
+      "assetId": "usdtb-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdtb-ethena:c8ecb0218ae7b4cd0c94",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdtb-ethena:c8ecb0218ae7b4cd0c94"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:786872c733d0820d95f21b6b",
+        "source:00e65d99ee3c65e94dfb3a21",
+        "source:4550387e79eb1650860b73f3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b28dd0b7d5c86822103e3dd3",
+        "surface:7ca33574202aa71d86c71f82",
+        "surface:8d8eefbf9d82d0d09ddf426f",
+        "surface:15ea5c19650466bce3e19723"
+      ],
+      "rationale": "The control inventory is known from pinned reads: owner Safe 0xe897d8620d5eba2c8ecaaf0ada191a23230ab8ec at 5-of-11 on the Ethereum LayerZero OFT route, unbounded bridge-mint capability, unbounded claim impairment, global-claim economic-loss scope and a 94.16% supply share for that route. Only the incident state is unresolved. Issuer documentation publishes Anchorage Digital Bank mint/redeem eligibility and an address list of token and custody addresses only: no OFT adapter, Endpoint delegate, DVN set, peer inventory, rate limit or per-route incident state. Ethena's dated governance recap discloses a LayerZero OFT bridge pause for USDe and sUSDe on April 19-20, 2026, restored with DVNs hardened from 2/2 to 4/4 and a $10M/hour rate limit retained, and names no USDtb route, no root cause for the USDtb channels and no dated resolution for them. The USDtb-specific incident state is therefore unreconciled at this exact control scope."
+    },
+    {
+      "_order": 1758,
+      "id": "rs2-012-usdtb-ethena-oft-incident-20261030",
+      "assetId": "usdtb-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdtb-ethena:c8ecb0218ae7b4cd0c94",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:4550387e79eb1650860b73f3",
+        "source:00e65d99ee3c65e94dfb3a21"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b28dd0b7d5c86822103e3dd3",
+        "surface:7ca33574202aa71d86c71f82",
+        "surface:8d8eefbf9d82d0d09ddf426f",
+        "surface:15ea5c19650466bce3e19723"
+      ],
+      "rationale": "The only missing datum at this exact control scope is incident state. The issuer's own governance recap is a dated disclosure about the protocol's LayerZero OFT pause, but it covers USDe and sUSDe rather than the USDtb adapter, and the published key-address list names no adapter, DVN or peer. Separately retained pinned reads of the configured Base and Arbitrum peers return zero outbound limits, which is an observed exact-channel suspension with no issuer disclosure of cause, scope or resolution. The datum is therefore researched non-disclosure and is explicitly not incident-free, active or resolved; the observed suspension is retained unsoftened and is not reclassified as an incident or as a remediation."
+    },
+    {
+      "_order": 1759,
+      "id": "rs2-012-usdtb-ethena-deployment-controls-20261030",
+      "assetId": "usdtb-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:786872c733d0820d95f21b6b",
+        "source:4550387e79eb1650860b73f3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b28dd0b7d5c86822103e3dd3",
+        "surface:7ca33574202aa71d86c71f82",
+        "surface:8d8eefbf9d82d0d09ddf426f",
+        "surface:15ea5c19650466bce3e19723"
+      ],
+      "rationale": "Reviewed metadata identifies six USDtb controls: three mint authorities whose incident state is known, the Ethereum LayerZero OFT route, and two spoke bridge controls on Base and Arbitrum. The only unresolved control-level semantic is the Ethereum OFT route's incident state, which the issuer does not disclose: its documentation publishes Anchorage Digital Bank mint/redeem eligibility and token and custody addresses only, and Ethena's dated OFT pause disclosure names USDe and sUSDe rather than USDtb. The separate materialSupplyShare factor gaps on the Base and Arbitrum spoke controls are producer/identity datums outside this aggregate classification and are neither closed nor softened here. Aggregate control closure is therefore researched non-disclosure and asserts neither incident-free operation nor a safe authority structure."
+    },
+    {
+      "_order": 2175,
+      "id": "night-20261123-usdtb-usdc-liquidity",
+      "assetId": "usdtb-ethena",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:3e9ef825a40d3a3faa63d319",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:122300b0b6dcfe33edaf85aa",
+        "source:6d2d1aaee5da31e5db03d731"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:83a540f8ff7add37f50f8881",
+        "surface:5234ad5755abbce00fe755fb",
+        "surface:772333e45b3b413b9f476ed2",
+        "surface:e649743eb2fd11696f180efa"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for USDtb's live transparency API USDC cash-equivalent reserve slice (usdtb-transparency:usdc; $0.000458 at EOA 0x2004F7f7B600d962170d7f28114Cc123c5e98451, independently verified at Ethereum finalized block 26481203 as 458 raw USDC units). Like uw-usdm-mega-593f5137fb4b0ac2 and uw-usdtb-ethena-053d1b553c1d8404, the live transparency API discloses only the wallet balance and Anchorage's Covered Stablecoin Terms publish no wallet-level withdrawal or cash-conversion SLA; underlying Circle USDC transferability alone does not establish an issuer-local realization bound."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 753,
+      "id": "source:285d36f16592e6286ef131f8",
+      "value": {
+        "url": "https://usdtb.money/api/transparency/backing-and-supply/current",
+        "observedAt": "2026-10-03T23:55:32Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assetsInMotion; lastUpdatedAt 2026-10-03T23:53:47.000Z",
+        "excerpt": "\"assetsInMotion\":5413133.239999999",
+        "assertion": "The exact live settlement-float bucket discloses an aggregate amount, not instruments, account terms or a maximum contractual maturity."
+      }
+    },
+    {
+      "_order": 754,
+      "id": "source:7cb453169c1dc5513704440e",
+      "value": {
+        "url": "https://learn.anchorage.com/08.31.26_USDtb_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf",
+        "observedAt": "2026-10-03T23:58:45Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Schedule II, page 5",
+        "excerpt": "Demand deposit accounts at FDIC-insured depository institutions, held directly",
+        "assertion": "The examined August cash is demand deposits; it does not certify the instrument census or maturity of October's live assetsInMotion aggregate."
+      }
+    },
+    {
+      "_order": 2440,
+      "id": "source:786872c733d0820d95f21b6b",
+      "value": {
+        "url": "https://docs.usdtb.money/mint-and-redeem",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": null,
+        "location": "Mint & Redeem",
+        "excerpt": "Only customers of Anchorage Digital Bank are able to mint and redeem USDtb.",
+        "assertion": "Mint and redemption are restricted to Anchorage Digital Bank customers; the page publishes no mint, upgrade or bridge control identity, signer set, threshold, OFT adapter, Endpoint delegate, DVN set, peer inventory, rate limit, route inventory, or incident/outage state."
+      }
+    },
+    {
+      "_order": 2441,
+      "id": "source:00e65d99ee3c65e94dfb3a21",
+      "value": {
+        "url": "https://docs.usdtb.money/key-addresses",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": null,
+        "location": "Key Addresses",
+        "excerpt": "USDtb L1 Token Contract 0xC139190F447e929f090Edeb554D95AbB8b18aC1C Ethereum … Anchorage BUIDL Custody Address 0x2004F7f7B600d962170d7f28114Cc123c5e98451 Ethereum",
+        "assertion": "The published address inventory names only the L1 and Solana token contracts and Anchorage custody addresses; it publishes no LayerZero OFT adapter, Endpoint delegate, owner Safe, DVN configuration, peer set, or per-route incident state."
+      }
+    },
+    {
+      "_order": 2442,
+      "id": "source:4550387e79eb1650860b73f3",
+      "value": {
+        "url": "https://gov.ethenafoundation.com/t/ethena-s-march-and-april-2026-governance-update/791",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": "2026-04-20",
+        "location": "Ecosystem Expansion & Integrations / April Highlights — rsETH incident",
+        "excerpt": "Ethena paused the LayerZero OFT bridge for sUSDe and USDe on April 19–20 and restored it with the DVN configuration hardened from 2/2 to 4/4 while retaining the $10M/hour rate limit.",
+        "assertion": "The dated Ethena governance recap discloses a LayerZero OFT bridge pause and restoration for USDe and sUSDe, with DVNs hardened 2/2 to 4/4 and a $10M/hour rate limit retained; it names no USDtb OFT route, no per-route incident state, no root cause for the USDtb channels, and no dated resolution for them."
+      }
+    },
+    {
+      "_order": 3102,
+      "id": "source:122300b0b6dcfe33edaf85aa",
+      "value": {
+        "url": "https://usdtb.money/api/transparency/backing-and-supply/current",
+        "observedAt": "2026-11-23T23:57:40Z",
+        "datumAsOf": "2026-11-23T23:56:11Z",
+        "location": "USDtb backing-and-supply API backingAssets.USDC",
+        "excerpt": "{\"USDC\":[{\"amount\":0.000458,\"custodian\":\"0x2004F7f7B600d962170d7f28114Cc123c5e98451\"}]}",
+        "assertion": "The live USDtb transparency API reports a residual 0.000458 USDC balance at EOA 0x2004F7f7B600d962170d7f28114Cc123c5e98451 (verified at Ethereum finalized block 26481203: 458 raw units), without disclosing a custody conversion/withdrawal SLA or maximum realization horizon for that live USDC slice."
+      }
+    },
+    {
+      "_order": 3103,
+      "id": "source:6d2d1aaee5da31e5db03d731",
+      "value": {
+        "url": "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms",
+        "observedAt": "2026-11-24T00:02:24Z",
+        "datumAsOf": null,
+        "location": "Anchorage Digital Bank, N.A. Covered Stablecoin Terms, Sections 1 and Reserve",
+        "excerpt": "Non-Clients have no contractual relationship with ADB under these Terms and no enforceable rights against ADB in respect of Covered Stablecoins, except as may arise under applicable law... Covered Stablecoins are backed by assets with an aggregate market value, as of the end of each business day, at least equal to the aggregate number of outstanding Covered Stablecoins.",
+        "assertion": "Anchorage's Covered Stablecoin Terms publish no standing realization-horizon SLA or withdrawal-time bound for the live transparency API's custodian-wallet USDC reserve slice."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2002,
+      "id": "surface:77fdfdbdacfeae8f4040ea34",
+      "value": "https://docs.usdtb.money/transparency.md"
+    },
+    {
+      "_order": 2003,
+      "id": "surface:771f5b4a3c39e6a73d6c017d",
+      "value": "https://docs.usdtb.money/introduction.md"
+    },
+    {
+      "_order": 2004,
+      "id": "surface:0931a8d76fe52bdc665f54f6",
+      "value": "https://docs.usdtb.money/mint-and-redeem.md"
+    },
+    {
+      "_order": 2005,
+      "id": "surface:b475ee2e97723fa28d104731",
+      "value": "https://docs.usdtb.money/legal-terms/terms-of-use.md"
+    },
+    {
+      "_order": 2006,
+      "id": "surface:e649743eb2fd11696f180efa",
+      "value": "https://www.anchorage.com/platform/usdtb-reserve-attestations"
+    },
+    {
+      "_order": 2007,
+      "id": "surface:83a540f8ff7add37f50f8881",
+      "value": "https://usdtb.money/api/transparency/backing-and-supply/current"
+    },
+    {
+      "_order": 3181,
+      "id": "surface:8d8eefbf9d82d0d09ddf426f",
+      "value": "https://docs.usdtb.money/llms.txt"
+    },
+    {
+      "_order": 3342,
+      "id": "surface:b28dd0b7d5c86822103e3dd3",
+      "value": "https://docs.usdtb.money/mint-and-redeem"
+    },
+    {
+      "_order": 3343,
+      "id": "surface:7ca33574202aa71d86c71f82",
+      "value": "https://docs.usdtb.money/key-addresses"
+    },
+    {
+      "_order": 3344,
+      "id": "surface:15ea5c19650466bce3e19723",
+      "value": "https://gov.ethenafoundation.com/t/ethena-s-march-and-april-2026-governance-update/791"
+    },
+    {
+      "_order": 3743,
+      "id": "surface:5234ad5755abbce00fe755fb",
+      "value": "https://usdtb.money/transparency"
+    }
+  ]
+}

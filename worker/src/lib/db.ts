@@ -1,3 +1,4 @@
+import { throwIfAborted } from "./abort";
 import { D1_BATCH_SIZE } from "./constants";
 import { chunkArray } from "./collections";
 import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
@@ -61,12 +62,13 @@ export async function executeAtomicBatch(
 
 /**
  * Prepare bounded multi-row INSERT statements without exceeding D1's bind limit.
- * `insertSql` must contain the INSERT target/columns but not a VALUES clause.
+ * Pass the INSERT target/columns and, optionally, a bind-free ON CONFLICT clause.
  */
 export function prepareMultiRowInsertStatements(
   db: D1Database,
   insertSql: string,
   rows: readonly (readonly unknown[])[],
+  onConflictSql = "",
 ): D1PreparedStatement[] {
   if (rows.length === 0) return [];
   const columnCount = rows[0]?.length ?? 0;
@@ -83,7 +85,7 @@ export function prepareMultiRowInsertStatements(
   return chunkArray(rows, rowsPerStatement).map((chunk) => {
     const rowPlaceholders = `(${new Array(columnCount).fill("?").join(", ")})`;
     const valuesSql = new Array(chunk.length).fill(rowPlaceholders).join(", ");
-    return db.prepare(`${insertSql} VALUES ${valuesSql}`).bind(...chunk.flat());
+    return db.prepare(`${insertSql} VALUES ${valuesSql}${onConflictSql ? ` ${onConflictSql}` : ""}`).bind(...chunk.flat());
   });
 }
 
@@ -124,4 +126,21 @@ export async function runChunkedInRead<T, Row>(
     rows.push(...(await readRows(whereSql, binds)));
   });
   return rows;
+}
+
+/** Run a trusted DELETE with one bound IN predicate per non-empty chunk. */
+export async function deleteScopedRows(
+  db: D1Database,
+  buildSql: (inClauseSql: string) => string,
+  values: Iterable<string>,
+  signal?: AbortSignal,
+): Promise<number> {
+  let deleted = 0;
+  await runChunkedInFilter([...new Set(values)], buildSql, async (sql, binds) => {
+    throwIfAborted(signal);
+    const result = await runWithOverloadRetry(() => db.prepare(sql).bind(...binds).run(), 3, signal);
+    throwIfAborted(signal);
+    deleted += Number(result.meta?.changes ?? 0);
+  });
+  return deleted;
 }

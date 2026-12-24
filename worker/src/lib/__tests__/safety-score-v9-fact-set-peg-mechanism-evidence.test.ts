@@ -7,7 +7,7 @@ import { unknownQuality, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score
 import { buildSafetyScoreV9BaselineExtension, type V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
 import { safetyScoreV9TransferDeploymentKey } from "../safety-score-v9/extension-transfer";
 import { selectSafetyScoreV9CdpShockMeasurement } from "../safety-score-v9/extension-shock";
-import { compileSafetyScoreV9FactSetFromFixedInput, compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
 import {
   V9_FIXTURE_CLOCK_SEC as AS_OF_SEC,
   V9_EVALUATION_TEST_TIMEOUT_MS,
@@ -19,6 +19,7 @@ import {
   v9Status as status,
 } from "../../test-helpers/v9-fixed-input";
 import {
+  compileSafetyScoreV9FactSet,
   alphaMeta,
   attestedReserveMeta,
   buildTransferBaseline,
@@ -31,6 +32,15 @@ import {
   reviewedResearchMeta,
   transferFact,
 } from "./safety-score-v9-fact-set.test-support";
+
+/** An aggregate-supply asset whose permissionless transfer review carries a single-deployment attestation. */
+function attributedTransferAsset(options: Parameters<typeof exactFixedInput>[0] = {}) {
+  const fixed = exactFixedInput({ chainSupplyByChain: {}, aggregateCirculating: { peggedUSD: 1_000_000 }, ...options });
+  const transfer = transferFact("permissionless");
+  transfer.transferScopeAttestation = transferAttestation();
+  const extension = buildTransferBaseline(fixed, true, transfer, { contracts: [{ chain: "ethereum", address: "0xalpha", decimals: 18 }] });
+  return { fixed, extension, asset: compileSafetyScoreV9FactSet(fixed, extension).assets[0]! };
+}
 
 function transferAttestation() {
   return { kind: "single-deployment-attribution" as const, version: 1 as const, reviewedAt: "1970-01-01", expiresAt: "1970-01-02",
@@ -64,7 +74,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       metaById: assetId === "uusd-anything-labs" ? pinnedUusdMeta() : metaMap(alphaMeta({ id: assetId, mechanismArchetype: "cdp" })),
     });
     expect(baseline.assets[0]!.mechanismReviewGapDisposition?.responsibility).toBe("method-unsupported");
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline).assets[0]!.gaps).toContainEqual(expect.objectContaining({
+    expect(compileSafetyScoreV9FactSet(fixed, baseline).assets[0]!.gaps).toContainEqual(expect.objectContaining({
       reasonCode: "bounded-mechanism-review", responsibility: "unresearched", causeProof: expect.objectContaining({ cause: "U" }),
     }));
   });
@@ -78,7 +88,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       expect.objectContaining({ componentKey: "claimAndSegregation", reviewedAt: "2026-08-08" }),
       expect.objectContaining({ componentKey: "custodyContinuity", reviewedAt: "2026-08-08" }),
     ]));
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline).assets[0]!;
+    const asset = compileSafetyScoreV9FactSet(fixed, baseline).assets[0]!;
     for (const componentKey of ["assuranceAndReconciliation", "claimAndSegregation", "custodyContinuity"]) expect(asset.gaps).toContainEqual(expect.objectContaining({ path: { kind: "local-component", componentKey: `mechanism-review:${componentKey}` }, responsibility: "issuer-undisclosed", reasonCode: "bounded-mechanism-review" }));
   });
 
@@ -95,7 +105,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       : { backing: "rwa-backed" as const, pegCurrency: pegCurrency as "VAR" | "OTHER", governance: "centralized" as const, yieldBearing: false, rwa: false, navToken: false };
     const baseline = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(alphaMeta({ flags })) });
     expect(baseline.assets[0]!.pegReference).toMatchObject({ referenceKind, referenceKey });
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline).assets[0]!.peg).toMatchObject({ referenceKind, referenceKey });
+    expect(compileSafetyScoreV9FactSet(fixed, baseline).assets[0]!.peg).toMatchObject({ referenceKind, referenceKey });
   });
 
   it("rejects unmapped live dependency edges until live reserve exposure maps them", () => {
@@ -107,7 +117,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       fallbackReason: null, rejectionReasons: [{ sliceIndex: 0, reason: "no-match" }],
       diagnostics: { graphState: "unresolved" }, edges: [],
     });
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline);
+    const compiled = compileSafetyScoreV9FactSet(fixed, baseline);
     expect(compiled.assets[0]!.dependencies.status).toMatchObject({ observationState: "bounded-unknown" });
     expect(compiled.assets[0]!.dependencies).toMatchObject({
       source: "live-unmapped", edges: [], rejectionReasons: [{ sliceIndex: 0, reason: "no-match" }],
@@ -122,24 +132,24 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     expect(buildSafetyScoreV9BaselineExtension(fixed, { metaById: structuralDrift }).assets[0]!.dependencies?.diagnostics.issueCodes).toContain("dependency-review-mismatch");
     const mappedFixed = exactTwoAssetFixedInput({ mapAlphaCollateral: true });
     const mapped = buildSafetyScoreV9BaselineExtension(mappedFixed, { metaById });
-    const mappedFacts = compileSafetyScoreV9FactSetFromFixedInput(mappedFixed, mapped);
+    const mappedFacts = compileSafetyScoreV9FactSet(mappedFixed, mapped);
     const mappedAsset = mappedFacts.assets[0]!;
     expect(mappedAsset.dependencies.status.observationState).toBe("known");
     expect(mappedAsset.reserveExposures).toContainEqual(expect.objectContaining({ trackedAssetId: "beta", weight: 0.5, status: expect.objectContaining({ observationState: "known" }) }));
     expect(evaluateV9FactSet(mappedFacts, V9_CANDIDATE_POLICY_V1).assets[0]!.scoreInput.dependencyReasons.map((reason) => reason.code)).not.toContain("unreviewed-dependency-relationships");
     const liveMeta = new Map(metaById);
     liveMeta.set("alpha", { ...metaById.get("alpha")!, ...reviewedDependencyMeta() });
-    const live = compileSafetyScoreV9FactSetFromFixedInput(mappedFixed, buildSafetyScoreV9BaselineExtension(mappedFixed, { metaById: liveMeta })).assets[0]!;
+    const live = compileSafetyScoreV9FactSet(mappedFixed, buildSafetyScoreV9BaselineExtension(mappedFixed, { metaById: liveMeta })).assets[0]!;
     expect(live.dependencies).toMatchObject({ source: "live-reserve", dependencyFromLive: true, diagnostics: { graphState: "valid" } });
     const nullClassified = structuredClone(mapped);
     nullClassified.assets[0]!.reserveClassifications.find((classification) => classification.issuerOrObligorKey === "asset:beta")!.assetClass = null;
-    expect(compileSafetyScoreV9FactSetFromFixedInput(mappedFixed, nullClassified).assets[0]!.reserveExposures)
+    expect(compileSafetyScoreV9FactSet(mappedFixed, nullClassified).assets[0]!.reserveExposures)
       .toContainEqual(expect.objectContaining({
         trackedAssetId: "beta", assetClass: null, status: expect.objectContaining({ observationState: "bounded-unknown" }),
       }));
     const mismatch = structuredClone(mapped);
     mismatch.assets[0]!.dependencies!.edges[0]!.weight = 0.4;
-    expect(compileSafetyScoreV9FactSetFromFixedInput(mappedFixed, mismatch).assets[0]!.dependencies).toMatchObject({ status: { observationState: "bounded-unknown" }, diagnostics: { graphState: "unresolved" } });
+    expect(compileSafetyScoreV9FactSet(mappedFixed, mismatch).assets[0]!.dependencies).toMatchObject({ status: { observationState: "bounded-unknown" }, diagnostics: { graphState: "unresolved" } });
   });
 
   it("preserves duplicate dependency roles as distinct V3 paths", () => {
@@ -148,7 +158,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       reviewedAt: "1970-01-01", reviewer: "Fixture reviewer", confidence: "verified", sources: [{ label: "Role review", url: "https://example.com/dependencies/alpha" }], rationale: "Beta supplies both reviewed paths.",
       relationships: [{ id: "beta", weight: 1, type: "mechanism", economicRole: "exit-dependency", reason: "Beta is the redemption output." }, { id: "beta", weight: 1, type: "mechanism", economicRole: "oracle-nav", reason: "Beta is the reference unit." }],
     } });
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(meta, alphaMeta({ id: "beta" })) }));
+    const compiled = compileSafetyScoreV9FactSet(fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(meta, alphaMeta({ id: "beta" })) }));
     expect(compiled.assets[0]!.dependencies.edges).toEqual([
       expect.objectContaining({ edgeKey: "exit-dependency:mechanism:beta", economicRole: "exit-dependency", pathKind: "local-component" }),
       expect.objectContaining({ edgeKey: "oracle-nav:mechanism:beta", economicRole: "oracle-nav", pathKind: "local-component" }),
@@ -160,11 +170,11 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     const meta = alphaMeta({ reserves: [{ name: "Beta stablecoin", pct: 50, risk: "low", coinId: "beta", depType: "collateral" }] });
     const missing = exactTwoAssetFixedInput({ omitAlphaReserve: true, liveToFallbackCoins: ["alpha"] });
     const curated = buildSafetyScoreV9BaselineExtension(missing, { metaById: metaMap(meta, alphaMeta({ id: "beta" })) });
-    const curatedAsset = compileSafetyScoreV9FactSetFromFixedInput(missing, curated).assets[0]!;
+    const curatedAsset = compileSafetyScoreV9FactSet(missing, curated).assets[0]!;
     expect(curatedAsset.gaps).toContainEqual(expect.objectContaining({ reasonCode: "missing-reserve-composition" }));
     expect(curatedAsset.dependencies.status.observationState).toBe("known");
     const noAdapter = exactTwoAssetFixedInput({ omitAlphaReserve: true });
-    const noAdapterAsset = compileSafetyScoreV9FactSetFromFixedInput(noAdapter, buildSafetyScoreV9BaselineExtension(noAdapter, { metaById: metaMap(meta, alphaMeta({ id: "beta" })) })).assets[0]!;
+    const noAdapterAsset = compileSafetyScoreV9FactSet(noAdapter, buildSafetyScoreV9BaselineExtension(noAdapter, { metaById: metaMap(meta, alphaMeta({ id: "beta" })) })).assets[0]!;
     expect(noAdapterAsset.dependencies.edges).toEqual([]);
     expect(noAdapterAsset.gaps).toContainEqual(expect.objectContaining({ reasonCode: "missing-reserve-composition" }));
     expect(buildSafetyScoreV9BaselineExtension(exactTwoAssetFixedInput(), { metaById: metaMap(meta, alphaMeta({ id: "beta" })) }).assets[0]!.dependencies).toMatchObject({
@@ -180,7 +190,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     meta.proofOfReserves!.latestReport!.sources[0]!.label = `${meta.proofOfReserves!.provider} signed examination`;
     const issuer = buildSafetyScoreV9BaselineExtension(noLive, { metaById: metaMap(meta) });
     expect(issuer.assets[0]!.reviewedStaticReserveRows).toMatchObject({ evidenceClass: "issuer-attested" });
-    expect(compileSafetyScoreV9FactSetFromFixedInput(noLive, issuer).assets[0]!.reserveExposures).toHaveLength(2);
+    expect(compileSafetyScoreV9FactSet(noLive, issuer).assets[0]!.reserveExposures).toHaveLength(2);
     const independentMeta = { ...meta, reserveReview: { ...meta.reserveReview!, sources: meta.proofOfReserves!.latestReport!.sources } };
     expect(buildSafetyScoreV9BaselineExtension(noLive, { metaById: metaMap(independentMeta) }).assets[0]!.reviewedStaticReserveRows).toMatchObject({ evidenceClass: "independent" });
     expect(buildSafetyScoreV9BaselineExtension(exactFixedInput(), { metaById: metaMap(meta) }).assets[0]!.reviewedStaticReserveRows).toBeNull();
@@ -196,7 +206,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     expect(withoutCensus.assets[0]!.reviewedStaticReserveRows).toMatchObject({
       evidenceClass: "static-validated", provenance: "curated-fallback",
     });
-    const compiledWithoutCensus = compileSafetyScoreV9FactSetFromFixedInput(noLive, withoutCensus).assets[0]!;
+    const compiledWithoutCensus = compileSafetyScoreV9FactSet(noLive, withoutCensus).assets[0]!;
     expect(compiledWithoutCensus.reserveExposures).toHaveLength(2);
     expect(compiledWithoutCensus.gaps.some(gap => gap.reasonCode === "missing-reserve-composition")).toBe(false);
     const standalone = buildSafetyScoreV9BaselineExtension(fallback, { metaById: metaMap({ ...fallbackMeta, liveReservesConfig: undefined }) });
@@ -207,7 +217,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     expect(configuredVariant.assets[0]!.reviewedStaticReserveRows).toMatchObject({
       evidenceClass: "static-validated", provenance: "curated-fallback",
     });
-    expect(compileSafetyScoreV9FactSetFromFixedInput(noLive, configuredVariant).assets[0]!.reserveExposures).toHaveLength(2);
+    expect(compileSafetyScoreV9FactSet(noLive, configuredVariant).assets[0]!.reserveExposures).toHaveLength(2);
     expect(buildSafetyScoreV9BaselineExtension(noLive, {
       metaById: metaMap({ ...fallbackMeta, liveReservesConfig: undefined, variantOf: "beta" } as V9ExtensionRegistryMeta),
     }).assets[0]!.reviewedStaticReserveRows).toBeNull();
@@ -221,14 +231,14 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     freeze.reviews = [{ reviewKey: "blacklist:alpha", source: "upstream", status: structuredClone(bounded), reach: "possible", controlKey: null, upstreamAssetId: "alpha", failureDomains: [{ kind: "mint-control", key: "asset:alpha" }] }];
     freeze.structuralDisposition = "inherited-upstream";
     const gaps = (asset: { gaps: Array<{ gapId: string; reasonCode: string; responsibility: string }> }) => asset.gaps.filter((gap) => gap.gapId.includes(":gap:access:freeze"));
-    const inheritedAsset = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), reviewed).assets[0]!;
+    const inheritedAsset = compileSafetyScoreV9FactSet(exactFixedInput(), reviewed).assets[0]!;
     expect(gaps(inheritedAsset)).toMatchObject([
       { gapId: "alpha:gap:access:freeze", reasonCode: "inherited-access-exposure", responsibility: "measured-adverse", causeProof: { cause: "D" } },
       { gapId: "alpha:gap:access:freeze:blacklist:alpha", reasonCode: "inherited-access-exposure", responsibility: "measured-adverse", causeProof: { cause: "D" } },
     ]);
     const missing = structuredClone(reviewed);
     delete missing.assets[0]!.accessReview!.freeze.structuralDisposition;
-    const missingAsset = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), missing).assets[0]!;
+    const missingAsset = compileSafetyScoreV9FactSet(exactFixedInput(), missing).assets[0]!;
     expect(gaps(missingAsset)).toMatchObject([
       { gapId: "alpha:gap:access:freeze", reasonCode: "missing-access-review", responsibility: "unresearched", causeProof: { cause: "U" } },
       { gapId: "alpha:gap:access:freeze:blacklist:alpha", reasonCode: "missing-access-review", responsibility: "unresearched", causeProof: { cause: "U" } },
@@ -236,7 +246,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     const possible = structuredClone(reviewed);
     possible.assets[0]!.accessReview!.freeze.structuralDisposition = "reviewed-possible";
     possible.assets[0]!.accessReview!.freeze.reviews[0] = { ...possible.assets[0]!.accessReview!.freeze.reviews[0]!, source: "blacklist", upstreamAssetId: null, failureDomains: [] };
-    const possibleAsset = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), possible).assets[0]!;
+    const possibleAsset = compileSafetyScoreV9FactSet(exactFixedInput(), possible).assets[0]!;
     expect(gaps(possibleAsset)).toMatchObject([
       { gapId: "alpha:gap:access:freeze", reasonCode: "reviewed-possible-access", responsibility: "measured-adverse", causeProof: { cause: "D" } },
       { gapId: "alpha:gap:access:freeze:blacklist:alpha", reasonCode: "reviewed-possible-access", responsibility: "measured-adverse", causeProof: { cause: "D" } },
@@ -247,14 +257,14 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
   });
 
   it("admits an observed sub-floor deviation without inventing a missing-peg gap", () => {
-    const observed = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput({
+    const observed = compileSafetyScoreV9FactSet(exactFixedInput({
       currentDeviationBps: -125, depegEventCoverageLimited: true, pegScore: 77,
     }), extension()).assets[0]!;
     expect(observed.peg).toMatchObject({
       status: { observationState: "known" }, currentDeviationBps: 125,
     });
     expect(observed.gaps.filter((gap) => gap.path.kind === "local-component" && gap.path.componentKey === "peg")).toEqual([]);
-    const unobserved = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput({
+    const unobserved = compileSafetyScoreV9FactSet(exactFixedInput({
       currentDeviationBps: null, depegEventCoverageLimited: true,
     }), extension()).assets[0]!;
     expect(unobserved.gaps).toContainEqual(expect.objectContaining({
@@ -263,10 +273,10 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
   });
 
   it("keeps active depeg evidence bounded when the peak is unavailable", () => {
-    const active = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput({ pegScore: 27, currentDeviationBps: null, activeDepeg: true, activeDepegPeakBps: 5_783 }), extension()).assets[0]!;
+    const active = compileSafetyScoreV9FactSet(exactFixedInput({ pegScore: 27, currentDeviationBps: null, activeDepeg: true, activeDepegPeakBps: 5_783 }), extension()).assets[0]!;
     expect(active.peg).toMatchObject({ status: { observationState: "bounded-unknown" }, activeDepeg: true, activeDepegBps: 5_783 });
     expect(active.gaps).toContainEqual(expect.objectContaining({ reasonCode: "missing-peg-input" }));
-    const missing = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput({ pegScore: 27, currentDeviationBps: null, activeDepeg: true }), extension()).assets[0]!;
+    const missing = compileSafetyScoreV9FactSet(exactFixedInput({ pegScore: 27, currentDeviationBps: null, activeDepeg: true }), extension()).assets[0]!;
     expect(missing.peg).toMatchObject({ status: { observationState: "bounded-unknown" }, activeDepeg: null, activeDepegBps: null });
     expect(missing.gaps).toContainEqual(expect.objectContaining({ reasonCode: "missing-peg-input", responsibility: "unresearched", causeProof: expect.objectContaining({ cause: "U" }) }));
   });
@@ -279,7 +289,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     const reviewed = extension();
     reviewed.registryFingerprint = fixed.registryFingerprint;
     reviewed.assets[0]!.assetId = assetId;
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, reviewed).assets[0]!;
+    const asset = compileSafetyScoreV9FactSet(fixed, reviewed).assets[0]!;
     expect(asset.peg.currentDeviationBps).toBe(currentDeviationBps);
     if (currentDeviationBps === null) expect(asset.gaps).toContainEqual(expect.objectContaining({ reasonCode: "missing-peg-input" }));
     else expect(asset.gaps.map((gap) => gap.reasonCode)).not.toContain("missing-peg-input");
@@ -295,8 +305,8 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     const mechanism = reversed.assets[0]!.mechanismRiskReview!;
     if (mechanism.archetype !== "fiat-cash") throw new Error("Fixture archetype changed");
     mechanism.claimAndSegregation.status.evidenceRefIds = ["other:placeholder"];
-    const left = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), ordered);
-    const right = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), reversed);
+    const left = compileSafetyScoreV9FactSet(exactFixedInput(), ordered);
+    const right = compileSafetyScoreV9FactSet(exactFixedInput(), reversed);
     expect(right).toEqual(left);
     expect(right.v9FactSetDigest).toBe(left.v9FactSetDigest);
   });
@@ -310,7 +320,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       component.status = structuredClone(bounded);
       component.quality = null;
     }
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), reviewed).assets[0]!;
+    const asset = compileSafetyScoreV9FactSet(exactFixedInput(), reviewed).assets[0]!;
     const compiled = asset.mechanismRiskReview.review;
     if (!compiled || compiled.archetype !== "fiat-cash") throw new Error("Expected compiled fiat-cash review");
     for (const key of ["claimAndSegregation", "custodyContinuity", "assuranceAndReconciliation"] as const) {
@@ -396,7 +406,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       metricApplicability: { collateralizationRatio: { state: "measured" }, liquidationCapacityRatio: { state: "not-applicable", rationale: "No liquidation venue exists for this fixture branch.", evidenceRefIds: ["extension-evidence:mechanism:liquidation-capacity-ratio"] } },
       collateralizationParameters: { status: status(), quality: "strong", failureDomains: [] }, liquidationMechanics: { status: status(), quality: "strong", failureDomains: [] }, backstop: { status: status(), quality: "strong", failureDomains: [] }, branchIsolation: { status: status(), quality: "strong", failureDomains: [] }, shutdownAndBadDebt: { status: status(), quality: "strong", failureDomains: [] }, structuralRedemption: { status: status(), quality: "strong", failureDomains: [] },
     };
-    const cdpAsset = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), cdp).assets[0]!;
+    const cdpAsset = compileSafetyScoreV9FactSet(exactFixedInput(), cdp).assets[0]!;
     const cdpReview = cdpAsset.mechanismRiskReview.review;
     if (!cdpReview || cdpReview.archetype !== "cdp") throw new Error("Expected CDP mechanism review");
     expect(cdpReview.metricApplicability.liquidationCapacityRatio).toMatchObject({ state: "not-applicable", evidenceRefIds: ["alpha:research-overlay"] });
@@ -404,7 +414,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     rwa.assets[0]!.archetype = "rwa-credit-fund";
     const component = { status: status(), quality: "limited" as const, failureDomains: [] };
     rwa.assets[0]!.mechanismRiskReview = { archetype: "rwa-credit-fund", weightedAverageMaturityDays: null, valuationCadenceDays: 30, metricApplicability: { weightedAverageMaturityDays: { state: "unavailable", rationale: "No maturity ladder.", evidenceRefIds: ["extension-evidence:mechanism:wam"] }, valuationCadenceDays: { state: "measured" } }, creditQuality: component, seniority: component, legalEnforceability: component, valuationCadence: component, maturityAndLiquidity: component, custody: component, recovery: component };
-    const rwaAsset = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), rwa).assets[0]!;
+    const rwaAsset = compileSafetyScoreV9FactSet(exactFixedInput(), rwa).assets[0]!;
     const rwaReview = rwaAsset.mechanismRiskReview.review;
     if (!rwaReview || rwaReview.archetype !== "rwa-credit-fund") throw new Error("Expected RWA mechanism review");
     expect(rwaReview.metricApplicability?.weightedAverageMaturityDays).toMatchObject({ state: "unavailable", evidenceRefIds: ["alpha:research-overlay"] });
@@ -420,13 +430,13 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     asset.accessReview = null;
     asset.supplyReview = null;
     asset.routeReviews[0]!.output!.valuation = null;
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput({ classifiedReserve: false }), incomplete);
+    const compiled = compileSafetyScoreV9FactSet(exactFixedInput({ classifiedReserve: false }), incomplete);
     expect(compiled.assets[0]!.gaps.map((gap) => gap.reasonCode)).toEqual(expect.arrayContaining(["material-reserve-slice-unstructured", "unresolved-exit-output", "unreviewed-dependency-relationships", "missing-upgradeability-review", "missing-mint-authority", "missing-oracle-profile", "missing-bridge-routes"]));
     for (const responsibility of ["producer-failed", "issuer-undisclosed"] as const) {
       const reviewed = extension();
       reviewed.assets[0]!.routeReviews[0]!.output = null;
       reviewed.assets[0]!.routeReviews[0]!.unresolvedOutputResponsibility = responsibility;
-      expect(compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), reviewed).assets[0]!.gaps).toContainEqual(expect.objectContaining({
+      expect(compileSafetyScoreV9FactSet(exactFixedInput(), reviewed).assets[0]!.gaps).toContainEqual(expect.objectContaining({
         reasonCode: "unresolved-exit-output", responsibility: "unresearched", causeProof: expect.objectContaining({ cause: "U" }),
       }));
     }
@@ -439,14 +449,14 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       { lane: "dex", observation: route("dex:rejected", 9_800), disposition: "rejected", rejection: { code: "unsupported-pool", reason: "Producer rejected the pool model.", rejectedAtSec: 9_900 } },
     ];
     reviewed.assets[0]!.routeReviews = [routeReview(), routeReview("dex:stale", 8_000), routeReview("dex:rejected", 9_800)];
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), reviewed).assets[0]!;
+    const asset = compileSafetyScoreV9FactSet(exactFixedInput(), reviewed).assets[0]!;
     expect(asset.exitRoutes.find((route) => route.routeId === "dex:stale")).toMatchObject({ status: { observationState: "stale" } });
     expect(asset.exitRoutes.find((route) => route.routeId === "dex:rejected")).toMatchObject({ status: { observationState: "unsupported" }, scoreEligible: false });
   });
 
   it("rejects reconstructed inputs, score-shaped fields, active-set drift, and conflicting outputs", () => {
-    expect(() => compileSafetyScoreV9FactSetFromFixedInput({ cards: [], overallScore: 99 }, extension())).toThrow(/Malformed fixed report-card input/);
-    expect(() => compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), { ...extension(), overallScore: 99 })).toThrow(/Unrecognized key/);
+    expect(() => compileSafetyScoreV9FactSet({ cards: [], overallScore: 99 }, extension())).toThrow(/Malformed fixed report-card input/);
+    expect(() => compileSafetyScoreV9FactSet(exactFixedInput(), { ...extension(), overallScore: 99 })).toThrow(/Unrecognized key/);
     const shaped = extension();
     const scoreShaped = materializeSafetyScoreV9FactSetExtension(exactFixedInput(), { ...shaped, assets: [{ ...shaped.assets[0]!, dimensions: {}, baseScore: 99 }] });
     expect(compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(exactFixedInput(), scoreShaped).quarantines).toEqual([{
@@ -456,7 +466,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     }]);
     const wrong = extension();
     wrong.assets[0]!.assetId = "beta";
-    expect(() => compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), wrong)).toThrow(/active set mismatch/);
+    expect(() => compileSafetyScoreV9FactSet(exactFixedInput(), wrong)).toThrow(/active set mismatch/);
     const conflicting = extension();
     conflicting.assets[0]!.routeReviews[0]!.output!.assetKeys = ["fiat:EUR"];
     const materialized = materializeSafetyScoreV9FactSetExtension(exactFixedInput(), conflicting);
@@ -470,28 +480,19 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
   it("prefers reviewed transfer facts and preserves absent, mismatched, and stale fallbacks", () => {
     const fixed = exactFixedInput();
     const build = (reviewedStatus: true | false | "possible", transfer?: ReturnType<typeof transferFact>, input = fixed, options: Parameters<typeof buildTransferBaseline>[3] = {}) => buildTransferBaseline(input, reviewedStatus, transfer, options);
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, build(true)).assets[0]!.accessReview.transfer).toMatchObject({ posture: "restrictable", status: { observationState: "known" } });
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, build(false)).assets[0]!.accessReview.transfer).toMatchObject({ posture: null, status: { observationState: "missing" } });
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, build("possible")).assets[0]!.accessReview.transfer).toMatchObject({ posture: null, status: { observationState: "bounded-unknown" } });
-    for (const posture of ["permissionless", "restrictable", "permissioned"] as const) expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, build(true, transferFact(posture))).assets[0]!.accessReview.transfer).toMatchObject({ posture });
+    expect(compileSafetyScoreV9FactSet(fixed, build(true)).assets[0]!.accessReview.transfer).toMatchObject({ posture: "restrictable", status: { observationState: "known" } });
+    expect(compileSafetyScoreV9FactSet(fixed, build(false)).assets[0]!.accessReview.transfer).toMatchObject({ posture: null, status: { observationState: "missing" } });
+    expect(compileSafetyScoreV9FactSet(fixed, build("possible")).assets[0]!.accessReview.transfer).toMatchObject({ posture: null, status: { observationState: "bounded-unknown" } });
+    for (const posture of ["permissionless", "restrictable", "permissioned"] as const) expect(compileSafetyScoreV9FactSet(fixed, build(true, transferFact(posture))).assets[0]!.accessReview.transfer).toMatchObject({ posture });
     const wrong = transferFact("permissionless");
     wrong.deployments[0]!.contractOrTokenId = "0xwrong";
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, build(true, wrong)).assets[0]!.accessReview.transfer.status.observationState).toBe("bounded-unknown");
+    expect(compileSafetyScoreV9FactSet(fixed, build(true, wrong)).assets[0]!.accessReview.transfer.status.observationState).toBe("bounded-unknown");
     const stale = exactFixedInput({ clockSec: V9_ACCESS_EVIDENCE_MAX_AGE_SEC + 1 });
-    expect(compileSafetyScoreV9FactSetFromFixedInput(stale, build(true, transferFact("permissionless"), stale, { blacklistReviewedAt: "1971-01-01" })).assets[0]!.accessReview.transfer.status.observationState).toBe("stale");
+    expect(compileSafetyScoreV9FactSet(stale, build(true, transferFact("permissionless"), stale, { blacklistReviewedAt: "1971-01-01" })).assets[0]!.accessReview.transfer.status.observationState).toBe("stale");
   });
 
   it("attributes a current single-deployment transfer review from aggregate supply", () => {
-    const fixed = exactFixedInput({
-      chainSupplyByChain: {},
-      aggregateCirculating: { peggedUSD: 1_000_000 },
-    });
-    const transfer = transferFact("permissionless");
-    transfer.transferScopeAttestation = transferAttestation();
-    const extension = buildTransferBaseline(fixed, true, transfer, {
-      contracts: [{ chain: "ethereum", address: "0xalpha", decimals: 18 }],
-    });
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+    const { asset } = attributedTransferAsset();
     const attributionEvidence = asset.evidence.find(
       (evidence) => evidence.sourceId === "safety-score-v9.single-deployment-attribution.v1",
     );
@@ -506,17 +507,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
   });
 
   it("keeps an expired single-deployment transfer attestation bounded unknown", () => {
-    const fixed = exactFixedInput({
-      clockSec: Date.parse("1970-01-03T00:00:00Z") / 1_000,
-      chainSupplyByChain: {},
-      aggregateCirculating: { peggedUSD: 1_000_000 },
-    });
-    const transfer = transferFact("permissionless");
-    transfer.transferScopeAttestation = transferAttestation();
-    const extension = buildTransferBaseline(fixed, true, transfer, {
-      contracts: [{ chain: "ethereum", address: "0xalpha", decimals: 18 }],
-    });
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+    const { asset } = attributedTransferAsset({ clockSec: Date.parse("1970-01-03T00:00:00Z") / 1_000 });
 
     expect(asset.accessReview.transfer.status.observationState).toBe("bounded-unknown");
     expect(asset.accessReview.transfer).not.toHaveProperty("scopeBasis");
@@ -548,7 +539,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     const compileResearch = (reviewedAt: string) => {
       const fixed = exactFixedInput({ clockSec });
       const baseline = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(reviewedResearchMeta(reviewedAt)) });
-      return { baseline, asset: compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline).assets[0]! };
+      return { baseline, asset: compileSafetyScoreV9FactSet(fixed, baseline).assets[0]! };
     };
     const current = compileResearch("2026-07-19");
     expect(current.asset.economicControlReview.oracle.status.observationState).toBe("known");
@@ -556,10 +547,10 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     expect(compileResearch("2024-01-01").asset.economicControlReview.oracle.status.observationState).toBe("stale");
     const fixed = exactFixedInput({ clockSec });
     const base = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(alphaMeta()) });
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, base).assets[0]!.evidence.find((evidence) => evidence.evidenceId.includes(":route-valuation:"))).toMatchObject({ freshness: { state: "current", maxAgeSec: V9_REVIEW_EVIDENCE_MAX_AGE_SEC } });
+    expect(compileSafetyScoreV9FactSet(fixed, base).assets[0]!.evidence.find((evidence) => evidence.evidenceId.includes(":route-valuation:"))).toMatchObject({ freshness: { state: "current", maxAgeSec: V9_REVIEW_EVIDENCE_MAX_AGE_SEC } });
     const staleExtension = structuredClone(buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(alphaMeta()) }));
     staleExtension.assets[0]!.routeReviews[0]!.output!.valuation!.observedAtSec = clockSec - V9_REVIEW_EVIDENCE_MAX_AGE_SEC - 1;
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, staleExtension).assets[0]!.exitRoutes[0]!.output.status.observationState).toBe("stale");
+    expect(compileSafetyScoreV9FactSet(fixed, staleExtension).assets[0]!.exitRoutes[0]!.output.status.observationState).toBe("stale");
     const compileMeasured = (adapterProfileId: string) => {
       const measured = structuredClone(exactFixedInput());
       const observation = measured.dexLiqMap.alpha!.exitRouteObservations![0]!;
@@ -568,7 +559,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       observation.observedAt = AS_OF_SEC - 4_000;
       observation.freshnessSeconds = 4_000;
       measured.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(measured);
-      return compileSafetyScoreV9FactSetFromFixedInput(measured, extension()).assets[0]!.evidence.find((evidence) => evidence.evidenceId.includes(":route:dex:"))!;
+      return compileSafetyScoreV9FactSet(measured, extension()).assets[0]!.evidence.find((evidence) => evidence.evidenceId.includes(":route:dex:"))!;
     };
     for (const profile of [DEX_MEASURED_ADAPTER_PROFILE_IDS.curveStableSwap, "uniswap-v3-quoter-v2"]) expect(compileMeasured(profile)).toMatchObject({ freshness: { state: "current", maxAgeSec: 10_800 } });
     const measurement = selectSafetyScoreV9CdpShockMeasurement("lusd-liquity", 1_784_225_942);
@@ -581,7 +572,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
     const component = { status: status(), quality: "strong" as const, failureDomains: [] };
     shock.assets[0]!.mechanismRiskReview = { archetype: "cdp", collateralizationRatio: 1.5, liquidationCapacityRatio: 0.25, metricApplicability: { collateralizationRatio: { state: "measured" }, liquidationCapacityRatio: { state: "measured" } }, collateralizationParameters: component, liquidationMechanics: component, backstop: component, branchIsolation: component, shutdownAndBadDebt: component, structuralRedemption: component };
     shock.registryFingerprint = fixedShock.registryFingerprint;
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixedShock, shock).assets[0]!.evidence.find((evidence) => evidence.evidenceId.includes(":cdp-shock-coverage:"))).toMatchObject({ freshness: { state: "current", maxAgeSec: 259_200 } });
+    expect(compileSafetyScoreV9FactSet(fixedShock, shock).assets[0]!.evidence.find((evidence) => evidence.evidenceId.includes(":cdp-shock-coverage:"))).toMatchObject({ freshness: { state: "current", maxAgeSec: 259_200 } });
   });
 });
 
@@ -611,7 +602,7 @@ function compileExpiredReserveHistory(publishedBy: "issuer" | "unknown") {
       evidenceKeys: ["expired-reserve-report"],
     },
   ];
-  return compileSafetyScoreV9FactSetFromFixedInput(fixed, overlay);
+  return compileSafetyScoreV9FactSet(fixed, overlay);
 }
 
 describe("Safety Score v10.01 current cause versus historical publisher", () => {
@@ -638,11 +629,11 @@ describe("Safety Score V9 evidence-only mechanism curation", () => {
     const metaById = pinnedUusdMeta();
 
     const curatedExtension = buildSafetyScoreV9BaselineExtension(fixed, { metaById });
-    const curatedCompiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, curatedExtension);
+    const curatedCompiled = compileSafetyScoreV9FactSet(fixed, curatedExtension);
 
     const unreviewedExtension = structuredClone(curatedExtension);
     unreviewedExtension.assets[0]!.mechanismRiskReview = null;
-    const unreviewedCompiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, unreviewedExtension);
+    const unreviewedCompiled = compileSafetyScoreV9FactSet(fixed, unreviewedExtension);
 
     const curated = evaluateV9FactSet(curatedCompiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
     const unreviewed = evaluateV9FactSet(unreviewedCompiled, V9_CANDIDATE_POLICY_V1).assets[0]!;

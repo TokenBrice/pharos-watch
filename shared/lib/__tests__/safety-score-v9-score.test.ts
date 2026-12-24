@@ -822,7 +822,7 @@ describe("evidence availability without grade or limited-pillar gates", () => {
   it("retains genuinely unavailable required parents rather than inventing a ceiling", () => {
     const trace = scoreLow({ parentRequired: true, parentScore: null }, [{
       code: "missing-parent-score", message: "The required parent is unavailable.", cause: "U", causeGapIds: ["parent:missing"],
-    }], [], [], [], [], undefined, {
+    }], [], [], [], [], {
       includedPillars: ["backing", "exit", "control"], partialEvidence: null, limitingPillars: [], parentStatus: "not-rated",
     });
     expect(trace).toMatchObject({ finalScore: null, finalGrade: "NR" });
@@ -852,7 +852,7 @@ describe("evidence availability without grade or limited-pillar gates", () => {
 
   it("preserves the original cause of a required parent's technical gap", () => {
     const reason = { code: "missing-parent-score" as const, cause: "U" as const, message: "The parent has no admitted subjects.", causeGapIds: ["parent:subjects"] };
-    const trace = scoreLow({ parentRequired: true, parentScore: null }, [reason], [], [], [], [], undefined, {
+    const trace = scoreLow({ parentRequired: true, parentScore: null }, [reason], [], [], [], [], {
       includedPillars: ["backing", "exit", "control"], partialEvidence: null, limitingPillars: [], parentStatus: "pipeline-gap",
     });
     expect(trace).toMatchObject({ ratingStatus: "pipeline-gap", finalScore: null, nrReasons: [reason] });

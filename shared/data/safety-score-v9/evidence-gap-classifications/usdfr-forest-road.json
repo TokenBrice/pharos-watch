@@ -1,0 +1,282 @@
+{
+  "entries": [
+    {
+      "_order": 562,
+      "id": "uw-usdfr-forest-road-a629f500a2bb1558",
+      "assetId": "usdfr-forest-road",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R61)",
+      "sourcesRefs": [
+        "source:f9b2ac7cc4e66abc78d26245"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d78811d2182817826e08f4fc",
+        "surface:39a71aa3b04647563d3b57e0",
+        "surface:47f2ff2bb0d746b0ee142ca7",
+        "surface:9e08fd789075177adc7b5d0d",
+        "surface:d41b68010ae945f1439caf50",
+        "surface:bec63e52cbb9e23be906000f",
+        "surface:4ad0b3396397ff9271bbb081"
+      ],
+      "rationale": "Whole-liability offchain-book reconciliation cadence/scope is undisclosed. ReserveManager internally reconciles recognized USDC and attester-marked loans; the audit register labels predominantly internal engineering reviews. No named dated financial engagement reconciles all material receivables and total USDfr liabilities; smart-contract invariants are not financial assurance."
+    },
+    {
+      "_order": 563,
+      "id": "uw-usdfr-forest-road-f3c60a728092f3ac",
+      "assetId": "usdfr-forest-road",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R61)",
+      "sourcesRefs": [
+        "source:1be8d194271d52a625fb9f40"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d78811d2182817826e08f4fc",
+        "surface:4ad0b3396397ff9271bbb081",
+        "surface:e38fe3ff81c9aa80f4e09f33",
+        "surface:47f2ff2bb0d746b0ee142ca7",
+        "surface:7c9f0432c1df54997e42534f",
+        "surface:9e08fd789075177adc7b5d0d",
+        "surface:86f64a07608ac39855a2be6a",
+        "surface:eecaf3e942c753bc5d58f6cf",
+        "surface:c5d359a2191331b53903d16c"
+      ],
+      "rationale": "Exact USDfr legal issuer and its prudential supervisory scope are undisclosed in public definitive materials. FINRA identifies Forest Road Securities BD LLC and SEC ADV identifies Forest Road Asset Management LLC; neither establishes that entity as the USDfr issuer or supervisory oversight of token mint/reserve reconciliation. Affiliate securities/adviser registrations are not token-specific prudential authorization."
+    },
+    {
+      "_order": 894,
+      "id": "uw-usdfr-forest-road-feb0928ab51c9bf3",
+      "assetId": "usdfr-forest-road",
+      "scope": {
+        "componentKey": "control:mint-meta:usdfr-forest-road:e55f36a3d94667588f1b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:67e3fd09e128bdec42ecdc2d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d78811d2182817826e08f4fc",
+        "surface:7ee1d73bac32a8b13ff029f6",
+        "surface:47f2ff2bb0d746b0ee142ca7",
+        "surface:07c9fa7308e1bd51ce38f468",
+        "surface:d41b68010ae945f1439caf50",
+        "surface:bec63e52cbb9e23be906000f",
+        "surface:9e08fd789075177adc7b5d0d",
+        "surface:4ad0b3396397ff9271bbb081",
+        "surface:e7fd6ce66ee2a0a14e549f73"
+      ],
+      "rationale": "Rebind the prior custody-only proof to the exact MintRedeemController keyCustody factor for its two observed oracle attester keys. Published roles/source establish authorization roster and per-kind thresholds, not human key ownership, independent custody or actual signing-policy attestations. Prior issuer/docs/security/legal/transparency/source search establishes offchain nondisclosure; broader timelock/execution census remains U."
+    },
+    {
+      "_order": 1228,
+      "id": "campaign-lane34-usdfr-forest-road-liquidityhorizon",
+      "assetId": "usdfr-forest-road",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:a6299eab5897d979f7085d36",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:25Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane34Usual)",
+      "sourcesRefs": [
+        "source:f4e8461b1c356dea5d306610",
+        "source:b9dec63af5940a614f5181c7",
+        "source:9086e3400de1f0d30a0789d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:47f2ff2bb0d746b0ee142ca7",
+        "surface:7c9f0432c1df54997e42534f",
+        "surface:6e55793f47a6b03225a2256c"
+      ],
+      "rationale": "The exact net accrued private-credit accounting exposure has no disclosed whole-position liquidity horizon. Contractual facility maturity is distinct from stressed realization; instantaneous USDfr redemption is capped by idle USDC and the 21-day sUSDfr minimum queue is a different holder route, not a maximum liquidity horizon. No tenor or liquidation-speed label is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 606,
+      "id": "source:f9b2ac7cc4e66abc78d26245",
+      "value": {
+        "url": "https://forestroadvault.com/docs/guarantees",
+        "observedAt": "2026-10-03T22:57:49Z",
+        "datumAsOf": null,
+        "location": "Reserve custody / backing reconciliation",
+        "excerpt": "Direct USDC donations never become recognized backing through\nreconciliation: the reconciliation function is intentionally one-way downward and only\nacknowledges a custody shortfall.",
+        "assertion": "Published reconciliation is internal USDC/loan accounting, not assurance of offchain receivables against whole USDfr liabilities."
+      }
+    },
+    {
+      "_order": 607,
+      "id": "source:1be8d194271d52a625fb9f40",
+      "value": {
+        "url": "https://forestroadvault.com/legal",
+        "observedAt": "2026-10-03T22:57:49Z",
+        "datumAsOf": null,
+        "location": "Definitive legal materials / instrument characterization",
+        "excerpt": "Token characterization is a matter for counsel.",
+        "assertion": "Public terms defer exact legal wrapper/instrument status to private definitive documents; exact USDfr issuer prudential supervision is not identified."
+      }
+    },
+    {
+      "_order": 970,
+      "id": "source:67e3fd09e128bdec42ecdc2d",
+      "value": {
+        "url": "https://forestroadvault.com/docs/roles-and-governance",
+        "observedAt": "2026-10-03T22:57:49Z",
+        "datumAsOf": null,
+        "location": "Role roster, ATTESTER_ROLE",
+        "excerpt": "The m-of-n attester keys",
+        "assertion": "The authorized key role is public; human owners, custody model and signing policy/independence are not disclosed."
+      }
+    },
+    {
+      "_order": 1323,
+      "id": "source:f4e8461b1c356dea5d306610",
+      "value": {
+        "url": "https://forestroadvault.com/docs/overview",
+        "observedAt": "2026-10-09T10:32:25Z",
+        "datumAsOf": null,
+        "location": "The two tokens / How value moves",
+        "excerpt": "Earned cash and PIK interest stream into NAV before receipt",
+        "assertion": "The net accrued credit accounting book includes amounts not yet received as cash, without a whole-book realization deadline."
+      }
+    },
+    {
+      "_order": 1324,
+      "id": "source:b9dec63af5940a614f5181c7",
+      "value": {
+        "url": "https://forestroadvault.com/docs/status",
+        "observedAt": "2026-10-09T10:32:25Z",
+        "datumAsOf": "2026-09-27",
+        "location": "Limits and operating assumptions",
+        "excerpt": "Direct USDfr-to-USDC redemption is instant but limited to idle reserves.",
+        "assertion": "Idle cash capacity does not bound liquidity of the separate credit-book exposure."
+      }
+    },
+    {
+      "_order": 1325,
+      "id": "source:9086e3400de1f0d30a0789d8",
+      "value": {
+        "url": "https://forestroadvault.com/docs/recovery",
+        "observedAt": "2026-10-09T10:32:25Z",
+        "datumAsOf": null,
+        "location": "A later payment is possible, not promised",
+        "excerpt": "No top-up or airdrop is guaranteed, automatic, or included in the redemption preview.",
+        "assertion": "Recovery and governance assessment mechanics establish no guaranteed realization clock for the whole accrued private-credit book."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1606,
+      "id": "surface:d78811d2182817826e08f4fc",
+      "value": "https://forestroadvault.com"
+    },
+    {
+      "_order": 1607,
+      "id": "surface:39a71aa3b04647563d3b57e0",
+      "value": "https://forestroadvault.com/docs/guarantees"
+    },
+    {
+      "_order": 1608,
+      "id": "surface:47f2ff2bb0d746b0ee142ca7",
+      "value": "https://forestroadvault.com/docs/overview"
+    },
+    {
+      "_order": 1609,
+      "id": "surface:9e08fd789075177adc7b5d0d",
+      "value": "https://forestroadvault.com/transparency"
+    },
+    {
+      "_order": 1610,
+      "id": "surface:d41b68010ae945f1439caf50",
+      "value": "https://forestroadvault.com/docs/audit"
+    },
+    {
+      "_order": 1611,
+      "id": "surface:bec63e52cbb9e23be906000f",
+      "value": "https://forestroadvault.com/docs/security"
+    },
+    {
+      "_order": 1612,
+      "id": "surface:4ad0b3396397ff9271bbb081",
+      "value": "https://forestroadvault.com/legal"
+    },
+    {
+      "_order": 1613,
+      "id": "surface:e38fe3ff81c9aa80f4e09f33",
+      "value": "https://forestroadvault.com/risk"
+    },
+    {
+      "_order": 1614,
+      "id": "surface:7c9f0432c1df54997e42534f",
+      "value": "https://forestroadvault.com/docs/status"
+    },
+    {
+      "_order": 1615,
+      "id": "surface:86f64a07608ac39855a2be6a",
+      "value": "https://forestroad.com"
+    },
+    {
+      "_order": 1616,
+      "id": "surface:eecaf3e942c753bc5d58f6cf",
+      "value": "https://files.brokercheck.finra.org/firm/firm_148232.pdf"
+    },
+    {
+      "_order": 1617,
+      "id": "surface:c5d359a2191331b53903d16c",
+      "value": "https://reports.adviserinfo.sec.gov/reports/ADV/315600/PDF/315600.pdf"
+    },
+    {
+      "_order": 2422,
+      "id": "surface:7ee1d73bac32a8b13ff029f6",
+      "value": "https://forestroadvault.com/docs/roles-and-governance"
+    },
+    {
+      "_order": 2423,
+      "id": "surface:07c9fa7308e1bd51ce38f468",
+      "value": "https://forestroadvault.com/docs/addresses"
+    },
+    {
+      "_order": 2424,
+      "id": "surface:e7fd6ce66ee2a0a14e549f73",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x870deb459512099e70e9a640cf3140a0d969fc18"
+    },
+    {
+      "_order": 2710,
+      "id": "surface:6e55793f47a6b03225a2256c",
+      "value": "https://forestroadvault.com/docs/recovery"
+    }
+  ]
+}

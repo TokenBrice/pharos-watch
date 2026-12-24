@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { resolveDexDeploymentCensusMaxAgeSec } from "../dex-deployment-census-coverage";
@@ -250,121 +250,115 @@ describe("report-card deployment-supply join attempt fence", () => {
   });
 
   it("keeps a verified-empty outcome superseded by a later attributed attempt fence unknown", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      // A recrawl fenced this deployment at attemptFenceSec before network work,
-      // then aborted, so the stored empty outcome still carries its older clock.
-      const observedAtSec = NOW_SEC - HOUR_SEC;
-      const attemptFenceSec = NOW_SEC - 60;
-      sqlite.prepare(`INSERT INTO dex_liquidity (stablecoin_id, symbol, chain_tvl_json, updated_at)
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    // A recrawl fenced this deployment at attemptFenceSec before network work,
+    // then aborted, so the stored empty outcome still carries its older clock.
+    const observedAtSec = NOW_SEC - HOUR_SEC;
+    const attemptFenceSec = NOW_SEC - 60;
+    sqlite.prepare(`INSERT INTO dex_liquidity (stablecoin_id, symbol, chain_tvl_json, updated_at)
         VALUES (?, ?, ?, ?)`).run(COIN_ID, COIN_META.symbol, JSON.stringify({ [DEPLOYMENT.chain]: 0 }), NOW_SEC - 60);
-      sqlite.prepare(`INSERT INTO dex_deployment_outcomes
+    sqlite.prepare(`INSERT INTO dex_deployment_outcomes
           (stablecoin_id, chain, contract_address, outcome, provider_set_json, reason,
            observed_pool_count, observed_at, last_attempt_at)
         VALUES (?, ?, ?, 'verified_no_pools', ?, ?, 0, ?, ?)`).run(
-        COIN_ID, DEPLOYMENT.chain, DEPLOYMENT.address, JSON.stringify(["geckoterminal"]),
-        "A provider completed the direct-token query with no eligible pool", observedAtSec, attemptFenceSec,
-      );
-      sqlite.prepare(`INSERT INTO dex_discovery_meta
+      COIN_ID, DEPLOYMENT.chain, DEPLOYMENT.address, JSON.stringify(["geckoterminal"]),
+      "A provider completed the direct-token query with no eligible pool", observedAtSec, attemptFenceSec,
+    );
+    sqlite.prepare(`INSERT INTO dex_discovery_meta
           (stablecoin_id, consecutive_misses, last_crawl_at, last_hit_at, deployment_fence_attribution_at)
         VALUES (?, 0, ?, NULL, ?)`).run(COIN_ID, attemptFenceSec, attemptFenceSec);
 
-      expect(classifyStoredDexCensusState({
-        outcome: "verified_no_pools",
-        reason: "A provider completed the direct-token query with no eligible pool",
-        observedPoolCount: 0,
-        observedAt: observedAtSec,
-        discoveryLastCrawlAt: attemptFenceSec,
-        providerCount: 1,
-        nowSec: NOW_SEC,
-        maxAgeSec: CENSUS_MAX_AGE_SEC,
-        providerSetSuperseded: false,
-      }).disposition).toBe("superseded");
+    expect(classifyStoredDexCensusState({
+      outcome: "verified_no_pools",
+      reason: "A provider completed the direct-token query with no eligible pool",
+      observedPoolCount: 0,
+      observedAt: observedAtSec,
+      discoveryLastCrawlAt: attemptFenceSec,
+      providerCount: 1,
+      nowSec: NOW_SEC,
+      maxAgeSec: CENSUS_MAX_AGE_SEC,
+      providerSetSuperseded: false,
+    }).disposition).toBe("superseded");
 
-      mocks.loadDexLiquiditySnapshot.mockResolvedValue({
-        map: { [COIN_ID]: {} },
-        latestUpdatedAt: NOW_SEC - 60,
-      });
-      const asset = makeStablecoin({
-        id: COIN_ID,
-        circulating: { peggedUSD: 100 },
-        contracts: [DEPLOYMENT],
-        chainCirculating: { Ethereum: supplyPoint(100) },
-      });
-      const inputs = await loadReportCardsSnapshotInputs(db, {
-        preloadedStablecoinsCache: { kind: "ok", payload: { peggedAssets: [asset] }, updatedAt: NOW_SEC },
-      });
+    mocks.loadDexLiquiditySnapshot.mockResolvedValue({
+      map: { [COIN_ID]: {} },
+      latestUpdatedAt: NOW_SEC - 60,
+    });
+    const asset = makeStablecoin({
+      id: COIN_ID,
+      circulating: { peggedUSD: 100 },
+      contracts: [DEPLOYMENT],
+      chainCirculating: { Ethereum: supplyPoint(100) },
+    });
+    const inputs = await loadReportCardsSnapshotInputs(db, {
+      preloadedStablecoinsCache: { kind: "ok", payload: { peggedAssets: [asset] }, updatedAt: NOW_SEC },
+    });
 
-      // Superseded evidence cannot manufacture verified-empty supply.
-      expect(inputs.dexLiquiditySnapshot.map[COIN_ID]).toMatchObject({
-        deploymentSupplyCoverage: {
-          totalSupplyUsd: 100,
-          observedSupplyUsd: 0,
-          verifiedNoPoolsSupplyUsd: 0,
-          verifiedNoPoolsSupplyRatio: 0,
-          unknownSupplyUsd: 100,
-          unknownSupplyRatio: 1,
-          unknownChains: ["ethereum"],
-        },
-      });
-    } finally {
-      sqlite.close();
-    }
+    // Superseded evidence cannot manufacture verified-empty supply.
+    expect(inputs.dexLiquiditySnapshot.map[COIN_ID]).toMatchObject({
+      deploymentSupplyCoverage: {
+        totalSupplyUsd: 100,
+        observedSupplyUsd: 0,
+        verifiedNoPoolsSupplyUsd: 0,
+        verifiedNoPoolsSupplyRatio: 0,
+        unknownSupplyUsd: 100,
+        unknownSupplyRatio: 1,
+        unknownChains: ["ethereum"],
+      },
+    });
   });
 
   it("withholds verified-empty supply for a row certified under a stale provider set", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      // A Kava native bank denom row persisted before EVM-namespace providers
-      // were gated off: its empty CoinGecko scan certified a scope it never
-      // covered, so it cannot count as verified-empty deployment supply.
-      const coinId = "usdx-kava";
-      const observedAtSec = NOW_SEC - 60;
-      const lastCrawlAtSec = NOW_SEC - 120;
-      sqlite.prepare(`INSERT INTO dex_liquidity (stablecoin_id, symbol, chain_tvl_json, updated_at)
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    // A Kava native bank denom row persisted before EVM-namespace providers
+    // were gated off: its empty CoinGecko scan certified a scope it never
+    // covered, so it cannot count as verified-empty deployment supply.
+    const coinId = "usdx-kava";
+    const observedAtSec = NOW_SEC - 60;
+    const lastCrawlAtSec = NOW_SEC - 120;
+    sqlite.prepare(`INSERT INTO dex_liquidity (stablecoin_id, symbol, chain_tvl_json, updated_at)
         VALUES (?, ?, ?, ?)`).run(coinId, "USDX", JSON.stringify({ kava: 0 }), NOW_SEC - 60);
-      sqlite.prepare(`INSERT INTO dex_deployment_outcomes
+    sqlite.prepare(`INSERT INTO dex_deployment_outcomes
           (stablecoin_id, chain, contract_address, outcome, provider_set_json, reason,
            observed_pool_count, observed_at, last_attempt_at)
         VALUES (?, 'kava', 'usdx', 'verified_no_pools', ?, ?, 0, ?, ?)`).run(
-        coinId,
-        JSON.stringify(["coingecko", "geckoterminal", "dexscreener", "curve", "kava-swap"]),
-        "A provider completed the direct-token query with no eligible pool",
-        observedAtSec,
-        observedAtSec,
-      );
-      sqlite.prepare(`INSERT INTO dex_discovery_meta
+      coinId,
+      JSON.stringify(["coingecko", "geckoterminal", "dexscreener", "curve", "kava-swap"]),
+      "A provider completed the direct-token query with no eligible pool",
+      observedAtSec,
+      observedAtSec,
+    );
+    sqlite.prepare(`INSERT INTO dex_discovery_meta
           (stablecoin_id, consecutive_misses, last_crawl_at, last_hit_at, deployment_fence_attribution_at)
         VALUES (?, 0, ?, NULL, ?)`).run(coinId, lastCrawlAtSec, lastCrawlAtSec);
 
-      mocks.loadDexLiquiditySnapshot.mockResolvedValue({
-        map: { [coinId]: {} },
-        latestUpdatedAt: NOW_SEC - 60,
-      });
-      const asset = makeStablecoin({
-        id: coinId,
-        circulating: { peggedUSD: 100 },
-        contracts: [{ chain: "kava", address: "usdx", decimals: 6 }],
-        chainCirculating: { Kava: supplyPoint(100) },
-      });
-      const inputs = await loadReportCardsSnapshotInputs(db, {
-        preloadedStablecoinsCache: { kind: "ok", payload: { peggedAssets: [asset] }, updatedAt: NOW_SEC },
-      });
+    mocks.loadDexLiquiditySnapshot.mockResolvedValue({
+      map: { [coinId]: {} },
+      latestUpdatedAt: NOW_SEC - 60,
+    });
+    const asset = makeStablecoin({
+      id: coinId,
+      circulating: { peggedUSD: 100 },
+      contracts: [{ chain: "kava", address: "usdx", decimals: 6 }],
+      chainCirculating: { Kava: supplyPoint(100) },
+    });
+    const inputs = await loadReportCardsSnapshotInputs(db, {
+      preloadedStablecoinsCache: { kind: "ok", payload: { peggedAssets: [asset] }, updatedAt: NOW_SEC },
+    });
 
-      expect(inputs.dexLiquiditySnapshot.map[coinId]).toMatchObject({
-        deploymentSupplyCoverage: {
-          totalSupplyUsd: 100,
-          verifiedNoPoolsSupplyUsd: 0,
-          verifiedNoPoolsSupplyRatio: 0,
-          unknownSupplyUsd: 100,
-          unknownSupplyRatio: 1,
-          // The Osmosis IBC deployment carries no chain supply in this fixture.
-          unknownChains: ["kava", "osmosis"],
-        },
-      });
-    } finally {
-      sqlite.close();
-    }
+    expect(inputs.dexLiquiditySnapshot.map[coinId]).toMatchObject({
+      deploymentSupplyCoverage: {
+        totalSupplyUsd: 100,
+        verifiedNoPoolsSupplyUsd: 0,
+        verifiedNoPoolsSupplyRatio: 0,
+        unknownSupplyUsd: 100,
+        unknownSupplyRatio: 1,
+        // The Osmosis IBC deployment carries no chain supply in this fixture.
+        unknownChains: ["kava", "osmosis"],
+      },
+    });
   });
 });
 const scrvusdMeta = ACTIVE_META_BY_ID.get("scrvusd-curve")!;
@@ -379,10 +373,7 @@ const NOW_SEC = 1_700_000_000;
 
 function db() {
   return mockD1([
-    {
-      match: "FROM dex_liquidity",
-      rows: [],
-    },
+    matchRows("FROM dex_liquidity"),
   ]);
 }
 
@@ -457,17 +448,14 @@ describe("report-card V9 publication input health", () => {
       map: { [asset.id]: {} },
       latestUpdatedAt: NOW_SEC - 4 * 60 * 60 - 1,
     });
-    const inputs = await loadReportCardsSnapshotInputs(mockD1([{
-      match: "FROM dex_liquidity",
-      rows: [{
-        stablecoin_id: asset.id,
-        chain: "ethereum",
-        contract_address: ethereumDeployment.address,
-        outcome: "observed_pools",
-        outcome_observed_at: NOW_SEC - ageSec,
-        chain_tvl_json: JSON.stringify({ ethereum: 1_000 }),
-      }],
-    }]), {
+    const inputs = await loadReportCardsSnapshotInputs(mockD1([matchRows("FROM dex_liquidity", [{
+      stablecoin_id: asset.id,
+      chain: "ethereum",
+      contract_address: ethereumDeployment.address,
+      outcome: "observed_pools",
+      outcome_observed_at: NOW_SEC - ageSec,
+      chain_tvl_json: JSON.stringify({ ethereum: 1_000 }),
+    }])]), {
       preloadedStablecoinsCache: {
         ...stablecoinsCache(),
         payload: { peggedAssets: [asset] },
@@ -479,6 +467,25 @@ describe("report-card V9 publication input health", () => {
     });
     expect(inputs.liquidityStale).toBe(true);
     expect(inputs.v9PublicationInputHealth.dex.state).toBe("stale");
+  });
+
+  it("requires readable chain TVL to certify empty deployments", async () => {
+    const asset = makeStablecoin({ id: "test-coin", circulating: { peggedUSD: 100 },
+      contracts: [{ chain: "ethereum", address: "0x111", decimals: 18 }],
+      chainCirculating: { Ethereum: supplyPoint(100) } });
+    mocks.loadDexLiquiditySnapshot.mockResolvedValue({ map: { [asset.id]: {} }, latestUpdatedAt: NOW_SEC });
+    for (const [chainTvl, verified] of [
+      ["{}", 100], ['{"ethereum":0}', 100], ["broken", 0], ["[]", 0],
+      ['{"Ethereum":-1,"ethereum":0}', 0], ['{"ethereum":"0"}', 0],
+    ] as const) {
+      const inputs = await loadReportCardsSnapshotInputs(mockD1([matchRows("FROM dex_liquidity", [{
+        stablecoin_id: asset.id, chain: "ethereum", contract_address: "0x111", outcome: "verified_no_pools",
+        outcome_observed_at: NOW_SEC, chain_tvl_json: chainTvl,
+      }])]), { preloadedStablecoinsCache: { ...stablecoinsCache(), payload: { peggedAssets: [asset] } } });
+      expect(inputs.dexLiquiditySnapshot.map[asset.id], chainTvl).toMatchObject({
+        deploymentSupplyCoverage: { verifiedNoPoolsSupplyUsd: verified, unknownSupplyUsd: 100 - verified },
+      });
+    }
   });
 
   it("records a fulfilled but stale DEX scoring snapshot as stale", async () => {

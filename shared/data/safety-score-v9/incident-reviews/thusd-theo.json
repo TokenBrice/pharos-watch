@@ -1,0 +1,251 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 201,
+      "reviewId": "i36thusdb-thusd-theo-5e91c2895620e496d4f2-20261011",
+      "assetId": "thusd-theo",
+      "scope": {
+        "kind": "control",
+        "routeId": "stable:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+        "controlIds": [
+          "thusd-oft-adapter-escrow",
+          "thusd-oft-dvn-set",
+          "thusd-oft-ethereum-config-delegate",
+          "thusd-oft-lane-admin",
+          "thusd-oft-stable-config-delegate",
+          "thusd-oft-stable-peer-admin"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:10:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I36THUSDb)",
+      "windowStartSec": 1776278259,
+      "windowEndSec": 1791699008,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:464876dd0e530dcaf5c6bd8d",
+        "surface:1ef71d203a3e846f9fa57088",
+        "surface:44966b5a3fa64ccd10adb83a",
+        "surface:ac6d16df85be4340b88c0ffb",
+        "surface:0bdff03c504d2b74593318cc"
+      ],
+      "sourcesRefs": [
+        "source:7f667cd6b81535f47b6e755c",
+        "source:0c14170ca7471b16f743ea1e",
+        "source:8c01670b21e67a0fd19a5236",
+        "source:24277f96c752c93afe2ae51c",
+        "source:0faae1fdfa4289573cc68be1",
+        "source:61dedcc95623d0ee98746413",
+        "source:f2fcf6dfc2d5698bacffce51"
+      ]
+    },
+    {
+      "_order": 206,
+      "reviewId": "i36thusdb-thusd-theo-6e8e68ddd5dd73965538-20261011",
+      "assetId": "thusd-theo",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+        "controlIds": [
+          "thusd-oft-adapter-escrow",
+          "thusd-oft-arbitrum-config-delegate",
+          "thusd-oft-arbitrum-peer-admin",
+          "thusd-oft-dvn-set",
+          "thusd-oft-ethereum-config-delegate",
+          "thusd-oft-lane-admin"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:10:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I36THUSDb)",
+      "windowStartSec": 1776892560,
+      "windowEndSec": 1791699008,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3caeb8677c1cac9c78d750d0",
+        "surface:4680af053554100d4ac08d9e",
+        "surface:da6da221428d0eef7f9e913a",
+        "surface:ac6d16df85be4340b88c0ffb",
+        "surface:0bdff03c504d2b74593318cc"
+      ],
+      "sourcesRefs": [
+        "source:7f667cd6b81535f47b6e755c",
+        "source:8397298aad6b9578520ca24e",
+        "source:69f69142e32b7ffc04900007",
+        "source:5ede4302c6e89d30983da7ef",
+        "source:2f45adffd82a90ec38a58fd0",
+        "source:5ee4016e65ba22e87340c6e6",
+        "source:8c01670b21e67a0fd19a5236",
+        "source:24277f96c752c93afe2ae51c",
+        "source:0bda3832065034edceba3082"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 882,
+      "id": "source:0c14170ca7471b16f743ea1e",
+      "value": {
+        "label": "Theo exact deployed OFT identity",
+        "url": "https://docs.theo.xyz/developers/deployed-addresses.md",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "thUSD OFT 0x9AA9Aa0530a6AF70EE7BC47cF1240100f514b065 on Stable and Arbitrum; thBILL is separate OFT address."
+      }
+    },
+    {
+      "_order": 885,
+      "id": "source:0faae1fdfa4289573cc68be1",
+      "value": {
+        "label": "Stable exact ThUSDOFT verified ABI and activity",
+        "url": "https://stablescan.xyz/address/0x9AA9Aa0530a6AF70EE7BC47cF1240100f514b065",
+        "observedAt": "2026-10-11T06:02:32Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Verified ThUSDOFT;52transactions, latest25 displayed; ABI lists OFT/admin/ERC20 functions with no paused/frozen/rate-limit emergency getter."
+      }
+    },
+    {
+      "_order": 886,
+      "id": "source:61dedcc95623d0ee98746413",
+      "value": {
+        "label": "Stable exact creation",
+        "url": "https://stablescan.xyz/tx/0x9e326a3e1ec610a7f58ee3938d14dc3b13bcf975975a3d440251904a9672f235",
+        "observedAt": "2026-10-11T06:02:32Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Success; created exact THUSD address at block20692109, Apr15 2026 18:37:39UTC."
+      }
+    },
+    {
+      "_order": 887,
+      "id": "source:f2fcf6dfc2d5698bacffce51",
+      "value": {
+        "label": "Theo precautionary thBILL-only pause and asset isolation",
+        "url": "https://x.com/theo_xyz/status/2045998408381423806",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "All Theo assets are safe and isolated from rsETH; thBILL bridging turned off until further notice. Quoted team post specifies thUSD zero exposure, raw stablecoin/T-bill collateral."
+      }
+    },
+    {
+      "_order": 918,
+      "id": "source:8397298aad6b9578520ca24e",
+      "value": {
+        "label": "THUSD Arbitrum bounded current logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x9aa9aa0530a6af70ee7bc47cf1240100f514b065/logs",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Transfer/Approval at513166947,2026-10-09T10:18:15Z; no displayed emergency event."
+      }
+    },
+    {
+      "_order": 919,
+      "id": "source:69f69142e32b7ffc04900007",
+      "value": {
+        "label": "THUSD Arbitrum verified ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "ThUSDOFT,verified,nonproxy;42functions/9events include standard OFT/admin/ERC20 and no pause/frozen/emergency/temporal-rate-limit interface."
+      }
+    },
+    {
+      "_order": 920,
+      "id": "source:5ede4302c6e89d30983da7ef",
+      "value": {
+        "label": "THUSD Arbitrum exact creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x192cac024c0cf6f05e21a470886150979c9ddd02a1951ec31ac73874f44aac72",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Success; exact deployment created455285921,timestamp2026-04-22T21:16:00Z."
+      }
+    },
+    {
+      "_order": 921,
+      "id": "source:2f45adffd82a90ec38a58fd0",
+      "value": {
+        "label": "THUSD Arbitrum bounded successful OFT send",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0xa106d2e977eeaa4d78a2dff358fa2d644464033ef66307dbd66e6ff57ae6a639",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Success511627971,2026-10-04T13:40:03Z; target OFTSent dstEid30101,amount136632964; endpointPacketSent."
+      }
+    },
+    {
+      "_order": 922,
+      "id": "source:5ee4016e65ba22e87340c6e6",
+      "value": {
+        "label": "Theo thUSD Arbitrum OFT identity",
+        "url": "https://docs.theo.xyz/developers/deployed-addresses.md",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Exact0x9AA9Aa0530a6AF70EE7BC47cF1240100f514b065 deployed as thUSD OFT on Arbitrum."
+      }
+    },
+    {
+      "_order": 923,
+      "id": "source:0bda3832065034edceba3082",
+      "value": {
+        "label": "Theo asset isolation and separate thBILL shutdown",
+        "url": "https://x.com/theo_xyz/status/2045998408381423806",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "thUSD zero exposure and Theo assets isolated; stated bridging turn-off is thBILL, not thUSD."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 479,
+      "id": "surface:464876dd0e530dcaf5c6bd8d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/theo_xyz/status/2045998408381423806",
+        "finding": "Issuer asset+bridge+Stable search and bridge docs reviewed. April19 primary confirms thUSD has zero rsETH/Aave exposure and collateral isolated; announced bridge turn-off is specifically thBILL, not thUSD. No exact THUSD Stable adverse announcement found; do not fan the thBILL pause to this asset."
+      }
+    },
+    {
+      "_order": 480,
+      "id": "surface:1ef71d203a3e846f9fa57088",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://stablescan.xyz/address/0x9AA9Aa0530a6AF70EE7BC47cF1240100f514b065",
+        "finding": "Exact THUSD Stable displayed address page inspected: latest25 of52 transactions, including Send/Approve/Transfer/ownership/delegate, with no displayed emergency operation. Creation success at20692109 Apr15 2026 18:37:39UTC. Complete verified ThUSDOFT ABI has no pause/frozen/rate-limit emergency getter or event; decimalConversionRate is a decimal conversion constant, not a limiter. #events read returned same bounded address display, not a complete event census; no claim of lifetime absence."
+      }
+    },
+    {
+      "_order": 481,
+      "id": "surface:44966b5a3fa64ccd10adb83a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Final provider report confines compromise to Kelp rsETH and explicitly excludes other OApps/channels/transactions; exact Theo Stable OApp is a different token."
+      }
+    },
+    {
+      "_order": 497,
+      "id": "surface:3caeb8677c1cac9c78d750d0",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/theo_xyz/status/2045998408381423806",
+        "finding": "Issuer thUSD+Arbitrum+bridge adverse search reviewed; Apr19 primary confirms thUSD zero rsETH/Aave exposure and isolated collateral; shutdown explicitlythBILL only. No exact THUSD adverse notice found."
+      }
+    },
+    {
+      "_order": 498,
+      "id": "surface:4680af053554100d4ac08d9e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x9aa9aa0530a6af70ee7bc47cf1240100f514b065/logs",
+        "finding": "Exact verified nonproxy ThUSDOFT bounded logs show Transfer/Approval at513166947,Oct9 2026 10:18:15UTC. Exact successful send at511627971,Oct4 13:40:03UTC includes targetOFTSent and endpointPacketSent. Complete42-function/9-event ABI exposes no named pause/frozen/rate-limit emergency getter/event, so no fictitious getter was called. This is bounded activity, not lifetime absence."
+      }
+    },
+    {
+      "_order": 499,
+      "id": "surface:da6da221428d0eef7f9e913a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Kelp final provider report explicitly excludes other OApps/channels/transactions; no thUSD compromise inferred."
+      }
+    }
+  ]
+}

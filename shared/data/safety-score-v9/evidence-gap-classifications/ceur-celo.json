@@ -1,0 +1,121 @@
+{
+  "entries": [
+    {
+      "_order": 1875,
+      "id": "rs226-ceur-celo-monad-control",
+      "assetId": "ceur-celo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:ceur-celo:cc413f370390375acf08",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:ceur-celo:cc413f370390375acf08"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:7435afbca78fbeaa7cd57001",
+        "source:295352ef9724266c0e74e750",
+        "source:1a95fc69217ad8240fa9aab5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d20ca712ba7d4dd314ed1a2d",
+        "surface:9cef74d870ddbeb0b659a2ff",
+        "surface:09a17200a9a500e7a82546cd"
+      ],
+      "rationale": "The Monad EURm route monad:0x4d502d735b4c574b487ed641ae87ceae884731c7 compiles as a plain bridge-representation control: no structured control overlay is authored, so it carries the route contract authority and unbounded bridge-mint semantics, and its deployment-scoped incident state is unresolved. Mentos docs and the pinned analytics config publish the Monad deployment address and its burn-and-mint bridge type and describe Reserve rebalancing, but no NTT manager or transceiver owner, peer mapping, per-lane rate limit, pauser/upgrader roster, incident register or deployment-scoped incident disposition. This records issuer non-disclosure only: it asserts no incident-free finding and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1876,
+      "id": "rs226-ceur-celo-deployment-controls",
+      "assetId": "ceur-celo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:7435afbca78fbeaa7cd57001",
+        "source:295352ef9724266c0e74e750",
+        "source:1a95fc69217ad8240fa9aab5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d20ca712ba7d4dd314ed1a2d",
+        "surface:9cef74d870ddbeb0b659a2ff",
+        "surface:09a17200a9a500e7a82546cd"
+      ],
+      "rationale": "Reviewed metadata identifies the five EURm deployments, but the compiled inventory still carries unresolved incident-state datums for the Celo, Monad, Ethereum, Polygon and Solana routes. Mentos own surfaces publish the backing model, the canonical and legacy representation split and Reserve holdings; they publish no per-route bridge owner or peer configuration, lane limits, mint cap, material-supply attribution or deployment-scoped incident disposition for the legacy Optics and Allbridge representations. This records issuer non-disclosure only: it asserts no incident-free finding and leaves the aggregate control gap open."
+    },
+    {
+      "_order": 2232,
+      "id": "night-20261124-ceur-celo-sfrxusd-liquidity",
+      "assetId": "ceur-celo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:349890d64f20848d4a69f1a3",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:ae53b4f004a2f1eca16c1e8d",
+        "source:79e2a8aa1d2eed488179fb28",
+        "source:2eaa0873646744e98be78a7d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:858e383c41a117b37765fded",
+        "surface:91a0819aa39a8817543f668a",
+        "surface:09a17200a9a500e7a82546cd",
+        "surface:5b47af57426be31e8b602cad",
+        "surface:aee2c05930ca81a2cc819f96",
+        "surface:0df441fafd03057a82046399"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for the shared Mento Reserve's Celo LayerZero OFT sfrxUSD slice (mento:reserve:sfrxusd, 6.3047% in live API; 816,321.359743 sfrxUSD at Celo block 83575585). Because assetClass is protocol-position (in maturityNotApplicableClasses), no maturityDaysMax gap opens — only liquidityHorizon is open. Consistent with uw-sfrxusd-frax-a9becd93de387e60 and uw-usdaf-asymmetry-e476196236f5ce5e, Frax allocates sfrxUSD across its mixed Benchmark Yield Strategy (carry-trade, DeFi AMO, Treasury venues), disables direct canonical Ethereum ERC-4626 withdrawals in favor of Fraxtal MintRedeemer/RemoteHop, and neither Frax nor Mento publishes a guaranteed whole-position realization deadline for Celo OFT sfrxUSD."
+    },
+    {
+      "_order": 2255,
+      "id": "rs226-ceur-celo-monad-incident-state",
+      "assetId": "ceur-celo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:ceur-celo:cc413f370390375acf08",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "monad:0x4d502d735b4c574b487ed641ae87ceae884731c7",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:7435afbca78fbeaa7cd57001",
+        "source:295352ef9724266c0e74e750",
+        "source:1a95fc69217ad8240fa9aab5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d20ca712ba7d4dd314ed1a2d",
+        "surface:9cef74d870ddbeb0b659a2ff",
+        "surface:09a17200a9a500e7a82546cd"
+      ],
+      "rationale": "The exact missing datum is a disposition for any current or past incident scoped to the Monad EURm deployment monad:0x4d502d735b4c574b487ed641ae87ceae884731c7. Mento publishes the deployment address, burn-and-mint bridge type, Reserve holdings and governance scope; it publishes no NTT manager or transceiver incident log, pause history or deployment-scoped incident disposition, and no negative-incident review has been admitted for this control. This records issuer non-disclosure only and asserts no incident-free finding."
+    }
+  ],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

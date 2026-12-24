@@ -1,0 +1,43 @@
+{
+  "overlays": [
+    {
+      "_order": 330,
+      "assetId": "dusd-fluid",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Fluid Finance issuer FAQ for DUSD reserve and oracle design, published 2021-12-31",
+          "url": "https://medium.com/fluidfi/faq-fluidfis-frequently-asked-questions-22bacb12e3f8"
+        },
+        {
+          "label": "Wayback Machine snapshot of fluid.ch/dusd (2023-03-10, latest available)",
+          "url": "http://web.archive.org/web/20230310124908/https://fluid.ch/dusd/"
+        },
+        {
+          "label": "Arbitrum Blockscout - OffchainTreasuryOracle transaction history",
+          "url": "https://arbitrum.blockscout.com/address/0xb18727bee9e66a3d780589c7648fd7185a44f220?tab=txs"
+        }
+      ],
+      "notes": "Wave-2 re-review on 2026-07-30 independently confirms the 2026-07-28 unavailable disposition for assurance and reconciliation and extends it to claim and segregation and custody continuity. The issuer FAQ describes a planned public treasury API, CeFi-validator signatures, and an audit then in progress; no completed assurance report or dated reserve-to-DUSD reconciliation exists. The issuer site fluid.ch returned HTTP 522 and its latest archived DUSD product page (2023-03-10) only repeats marketing claims of safeguarded, bankruptcy-remote client accounts at unnamed regulated European banks. On-chain at Arbitrum block 489415741 the OffchainTreasuryOracle answer (10,782,314.982420) exactly equals totalSupply (2,952,323.892420) plus totalPendingRedeems (7,829,991.090000), and the oracle's last update transaction is dated 2024-04-21, so the self-reported treasury figure is stale and a redemption queue exceeding 2.6x circulating supply is unsettled. No named custodian, no legal holder-claim or segregation terms, and no independent attestation were found; all three components remain applicable but issuer-undisclosed.",
+      "metrics": {},
+      "components": {
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The issuer FAQ describes planned API signatures and an audit in progress but publishes no completed reserve assurance report or dated reconciliation; on-chain, the treasury oracle has not been updated since 2024-04-21 and its answer merely equals supply plus a large unsettled pending-redemption queue.",
+          "sourceUrl": "https://arbitrum.blockscout.com/address/0xb18727bee9e66a3d780589c7648fd7185a44f220?tab=txs"
+        },
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "Only unverifiable issuer marketing (2021 FAQ; 2023-03-10 archived product page) claims safeguarded, ringfenced, bankruptcy-remote client funds; no binding terms, named custodian, or independent corroboration establishes a holder claim or reserve segregation.",
+          "sourceUrl": "http://web.archive.org/web/20230310124908/https://fluid.ch/dusd/"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "No custodian or partner bank is named in any current or archived issuer source, and no reserve report, attestation, or provider-disclosure establishes custody continuity; the issuer site was unreachable (HTTP 522) in this review.",
+          "sourceUrl": "https://medium.com/fluidfi/faq-fluidfis-frequently-asked-questions-22bacb12e3f8"
+        }
+      }
+    }
+  ]
+}

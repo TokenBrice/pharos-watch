@@ -1,8 +1,7 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildCoverageShortfallWarnings,
   decimalFromDigitString,
@@ -408,12 +407,7 @@ export function adaptZephyrScanner(
   throw new Error("zephyr-scanner payload did not include a valid snapshot");
 }
 
-export async function fetchZephyrScannerReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchZephyrScannerReserves: AdapterFn = async (coin, config, signal, ctx) => {
   // Cache headers with the body so ZSD and ZYS share the same stale verdict.
   const { url } = requireJsonInputFromConfig(config, "zephyr-scanner");
   const { body, headers } = await fetchTextResponseWithRetry(url, signal, 12_000, ctx, {
@@ -429,4 +423,4 @@ export async function fetchZephyrScannerReserves(
     throw new Error(`zephyr-scanner payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
   }
   return adaptZephyrScanner(parsed.data, coin.id);
-}
+};

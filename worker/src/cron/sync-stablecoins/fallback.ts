@@ -46,21 +46,22 @@ function isFallbackCronResult(result: unknown): result is CronResult {
 export async function restoreFallbackCacheState({
   db,
   assets,
+  nowSec = Math.floor(Date.now() / 1000),
 }: {
   db: D1Database;
   assets: PeggedAsset[];
+  nowSec?: number;
 }) {
   const { previousAssetsById, cacheState: previousCacheState } = await loadPreviousStablecoinsById(db);
 
   try {
-    const nowSec = Math.floor(Date.now() / 1000);
     for (const asset of assets) {
       // Frozen rows are archive captures, not this run's provider rows. Their
       // captured chain supply and clocks must survive an outage untouched.
       if (WORKER_FROZEN_IDS.has(String(asset.id))) continue;
       const prev = previousAssetsById.get(String(asset.id));
       if (prev?.supplySource === "coingecko-gap-fill") {
-        carryForwardSupplyGapFill(asset, prev);
+        carryForwardSupplyGapFill(asset, prev, nowSec);
         continue;
       }
       const observedAt = prev?.supplyObservedAt;
@@ -142,7 +143,7 @@ export async function syncViaCoingeckoFallback(
   if (isFallbackCronResult(intake)) return intake;
   const { assets } = intake;
 
-  const { previousAssetsById, previousCacheState } = await restoreFallbackCacheState({ db, assets });
+  const { previousAssetsById, previousCacheState } = await restoreFallbackCacheState({ db, assets, nowSec: syncStartSec });
   // The canonical write would replace a possibly complete publication with the CoinGecko subset.
   if (previousCacheState.state === "error") {
     // Only CoinGecko-served rows are this run's reads; frozen archive rows are

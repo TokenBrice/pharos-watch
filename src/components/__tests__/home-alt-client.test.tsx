@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 
+import { createHash } from "node:crypto";
+import { renderToStaticMarkup } from "react-dom/server";
+import { HomeApiStrip } from "../homepage/home-api-strip";
+import { HomeMediaStrip } from "../homepage/home-media-strip";
 import { lazy, Suspense, type ComponentType } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { installIntersectionObserverMock } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltClient } from "@/components/homepage/home-alt-client";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
@@ -36,24 +41,16 @@ vi.mock("@/components/home-alt-mini-cards/daily-digest-card", () => ({
 }));
 vi.mock("@/components/homepage/shortcuts-section", () => ({ ShortcutsSection: () => <div data-testid="shortcuts">Shortcuts</div> }));
 
-const intersections: Array<() => void> = [];
+let observers: ReturnType<typeof installIntersectionObserverMock>;
 const scrollIntoView = vi.fn();
 const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
 beforeEach(() => {
-  intersections.length = 0;
+  observers = installIntersectionObserverMock();
   scrollIntoView.mockReset();
   Object.defineProperty(Element.prototype, "scrollIntoView", {
     configurable: true,
     value: scrollIntoView,
     writable: true,
-  });
-  vi.stubGlobal("IntersectionObserver", class {
-    constructor(callback: IntersectionObserverCallback) {
-      intersections.push(() => callback([{ isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver));
-    }
-    observe() {}
-    disconnect() {}
-    unobserve() {}
   });
 });
 afterEach(() => {
@@ -68,6 +65,14 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+vi.mock("@/lib/api-partners", () => ({ API_PARTNERS: [{ name: "API", logoSrc: "/api.png" }] }));
+vi.mock("@/lib/media-appearances", () => ({ MEDIA_APPEARANCES: [{ host: "Media", href: "/episode", hostLogoSrc: "/media.png" }] }));
+
+it("preserves the server HTML of both credibility strips", () => {
+  const html = renderToStaticMarkup(<><HomeApiStrip /><HomeMediaStrip /></>);
+  expect(createHash("sha256").update(html).digest("hex")).toBe("370b714f5fb09f9d5995bbbf51ea67d9f4a5d75321f18e3b0b23ca24247d90f4");
+});
+
 describe("HomeAltClient", () => {
   it("renders bands in the locked Q6 triage order with blog banner below pulse and yield ahead of horizon and DDR", async () => {
     render(
@@ -75,7 +80,7 @@ describe("HomeAltClient", () => {
         <div data-testid="media">Seen on</div>
       </HomeAltClient>,
     );
-    await act(async () => intersections.forEach((intersect) => intersect()));
+    await act(async () => observers.forEach((observer) => observer.trigger({ isIntersecting: true })));
     const ordered = [
       await screen.findByTestId("mini-cards"),
       screen.getByTestId("blog-banner"),
@@ -97,8 +102,8 @@ describe("HomeAltClient", () => {
     render(<HomeAltClient />);
     expect(screen.queryByRole("heading", { name: "Loaded rankings" })).toBeNull();
     expect(screen.queryByTestId("mini-cards")).toBeNull();
-    expect(intersections.length).toBeGreaterThan(0);
-    await act(async () => intersections.forEach((intersect) => intersect()));
+    expect(observers.length).toBeGreaterThan(0);
+    await act(async () => observers.forEach((observer) => observer.trigger({ isIntersecting: true })));
     expect(await screen.findByRole("region", { name: "Loaded rankings" })).toBeTruthy();
     expect(await screen.findByTestId("mini-cards")).toBeTruthy();
   });
@@ -108,11 +113,7 @@ describe("HomeAltClient", () => {
     render(<HomeAltClient />);
     const rankings = await screen.findByRole("region", { name: "Loaded rankings" });
     expect(rankings.firstElementChild?.classList.contains("min-h-[1230px]")).toBe(true);
-    expect(screen.queryByTestId("mini-cards")).toBeNull();
-    expect(screen.queryByTestId("horizon")).toBeNull();
-    expect(screen.queryByTestId("ddr")).toBeNull();
-    expect(screen.queryByTestId("yield")).toBeNull();
-    expect(screen.queryByTestId("status")).toBeNull();
+    for (const id of ["mini-cards", "horizon", "ddr", "yield", "status"]) expect(screen.queryByTestId(id)).toBeNull();
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
   });
 

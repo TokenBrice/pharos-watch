@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getReserveAdapter } from "../index";
 import type * as viemUtils from "viem/utils";
-import { EIP1967_IMPLEMENTATION_SLOT } from "../onchain-identity";
+import { EIP1967_IMPLEMENTATION_SLOT } from "../../../lib/reserve-observation/onchain-identity";
 import {
+  abiWord,
   expectWarningEffect,
   expectWarnings,
   runAdapter,
@@ -73,13 +74,7 @@ const SELECTORS = {
   paused: "0x5c975abb",
 } as const;
 
-function word(value: bigint | boolean | string): string {
-  if (typeof value === "string") return `0x${value.replace(/^0x/, "").toLowerCase().padStart(64, "0")}`;
-  const numeric = typeof value === "boolean" ? (value ? 1n : 0n) : value;
-  return `0x${numeric.toString(16).padStart(64, "0")}`;
-}
-
-const usdrifWord = word(USDRIF);
+const usdrifWord = abiWord(USDRIF);
 
 interface UsdrifNetworkOptions {
   /** tpTokens(1) answers with a rogue address instead of the reviewed revert. */
@@ -103,16 +98,16 @@ function usdrifNetwork(options: UsdrifNetworkOptions = {}): AdapterNetworkSpec {
       blockReads += 1;
       return options.closingHash && blockReads > 1 ? { ...pinnedHeader, hash: options.closingHash } : pinnedHeader;
     },
-    [`${RIF_BUCKET}:${EIP1967_IMPLEMENTATION_SLOT}`]: word(options.rifImplementation ?? RIF_IMPLEMENTATION),
-    [`${DOC_BUCKET}:${EIP1967_IMPLEMENTATION_SLOT}`]: word(DOC_IMPLEMENTATION),
+    [`${RIF_BUCKET}:${EIP1967_IMPLEMENTATION_SLOT}`]: abiWord(options.rifImplementation ?? RIF_IMPLEMENTATION),
+    [`${DOC_BUCKET}:${EIP1967_IMPLEMENTATION_SLOT}`]: abiWord(DOC_IMPLEMENTATION),
     [`${USDRIF}:${SELECTORS.totalSupply}`]: options.totalSupply ?? TOTAL_SUPPLY,
     [`${USDRIF}:${SELECTORS.decimals}`]: 18n,
-    [`${RIF}:${SELECTORS.balanceOf}${word(RIF_BUCKET).slice(2)}`]: RIF_COLLATERAL,
-    [`${DOC}:${SELECTORS.balanceOf}${word(DOC_BUCKET).slice(2)}`]: DOC_COLLATERAL + 17_000_000_000_000_000_000n,
+    [`${RIF}:${SELECTORS.balanceOf}${abiWord(RIF_BUCKET).slice(2)}`]: RIF_COLLATERAL,
+    [`${DOC}:${SELECTORS.balanceOf}${abiWord(DOC_BUCKET).slice(2)}`]: DOC_COLLATERAL + 17_000_000_000_000_000_000n,
     [`${RIF}:${SELECTORS.decimals}`]: 18n,
     [`${DOC}:${SELECTORS.decimals}`]: 18n,
     // Reviewed invariant: tpTokens(1) reverts on both buckets (sole tracked token).
-    [`${SELECTORS.tpTokens}${word(1n).slice(2)}`]: options.secondToken == null ? null : word(options.secondToken),
+    [`${SELECTORS.tpTokens}${abiWord(1n).slice(2)}`]: options.secondToken == null ? null : abiWord(options.secondToken),
   };
   const buckets = [
     {
@@ -121,7 +116,7 @@ function usdrifNetwork(options: UsdrifNetworkOptions = {}): AdapterNetworkSpec {
       collateral: RIF_COLLATERAL,
       liability: RIF_LIABILITY,
       pegProvider: RIF_PEG_PROVIDER,
-      priceAnswer: `${word(RIF_PRICE)}${word(PRICE_PROVIDER).slice(2)}`,
+      priceAnswer: `${abiWord(RIF_PRICE)}${abiWord(PRICE_PROVIDER).slice(2)}`,
       coverage: 9_470_890_716_970_523_393n,
     },
     {
@@ -130,7 +125,7 @@ function usdrifNetwork(options: UsdrifNetworkOptions = {}): AdapterNetworkSpec {
       collateral: DOC_COLLATERAL,
       liability: DOC_LIABILITY,
       pegProvider: PRICE_PROVIDER,
-      priceAnswer: word(DOC_PRICE),
+      priceAnswer: abiWord(DOC_PRICE),
       coverage: 1_005_939_245_440_626_299n,
     },
   ] as const;
@@ -139,9 +134,9 @@ function usdrifNetwork(options: UsdrifNetworkOptions = {}): AdapterNetworkSpec {
       [`${bucket.address}:${SELECTORS.nACcb}`]: bucket.collateral,
       [`${bucket.address}:${SELECTORS.qACLockedInPending}`]: 0n,
       [`${bucket.address}:${SELECTORS.acToken}`]: bucket.collateralToken,
-      [`${bucket.address}:${SELECTORS.tpTokens}${word(0n).slice(2)}`]: usdrifWord,
-      [`${bucket.address}:${SELECTORS.pegContainer}${word(0n).slice(2)}`]:
-        `${word(bucket.liability)}${word(bucket.pegProvider).slice(2)}`,
+      [`${bucket.address}:${SELECTORS.tpTokens}${abiWord(0n).slice(2)}`]: usdrifWord,
+      [`${bucket.address}:${SELECTORS.pegContainer}${abiWord(0n).slice(2)}`]:
+        `${abiWord(bucket.liability)}${abiWord(bucket.pegProvider).slice(2)}`,
       [`${bucket.address}:${SELECTORS.getPACtp}${usdrifWord.slice(2)}`]: bucket.priceAnswer,
       [`${bucket.address}:${SELECTORS.getCglb}`]: bucket.coverage,
       [`${bucket.address}:${SELECTORS.liquidated}`]: false,

@@ -1,0 +1,53 @@
+{
+  "entries": [
+    {
+      "_order": 689,
+      "id": "uw-said-gaib-9c9d0a787af9334e",
+      "assetId": "said-gaib",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:said-gaib:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:10Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R83)",
+      "sourcesRefs": [
+        "source:3169da50fa97a6a127b5d628"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81fbcc24ffb17b0cb7f53484",
+        "surface:3367623537b1ffde17cf338f",
+        "surface:fdc9ba07ff449f10901f4c85",
+        "surface:37bdd40c56f0b2507d627cd7",
+        "surface:0a700705b3ba34d515908b09",
+        "surface:ae3988e06cabd931bf15113c",
+        "surface:b1cb0c520b15e55907acfc82",
+        "surface:abf1d55e856c6a39e065535c",
+        "surface:258cd60a7b45dcac438ef1d2",
+        "surface:15a2564d5fb952f0f1cddb9d",
+        "surface:9106c594bc6dfb3473e55daa"
+      ],
+      "rationale": "The stablecoin-redeem route has no published end-to-end funded completion maximum. Current product docs schedule liquidity on month-three day one, but memorandum p.5 explicitly permits temporary freezes and deferral until liquidity returns. No enforceable SLA overrides that discretion. Source preview recovered despite disabled download; no inaccessible-source inference."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 736,
+      "id": "source:3169da50fa97a6a127b5d628",
+      "value": {
+        "url": "https://drive.google.com/file/d/1GMwfOw_XXHKXOXopqU8_QGu_y5ozM9hV/preview",
+        "observedAt": "2026-10-03T23:16:10Z",
+        "datumAsOf": null,
+        "location": "sAID Vault Strategy Memorandum, p.5 Redemptions, rendered Drive preview",
+        "excerpt": "All redemptions remain subject to the liquidity, asset composition, and operational parameters determined at the sole discretion of the Company.",
+        "assertion": "Memorandum p.5 permits caps, freezes, deferral until liquidity restored and discretionary alternative payout; monthly cohort is not guaranteed final settlement."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

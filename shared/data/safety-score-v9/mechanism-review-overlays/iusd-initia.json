@@ -1,0 +1,50 @@
+{
+  "overlays": [
+    {
+      "_order": 278,
+      "assetId": "iusd-initia",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-11-28T22:13:32Z",
+      "sources": [
+        {
+          "label": "Initia block 24024871",
+          "url": "https://rpc.initia.xyz/block?height=24024871"
+        },
+        {
+          "label": "Initia iUSD vault ABI",
+          "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault"
+        },
+        {
+          "label": "Initia USDC.inj trace",
+          "url": "https://rest.initia.xyz/ibc/apps/transfer/v1/denom_traces/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048"
+        },
+        {
+          "label": "Injective escrow pin 193762443",
+          "url": "https://sentry.tm.injective.network/block?height=193762443"
+        },
+        {
+          "label": "Initia block 24692814",
+          "url": "https://rpc.initia.xyz/block?height=24692814"
+        }
+      ],
+      "notes": "Initia height 24692814 measures 589.999349 USDC.inj in the iUSD vault against 1,449,615.039066 iUSD supply after the December 16 drain at height 24692571. At height 24024871 the vault held 1,671,035.379486 USDC.inj against equal supply. The two registered base tokens are USDC.inj and legacy AUSD0, with zero AUSD0 in the vault. The IBC trace identifies Injective native Circle USDC. Technical vault custody and this balance comparison leave legal segregation, custody continuity, independent reconciliation and verified holder redemption limited.",
+      "metrics": {},
+      "analogousMetrics": {
+        "vaultUsdcInj": 589.999349,
+        "iusdSupply": 1449615.039066,
+        "wrapperCoverageRatio": 0.000407
+      },
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

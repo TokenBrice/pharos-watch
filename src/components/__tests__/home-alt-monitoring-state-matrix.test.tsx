@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import type { ComponentType } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,9 +55,9 @@ const queryFor = <T,>(state: MonitoringState, readyData: T, emptyData: T) => ({
   isLoading: state === "loading", refetch: retry,
 });
 function expectNoBanners(noRetry = false) {
-  expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.queryByRole("status")).toBeNull();
-  if (noRetry) expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+  expectNoRole("alert");
+  expectNoRole("status");
+  if (noRetry) expectNoRole("button", { name: /retry/i });
 }
 function setupRankings(stablecoinState: MonitoringState, pegState: MonitoringState = stablecoinState, opts: { setActivePeg?: ReturnType<typeof vi.fn>; pinnedIds?: string[] } = {}) {
   const s = stablecoinState === "loading" ? "ready" : stablecoinState;
@@ -116,7 +117,7 @@ describe.each(SURFACES)("$Component.name semantic query states", ({ Component, c
   });
   it.skipIf(statesOwnedElsewhere.includes("empty"))("renders a valid empty state", () => {
     renderState("empty"); expect(screen.queryAllByText(emptyText).length).toBeGreaterThan(0);
-    if (emptyExtraText) expect(screen.getByText(emptyExtraText)).toBeTruthy(); expectNoBanners();
+    if (emptyExtraText) expectText(emptyExtraText); expectNoBanners();
   });
   it("renders unavailable as a neutral placeholder without a healthy or empty claim", () => {
     renderState("unavailable"); expect(screen.queryAllByText(/^Updating$|rankings are updating/).length).toBeGreaterThan(0);
@@ -133,17 +134,17 @@ describe("PegHealthCard median availability", () => {
     m.peg.mockReturnValue(queryFor("empty", pegEmpty, pegEmpty));
     const view = render(<PegHealthCard />);
     expect(screen.getByText("—").closest("p")?.textContent).toContain("At peg (per-coin threshold) · — median");
-    expect(screen.getByText("No coin-level deviation rows")).toBeTruthy();
+    expectText("No coin-level deviation rows");
     expect(view.container.textContent).not.toMatch(/0 bps median|Updating/);
   });
   it("retains a measured zero median for a live observation at parity", () => {
     const atParity = { coins: [{ id: "usdc-circle", activeDepeg: false, currentDeviationBps: 0 }], summary: { activeDepegCount: 0, coinsAtPeg: 1, medianDeviationBps: 0, totalTracked: 1 } };
     m.peg.mockReturnValue(queryFor("ready", atParity, atParity)); render(<PegHealthCard />);
     expect(screen.getByText("0 bps").closest("p")?.textContent).toContain("At peg (per-coin threshold) · 0 bps median");
-    expect(screen.getByText("priced non-NAV coins")).toBeTruthy();
+    expectText("priced non-NAV coins");
     expect(screen.getByRole("link", { name: "Open Depeg monitor" }).getAttribute("href")).toMatch(/^\/depeg\/?$/);
-    expect(screen.getByRole("img", { name: "Peg deviation distribution by band" })).toBeTruthy();
-    expect(screen.queryByText("No coin-level deviation rows")).toBeNull();
+    expectRole("img", { name: "Peg deviation distribution by band" });
+    expectNoText("No coin-level deviation rows");
   });
 });
 
@@ -187,13 +188,13 @@ describe("HomeAltRankingsSection loading and quick filters", () => {
     expect(m.coinStates).toHaveBeenLastCalledWith({ enabled: false });
     fireEvent.click(screen.getByRole("button", { name: "Active alerts" }));
     expect(m.coinStates).toHaveBeenLastCalledWith({ enabled: true });
-    expect(screen.getByText("Updating active alerts…")).toBeTruthy();
-    expect(screen.getByText("Active alert signals are updating.")).toBeTruthy();
+    expectText("Updating active alerts…");
+    expectText("Active alert signals are updating.");
     expect(view.container.textContent).not.toMatch(/Showing 0/);
     expect(screen.queryByTestId("stablecoin-table")).toBeNull(); expectNoBanners();
     m.coinStates.mockReturnValue({ byId: new Map([["usdc-circle", [{ kind: "dews", band: "ALERT", score: 55 }]]]), liveReady: true, clockReady: true });
     view.rerender(<HomeAltRankingsSection titleId="rankings-title" />);
-    expect(screen.queryByText("Updating active alerts…")).toBeNull();
+    expectNoText("Updating active alerts…");
     expect(screen.getByTestId("stablecoin-table")).toBeTruthy();
     expect((m.tableProps.mock.calls.at(-1)?.[0] as { eligibleIds?: ReadonlySet<string> }).eligibleIds?.has("usdc-circle")).toBe(true);
   });
@@ -201,7 +202,7 @@ describe("HomeAltRankingsSection loading and quick filters", () => {
     const setActiveUniverse = vi.fn(); setupRankings("ready", "empty");
     m.filters.mockReturnValue({ activeFilters: [], activePeg: "all", setActivePeg: vi.fn(), activeUniverse: "catalog", setActiveUniverse });
     const view = render(<HomeAltRankingsSection titleId="rankings-title" />);
-    expect(screen.getByRole("button", { name: "All stablecoins" })).toBeTruthy();
+    expectRole("button", { name: "All stablecoins" });
     const catalogIds = (m.tableProps.mock.calls.at(-1)?.[0] as { eligibleIds?: ReadonlySet<string> }).eligibleIds!;
     expect(catalogIds.has("usdc-circle")).toBe(true); expect(catalogIds.has("buidl-blackrock")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Tokenized funds" })); expect(setActiveUniverse).toHaveBeenCalledWith("funds");
@@ -223,9 +224,9 @@ describe("RecentFreezesCard authoritative totals", () => {
     m.stablecoins.mockReturnValue(queryFor("ready", stablecoinReady, { peggedAssets: [] }));
     m.blSummary.mockReturnValue(queryFor("ready", makeFreezeSummary(2, 3_000_000.4), freezeSummaryEmpty));
     render(<RecentFreezesCard />);
-    expect(screen.getByRole("button", { name: /Universe: Active assets, \d+ classified/ })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Latest valued freezes, newest first" })).toBeTruthy();
-    expect(screen.getByText("<$1")).toBeTruthy(); expect(screen.queryByText("$0")).toBeNull(); expect(screen.getByText("2 freezes")).toBeTruthy();
+    expectRole("button", { name: /Universe: Active assets, \d+ classified/ });
+    expectRole("list", { name: "Latest valued freezes, newest first" });
+    expectText("<$1"); expectNoText("$0"); expectText("2 freezes");
   });
   it("uses freeze-only summary windows when a release and later freezes saturate the 12-row page", () => {
     const nowSec = Math.floor(UPDATED_AT / 1000);
@@ -237,9 +238,9 @@ describe("RecentFreezesCard authoritative totals", () => {
     m.blSummary.mockReturnValue(queryFor("ready", makeFreezeSummary(200, 123_456, 350, 456_789), freezeSummaryEmpty));
     render(<RecentFreezesCard />);
     expect(m.blEvents).toHaveBeenCalledWith(expect.objectContaining({ limit: 12 }));
-    expect(screen.getByText("200 freezes")).toBeTruthy(); expect(screen.getByText("$123K")).toBeTruthy(); expect(screen.queryByText("11 freezes")).toBeNull();
+    expectText("200 freezes"); expectText("$123K"); expectNoText("11 freezes");
     fireEvent.click(screen.getByRole("button", { name: "7d" }));
-    expect(screen.getByText("350 freezes")).toBeTruthy(); expect(screen.getByText("$457K")).toBeTruthy();
+    expectText("350 freezes"); expectText("$457K");
   });
 });
 
@@ -250,11 +251,11 @@ describe.each(SURFACES.slice(0, 6))("$Component.name producer health stays off t
     ["non-fresh dependency", { updatedAt: UPDATED_AT / 1000, ageSeconds: 0, status: "fresh", dependencies: { source: { updatedAt: UPDATED_AT / 1000, ageSeconds: 0, status: "stale" } } } satisfies ApiMeta],
   ] as const)("renders a successful response with %s without a homepage warning", (_case, meta) => {
     configure("ready"); attachMeta(meta); const view = render(<Component />);
-    expect(screen.queryByRole("status")).toBeNull(); expect(view.container.textContent).not.toMatch(/quality warning|older snapshot/i);
+    expectNoRole("status"); expect(view.container.textContent).not.toMatch(/quality warning|older snapshot/i);
   });
   it("renders an observed empty result under a degraded producer without a warning", () => {
     configure("empty"); attachMeta({ updatedAt: UPDATED_AT / 1000, ageSeconds: 0, status: "degraded" }); render(<Component />);
-    expect(screen.queryByRole("status")).toBeNull(); expect(screen.queryAllByText(emptyText).length).toBeGreaterThan(0);
+    expectNoRole("status"); expect(screen.queryAllByText(emptyText).length).toBeGreaterThan(0);
   });
 });
 
@@ -270,7 +271,7 @@ describe("MintBurnCard activity and valuation", () => {
   ] as const)("distinguishes %s", (_label, overrides, expected, state?: MonitoringState) => {
     const activity = makeInactiveMintBurnFlowCoin(overrides);
     m.flows.mockReturnValue(queryFor(state ?? "ready", { coins: [{ ...activity, valuation: makeMintBurnCoinValuation({ completeness: activity.netFlow24hUsd == null ? "partial" : "complete", unpricedMintEventCount: activity.netFlow24hUsd == null ? 1 : 0 }) }], gauge: { band: "NEUTRAL", score: 0 } }, flowEmpty));
-    render(<MintBurnCard />); expect(screen.getByText(expected)).toBeTruthy();
-    for (const other of [quiet, balanced, unavailable]) if (other !== expected) expect(screen.queryByText(other)).toBeNull();
+    render(<MintBurnCard />); expectText(expected);
+    for (const other of [quiet, balanced, unavailable]) if (other !== expected) expectNoText(other);
   });
 });

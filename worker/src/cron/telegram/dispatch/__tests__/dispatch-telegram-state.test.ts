@@ -1,3 +1,4 @@
+import { buildDewsStablecoinIdsDigest } from "../../../../lib/dews-publication-pointer";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +11,7 @@ import {
   buildAlertSafetyV9SourceEnvelopeFromParts,
   ALERT_SAFETY_V9_SOURCE_GENERATION,
 } from "../../../../lib/alert-safety-source-cache";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import type { ReportCardsV9CurrentResponse } from "@shared/types/report-cards-v9";
@@ -29,7 +30,7 @@ import {
   readPresetFailureCount,
   type DispatchSourceData,
 } from "../dispatch-telegram-state";
-import { buildDispatchResult, shouldRecordTelegramDispatchFailure } from "../dispatch-telegram-result";
+import { buildDispatchResult } from "../dispatch-telegram-result";
 import { buildTelegramAlertsByChat } from "../dispatch-telegram-fanout-plan";
 import { loadFanoutSubscriptionInputs, type FanoutSubscriptionInputs } from "../dispatch-telegram-alerts-fanout";
 import { loadGlobalSubscriberRows, loadPerCoinExplicitlyOffMap, loadSubscriberRowsBatch } from "../dispatch-telegram-subscribers";
@@ -39,7 +40,6 @@ import {
   formatPlannedSubscribers,
   planSubscriberQueue,
   routeAlertEvents,
-  strictestAlertTtlSec,
   type AlertsByChatEntry,
   type RoutedSubscriberAlert,
 } from "../dispatch-telegram-routing";
@@ -47,7 +47,6 @@ import {
   emptyPendingCapacitySnapshot,
   readTelegramPendingCapacity,
 } from "../../../../telegram/outbox/pending-capacity";
-import { TelegramSendOriginatedError } from "../../../../telegram/delivery/transport-errors";
 import { presetFailureCountCache } from "../../sources/__tests__/dispatch-telegram-events.test-support";
 import { insertTelegramSubscriber, makeSubscriberRow as subscriber } from "./telegram-subscriber.test-support";
 
@@ -160,24 +159,14 @@ describe("loadDewsRows", () => {
       value: JSON.stringify({
         updatedAt: completedDewsAt,
         source: "compute-dews",
-        publishStatus: "published",
+        publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdt-tether"]),
       }),
       updated_at: completedDewsAt,
     };
     const db = mockD1([
+      matchCacheLookup([pointer], { matchBinds: ["dews:published-generation"], first: pointer }),
       {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: ["dews:published-generation"],
-        rows: [pointer],
-        first: pointer,
-      },
-      {
-        match: "pharos:telegram-dispatch:dews-latest",
-        matchBinds: [completedDewsAt],
-        rows: [],
-      },
-      {
-        match: "pharos:telegram-dispatch:dews-legacy",
+        match: "pharos:telegram-dispatch:dews-published-exact",
         matchBinds: [completedDewsAt],
         rows: [row],
       },
@@ -603,14 +592,6 @@ describe("buildDispatchSnapshotState", () => {
   });
 });
 
-describe("shouldRecordTelegramDispatchFailure", () => {
-  it.each([
-    [new Error("snapshot write failed"), false],
-    [new TelegramSendOriginatedError("send threw"), true],
-  ])("attributes only transport-originated errors (%s)", (error, recorded) => {
-    expect(shouldRecordTelegramDispatchFailure(error, undefined, true)).toBe(recorded);
-  });
-});
 
 describe("capacity projections", () => {
   const observed = {
@@ -793,10 +774,6 @@ function routedAlert(
 }
 
 describe("dispatch telegram routing helpers", () => {
-
-  it("fails closed when a planned alert has no alert types", () => {
-    expect(() => strictestAlertTtlSec([])).toThrow("Telegram alert type list cannot be empty");
-  });
 
   it("lets a per-coin row suppress the same chat's global fallback", () => {
     const alertsByChat = new Map<string, AlertsByChatEntry>();

@@ -1,12 +1,12 @@
+import { loadFollowState } from "../store/follow-state";
 import { formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
 import { escapeHtml } from "../delivery/telegram";
 import { buildTelegramMiniAppUrl } from "../common/mini-app-url";
 import { resolveTicker } from "../common/alerts-parser";
 import { TELEGRAM_PRESET_LABEL_BY_ID } from "../common/presets";
 import { isSubscribableCoin } from "../store/subscription-eligibility";
-import { loadPresetSubscriptions } from "../store/presets";
-import { loadSubscriberByChat, unixNow } from "../store/subscribers";
-import { loadSubscriptionRowsByChat, loadSubscriptionsByIds } from "../store/subscriptions";
+import { unixNow } from "../store/subscribers";
+import { loadSubscriptionsByIds } from "../store/subscriptions";
 import {
   buildManageAlertsKeyboard,
   buildMiniAppOnlyKeyboard,
@@ -79,11 +79,7 @@ export const handleSettings: WebhookCommandHandler = async (ctx, args) => {
     return;
   }
 
-  const [subscriber, subscriptions, presetSubscriptions] = await Promise.all([
-    loadSubscriberByChat(ctx.db, ctx.chatId),
-    loadSubscriptionRowsByChat(ctx.db, ctx.chatId),
-    loadPresetSubscriptions(ctx.db, ctx.chatId),
-  ]);
+  const [subscriber, subscriptions, presetSubscriptions] = await loadFollowState(ctx.db, ctx.chatId);
   const summary = followsNothing({ subscriber, subscriptions, presetSubscriptions })
     ? ["You don't follow any stablecoins yet."]
     : [

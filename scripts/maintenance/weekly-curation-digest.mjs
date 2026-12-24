@@ -10,10 +10,11 @@
  *   3. mechanismArchetype coverage in the top-segment cohort
  *   4. proofOfReserves.attestorTier coverage (independent-audit cohort)
  *   5. AI summary staleness (>180 days for active coins)
- *   6. Chart annotation queue health
+ *   6. Annotation queue health (generation freshness and collection status)
+ *      and the tracked editorial/yield review ledgers
  *   7. Dated-review expiry lookahead (14 days, across all dated registries)
  *
- * Pure stdout by default. With --write the digest is also archived to
+ * Pure stdout by default. With --execute (legacy --write) the digest is also archived to
  * `agents/curation-digest-<date>.md`.
  *
  * Standalone command (`npm run digest:curation`). NOT part of CI. The
@@ -25,6 +26,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, resolve } from "node:path";
 import { resolveChainMaturityAdmissionsAt } from "../../shared/data/safety-score-v9/chain-maturity-reviews-v1.ts";
 import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "../../shared/types/date-primitives.ts";
+import { REVIEW_LEDGER_STATUSES, parseReviewLedger } from "../../shared/types/review-ledgers.ts";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "../../shared/lib/redemption-backstop-configs/index.ts";
 import { PHYSICAL_TO_USD_EXIT_POLICY } from "../../shared/lib/exit-route-scoring.ts";
 import { NOTICE_STALE_DAYS } from "../../shared/lib/coin-state.ts";
@@ -53,13 +55,22 @@ import {
 } from "../../worker/src/lib/supply-integrity.ts";
 import { YIELD_ADAPTER_LIFECYCLE } from "../../worker/src/lib/yield-config/yield-config-rate-sources.ts";
 import { YIELD_OPPORTUNITY_EXCLUSIONS } from "../../worker/src/lib/yield-config/yield-opportunity-exclusions.ts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { REVIEWED_CHART_BUCKET_REBASELINES } from "../../worker/src/lib/stablecoin-charts-continuity.ts";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+
+const usage = "Usage: npm run digest:curation -- [--json] [--execute | --write] (archive Markdown locally)";
+export const TRACKER_QUERY = "is:issue is:open label:ops:tracker";
 
 const ROOT = process.cwd();
 const COINS_FILE = resolve(ROOT, "shared/data/stablecoins/coins.generated.json");
 const SUMMARIES_FILE = resolve(ROOT, "data/ai-summaries.json");
 const BASELINE_FILE = resolve(ROOT, "scripts/lib/curation-baseline-caps.json");
 const CANDIDATES_FILE = resolve(ROOT, "agents/annotation-candidates.md");
+const CANDIDATES_SNAPSHOT_FILE = resolve(ROOT, "agents/annotation-candidates.json");
+export const REVIEW_LEDGERS = {
+  annotations: { source: "shared/data/annotations/review-ledger.json", ownerSkill: "annotations-refresh" },
+  yield: { source: "shared/data/yield/review-ledger.json", ownerSkill: "yield-coverage-audit-drain" },
+};
 const CURATED_ANNOTATIONS_DIR = resolve(ROOT, "shared/data/annotations/coins");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -68,6 +79,9 @@ const QUEUE_WARN_ROW_THRESHOLD = 30;
 const QUEUE_WARN_AGE_DAYS = 60;
 const ANNOTATION_STALE_YEARS = 2;
 const QUARTERLY_HAND_CHECK_DAYS = 90;
+// The producer runs weekly (Monday cron in agent-maintenance-candidates.yml);
+// one extra day absorbs a late run before the queue counts as stale.
+const QUEUE_FRESHNESS_BUDGET_DAYS = 8;
 export const EXPIRY_LOOKAHEAD_DAYS = 14;
 // Per-bucket bullet cap so a staleness wave cannot push later digest sections
 // past the workflow's 180-line excerpt.
@@ -80,10 +94,6 @@ function readJson(path) {
 function readTextOrEmpty(path) {
   if (!existsSync(path)) return "";
   return readFileSync(path, "utf8");
-}
-
-function parseArgs(argv) {
-  return { write: argv.includes("--write") };
 }
 
 function status(coin) {
@@ -222,7 +232,31 @@ function readCuratedAnnotationTimestamps() {
   return timestamps;
 }
 
-function analyzeAnnotationQueue(queueText, curatedTimestamps) {
+/**
+ * Generation stamp and collection status of the gitignored queue snapshot.
+ * Freshness is never inferred from the markdown or a file mtime.
+ */
+export function readQueueGeneration(path = CANDIDATES_SNAPSHOT_FILE) {
+  if (!existsSync(path)) return { generatedAt: null, reason: "`agents/annotation-candidates.json` missing" };
+  let snapshot;
+  try {
+    snapshot = readJson(path);
+  } catch {
+    return { generatedAt: null, reason: "`agents/annotation-candidates.json` is not valid JSON" };
+  }
+  const generatedAtMs = typeof snapshot?.generatedAt === "string" ? Date.parse(snapshot.generatedAt) : Number.NaN;
+  if (!Number.isFinite(generatedAtMs)) return { generatedAt: null, reason: "snapshot generatedAt missing or invalid" };
+  const collection = snapshot.collection;
+  return {
+    generatedAt: snapshot.generatedAt,
+    generatedAtMs,
+    collection: collection?.status === "complete" || collection?.status === "degraded" ? collection.status : "unknown",
+    unresolvedWindows: Array.isArray(collection?.unresolvedGaps) ? collection.unresolvedGaps.length : null,
+    missingSources: Array.isArray(collection?.missingSources) ? collection.missingSources.length : null,
+  };
+}
+
+export function analyzeAnnotationQueue(queueText, curatedTimestamps, generation, nowMs = Date.now()) {
   const lines = queueText.split(/\r?\n/);
   let rowCount = 0;
   let oldestDate = null;
@@ -241,7 +275,7 @@ function analyzeAnnotationQueue(queueText, curatedTimestamps) {
   }
 
   const ts = curatedTimestamps;
-  const cutoffMs = Date.now() - ANNOTATION_STALE_YEARS * 365.25 * 24 * 60 * 60 * 1000;
+  const cutoffMs = nowMs - ANNOTATION_STALE_YEARS * 365.25 * 24 * 60 * 60 * 1000;
   let staleCount = 0;
   for (const value of ts) if (value < cutoffMs) staleCount += 1;
 
@@ -250,14 +284,39 @@ function analyzeAnnotationQueue(queueText, curatedTimestamps) {
     warnings.push(`queue length ${rowCount} exceeds ${QUEUE_WARN_ROW_THRESHOLD}-row threshold`);
   }
   if (oldestDate) {
-    const age = daysBetween(oldestDate, todayIso());
+    const age = daysBetween(oldestDate, new Date(nowMs).toISOString().slice(0, 10));
     if (age != null && age > QUEUE_WARN_AGE_DAYS) {
       warnings.push(`oldest row is ${age} days old (>${QUEUE_WARN_AGE_DAYS}d)`);
     }
   }
 
+  // A queue is OK only when its generation is fresh and every source window
+  // was collected; otherwise its counts describe an unverified generation.
+  const problems = [];
+  const ageDays = generation.generatedAt ? Math.floor((nowMs - generation.generatedAtMs) / DAY_MS) : null;
+  if (!generation.generatedAt) {
+    problems.push({ label: "UNKNOWN", detail: `generation unverifiable (${generation.reason})` });
+  } else if (generation.generatedAtMs > nowMs) {
+    problems.push({ label: "INVALID", detail: `generation ${generation.generatedAt} is in the future` });
+  } else if (nowMs - generation.generatedAtMs > QUEUE_FRESHNESS_BUDGET_DAYS * DAY_MS) {
+    problems.push({ label: "STALE", detail: `generation ${generation.generatedAt} is ${ageDays}d old (>${QUEUE_FRESHNESS_BUDGET_DAYS}d budget)` });
+  }
+  if (generation.generatedAt && generation.collection === "degraded") {
+    problems.push({
+      label: "DEGRADED",
+      detail: `collection degraded (${generation.unresolvedWindows ?? "unknown"} unresolved window(s), ` +
+        `${generation.missingSources ?? "unknown"} missing source(s)); missing pages are unreviewed coverage`,
+    });
+  } else if (generation.generatedAt && generation.collection === "unknown") {
+    problems.push({ label: "UNKNOWN", detail: "collection status not recorded in the snapshot" });
+  }
+
   return {
     queuePresent: queueText.length > 0,
+    generatedAt: generation.generatedAt,
+    ageDays,
+    collection: generation.collection ?? "unknown",
+    problems,
     rowCount,
     oldestDate,
     annotationCount: ts.length,
@@ -272,15 +331,20 @@ function joinList(items, limit = 12) {
   return `${items.slice(0, limit).join(", ")}, +${items.length - limit} more`;
 }
 
-function renderHeader(quarterlyDueIn) {
-  const dueLine =
-    quarterlyDueIn <= 0
-      ? `**Quarterly hand-check overdue by ${Math.abs(quarterlyDueIn)} days.**`
-      : `Quarterly hand-check due in ~${quarterlyDueIn} days.`;
+function renderHeader(quarterly) {
+  const dueLine = quarterly.dueIn === null
+    ? `Quarterly hand-check: last review ${quarterly.state} — ${quarterly.state === "unavailable"
+      ? `\`${REVIEW_LEDGERS.annotations.source}\` is missing`
+      : "record it with `npm run candidates:annotations -- --record-quarterly-review`"}.`
+    : quarterly.dueIn <= 0
+      ? `**Quarterly hand-check overdue by ${Math.abs(quarterly.dueIn)} days** (last review ${quarterly.lastReviewAt}).`
+      : `Quarterly hand-check due in ~${quarterly.dueIn} days (last review ${quarterly.lastReviewAt}).`;
   return [
     `# Curation digest — ${todayIso()}`,
     "",
     "Generated by `npm run digest:curation`. Pharos editorial streams at a glance.",
+    "",
+    `Standing trackers: \`${TRACKER_QUERY}\` (legacy #945 and #1302).`,
     "",
     `_${dueLine}_`,
     "",
@@ -356,14 +420,20 @@ function renderSummary(report) {
   return lines.join("\n");
 }
 
-function renderQueueHealth(report) {
+export function renderQueueHealth(report) {
   const lines = [`## Annotation queue health`, ""];
   if (!report.queuePresent) {
     lines.push(
-      "Queue file `agents/annotation-candidates.md` not present. Run `npm run candidates:annotations` to seed it.",
+      "Status: **UNAVAILABLE** — queue file `agents/annotation-candidates.md` not present. Run `npm run candidates:annotations` to seed it.",
     );
     lines.push("");
     return lines.join("\n");
+  }
+  if (report.problems.length === 0) {
+    lines.push(`Status: **OK** — generation ${report.generatedAt}, ${report.ageDays}d old (budget ${QUEUE_FRESHNESS_BUDGET_DAYS}d); collection complete.`);
+  } else {
+    const labels = [...new Set(report.problems.map((problem) => problem.label))].join(" + ");
+    lines.push(`Status: **${labels}** — ${report.problems.map((problem) => problem.detail).join("; ")}. Counts below describe that generation.`);
   }
   lines.push(`Rows pending review: ${report.rowCount}`);
   lines.push(`Oldest dated row: ${report.oldestDate ?? "(none)"}`);
@@ -384,6 +454,24 @@ function parseExpiryMs(value) {
   return parseIsoDateOrUtcInstantSec(value) * 1000;
 }
 
+// Sidecars can contain several separately dated decisions on the same asset.
+// Preserve the field path so a renewal can identify the exact decision.
+function datedFields(value, id) {
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([key, child]) =>
+    ["reviewBy", "expiresAt", "nextReviewAt"].includes(key)
+      ? [{ id, expiresAt: child }]
+      : datedFields(child, `${id}.${key}`));
+}
+
+function scoreRegistry(source, registry) {
+  const { reviews } = readJson(new URL(`../../${source}`, import.meta.url));
+  return {
+    source, registry, ownerSkill: "safety-score-curation",
+    entries: reviews.flatMap((row) => datedFields(row, row.assetId ?? row.modelId)),
+  };
+}
+
 export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins = readJson(COINS_FILE)) {
   const venueReviews = [];
   const dependencyReviews = [];
@@ -394,51 +482,68 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
   }
   return [
     {
+      sourceSymbol: "materializeReview",
       registry: "Chain-maturity reviews (CHAIN_MATURITY_REVIEWS_V1)",
+      ownerSkill: "safety-score-curation",
       entries: resolveChainMaturityAdmissionsAt(Math.floor(nowMs / 1000)).reviews
         .filter((entry) => entry.state !== "failed" && entry.state !== "pending")
         .map((entry) => ({ id: entry.chainSlug, expiresAt: entry.nextReviewAt })),
     },
     {
       registry: "Stablecoin publication waivers (STABLECOIN_PUBLICATION_WAIVERS)",
+      ownerSkill: "review-registry-renewal",
       entries: STABLECOIN_PUBLICATION_WAIVERS.map((entry) => ({ id: entry.stablecoinId, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Stablecoin price-gap reviews (STABLECOIN_PRICE_GAP_REVIEWS)",
+      ownerSkill: "review-registry-renewal",
       entries: STABLECOIN_PRICE_GAP_REVIEWS.map((entry) => ({ id: entry.stablecoinId, expiresAt: entry.expiresAt })),
     },
     {
       registry: "PSI historical price-gap reviews (PSI_HISTORICAL_PRICE_GAP_REVIEWS)",
+      ownerSkill: "review-registry-renewal",
       entries: PSI_HISTORICAL_PRICE_GAP_REVIEWS.map((entry) => ({ id: entry.stablecoinId, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Market-hours calendar reviews (STABLECOIN_MARKET_HOURS_CALENDARS)",
+      ownerSkill: "review-registry-renewal",
       entries: STABLECOIN_MARKET_HOURS_CALENDARS.map((entry) => ({ id: entry.calendarId, expiresAt: entry.reviewDeadline })),
     },
     {
+      registry: "Chart bucket re-baselines (REVIEWED_CHART_BUCKET_REBASELINES)",
+      ownerSkill: "review-registry-renewal",
+      entries: REVIEWED_CHART_BUCKET_REBASELINES.map((entry) => ({ id: entry.bucket, expiresAt: entry.expiresAt })),
+    },
+    {
       registry: "Supply-integrity value re-baselines (REVIEWED_SUPPLY_VALUE_REBASELINES)",
+      ownerSkill: "review-registry-renewal",
       entries: REVIEWED_SUPPLY_VALUE_REBASELINES.map((entry) => ({ id: entry.stablecoinId, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Supply-integrity carry reviews (REVIEWED_SUPPLY_CARRIES)",
+      ownerSkill: "review-registry-renewal",
       entries: REVIEWED_SUPPLY_CARRIES.map((entry) => ({ id: entry.stablecoinId, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Chain-dropout omitted exclusions (REVIEWED_CHAIN_SUPPLY_COLLAPSES)",
+      ownerSkill: "review-registry-renewal",
       entries: REVIEWED_CHAIN_SUPPLY_COLLAPSES
         .filter((entry) => entry.policy === "exclude-omitted")
         .map((entry) => ({ id: `${entry.assetId}:${entry.chainId}`, expiresAt: entry.excludeOmittedUntil })),
     },
     {
       registry: "Depeg canary no-parity-quote reviews (DEPEG_NO_PARITY_QUOTE_REVIEWS)",
+      ownerSkill: "review-registry-renewal",
       entries: DEPEG_NO_PARITY_QUOTE_REVIEWS.map((entry) => ({ id: entry.stablecoinId, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Depeg canary blind-event reviews (DEPEG_BLIND_EVENT_REVIEWS)",
+      ownerSkill: "review-registry-renewal",
       entries: DEPEG_BLIND_EVENT_REVIEWS.map((entry) => ({ id: `${entry.stablecoinId}#${entry.eventId}`, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Commodity redemption reviews (physicalToUsd.reviewExpiresAt)",
+      ownerSkill: "safety-score-curation",
       entries: Object.entries(REDEMPTION_BACKSTOP_CONFIGS).flatMap(([id, { physicalToUsd }]) => {
         if (!physicalToUsd) return [];
         // The V9 queue and scorer admit the controlling second inclusively.
@@ -450,49 +555,80 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       }),
     },
     {
+      coinField: "liveReservesConfig.suspended",
       registry: "Suspended reserve feeds (liveReservesConfig.suspended.reviewBy)",
+      ownerSkill: "review-registry-renewal",
       // Use the source catalog before runtime ingestion strips suspended configs.
       entries: coins.flatMap(({ id, liveReservesConfig }) => liveReservesConfig?.suspended?.reviewBy !== undefined
         ? [{ id, expiresAt: liveReservesConfig.suspended.reviewBy }] : []),
     },
     {
       registry: "Reserve-feed reviews (RESERVE_FEED_REVIEWS)",
+      ownerSkill: "review-registry-renewal",
       entries: RESERVE_FEED_REVIEWS.map((entry) => ({ id: `${entry.stablecoinId}:${entry.adapterKey}`, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Yield venue-risk scores (YIELD_RISK_CONFIG)",
+      ownerSkill: "yield-coverage-audit-drain",
       entries: venueReviews,
     },
     {
       registry: "Yield dependency-concentration reviews (YIELD_DEPENDENCY_CONCENTRATION)",
+      ownerSkill: "yield-coverage-audit-drain",
       entries: dependencyReviews,
     },
     {
       registry: "DEX chain-TVL dispositions (REVIEWED_CHAIN_TVL_DISPOSITIONS)",
+      ownerSkill: "review-registry-renewal",
       entries: REVIEWED_CHAIN_TVL_DISPOSITIONS.map((entry) => ({ id: entry.flag, expiresAt: entry.expiresAt })),
     },
     {
       registry: "DEX coverage waivers (DEX_COVERAGE_WAIVERS)",
+      ownerSkill: "review-registry-renewal",
       entries: DEX_COVERAGE_WAIVERS.map((entry) => ({ id: `${entry.stablecoinId}:${entry.chain}`, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Yield opportunity exclusions (YIELD_OPPORTUNITY_EXCLUSIONS)",
+      ownerSkill: "yield-coverage-audit-drain",
       entries: YIELD_OPPORTUNITY_EXCLUSIONS.map((entry) => ({
         id: entry.assetSources ? `${entry.projects[0]}:${entry.assetSources.stablecoinId}` : entry.projects.join(","),
         expiresAt: entry.nextReviewAt,
       })),
     },
     {
+      sourceSymbol: "INTENTIONAL_GAP_REASONS_TYPED",
       registry: "Yield adapter lifecycle reviews (YIELD_ADAPTER_LIFECYCLE)",
+      ownerSkill: "yield-coverage-audit-drain",
       entries: Object.entries(YIELD_ADAPTER_LIFECYCLE)
         .filter(([, entry]) => Boolean(entry.reason?.nextReviewAt))
         .map(([id, entry]) => ({ id, expiresAt: entry.reason.nextReviewAt })),
     },
+    {
+      registry: "Listing status reviews (Operator decision)",
+      ownerSkill: "operator-review-brief",
+      coinField: "listingStatusReview",
+      entries: coins.flatMap((coin) => datedFields(coin.listingStatusReview, coin.id)),
+    },
+    {
+      registry: "Mint authority reviews",
+      ownerSkill: "mint-authority-research",
+      coinField: "mintAuthority",
+      entries: coins.flatMap((coin) => datedFields(coin.mintAuthority, coin.id)),
+    },
+    {
+      registry: "Bridge route risk reviews",
+      ownerSkill: "safety-score-curation",
+      coinField: "bridgeRouteRisk",
+      entries: coins.flatMap((coin) => datedFields(coin.bridgeRouteRisk, coin.id)),
+    },
+    scoreRegistry("shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", "Exit execution model reviews"),
+    scoreRegistry("shared/data/safety-score-v9/transfer-review-overlays-v1.json", "Transfer scope reviews"),
+    scoreRegistry("shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json", "Wrapper allocation reviews"),
   ];
 }
 
 /**
- * @param {readonly { registry: string; entries: readonly { id: string; expiresAt: string | number | null | undefined }[] }[]} registries
+ * @param {readonly { registry: string; ownerSkill?: string; entries: readonly { id: string; expiresAt: string | number | null | undefined }[] }[]} registries
  * @param {number} [nowMs]
  * @param {number} [lookaheadDays]
  */
@@ -504,7 +640,7 @@ export function analyzeDatedReviewExpiries(registries, nowMs = Date.now(), looka
   let totalExpired = 0;
   let totalInvalid = 0;
 
-  for (const { registry, entries } of registries) {
+  for (const { registry, ownerSkill, entries } of registries) {
     const items = [];
     for (const entry of entries) {
       const expiryMs = parseExpiryMs(entry.expiresAt);
@@ -539,7 +675,7 @@ export function analyzeDatedReviewExpiries(registries, nowMs = Date.now(), looka
     if (items.length === 0) continue;
     items.sort((a, b) => a.expiryMs - b.expiryMs || a.id.localeCompare(b.id));
     totalEntries += items.length;
-    groups.push({ registry, items });
+    groups.push({ registry, ownerSkill, items });
   }
 
   return {
@@ -582,7 +718,11 @@ export function renderDatedReviewExpiries(report) {
   lines.push(`Expiring on or before ${report.horizonDate}: ${summaryParts.join("; ")}.`);
   lines.push("");
   for (const group of report.groups) {
-    lines.push(`### ${group.registry}`);
+    if (group.ownerSkill) lines.push(`- ${group.registry} — ${group.items.length} (${group.ownerSkill})`);
+  }
+  lines.push("");
+  for (const group of report.groups) {
+    lines.push(`### ${group.registry}${group.ownerSkill ? ` — ${group.ownerSkill}` : ""}`);
     for (const item of group.items) {
       const statusTag = item.invalid
         ? "invalid date"
@@ -678,50 +818,82 @@ export function renderNoticeHealth(report) {
   return lines.join("\n");
 }
 
-function quarterlyDueIn(curatedTimestamps) {
-  // Anchor to the digest file's mtime is unreliable across machines; instead
-  // we anchor to the most recent date inserted into the curated JSON assets. The
-  // hand-check is a calendar reminder — "review top-50-by-mcap coins for
-  // annotations older than 24 months every ~90 days".
-  const ts = curatedTimestamps;
-  if (ts.length === 0) return QUARTERLY_HAND_CHECK_DAYS;
-  const latest = Math.max(...ts);
-  const elapsed = Math.round((Date.now() - latest) / (1000 * 60 * 60 * 24));
-  return QUARTERLY_HAND_CHECK_DAYS - elapsed;
+/** Tracked ledgers by domain; a missing file is unavailable and an invalid one throws. */
+function readReviewLedgers() {
+  return Object.fromEntries(Object.entries(REVIEW_LEDGERS).map(([domain, { source: path }]) => {
+    const absolute = resolve(ROOT, path);
+    return [domain, existsSync(absolute) ? parseReviewLedger(readJson(absolute), domain) : null];
+  }));
+}
+
+/**
+ * The quarterly hand-check ("review top-50-by-mcap coins for annotations
+ * older than 24 months every ~90 days") is anchored only to the reviewer-
+ * recorded `lastQuarterlyReviewAt`. New annotation events are not reviews.
+ */
+export function quarterlyDueIn(ledger, nowMs = Date.now()) {
+  if (!ledger) return { state: "unavailable", dueIn: null, lastReviewAt: null };
+  if (ledger.lastQuarterlyReviewAt === null) return { state: "unknown", dueIn: null, lastReviewAt: null };
+  const elapsed = Math.floor((nowMs - parseIsoDateOrUtcInstantSec(ledger.lastQuarterlyReviewAt) * 1000) / DAY_MS);
+  return { state: "recorded", dueIn: QUARTERLY_HAND_CHECK_DAYS - elapsed, lastReviewAt: ledger.lastQuarterlyReviewAt };
+}
+
+export function renderReviewLedgers(ledgers) {
+  const lines = ["## Review ledgers", ""];
+  for (const [domain, { source: path, ownerSkill }] of Object.entries(REVIEW_LEDGERS)) {
+    const ledger = ledgers[domain];
+    if (!ledger) {
+      lines.push(`- ${domain}: unavailable (\`${path}\` missing, ${ownerSkill})`);
+      continue;
+    }
+    const entries = Object.values(ledger.entries);
+    const counts = REVIEW_LEDGER_STATUSES.map((status) => `${status} ${entries.filter((entry) => entry.status === status).length}`);
+    lines.push(`- ${domain}: ${entries.length} decisions (${counts.join(", ")}); last quarterly review ${ledger.lastQuarterlyReviewAt ?? "unknown"} (${ownerSkill}).`);
+  }
+  lines.push("");
+  return lines.join("\n");
 }
 
 function main() {
-  const { write } = parseArgs(process.argv.slice(2));
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: { write: { type: "boolean" }, execute: { type: "boolean" }, json: { type: "boolean" } },
+    conflicts: [["execute", "write"]],
+  });
+  if (writeCliHelpIfRequested(values, usage)) return;
 
   const coins = readJson(COINS_FILE);
   const summaries = readJson(SUMMARIES_FILE);
   const baseline = readJson(BASELINE_FILE);
   const queueText = readTextOrEmpty(CANDIDATES_FILE);
   const curatedTimestamps = readCuratedAnnotationTimestamps();
+  const ledgers = readReviewLedgers();
 
   const oneLiner = analyzeOneLiner(coins);
   const archetype = analyzeArchetype(coins, baseline);
   const attestor = analyzeAttestorTier(coins);
   const summary = analyzeSummaryStaleness(coins, summaries);
-  const queue = analyzeAnnotationQueue(queueText, curatedTimestamps);
+  const queue = analyzeAnnotationQueue(queueText, curatedTimestamps, readQueueGeneration());
   const expiries = collectDatedReviewExpiries(Date.now(), EXPIRY_LOOKAHEAD_DAYS, coins);
-  const dueIn = quarterlyDueIn(curatedTimestamps);
+  const quarterly = quarterlyDueIn(ledgers.annotations);
   const noticeHealth = analyzeNoticeHealth(coins);
 
   const out = [
-    renderHeader(dueIn),
+    renderHeader(quarterly),
     renderNoticeHealth(noticeHealth),
     renderOneLiner(oneLiner),
     renderArchetype(archetype),
     renderAttestor(attestor),
     renderSummary(summary),
     renderQueueHealth(queue),
+    renderReviewLedgers(ledgers),
     renderDatedReviewExpiries(expiries),
   ].join("\n");
 
-  process.stdout.write(out);
+  process.stdout.write(values.json ? JSON.stringify({
+    trackerQuery: TRACKER_QUERY, quarterly, noticeHealth, oneLiner, archetype, attestor, summary, queue, ledgers, expiries,
+  }) + "\n" : out);
 
-  if (write) {
+  if (values.execute || values.write) {
     const outPath = resolve(ROOT, `agents/curation-digest-${todayIso()}.md`);
     mkdirSync(dirname(outPath), { recursive: true });
     writeFileSync(outPath, out, "utf8");
@@ -729,6 +901,4 @@ function main() {
   }
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  main();
-}
+runDirectCli(import.meta.url, main, { usage });

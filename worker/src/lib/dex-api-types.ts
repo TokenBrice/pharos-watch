@@ -47,6 +47,8 @@ export interface DexApiPool {
   /** Local provider request start, not evidence of when a ratio was observed. */
   readStartedAtSec?: number;
   tvlUsd: number;
+  /** True when `tvlUsd` was lowered to what independent token prices support; it can then be zero. */
+  valueBounded?: true;
   /** Provider 24h USD volume; null when the source publishes none (pool-state-only sources). */
   volume24hUsd: number | null;
   feeRate: number | null;

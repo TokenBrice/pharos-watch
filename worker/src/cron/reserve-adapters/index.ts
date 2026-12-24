@@ -25,7 +25,6 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "anchorage-independent-assurance": lazyAdapter(() => import("./independent-assurance").then((mod) => mod.fetchIndependentAssuranceAdapter)),
   "axis-issuer-classes": lazyAdapter(() =>
     import("./axis-issuer-classes").then((mod) => mod.fetchAxisIssuerClassesReserves)),
-  "anzen-usdz": lazyAdapter(() => import("./anzen-usdz").then((mod) => mod.fetchAnzenUsdzReserves)),
   "astherus-earn-wrapper": lazyAdapter(() => import("./astherus-earn-wrapper").then((mod) => mod.fetchAstherusEarnWrapperReserves)),
   "attestation-pdf-index": lazyAdapter(() => import("./attestation-pdf-index").then((mod) => mod.fetchAttestationPdfIndexReserves)),
   "audd-independent-assurance": lazyAdapter(() => import("./independent-assurance").then((mod) => mod.fetchIndependentAssuranceAdapter)),
@@ -131,7 +130,6 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "zephyr-scanner": lazyAdapter(() => import("./zephyr-scanner").then((mod) => mod.fetchZephyrScannerReserves)),
   "onre-holdings-csv": lazyAdapter(() => import("./onre-holdings-csv").then((mod) => mod.fetchOnreHoldingsCsvReserves)),
   "avant-reserves-api": lazyAdapter(() => import("./avant-reserves-api").then((mod) => mod.fetchAvantReservesApiReserves)),
-  "frnt-ledgerlens": lazyAdapter(() => import("./frnt-ledgerlens").then((mod) => mod.fetchFrntLedgerlensReserves)),
   "coinbase-oned-por": lazyAdapter(() => import("./coinbase-oned-por").then((mod) => mod.fetchCoinbaseOnedPorReserves)),
 };
 

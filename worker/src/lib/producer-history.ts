@@ -1,11 +1,7 @@
 import type { CronPublicationRecord, CronProductivity } from "./cron-run-contract";
 import type { ProducerOutcome } from "@shared/types/status/cron";
-import { throwIfAborted } from "./abort";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { executeAtomicBatch } from "./db";
-import { type CappedDeleteResult, runRetentionPolicies } from "./capped-delete";
-import { producerHistoryRetentionPolicy } from "@shared/lib/retention-policy";
-import { RETENTION_DELETE_BATCH_LIMIT, RETENTION_DELETE_RUN_LIMIT } from "./bounded-prune";
 import { boundedJson, parseObjectMetadata } from "./json-metadata";
 
 export interface ProducerTerminalGuard {
@@ -426,25 +422,6 @@ export async function loadProducerHeads(
       invocationCount: row.invocation_count,
       productiveCount: row.productive_count,
     }));
-}
-
-export async function pruneProducerHistory(
-  db: D1Database,
-  nowSec: number,
-  signal?: AbortSignal,
-): Promise<CappedDeleteResult> {
-  throwIfAborted(signal);
-  const { producerHistory: result } = await runRetentionPolicies(
-    db,
-    { producerHistory: producerHistoryRetentionPolicy({
-      batchLimit: RETENTION_DELETE_BATCH_LIMIT,
-      runLimit: RETENTION_DELETE_RUN_LIMIT,
-    }) },
-    nowSec,
-    signal,
-  );
-  throwIfAborted(signal);
-  return result;
 }
 
 export function utcCalendarMonth(timestampSec: number): string {

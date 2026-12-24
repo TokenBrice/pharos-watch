@@ -1,0 +1,245 @@
+{
+  "entries": [
+    {
+      "_order": 466,
+      "id": "uw-cgusd-cygnus-finance-85b6f4975dba8149",
+      "assetId": "cgusd-cygnus-finance",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:12:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R68)",
+      "sourcesRefs": [
+        "source:93555c009d058814816045d0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54ebd4357e42816b15cea138",
+        "surface:9e75b92a74415b929005bc05",
+        "surface:5d6f0e11448a829b6e0666f0",
+        "surface:79b7913bc47a68f3f302ee78",
+        "surface:f3b112fc9847390b2531f7d3",
+        "surface:f6e172da3c57a55c4a4da0a1"
+      ],
+      "rationale": "cgUSD whole-supply mint/reserve reconciliation is undisclosed across official website, complete wiki index, reserve policy, rebase/NAV formula, redemption/NFT liabilities, oracle, legal terms and audit index. Banking-day NAV synchronization lacks a dated reserve-account/register reconciliation covering issued and pending claims with operator, common cutoff, procedure and demonstrated cadence. A code audit, supply or TVL is not financial reconciliation."
+    },
+    {
+      "_order": 467,
+      "id": "uw-cgusd-cygnus-finance-d7053f7f907e2d65",
+      "assetId": "cgusd-cygnus-finance",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:12:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R68)",
+      "sourcesRefs": [
+        "source:a0e1313717a68dff2c0bb865"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54ebd4357e42816b15cea138",
+        "surface:9e75b92a74415b929005bc05",
+        "surface:5d6f0e11448a829b6e0666f0",
+        "surface:79b7913bc47a68f3f302ee78",
+        "surface:951f188165c96d3d343f524d",
+        "surface:f3b112fc9847390b2531f7d3",
+        "surface:f6e172da3c57a55c4a4da0a1"
+      ],
+      "rationale": "No current whole-asset reserve composition/denominator is disclosed in website, wiki reserve/NAV/oracle/redemption pages, legal terms or audit index. Policy permits bills, fund/ETF/repo exposures, transit, on-chain liquidity and a buffer but gives no dated actual holdings/weights or confirmed off-chain balances. Observable supply cannot establish the off-chain book. Preserve the old unsplit probable sidecar rather than invent percentages."
+    },
+    {
+      "_order": 468,
+      "id": "uw-cgusd-cygnus-finance-89f96349d2ff4b1e",
+      "assetId": "cgusd-cygnus-finance",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:cgusd-cygnus-finance:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:12:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R68)",
+      "sourcesRefs": [
+        "source:9dca8453a615f496bd7edc29",
+        "source:2b9cabb2ef69542b87ed26f8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54ebd4357e42816b15cea138",
+        "surface:9e75b92a74415b929005bc05",
+        "surface:5d6f0e11448a829b6e0666f0",
+        "surface:8af2cb672a2236e16aee7c49",
+        "surface:96e585e31224206b930c8e54",
+        "surface:79b7913bc47a68f3f302ee78"
+      ],
+      "rationale": "Queue-redeem end-to-end settlement maximum is unpublished. FAQ gives two business days for sales, three for conversion and normal 5-7 days; mechanics gives typically 2-5 days followed by an oracle update/claim. Policy explicitly disclaims deterministic transit timing. Website and legal terms add no funded request-to-spendable-USDC upper guarantee. Do not convert normal windows, business-day legs or oracle batching into a calendar-second maximum."
+    },
+    {
+      "_order": 2004,
+      "id": "xnd-20261106-cgusd-cygnus-finance-capacity",
+      "assetId": "cgusd-cygnus-finance",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:cgusd-cygnus-finance:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:04Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:ba4e83220feeb1e392b1b2e0",
+        "source:0a638f52f9bf1005be601647"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8af2cb672a2236e16aee7c49",
+        "surface:46b681e70b8f2bb59e0971b9"
+      ],
+      "rationale": "The exact Base cgUSD NFT Request/Claim route converts to USDC from Treasury-sale proceeds. The reviewed mechanics and FAQ disclose conditional timings and absence of request-size restrictions, but no executable payout amount/limit, funded facility size or committed completion bound."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 523,
+      "id": "source:93555c009d058814816045d0",
+      "value": {
+        "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/token-and-contract/cgusd/how-it-works.md",
+        "observedAt": "2026-10-03T23:02:55Z",
+        "datumAsOf": null,
+        "location": "Supply/NAV paragraph",
+        "excerpt": "The total issuance of cgUSD remains consistent with the net value of its asset portfolio",
+        "assertion": "Daily NAV synchronization is described, not dated whole-supply financial reconciliation."
+      }
+    },
+    {
+      "_order": 524,
+      "id": "source:a0e1313717a68dff2c0bb865",
+      "value": {
+        "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/why-cygnus.md",
+        "observedAt": "2026-10-03T23:12:31Z",
+        "datumAsOf": null,
+        "location": "On-chain liquid assets",
+        "excerpt": "In order to protect all users' needs for quick redemption, a small portion of the assets will stay on the chain as liquid assets.",
+        "assertion": "Reserve categories and unquantified liquidity are disclosed, not dated whole-book holdings/amounts/weights."
+      }
+    },
+    {
+      "_order": 525,
+      "id": "source:9dca8453a615f496bd7edc29",
+      "value": {
+        "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/faq/withdrawals",
+        "observedAt": "2026-10-03T23:02:55Z",
+        "datumAsOf": null,
+        "location": "Questions 7 and 8",
+        "excerpt": "Under normal circumstances, the cgUSD/wcgUSD withdrawal period can take anywhere between 5-7 days.",
+        "assertion": "Normal-duration guidance is not an unconditional maximum to claimable USDC."
+      }
+    },
+    {
+      "_order": 526,
+      "id": "source:2b9cabb2ef69542b87ed26f8",
+      "value": {
+        "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/why-cygnus.md",
+        "observedAt": "2026-10-03T23:12:31Z",
+        "datumAsOf": null,
+        "location": "Assets in Transit",
+        "excerpt": "will still result in the transit time not being determined by Cygnus.",
+        "assertion": "Third-party transit uncertainty remains; no funded end-to-end SLA is stated."
+      }
+    },
+    {
+      "_order": 2729,
+      "id": "source:ba4e83220feeb1e392b1b2e0",
+      "value": {
+        "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/protocol-mechanics/redemption.md",
+        "observedAt": "2026-11-06T19:14:04Z",
+        "datumAsOf": null,
+        "location": "Recast Application",
+        "excerpt": "This process typically takes 2-5 days.",
+        "assertion": "cgUSD is burned through an NFT queue; the team sells Treasury bonds based on balances and applications, with claims enabled as USDC is transferred."
+      }
+    },
+    {
+      "_order": 2730,
+      "id": "source:0a638f52f9bf1005be601647",
+      "value": {
+        "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/faq/withdrawals.md",
+        "observedAt": "2026-11-06T19:14:04Z",
+        "datumAsOf": null,
+        "location": "Questions 7, 8 and 12",
+        "excerpt": "Under normal circumstances, the cgUSD/wcgUSD withdrawal period can take anywhere between 5-7 days.",
+        "assertion": "The FAQ gives normal-case timing dependent on queue, banking holidays and demand, with no request-size restriction; no quantified payout throughput or unconditional maximum is supplied."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1357,
+      "id": "surface:54ebd4357e42816b15cea138",
+      "value": "https://www.cygnus.finance/"
+    },
+    {
+      "_order": 1358,
+      "id": "surface:9e75b92a74415b929005bc05",
+      "value": "https://wiki.cygnus.finance/whitepaper/llms.txt"
+    },
+    {
+      "_order": 1359,
+      "id": "surface:5d6f0e11448a829b6e0666f0",
+      "value": "https://wiki.cygnus.finance/whitepaper/legal/interface-terms-of-use.md"
+    },
+    {
+      "_order": 1360,
+      "id": "surface:79b7913bc47a68f3f302ee78",
+      "value": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/why-cygnus.md"
+    },
+    {
+      "_order": 1361,
+      "id": "surface:f3b112fc9847390b2531f7d3",
+      "value": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/token-and-contract/smart-contract-audits.md"
+    },
+    {
+      "_order": 1362,
+      "id": "surface:f6e172da3c57a55c4a4da0a1",
+      "value": "https://base.blockscout.com/api/v2/addresses/0xca72827a3d211cfd8f6b00ac98824872b72cab49"
+    },
+    {
+      "_order": 1363,
+      "id": "surface:951f188165c96d3d343f524d",
+      "value": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/token-and-contract/cgusd.md"
+    },
+    {
+      "_order": 1364,
+      "id": "surface:8af2cb672a2236e16aee7c49",
+      "value": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/protocol-mechanics/redemption.md"
+    },
+    {
+      "_order": 1365,
+      "id": "surface:96e585e31224206b930c8e54",
+      "value": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/faq/withdrawals"
+    },
+    {
+      "_order": 3502,
+      "id": "surface:46b681e70b8f2bb59e0971b9",
+      "value": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/faq/withdrawals.md"
+    }
+  ]
+}

@@ -80,20 +80,16 @@ function isRebasedBenchmarkRow(row: YieldRanking): boolean {
  * `stablecoin-safety` is returned only when the row's *own* safety differs from
  * the published one — the previous shared "any row's safety changed" gate
  * labelled every unchanged row `stablecoin-safety` whenever hydration moved
- * anyone. Rows whose payload was published under a different methodology
- * version are attributed to `methodology`: their delta measures the version
- * bump, not the row's evidence. The residual `apy` label likewise requires a
+ * anyone. The residual `apy` label likewise requires a
  * measured score change; an unchanged row moved by a peer is not attributed.
  */
 function selectRankChangeDriver(params: {
   row: YieldRanking;
   safetyChanged: boolean;
-  methodologyChanged: boolean;
   pysDelta: number | null;
   sourceRiskDelta: number | null;
   sourceDepthBandChanged: boolean;
 }): YieldRankChangeDriver | null {
-  if (params.methodologyChanged) return "methodology";
   if (params.safetyChanged) return "stablecoin-safety";
   if (params.row.provenance?.sourceSwitch) return "source-switch";
   if (params.sourceRiskDelta != null && params.sourceRiskDelta !== 0) return "source-risk";
@@ -133,8 +129,19 @@ export function buildYieldRankChangeAttribution(
   const liveRank = positiveInteger(params.hydratedRow.liveRank);
   if (params.methodologyChanged) return null;
   if (publishedRank == null || params.previousRank == null || previousRank == null || liveRank == null) return null;
-  if (params.previousRank === liveRank && params.comparison !== "publication") {
-    return publishedAttribution ?? null;
+  const { originalRow, hydratedRow } = params;
+  if (publishedAttribution && params.previousRank === liveRank
+    && !params.safetyChanged
+    && originalRow.pharosYieldScore === hydratedRow.pharosYieldScore
+    && originalRow.sourceRisk?.sourceRiskPenalty === hydratedRow.sourceRisk?.sourceRiskPenalty
+    && sourceDepthBand(originalRow.sourceRisk?.sourceDepthRatio ?? null) === sourceDepthBand(hydratedRow.sourceRisk?.sourceDepthRatio ?? null)
+    && originalRow.warningSignals.includes("data-stale") === hydratedRow.warningSignals.includes("data-stale")
+    && originalRow.provenance?.sourceSwitch === hydratedRow.provenance?.sourceSwitch
+    && originalRow.yieldStability === hydratedRow.yieldStability
+    && originalRow.benchmarkIsFallback === hydratedRow.benchmarkIsFallback
+    && originalRow.benchmarkFallbackMode === hydratedRow.benchmarkFallbackMode
+    && isRebasedBenchmarkRow(params.originalRow) === isRebasedBenchmarkRow(params.hydratedRow)) {
+    return publishedAttribution;
   }
   if (previousRank === liveRank) return null;
 
@@ -157,7 +164,6 @@ export function buildYieldRankChangeAttribution(
   const primaryDriver = selectRankChangeDriver({
     row: params.hydratedRow,
     safetyChanged: params.safetyChanged,
-    methodologyChanged: params.methodologyChanged,
     pysDelta,
     sourceRiskDelta,
     sourceDepthBandChanged,

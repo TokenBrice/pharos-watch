@@ -1,0 +1,181 @@
+{
+  "entries": [
+    {
+      "_order": 653,
+      "id": "uw-witry-brix-4c257c87c5c1bfcb",
+      "assetId": "witry-brix",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f622cfd7ae455b88dde43438",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R26)",
+      "sourcesRefs": [
+        "source:837c8724d6f3e66e5a41d339",
+        "source:11b7e453ae9723cacdd0777e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e388100b512f22de075ef4f9",
+        "surface:98e09e161bab5ee3b1b0a34b",
+        "surface:fc38560e7c81f7827d77232d",
+        "surface:558888e7b63e2be05aec9f35",
+        "surface:6f9f4723ca76c84ab10e5329",
+        "surface:838946f8e5643e9ee5959f66",
+        "surface:1ae442201def6bb66cfb35dd",
+        "surface:f94b14de7d1a62bde350b3d4"
+      ],
+      "rationale": "The exact maximum maturity of the DLF fund-share reserve claim and whole-position liquidity horizon are undisclosed. Public backing, custody, proof-of-reserves, contracts, risks, token terms and withdrawal docs identify the basket and a limited fast buffer, not a fund-share maturity or complete realization bound. wiTRY cooldown and underlying MMF short-duration descriptions do not answer these reserve datums."
+    },
+    {
+      "_order": 654,
+      "id": "uw-witry-brix-9ebcb3b25f0f3110",
+      "assetId": "witry-brix",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f622cfd7ae455b88dde43438",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R26)",
+      "sourcesRefs": [
+        "source:837c8724d6f3e66e5a41d339",
+        "source:11b7e453ae9723cacdd0777e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e388100b512f22de075ef4f9",
+        "surface:98e09e161bab5ee3b1b0a34b",
+        "surface:fc38560e7c81f7827d77232d",
+        "surface:558888e7b63e2be05aec9f35",
+        "surface:6f9f4723ca76c84ab10e5329",
+        "surface:838946f8e5643e9ee5959f66",
+        "surface:1ae442201def6bb66cfb35dd",
+        "surface:f94b14de7d1a62bde350b3d4"
+      ],
+      "rationale": "The exact maximum maturity of the DLF fund-share reserve claim and whole-position liquidity horizon are undisclosed. Public backing, custody, proof-of-reserves, contracts, risks, token terms and withdrawal docs identify the basket and a limited fast buffer, not a fund-share maturity or complete realization bound. wiTRY cooldown and underlying MMF short-duration descriptions do not answer these reserve datums."
+    },
+    {
+      "_order": 1485,
+      "id": "rs-027-witry-brix-exit-settlement-20261029",
+      "assetId": "witry-brix",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:witry-brix:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "RS-027 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:91e632c72dcc482c18db8ee9",
+        "source:98cd0713fa7228701dd27057"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:688938c54e7b225ccf11370f",
+        "surface:558888e7b63e2be05aec9f35",
+        "surface:6f9f4723ca76c84ab10e5329",
+        "surface:947acaaeab25cbfca4a21480",
+        "surface:fc38560e7c81f7827d77232d",
+        "surface:2a0022efbd626a491283761d",
+        "surface:838946f8e5643e9ee5959f66"
+      ],
+      "rationale": "No completed-receipt bound is published for the wiTRY unstake queue. The issuer documents only a 3-day cooldown (configurable to a maximum of 90 days, restarted by any additional unstake) that releases iTRY from the silo, states that cross-chain staking transactions can take some time, and its token terms expressly disclaim any representation about the time needed to complete processing while reserving discretionary limits and availability. Mint and redemption documentation, collateral management, risks, contracts and the documentation index add no settlement window, banking cut-off, queue position or processing SLA, so same-notional settlement timing for this route cannot be established from issuer disclosure."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 689,
+      "id": "source:837c8724d6f3e66e5a41d339",
+      "value": {
+        "url": "https://docs.brix.money/itry/backing.md",
+        "observedAt": "2026-10-03T22:54:37Z",
+        "datumAsOf": null,
+        "location": "Published document",
+        "excerpt": "iTRY is fully backed by the Digital Liquidity Fund's DLF token, which represents shares of a regulated basket of Turkish money-market funds.",
+        "assertion": "Discloses the DLF fund-share basket, not its maximum claim maturity or a whole-position liquidation bound."
+      }
+    },
+    {
+      "_order": 690,
+      "id": "source:11b7e453ae9723cacdd0777e",
+      "value": {
+        "url": "https://docs.brix.money/technical/collateral-management.md",
+        "observedAt": "2026-10-03T22:44:45Z",
+        "datumAsOf": null,
+        "location": "Published document",
+        "excerpt": "A limited portion is held onchain in the Fast Access Vault smart contract to support instant redemptions.",
+        "assertion": "Only a limited buffer is instant; full reserve realization timing is not quantified."
+      }
+    },
+    {
+      "_order": 1852,
+      "id": "source:91e632c72dcc482c18db8ee9",
+      "value": {
+        "url": "https://docs.brix.money/itry/staking.md",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Unstake cooldown",
+        "excerpt": "Unstaking is subject to a 3-day cooldown period, during which the portion of wiTRY being unstaked stops earning staking rewards.",
+        "assertion": "The wrapper's unstake path releases iTRY only after a cooldown: a 3-day period at review, configurable up to a maximum of 90 days, and a further unstake restarts the cooldown. The same page calls cross-chain staking slow without any bound, so cooldown completion is the earliest eligibility point, not a completed-receipt or fiat-settlement deadline."
+      }
+    },
+    {
+      "_order": 1853,
+      "id": "source:98cd0713fa7228701dd27057",
+      "value": {
+        "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Section 5 (Minting and Redeeming the Tokens)",
+        "excerpt": "While the Company will make reasonable efforts to ensure that requests for Company transactions are processed in a timely manner, the Company makes no representations or warranties regarding the amount of time needed to complete processing.",
+        "assertion": "The issuer terms expressly disclaim any completion time for redemption processing, and Section 6 separately lets the Company set and change limits and availability without notice. No settlement window, cut-off, processing SLA or maximum realisation period is stated anywhere in the terms."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1846,
+      "id": "surface:558888e7b63e2be05aec9f35",
+      "value": "https://docs.brix.money/itry/staking.md"
+    },
+    {
+      "_order": 1848,
+      "id": "surface:838946f8e5643e9ee5959f66",
+      "value": "https://docs.brix.money/resources/contracts.md"
+    },
+    {
+      "_order": 1849,
+      "id": "surface:1ae442201def6bb66cfb35dd",
+      "value": "https://sourcify.dev/server/v2/contract/1/0xe346c29b5b60ef870b9724c57ccfbbc631e47dee?fields=sources,abi"
+    },
+    {
+      "_order": 1850,
+      "id": "surface:f94b14de7d1a62bde350b3d4",
+      "value": "https://accountable.brix.money/"
+    },
+    {
+      "_order": 3001,
+      "id": "surface:688938c54e7b225ccf11370f",
+      "value": "https://docs.brix.money/llms.txt"
+    },
+    {
+      "_order": 3003,
+      "id": "surface:2a0022efbd626a491283761d",
+      "value": "https://docs.brix.money/itry/risks.md"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import {
   buildHistoricalReferenceLookup,
   COMMODITY_MEDIAN_FETCH_CONCURRENCY,
   findHistoricalFxValuationRate,
+  fetchHistoricalFxRates,
   fetchHistoricalSecondaryFxRates,
   SECONDARY_FX_FETCH_CONCURRENCY,
 } from "../../../src/lib/backfill-fx";
@@ -22,6 +23,17 @@ import { createDeferredPromise } from "../../../src/lib/__tests__/deferred.test-
 
 // Monday 1970-01-05: 1 January and weekends close FX and metal markets, whose readings are held.
 const OPEN = 4 * 24 * 3_600;
+
+function emptyFxDb() {
+  return mockD1([
+    {
+      match: "SELECT value, updated_at FROM cache WHERE key = ?",
+      rows: [],
+      first: null,
+    },
+    { match: "INSERT INTO cache", rows: [] },
+  ]);
+}
 
 const fxFixtures = createLatestSchemaFixtureTracker();
 afterEach(() => {
@@ -43,6 +55,14 @@ async function drainRetryBackoff<T>(promise: Promise<T>): Promise<T> {
 }
 
 describe("historical FX configuration", () => {
+  it("drops impossible Frankfurter fixing dates and retains valid siblings", async () => {
+    const start = "2026-02-28", end = "2026-03-03";
+    mockFetch([{ match: "api.frankfurter.dev", body: {
+      base: "USD", start_date: start, end_date: end, rates: { [start]: { EUR: 1 }, "2026-02-30": { EUR: 0.5 } },
+    } }]);
+    expect(await fetchHistoricalFxRates(["EUR"], start, end)).toEqual({ EUR: [{ timestamp: Date.parse(start) / 1000, rate: 1 }] });
+  });
+
   it("skips a coin without historical supply and performs no writes", async () => {
     const meta = ACTIVE_STABLECOINS.find((coin) => coin.id === "brz-transfero");
     expect(meta).toBeDefined();
@@ -341,6 +361,12 @@ describe("fetchHistoricalSecondaryFxRates", () => {
         match: "SELECT value, updated_at FROM cache WHERE key = ?",
         matchBinds: ["fx-history-secondary:2025-06"],
         rows: [],
+        first: null,
+      },
+      {
+        match: "SELECT value, updated_at FROM cache WHERE key = ?",
+        matchBinds: ["fx-history-secondary:2025"],
+        rows: [],
         first: {
           value: cachedValue,
           updated_at: Math.floor(Date.now() / 1000),
@@ -357,6 +383,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
         rate: 1 / 7.2,
       },
     ]);
+    expect(db.getHistory().map((entry) => entry.binds)).toContainEqual(["fx-history-secondary:2025"]);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const cacheWrite = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache"));
     expect(JSON.parse(cacheWrite?.binds[1] as string)).toEqual({
@@ -372,14 +399,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
       { match: ".currency-api.pages.dev", outcomes: [{ response: fallback }] },
     ], { requireMatch: true });
 
-    const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      { match: "INSERT INTO cache", rows: [] },
-    ]);
+    const db = emptyFxDb();
 
     const series = await fetchHistoricalSecondaryFxRates(db, ["CNH"], "2025-06-14", "2025-06-14");
 
@@ -397,14 +417,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
       },
     ]);
 
-    const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      { match: "INSERT INTO cache", rows: [] },
-    ]);
+    const db = emptyFxDb();
 
     const series = await fetchHistoricalSecondaryFxRates(db, ["CNH"], "2025-06-14", "2025-06-14");
 
@@ -419,14 +432,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
       { match: "cdn.jsdelivr.net", body: { error: "unavailable" }, status: 503 },
       { match: ".currency-api.pages.dev", body: { error: "unavailable" }, status: fallbackStatus },
     ], { requireMatch: true });
-    const firstDb = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      { match: "INSERT INTO cache", rows: [] },
-    ]);
+    const firstDb = emptyFxDb();
 
     expect(
       await drainRetryBackoff(fetchHistoricalSecondaryFxRates(firstDb, ["ARS"], "2025-06-14", "2025-06-14")),
@@ -441,14 +447,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
         body: { date: "2025-06-14", usd: { ars: 1_180 } },
       },
     ], { requireMatch: true });
-    const secondDb = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      { match: "INSERT INTO cache", rows: [] },
-    ]);
+    const secondDb = emptyFxDb();
 
     expect(
       await fetchHistoricalSecondaryFxRates(secondDb, ["ARS"], "2025-06-14", "2025-06-14"),
@@ -473,14 +472,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
       { match: "cdn.jsdelivr.net", outcomes: [{ response: primary }] },
       { match: ".currency-api.pages.dev", outcomes: [{ response: fallback }] },
     ], { requireMatch: true });
-    const firstDb = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      { match: "INSERT INTO cache", rows: [] },
-    ]);
+    const firstDb = emptyFxDb();
 
     await fetchHistoricalSecondaryFxRates(firstDb, ["ARS"], "2025-06-14", "2025-06-14");
     const cacheWrite = firstDb.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache"));
@@ -530,14 +522,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
     const fetchSpy = mockFetch([
       { match: "cdn.jsdelivr.net", body },
     ], { requireMatch: true });
-    const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      { match: "INSERT INTO cache", rows: [] },
-    ]);
+    const db = emptyFxDb();
 
     await expect(
       fetchHistoricalSecondaryFxRates(db, ["KES"], "2025-06-14", "2025-06-14"),
@@ -555,14 +540,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
     mockFetch([
       { match: "cdn.jsdelivr.net", outcomes: [{ response }] },
     ], { requireMatch: true });
-    const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      { match: "INSERT INTO cache", rows: [] },
-    ]);
+    const db = emptyFxDb();
 
     await expect(
       fetchHistoricalSecondaryFxRates(db, ["ARS"], "2025-06-14", "2025-06-14"),
@@ -597,14 +575,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
         },
       },
     ], { requireMatch: true });
-    const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      { match: "INSERT INTO cache", rows: [] },
-    ]);
+    const db = emptyFxDb();
 
     const fetchPromise = fetchHistoricalSecondaryFxRates(db, ["ARS"], "2025-06-14", "2025-06-20");
     await capStarted;

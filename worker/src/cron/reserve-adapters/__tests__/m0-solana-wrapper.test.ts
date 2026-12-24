@@ -28,6 +28,10 @@ import {
   kavaNetwork,
 } from "./fixtures/numeric-corpus-fixtures";
 import {
+  abiWord,
+  adapterFixture,
+  expectAdapterWarning,
+  makeAdapterCoin,
   installAdapterNetwork,
   runAdapter,
   runAdapterWithFakeTimers,
@@ -98,9 +102,9 @@ async function fixture(profile: typeof PROFILES[number] = PROFILES[0]) {
   vi.stubGlobal("fetch", vi.fn(async (_input: unknown, init?: RequestInit) => {
     const rpc = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
     requests.push(rpc);
-    if (rpc.method === "getBlockTime") return Response.json({ result: timestamp });
+    if (rpc.method === "getBlockTime") return Response.json({ jsonrpc: "2.0", id: 2, result: timestamp });
     if (rpc.method !== "getMultipleAccounts") throw new Error("Unexpected RPC method");
-    return Response.json({ result: { context: { slot: SLOT }, value: (rpc.params[0] as string[]).map((address) => {
+    return Response.json({ jsonrpc: "2.0", id: 1, result: { context: { slot: SLOT }, value: (rpc.params[0] as string[]).map((address) => {
       const account = accounts[address];
       return account ? { owner: account.owner, executable: account.executable, data: [bytesToBase64(account.bytes), "base64"] } : null;
     }) } });
@@ -163,9 +167,9 @@ describe("M0 Solana local wrapper", () => {
     const captured = new Map(capturedAddresses.map((address, i) => [address, currentCapture.response.result.value[i]] as const));
     vi.stubGlobal("fetch", vi.fn(async (_input: unknown, init?: RequestInit) => {
       const rpc = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
-      if (rpc.method === "getBlockTime") return Response.json({ result: currentCapture.block.timestamp });
+      if (rpc.method === "getBlockTime") return Response.json({ jsonrpc: "2.0", id: 2, result: currentCapture.block.timestamp });
       if (rpc.method !== "getMultipleAccounts") throw new Error("Unexpected captured RPC method");
-      return Response.json({ result: { context: currentCapture.response.result.context, value: (rpc.params[0] as string[]).map((address) => captured.get(address) ?? null) } });
+      return Response.json({ jsonrpc: "2.0", id: 1, result: { context: currentCapture.response.result.context, value: (rpc.params[0] as string[]).map((address) => captured.get(address) ?? null) } });
     }));
     const result = await fetchM0SolanaWrapperReserves(f.coin, f.config, new AbortController().signal, { nowSec: currentCapture.block.timestamp });
     const report = validateAdapterOutput(result, { adapter: getReserveAdapter("m0-solana-wrapper") ?? undefined });
@@ -186,7 +190,7 @@ describe("M0 Solana local wrapper", () => {
     const f = await fixture(); dataView(f.accounts[f.vault].bytes).setBigUint64(64, 50_000_000n, true);
     const result = await fetchM0SolanaWrapperReserves(f.coin, f.config, new AbortController().signal, { nowSec: NOW });
     expect(result.metadata?.collateralizationRatio).toBe(0.5);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
+    expectAdapterWarning(result, "reserve-undercollateralized", "degraded");
   });
 
   it("decodes the actual USDK ExtGlobalV2 discriminator and pending-admin layout", () => {
@@ -220,9 +224,7 @@ function makeState(overrides: Partial<KavaCdpState> = {}): KavaCdpState {
   };
 }
 
-function makeCoin(): StablecoinMeta {
-  return { id: "usdx-kava", name: "USDX", symbol: "USDX", liveReservesConfig: structuredClone(usdx.liveReservesConfig) } as unknown as StablecoinMeta;
-}
+const kavaCoin = () => makeAdapterCoin({ id: "usdx-kava", name: "USDX", symbol: "USDX", liveReservesConfig: structuredClone(usdx.liveReservesConfig) });
 
 const expectedTotalCollateralUsd = 63_740_454.117967;
 const expectedPrincipalTokens = 7_488_272.868217;
@@ -273,7 +275,7 @@ describe("adaptKavaCdpState", () => {
     for (const row of [...state.params.params.collateral_params.filter((p) => p.denom === "hbtc"), ...state.collateral.total_collateral.map((c) => c.amount).filter((a) => a.denom === "hbtc")]) row.denom = "ibc/NEW";
     const result = adaptKavaCdpState(state);
     expect(result.metadata?.unknownExposurePct).toBeCloseTo(80.21670453644833, 9);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "unreviewed-collateral-denom" }));
+    expectAdapterWarning(result, "unreviewed-collateral-denom");
   });
 
   it("withholds the whole book when a positive collateral type has no price market", () => {
@@ -290,9 +292,7 @@ describe("adaptKavaCdpState", () => {
       unpricedCollateralTypes: ["swp-a"], unpricedPrincipalTokens: 750000,
       unpricedPrincipalPct: expect.closeTo(9.103855348652467, 6),
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "collateral-coverage-incomplete", effect: "fatal",
-    }));
+    expectAdapterWarning(result, "collateral-coverage-incomplete", "fatal");
   });
 
   it.each(["missing params", "missing collateral total"] as const)("withholds unmeasurable positive scope with %s", (missing) => {
@@ -306,7 +306,7 @@ describe("adaptKavaCdpState", () => {
     expect(result.slices).toEqual([]);
     expect(result.metadata).not.toHaveProperty("totalReserveUsd");
     expect(result.metadata?.details).toMatchObject({ unpricedCollateralTypes: ["bnb-a"] });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "collateral-coverage-incomplete", effect: "fatal" }));
+    expectAdapterWarning(result, "collateral-coverage-incomplete", "fatal");
   });
 
   it("accepts an observed zero contributor without its unavailable valuation params", () => {
@@ -357,11 +357,10 @@ describe("adaptKavaCdpState", () => {
 });
 
 describe("fetchKavaCdpReserves", () => {
+  const runKava = adapterFixture("kava-cdp", kavaCoin, BLOCK_TIME_SEC);
+
   it("reads from the primary pruning LCD origin first without touching the archive fallback", async () => {
-    const { result, network } = await runAdapter("kava-cdp", makeCoin(), {
-      network: kavaNetwork(),
-      nowSec: BLOCK_TIME_SEC,
-    });
+    const { result, network } = await runKava(kavaNetwork());
     expect(result.slices).toHaveLength(7);
     expect(network.requests.map((request) => request.url)).toEqual(Object.keys(KAVA_LCD_FIXTURES));
     expect(network.requests.every((request) => request.url.startsWith(`${LCD_ORIGIN}/`))).toBe(true);
@@ -374,9 +373,7 @@ describe("fetchKavaCdpReserves", () => {
       [TOTAL_COLLATERAL_URL]: async () => { await new Promise((r) => setTimeout(r, 750)); return TOTAL_COLLATERAL; },
       [principalUrl]: (req: Request) => new Promise((_, rej) => req.signal.addEventListener("abort", () => rej(req.signal.reason), { once: true })),
     }));
-    await expect(runAdapterWithFakeTimers(() => runAdapter("kava-cdp", makeCoin(), {
-      network, ctx: { attemptDeadlineMs: Date.now() + 1_000 }, nowSec: BLOCK_TIME_SEC,
-    }))).rejects.toThrow("kava-cdp LCD deadline exceeded");
+    await expect(runAdapterWithFakeTimers(() => runKava(network, { ctx: { attemptDeadlineMs: Date.now() + 1_000 } }))).rejects.toThrow("kava-cdp LCD deadline exceeded");
     expect(network.requests.map(({ url }) => url)).toEqual([TOTAL_COLLATERAL_URL, principalUrl]);
   });
 
@@ -392,10 +389,7 @@ describe("fetchKavaCdpReserves", () => {
       },
     });
     const { result } = await runAdapterWithFakeTimers(() =>
-      runAdapter("kava-cdp", makeCoin(), {
-        network,
-        nowSec: BLOCK_TIME_SEC,
-      }),
+      runKava(network),
     );
     expect(result.slices).toHaveLength(7);
     expect(result.metadata?.details).toMatchObject({ blockHeight: 23626256 });
@@ -422,10 +416,7 @@ describe("fetchKavaCdpReserves", () => {
       },
     });
     const { result } = await runAdapterWithFakeTimers(() =>
-      runAdapter("kava-cdp", makeCoin(), {
-        network,
-        nowSec: BLOCK_TIME_SEC,
-      }),
+      runKava(network),
     );
     expect(result.metadata?.details).toMatchObject({ blockHeight: 23626300 });
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(expectedTotalCollateralUsd + 100_000, 4);
@@ -438,16 +429,12 @@ describe("fetchKavaCdpReserves", () => {
   it("fails closed when every configured origin returns HTTP 502", async () => {
     await expect(
       runAdapterWithFakeTimers(() =>
-        runAdapter("kava-cdp", makeCoin(), {
-          network: {
+        runKava({
             json: {
               [TOTAL_COLLATERAL_URL]: { status: 502, body: "Bad Gateway" },
               [ARCHIVE_TOTAL_COLLATERAL_URL]: { status: 502, body: "Bad Gateway" },
             },
-          },
-          nowSec: BLOCK_TIME_SEC,
-          validate: false,
-        }),
+          }, { validate: false }),
       ),
     ).rejects.toThrow(/502/);
   });
@@ -459,38 +446,25 @@ describe("fetchKavaCdpReserves", () => {
       json: { ...KAVA_LCD_FIXTURES, ...ARCHIVE_KAVA_LCD_FIXTURES },
     });
 
-    await expect(runAdapter("kava-cdp", makeCoin(), {
-      network,
-      signal: controller.signal,
-      nowSec: BLOCK_TIME_SEC,
-      validate: false,
-    })).rejects.toThrow("kava-cdp cancelled");
+    await expect(runKava(network, { signal: controller.signal, validate: false })).rejects.toThrow("kava-cdp cancelled");
     expect(network.requests.every((request) => !request.url.startsWith(`${ARCHIVE_LCD_ORIGIN}/`))).toBe(true);
   });
 
   it("rejects incomplete valuation at the HTTP boundary without replacement weights", async () => {
     const collateral = structuredClone(TOTAL_COLLATERAL);
     collateral.total_collateral.find((row) => row.collateral_type === "swp-a")!.amount.amount = "1000000000";
-    const { result, report } = await runAdapter("kava-cdp", makeCoin(), {
-      network: kavaNetwork({ [TOTAL_COLLATERAL_URL]: collateral }),
-      nowSec: BLOCK_TIME_SEC,
-      validate: false,
-    });
+    const { result, report } = await runKava(kavaNetwork({ [TOTAL_COLLATERAL_URL]: collateral }), { validate: false });
     expect(report.valid).toBe(false);
     expect(result.slices).toEqual([]);
     expect(result.metadata).not.toHaveProperty("totalReserveUsd");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "collateral-coverage-incomplete", effect: "fatal" }));
+    expectAdapterWarning(result, "collateral-coverage-incomplete", "fatal");
   });
 
   it("fails closed when an upstream response drops a required field on every origin", async () => {
-    await expect(runAdapter("kava-cdp", makeCoin(), {
-      network: kavaNetwork({
+    await expect(runKava(kavaNetwork({
         [TOTAL_COLLATERAL_URL]: { total_collateral: undefined },
         [ARCHIVE_TOTAL_COLLATERAL_URL]: { total_collateral: undefined },
-      }),
-      nowSec: BLOCK_TIME_SEC,
-      validate: false,
-    })).rejects.toThrow(/schema validation/);
+      }), { validate: false })).rejects.toThrow(/schema validation/);
   });
 });
 
@@ -513,9 +487,6 @@ const TCR = 257_565_087n; // 2.5757 in 8-decimal ratio units
 const HBAR_PRICE_USD = 0.0781731404466302;
 const CHF_USD_RATE = 1.239;
 
-function word(value: bigint): string {
-  return `0x${value.toString(16).padStart(64, "0")}`;
-}
 
 function hederaNetwork(options: {
   fxDate?: string;
@@ -534,13 +505,13 @@ function hederaNetwork(options: {
       [BLOCK_URL]: PINNED_BLOCK,
       [CALL_URL]: async (request: Request) => {
         const body = await request.clone().json() as { to: string; data: string };
-        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x887105d3")) return { result: word(TROVE_COLLATERAL) };
-        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x795d26c3")) return { result: word(DEBT) };
-        if (body.to === "0x00000000000000000000000000000000005c9f5c" && body.data.startsWith("0x14f6c3be")) return { result: word(SP_COLLATERAL) };
-        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x794e5724")) return { result: word(MCR) };
-        if (body.to === "0x00000000000000000000000000000000005c9f42" && body.data.startsWith("0x0fdb11cf")) return { result: word(PROTOCOL_PRICE) };
-        if (body.to === "0x00000000000000000000000000000000005c9f6b" && body.data.startsWith("0x18160ddd")) return { result: word(SUPPLY) };
-        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0xb82f263d")) return { result: word(TCR) };
+        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x887105d3")) return { result: abiWord(TROVE_COLLATERAL) };
+        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x795d26c3")) return { result: abiWord(DEBT) };
+        if (body.to === "0x00000000000000000000000000000000005c9f5c" && body.data.startsWith("0x14f6c3be")) return { result: abiWord(SP_COLLATERAL) };
+        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x794e5724")) return { result: abiWord(MCR) };
+        if (body.to === "0x00000000000000000000000000000000005c9f42" && body.data.startsWith("0x0fdb11cf")) return { result: abiWord(PROTOCOL_PRICE) };
+        if (body.to === "0x00000000000000000000000000000000005c9f6b" && body.data.startsWith("0x18160ddd")) return { result: abiWord(SUPPLY) };
+        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0xb82f263d")) return { result: abiWord(TCR) };
         throw new Error(`unexpected mirror call to=${body.to} data=${body.data.slice(0, 10)}`);
       },
       [FRANKFURTER_URL]: fx,
@@ -635,9 +606,7 @@ describe("adaptHliquityHederaState", () => {
     expect(result.metadata?.totalReserveUsd).toBe(90);
     expect(result.metadata?.totalLiabilitiesUsd).toBe(100);
     expect(result.metadata?.collateralizationRatio).toBe(0.9);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "reserve-undercollateralized", effect: "degraded",
-    }));
+    expectAdapterWarning(result, "reserve-undercollateralized", "degraded");
     expect(result.metadata?.redemption?.capacityUsd).toBeUndefined();
   });
 
@@ -687,12 +656,11 @@ describe("adaptHliquityHederaState", () => {
   });
 });
 
+const runHchf = adapterFixture("hliquity-hedera", "hchf-hedera-swiss-franc", NOW_SEC);
+
 describe("fetchHliquityHederaReserves", () => {
   it("runs the pinned same-block census end to end", async () => {
-    const { result, network } = await runAdapter("hliquity-hedera", "hchf-hedera-swiss-franc", {
-      network: hederaNetwork(),
-      nowSec: NOW_SEC,
-    });
+    const { result, network } = await runHchf(hederaNetwork());
 
     expect(result.metadata?.observedBlock).toEqual({ chain: "hedera", number: 99_808_682, timestamp: 1_788_980_926 });
     expect(result.metadata?.details).toMatchObject({
@@ -709,17 +677,11 @@ describe("fetchHliquityHederaReserves", () => {
   });
 
   it("fails closed when the CHF/USD reference rate is missing", async () => {
-    await expect(runAdapter("hliquity-hedera", "hchf-hedera-swiss-franc", {
-      network: hederaNetwork({ fxRate: null }),
-      nowSec: NOW_SEC,
-    })).rejects.toThrow(/CHF\/USD/);
+    await expect(runHchf(hederaNetwork({ fxRate: null }))).rejects.toThrow(/CHF\/USD/);
   });
 
   it("fails closed when the CHF/USD reference rate is stale", async () => {
-    await expect(runAdapter("hliquity-hedera", "hchf-hedera-swiss-franc", {
-      network: hederaNetwork({ fxDate: "2026-08-01" }),
-      nowSec: NOW_SEC,
-    })).rejects.toThrow(/freshness window/);
+    await expect(runHchf(hederaNetwork({ fxDate: "2026-08-01" }))).rejects.toThrow(/freshness window/);
   });
 
   it.each([
@@ -728,17 +690,11 @@ describe("fetchHliquityHederaReserves", () => {
     { timestamp: NOW_SEC, confidence: 0.79 },
     { timestamp: NOW_SEC + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1, confidence: 1 },
   ])("preserves strict HBAR quote-quality rejection (case $#)", async (quoteOverrides) => {
-    await expect(runAdapter("hliquity-hedera", "hchf-hedera-swiss-franc", {
-      network: hederaNetwork({ quoteOverrides }),
-      nowSec: NOW_SEC,
-    })).rejects.toThrow();
+    await expect(runHchf(hederaNetwork({ quoteOverrides }))).rejects.toThrow();
   });
 
   it("degrades when DefiLlama returns no HBAR quote", async () => {
-    const { result } = await runAdapter("hliquity-hedera", "hchf-hedera-swiss-franc", {
-      network: hederaNetwork({ hbarPrice: null }),
-      nowSec: NOW_SEC,
-    });
+    const { result } = await runHchf(hederaNetwork({ hbarPrice: null }));
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "hbar-price-unavailable", effect: "degraded" }),
@@ -751,7 +707,7 @@ describe("fetchHliquityHederaReserves", () => {
 it.each([-601, 601])("rejects a latest mirror block offset by %i seconds before reading contracts", async (offset) => {
   const network = hederaNetwork();
   network.json![BLOCK_URL] = { blocks: [{ number: 99_808_682, timestamp: { from: `${NOW_SEC + offset}.0` } }] };
-  await expect(runAdapter("hliquity-hedera", "hchf-hedera-swiss-franc", { network, nowSec: NOW_SEC })).rejects.toThrow(/freshness window/);
+  await expect(runHchf(network)).rejects.toThrow(/freshness window/);
 });
 
 // Recorded live census (probed via api.koios.rest on 2026-09-09)

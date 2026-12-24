@@ -34,7 +34,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "IDRX's nine reviewed canonical deployments are issuer-native. The documented route is an issuer-operated burn/API/mint flow: a user burns on the source with burnBridge, submits txHashBurn plus source/destination chain IDs, amount, and bridge nonce to the IDRX API, and the issuer credits the destination through mint or mintBridge. Route-level conservation therefore depends on issuer nonce/accounting and operations; EVM MINTER_ROLE holders and generic mint() remain token-level unbounded native issuance and are not bounded by the bridge path. No third-party validator/DVN, escrow, peer, or rate-limit contract was evidenced. Structured controls below cover the observed EVM role/timelock surfaces and current Solana key; Gnosis, Etherlink, and Kaia role inventories plus API operator signing and reconciliation remain evidence gaps.",
+    "summary": "IDRX's ten reviewed canonical deployments are issuer-native. The documented route is an issuer-operated burn/API/mint flow: a user burns on the source with burnBridge, submits txHashBurn plus source/destination chain IDs, amount, and bridge nonce to the IDRX API, and the issuer credits the destination through mint or mintBridge. Route-level conservation therefore depends on issuer nonce/accounting and operations; EVM MINTER_ROLE holders and generic mint() remain token-level unbounded native issuance and are not bounded by the bridge path. No third-party validator/DVN, escrow, peer, or rate-limit contract was evidenced. The Gnosis, Etherlink and World Chain tokens are paused and no longer listed by the issuer, so the route cannot run there. Structured controls below cover the observed EVM role/timelock surfaces and current Solana key; the Monad role inventory, API operator signing and reconciliation remain evidence gaps.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge-boundary migration",
     "confidence": "verified",
@@ -166,7 +166,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain 2026-07-20: name/symbol IDRX, 2 decimals, issuer-native IDRX deployment on Gnosis (uniform address). The issuer-operated route burns on the source, processes the burn hash/nonce through the IDRX API, and credits the destination through mint/mintBridge; conservation depends on issuer nonce/accounting, while generic mint() remains an unbounded native path.",
+        "reviewNote": "Verified on-chain 2026-07-20: name/symbol IDRX, 2 decimals, issuer-native IDRX deployment on Gnosis (uniform address). The issuer-operated route burns on the source, processes the burn hash/nonce through the IDRX API, and credits the destination through mint/mintBridge; conservation depends on issuer nonce/accounting, while generic mint() remains an unbounded native path. Re-checked 2026-12-22 (block 49925619): the token was paused on 2026-11-06, so mint, mintBridge, burnBridge and transfers revert, and the issuer no longer lists Gnosis as a supported chain.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -187,7 +187,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain 2026-07-20: name/symbol IDRX, 2 decimals, issuer-native IDRX deployment on Etherlink (uniform address). The issuer-operated route burns on the source, processes the burn hash/nonce through the IDRX API, and credits the destination through mint/mintBridge; conservation depends on issuer nonce/accounting, while generic mint() remains an unbounded native path.",
+        "reviewNote": "Verified on-chain 2026-07-20: name/symbol IDRX, 2 decimals, issuer-native IDRX deployment on Etherlink (uniform address). The issuer-operated route burns on the source, processes the burn hash/nonce through the IDRX API, and credits the destination through mint/mintBridge; conservation depends on issuer nonce/accounting, while generic mint() remains an unbounded native path. Re-checked 2026-12-22 (block 61023578): the token was paused on 2026-09-14 and has zero supply; the issuer no longer lists Etherlink as a supported chain.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -208,7 +208,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain 2026-07-20: name/symbol IDRX, 2 decimals, issuer-native IDRX deployment on Worldchain (uniform address). The issuer-operated route burns on the source, processes the burn hash/nonce through the IDRX API, and credits the destination through mint/mintBridge; conservation depends on issuer nonce/accounting, while generic mint() remains an unbounded native path.",
+        "reviewNote": "Verified on-chain 2026-07-20: name/symbol IDRX, 2 decimals, issuer-native IDRX deployment on Worldchain (uniform address). The issuer-operated route burns on the source, processes the burn hash/nonce through the IDRX API, and credits the destination through mint/mintBridge; conservation depends on issuer nonce/accounting, while generic mint() remains an unbounded native path. Re-checked 2026-12-22 (block 39318477): the token was paused on 2026-11-06, so mint, mintBridge, burnBridge and transfers revert, and the issuer no longer lists World Chain as a supported chain.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -263,7 +263,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Re-verified at pinned Celo block 84694343 (hash 0xe3f627af5b1957efc482d69daa31a1d17bfcb739750a98cdb34822b52fe8ed38, 2026-12-06T22:11:41Z): issuer-native UUPS IDRX proxy (admin slot zero) resolves to verified IDRX implementation 0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693 (same as Base), name/symbol 'IDRX', 2 decimals, paused()=false, totalSupply()=1,698,542,276.77 IDRX. Creation receipt pinned at block 77019128 (2026-09-09T02:11:26Z). Pinned hasRole confirms DEFAULT_ADMIN_ROLE on issuer ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779 (also PAUSER_ROLE and BLACKLIST_ROLE) and 2-of-2 Safe 1.4.1 0xa75d3393eb063bcea7f43fca0b9489c40cebe600; UPGRADER_ROLE on 172800s TimelockController 0x30d940c7b4a21e10f3fcaf4faabe8fe826a5b92d; and MINTER_ROLE on four issuer Safes (0x35c77bf6... 2-of-7, 0x9252fbbf... 2-of-5, plus newly observed v1.5.0 Safes 0x74fc44f2... 2-of-6 and 0x691e35e2... 2-of-7). Follows IDRX's issuer-operated burnBridge/API/mintBridge flow; generic mint() remains unbounded native issuance and incident/custody closure remain separately tracked.",
+        "reviewNote": "Re-verified at pinned Celo block 84694343 (hash 0xe3f627af5b1957efc482d69daa31a1d17bfcb739750a98cdb34822b52fe8ed38, 2026-12-06T22:11:41Z): issuer-native UUPS IDRX proxy (admin slot zero) resolves to verified IDRX implementation 0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693 (same as Base), name/symbol 'IDRX', 2 decimals, paused()=false, totalSupply()=1,698,542,276.77 IDRX. Creation receipt pinned at block 77019128 (2026-09-09T02:11:26Z). Pinned hasRole confirms DEFAULT_ADMIN_ROLE on issuer ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779 (also PAUSER_ROLE and BLACKLIST_ROLE) and 2-of-2 Safe 1.4.1 0xa75d3393eb063bcea7f43fca0b9489c40cebe600; UPGRADER_ROLE on 172800s TimelockController 0x30d940c7b4a21e10f3fcaf4faabe8fe826a5b92d; and MINTER_ROLE on four issuer Safes (0x35c77bf6... 2-of-7, 0x9252fbbf... 2-of-5, plus newly observed v1.5.0 Safes 0x74fc44f2..., 2-of-6 then and 2-of-7 at block 86092021, and 0x691e35e2... 2-of-7). Follows IDRX's issuer-operated burnBridge/API/mintBridge flow; generic mint() remains unbounded native issuance and incident/custody closure remain separately tracked.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-12-06",
         "observedBlock": 84694343,
@@ -279,6 +279,28 @@
           {
             "label": "Pinned Celo Dwellir RPC reads at block 84694343 (2026-12-06T22:11:41Z)",
             "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+          }
+        ]
+      },
+      {
+        "id": "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "destinationChain": "monad",
+        "contractAddress": "0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "protocol": "IDRX (issuer-native multichain deployment by PT IDRX)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "IDRX's supported-chain page lists this address on Monad. At Monad block 133121359 the token returned symbol IDRX, 2 decimals, paused()=false and totalSupply() of 168,360.00 IDRX. Its EIP-1967 implementation is 0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693, the same as on Base, which mints through MINTER_ROLE and bridges by burn and mint with no lock. Generic mint() remains an unbounded native path.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133121359,
+        "sources": [
+          {
+            "label": "IDRX supported chains and contract addresses",
+            "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address"
           }
         ]
       }
@@ -326,12 +348,11 @@
       },
       {
         "id": "idrx-base-minter-safe-a",
-        "label": "IDRX Base bridge-mint Safe A",
+        "label": "IDRX Base DEFAULT_ADMIN Safe A (2-of-3; MINTER_ROLE revoked)",
         "routeRefs": [
           "base:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
         ],
         "capabilities": [
-          "bridge-mint",
           "admin"
         ],
         "controllerChain": "base",
@@ -346,18 +367,17 @@
         "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "caps": "The role has no economic token cap; mintBridge is nonce/accounting-aware, but generic mint() can create native liabilities without a prior burn.",
-          "pausersAdminsUpgraders": "At Base block 48887752 this Safe held MINTER_ROLE and DEFAULT_ADMIN_ROLE; DEFAULT_ADMIN can grant or revoke MINTER_ROLE and UPGRADER_ROLE without delay."
+          "pausersAdminsUpgraders": "At Base block 73911037 this Safe holds DEFAULT_ADMIN_ROLE only (MINTER_ROLE revoked 2026-11-06); DEFAULT_ADMIN can grant or revoke MINTER_ROLE and UPGRADER_ROLE without delay."
         },
-        "observedAt": "2026-07-20",
-        "observedBlock": 48887752,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
         "sources": [
           {
             "label": "IDRX Base token",
             "url": "https://basescan.org/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
           }
         ],
-        "evidence": "At Base block 48887752, the 2-of-3 Safe held both MINTER_ROLE and DEFAULT_ADMIN_ROLE on IDRX and had no detected modules or guard."
+        "evidence": "At Base block 73911037, the 2-of-3 Safe held DEFAULT_ADMIN_ROLE and not MINTER_ROLE, which was revoked at block 53732275 (2026-11-06). It had no modules and a zero guard."
       },
       {
         "id": "idrx-base-minter-safe-b",
@@ -426,36 +446,106 @@
         "evidence": "At Base block 48887752, the 2-of-4 Safe held MINTER_ROLE on IDRX; its Safe modules were empty and its guard was zero."
       },
       {
-        "id": "idrx-base-elevated-minter-burner",
-        "label": "IDRX Base ElevatedMinterBurner bridge/elevated path",
+        "id": "idrx-base-minter-safe-d",
+        "label": "IDRX Base bridge-mint Safe D (2-of-7, Safe 1.5.0)",
         "routeRefs": [
           "base:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
         ],
         "capabilities": [
-          "bridge-mint",
-          "admin"
+          "bridge-mint"
         ],
         "controllerChain": "base",
-        "controllerAddress": "0xfe328208da684e2da63dc27837869e33507dd0ae",
+        "controllerAddress": "0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2",
         "failureDomainKeys": [
-          "contract:base:0xfe328208da684e2da63dc27837869e33507dd0ae",
-          "eoa:base:0x46d58b6230be4af3dfa7883fffd6a17ba1db2965"
+          "safe:base:0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"
         ],
-        "authorityType": "issuer-backend",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "caps": "mintBridge is route-level burn/nonce aware, but this contract's generic mint() is an unbounded native liability path.",
-          "pausersAdminsUpgraders": "The ElevatedMinterBurner owner is 0x46d58b6230be4af3dfa7883fffd6a17ba1db2965 and can authorize its operators."
+          "caps": "The Safe's MINTER_ROLE has no economic token cap; generic mint() remains unbounded even though mintBridge carries burn/nonce accounting."
         },
-        "observedAt": "2026-07-20",
-        "observedBlock": 48887752,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
         "sources": [
           {
-            "label": "ElevatedMinterBurner source (Blockscout)",
-            "url": "https://base.blockscout.com/address/0xfe328208da684e2da63dc27837869e33507dd0ae"
+            "label": "Base IDRX proxy",
+            "url": "https://basescan.org/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
           }
         ],
-        "evidence": "At Base block 48887752, ElevatedMinterBurner held MINTER_ROLE and its generic mint() was callable by operators authorized by owner 0x46d58b6230be4af3dfa7883fffd6a17ba1db2965."
+        "evidence": "At Base block 73911037, hasRole(MINTER_ROLE) = true, granted at block 59785447 (2026-11-20). Safe 1.5.0, getThreshold = 2, getOwners = 7, no modules and a zero guard."
+      },
+      {
+        "id": "idrx-base-minter-safe-e",
+        "label": "IDRX Base bridge-mint Safe E (2-of-7, Safe 1.5.0)",
+        "routeRefs": [
+          "base:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x691e35e2c120f0bb5df572ff6be59aff5950802a",
+        "failureDomainKeys": [
+          "safe:base:0x691e35e2c120f0bb5df572ff6be59aff5950802a"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x3678718d01e37bfee1423f727e6238597a02c3d5",
+            "0x3cd8edab9b98cfcba432e0993cf7d7650fa0c7b5",
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "caps": "The Safe's MINTER_ROLE has no economic token cap; generic mint() remains unbounded even though mintBridge carries burn/nonce accounting."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
+        "sources": [
+          {
+            "label": "Base IDRX proxy",
+            "url": "https://basescan.org/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "evidence": "At Base block 73911037, hasRole(MINTER_ROLE) = true, granted at block 59785771 (2026-11-20). Safe 1.5.0, getThreshold = 2, getOwners = 7, no modules and a zero guard."
       },
       {
         "id": "idrx-base-default-admin",
@@ -488,12 +578,11 @@
       },
       {
         "id": "idrx-polygon-minter-safe",
-        "label": "IDRX Polygon bridge-mint Safe A",
+        "label": "IDRX Polygon DEFAULT_ADMIN Safe A (2-of-3; MINTER_ROLE revoked)",
         "routeRefs": [
           "polygon:0x649a2da7b28e0d54c13d5eff95d3a660652742cc"
         ],
         "capabilities": [
-          "bridge-mint",
           "admin"
         ],
         "controllerChain": "polygon",
@@ -507,18 +596,17 @@
         "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "caps": "The role has no economic token cap; generic mint() remains unbounded even though mintBridge carries burn/nonce accounting.",
-          "pausersAdminsUpgraders": "At Polygon block 91160867 this 2-of-3 Safe held MINTER_ROLE and DEFAULT_ADMIN_ROLE; the Safe had no modules and a zero guard."
+          "pausersAdminsUpgraders": "At Polygon block 99511375 this 2-of-3 Safe holds DEFAULT_ADMIN_ROLE only (MINTER_ROLE revoked 2026-11-06)."
         },
-        "observedAt": "2026-07-30",
-        "observedBlock": 91160867,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99511375,
         "sources": [
           {
             "label": "Polygon IDRX proxy",
             "url": "https://polygonscan.com/address/0x649a2da7b28e0d54c13d5eff95d3a660652742cc"
           }
         ],
-        "evidence": "The Polygon 2-of-3 Safe was confirmed as both MINTER_ROLE and DEFAULT_ADMIN_ROLE at block 91160867."
+        "evidence": "At Polygon block 99511375, the 2-of-3 Safe held DEFAULT_ADMIN_ROLE and not MINTER_ROLE, which was revoked at block 96821153 (2026-11-06). It had no modules and a zero guard."
       },
       {
         "id": "idrx-polygon-minter-safe-b",
@@ -587,8 +675,8 @@
         "evidence": "The Polygon 2-of-5 Safe was confirmed as a current MINTER_ROLE holder at block 91160867."
       },
       {
-        "id": "idrx-polygon-legacy-minter",
-        "label": "IDRX Polygon legacy bridge-mint EOA",
+        "id": "idrx-polygon-minter-safe-d",
+        "label": "IDRX Polygon bridge-mint Safe D (2-of-7, Safe 1.5.0)",
         "routeRefs": [
           "polygon:0x649a2da7b28e0d54c13d5eff95d3a660652742cc"
         ],
@@ -596,24 +684,97 @@
           "bridge-mint"
         ],
         "controllerChain": "polygon",
-        "controllerAddress": "0x71275e8fd8249109fb9bf318d4e6dbbf6f08b6d6",
+        "controllerAddress": "0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2",
         "failureDomainKeys": [
-          "eoa:polygon:0x71275e8fd8249109fb9bf318d4e6dbbf6f08b6d6"
+          "safe:polygon:0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"
         ],
-        "authorityType": "eoa",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 99511375,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "caps": "The legacy MINTER_ROLE has no economic token cap; generic mint() remains unbounded even though mintBridge carries burn/nonce accounting."
+          "caps": "The Safe's MINTER_ROLE has no economic token cap; generic mint() remains unbounded even though mintBridge carries burn/nonce accounting."
         },
-        "observedAt": "2026-07-30",
-        "observedBlock": 91160867,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99511375,
         "sources": [
           {
             "label": "Polygon IDRX proxy",
             "url": "https://polygonscan.com/address/0x649a2da7b28e0d54c13d5eff95d3a660652742cc"
           }
         ],
-        "evidence": "The Polygon MINTER_ROLE was granted to this EOA on 2023-06-27 and remained current at block 91160867."
+        "evidence": "At Polygon block 99511375, hasRole(MINTER_ROLE) = true, granted at block 97627769 (2026-11-20). Safe 1.5.0, getThreshold = 2, getOwners = 7, no modules and a zero guard."
+      },
+      {
+        "id": "idrx-polygon-minter-safe-e",
+        "label": "IDRX Polygon bridge-mint Safe E (2-of-7, Safe 1.5.0)",
+        "routeRefs": [
+          "polygon:0x649a2da7b28e0d54c13d5eff95d3a660652742cc"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x691e35e2c120f0bb5df572ff6be59aff5950802a",
+        "failureDomainKeys": [
+          "safe:polygon:0x691e35e2c120f0bb5df572ff6be59aff5950802a"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x3678718d01e37bfee1423f727e6238597a02c3d5",
+            "0x3cd8edab9b98cfcba432e0993cf7d7650fa0c7b5",
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 99511375,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "caps": "The Safe's MINTER_ROLE has no economic token cap; generic mint() remains unbounded even though mintBridge carries burn/nonce accounting."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 99511375,
+        "sources": [
+          {
+            "label": "Polygon IDRX proxy",
+            "url": "https://polygonscan.com/address/0x649a2da7b28e0d54c13d5eff95d3a660652742cc"
+          }
+        ],
+        "evidence": "At Polygon block 99511375, hasRole(MINTER_ROLE) = true, granted at block 97627787 (2026-11-20). Safe 1.5.0, getThreshold = 2, getOwners = 7, no modules and a zero guard."
       },
       {
         "id": "idrx-polygon-default-admin",
@@ -661,7 +822,7 @@
         "authorityType": "timelock",
         "timelockDelaySec": 172800,
         "routeChecks": {
-          "pausersAdminsUpgraders": "At Polygon block 91160867 the timelock held UPGRADER_ROLE with getMinDelay = 172800 seconds; DEFAULT_ADMIN_ROLE can bypass the delay by re-granting UPGRADER_ROLE."
+          "pausersAdminsUpgraders": "At Polygon block 91160867 the timelock held UPGRADER_ROLE with getMinDelay = 172800 seconds; DEFAULT_ADMIN_ROLE administers UPGRADER_ROLE without a delay, so no route-wide delay is credited."
         },
         "observedAt": "2026-07-30",
         "observedBlock": 91160867,
@@ -796,7 +957,7 @@
       },
       {
         "id": "idrx-bsc-minter-safe-d",
-        "label": "IDRX BSC bridge-mint Safe D (2-of-6, Safe 1.5.0)",
+        "label": "IDRX BSC bridge-mint Safe D (2-of-7, Safe 1.5.0)",
         "routeRefs": [
           "bsc:0x649a2da7b28e0d54c13d5eff95d3a660652742cc"
         ],
@@ -810,16 +971,17 @@
         ],
         "authorityType": "safe",
         "threshold": 2,
-        "signerCount": 6,
+        "signerCount": 7,
         "safe": {
           "version": "1.5.0",
           "owners": [
-            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
-            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
-            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01",
-            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
             "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
-            "0x5515be1db2a513888f5cf375bf5c7956ee93c779"
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
           ],
           "threshold": 2,
           "enabledModules": [],
@@ -827,8 +989,8 @@
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x3efcbb83a4a7afcb4f68d501e2c2203a38be77f4",
           "masterCopy": "0xedd160febbd92e350d4d398fb636302fccd67c7e",
-          "observedBlock": 136126254,
-          "observedAt": "2026-11-27",
+          "observedBlock": 140992462,
+          "observedAt": "2026-12-23",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -857,7 +1019,7 @@
             "url": "https://api-bsc-mainnet-full.n.dwellir.com"
           }
         ],
-        "evidence": "Granted MINTER_ROLE by DEFAULT_ADMIN EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779 at BSC block 134627818 (2026-11-20T04:02:32Z, tx 0x026fa4a4391ed7305741fb35d6e9707fde501c0d06933eafefa1bd95293c0b1a). Re-verified at pinned BSC block 136126254 (hash 0xcadffc7dea5776189be5832eaf2be8a8ac3dbd8a293df987c33d4a86bd32546b, 2026-11-27T23:25:58Z): hasRole(MINTER_ROLE) = true and the other five token roles false. Safe VERSION 1.5.0, singleton slot 0xedd160febbd92e350d4d398fb636302fccd67c7e (Sourcify exact-match SafeL2), getThreshold = 2, getOwners = 6, getModulesPaginated(0x1,10) empty with terminal 0x1, guard and module-guard storage slots zero, fallbackHandler 0x3efcbb83a4a7afcb4f68d501e2c2203a38be77f4 (Sourcify exact-match CompatibilityFallbackHandler), nonce 1. At BSC block 136126635 (hash 0xff33515f2a4bdab98c7f26fbf0d7642b64cff9e9f596ec6bad8539729de0019c) the 123-byte proxy runtime hashed to sha256 65cedaa2f11564271df8dc0c105817ad693d119253dd50eb8ca2b232e97f7b7f and the singleton slot was unchanged. No role event was emitted in [135641119,136126254] (98 pinned ranges; empty results are not lifetime proof). No signer independence, key custody or execution-scope closure is asserted."
+        "evidence": "Granted MINTER_ROLE by DEFAULT_ADMIN EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779 at BSC block 134627818 (2026-11-20T04:02:32Z, tx 0x026fa4a4391ed7305741fb35d6e9707fde501c0d06933eafefa1bd95293c0b1a). Re-verified at pinned BSC block 136126254 (hash 0xcadffc7dea5776189be5832eaf2be8a8ac3dbd8a293df987c33d4a86bd32546b, 2026-11-27T23:25:58Z): hasRole(MINTER_ROLE) = true and the other five token roles false. Safe VERSION 1.5.0, singleton slot 0xedd160febbd92e350d4d398fb636302fccd67c7e (Sourcify exact-match SafeL2), getThreshold = 2, getOwners = 6, getModulesPaginated(0x1,10) empty with terminal 0x1, guard and module-guard storage slots zero, fallbackHandler 0x3efcbb83a4a7afcb4f68d501e2c2203a38be77f4 (Sourcify exact-match CompatibilityFallbackHandler), nonce 1. At BSC block 136126635 (hash 0xff33515f2a4bdab98c7f26fbf0d7642b64cff9e9f596ec6bad8539729de0019c) the 123-byte proxy runtime hashed to sha256 65cedaa2f11564271df8dc0c105817ad693d119253dd50eb8ca2b232e97f7b7f and the singleton slot was unchanged. No role event was emitted in [135641119,136126254] (98 pinned ranges; empty results are not lifetime proof). No signer independence, key custody or execution-scope closure is asserted. At BSC block 140992462 (2026-12-23) getOwners = 7 and getThreshold = 2; 0x49b8342e23abeb8d497967c9216714586b521a8c was added on 2026-12-14."
       },
       {
         "id": "idrx-bsc-minter-safe-e",
@@ -971,7 +1133,7 @@
         "authorityType": "timelock",
         "timelockDelaySec": 1,
         "routeChecks": {
-          "pausersAdminsUpgraders": "At BSC block 113086546 the timelock held UPGRADER_ROLE with getMinDelay = 1 second; DEFAULT_ADMIN_ROLE can bypass the delay by re-granting UPGRADER_ROLE."
+          "pausersAdminsUpgraders": "At BSC block 113086546 the timelock held UPGRADER_ROLE with getMinDelay = 1 second; DEFAULT_ADMIN_ROLE administers UPGRADER_ROLE without a delay, so no route-wide delay is credited."
         },
         "observedAt": "2026-07-30",
         "observedBlock": 113086546,
@@ -985,12 +1147,11 @@
       },
       {
         "id": "idrx-worldchain-minter-safe",
-        "label": "IDRX World Chain bridge-mint Safe A",
+        "label": "IDRX World Chain DEFAULT_ADMIN Safe A (2-of-3; MINTER_ROLE revoked)",
         "routeRefs": [
           "worldchain:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
         ],
         "capabilities": [
-          "bridge-mint",
           "admin"
         ],
         "controllerChain": "worldchain",
@@ -1004,18 +1165,17 @@
         "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "caps": "The role has no economic token cap; generic mint() remains unbounded even though mintBridge carries burn/nonce accounting.",
-          "pausersAdminsUpgraders": "At World Chain block 33055037 this 2-of-3 Safe held MINTER_ROLE and DEFAULT_ADMIN_ROLE; the Safe had no modules and a zero guard."
+          "pausersAdminsUpgraders": "At World Chain block 39318477 this Safe holds DEFAULT_ADMIN_ROLE only and the token is paused."
         },
-        "observedAt": "2026-07-30",
-        "observedBlock": 33055037,
+        "observedAt": "2026-12-22",
+        "observedBlock": 39318477,
         "sources": [
           {
             "label": "Worldchain IDRX proxy and implementation",
             "url": "https://worldscan.org/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
           }
         ],
-        "evidence": "The World Chain 2-of-3 Safe was confirmed as both MINTER_ROLE and DEFAULT_ADMIN_ROLE at block 33055037."
+        "evidence": "At World Chain block 39318477, the 2-of-3 Safe held DEFAULT_ADMIN_ROLE and not MINTER_ROLE, which was revoked at block 37301481 (2026-11-06). It had no modules and a zero guard."
       },
       {
         "id": "idrx-worldchain-minter-safe-b",
@@ -1127,7 +1287,7 @@
         "authorityType": "timelock",
         "timelockDelaySec": 172800,
         "routeChecks": {
-          "pausersAdminsUpgraders": "At World Chain block 33055037 the timelock held UPGRADER_ROLE with getMinDelay = 172800 seconds; DEFAULT_ADMIN_ROLE can bypass the delay by re-granting UPGRADER_ROLE."
+          "pausersAdminsUpgraders": "At World Chain block 33055037 the timelock held UPGRADER_ROLE with getMinDelay = 172800 seconds; DEFAULT_ADMIN_ROLE administers UPGRADER_ROLE without a delay, so no route-wide delay is credited."
         },
         "observedAt": "2026-07-30",
         "observedBlock": 33055037,
@@ -1138,6 +1298,166 @@
           }
         ],
         "evidence": "The World Chain UUPS upgrade path uses the reviewed 48-hour TimelockController and retains a DEFAULT_ADMIN bypass surface."
+      },
+      {
+        "id": "idrx-klaytn-minter-safe-d",
+        "label": "IDRX Kaia bridge-mint Safe D (2-of-7, Safe 1.5.0)",
+        "routeRefs": [
+          "klaytn:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "klaytn",
+        "controllerAddress": "0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2",
+        "failureDomainKeys": [
+          "safe:klaytn:0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 235766617,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "caps": "The Safe's MINTER_ROLE has no economic token cap; generic mint() remains unbounded even though mintBridge carries burn/nonce accounting."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 235766617,
+        "sources": [
+          {
+            "label": "Kaia IDRX proxy",
+            "url": "https://kaiascan.io/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "evidence": "At Kaia block 235766617, hasRole(MINTER_ROLE) = true. Safe 1.5.0, getThreshold = 2, getOwners = 7, no modules and a zero guard."
+      },
+      {
+        "id": "idrx-klaytn-minter-safe-e",
+        "label": "IDRX Kaia bridge-mint Safe E (2-of-7, Safe 1.5.0)",
+        "routeRefs": [
+          "klaytn:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "klaytn",
+        "controllerAddress": "0x691e35e2c120f0bb5df572ff6be59aff5950802a",
+        "failureDomainKeys": [
+          "safe:klaytn:0x691e35e2c120f0bb5df572ff6be59aff5950802a"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x3678718d01e37bfee1423f727e6238597a02c3d5",
+            "0x3cd8edab9b98cfcba432e0993cf7d7650fa0c7b5",
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "moduleGuard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 235766617,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "caps": "The Safe's MINTER_ROLE has no economic token cap; generic mint() remains unbounded even though mintBridge carries burn/nonce accounting."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 235766617,
+        "sources": [
+          {
+            "label": "Kaia IDRX proxy",
+            "url": "https://kaiascan.io/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "evidence": "At Kaia block 235766617, hasRole(MINTER_ROLE) = true. Safe 1.5.0, getThreshold = 2, getOwners = 7, no modules and a zero guard."
+      },
+      {
+        "id": "idrx-klaytn-default-admin",
+        "label": "IDRX Kaia DEFAULT_ADMIN bridge role administrator",
+        "routeRefs": [
+          "klaytn:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "klaytn",
+        "controllerAddress": "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+        "failureDomainKeys": [
+          "eoa:klaytn:0x5515be1db2a513888f5cf375bf5c7956ee93c779"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At Kaia block 235766617 this EOA held DEFAULT_ADMIN_ROLE and could grant or revoke MINTER_ROLE and UPGRADER_ROLE without delay."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 235766617,
+        "sources": [
+          {
+            "label": "Kaia IDRX proxy",
+            "url": "https://kaiascan.io/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "evidence": "The Kaia DEFAULT_ADMIN EOA was confirmed at block 235766617 as the role-grant authority for bridge-mint holders."
+      },
+      {
+        "id": "idrx-klaytn-upgrader-timelock",
+        "label": "IDRX Kaia bridge-route UUPS timelock",
+        "routeRefs": [
+          "klaytn:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "klaytn",
+        "controllerAddress": "0x30d940c7b4a21e10f3fcaf4faabe8fe826a5b92d",
+        "failureDomainKeys": [
+          "timelock:klaytn:0x30d940c7b4a21e10f3fcaf4faabe8fe826a5b92d"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 172800,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At Kaia block 235766617 the timelock held UPGRADER_ROLE with getMinDelay = 172800 seconds; DEFAULT_ADMIN_ROLE administers UPGRADER_ROLE without a delay, so no route-wide delay is credited."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 235766617,
+        "sources": [
+          {
+            "label": "Kaia IDRX proxy",
+            "url": "https://kaiascan.io/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "evidence": "The Kaia UUPS upgrade path uses a 48-hour TimelockController and retains a DEFAULT_ADMIN bypass surface."
       },
       {
         "id": "idrx-solana-current-mint-authority",
@@ -1517,7 +1837,7 @@
       },
       {
         "id": "idrx-celo-bridge-minter-safe-c",
-        "label": "IDRX Celo bridge-mint Safe C (2-of-6, Safe 1.5.0)",
+        "label": "IDRX Celo bridge-mint Safe C (2-of-7, Safe 1.5.0)",
         "routeRefs": [
           "celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
         ],
@@ -1531,31 +1851,32 @@
         ],
         "authorityType": "safe",
         "threshold": 2,
-        "signerCount": 6,
+        "signerCount": 7,
         "safe": {
           "version": "1.5.0",
           "owners": [
-            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
-            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
-            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01",
-            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
             "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
-            "0x5515be1db2a513888f5cf375bf5c7956ee93c779"
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
           ],
           "threshold": 2,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 84694343,
-          "observedAt": "2026-12-06",
+          "observedBlock": 86092021,
+          "observedAt": "2026-12-23",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
-        "observedAt": "2026-12-06",
-        "observedBlock": 84694343,
+        "observedAt": "2026-12-23",
+        "observedBlock": 86092021,
         "sources": [
           {
-            "label": "Pinned Celo Dwellir RPC reads at block 84694343 (hash 0xe3f627af5b1957efc482d69daa31a1d17bfcb739750a98cdb34822b52fe8ed38, 2026-12-06T22:11:41Z)",
+            "label": "Pinned Celo RPC reads at block 86092021 (hash 0xab521cfd13ba0c2297a8b1ec9b99cac2c391be9a420d06cf7242509145241b47, 2026-12-23T02:26:19Z)",
             "url": "https://api-celo-mainnet-archive.n.dwellir.com"
           },
           {
@@ -1563,7 +1884,7 @@
             "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693"
           }
         ],
-        "evidence": "Verified at Celo block 84694343 (2026-12-06T22:11:41Z): hasRole(MINTER_ROLE, 0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2)=true. Safe proxy returns VERSION 1.5.0, threshold 2 of 6 owners, empty enabledModules and zero guard slot. Can invoke unbounded mint() and mintBridge(); signer key custody and independence remain unverified."
+        "evidence": "Verified at Celo block 86092021 (2026-12-23T02:26:19Z) through two RPC providers: hasRole(MINTER_ROLE, 0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2)=true. Safe proxy returns VERSION 1.5.0, threshold 2 of 7 owners, empty enabledModules and zero guard slot. Can invoke unbounded mint() and mintBridge(); signer key custody and independence remain unverified."
       },
       {
         "id": "idrx-celo-bridge-minter-safe-d",

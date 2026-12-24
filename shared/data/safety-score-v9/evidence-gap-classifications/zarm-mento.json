@@ -1,0 +1,105 @@
+{
+  "entries": [
+    {
+      "_order": 367,
+      "id": "uw-zarm-mento-d9f33a8e420064a8",
+      "assetId": "zarm-mento",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:5c07f7cac6051433ad0dae06",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:08:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R95)",
+      "sourcesRefs": [
+        "source:ffff087711b5e3f6a0392a2c",
+        "source:29986456014d2711ec0baf09"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:726bf338747d54fd0b1c9c9b",
+        "surface:9b56ac14bdcd8f97e8b314e8",
+        "surface:59b9268e0bf572f097b35579",
+        "surface:54d8c83fd02b16223ed16562",
+        "surface:8a2a870993c46da019cc9309",
+        "surface:ecfe07bf0d692a14354e30f5",
+        "surface:0ae240e2f59b1d07ed317893",
+        "surface:09a17200a9a500e7a82546cd"
+      ],
+      "rationale": "The exact whole-slice liquidityHorizon for Mento's AUSD is not disclosed. Agora publishes par redemption, verified-customer requirements and 48/96-business-hour aims with delay/in-kind discretion, not final maximum delivery. Mento's API includes Ethereum wallets plus Monad wallet/FPMM positions without a whole-position unwind bound. Instant token transfers or authenticated pair quotes cannot prove the entire position immediately realizable."
+    },
+    {
+      "_order": 2237,
+      "id": "night-20261124-zarm-mento-sfrxusd-liquidity",
+      "assetId": "zarm-mento",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:349890d64f20848d4a69f1a3",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:ae53b4f004a2f1eca16c1e8d",
+        "source:79e2a8aa1d2eed488179fb28",
+        "source:2eaa0873646744e98be78a7d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:858e383c41a117b37765fded",
+        "surface:91a0819aa39a8817543f668a",
+        "surface:09a17200a9a500e7a82546cd",
+        "surface:5b47af57426be31e8b602cad",
+        "surface:aee2c05930ca81a2cc819f96",
+        "surface:0df441fafd03057a82046399"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for the shared Mento Reserve's Celo LayerZero OFT sfrxUSD slice (mento:reserve:sfrxusd, 6.3047% in live API; 816,321.359743 sfrxUSD at Celo block 83575585). Because assetClass is protocol-position (in maturityNotApplicableClasses), no maturityDaysMax gap opens — only liquidityHorizon is open. Consistent with uw-sfrxusd-frax-a9becd93de387e60 and uw-usdaf-asymmetry-e476196236f5ce5e, Frax allocates sfrxUSD across its mixed Benchmark Yield Strategy (carry-trade, DeFi AMO, Treasury venues), disables direct canonical Ethereum ERC-4626 withdrawals in favor of Fraxtal MintRedeemer/RemoteHop, and neither Frax nor Mento publishes a guaranteed whole-position realization deadline for Celo OFT sfrxUSD."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 430,
+      "id": "source:ffff087711b5e3f6a0392a2c",
+      "value": {
+        "url": "https://static.agora.finance/termsofuse.pdf",
+        "observedAt": "2026-10-03T23:08:23Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Agora Bermuda Terms, AUSD, page 6",
+        "excerpt": "Agora aims to facilitate the redemption of AUSD within 48 business hours under the normal course of business or within 96 business hours under stress scenarios.",
+        "assertion": "Targets are expressly an aim, with reserve-related delay and in-kind rights; not a whole-position final realization maximum for Mento's AUSD."
+      }
+    },
+    {
+      "_order": 431,
+      "id": "source:29986456014d2711ec0baf09",
+      "value": {
+        "url": "https://docs.agora.finance/api/endpoints/routes/overview",
+        "observedAt": "2026-10-03T23:08:25Z",
+        "datumAsOf": null,
+        "location": "Settlement",
+        "excerpt": "Agora delivers the destination currency to `to.accountId` for the amount received.",
+        "assertion": "Public route mechanics disclose destinations, not a completion bound or Mento account eligibility."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1057,
+      "id": "surface:54d8c83fd02b16223ed16562",
+      "value": "https://docs.agora.finance/api/endpoints/routes/overview"
+    },
+    {
+      "_order": 1058,
+      "id": "surface:8a2a870993c46da019cc9309",
+      "value": "https://docs.agora.finance/api/endpoints/transactions/overview"
+    }
+  ]
+}

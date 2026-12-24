@@ -1,0 +1,40 @@
+{
+  "overlays": [
+    {
+      "_order": 96,
+      "assetId": "uktbl-spiko",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Spiko SICAV prospectus (UK T-Bills sub-fund terms, MMFR constraints, redemption gate, CACEIS depositary and administrator, PwC auditor)",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        },
+        {
+          "label": "Spiko UKTBL key information document (short-term VNAV MMF, WAM/WAL/maturity caps, capital-not-guaranteed loss allocation)",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/KID_UKTBL_EN.pdf"
+        },
+        {
+          "label": "Spiko smart-contract and NAV publication disclosure (tokens are UCITS fund shares; CACEIS daily NAV submitted to AMF)",
+          "url": "https://tech.spiko.io/posts/spiko-smart-contracts/"
+        }
+      ],
+      "notes": "Merged full entry: preserves the two existing components (both upgraded one tier on new evidence) and adds durationAndLiquidity and lossRecoveryDesign. UKTBL is the GBP share class (ISIN FR0014012MN7) of the SPIKO UK T-BILLS MONEY MARKET FUND sub-fund of Spiko SICAV, an AMF-authorized short-term VNAV money market fund invested in UK government instruments. Fund claim and seniority upgraded limited -> adequate on new evidence: the Spiko smart-contract disclosure (not previously in this overlay) states the token contracts represent shares in open-ended UCITS funds, and the prospectus lists the token contracts as the public addresses of the sub-fund's share registers while the KID confirms the product's shares take the form of tokens and are registered in the holder's name on the DLT registers — the token is the direct registered fund share of a regulator-authorized UCITS MMF, documented in binding and issuer technical disclosures. NAV valuation upgraded limited -> adequate: the prospectus documents daily NAV calculation, and the tech blog documents that the NAV is struck daily by CACEIS Fund Administration as official valuator, submitted to the AMF, and published on Bloomberg/Morningstar and on-chain (with Chainlink receiving the NAV directly from CACEIS) — an independently struck daily NAV by a named third-party administrator. NEW durationAndLiquidity is adequate: the KID binds the fund to a weighted average maturity of at most 60 days, a maximum residual maturity of 180 days, and a weighted average life of at most 120 days, with daily subscription/redemption centralization; the prospectus adds MMFR liquidity minima (at least 7.5% of assets maturing daily and 15% weekly), a single-issuer UK-government mandate under the Article 17(7) derogation, no derivatives, settlement-only deposits, prohibited cash borrowing, daily NAV (except French/UK holidays), and a documented redemption gate triggered at 10% of net assets limited to 20 NAV dates over 3 months and no more than one month. NEW lossRecoveryDesign is adequate: the KID states capital is not guaranteed and investors must be able to bear losses equal to the amount invested (losses pass through to the VNAV pro-rata), and the KID/prospectus document that in a custodian default the fund's assets are unaffected because the fund is legally segregated from the custodian's assets — the standard regulated MMF loss-allocation design, with no sponsor support or guarantee promised. NOT established: a current published portfolio WAM figure or itemized holdings attestation (only the binding caps are evidenced), and the broader delegated-custody chain beyond CACEIS/HSBC; the AMF GECO registry page could not be fetched this session (JavaScript-rendered).",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "adequate"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "adequate"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

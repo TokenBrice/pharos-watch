@@ -1,5 +1,12 @@
+import { sleepWithSignal } from "../../lib/abort";
 import { USER_AGENT } from "../../lib/constants";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+
+export async function paceDiscoveryRequest(state: { lastStartedAtMs: number }, intervalMs: number, signal?: AbortSignal): Promise<void> {
+  const elapsed = Date.now() - state.lastStartedAtMs;
+  if (state.lastStartedAtMs > 0 && elapsed < intervalMs) await sleepWithSignal(intervalMs - elapsed, signal);
+  state.lastStartedAtMs = Date.now();
+}
 
 export type DexDiscoveryEndpointResult =
   | { kind: "success"; body: unknown }

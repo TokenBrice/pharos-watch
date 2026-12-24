@@ -1,0 +1,297 @@
+{
+  "entries": [
+    {
+      "_order": 350,
+      "id": "rs019-arcusdc-galaxy-reserve-liquidity-20261029",
+      "assetId": "arcusdc-galaxy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:050176d8c87e15cacfe9ec4c",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:00Z",
+      "reviewer": "SprintRS019 research sprint 2026-10-29 (RS-019)",
+      "rationale": "The required datum is the maximum cash-realization interval for the 100% deployed Morpho lending slice of the Galaxy USDC vault on Arc. The curator's governing terms and its risk documentation state that withdrawal timing is not guaranteed, that exits are subject to liquidity mechanisms and utilization, and that no lock-up exists without any contractual timing bound; the Morpho framework's guaranteed exit is an in-kind shift of exposure even for illiquid positions, so it bounds eligibility, not cash realization. This supersedes uw-arcusdc-galaxy-7d13156aa68d4c52, whose curation.galaxy.com source resolved to the Ethereum USDC Quality vault page rather than the Arc vault (the canonical Arc vault URL returns HTTP 404 and the vault has no curation page), and binds the disclosure to the curator's own corpus: terms, risk factors, the full documentation index, and the missing vault page, plus the Morpho framework rule. Cause is unchanged (already C): the slice keeps liquidityHorizon unknown and no score, grade or evidence level moves.",
+      "sourcesRefs": [
+        "source:5726315ddd216be7fcf6a24c",
+        "source:3524a5a99ca205731486beb2",
+        "source:daf267a4e706c0871a68d7b6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ccf05beed7810236384f2608",
+        "surface:5fba3029655c6c11e01e7c8f",
+        "surface:8621de6cbba074322eec8055",
+        "surface:3299de3088b0b3499dad820e",
+        "surface:22ca0481148a072c72c6b069"
+      ]
+    },
+    {
+      "_order": 353,
+      "id": "uw-arcusdc-galaxy-b5b7835f16abacc2",
+      "assetId": "arcusdc-galaxy",
+      "scope": {
+        "componentKey": "economic-control:oracle:backstop",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:oracle:backstop",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R21)",
+      "sourcesRefs": [
+        "source:be13e30c357a6a3d6f8fd148",
+        "source:95e2df09b97bdb5757097aa7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d21aa784d0011cced9127d77",
+        "surface:089af78917bd593cf3abd227",
+        "surface:efdc42cf04253020de9c9934",
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:512d9a6c34b8f113aa75d7b5",
+        "surface:fc5229fec37adfa85e7ef96f"
+      ],
+      "rationale": "A funded insurance/backstop resource or enforceable rescue commitment for market 0xc2db905f174e5defcce01d321b09f15f78856a36a21b90cc7e1abbc29225815d is not disclosed. The new pinned sole-market census and exact deployed Morpho loss-writeoff source establish the branch; issuer product and legal surfaces describe risk management, not exact-market funding. Galaxy GOFR first-loss capital concerns a distinct financing product and is not imported into arcUSDC."
+    },
+    {
+      "_order": 1046,
+      "id": "uw-arcusdc-galaxy-239098b777532da3",
+      "assetId": "arcusdc-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:arcusdc-galaxy:4161b8c41e216e2c1a8c",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:e5a847de9ee9c2c117984673",
+        "source:849790fe761fc50400989de4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:089af78917bd593cf3abd227",
+        "surface:f09d988295412685e115f97a",
+        "surface:665f8d196e504afa3bef2e25",
+        "surface:a0d8a76ba9ef99ed0358b8ee",
+        "surface:22ca0481148a072c72c6b069"
+      ],
+      "rationale": "Galaxy’s exact Arc vault owner 0x032a292de0127fdef849eff31b5b4df7e5f069c0 and curator 0xec1a7a08b538c685f5d188d81e3545d69f1b4178 lack public controller-bound custody, beneficial-human independence and signing approval-policy evidence after curation, newsroom, investor/legal disclaimer, exact vault and security/contract research. Fireblocks Earn distribution secures clients’ transactions and is not an attestation for Galaxy’s privileged vault keys. Empty EOA code does not reveal off-chain custody."
+    },
+    {
+      "_order": 1047,
+      "id": "uw-arcusdc-galaxy-22ab97853fa2b521",
+      "assetId": "arcusdc-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:arcusdc-galaxy:aca9a502769510a61343",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:e5a847de9ee9c2c117984673",
+        "source:849790fe761fc50400989de4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:089af78917bd593cf3abd227",
+        "surface:f09d988295412685e115f97a",
+        "surface:665f8d196e504afa3bef2e25",
+        "surface:a0d8a76ba9ef99ed0358b8ee",
+        "surface:22ca0481148a072c72c6b069"
+      ],
+      "rationale": "Galaxy’s exact Arc vault owner 0x032a292de0127fdef849eff31b5b4df7e5f069c0 and curator 0xec1a7a08b538c685f5d188d81e3545d69f1b4178 lack public controller-bound custody, beneficial-human independence and signing approval-policy evidence after curation, newsroom, investor/legal disclaimer, exact vault and security/contract research. Fireblocks Earn distribution secures clients’ transactions and is not an attestation for Galaxy’s privileged vault keys. Empty EOA code does not reveal off-chain custody."
+    },
+    {
+      "_order": 1217,
+      "id": "campaign-lane30-arcusdc-galaxy-custodyEscrow",
+      "assetId": "arcusdc-galaxy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "custodyEscrow",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "custodyEscrow"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:5b6bc11734f685494fe0fdb6",
+        "source:852245ca619f53747baafad6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:22ca0481148a072c72c6b069",
+        "surface:1431ac7f3dcc50fbd1febba7"
+      ],
+      "rationale": "Morpho Vault V2 documentation and the exact Arc explorer source describe onchain asset custody, optional gates and in-kind lending-position exits. They do not disclose enforceable Galaxy-vault holder segregation, insolvency priority or bankruptcy-remoteness protections. Framework noncustodial terminology is not legal custody protection for every reserve/borrower layer. No whole-allocation or favorable custody proof is manufactured; leverage separately remains pending an exact full-scope proof."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 407,
+      "id": "source:be13e30c357a6a3d6f8fd148",
+      "value": {
+        "url": "https://www.galaxy.com/newsroom/galaxy-launches-institutional-vault-curator",
+        "observedAt": "2026-10-03T23:54:12Z",
+        "datumAsOf": "2026-07-16",
+        "location": "Vault configurations footnote",
+        "excerpt": "Both vault configurations carry additional risk factors, including market, smart contract, and liquidity risk, and depositors should understand the tier and associated exposures before participating.",
+        "assertion": "Galaxy publishes curation and liquidation monitoring, not a funded rescue commitment for the exact Arc cirBTC market."
+      }
+    },
+    {
+      "_order": 408,
+      "id": "source:95e2df09b97bdb5757097aa7",
+      "value": {
+        "url": "https://explorer.arc.io/api/v2/smart-contracts/0x34cd04070dd72b14e241112f6d83812df5af7fcd",
+        "observedAt": "2026-10-03T23:54:12Z",
+        "datumAsOf": "2026-10-03",
+        "location": "Morpho.sol / liquidate",
+        "excerpt": "market[id].totalSupplyAssets -= badDebtAssets.toUint128();",
+        "assertion": "Pinned exact code writes losses to lenders; no automatic backstop is embedded in this implementation."
+      }
+    },
+    {
+      "_order": 1093,
+      "id": "source:e5a847de9ee9c2c117984673",
+      "value": {
+        "url": "https://investor.galaxy.com/news-releases/news-release-details/galaxy-launches-institutional-vault-curator",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": "2026-07-16",
+        "location": "Institutional access through Fireblocks Earn",
+        "excerpt": "Through Fireblocks Earn, access runs through the same approval workflows, transaction signing, and policy controls institutions already use.",
+        "assertion": "This refers to client depositor workflows, not custody of Galaxy’s exact Arc owner/curator keys."
+      }
+    },
+    {
+      "_order": 1094,
+      "id": "source:849790fe761fc50400989de4",
+      "value": {
+        "url": "https://app.morpho.org/arc/vault/0x8E357432CC12ff425c36432F312968aEb16112AF/galaxy-usdc",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": null,
+        "location": "Core roles",
+        "excerpt": "0x032a292DE0127FdEf849EfF31b5b4DF7E5f069C0",
+        "assertion": "Exact owner and curator addresses are disclosed; their off-chain signing safeguards are not."
+      }
+    },
+    {
+      "_order": 1305,
+      "id": "source:5b6bc11734f685494fe0fdb6",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-09T10:33:00Z",
+        "datumAsOf": null,
+        "location": "Advanced Liquidity Curation and In-Kind Redemptions",
+        "excerpt": "It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "Contract-level exit exposure does not establish enforceable legal segregation or insolvency protection."
+      }
+    },
+    {
+      "_order": 1306,
+      "id": "source:852245ca619f53747baafad6",
+      "value": {
+        "url": "https://explorer.arc.io/api/v2/smart-contracts/0x8e357432cc12ff425c36432f312968aeb16112af",
+        "observedAt": "2026-10-09T10:33:00Z",
+        "datumAsOf": null,
+        "location": "Published VaultV2 source, TOTAL ASSETS and GATES",
+        "excerpt": "Adapters are responsible for reporting to the vault how much their investments are worth at any time",
+        "assertion": "The exact contract publishes accounting and gate mechanics, not a Galaxy holder legal custody or insolvency instrument."
+      }
+    },
+    {
+      "_order": 1820,
+      "id": "source:5726315ddd216be7fcf6a24c",
+      "value": {
+        "url": "https://docs.curation.galaxy.com/legal/terms-of-use",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "§3.2 Liquidity Constraints (Galaxy Curation Covered Vault Terms of Use)",
+        "excerpt": "We do not guarantee withdrawal timing or that transactions executed by a Covered Vault in connection with your assets will be executed at any particular price or amount. Withdrawals, redemptions, and exits may be subject to liquidity-related mechanisms and restrictions in Covered Vaults or in Protocols.",
+        "assertion": "The curator's binding terms expressly disclaim any withdrawal-timing guarantee and condition exits on onchain liquidity mechanisms, publishing no maximum cash-realization interval for the vault's lending sleeve."
+      }
+    },
+    {
+      "_order": 1821,
+      "id": "source:3524a5a99ca205731486beb2",
+      "value": {
+        "url": "https://docs.curation.galaxy.com/risk/risk-factors.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Liquidity Risk",
+        "excerpt": "Depositors should not assume that their position in any Galaxy vault can be fully liquidated on demand under all market conditions. While the absence of lock-up mechanics means there is no contractual restriction on withdrawal, the practical ability to withdraw may be temporarily constrained by market utilization conditions.",
+        "assertion": "The curator publishes that no lock-up exists but that withdrawal capacity depends on utilization, and supplies no per-sleeve deadline or realization maximum."
+      }
+    },
+    {
+      "_order": 1822,
+      "id": "source:daf267a4e706c0871a68d7b6",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": null,
+        "location": "In-Kind Redemptions with forceDeallocate",
+        "excerpt": "It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "The framework's guaranteed exit converts a vault claim into a direct lending position rather than cash, so it bounds exit eligibility but not cash realization."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1010,
+      "id": "surface:512d9a6c34b8f113aa75d7b5",
+      "value": "https://explorer.arc.io/api/v2/smart-contracts/0x34cd04070dd72b14e241112f6d83812df5af7fcd"
+    },
+    {
+      "_order": 1012,
+      "id": "surface:efdc42cf04253020de9c9934",
+      "value": "https://www.galaxy.com/asset-management-and-infrastructure-solutions"
+    },
+    {
+      "_order": 1013,
+      "id": "surface:fc5229fec37adfa85e7ef96f",
+      "value": "https://explorer.arc.io/api/v2/smart-contracts/0xee0080203a76690bca40670dfd0cd1c30fab7c2c"
+    },
+    {
+      "_order": 2621,
+      "id": "surface:f09d988295412685e115f97a",
+      "value": "https://investor.galaxy.com/news-releases/news-release-details/galaxy-launches-institutional-vault-curator"
+    },
+    {
+      "_order": 2622,
+      "id": "surface:665f8d196e504afa3bef2e25",
+      "value": "https://app.morpho.org/arc/vault/0x8E357432CC12ff425c36432F312968aEb16112AF/galaxy-usdc"
+    },
+    {
+      "_order": 2703,
+      "id": "surface:1431ac7f3dcc50fbd1febba7",
+      "value": "https://explorer.arc.io/api/v2/smart-contracts/0x8e357432cc12ff425c36432f312968aeb16112af"
+    },
+    {
+      "_order": 2978,
+      "id": "surface:3299de3088b0b3499dad820e",
+      "value": "https://curation.galaxy.com/vaults/0x8e357432cc12ff425c36432f312968aeb16112af"
+    }
+  ]
+}

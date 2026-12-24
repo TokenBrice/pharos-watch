@@ -1,0 +1,141 @@
+{
+  "entries": [
+    {
+      "_order": 328,
+      "id": "uw-fidd-fidelity-2d05fb8170d647d4",
+      "assetId": "fidd-fidelity",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:680c1bc3d8d777289ef65a58",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-04T22:03:48Z",
+      "reviewer": "Issue 1707 fresh primary-evidence review 2026-11-04",
+      "sourcesRefs": [
+        "source:7930a285dffaef8bc5fe618d",
+        "source:a969760e3b85fad189300e39"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5590316971a6f3bead3c99bc",
+        "surface:1b91e10b93df1c043b612677",
+        "surface:4ea813212e616c38fcf1a646",
+        "surface:6e1836d355ccadd392bccd34",
+        "surface:661c757c5112aac6b6d03d85"
+      ],
+      "rationale": "The September 30 report, examined October 26, records USD 20,789,144.46 cash deposits separately from the Treasury CUSIP maturity roster and names BNY Mellon as the sole segregated-account provider. It still gives no contractual maximum maturity or demand-deposit characterization for the bank cash. The re-read FIDD terms permit deposit accounts without specifying their tenor. Cash liquidity and the Treasury mandate cannot supply a deposit maturity maximum."
+    },
+    {
+      "_order": 2020,
+      "id": "xnd-20261106-fidd-fidelity-capacity",
+      "assetId": "fidd-fidelity",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:fidd-fidelity:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:b365694ac79ee110b1e5dfbf",
+        "source:d445247925847efa334d772e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:af87affc68c9bade4cf93c8c",
+        "surface:5590316971a6f3bead3c99bc"
+      ],
+      "rationale": "FIDD issuer terms establish eligible-account dollar redemption, while Fidelity Crypto publishes \"$5,000,000\" as the maximum FIDD trade-order size subject to market/network conditions. That broker order ceiling is not issuer-wide funded executable redemption capacity; the issuer's generally-instant/two-business-day timing expressly permits additional time and quantifies no funded buffer."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 387,
+      "id": "source:7930a285dffaef8bc5fe618d",
+      "value": {
+        "url": "https://www.fidelitydigitalassets.com/fidd-terms",
+        "observedAt": "2026-10-03T23:16:31Z",
+        "datumAsOf": "2026-04-13",
+        "location": "Section 3(4)",
+        "excerpt": "deposit accounts at U.S. state or federally chartered depository institutions.",
+        "assertion": "Deposit mandate does not identify demand versus term deposits or maximum maturity."
+      }
+    },
+    {
+      "_order": 2694,
+      "id": "source:a969760e3b85fad189300e39",
+      "value": {
+        "url": "https://fwc.widen.net/content/azzc1igqzr/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf?u=5lvvtn&download=true",
+        "observedAt": "2026-11-04T22:03:48Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Reserve report p.4 and p.5 (PDF pp.8-9), cash and note 4",
+        "excerpt": "Cash deposits are not eligible for FDIC insurance.",
+        "assertion": "September cash of USD 20,789,144.46 is held in segregated BNY Mellon deposit accounts; neither the cash row nor note 4 identifies a contractual maturity maximum or demand-deposit character."
+      }
+    },
+    {
+      "_order": 2893,
+      "id": "source:b365694ac79ee110b1e5dfbf",
+      "value": {
+        "url": "https://www.fidelity.com/crypto/help/trading/trading-basics",
+        "observedAt": "2026-11-06T19:27:19Z",
+        "datumAsOf": null,
+        "location": "Maximum crypto trade order size",
+        "excerpt": "$5,000,000 for bitcoin (BTC), ethereum (ETH), and Fidelity Digital Dollar ℠ (FIDD)",
+        "assertion": "Fidelity Crypto accounts and IRAs publish a FIDD order ceiling subject to market and network conditions; this is an order limit, not issuer-wide funded redemption inventory."
+      }
+    },
+    {
+      "_order": 2894,
+      "id": "source:d445247925847efa334d772e",
+      "value": {
+        "url": "https://www.fidelitydigitalassets.com/fidd-terms",
+        "observedAt": "2026-11-06T19:27:19Z",
+        "datumAsOf": "2026-04-13",
+        "location": "FIDD terms / redemption",
+        "excerpt": "In some cases, redemption may require additional time.",
+        "assertion": "FIDD issuer terms updated 13 April 2026 establish dollar redemption for eligible Crypto Accounts and describe generally instantaneous/no-later-than-two-business-day redemption with an express additional-time qualification; no funded aggregate amount is quantified."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 948,
+      "id": "surface:5590316971a6f3bead3c99bc",
+      "value": "https://www.fidelitydigitalassets.com/fidd-terms"
+    },
+    {
+      "_order": 949,
+      "id": "surface:1b91e10b93df1c043b612677",
+      "value": "https://www.fidelitydigitalassets.com/stablecoin"
+    },
+    {
+      "_order": 950,
+      "id": "surface:4ea813212e616c38fcf1a646",
+      "value": "https://www.fidelitydigitalassets.com/stablecoin-developer-resources"
+    },
+    {
+      "_order": 951,
+      "id": "surface:6e1836d355ccadd392bccd34",
+      "value": "https://fwc.widen.net/s/jgdsvvsknq/fidelity-digital-assets---fidd-reserve-attestation-report---august-2026"
+    },
+    {
+      "_order": 3473,
+      "id": "surface:661c757c5112aac6b6d03d85",
+      "value": "https://fwc.widen.net/content/azzc1igqzr/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf?u=5lvvtn&download=true"
+    },
+    {
+      "_order": 3593,
+      "id": "surface:af87affc68c9bade4cf93c8c",
+      "value": "https://www.fidelity.com/crypto/help/trading/trading-basics"
+    }
+  ]
+}

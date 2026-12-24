@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import {
-  decodeSelectorState,
-  highestValidStep,
   isValidSelectorSnapshotId,
   softConfirmationForHorizon,
   toSelectorInput,
@@ -468,6 +466,3 @@ function formatTimestamp(timestamp: number): string {
     return "earlier";
   }
 }
-
-export { decodeSelectorState, highestValidStep, useSelector };
-export type { UseSelectorResult } from "@/hooks/use-selector";

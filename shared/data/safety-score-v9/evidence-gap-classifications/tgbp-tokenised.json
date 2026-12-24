@@ -1,0 +1,632 @@
+{
+  "entries": [
+    {
+      "_order": 581,
+      "id": "uw-tgbp-tokenised-774ec4c11f0ac912",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1682e4b3f3e78e540101414c",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:e089cd7f8349cfb1ee2dd2d1",
+        "source:422a7c0b48939a4a2509585b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:aee2efd7230d6f187b4e2583",
+        "surface:863c859247b5684a736b952e"
+      ],
+      "rationale": "August reserve table and April report disclose cash accounts, bonds and money-market fund aggregate balances only. Issuer site, archive and terms do not identify current bank/obligor/fund keys, contractual maximum maturities or slice-specific cash-realization windows. Generic eligible UK Treasuries and liquid assets cannot establish current bond identity, maturity or immediate realization."
+    },
+    {
+      "_order": 582,
+      "id": "uw-tgbp-tokenised-4996309e83798727",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1682e4b3f3e78e540101414c",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:e089cd7f8349cfb1ee2dd2d1",
+        "source:422a7c0b48939a4a2509585b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:aee2efd7230d6f187b4e2583",
+        "surface:863c859247b5684a736b952e"
+      ],
+      "rationale": "August reserve table and April report disclose cash accounts, bonds and money-market fund aggregate balances only. Issuer site, archive and terms do not identify current bank/obligor/fund keys, contractual maximum maturities or slice-specific cash-realization windows. Generic eligible UK Treasuries and liquid assets cannot establish current bond identity, maturity or immediate realization."
+    },
+    {
+      "_order": 583,
+      "id": "uw-tgbp-tokenised-64aa015773ccce0a",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1682e4b3f3e78e540101414c",
+        "factorKey": "obligorConcentration",
+        "pillar": "backing",
+        "requiredDatum": "issuerOrObligorKey",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:e089cd7f8349cfb1ee2dd2d1",
+        "source:422a7c0b48939a4a2509585b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:aee2efd7230d6f187b4e2583",
+        "surface:863c859247b5684a736b952e"
+      ],
+      "rationale": "August reserve table and April report disclose cash accounts, bonds and money-market fund aggregate balances only. Issuer site, archive and terms do not identify current bank/obligor/fund keys, contractual maximum maturities or slice-specific cash-realization windows. Generic eligible UK Treasuries and liquid assets cannot establish current bond identity, maturity or immediate realization."
+    },
+    {
+      "_order": 584,
+      "id": "uw-tgbp-tokenised-5ffc3ffcd7cdabce",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:363268f8b18b7767c6181786",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:e089cd7f8349cfb1ee2dd2d1",
+        "source:422a7c0b48939a4a2509585b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:aee2efd7230d6f187b4e2583",
+        "surface:863c859247b5684a736b952e"
+      ],
+      "rationale": "August reserve table and April report disclose cash accounts, bonds and money-market fund aggregate balances only. Issuer site, archive and terms do not identify current bank/obligor/fund keys, contractual maximum maturities or slice-specific cash-realization windows. Generic eligible UK Treasuries and liquid assets cannot establish current bond identity, maturity or immediate realization."
+    },
+    {
+      "_order": 585,
+      "id": "uw-tgbp-tokenised-52b5fe382ef54e1e",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:363268f8b18b7767c6181786",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:e089cd7f8349cfb1ee2dd2d1",
+        "source:422a7c0b48939a4a2509585b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:aee2efd7230d6f187b4e2583",
+        "surface:863c859247b5684a736b952e"
+      ],
+      "rationale": "August reserve table and April report disclose cash accounts, bonds and money-market fund aggregate balances only. Issuer site, archive and terms do not identify current bank/obligor/fund keys, contractual maximum maturities or slice-specific cash-realization windows. Generic eligible UK Treasuries and liquid assets cannot establish current bond identity, maturity or immediate realization."
+    },
+    {
+      "_order": 586,
+      "id": "uw-tgbp-tokenised-94da9ee9d9af4968",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:363268f8b18b7767c6181786",
+        "factorKey": "obligorConcentration",
+        "pillar": "backing",
+        "requiredDatum": "issuerOrObligorKey",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:e089cd7f8349cfb1ee2dd2d1",
+        "source:422a7c0b48939a4a2509585b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:aee2efd7230d6f187b4e2583",
+        "surface:863c859247b5684a736b952e"
+      ],
+      "rationale": "August reserve table and April report disclose cash accounts, bonds and money-market fund aggregate balances only. Issuer site, archive and terms do not identify current bank/obligor/fund keys, contractual maximum maturities or slice-specific cash-realization windows. Generic eligible UK Treasuries and liquid assets cannot establish current bond identity, maturity or immediate realization."
+    },
+    {
+      "_order": 587,
+      "id": "uw-tgbp-tokenised-377fa69708c3ef09",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d6d53f52dd022a95bfdead6c",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:e089cd7f8349cfb1ee2dd2d1",
+        "source:422a7c0b48939a4a2509585b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:aee2efd7230d6f187b4e2583",
+        "surface:863c859247b5684a736b952e"
+      ],
+      "rationale": "August reserve table and April report disclose cash accounts, bonds and money-market fund aggregate balances only. Issuer site, archive and terms do not identify current bank/obligor/fund keys, contractual maximum maturities or slice-specific cash-realization windows. Generic eligible UK Treasuries and liquid assets cannot establish current bond identity, maturity or immediate realization."
+    },
+    {
+      "_order": 588,
+      "id": "uw-tgbp-tokenised-b4626eff14609e01",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d6d53f52dd022a95bfdead6c",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:e089cd7f8349cfb1ee2dd2d1",
+        "source:422a7c0b48939a4a2509585b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:aee2efd7230d6f187b4e2583",
+        "surface:863c859247b5684a736b952e"
+      ],
+      "rationale": "August reserve table and April report disclose cash accounts, bonds and money-market fund aggregate balances only. Issuer site, archive and terms do not identify current bank/obligor/fund keys, contractual maximum maturities or slice-specific cash-realization windows. Generic eligible UK Treasuries and liquid assets cannot establish current bond identity, maturity or immediate realization."
+    },
+    {
+      "_order": 589,
+      "id": "uw-tgbp-tokenised-356b662e6e189ffd",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d6d53f52dd022a95bfdead6c",
+        "factorKey": "obligorConcentration",
+        "pillar": "backing",
+        "requiredDatum": "issuerOrObligorKey",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:e089cd7f8349cfb1ee2dd2d1",
+        "source:422a7c0b48939a4a2509585b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:aee2efd7230d6f187b4e2583",
+        "surface:863c859247b5684a736b952e"
+      ],
+      "rationale": "August reserve table and April report disclose cash accounts, bonds and money-market fund aggregate balances only. Issuer site, archive and terms do not identify current bank/obligor/fund keys, contractual maximum maturities or slice-specific cash-realization windows. Generic eligible UK Treasuries and liquid assets cannot establish current bond identity, maturity or immediate realization."
+    },
+    {
+      "_order": 590,
+      "id": "uw-tgbp-tokenised-47fe386911993e96",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:tgbp-tokenised:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:0262026b1cfb533617965d93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:c89108e72348ca6d2401844d"
+      ],
+      "rationale": "BCP direct redemption's numeric all-in fee and finite settlement bound are not published in issuer terms/site/archive. Buying or receiving free is not redeeming free. StableRegistry's 0 bps/5-business-day claims have no cited primary tariff/SLA and cannot override BCP terms allowing fees, delays and limits. Archax OTC is a different cohort."
+    },
+    {
+      "_order": 591,
+      "id": "uw-tgbp-tokenised-6dd6a11335f00e03",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:tgbp-tokenised:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:0262026b1cfb533617965d93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:ce2bb3baf1efceb31cda1b40",
+        "surface:c89108e72348ca6d2401844d"
+      ],
+      "rationale": "BCP direct redemption's numeric all-in fee and finite settlement bound are not published in issuer terms/site/archive. Buying or receiving free is not redeeming free. StableRegistry's 0 bps/5-business-day claims have no cited primary tariff/SLA and cannot override BCP terms allowing fees, delays and limits. Archax OTC is a different cohort."
+    },
+    {
+      "_order": 1293,
+      "id": "campaign-lane51-tgbp-tokenised-reserve-composition",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane51Tokenised)",
+      "sourcesRefs": [
+        "source:43e1969fd046f5e39616bb8f",
+        "source:9bb3038fced4a6bc3733dc3d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:aee2efd7230d6f187b4e2583"
+      ],
+      "rationale": "Current archive and latest report were reviewed. Existing August class amounts remain historical and the retained 22.440424% bonds holding lacks instrument/issuer classification. No newer dated complete classified reserve mix is published on these reviewed surfaces. Keep the known amounts and their original dates; do not relabel bonds as sovereign bills or refresh composition from October token supply."
+    },
+    {
+      "_order": 1845,
+      "id": "rs2-023-tg-7796-inc-0466d652",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "control:bridge-meta:tgbp-tokenised:779604d24d29a2917ec8",
+        "exposureId": null,
+        "factorKey": "incidentState",
+        "pillar": "control",
+        "requiredDatum": "incidentState",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:456db9713a09cf98d1034d15",
+        "source:2e714bcb2ec2d4229a97dd0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:8cb874c511a3d08016c0189d",
+        "surface:9f8f0b60cf7a4365b3d4ce0e"
+      ],
+      "rationale": "No deployment-scoped incident register, status page, post-mortem or explicit negative-incident disposition is published for the Solana tGBP lane: the issuer surfaces carry reserve and audit evidence only, and the legal terms reserve unilateral suspension powers without any incident history. The compiled incidentState factor therefore stays unknown and no negative incident review can be authored from issuer evidence. This records issuer non-disclosure only: it asserts no incident-free finding and leaves the incident datum open."
+    },
+    {
+      "_order": 1846,
+      "id": "rs2-023-tg-7796-221d60da",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "control:bridge-meta:tgbp-tokenised:779604d24d29a2917ec8",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "control:bridge-meta:tgbp-tokenised:779604d24d29a2917ec8",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:3714bf74ac1f3a34f69d1667",
+        "source:456db9713a09cf98d1034d15",
+        "source:2e714bcb2ec2d4229a97dd0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:8cb874c511a3d08016c0189d",
+        "surface:9f8f0b60cf7a4365b3d4ce0e"
+      ],
+      "rationale": "The Solana tGBP lane compiles as the merged bridge-meta control bridge-meta:tgbp-tokenised:779604d24d29a2917ec8 (deployment solana:2zMqyX4AYCk6mgy5UZ2S7zUaLxwERhK5WjqDzkPPbSpW) over the authored Solana OFT mint multisig, OFT store and program upgrade authority rows. BCP Technologies publishes reserve attestations, OpenZeppelin audit links and per-chain explorer links for token addresses, and its FAQ confirms eight deployments including Solana, but publishes no mint-authority or OFT owner address, no multisig signer set or threshold, no OFT peer or rate-limit configuration, no cap semantics or economic-loss scope and no incident register. The controlling legal terms go further and state that tGBP 'currently operates solely on the Ethereum blockchain', so the Solana lane's control identity is not acknowledged by any issuer surface. This records issuer non-disclosure only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound for this lane, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1847,
+      "id": "rs2-023-tg-inv-43f7bfef",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "componentKey": "deployment-controls",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "deployment-controls",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:3714bf74ac1f3a34f69d1667",
+        "source:456db9713a09cf98d1034d15",
+        "source:2e714bcb2ec2d4229a97dd0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f1d0109e274eee1f77f2b80",
+        "surface:c0245c5cc144d6b86c34ba6c",
+        "surface:8cb874c511a3d08016c0189d",
+        "surface:9f8f0b60cf7a4365b3d4ce0e"
+      ],
+      "rationale": "The tGBP control inventory is not admitted as known: the issuer publishes reserve attestations, audit links and a per-chain contract register, but no control inventory - no minter or mint-authority identity, no OFT owner/peer configuration, no signer sets or thresholds, no reconciliation, cap, economic-loss or materiality semantics, and no incident disposition for any of the eight deployments; the legal terms acknowledge only Ethereum. The compiled deployment-controls component therefore stays bounded-unknown. This records issuer non-disclosure only: it asserts no complete-control claim and leaves the inventory gap open."
+    },
+    {
+      "_order": 2060,
+      "id": "xnd-20261106-tgbp-tokenised-capacity",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:tgbp-tokenised:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:43Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:4d12a69ca21d65f58050894d",
+        "source:131bae26677da588b212fd9c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9f8f0b60cf7a4365b3d4ce0e",
+        "surface:8cb874c511a3d08016c0189d"
+      ],
+      "rationale": "BCP terms and the product FAQ document conditional direct GBP redemption but no executable amount/limit, funded facility size or completion SLA. Reserve backing and par entitlement are not processing capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 628,
+      "id": "source:e089cd7f8349cfb1ee2dd2d1",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-08-31.pdf",
+        "observedAt": "2026-10-03T23:15:36Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Page 2 reserve table, visually inspected",
+        "excerpt": "Cash Accounts\nBonds\nMoney Market Funds",
+        "assertion": "Latest report publishes three class totals, but no bank/bond obligor/fund roster, contractual maximum maturity or realization horizon."
+      }
+    },
+    {
+      "_order": 629,
+      "id": "source:422a7c0b48939a4a2509585b",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/terms",
+        "observedAt": "2026-10-03T23:15:36Z",
+        "datumAsOf": "2026-01-06",
+        "location": "Section 6 reserves",
+        "excerpt": "We hold the backing reserve in liquid assets, such as Money Market Funds, UK Treasuries and bank deposits, as permitted and in accordance with the FCA’s rules and requirements as enforced time to time.",
+        "assertion": "Eligible classes and liquidity descriptions do not identify current obligors, numeric maturities or cash-realization windows."
+      }
+    },
+    {
+      "_order": 630,
+      "id": "source:0262026b1cfb533617965d93",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/terms",
+        "observedAt": "2026-10-03T23:15:36Z",
+        "datumAsOf": "2026-01-06",
+        "location": "Section 3 issuance/redemption",
+        "excerpt": "We reserve the right to impose limits or fees on issuance and redemption transactions.",
+        "assertion": "Direct redemption is disclosed, but no numeric all-in fee schedule or finite completion SLA for eligible direct customers."
+      }
+    },
+    {
+      "_order": 1439,
+      "id": "source:43e1969fd046f5e39616bb8f",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/transparency",
+        "observedAt": "2026-10-09T10:36:27Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Proof of reserve attestations / onchain supply snapshot",
+        "excerpt": "August 2026 Reserve Attestation · 31 August 2026",
+        "assertion": "The archive lists August as its newest report. The separate October 9 timestamp is expressly a token-count snapshot, not reserve holdings."
+      }
+    },
+    {
+      "_order": 1440,
+      "id": "source:9bb3038fced4a6bc3733dc3d",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-08-31.pdf",
+        "observedAt": "2026-10-09T10:36:27Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Purpose and Responsibilities of the Company, PDF page 1",
+        "excerpt": "This engagement was conducted as an agreed-upon procedures engagement and does not constitute an audit, review, or other assurance engagement.",
+        "assertion": "The report provides dated historical findings, not current independently assured composition or missing bond identities."
+      }
+    },
+    {
+      "_order": 2521,
+      "id": "source:456db9713a09cf98d1034d15",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/faq",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Which blockchain networks support tGBP?",
+        "excerpt": "The contract register lists tGBP deployments across Ethereum, Base, Solana, Arbitrum, Polygon, BNB Chain, Gnosis Chain and Avalanche. Always verify the contract address before transacting.",
+        "assertion": "Confirms the Solana deployment exists but discloses no control, authority, cap or incident fact for it; minting and redemption are described only as an onboarding-gated issuer service."
+      }
+    },
+    {
+      "_order": 2522,
+      "id": "source:2e714bcb2ec2d4229a97dd0e",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/terms",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "11. Blockchain Operations, Supported Blockchains and Smart Contract Modifications",
+        "excerpt": "tGBP currently operates solely on the Ethereum blockchain (the 'Supported Blockchain') ... BCP may, in its sole discretion, suspend certain or all tGBP-related activities. This may include the minting (tokenisation of GBP), redemption ... and transfers of tGBP.",
+        "assertion": "The controlling legal terms acknowledge only Ethereum while the marketing site lists eight chains including Solana, and reserve unilateral suspension powers; no control identity, OFT administration, cap semantics or incident disposition is published for the Solana lane."
+      }
+    },
+    {
+      "_order": 2523,
+      "id": "source:3714bf74ac1f3a34f69d1667",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/transparency",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Proof of reserve attestations; Contract assurance; Onchain evidence",
+        "excerpt": "Independent accounts reports provide a dated view of the assets held against issued tGBP ... OpenZeppelin has independently reviewed the tGBP smart contracts ... Use the official explorer links below to inspect issued supply and contract activity.",
+        "assertion": "Publishes reserve attestations, contract-audit links and per-chain explorer links for the token addresses only: no minter or mint-authority address, OFT owner/peer configuration, multisig signer set or threshold, cap semantics or incident register for the Solana deployment."
+      }
+    },
+    {
+      "_order": 2821,
+      "id": "source:4d12a69ca21d65f58050894d",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/terms",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2026-01-06",
+        "location": "Section 3, Issuance and Redemption",
+        "excerpt": "We reserve the right to impose limits or fees on issuance and redemption transactions.",
+        "assertion": "BCP Technologies terms document KYC/AML-gated 1:1 tGBP redemption for GBP, without quantifying a redemption limit or facility."
+      }
+    },
+    {
+      "_order": 2822,
+      "id": "source:131bae26677da588b212fd9c",
+      "value": {
+        "url": "https://www.tokenisedgbp.com/faq",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": null,
+        "location": "Can I redeem tGBP for GBP?",
+        "excerpt": "Eligible verified clients can redeem tGBP through the Tokenised GBP minting service.",
+        "assertion": "Current FAQ confirms the direct verified-client redemption service; it publishes no executable redemption amount or completion SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1681,
+      "id": "surface:2f1d0109e274eee1f77f2b80",
+      "value": "https://www.tokenisedgbp.com/"
+    },
+    {
+      "_order": 1682,
+      "id": "surface:c0245c5cc144d6b86c34ba6c",
+      "value": "https://www.tokenisedgbp.com/transparency"
+    },
+    {
+      "_order": 1683,
+      "id": "surface:9f8f0b60cf7a4365b3d4ce0e",
+      "value": "https://www.tokenisedgbp.com/terms"
+    },
+    {
+      "_order": 1684,
+      "id": "surface:ce2bb3baf1efceb31cda1b40",
+      "value": "https://www.tokenisedgbp.com/blog"
+    },
+    {
+      "_order": 1685,
+      "id": "surface:aee2efd7230d6f187b4e2583",
+      "value": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-08-31.pdf"
+    },
+    {
+      "_order": 1686,
+      "id": "surface:863c859247b5684a736b952e",
+      "value": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-04-30.pdf"
+    },
+    {
+      "_order": 1687,
+      "id": "surface:c89108e72348ca6d2401844d",
+      "value": "https://stableregistry.com/contracts/tgbp-on-ethereum/"
+    },
+    {
+      "_order": 3387,
+      "id": "surface:8cb874c511a3d08016c0189d",
+      "value": "https://www.tokenisedgbp.com/faq"
+    }
+  ]
+}

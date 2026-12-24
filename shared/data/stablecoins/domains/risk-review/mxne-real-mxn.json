@@ -18,10 +18,14 @@
       {
         "label": "Stellar issuer account",
         "url": "https://horizon.stellar.org/accounts/GCQCNWT22JDLENQAVIE6DRJGHWAQ6EX2H5ABGPV55EJUPPZM5UA7KHZR"
+      },
+      {
+        "label": "MXNe Base verified BraleToken implementation",
+        "url": "https://base.blockscout.com/address/0xe636c0398af55e5c1b70ec542edc5afc20395179"
       }
     ],
     "sourceFreeRationale": "Resolved from Pharos stablecoin metadata by the blacklistability resolver; no separate manual override source is attached.",
-    "evidence": "Re-reviewed 2026-10-19. Census chainShares are absent; measured supplies total 7,945,689.85 MXNe: Solana 98.7154% (7,843,617.462493547 at finalized slot 458730413), Base 1.2846% (102,072.383683 at block 52800645), Stellar 0 (asset record exists with auth_revocable and auth_clawback_enabled true, but no trustlines or issued amount). Solana is the material deployment. Its SPL mint 6zYgzrT7X2wi9a9NeMtUvUWLLmf2a8vBsbYkocYdB9wa returned mintAuthority and freezeAuthority both 3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH at that slot; the authority account is System-Program-owned, non-executable and zero-data in the reviewed mint-authority census. The assigned freeze authority can freeze any holder token account, so the material deployment carries an active holder-targeted control. Base is sub-threshold but independently exposes BraleToken ControlledAccessType.Deny: at block 52800645 isAllowed(0x...dEaD)=true with hasRole(CONTROLLED_ACCESS_ROLE,0x...dEaD)=false, and MODERATOR_ROLE holder 0xb180f98037a63a3dca66b6b4ddbf250265b65110 returned true. Stellar controls are disclosed but have no supply. Pharos reports 78,180.4 peggedMXN circulating, inconsistent with measured on-chain supply; the denominator is the measured total.",
+    "evidence": "Re-reviewed 2026-10-19. Census chainShares are absent; measured supplies total 7,945,689.85 MXNe: Solana 98.7154% (7,843,617.462493547 at finalized slot 458730413), Base 1.2846% (102,072.383683 at block 52800645), Stellar 146 MXNe across 7 authorized trustlines (auth_revocable and auth_clawback_enabled true; read at ledger 66137123 on 2026-12-22 and not part of the measured total). Solana is the material deployment. Its SPL mint 6zYgzrT7X2wi9a9NeMtUvUWLLmf2a8vBsbYkocYdB9wa returned mintAuthority and freezeAuthority both 3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH at that slot; the authority account is System-Program-owned, non-executable and zero-data in the reviewed mint-authority census. The assigned freeze authority can freeze any holder token account, so the material deployment carries an active holder-targeted control. Base is sub-threshold but independently exposes BraleToken ControlledAccessType.Deny: at block 52800645 isAllowed(0x...dEaD)=true with hasRole(CONTROLLED_ACCESS_ROLE,0x...dEaD)=false, and MODERATOR_ROLE holder 0xb180f98037a63a3dca66b6b4ddbf250265b65110 returned true. Stellar controls are disclosed and its supply is immaterial. Pharos reports 78,180.4 peggedMXN circulating, inconsistent with measured on-chain supply; the denominator is the measured total. The current Base implementation also carries clawback(address,uint256,string): the MINTER_ROLE holder (0xb180f98037a63a3dca66b6b4ddbf250265b65110) can burn a denylisted account's balance, including while paused.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -66,7 +70,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "MXNe is issuer-minted natively by Brale on Base (MINTER_ROLE verified on-chain), Solana, and Stellar; no bridge carries the claim.",
+    "summary": "MXNe is issuer-minted natively by Brale on Base, Celo, and Polygon (MINTER_ROLE verified on-chain), Solana, and Stellar; no bridge carries the claim.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-4 (lead dai-makerdao)",
     "confidence": "verified",
@@ -101,6 +105,50 @@
             "url": "https://brale.xyz/"
           }
         ]
+      },
+      {
+        "id": "celo:0x5dbe3ff971090450dbe4eac90b1e5580206522f5",
+        "destinationChain": "celo",
+        "contractAddress": "0x5dbe3ff971090450dbe4eac90b1e5580206522f5",
+        "protocol": "Brale native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "MXNe is issuer-minted natively on Celo (Brale MINTER_ROLE EOA covered by the reviewed mint-authority controls).",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "sources": [
+          {
+            "label": "Brale token contracts",
+            "url": "https://docs.brale.xyz/coverage/token-contracts"
+          }
+        ],
+        "observedBlock": 86084398
+      },
+      {
+        "id": "polygon:0x615c2f42919c7fed56a44a5c62d5ef73f748fd0f",
+        "destinationChain": "polygon",
+        "contractAddress": "0x615c2f42919c7fed56a44a5c62d5ef73f748fd0f",
+        "protocol": "Brale native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "MXNe is issuer-minted natively on Polygon (Brale MINTER_ROLE EOA covered by the reviewed mint-authority controls).",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "sources": [
+          {
+            "label": "Brale token contracts",
+            "url": "https://docs.brale.xyz/coverage/token-contracts"
+          }
+        ],
+        "observedBlock": 99519754
       },
       {
         "id": "solana:6zYgzrT7X2wi9a9NeMtUvUWLLmf2a8vBsbYkocYdB9wa",

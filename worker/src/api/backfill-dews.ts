@@ -243,6 +243,7 @@ async function handlePruneHistoryRepair(
   dryRun: boolean,
 ): Promise<Response> {
   const stablecoinParam = url.searchParams.get("stablecoin");
+  if (stablecoinParam !== null && !stablecoinParam.trim()) return errorResponse(400, "stablecoin must not be blank");
   const resolvedStablecoin = stablecoinParam
     ? resolvePsiInclusiveStablecoinId(stablecoinParam)
     : null;
@@ -369,11 +370,11 @@ function historicalBacktestResponse(
 }
 
 async function handleHistoricalBacktest(db: D1Database): Promise<Response> {
-  const selectEvents = (withPeerReceipt: boolean) => db
+  const events = await db
     .prepare(
       `SELECT events.id, events.stablecoin_id, events.started_at, events.ended_at, events.peak_deviation_bps,
               events.start_price, events.peg_reference, events.direction,
-              ${withPeerReceipt ? "events.peer_basis_json," : ""}
+              events.peer_basis_json,
               events.peg_type, events.provenance_audit_verdict,
               events.admitted_coverage_json, events.disposition, events.confirmation_sources, events.pending_reason,
               events.price_coverage_json, events.last_trusted_price_at, events.price_coverage_gap_started_at, canonical.incident_key,
@@ -389,11 +390,6 @@ async function handleHistoricalBacktest(db: D1Database): Promise<Response> {
         ORDER BY events.started_at ASC, events.id ASC`,
     )
     .all<DepegEventRow>();
-
-  const events = await selectEvents(true).catch((error: unknown) => {
-    if (error instanceof Error && /no such column: events\.peer_basis_json\b/i.test(error.message)) return selectEvents(false);
-    throw error;
-  });
 
   const completed = events.results.filter((event) => event.ended_at != null && event.is_effective !== 0);
   if (completed.length === 0) {

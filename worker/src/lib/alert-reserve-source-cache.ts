@@ -40,49 +40,13 @@ export function assessAlertReserveSourceCache(
   }
 
   const ageSeconds = options.nowSec - envelope.publishedAt;
-  if (ageSeconds < 0) {
-    return {
-      state: "corrupt",
-      ageSeconds,
-      generation: envelope.generation,
-      envelope,
-    };
+  const result = (state: ReserveAlertSourceState) => ({ state, ageSeconds, generation: envelope.generation, envelope });
+  if (ageSeconds < 0) return result("corrupt");
+  if (envelope.generation !== (options.expectedGeneration ?? ALERT_RESERVE_SOURCE_GENERATION)) {
+    return result("wrong-generation");
   }
-
-  const expectedGeneration = options.expectedGeneration ?? ALERT_RESERVE_SOURCE_GENERATION;
-  if (envelope.generation !== expectedGeneration) {
-    return {
-      state: "wrong-generation",
-      ageSeconds,
-      generation: envelope.generation,
-      envelope,
-    };
-  }
-
-  if (ageSeconds > options.producerIntervalSec * ALERT_RESERVE_SOURCE_STALE_PRODUCER_INTERVALS) {
-    return {
-      state: "stale",
-      ageSeconds,
-      generation: envelope.generation,
-      envelope,
-    };
-  }
-
-  if (!envelope.continuous) {
-    return {
-      state: "recovering",
-      ageSeconds,
-      generation: envelope.generation,
-      envelope,
-    };
-  }
-
-  return {
-    state: "ok",
-    ageSeconds,
-    generation: envelope.generation,
-    envelope,
-  };
+  if (ageSeconds > options.producerIntervalSec * ALERT_RESERVE_SOURCE_STALE_PRODUCER_INTERVALS) return result("stale");
+  return result(envelope.continuous ? "ok" : "recovering");
 }
 
 export function buildAlertReserveSourceEnvelope(

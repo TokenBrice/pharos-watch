@@ -1,0 +1,412 @@
+{
+  "entries": [
+    {
+      "_order": 354,
+      "id": "uw-scusd-rings-796c042be48da890",
+      "assetId": "scusd-rings",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R21)",
+      "sourcesRefs": [
+        "source:a926e9fddb10388ee0023420",
+        "source:61f6f76164b90c949c501212"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:26a4c9ab7c0631c4c7cd812a",
+        "surface:d06c2ce933c0715a1facf3d6",
+        "surface:d430f529433c048cc51673a3",
+        "surface:6f029ddc76027fcaf60e3509",
+        "surface:8e938d28d91fb58b1dbf60e0",
+        "surface:f3660cd8cee8660b6ca70a4f",
+        "surface:94954c428c861668d99c328f",
+        "surface:b51c4c169ecde8032552a808",
+        "surface:b0a97f2fbc447e1a2ec98c2a"
+      ],
+      "rationale": "No usable issuer-published current whole-scUSD composition/denominator is disclosed. The new exact BoringVault source confirms arbitrary authorized strategy calls and lacks an iterable holdings roster or totalAssets accounting; current issuer docs disclose deposit-eligible assets, example strategies and third-party dashboards, not exhaustive same-checkpoint receipt/strategy amounts and consolidated liabilities. Reused wave-1 dashboard observations are partial and conflicting. Neither eligible assets nor July's opaque basket is re-dated into a current composition."
+    },
+    {
+      "_order": 368,
+      "id": "pf-e1-1-scusd-rings-cost-20261029",
+      "assetId": "scusd-rings",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:scusd-rings:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:42Z",
+      "reviewer": "PF-E1-1 route-terms curation 2026-10-29",
+      "sourcesRefs": [
+        "source:58985b8c89349624e04e43e8",
+        "source:21c37c7590aa5683af01f0b1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8e938d28d91fb58b1dbf60e0",
+        "surface:d71d3b18104ca359a753af12"
+      ],
+      "rationale": "The scUSD exit cost is a requester-selected queue discount applied to the live accountant rate. The verified queue caps the discount at 3000 bps and stores per-asset min/max discount configuration, but the issuer publishes no redemption-fee schedule, no per-notional quote terms and no all-in bound covering the accountant rate plus discount. Those protocol ceilings are not an authored cost bound, so a same-notional cost datum is not established by current public material."
+    },
+    {
+      "_order": 369,
+      "id": "uw-scusd-rings-f6e6af250e0bc58c",
+      "assetId": "scusd-rings",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:scusd-rings:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:08:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R95)",
+      "sourcesRefs": [
+        "source:6b19a1d9a12cdc6113692d1e",
+        "source:ac7fe977f42d26e47b19d387",
+        "source:811b0b8b420378e2ecafa6db"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:26a4c9ab7c0631c4c7cd812a",
+        "surface:0bf97b3be99a4efd89426fef",
+        "surface:d06c2ce933c0715a1facf3d6",
+        "surface:6f029ddc76027fcaf60e3509",
+        "surface:f3660cd8cee8660b6ca70a4f",
+        "surface:8e938d28d91fb58b1dbf60e0",
+        "surface:d71d3b18104ca359a753af12",
+        "surface:38ebdafe646f32b4c1237e3f"
+      ],
+      "rationale": "No maximum final stablecoin delivery time is disclosed for scUSD queue redemption. Current issuer documentation contradicts itself on three versus five-day cooldown; neither is a completion SLA. Exact published queue source enforces maturity, expiry, pause and authorized solver calls, not guaranteed solving/funding. The old Rings docs redirect to a GitBook shell; current Trevee docs and exact queue source are the substantive reviewed surfaces."
+    },
+    {
+      "_order": 1900,
+      "id": "rs2030-v9g-691852099a382390",
+      "assetId": "scusd-rings",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:scusd-rings:03fc59c2925b0d095135",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:scusd-rings:03fc59c2925b0d095135"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:02Z",
+      "reviewer": "RS2-030 control-identity and reserve research 2026-10-30",
+      "sourcesRefs": [
+        "source:a0adab74d8dd87b197761461",
+        "source:936ebc0e1faaf756466f595a",
+        "source:9dd43301cf2633438ad3aece",
+        "source:0f2d49e370e7feaf4123af1b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dfd011f5188d071a3fcf332c",
+        "surface:26bd703c0fcc634664486803",
+        "surface:8e938d28d91fb58b1dbf60e0",
+        "surface:8c8a40b558031878701917fe"
+      ],
+      "rationale": "The Ethereum scUSD lane ethereum:0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae compiles as the merged route control over eight authored controls (governance bridge admin, LayerZero teller, LayerZero validation and RolesAuthority admin, with the Sonic counterparts): bridge-mint, burn and parameter-change, unbounded cap semantics, unbounded claim impairment, global-claim economic-loss scope, contract authority ethereum:0x1a44076050125825900e736c501f859c50fe728c and zero delay; the canonical route carries no bridge-materiality share. Every semantic except the deployment-scoped incident state is known, and the Sonic lane already carries a reviewed negative incident disposition while the Ethereum lane does not. Trevee's current documentation publishes the scUSD token, teller and withdraw-queue addresses on both chains, the product structure and the Rings-to-Trevee rebrand, but no incident register, no deployment-scoped incident disposition and no halt, exploit or remediation notice. The public exploit census and the 2026 breach index list no Trevee, Rings or scUSD incident, which supports neither an adverse disposition nor a clean one; the datum stays issuer-undisclosed."
+    },
+    {
+      "_order": 1901,
+      "id": "rs2030-v9g-d3d63a652c0d82bc",
+      "assetId": "scusd-rings",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:02Z",
+      "reviewer": "RS2-030 control-identity and reserve research 2026-10-30",
+      "sourcesRefs": [
+        "source:a0adab74d8dd87b197761461",
+        "source:936ebc0e1faaf756466f595a",
+        "source:9dd43301cf2633438ad3aece",
+        "source:0f2d49e370e7feaf4123af1b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dfd011f5188d071a3fcf332c",
+        "surface:26bd703c0fcc634664486803",
+        "surface:8e938d28d91fb58b1dbf60e0",
+        "surface:8c8a40b558031878701917fe"
+      ],
+      "rationale": "The scUSD control inventory is identified across the Ethereum and Sonic BoringVault/LayerZeroTeller deployments (4-of-6 governance Safe, one-day TimelockController, RolesAuthority, LayerZero teller and validation controls) and the Sonic lane carries a known status with a reviewed negative incident disposition, but the component stays bounded because the Ethereum lane still lacks a deployment-scoped incident disposition while everything else about it is known. Trevee's current documentation publishes contract addresses, product structure and the Rings rebrand only: no incident register, no per-lane incident disposition and no remediation or successor-control terms. Public incident censuses list no Trevee, Rings or scUSD incident. The residual blocker is therefore an issuer non-disclosure rather than missing authority, capability or materiality research."
+    },
+    {
+      "_order": 2050,
+      "id": "xnd-20261106-scusd-rings-capacity",
+      "assetId": "scusd-rings",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:scusd-rings:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:44Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:253d28e51ae0d1e5748a9f5c",
+        "source:1e05b8b851b07210bfe91cc9",
+        "source:b6025a3fdf68d4deaa558d3a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:263298665c5f186c2fd23db8",
+        "surface:aeb8d8093fd956a031a9095e",
+        "surface:fc7f45ed63d721159e9a244d"
+      ],
+      "rationale": "Trevee documents the exact scUSD withdrawal queue and scAsset redemption, with inconsistent three-day and five-day cooldown statements. Neither cooldown promises maximum time to completed payout or discloses a funded amount/queue throughput. Strategy TVL and portfolio deposit limits are not redemption capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 411,
+      "id": "source:a926e9fddb10388ee0023420",
+      "value": {
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/treasury-backing-address",
+        "observedAt": "2026-10-03T23:54:12Z",
+        "datumAsOf": null,
+        "location": "ETHEREUM - Underlying Stablecoin",
+        "excerpt": "The Veda BoringVault on Ethereum accepts a select group of stablecoins: USDC, USDT, DAI, and GHO from Ethereum, as well as USDC.e from Sonic.",
+        "assertion": "Issuer identifies eligible assets and wallet dashboards, but not a dated exhaustive realized strategy inventory and consolidated scUSD denominator."
+      }
+    },
+    {
+      "_order": 412,
+      "id": "source:61f6f76164b90c949c501212",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae",
+        "observedAt": "2026-10-03T23:54:12Z",
+        "datumAsOf": null,
+        "location": "BoringVault.sol / manage",
+        "excerpt": "Allows manager to make an arbitrary function call from this contract.",
+        "assertion": "Exact verified vault source has arbitrary authorized strategy calls, not an enumerable current reserve roster or totalAssets reconciliation."
+      }
+    },
+    {
+      "_order": 434,
+      "id": "source:6b19a1d9a12cdc6113692d1e",
+      "value": {
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/veda-vaults/collateral-vault-ethereum",
+        "observedAt": "2026-10-03T23:08:25Z",
+        "datumAsOf": null,
+        "location": "Collateral vault cooldown notice",
+        "excerpt": "scAssets can be redeemed after a 3 day cooldown.",
+        "assertion": "A cooldown establishes earliest eligibility, not maximum final delivery."
+      }
+    },
+    {
+      "_order": 435,
+      "id": "source:ac7fe977f42d26e47b19d387",
+      "value": {
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/security-framework-and-audits",
+        "observedAt": "2026-10-03T23:08:26Z",
+        "datumAsOf": null,
+        "location": "Safety Mechanisms",
+        "excerpt": "5-day cooldown for scAsset redemptions",
+        "assertion": "Conflicting three/five-day cooldowns still disclose no end-to-end upper settlement bound."
+      }
+    },
+    {
+      "_order": 436,
+      "id": "source:811b0b8b420378e2ecafa6db",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3754480db8b3E607fbE125697EB496a44A1Be720",
+        "observedAt": "2026-10-03T23:08:25Z",
+        "datumAsOf": null,
+        "location": "BoringOnChainQueue.sol, solveOnChainWithdraws",
+        "excerpt": "if (block.timestamp > deadline) revert BoringOnChainQueue__DeadlinePassed();",
+        "assertion": "Expiry rejects overdue solves rather than guaranteeing funded final payout by that deadline; solving remains authorized and pausable."
+      }
+    },
+    {
+      "_order": 1751,
+      "id": "source:58985b8c89349624e04e43e8",
+      "value": {
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/developers/smart-contracts",
+        "observedAt": "2026-10-29T18:45:42Z",
+        "datumAsOf": null,
+        "location": "Ethereum and Sonic deployment tables",
+        "excerpt": "| 0x3754480db8b3E607fbE125697EB496a44A1Be720 | scUSD withdraw queue |",
+        "assertion": "The issuer's current contract directory lists scUSD, scETH and scBTC deployment identities for Ethereum and Sonic. It states no redemption fee, queue-discount schedule or all-in exit-cost bound for scUSD."
+      }
+    },
+    {
+      "_order": 1752,
+      "id": "source:21c37c7590aa5683af01f0b1",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3754480db8b3E607fbE125697EB496a44A1Be720",
+        "observedAt": "2026-10-29T18:45:42Z",
+        "datumAsOf": null,
+        "location": "Verified BoringOnChainQueue source: previewAssetsOut and MAX_DISCOUNT",
+        "excerpt": "price = price.mulDivDown(1e4 - discount, 1e4); ... uint16 internal constant MAX_DISCOUNT = 0.3e4;",
+        "assertion": "The verified Ethereum withdraw queue prices shares at the live accountant rate times a requester-selected discount and caps that discount at 3000 bps. The constant and the per-asset min/max discount configuration are protocol ceilings, not a published all-in redemption fee; the accountant rate is read live and the issuer publishes no fee schedule."
+      }
+    },
+    {
+      "_order": 2589,
+      "id": "source:a0adab74d8dd87b197761461",
+      "value": {
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/developers/smart-contracts",
+        "observedAt": "2026-10-30T11:04:00Z",
+        "datumAsOf": null,
+        "location": "Ethereum and Sonic contract tables",
+        "excerpt": "Ethereum: 0xd3DCe716f3eF535C5Ff8d041c1A41C3bd89b97aE scUSD; 0x358CFACf00d0B4634849821BB3d1965b472c776a scUSD teller; 0x3754480db8b3E607fbE125697EB496a44A1Be720 scUSD withdraw queue. Sonic: the same three addresses.",
+        "assertion": "The issuer's current Smart Contracts page publishes the scUSD token, teller and withdraw-queue addresses on Ethereum and Sonic and contains no incident register, deployment-scoped incident disposition or remediation terms."
+      }
+    },
+    {
+      "_order": 2590,
+      "id": "source:936ebc0e1faaf756466f595a",
+      "value": {
+        "url": "https://docs.trevee.xyz/",
+        "observedAt": "2026-10-30T11:04:00Z",
+        "datumAsOf": null,
+        "location": "Trevee Ecosystem",
+        "excerpt": "Trevee is the unified brand for all incentive and yield products developed by Mithras Labs, bringing together the legacy of Paladin's innovative solutions ... and the Rings protocol, now rebranded as Trevee Earn and Trevee Quest ... Trevee Earn introduces meta-assets like USD, ETH, and BTC.",
+        "assertion": "The current Trevee documentation root states the product structure and the Rings rebrand but publishes no incident register, incident disposition or remediation notice for the scUSD deployments."
+      }
+    },
+    {
+      "_order": 2808,
+      "id": "source:253d28e51ae0d1e5748a9f5c",
+      "value": {
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/security-framework-and-audits/",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Safety Mechanisms",
+        "excerpt": "5-day cooldown for scAsset redemptions",
+        "assertion": "Describes the scAsset redemption cooldown without an executable amount, funded facility or upper bound to completed payout."
+      }
+    },
+    {
+      "_order": 2809,
+      "id": "source:1e05b8b851b07210bfe91cc9",
+      "value": {
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/veda-vaults/collateral-vault-ethereum/",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Collateral vault, information note",
+        "excerpt": "scAssets can be redeemed after a 3 day cooldown.",
+        "assertion": "Describes underlying collateral and a conflicting three-day cooldown; neither statement certifies request capacity or a maximum payout time."
+      }
+    },
+    {
+      "_order": 2810,
+      "id": "source:b6025a3fdf68d4deaa558d3a",
+      "value": {
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/developers/smart-contracts/",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Ethereum and Sonic scUSD withdraw queue",
+        "excerpt": "0x3754480db8b3E607fbE125697EB496a44A1Be720",
+        "assertion": "Identifies the scUSD withdrawal queue separately from stkscUSD; the listing contains no queue capacity or funded allowance."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1020,
+      "id": "surface:26a4c9ab7c0631c4c7cd812a",
+      "value": "https://trevee.xyz/"
+    },
+    {
+      "_order": 1021,
+      "id": "surface:d06c2ce933c0715a1facf3d6",
+      "value": "https://docs.trevee.xyz/trevee-earn/sonic-scassets"
+    },
+    {
+      "_order": 1022,
+      "id": "surface:d430f529433c048cc51673a3",
+      "value": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/treasury-backing-address"
+    },
+    {
+      "_order": 1023,
+      "id": "surface:6f029ddc76027fcaf60e3509",
+      "value": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/veda-vaults/collateral-vault-ethereum"
+    },
+    {
+      "_order": 1024,
+      "id": "surface:8e938d28d91fb58b1dbf60e0",
+      "value": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/developers/smart-contracts"
+    },
+    {
+      "_order": 1025,
+      "id": "surface:f3660cd8cee8660b6ca70a4f",
+      "value": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/security-framework-and-audits"
+    },
+    {
+      "_order": 1026,
+      "id": "surface:94954c428c861668d99c328f",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae"
+    },
+    {
+      "_order": 1027,
+      "id": "surface:b51c4c169ecde8032552a808",
+      "value": "https://debank.com/profile/0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae"
+    },
+    {
+      "_order": 1028,
+      "id": "surface:b0a97f2fbc447e1a2ec98c2a",
+      "value": "https://pro.octav.fi/?addresses=0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae"
+    },
+    {
+      "_order": 1060,
+      "id": "surface:0bf97b3be99a4efd89426fef",
+      "value": "https://docs.trevee.xyz/sitemap.xml"
+    },
+    {
+      "_order": 1061,
+      "id": "surface:d71d3b18104ca359a753af12",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x3754480db8b3E607fbE125697EB496a44A1Be720"
+    },
+    {
+      "_order": 1062,
+      "id": "surface:38ebdafe646f32b4c1237e3f",
+      "value": "https://docs.rings.money/"
+    },
+    {
+      "_order": 3430,
+      "id": "surface:26bd703c0fcc634664486803",
+      "value": "https://docs.trevee.xyz/"
+    },
+    {
+      "_order": 3543,
+      "id": "surface:263298665c5f186c2fd23db8",
+      "value": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/security-framework-and-audits/"
+    },
+    {
+      "_order": 3544,
+      "id": "surface:aeb8d8093fd956a031a9095e",
+      "value": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/veda-vaults/collateral-vault-ethereum/"
+    },
+    {
+      "_order": 3545,
+      "id": "surface:fc7f45ed63d721159e9a244d",
+      "value": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/developers/smart-contracts/"
+    }
+  ]
+}

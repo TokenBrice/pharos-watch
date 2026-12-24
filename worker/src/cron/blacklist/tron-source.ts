@@ -7,7 +7,7 @@ import { type RateLimitedFetch } from "../../lib/evm-logs";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { decimalNumberFromBigInt } from "../../lib/bigint";
 import { FetchRequestNotStartedError, throwIfAborted } from "../../lib/abort";
-import { buildBlacklistRow, type BlacklistRow, type BlacklistScanCoverageOutcome, type TronScanTelemetry } from "../../lib/blacklist/shared";
+import { BLACKLIST_INDEX_REREAD_SEC, buildBlacklistRow, type BlacklistRow, type BlacklistScanCoverageOutcome, type TronScanTelemetry } from "../../lib/blacklist/shared";
 import { blacklistRuntimeBudgetReached, blacklistSubrequestBudgetReached, type BlacklistRunBudget } from "../../lib/blacklist/run-budget";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { canonicalTronAddress } from "@shared/lib/tron-address";
@@ -80,7 +80,7 @@ export function validateTronPaginationUrl(
 function buildTronEventsUrl(args: {
   contractAddress: string;
   eventName: string;
-  lastTimestampMs: number;
+  fromTimestampMs: number;
   safeHead: number;
   fingerprint?: string;
 }): string {
@@ -89,7 +89,7 @@ function buildTronEventsUrl(args: {
   url.searchParams.set("limit", "200");
   url.searchParams.set("order_by", "block_timestamp,asc");
   url.searchParams.set("only_confirmed", "true");
-  if (args.lastTimestampMs > 0) url.searchParams.set("min_block_timestamp", String(args.lastTimestampMs));
+  if (args.fromTimestampMs > 0) url.searchParams.set("min_block_timestamp", String(args.fromTimestampMs));
   url.searchParams.set("max_block_timestamp", String(args.safeHead));
   if (args.fingerprint) url.searchParams.set("fingerprint", args.fingerprint);
   return url.toString();
@@ -117,6 +117,7 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
   const amount =
     eventDef.hasAmount && rawAmountStr && /^[0-9]+$/.test(rawAmountStr)
       ? decimalNumberFromBigInt(BigInt(rawAmountStr), config.decimals) : null;
+  if (eventDef.hasAmount && (amount == null || !Number.isFinite(amount))) throw new BlacklistDecodeError("invalid-event-amount");
   const timestamp = Math.floor(evt.block_timestamp / 1000);
 
   return buildBlacklistRow({
@@ -178,6 +179,7 @@ export async function fetchTronEventsIncremental(
     };
   }
   const safeHead = clockSafeHead;
+  const fromTimestampMs = lastTimestampMs - BLACKLIST_INDEX_REREAD_SEC * 1000;
   const headers: Record<string, string> = {};
   if (apiKey) headers["TRON-PRO-API-KEY"] = apiKey;
 
@@ -198,7 +200,7 @@ export async function fetchTronEventsIncremental(
     let url: string | null = buildTronEventsUrl({
       contractAddress: config.contractAddress,
       eventName,
-      lastTimestampMs,
+      fromTimestampMs,
       safeHead,
     });
     const seenUrls = new Set<string>();
@@ -287,6 +289,11 @@ export async function fetchTronEventsIncremental(
         break;
       }
 
+      if (json.data.some((evt) => evt.event_name !== eventName)) {
+        apiError = true;
+        incomplete = true;
+        break;
+      }
       for (const evt of json.data) {
         if (evt.block_timestamp > safeHead) continue;
         try {
@@ -343,7 +350,7 @@ export async function fetchTronEventsIncremental(
         url = buildTronEventsUrl({
           contractAddress: config.contractAddress,
           eventName,
-          lastTimestampMs,
+          fromTimestampMs,
           safeHead,
           fingerprint,
         });

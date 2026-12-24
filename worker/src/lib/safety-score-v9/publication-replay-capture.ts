@@ -81,6 +81,25 @@ const laneScreeningPayloadSchema = z.object({
   laneScreening: replayLaneScreeningSchema.nullable(),
 }).strict();
 
+// v5 carries the deployment supply census pair that native-input strips from the base row.
+const deploymentSupplyCensusPayloadSchema = z.object({
+  schemaVersion: z.literal(5),
+  publicationGenerationId: z.string().min(1),
+  baseInputGenerationId: z.string().min(1),
+  enrichment: z.object({
+    safetyScoreV9SupplyAttributionById: z.unknown(),
+    safetyScoreV9DeploymentSupplyCensusById: z.unknown().optional(),
+    safetyScoreV9DeploymentSupplyCensusBinding: z.unknown().optional(),
+    evidenceJournalById: z.unknown(),
+    supplyAttributionJournalById: z.unknown(),
+    pegProvenanceById: z.unknown(),
+  }).strict(),
+  transferMaterialityGeneration: z.unknown(),
+  pipelineGapDigest,
+  sourceAdmissionBaseline: SourceAdmissionBaselineSchema,
+  laneScreening: replayLaneScreeningSchema.nullable(),
+}).strict();
+
 export class SafetyScoreV9ReplayLaneScreeningBudgetError extends Error {
   constructor(detail: string) {
     super(`Replay lane-screening capture exceeds its budget: ${detail}`);
@@ -204,8 +223,9 @@ export class SafetyScoreV9ReplayCaptureIdentityError extends Error {
 }
 
 export type SafetyScoreV9ReplayCaptureInput = Pick<SafetyScoreV9CompilerInput,
-  "baseInputGenerationId" | "clockSec" | "safetyScoreV9SupplyAttributionById" | "evidenceJournalById" |
-  "supplyAttributionJournalById" | "pegProvenanceById" | "pipelineGapByAssetId">;
+  "baseInputGenerationId" | "clockSec" | "safetyScoreV9SupplyAttributionById" |
+  "safetyScoreV9DeploymentSupplyCensusById" | "safetyScoreV9DeploymentSupplyCensusBinding" |
+  "evidenceJournalById" | "supplyAttributionJournalById" | "pegProvenanceById" | "pipelineGapByAssetId">;
 
 /** Serialize only existing enrichment projections, never a second full capture. */
 export async function buildSafetyScoreV9PublicationReplayCapture(
@@ -222,17 +242,31 @@ export async function buildSafetyScoreV9PublicationReplayCapture(
       sourceAdmissionBaseline.publishedAtSec > fixedInput.clockSec))) {
     throw new SafetyScoreV9ReplayCaptureIdentityError();
   }
-  const { safetyScoreV9SupplyAttributionById, evidenceJournalById, supplyAttributionJournalById, pegProvenanceById } = fixedInput;
+  const {
+    safetyScoreV9SupplyAttributionById,
+    safetyScoreV9DeploymentSupplyCensusById,
+    safetyScoreV9DeploymentSupplyCensusBinding,
+    evidenceJournalById,
+    supplyAttributionJournalById,
+    pegProvenanceById,
+  } = fixedInput;
   const entry = await buildFixedInputCacheEntry({
     schemaVersion: 2,
     sourceGeneration: publication.publicationGenerationId,
     payload: {
-      schemaVersion: 4, publicationGenerationId: publication.publicationGenerationId,
+      schemaVersion: 5, publicationGenerationId: publication.publicationGenerationId,
       sourceAdmissionBaseline: sourceAdmissionBaseline === null ? null
         : { sha256: sha256Hex(stableJsonStringifyV1(sourceAdmissionBaseline)), baseline: sourceAdmissionBaseline },
       pipelineGapDigest: fixedInput.pipelineGapByAssetId === undefined ? null : sha256Hex(stableJsonStringifyV1(fixedInput.pipelineGapByAssetId)),
       baseInputGenerationId: fixedInput.baseInputGenerationId,
-      enrichment: { safetyScoreV9SupplyAttributionById, evidenceJournalById, supplyAttributionJournalById, pegProvenanceById },
+      enrichment: {
+        safetyScoreV9SupplyAttributionById,
+        ...(safetyScoreV9DeploymentSupplyCensusById === undefined ? {} : { safetyScoreV9DeploymentSupplyCensusById }),
+        ...(safetyScoreV9DeploymentSupplyCensusBinding === undefined ? {} : { safetyScoreV9DeploymentSupplyCensusBinding }),
+        evidenceJournalById,
+        supplyAttributionJournalById,
+        pegProvenanceById,
+      },
       transferMaterialityGeneration,
       // The exact lane witnesses the compile consumed. `null` means the
       // publication read none; a v1-v3 capture has no field at all.
@@ -254,7 +288,9 @@ export async function parseSafetyScoreV9PublicationReplayCapture(value: unknown,
   const version = payload !== null && typeof payload === "object" && "schemaVersion" in payload ? payload.schemaVersion : undefined;
   const parsed = version === 1 ? historicalPayloadSchema.parse(payload)
     : version === 3 ? baselinePayloadSchema.parse(payload)
-      : version === 4 ? laneScreeningPayloadSchema.parse(payload) : payloadSchema.parse(payload);
+      : version === 4 ? laneScreeningPayloadSchema.parse(payload)
+        : version === 5 ? deploymentSupplyCensusPayloadSchema.parse(payload)
+          : payloadSchema.parse(payload);
   if (parsed.publicationGenerationId !== envelope.sourceGeneration) throw new Error("accepted-publication-replay-delta-generation-mismatch");
   if (parsed.baseInputGenerationId !== baseInput.baseInputGenerationId) throw new Error("accepted-publication-replay-base-generation-mismatch");
   if ("pipelineGapDigest" in parsed && parsed.pipelineGapDigest !==

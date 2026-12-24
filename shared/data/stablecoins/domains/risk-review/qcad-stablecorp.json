@@ -53,7 +53,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native QCAD issuance on ethereum: FiatToken-fork proxy with owner() = 0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9 (same issuer authority on both chains, verified on-chain 2026-07-20; no bridge endpoint surface).",
+        "reviewNote": "Native QCAD issuance on ethereum: upgradeable OpenZeppelin ERC-20 proxy with owner() = 0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9 (same issuer authority on both chains, verified on-chain 2026-07-20; no bridge endpoint surface).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -79,7 +79,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native QCAD issuance on base: FiatToken-fork proxy with owner() = 0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9 (same issuer authority on both chains, verified on-chain 2026-07-20; no bridge endpoint surface).",
+        "reviewNote": "Native QCAD issuance on base: upgradeable OpenZeppelin ERC-20 proxy with owner() = 0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9 (same issuer authority on both chains, verified on-chain 2026-07-20; no bridge endpoint surface).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -87,6 +87,29 @@
             "label": "QCAD Base token proxy",
             "url": "https://basescan.org/address/0xa15705e6fc8b3e08e7253f3758de1a754baa0761"
           },
+          {
+            "label": "Stablecorp QCAD deployment balances API",
+            "url": "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json"
+          }
+        ]
+      },
+      {
+        "id": "arc:0xd70c2fa4232e054b373efaea98e4138511c2a309",
+        "destinationChain": "arc",
+        "canonicalChain": "arc",
+        "contractAddress": "0xd70c2fa4232e054b373efaea98e4138511c2a309",
+        "protocol": "Stablecorp issuer-native QCAD",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native QCAD issuance on Arc: owner() = 0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9 at Arc block 37764951; the first supply was minted directly by the issuer admin key, with no bridge endpoint.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37764951,
+        "sources": [
           {
             "label": "Stablecorp QCAD deployment balances API",
             "url": "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json"

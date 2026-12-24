@@ -198,6 +198,30 @@ export interface CurrentPriceOverride {
   };
 }
 
+/**
+ * Selects the oldest observation timestamp together with its provenance mode.
+ * On timestamp ties, any non-upstream mode wins conservatively so a parent's
+ * `local_fetch` clock is never promoted to `upstream` (ADR-33).
+ */
+export function selectOldestObservedClock(
+  contributors: readonly [{ observedAt: number; observedAtMode?: PriceObservedAtMode | null }, ...{ observedAt: number; observedAtMode?: PriceObservedAtMode | null }[]],
+): { observedAt: number; observedAtMode: PriceObservedAtMode } {
+  let observedAt = contributors[0].observedAt;
+  let observedAtMode: PriceObservedAtMode = contributors[0].observedAtMode ?? "upstream";
+  for (let i = 1; i < contributors.length; i += 1) {
+    const contributor = contributors[i];
+    const mode: PriceObservedAtMode = contributor.observedAtMode ?? "upstream";
+    if (
+      contributor.observedAt < observedAt ||
+      (contributor.observedAt === observedAt && observedAtMode === "upstream" && mode !== "upstream")
+    ) {
+      observedAt = contributor.observedAt;
+      observedAtMode = mode;
+    }
+  }
+  return { observedAt, observedAtMode };
+}
+
 /** Public parent attribution from override metadata; provider diagnostics are never projected. */
 export function projectPriceDerivation(metadata: CurrentPriceOverride["metadata"]): PriceDerivation | undefined {
   if (!metadata?.inheritedFrom) return undefined;
@@ -484,6 +508,63 @@ export async function fetchGuardedCurvePoolPrice(
     observedAt,
     observedAtMode: parentClockSelected ? quoteParent.trustedParent.observedAtMode ?? "upstream" : "upstream",
   };
+}
+
+export interface GuardedCurvePoolProviderConfig
+  extends Omit<
+    GuardedCurvePoolConfig,
+    "source" | "chain" | "coinsSelector" | "balancesSelector" | "maxQuoteImpactRatio" | "maxBlockAgeSec"
+  > {
+  liveCircuitSource: string;
+  source?: string;
+  chain?: string;
+  coinsSelector?: string;
+  balancesSelector?: string;
+  maxQuoteImpactRatio?: number;
+  maxBlockAgeSec?: number;
+}
+
+export function defineGuardedCurvePoolProvider(config: GuardedCurvePoolProviderConfig): {
+  fetchPrice: (context: LivePriceContext, signal?: AbortSignal) => Promise<CurrentPriceOverride | null>;
+  provider: PriceSourceProvider;
+} {
+  const source = config.source ?? "curve-thin-onchain";
+  const resolved: GuardedCurvePoolConfig = {
+    source,
+    chain: config.chain ?? ETHEREUM_CHAIN,
+    coinsSelector: config.coinsSelector ?? "0xc6610657",
+    balancesSelector: config.balancesSelector ?? "0x4903b0d1",
+    maxQuoteImpactRatio: config.maxQuoteImpactRatio ?? 0.05,
+    maxBlockAgeSec: config.maxBlockAgeSec ?? 5 * 60,
+    assetId: config.assetId,
+    pool: config.pool,
+    tokens: config.tokens,
+    quoteSelector: config.quoteSelector,
+    quoteInputIndex: config.quoteInputIndex,
+    quoteOutputIndex: config.quoteOutputIndex,
+    quoteInputDecimals: config.quoteInputDecimals,
+    smallQuoteTokens: config.smallQuoteTokens,
+    impactQuoteTokens: config.impactQuoteTokens,
+  };
+  const fetchPrice = (context: LivePriceContext, signal?: AbortSignal): Promise<CurrentPriceOverride | null> =>
+    fetchGuardedCurvePoolPrice(resolved, context, signal);
+  const provider: PriceSourceProvider = {
+    source,
+    liveMissingOnly: true,
+    liveCircuitSource: config.liveCircuitSource,
+    livePriority: 1,
+    liveTimeoutMs: 6_000,
+    liveParentByAssetId: { [config.assetId]: USDC_CIRCLE_ID },
+    matches: (stablecoinId: string) => stablecoinId === config.assetId,
+    async fetchLivePrice(
+      asset: PeggedAsset,
+      context: LivePriceContext,
+      signal?: AbortSignal,
+    ): Promise<CurrentPriceOverride | null> {
+      return hasPublishableCurrentPrice(asset) ? null : fetchPrice(context, signal);
+    },
+  };
+  return { fetchPrice, provider };
 }
 
 export function decodeUint256WordBigInt(result: `0x${string}`, wordIndex = 0): bigint | null {

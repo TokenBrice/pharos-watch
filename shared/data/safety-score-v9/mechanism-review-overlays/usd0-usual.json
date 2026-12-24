@@ -1,0 +1,48 @@
+{
+  "overlays": [
+    {
+      "_order": 37,
+      "assetId": "usd0-usual",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "Usual USD0 fact sheet (protocol collateral ownership and redemption)",
+          "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/usd0"
+        },
+        {
+          "label": "Usual USD0 flow and architecture (mint and redemption path)",
+          "url": "https://docs.usual.money/usual-products/usd0-stablecoin/usd0/flow-and-architecture"
+        },
+        {
+          "label": "Usual RWA collateral policy",
+          "url": "https://docs.usual.money/usual-products/usd0-stablecoin/usd0/rwa-collateral"
+        },
+        {
+          "label": "Usual analytics and on-chain reserve-verification guide",
+          "url": "https://docs.usual.money/resources-and-ecosystem/analytics"
+        },
+        {
+          "label": "USD0 collateral-holder account used by the current on-chain branch telemetry",
+          "url": "https://etherscan.io/address/0xdd82875f0840aad58a455a70b88eed9f59ceC7c7"
+        }
+      ],
+      "notes": "USD0 is a protocol wrapper whose DAO-controlled contracts own the RWA collateral. Holders may redeem USD0 into an underlying RWA token at par, but holding USD0 does not confer direct ownership or seniority in USYC or another underlying fund. Fund claim and seniority is therefore weak. The wrapper uses par and oracle mechanics rather than an independently administered fund NAV, and protocol duration-eligibility ceilings are policy limits rather than a measured portfolio maturity table. NAV valuation and duration and liquidity remain uncurated. Usual publishes the collateral contracts and describes reserve balances as independently auditable on-chain; the current score-grade branch telemetry directly observes the accepted collateral-token balances. That provides measured asset-side verification, but the reviewed adapter does not read USD0 debt or otherwise reconcile the branch balances against complete cross-chain liabilities. Under the implemented T-bill assurance semantics, this supports limited loss recovery design without claiming full assets-and-liabilities assurance. 2026-07-20 follow-up: Re-fetched the current RWA-collateral policy page; the duration ceilings (portfolio average <0.33 years, per-asset <0.5 years) remain collateral-eligibility policy rather than a measured portfolio maturity table, and although the page names NAV Consulting as USYC's fund administrator and Cohen and Co as USYC's auditor, no independently administered USD0 NAV method or current reserve maturity/WAM table was established. navValuation and durationAndLiquidity therefore remain uncurated; no change to curated components. 2026-07-29 preparation-only candidate: durationAndLiquidity=known/limited, navValuation=known/limited. Every candidate conclusion remains non-score-bearing pending independent review and later authorization; no existing non-target component or source is removed. 2026-12-22 follow-up: The current adapter reads USD0 totalSupply() on Ethereum, where bridged copies are locked, and reports it as total debt. It withholds a collateral ratio because most of the treasury is claims on USD0 itself. This supersedes the statement above that the adapter does not read USD0 debt.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "weak"
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

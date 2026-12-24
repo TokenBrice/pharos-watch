@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { getWorkerMigrationFiles } from "../lib/worker-migration-files.mts";
 
 interface ManifestMigrationRow {
@@ -57,6 +57,8 @@ interface WorkerMigrationResult {
   uniqueDuplicates: string[];
 }
 
+// Lower this ratchet after the scheduled baseline squash.
+export const MAX_ACTIVE_MIGRATION_TAIL = 102;
 export const ROLLOUT_SAFETY_ENFORCEMENT_PREFIX = "0071";
 export const REQUIRED_ROLLOUT_SAFETY_MODE = "backward-compatible";
 export const REQUIRED_DATA_MIGRATION_MODE = "reviewed";
@@ -69,15 +71,11 @@ export const DROP_INDEX_GRANDFATHER_THROUGH_SEQUENCE = 230;
 export const UNSAFE_ROLLOUT_SAFETY_PATTERNS = Object.freeze([
   { label: "DROP TABLE", pattern: /\bDROP\s+TABLE\b/i },
   { label: "DROP INDEX", pattern: /\bDROP\s+INDEX\b/i },
-  { label: "ALTER TABLE ... RENAME TO", pattern: /\bALTER\s+TABLE\b[\s\S]*?\bRENAME\s+TO\b/i },
-  { label: "ALTER TABLE ... RENAME COLUMN", pattern: /\bALTER\s+TABLE\b[\s\S]*?\bRENAME\s+COLUMN\b/i },
-  { label: "ALTER TABLE ... DROP COLUMN", pattern: /\bALTER\s+TABLE\b[\s\S]*?\bDROP\s+COLUMN\b/i },
+  { label: "ALTER TABLE ... RENAME TO", pattern: /\bALTER\s+TABLE\b[^;]*?\bRENAME\s+TO\b/i },
+  { label: "ALTER TABLE ... RENAME COLUMN", pattern: /\bALTER\s+TABLE\b[^;]*?\bRENAME\s+(?!TO\b)/i },
+  { label: "ALTER TABLE ... DROP COLUMN", pattern: /\bALTER\s+TABLE\b[^;]*?\bDROP\s+/i },
 ]);
 export const UNSAFE_ROLLOUT_ADD_COLUMN_LABEL = "ALTER TABLE ... ADD COLUMN ... NOT NULL without DEFAULT";
-// Repository migration SQL is the only input (trusted, checked in, small). Every
-// adjacent quantifier is over disjoint character classes (`\s` vs identifier
-// chars), so there is exactly one parse and no catastrophic backtracking.
-/* eslint-disable security/detect-non-literal-regexp */
 const SQL_IDENTIFIER = String.raw`[A-Za-z_][A-Za-z0-9_]*`;
 const OPENING_IDENTIFIER_QUOTE = '["`\\[]?';
 const CLOSING_IDENTIFIER_QUOTE = '[\\]`"]?';
@@ -95,7 +93,7 @@ const DESTRUCTIVE_DATA_MIGRATION_PATTERN_SOURCES = [
   { label: "DELETE FROM", source: String.raw`\bDELETE\s+FROM\s+${QUALIFIED_TABLE_NAME}` },
   {
     label: "UPDATE",
-    source: String.raw`\bUPDATE\s+(?:OR\s+(?:ROLLBACK|ABORT|REPLACE|FAIL|IGNORE)\s+)?${QUALIFIED_TABLE_NAME}\s+SET\b`,
+    source: String.raw`\bUPDATE\s+(?:OR\s+(?:ROLLBACK|ABORT|REPLACE|FAIL|IGNORE)\s+)?${QUALIFIED_TABLE_NAME}(?:\s+AS\s+${OPENING_IDENTIFIER_QUOTE}${SQL_IDENTIFIER}${CLOSING_IDENTIFIER_QUOTE})?\s+SET\b`,
   },
   { label: "INSERT OR REPLACE", source: REPLACE_INTO_TABLE },
   { label: "INSERT ... ON CONFLICT ... DO UPDATE", source: UPSERT_DO_UPDATE_TABLE },
@@ -110,7 +108,6 @@ const CREATE_TABLE_TARGET_PATTERN = new RegExp(
   String.raw`\bCREATE\s+(?:TEMP(?:ORARY)?\s+)?(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?${QUALIFIED_TABLE_NAME}`,
   "gi",
 );
-/* eslint-enable security/detect-non-literal-regexp */
 
 export function getMigrationSequenceNumber(file: string): number {
   const match = file.match(/^(\d+)/);
@@ -411,13 +408,13 @@ export function parseDataMigrationMode(sql: string): string | null {
   return sql.match(/^\s*--\s*data-migration:\s*([a-z-]+)\s*$/im)?.[1].toLowerCase() ?? null;
 }
 
-export function stripSqlComments(sql: string): string {
+export function stripSqlComments(sql: string, maskLiterals = false): string {
   let result = "";
   let quote = "";
   for (let index = 0; index < sql.length; index += 1) {
     const char = sql[index];
     if (quote) {
-      result += char;
+      result += maskLiterals && ((quote === "'" && char !== quote) || char === ";") ? "_" : char;
       if (char === quote) {
         // SQL strings and quoted identifiers escape their delimiter by doubling it.
         if (quote !== "]" && sql[index + 1] === quote) {
@@ -454,18 +451,17 @@ export function stripSqlComments(sql: string): string {
 }
 
 export function findUnsafeRolloutStatements(sql: string): string[] {
-  const normalizedSql = stripSqlComments(sql);
-  const unsafeStatements = UNSAFE_ROLLOUT_SAFETY_PATTERNS.filter(({ pattern }) => pattern.test(normalizedSql)).map(
+  const statements = stripSqlComments(sql, true).split(";");
+  const unsafeStatements = UNSAFE_ROLLOUT_SAFETY_PATTERNS.filter(({ pattern }) => statements.some((statement) => pattern.test(statement))).map(
     ({ label }) => label,
   );
-  const addColumnStatements = normalizedSql
-    .split(";")
+  const addColumnStatements = statements
     .filter((statement) => {
       const tokens = statement.toUpperCase().split(/[^A-Z_]+/).filter(Boolean);
       return tokens.includes("ALTER") && tokens.includes("TABLE") && tokens.includes("ADD");
     });
   const hasUnsafeAddColumn = addColumnStatements.some(
-    (statement) => /\bNOT\s+NULL\b/i.test(statement) && !/\bDEFAULT\b/i.test(statement),
+    (statement) => /\bNOT\s+NULL\b/i.test(statement) && (!/\bDEFAULT\b/i.test(statement) || /\bDEFAULT\s*\(*\s*NULL\b/i.test(statement)),
   );
 
   if (hasUnsafeAddColumn) {
@@ -476,14 +472,14 @@ export function findUnsafeRolloutStatements(sql: string): string[] {
 }
 
 export function findDestructiveDataStatements(sql: string): string[] {
-  const normalizedSql = stripSqlComments(sql);
+  const normalizedSql = stripSqlComments(sql, true);
   return DESTRUCTIVE_DATA_MIGRATION_PATTERNS
     .filter(({ pattern }) => pattern.test(normalizedSql))
     .map(({ label }) => label);
 }
 
 export function findDataMigrationTargets(sql: string): string[] {
-  const normalizedSql = stripSqlComments(sql);
+  const normalizedSql = stripSqlComments(sql, true);
   const targets = DESTRUCTIVE_DATA_MIGRATION_TARGET_PATTERNS.flatMap((pattern) =>
     [...normalizedSql.matchAll(pattern)].map((match) => match[1].toLowerCase()),
   );
@@ -491,7 +487,7 @@ export function findDataMigrationTargets(sql: string): string[] {
 }
 
 export function findCreatedTables(sql: string): string[] {
-  const normalizedSql = stripSqlComments(sql);
+  const normalizedSql = stripSqlComments(sql, true);
   const createdTables = [...normalizedSql.matchAll(CREATE_TABLE_TARGET_PATTERN)].map((match) =>
     match[1].toLowerCase(),
   );
@@ -515,6 +511,9 @@ export function validateDataMigrationManifestRows(
       if (!row[field].trim()) {
         throw new Error(`reviewed data-migration ${row.filename} is missing mandatory field: ${field}`);
       }
+    }
+    if (!/\b(?:(?:capture|retain) (?:the |a )?(?:pre-(?:deploy|window|migration) (?:Time Travel )?|Time Travel )bookmark|Time Travel bookmark before deploy)\b/i.test(row.rollbackBookmark)) {
+      throw new Error(`Invalid rollbackBookmark for ${row.filename}. Capture the pre-deploy Time Travel bookmark.`);
     }
     if (!migrationFiles.includes(row.filename)) {
       throw new Error(`reviewed data-migration row has no active migration file: ${row.filename}`);
@@ -815,6 +814,10 @@ export async function validateWorkerMigrations({
   writeSchemaManifest = false,
 }: ValidateWorkerMigrationsOptions = {}): Promise<WorkerMigrationResult> {
   const migrationFiles = getWorkerMigrationFiles(migrationsDir);
+  const tail = migrationFiles.filter(file => file !== "0000_baseline.sql").length;
+  if (tail > MAX_ACTIVE_MIGRATION_TAIL) {
+    throw new Error(`Active migration tail ${tail} exceeds ${MAX_ACTIVE_MIGRATION_TAIL}. Schedule the operator baseline squash before adding migrations.`);
+  }
   if (migrationFiles.length === 0) {
     throw new Error(`No migration files found in ${migrationsDir}`);
   }
@@ -919,43 +922,14 @@ export async function validateWorkerMigrations({
   };
 }
 
-function parseCliArgs(argv: readonly string[]) {
-  let writeSchemaManifest = false;
-
-  for (const arg of argv) {
-    if (arg === "--write-schema-manifest") {
-      writeSchemaManifest = true;
-      continue;
-    }
-    throw new Error(`Unknown argument: ${arg}`);
-  }
-
-  return { writeSchemaManifest };
-}
-
-async function main() {
-  try {
-    const options = parseCliArgs(process.argv.slice(2));
-    const result = await validateWorkerMigrations({
-      writeSchemaManifest: options.writeSchemaManifest,
-    });
-    console.log(
-      `Validated ${result.migrationCount} worker migrations with ${result.backend} (manifest rows: ${result.manifestParity.activeManifestCount} active, ${result.manifestParity.retiredManifestCount} retired; rollout safety checked: ${result.rolloutSafetyCheckedCount}; seeded data migrations checked: ${result.dataMigrationFixtureCheckedCount}).`,
-    );
-    console.log(
-      `${options.writeSchemaManifest ? "Regenerated" : "Validated"} fresh-replay schema manifest (${result.schemaObjectCount} objects).`,
-    );
-
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(message);
-    if (message.startsWith("Duplicate migration sequence numbers:")) {
-      console.error("Each migration must have a unique numeric prefix.");
-    }
-    process.exit(1);
-  }
-}
-
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void main();
-}
+runDirectCli(import.meta.url, async () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: { "write-schema-manifest": { type: "boolean" }, json: { type: "boolean" } },
+  });
+  if (values.help) return console.log("Usage: npm run check:migrations -- [--write-schema-manifest] [--json]");
+  const writeSchemaManifest = values["write-schema-manifest"] === true;
+  const result = await validateWorkerMigrations({ writeSchemaManifest });
+  if (values.json) return console.log(JSON.stringify(result));
+  console.log(`Validated ${result.migrationCount} worker migrations with ${result.backend} (manifest rows: ${result.manifestParity.activeManifestCount} active, ${result.manifestParity.retiredManifestCount} retired; rollout safety checked: ${result.rolloutSafetyCheckedCount}; seeded data migrations checked: ${result.dataMigrationFixtureCheckedCount}).`);
+  console.log(`${writeSchemaManifest ? "Regenerated" : "Validated"} fresh-replay schema manifest (${result.schemaObjectCount} objects).`);
+});

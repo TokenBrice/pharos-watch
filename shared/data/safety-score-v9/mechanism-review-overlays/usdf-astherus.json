@@ -1,0 +1,87 @@
+{
+  "overlays": [
+    {
+      "_order": 319,
+      "assetId": "usdf-astherus",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Aster USDF mechanism",
+          "url": "https://docs.asterdex.com/usdf-stablecoin/overview/how-usdf-works"
+        },
+        {
+          "label": "Aster USDF custody and risk",
+          "url": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        },
+        {
+          "label": "Aster USDF FAQs",
+          "url": "https://docs.asterdex.com/usdf-stablecoin/overview/faqs"
+        },
+        {
+          "label": "Aster full documentation index",
+          "url": "https://docs.asterdex.com/llms.txt"
+        },
+        {
+          "label": "Ceffu MirrorX",
+          "url": "https://www.ceffu.com/solutions/mirrorx"
+        }
+      ],
+      "notes": "The original 2026-10-01 review describes paired spot/perpetual positions, Ceffu/MirrorX delegation and Binance execution, but establishes no itemized hedge notionals/net delta, dated margin balances/requirements, USDF custody inventory or funded first-loss capital. Source-scoped correction researched 2026-10-20: the cited custody/risk page discusses the possibility of negative funding reducing asUSDF APY; it reports no realized USDF funding stress, loss, dated stress test or measured deficiency. That hypothetical risk does not support fundingBasisStress=weak. The component is unavailable, with the original review start and every other fact preserved. Qualitative risk monitoring and normal redemption processing likewise do not establish measured margin or executable unwind capacity.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "No reconciled spot/perpetual notionals or net delta in reviewed mechanism and custody pages.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/how-usdf-works"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "No dated margin balance, requirements, headroom or threshold in reviewed custody/risk disclosure.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "No quantified funded first-loss capital in reviewed USDF disclosures.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        }
+      },
+      "components": {
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "The cited risk disclosure explains possible negative funding and lower APY without a dated stress result, realized funding loss or measured USDF-specific deficiency. The former weak grade inferred adversity from a hypothetical risk; no stress quality is established.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Paired positions are described but no measured notionals, hedge coverage or net delta is published.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/how-usdf-works"
+        },
+        "venueAndCustody": {
+          "applicability": "unavailable",
+          "rationale": "Ceffu/MirrorX/Binance are named, but no itemized custody account balances, provider shares or independent USDF reconciliation is published.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "No funded insurance/reserve/junior tranche or enforceable sponsor first-loss commitment was found in the reviewed sources.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "Risk monitoring and settlement are qualitative; no dated margin buffers or requirement reconciliation was found.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        },
+        "unwindCapacity": {
+          "applicability": "unavailable",
+          "rationale": "FAQ gives normal redemption processing periods, but no measured strategy stress-unwind capacity was published.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/faqs"
+        }
+      }
+    }
+  ]
+}

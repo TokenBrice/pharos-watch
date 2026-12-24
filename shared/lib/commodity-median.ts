@@ -1,5 +1,5 @@
 import { MIN_PEER_MEDIAN_CONTRIBUTORS } from "./peg-reference-trust";
-import { bucketTimestampToUtcDay, findAsOfSnapshot, type TimestampedRatePoint } from "./rate-series";
+import { bucketTimestampToUtcDay, findAsOfSnapshot } from "./rate-series";
 import { getReferenceMarketClosureStart } from "./reference-market-hours";
 import { median } from "./stats";
 import type { StablecoinData } from "../types/supply";
@@ -77,81 +77,4 @@ export interface CommodityPricePoint {
   timestamp: number;
   price: number;
   commodityEntitlement?: StablecoinData["commodityEntitlement"];
-}
-
-export interface DailyCommodityMedianSource {
-  assetId?: string;
-  peg: CommodityPeg;
-  commodityOunces?: number | null;
-  prices: readonly CommodityPricePoint[];
-  excludeFromMedian?: boolean;
-}
-
-/** Descriptive daily aggregates. Historical admission uses findCommodityPeerMedian. */
-export function buildCommodityPeerMedianSeries(
-  sources: readonly DailyCommodityMedianSource[],
-): Record<CommodityPeg, TimestampedRatePoint[]> {
-  const coinDailies: Record<CommodityPeg, Map<number, number>[]> = {
-    GOLD: [],
-    SILVER: [],
-  };
-
-  for (const source of sources) {
-    if (source.excludeFromMedian || source.prices.length === 0) continue;
-
-    const dayBuckets = new Map<number, { sum: number; count: number }>();
-    for (const point of source.prices) {
-      const ounces = getCommodityOuncesAtQuote(source.commodityOunces ?? undefined, {
-        assetId: source.assetId, commodityEntitlement: point.commodityEntitlement, quoteObservedAtSec: point.timestamp,
-      });
-      if (ounces == null || ounces <= 0 || !Number.isFinite(ounces)) continue;
-      const perOunce = point.price / ounces;
-      const day = bucketTimestampToUtcDay(point.timestamp);
-      const bucket = dayBuckets.get(day) ?? { sum: 0, count: 0 };
-      bucket.sum += perOunce;
-      bucket.count += 1;
-      dayBuckets.set(day, bucket);
-    }
-
-    const dailyMean = new Map<number, number>();
-    for (const [day, bucket] of dayBuckets) {
-      dailyMean.set(day, bucket.sum / bucket.count);
-    }
-    coinDailies[source.peg].push(dailyMean);
-  }
-
-  return {
-    GOLD: buildCrossCoinMedianSeries(coinDailies.GOLD),
-    SILVER: buildCrossCoinMedianSeries(coinDailies.SILVER),
-  };
-}
-
-function buildCrossCoinMedianSeries(
-  coinDailies: readonly Map<number, number>[],
-): TimestampedRatePoint[] {
-  if (coinDailies.length === 0) return [];
-
-  const allDays = new Set<number>();
-  for (const dailySeries of coinDailies) {
-    for (const day of dailySeries.keys()) {
-      allDays.add(day);
-    }
-  }
-
-  const series: TimestampedRatePoint[] = [];
-  for (const day of allDays) {
-    const values: number[] = [];
-    for (const dailySeries of coinDailies) {
-      const value = dailySeries.get(day);
-      if (value !== undefined) values.push(value);
-    }
-    if (values.length === 0) continue;
-
-    const medianValue = median(values);
-    if (medianValue == null) continue;
-    series.push({ timestamp: day, rate: medianValue });
-  }
-
-  series.sort((a, b) => a.timestamp - b.timestamp);
-  return series;
 }

@@ -24,7 +24,7 @@ import { dexPoolIndependentGroupKey, dexProtocolGroupKey, readDexPriceLineage } 
 import { isFreshDexPoolObservation, resolveDepegSourceFamily } from "../../lib/depeg-trust-policy";
 import { divergingProtocolGroupsOutvote, POOL_CHALLENGE_HIGH_TVL_USD } from "../../lib/price-depeg-voting-policy";
 import { median } from "@shared/lib/stats";
-import { selectIndependentChallengerPools } from "../dex-liquidity/price-lineage";
+import { selectIndependentChallengerPools } from "../../lib/dex-liquidity-price-lineage";
 import type { DepegPricingAsset, DexPoolChallenger } from "./types";
 
 type ReferenceGroup = { peers: PeerRelativeQuote[]; contributors: ReferenceContributor[]; prices: number[] };
@@ -312,7 +312,7 @@ export function assessDetectionReference(input: {
   const kind = pegKey ? pegRateSources[pegKey] : undefined;
   const contributors = pegKey && run?.selected?.contributors ? run.selected.contributors[pegKey] ?? [] : group?.contributors ?? [];
   const legacyWriter = !fxState || (fxState.observations === undefined &&
-    (fxState.metadataIdentity === "legacy-timestamp" || fxState.metadataIdentity === "verified") &&
+    fxState.metadataIdentity === "verified" &&
     fxState.legacyRepricingByPeg === undefined && (!pegKey || !fxState.sources?.[pegKey]));
   const legacyBullionMedian = market === "metal" && pegKey != null && hasVerifiedLegacyRate(fxState, pegKey);
   // A median made solely from the pending asset cannot replace its denominator.

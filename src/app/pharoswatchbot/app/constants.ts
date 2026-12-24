@@ -7,7 +7,7 @@ import {
   TELEGRAM_MINI_APP_GLOBAL_ALERT_DESCRIPTIONS,
   TELEGRAM_PRESET_ALERT_TYPES,
 } from "@shared/lib/telegram-alert-families";
-import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
+import { DAILY_CHANGES_TIME, DAILY_LIVE_ALERT_CAP } from "../telegram-content";
 import { TELEGRAM_PRESET_DEFINITION_BY_ID, type TelegramPresetId } from "@shared/lib/telegram-presets";
 import { TELEGRAM_ALERT_TYPES, TELEGRAM_LIVE_ALERT_TYPES } from "@shared/types/status/telegram";
 import type {
@@ -39,8 +39,8 @@ export const PRESET_ALERT_TYPES = TELEGRAM_PRESET_ALERT_TYPES;
 export type PresetAlertType = (typeof PRESET_ALERT_TYPES)[number];
 
 /** Derived from shared delivery policy (ADR-32/R5). */
-export const DAILY_LIVE_ALERT_CAP = TELEGRAM_ALERT_POLICY.chatCap.maxRealtimeMessages;
-export const DAILY_CHANGES_HOUR = `${String(TELEGRAM_ALERT_POLICY.rollup.localHour).padStart(2, "0")}:00`;
+export { DAILY_LIVE_ALERT_CAP };
+export const DAILY_CHANGES_HOUR = DAILY_CHANGES_TIME;
 
 const DEWS_RANGES = dewsBandRanges();
 const DEWS_FLOOR_BY_BAND = Object.fromEntries(

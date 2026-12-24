@@ -48,16 +48,19 @@ export function buildReserveRecoveryForecast(data: StatusResponse): ReserveRecov
     reserve.deferredCoins > 0 && throughput != null ? Math.max(1, Math.ceil(reserve.deferredCoins / throughput)) : null;
   const nextRunAt = getCronNextRunAt("sync-live-reserves", data.timestamp);
   const resumeCursor = reserve.nextCursorStablecoinId ?? readString(metadata?.nextCursorStablecoinId);
+  const shared = {
+    nextRunAt,
+    resumeCursor,
+    estimatedRunsToClear,
+    lastThroughput: throughput,
+  };
 
   if (cron?.inFlight?.stale) {
     return {
       state: "blocked",
       headline: "Reserve recovery needs operator attention",
       detail: "The live reserve lane has a stale in-flight lease; verify the lease before waiting on another pass.",
-      nextRunAt,
-      resumeCursor,
-      estimatedRunsToClear,
-      lastThroughput: throughput,
+      ...shared,
     };
   }
 
@@ -75,10 +78,7 @@ export function buildReserveRecoveryForecast(data: StatusResponse): ReserveRecov
       state: "catching-up",
       headline: "Waiting for the live-reserve lane to catch up",
       detail: `${reserve.deferredCoins} coin(s) remain deferred${resumeCursor ? ` from ${resumeCursor}` : ""}. ${throughputLabel} ${runsLabel}`,
-      nextRunAt,
-      resumeCursor,
-      estimatedRunsToClear,
-      lastThroughput: throughput,
+      ...shared,
     };
   }
 
@@ -87,10 +87,7 @@ export function buildReserveRecoveryForecast(data: StatusResponse): ReserveRecov
       state: "watch",
       headline: "Reserve recovery is not blocked, but writes need confirmation",
       detail: `${reserve.writeTimeoutUncertain} uncertain write(s). Wait for the next clean pass before treating score inputs as fully restored.`,
-      nextRunAt,
-      resumeCursor,
-      estimatedRunsToClear,
-      lastThroughput: throughput,
+      ...shared,
     };
   }
 
@@ -99,10 +96,7 @@ export function buildReserveRecoveryForecast(data: StatusResponse): ReserveRecov
       state: "watch",
       headline: "Reserve evidence is degraded without an active deferred queue",
       detail: "No run-budget cursor is pending, but reserve coverage is still below the healthy threshold.",
-      nextRunAt,
-      resumeCursor,
-      estimatedRunsToClear,
-      lastThroughput: throughput,
+      ...shared,
     };
   }
 
@@ -110,10 +104,7 @@ export function buildReserveRecoveryForecast(data: StatusResponse): ReserveRecov
     state: "clear",
     headline: "Reserve recovery queue is clear",
     detail: "No deferred reserve cursor, stale write, or run-budget truncation is active.",
-    nextRunAt,
-    resumeCursor,
-    estimatedRunsToClear,
-    lastThroughput: throughput,
+    ...shared,
   };
 }
 

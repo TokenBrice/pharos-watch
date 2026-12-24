@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
+import { reportViolations, sourceViolation } from "../lib/report-violations.mts";
 import { existsSync, globSync, realpathSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
 import { dirname, extname, matchesGlob, relative, resolve } from "node:path";
 import ts from "typescript";
 import { collectSourceFiles } from "../lib/source-files.mts";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { getScriptKind, parseSourceFile } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { HOMEPAGE_COPY_GLOBS, HOMEPAGE_COPY_IGNORES } from "../lib/homepage-copy-policy.mjs";
@@ -69,7 +70,7 @@ const TELEGRAM_PUBLIC_ENTRIES: readonly (readonly [string, readonly string[]])[]
     "worker/src/lib/status/telegram-bot-stats.ts",
   ]],
   ["worker/src/telegram/digest/digest-appendices.ts", [
-    "worker/src/cron/daily-digest.ts", "worker/src/cron/digest/publish.ts",
+    "worker/src/cron/digest/publish.ts",
     "worker/src/cron/sync-stablecoins/telegram-tracked-additions.ts",
   ]],
   ["worker/src/telegram/outbox/digest-outbox.ts", [
@@ -285,7 +286,6 @@ class DependencyGraph {
           const prefix = argument.head.text;
           const directory = resolve(dirname(absolute), prefix.slice(0, prefix.lastIndexOf("/") + 1));
           const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          // eslint-disable-next-line security/detect-non-literal-regexp -- every fragment is escaped source text from the import template literal
           const pattern = new RegExp(`^${escape(prefix)}${argument.templateSpans.map((span) => `.*${escape(span.literal.text)}`).join("")}$`);
           const matches = existsSync(directory) ? collectSourceFiles(directory).filter((file) => {
             const specifier = repoPath(dirname(absolute), file);
@@ -342,7 +342,7 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       // two adapter request helpers. No new wrapper becomes a trusted gateway.
       const gateways = new Set([`${ADAPTERS}request.ts`, `${ADAPTERS}defillama.ts`, "worker/src/lib/evm-rpc.ts"]);
       walk(rule, sources(ADAPTERS).filter((file) => !gateways.has(file)),
-        (file) => file === "worker/src/lib/fetch-retry.ts", true, gateways);
+        (file) => /^worker\/src\/lib\/fetch-retry\.[cm]?tsx?$/.test(file), true, gateways);
     } else if (rule === "frontend-routes") {
       walk(rule, ["src/components", "src/hooks", "src/lib"].flatMap(sources),
         (file) => file.startsWith("src/app/"));
@@ -358,7 +358,7 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       if (!reachable.has(SCRUBBER)) violations.add(`${rule}: google-analytics must reach ${SCRUBBER}`);
     } else if (rule === "stability-light") {
       walk(rule, [LIGHT], (file) => /^package:zod(?:\/|$)/.test(file)
-        || file === "shared/types/stability.ts" || file.startsWith("shared/types/stability/"));
+        || /^shared\/types\/stability\.[cm]?tsx?$/.test(file) || file.startsWith("shared/types/stability/"));
     } else if (rule === "telegram-public-surface") {
       const entries = sources("worker/src").filter((file) => !file.startsWith("worker/src/test-helpers/"));
       if (entries.length === 0) violations.add(`${rule}: no entrypoints`);
@@ -434,12 +434,26 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
         violations.add(`${rule}: ${SCENARIO_CHECKS_DIR}: missing context or registry module`);
       }
       const authored = (file: string) => parseSourceFile(resolve(root, file)).sourceFile;
-      const imports = (file: string) => authored(file).statements
-        .filter(ts.isImportDeclaration)
-        .map((declaration) => ({
-          specifier: ts.isStringLiteralLike(declaration.moduleSpecifier) ? declaration.moduleSpecifier.text : "",
-          typeOnly: declaration.importClause?.isTypeOnly === true,
-        }));
+      const imports = (file: string) => {
+        const edges: { specifier: string; typeOnly: boolean }[] = [];
+        const visit = (node: ts.Node) => {
+          if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+            if (node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
+              edges.push({
+                specifier: node.moduleSpecifier.text,
+                typeOnly: ts.isImportDeclaration(node) ? node.importClause?.isTypeOnly === true : node.isTypeOnly,
+              });
+            }
+          } else if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword
+            || (ts.isIdentifier(node.expression) && node.expression.text === "require"))) {
+            const arg = node.arguments[0];
+            edges.push({ specifier: arg && ts.isStringLiteralLike(arg) ? arg.text : "./<dynamic>", typeOnly: false });
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(authored(file));
+        return edges;
+      };
       const contextImports = files.includes(context) ? imports(context) : [];
       const contextSpecifiers = contextImports.map((entry) => entry.specifier);
       if (contextSpecifiers.join("\0") !== SCENARIO_CONTEXT_IMPORTS.join("\0")) {
@@ -452,7 +466,7 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
       }
       for (const file of files) {
         if (file === context || file === index) continue;
-        const local = imports(file).map((entry) => entry.specifier).filter((specifier) => specifier.startsWith("./"));
+        const local = imports(file).map((entry) => entry.specifier).filter((specifier) => specifier.startsWith("./") || specifier.startsWith("@shared/lib/"));
         if (local.length === 0 || local.some((specifier) => specifier !== "./context")) {
           violations.add(`${rule}: ${file}: imports ${local.join(", ") || "(no local import)"}; expected only ./context`);
         }
@@ -485,13 +499,16 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
   return [...violations].sort();
 }
 
+const USAGE = "Usage: npm run check:architecture-boundaries -- [--json]";
 runDirectCli(import.meta.url, () => {
-  const violations = checkArchitectureBoundaries();
-  if (violations.length) {
-    console.error(`Architecture boundaries failed:\n${violations.join("\n")}`);
-    process.exitCode = 1;
-    return;
-  }
-  console.log("Architecture boundaries: OK (8 policies)");
-  process.exitCode = 0;
-});
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, USAGE)) return;
+  const violations = checkArchitectureBoundaries().map((issue) => {
+    const [rule, ...parts] = issue.split(": ");
+    return sourceViolation(rule, parts.join(": "), "scripts/ci/check-architecture-boundaries.ts");
+  });
+  process.exitCode = reportViolations({
+    guard: "architecture-boundaries", violations, json: values.json === true,
+    summary: violations.length ? undefined : "Architecture boundaries: OK (8 policies)",
+  });
+}, { label: "check:architecture-boundaries", usage: USAGE });

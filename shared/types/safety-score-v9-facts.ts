@@ -6,7 +6,7 @@ import { V9ReserveBoundedFactSchema } from "./reserve-bounded-facts";
 import { ReserveScopedAdmissionSchema } from "./safety-score-v9-reserve-scope";
 import { AdmittedProviderRowExclusionSchema } from "./safety-score-v9-supply-attribution";
 import { V9AccessClaimGraphSchema, v9AccessClaimGraphStatuses } from "./safety-score-v9-access-lookthrough";
-import { V9InProcessControlExecutionScopeSchema, V9ExactControlPolicySchema, V9WeightedQuorumSchema, V9SameChainSystemTransportSchema, V9ControlQuestionSubjectSchema } from "./safety-score-v9-control-scope";
+import { V9InProcessControlExecutionScopeSchema, V9ExactControlPolicySchema, V9WeightedQuorumSchema, V9SameChainSystemTransportSchema, V9ControlQuestionSubjectSchema, V1005VotingControlSchema } from "./safety-score-v9-control-scope";
 import { createV9ValueInterner, deepFreeze } from "./safety-score-v9-immutable";
 import { DeploymentIdSchema } from "./stablecoin-meta-primitives";
 import { ReserveIntermediarySchema } from "./reserves";
@@ -50,7 +50,14 @@ import {
 import { BRIDGE_ROUTE_RISK_TIER_VALUES } from "./bridge-risk";
 import { ORACLE_RISK_TIER_VALUES, ORACLE_RISK_BRANCH_KIND_VALUES } from "./oracle-risk";
 import { VARIANT_KIND_VALUES } from "./stablecoin-taxonomy";
-import { MINT_AUTHORITY_KEY_CUSTODY_ATTESTATION_KIND_VALUES } from "./mint-authority-vocabulary";
+import {
+  MINT_AUTHORITY_KEY_CUSTODY_ATTESTATION_KIND_VALUES,
+  MINT_AUTHORITY_MODULES_OR_GUARDS_STATUS_VALUES,
+  MINT_AUTHORITY_RECONCILIATION_VALUES,
+  MINT_AUTHORITY_SUPERVISION_VALUES,
+} from "./mint-authority-vocabulary";
+import { V9AccessTransferSchema } from "./safety-score-v9-vocabulary";
+import { ResearchEvidenceSchema } from "./safety-score-v9-research-evidence";
 import { MECHANISM_ARCHETYPE_VALUES } from "./stablecoin-taxonomy";
 import {
   V9EvidenceCauseProofSchema, V9EvidenceCauseScopeSchema, V9EvidenceCauseBindingSchema,
@@ -227,7 +234,7 @@ export const V9FactGapV3Schema = z
     causeProof: V9EvidenceCauseProofSchema,
     causeScope: V9EvidenceCauseScopeSchema.optional(),
     evidenceHistory: z.object({
-      publishedBy: z.enum(["issuer", "parent", "other", "unknown"]),
+      publishedBy: ResearchEvidenceSchema.shape.publishedBy.unwrap(),
       evidenceRefIds: CanonicalStringArraySchema,
     }).strict().optional(),
   })
@@ -280,21 +287,6 @@ const V9EffectiveDependencyEdgeBaseSchema = z.object({
   intermediary: V9DependencyEdgeInputSchema.shape.intermediary,
 });
 
-const V9EffectiveDependencyEdgeV2Schema = V9EffectiveDependencyEdgeBaseSchema.extend({
-  pathKind: z.enum(["serial-dependency", "collateral-exposure"]),
-  economicRole: z.enum(["serial-claim", "basket-exposure"]),
-})
-  .strict()
-  .superRefine((edge, ctx) => {
-    const serial = edge.dependencyType === "wrapper" || edge.dependencyType === "mechanism";
-    if (serial !== (edge.pathKind === "serial-dependency") || serial !== (edge.economicRole === "serial-claim")) {
-      ctx.addIssue({ code: "custom", message: "Dependency type, path kind, and economic role disagree" });
-    }
-    if (serial && edge.weight !== 1) {
-      ctx.addIssue({ code: "custom", path: ["weight"], message: "Serial dependencies must have weight 1" });
-    }
-  });
-
 const V9DependencyRejectionReasonsSchema = z.array(z.object({
   sliceIndex: z.number().int().min(-1),
   reason: z.enum(["no-match", "expired", "non-link", "coinId-without-depType", "manual-collateral-not-in-reserves", "reviewed-dependency-type-conflict", "reviewed-dependency-identity-conflict"]),
@@ -330,7 +322,7 @@ const V9EffectiveDependenciesBaseFields = {
 
 function validateDependencyEnvelope(
   dependencies: Pick<
-    V9EffectiveDependenciesV2 | V9EffectiveDependenciesV3,
+    V9EffectiveDependenciesV3,
     "source" | "fallbackReason" | "diagnostics" | "edges"
   >,
   ctx: z.RefinementCtx,
@@ -356,15 +348,6 @@ function validateDependencyEnvelope(
     ctx.addIssue({ code: "custom", path: ["edges"], message: "Collateral dependency weight cannot exceed 1" });
   }
 }
-
-const V9EffectiveDependenciesV2Schema = z
-  .object({
-    ...V9EffectiveDependenciesBaseFields,
-    edges: canonicalArrayBy(V9EffectiveDependencyEdgeV2Schema, (edge) => edge.edgeKey),
-  })
-  .strict()
-  .superRefine(validateDependencyEnvelope);
-export type V9EffectiveDependenciesV2 = z.infer<typeof V9EffectiveDependenciesV2Schema>;
 
 const V9EffectiveDependencyEdgeV3Schema = V9EffectiveDependencyEdgeBaseSchema.extend({
   pathKind: z.enum(["serial-dependency", "collateral-exposure", "local-component"]),
@@ -601,7 +584,7 @@ export const V9ExitRouteFactBaseSchema = z
     // Retained schema-v2 facts and route reviews predate this field. Parse them
     // conservatively; current compilers still materialize the normalized value
     // in their output.
-    modelConfidence: z.enum(["high", "medium", "low", "unknown"]).default("low"),
+    modelConfidence: ExitRouteConfidenceSchema.default("low"),
     /** Reviewed fee disclosure without a same-notional execution cost bound. */
     feeEvidence: z.enum(["undisclosed-reviewed", "disclosed-unquantified"]).optional(),
     coverageClass: V9RouteCoverageClassSchema,
@@ -778,7 +761,7 @@ const V9KeyCustodySchema = z.enum([...MINT_AUTHORITY_KEY_CUSTODY_ATTESTATION_KIN
 /** Reviewed Safe module/guard surface. "none-detected" is positive evidence that
  * no side-door module bypasses the quorum; "present" is a reviewed extension
  * surface; "unknown" fails conservative. */
-const V9ModulesOrGuardsSchema = z.enum(["present", "none-detected", "not-applicable", "unknown"]).default("unknown");
+const V9ModulesOrGuardsSchema = z.enum(MINT_AUTHORITY_MODULES_OR_GUARDS_STATUS_VALUES).default("unknown");
 
 const V9IncidentStateSchema = z.enum(["none", "active", "resolved", "unknown"]);
 
@@ -846,8 +829,8 @@ export const V1005CompiledVotingControlSchema = z.object({
   affiliatedUnilateralRouteIds: z.array(CanonicalTextSchema),
   unknownAboveThresholdVoteOwnershipControllerIds: z.array(CanonicalTextSchema),
   otherHolderVoteOperatorControllerIds: z.array(CanonicalTextSchema),
-  privilegedVoteCreation: z.enum(["none", "governor-only", "independent", "unknown"]),
-  forcedDelegation: z.enum(["none", "governor-only", "independent", "unknown"]),
+  privilegedVoteCreation: V1005VotingControlSchema.shape.privilegedVoteCreation.shape.state,
+  forcedDelegation: V1005VotingControlSchema.shape.forcedDelegation.shape.state,
   censusReconciliations: z.array(z.object({
     routeId: CanonicalTextSchema, state: z.enum(["reconciled", "unreconciled"]),
     accountedPowerRaw: ProcessUint.nullable(), residualUpperRaw: ProcessUint.nullable(),
@@ -1141,12 +1124,12 @@ const V9MintMechanismReviewV2Schema = z
     controlKey: CanonicalTextSchema.nullable(),
     // MINT-LADDER 9.32 (2026-08-21): `none` records a reviewer-confirmed
     // absence of any reconciliation regime, distinct from unverified `unknown`.
-    reconciliation: z.enum(["continuous", "periodic", "internal-ledger", "none", "not-applicable", "unknown"]),
+    reconciliation: z.enum(MINT_AUTHORITY_RECONCILIATION_VALUES),
     // Prudential supervision is a reviewed fact, never inferred. Under R3 a
     // reconciled unbounded mint emits no centralized-mint cap only when a
     // per-coin review establishes a prudential supervisory regime; unknown
     // supervision remains on the fail-closed high rung.
-    supervision: z.enum(["prudential", "attestation-only", "none", "unknown"]).default("unknown"),
+    supervision: z.enum(MINT_AUTHORITY_SUPERVISION_VALUES).default("unknown"),
     // Epoch second of the most recent *resolved* mint incident, or null when the
     // review records none. Active incidents keep their own critical path via the
     // control row's `incidentState`; this carries only the resolved history so a
@@ -1272,8 +1255,8 @@ const V9BridgeRouteControlReviewV2Schema = z
 const V9BridgeSupplyRouteJoinV1Schema = z
   .object({
     deploymentRouteKey: CanonicalTextSchema,
-    reviewState: z.enum(["selected-reviewed", "selected-unresolved", "unmatched"]),
-    reviewedRouteKind: z.enum(["native", "controlled"]).nullable(),
+    reviewState: V9BridgeSupplyRouteV2Schema.shape.reviewState,
+    reviewedRouteKind: V9BridgeSupplyRouteV2Schema.shape.reviewedRouteKind.unwrap().nullable(),
     supplyShare: FractionSchema,
     joinedControlKeys: CanonicalStringArraySchema,
     /** Null when the row joins no single control to describe. */
@@ -1382,7 +1365,7 @@ export type V9EconomicControlReviewV2 = z.infer<typeof V9EconomicControlReviewV2
 const V9TransferAccessReviewV2Schema = z
   .object({
     status: V9FactStatusV2Schema,
-    posture: z.enum(["permissionless", "restrictable", "permissioned"]).nullable(),
+    posture: V9AccessTransferSchema.exclude(["unknown"]).nullable(),
     scopeBasis: z.literal("attributed").optional(),
     /**
      * Owner ruling 2026-08-10 (same shape as the freeze `structuralDisposition`
@@ -1744,9 +1727,7 @@ const V9AssetFactsBaseFields = {
   ).optional(),
   cdpStressCoverage: V9CdpStressCoverageFactSchema.optional(),
   lenderBook: V1019LenderBookFactSchema.optional(),
-  // Retained V2 facts carry only serial/basket dependency roles. V3 overrides
-  // this field with the role-aware edge contract below.
-  dependencies: V9EffectiveDependenciesV2Schema,
+  dependencies: V9EffectiveDependenciesV3Schema,
   reserveStatus: V9FactStatusV2Schema,
   reserveExposures: canonicalArrayBy(V9ReserveExposureFactV2Schema, (exposure) => exposure.exposureKey),
   reserveBoundFacts: canonicalArrayBy(V9ReserveBoundedFactSchema, (row) => row.fact.factKey).optional(),
@@ -1793,19 +1774,10 @@ const V9AssetFactsBaseFields = {
  * `wrapperLocalFacts` and carries a V3 gap array; both remain structurally
  * assignable here.
  */
-export type V9AssetFactsBase = Omit<
-  z.infer<z.ZodObject<typeof V9AssetFactsBaseFields>>,
-  "dependencies"
-> & {
-  // V3 widened the edge contract (role-aware `pathKind`/`economicRole`), so the
-  // shared base admits either effective-dependency version.
-  dependencies: V9EffectiveDependenciesV2 | V9EffectiveDependenciesV3;
-};
+export type V9AssetFactsBase = z.infer<z.ZodObject<typeof V9AssetFactsBaseFields>>;
 
-type V9AssetFactsV2Object = z.infer<z.ZodObject<typeof V9AssetFactsBaseFields>> & { gaps: V9FactGapV2[] };
-type V9AssetFactsValidationInput = Omit<V9AssetFactsV2Object, "dependencies"> & {
-  dependencies: V9EffectiveDependenciesV2 | V9EffectiveDependenciesV3;
-};
+type V9AssetFactsV2Object = V9AssetFactsBase & { gaps: V9FactGapV2[] };
+type V9AssetFactsValidationInput = V9AssetFactsBase & { gaps: readonly (V9FactGapV2 | V9FactGapV3)[] };
 
 function validateAssetFacts(asset: V9AssetFactsValidationInput, ctx: z.RefinementCtx): void {
   if (asset.exitCoverage !== undefined && (asset.exitCoverage.evidenceRefIds.length === 0 ||
@@ -1862,8 +1834,10 @@ function validateAssetFacts(asset: V9AssetFactsValidationInput, ctx: z.Refinemen
   const explicitWrapperVariant =
     asset.variantKind === "pure-wrapper" ||
     asset.variantKind === "savings-passthrough" ||
+    asset.variantKind === "senior-tranche" ||
     asset.variantKind === "strategy-vault" ||
-    asset.variantKind === "risk-absorption";
+    asset.variantKind === "risk-absorption" ||
+    asset.variantKind === "bond-maturity";
   const wrapperApplicable = explicitWrapperVariant || hasWrapperEdge;
   if (asset.wrapperLocalFacts?.applicability === "wrapper" && !wrapperApplicable) {
     issue(ctx, ["wrapperLocalFacts", "applicability"], "Wrapper-local facts require an explicit wrapper variant or serial wrapper dependency");
@@ -1875,11 +1849,15 @@ function validateAssetFacts(asset: V9AssetFactsValidationInput, ctx: z.Refinemen
     const allowedForms =
       asset.variantKind === "pure-wrapper"
         ? ["pure"]
-        : asset.variantKind === "savings-passthrough"
-          ? ["native-staked"]
-          : asset.variantKind === "risk-absorption"
-            ? ["native-staked", "strategy-vault", "risk-absorption"]
-            : ["strategy-vault"];
+        : asset.variantKind === "senior-tranche"
+          ? ["senior-tranche", "risk-absorption", "strategy-vault"]
+          : asset.variantKind === "savings-passthrough"
+            ? ["native-staked"]
+            : asset.variantKind === "bond-maturity"
+              ? ["bond-maturity", "strategy-vault"]
+              : asset.variantKind === "risk-absorption"
+                ? ["native-staked", "strategy-vault", "risk-absorption"]
+                : ["strategy-vault"];
     if (!allowedForms.includes(asset.wrapperLocalFacts.form)) {
       issue(ctx, ["wrapperLocalFacts", "form"], `Wrapper form must be one of ${allowedForms.join(", ")} for the compiled variant/dependency facts`);
     }
@@ -1911,7 +1889,7 @@ const V9AssetFactsV3ObjectSchema = z
     exitRoutes: canonicalArrayBy(V9ExitRouteFactV2Schema.safeExtend({
       capacityEvidenceTier: ExitRouteCapacityEvidenceTierSchema,
       factorStatuses: V9ExitFactorStatusesSchema,
-      modelConfidence: z.enum(["high", "medium", "low", "unknown"]),
+      modelConfidence: ExitRouteConfidenceSchema,
     }), (route) => route.routeKey),
     gaps: canonicalArrayBy(V9FactGapV3Schema, (gap) => gap.gapId),
   })

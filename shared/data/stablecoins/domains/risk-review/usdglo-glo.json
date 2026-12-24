@@ -20,7 +20,7 @@
         "url": "https://etherscan.io/address/0x4f604735c1cf31399c6e711d5962b2b3e0225ad3#code"
       }
     ],
-    "evidence": "Re-verified 2026-10-19. USDGLO has seven native deployments. It is directly freezable on two independent surfaces. On Stellar, issuer account GBBS25EGYQPGEZCGCFBKG4OAGFXU6DSOQBGTHELLJT3HZXZJ34HWS6XV holds flags auth_revocable=true, auth_clawback_enabled=true and auth_immutable=false (Horizon, last modified ledger 65016349, 2026-10-18T23:52:08Z), so the issuer can revoke a holder's trustline authorization or claw back its balance; Stellar carries 29.45% of supply. On the EVM deployments (Ethereum 17.36%, Celo 16.20%, Base 10.64%) the GloDollarV3 proxies at 0x4f604735c1cf31399c6e711d5962b2b3e0225ad3 expose DENYLISTER_ROLE: denylist(address), undenylist(address) and destroyDenylistedFunds(address), enforced on every transfer through _requireBalanceIsNotDenylisted. That role is held by the Brale operator EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 on Ethereum, Celo and Base, which also holds PAUSER_ROLE and DEFAULT_ADMIN_ROLE; paused() is false and the proxy is UUPS-upgradeable (Ethereum implementation 0xf8dbe4f52b7d4fe90cd360aa4f49b7a66783c56f). Named holders can therefore be denylisted and their balances destroyed today. Sub-threshold deployments: OP Mainnet 9.90%, Arbitrum 8.13%, Polygon 7.17%, VeChain 1.15%. No parent: variantOf and mintAuthority.inheritedFrom are null.",
+    "evidence": "Re-verified 2026-10-19. USDGLO has eight native deployments. It is directly freezable on two independent surfaces. On Stellar, issuer account GBBS25EGYQPGEZCGCFBKG4OAGFXU6DSOQBGTHELLJT3HZXZJ34HWS6XV holds flags auth_revocable=true, auth_clawback_enabled=true and auth_immutable=false (Horizon, last modified ledger 65016349, 2026-10-18T23:52:08Z), so the issuer can revoke a holder's trustline authorization or claw back its balance; Stellar carries 29.45% of supply. On the EVM deployments (Ethereum 17.36%, Celo 16.20%, Base 10.64%) the GloDollarV3 proxies at 0x4f604735c1cf31399c6e711d5962b2b3e0225ad3 expose DENYLISTER_ROLE: denylist(address), undenylist(address) and destroyDenylistedFunds(address), enforced on every transfer through _requireBalanceIsNotDenylisted. That role is held by the Brale operator EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 on Ethereum, Celo and Base, which also holds PAUSER_ROLE and DEFAULT_ADMIN_ROLE; paused() is false and the proxy is UUPS-upgradeable (Ethereum implementation 0xf8dbe4f52b7d4fe90cd360aa4f49b7a66783c56f). Named holders can therefore be denylisted and their balances destroyed today. Sub-threshold deployments: OP Mainnet 9.90%, Arbitrum 8.13%, Polygon 7.17%, VeChain 1.15%. No parent: variantOf and mintAuthority.inheritedFrom are null.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -89,7 +89,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: identical GloDollarV3 ERC1967 UUPS proxy (implementation 0x693b51c1ce5c6e98d71c26ed2c6b3764d8db9cf8) at the same CREATE2 address; the reviewed mintAuthority documents all roles consolidated into the Brale issuer backend, which issues 1:1. Issuer-native deployment; no bridge control carries the claim.",
+        "reviewNote": "On-chain 2026-07-20: GloDollarV3 ERC1967 UUPS proxy (implementation 0xf8dbe4f52b7d4fe90cd360aa4f49b7a66783c56f) at the same CREATE2 address; the reviewed mintAuthority documents all roles consolidated into the Brale issuer backend, which issues 1:1. Issuer-native deployment; no bridge control carries the claim.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -114,7 +114,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: identical GloDollarV3 ERC1967 UUPS proxy (implementation 0x693b51c1ce5c6e98d71c26ed2c6b3764d8db9cf8) at the same CREATE2 address; the reviewed mintAuthority documents all roles consolidated into the Brale issuer backend, which issues 1:1. Issuer-native deployment; no bridge control carries the claim.",
+        "reviewNote": "On-chain 2026-07-20: GloDollarV3 ERC1967 UUPS proxy (implementation 0x865dda29597ce5f9404c5a56f643492720f2433f) at the same CREATE2 address; the reviewed mintAuthority documents all roles consolidated into the Brale issuer backend, which issues 1:1. Issuer-native deployment; no bridge control carries the claim.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -189,7 +189,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: identical GloDollarV3 ERC1967 UUPS proxy (implementation 0x693b51c1ce5c6e98d71c26ed2c6b3764d8db9cf8) at the same CREATE2 address; the reviewed mintAuthority documents all roles consolidated into the Brale issuer backend, which issues 1:1. Issuer-native deployment; no bridge control carries the claim.",
+        "reviewNote": "On-chain 2026-07-20: GloDollarV3 ERC1967 UUPS proxy (implementation 0xf8dbe4f52b7d4fe90cd360aa4f49b7a66783c56f) at the same CREATE2 address; the reviewed mintAuthority documents all roles consolidated into the Brale issuer backend, which issues 1:1. Issuer-native deployment; no bridge control carries the claim.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [

@@ -9,14 +9,13 @@ import {
   TELEGRAM_MINI_APP_CATALOG_VERSION,
   TELEGRAM_MINI_APP_CONTRACT_VERSION,
   TelegramMiniAppCatalogSchema,
-  TelegramMiniAppBulkWatchlistResponseSchema,
   TelegramMiniAppContextRequestSchema,
   TelegramMiniAppContextResponseSchema,
   TelegramMiniAppMutableStateSchema,
   TelegramMiniAppMutationRequestSchema,
   TelegramMiniAppOperationSchema,
-  TelegramMiniAppResponseSchema,
   TelegramMiniAppSessionRequestSchema,
+  TelegramMiniAppSnapshotSchema,
   createTelegramMiniAppSnapshot,
   telegramMiniAppVersionCompatibility,
   type TelegramMiniAppOperation,
@@ -150,7 +149,7 @@ describe("Telegram Mini App shared contract", () => {
     expect(createTelegramMiniAppSnapshot(mutableState).state.subscriber).not.toHaveProperty("recap");
   });
 
-  it("parses both the compact contract and the rolling-deploy legacy response", () => {
+  it("parses the compact contract snapshot and rejects the retired legacy unversioned response", () => {
     const snapshot = createTelegramMiniAppSnapshot(mutableState, 1_800_000_000);
     const laterSnapshot = createTelegramMiniAppSnapshot(mutableState, 1_800_000_500);
     const legacy = { ...mutableState, catalog: TELEGRAM_MINI_APP_CATALOG };
@@ -158,11 +157,8 @@ describe("Telegram Mini App shared contract", () => {
     expect(TELEGRAM_MINI_APP_CONTRACT_VERSION).toBe("10");
     expect(snapshot.serverNowSec).toBe(1_800_000_000);
     expect(snapshot.stateRevision).toBe(laterSnapshot.stateRevision);
-    expect(TelegramMiniAppResponseSchema.parse(snapshot)).toEqual(snapshot);
-    expect(TelegramMiniAppResponseSchema.parse(legacy)).toMatchObject({
-      viewer: { userId: "42" },
-      catalog: { searchableCoins: expect.any(Array) },
-    });
+    expect(TelegramMiniAppSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+    expect(TelegramMiniAppSnapshotSchema.safeParse(legacy).success).toBe(false);
   });
 
   it("rejects the retired watchlist token export and import operations", () => {
@@ -183,34 +179,26 @@ describe("Telegram Mini App shared contract", () => {
       addStablecoinIds: [...twenty, "coin-20"],
       removeStablecoinIds: [],
     }).success).toBe(false);
-    const response = {
-      contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
-      catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
-      result: {
-        kind: "bulk-watchlist-preview",
-        expectedPreferenceGeneration: 4,
-        previewFingerprint: "preview-v1-12-deadbeef",
+    const snapshotWithUndo = {
+      ...createTelegramMiniAppSnapshot(mutableState, 1_800_000_000),
+      bulkResult: {
         adds: ["usdc-circle"],
         removes: ["dai-makerdao"],
         unchanged: [],
         sourceImpact: [{ stablecoinId: "dai-makerdao", action: "remove", inheritedSourcesAfter: ["preset"] }],
-        undo: {
-          expectedPreferenceGeneration: 5,
-          expectedFingerprint: "preview-v1-12-deadbeef",
-          restoreDirectRows: [],
-          removeStablecoinIds: ["usdc-circle"],
-        },
+      },
+      undo: {
+        expectedPreferenceGeneration: 5,
+        expectedFingerprint: "preview-v1-12-deadbeef",
+        restoreDirectRows: [],
+        removeStablecoinIds: ["usdc-circle"],
       },
     };
-    expect(TelegramMiniAppBulkWatchlistResponseSchema.safeParse(response).success).toBe(true);
+    expect(TelegramMiniAppSnapshotSchema.safeParse(snapshotWithUndo).success).toBe(true);
     for (const fingerprint of [undefined, "preview-v1-12-nothex00"]) {
-      expect(TelegramMiniAppBulkWatchlistResponseSchema.safeParse({
-        ...response,
-        result: { ...response.result, previewFingerprint: fingerprint },
-      }).success).toBe(false);
-      expect(TelegramMiniAppBulkWatchlistResponseSchema.safeParse({
-        ...response,
-        result: { ...response.result, undo: { ...response.result.undo, expectedFingerprint: fingerprint } },
+      expect(TelegramMiniAppSnapshotSchema.safeParse({
+        ...snapshotWithUndo,
+        undo: { ...snapshotWithUndo.undo, expectedFingerprint: fingerprint },
       }).success).toBe(false);
     }
   });

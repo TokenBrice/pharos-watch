@@ -20,7 +20,7 @@
         "url": "https://mainnet.megaeth.com/rpc"
       }
     ],
-    "evidence": "USDM supply is 99.8% on MegaETH (census 2026-10-19). At MegaETH block 29593494 (2026-10-19T06:15:05Z), the proxy 0xfafddbb3fc7688494971a79cc65dca3ef82079e7 resolved to verified implementation 0xac37677261885fdb372a37ac8d5d47044196073c (xUSDOFTUpgradeable). Its owner() is the 4-of-8 Safe 0x141C03abC062a9d5d4238E1666B849c929E53cb2, which isBlacklister = true; the implementation exposes addToBlacklist/removeFromBlacklist, isBlacklisted, and rescueBlacklistedTokens, so the issuer can block or seize named holders. The Ethereum deployment 0xec2af1c8b110a61fd9c3fa6a554a031ca9943926 (0.19% of supply) has the same owner and blacklist surface. The direct blacklist control therefore sits on the material MegaETH deployment.",
+    "evidence": "USDM supply is 99.8% on MegaETH (census 2026-10-19). At MegaETH block 29593494 (2026-10-19T06:15:05Z), the proxy 0xfafddbb3fc7688494971a79cc65dca3ef82079e7 resolved to verified implementation 0xac37677261885fdb372a37ac8d5d47044196073c (xUSDOFTUpgradeable). At block 35176401 (2026-12-22) its owner() is the 24-hour timelock 0xbcfc599bcf30063b5d371a95af7b17c07b95c178 and the 4-of-8 Safe 0x141C03abC062a9d5d4238E1666B849c929E53cb2 is the blacklister. The implementation exposes addToBlacklist/removeFromBlacklist, isBlacklisted, and rescueBlacklistedTokens, so the Safe can block named holders directly and the timelock can seize their balances to the Safe after 24 hours. The Ethereum deployment 0xec2af1c8b110a61fd9c3fa6a554a031ca9943926 (0.19% of supply) has the same owner and blacklist surface. The direct blacklist control therefore sits on the material MegaETH deployment.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -61,7 +61,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "USDM has canonical collateral/order issuance on Ethereum and a peripheral MegaETH LayerZero direct OFT representation. The route uses burn/debit on the source and mint/credit on the paired destination; it is not an external lock/mint route. The common 4-of-8 Safe controls both OFT proxies' bridge mint/burn, upgrades, peers, administration, and rate limits, while token-level arbitrary mint authority remains separately assessed under native Ethereum Mint Authority.",
+    "summary": "USDM has canonical collateral/order issuance on Ethereum and a peripheral MegaETH LayerZero direct OFT representation. The route uses burn/debit on the source and mint/credit on the paired destination; it is not an external lock/mint route. A common 24-hour timelock run by a 4-of-8 Safe owns both OFT proxies and controls upgrades, minters, administration and rate limits; peer changes are whitelisted and execute without delay. Token-level arbitrary mint authority remains separately assessed under native Ethereum Mint Authority.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex usdm-mega bridge-route boundary correction",
     "confidence": "verified",
@@ -110,16 +110,18 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Re-verified at MegaETH block 24121857 (2026-08-16): the verified UUPS xUSDOFTUpgradeable implementation's owner is Safe 0x141c03abc062a9d5d4238e1666b849c929e53cb2; endpoint() returned LayerZero Endpoint V2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, peers(30101) returned the Ethereum token, and isPeer(...) returned true. This is the MegaETH bridge representation in a direct LayerZero OFT burn/mint route, not an independently evidenced native issuer; the Ethereum USDmMinting path is reviewed under Mint Authority.",
+        "reviewNote": "Re-verified at MegaETH block 24121857 (2026-08-16): the verified UUPS xUSDOFTUpgradeable implementation's owner is Safe 0x141c03abc062a9d5d4238e1666b849c929e53cb2; endpoint() returned LayerZero Endpoint V2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, peers(30101) returned the Ethereum token, and isPeer(...) returned true. This is the MegaETH bridge representation in a direct LayerZero OFT burn/mint route, not an independently evidenced native issuer; the Ethereum USDmMinting path is reviewed under Mint Authority. Ownership moved to the 24-hour timelock 0xbcfc599bcf30063b5d371a95af7b17c07b95c178 (Ethereum block 26306233, MegaETH block 30376552); its 4-of-8 Safe can still change the peer without delay.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "ethereum",
-        "controllerAddress": "0x141c03abc062a9d5d4238e1666b849c929e53cb2",
+        "controllerAddress": "0xbcfc599bcf30063b5d371a95af7b17c07b95c178",
         "failureDomainKeys": [
           "protocol:layerzero-v2",
-          "contract:megaeth:0xfafddbb3fc7688494971a79cc65dca3ef82079e7"
+          "contract:megaeth:0xfafddbb3fc7688494971a79cc65dca3ef82079e7",
+          "contract:megaeth:0xbcfc599bcf30063b5d371a95af7b17c07b95c178",
+          "safe:ethereum:0x141c03abc062a9d5d4238e1666b849c929e53cb2"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 24121857,
+        "observedAt": "2026-12-22",
+        "observedBlock": 35178625,
         "sources": [
           {
             "label": "USDm on MegaETH explorer",
@@ -147,17 +149,19 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Re-verified at Ethereum blocks 25770580 and 25770626 (2026-08-16): the verified UUPS xUSDOFTUpgradeable token uses LayerZero Endpoint V2 0x1a44076050125825900e736c501f859c50fe728c and peers(30398) returns the MegaETH token. USDmMinting 0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2.usdm() returns this Ethereum token and isMinter(USDmMinting) is true. This is the canonical native-issuance deployment; its collateral/order mint controls are reviewed in Mint Authority, while its co-located OFT burn/mint machinery is reviewed here.",
+        "reviewNote": "Re-verified at Ethereum blocks 25770580 and 25770626 (2026-08-16): the verified UUPS xUSDOFTUpgradeable token uses LayerZero Endpoint V2 0x1a44076050125825900e736c501f859c50fe728c and peers(30398) returns the MegaETH token. USDmMinting 0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2.usdm() returns this Ethereum token and isMinter(USDmMinting) is true. This is the canonical native-issuance deployment; its collateral/order mint controls are reviewed in Mint Authority, while its co-located OFT burn/mint machinery is reviewed here. Ownership moved to the 24-hour timelock 0xbcfc599bcf30063b5d371a95af7b17c07b95c178 (Ethereum block 26306233, MegaETH block 30376552); its 4-of-8 Safe can still change the peer without delay.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "ethereum",
-        "controllerAddress": "0x141c03abc062a9d5d4238e1666b849c929e53cb2",
+        "controllerAddress": "0xbcfc599bcf30063b5d371a95af7b17c07b95c178",
         "failureDomainKeys": [
           "protocol:layerzero-v2",
           "contract:ethereum:0xec2af1c8b110a61fd9c3fa6a554a031ca9943926",
-          "contract:ethereum:0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2"
+          "contract:ethereum:0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2",
+          "contract:ethereum:0xbcfc599bcf30063b5d371a95af7b17c07b95c178",
+          "safe:ethereum:0x141c03abc062a9d5d4238e1666b849c929e53cb2"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770580,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688710,
         "sources": [
           {
             "label": "USDm on Ethereum explorer",
@@ -177,7 +181,7 @@
     "controls": [
       {
         "id": "usdm-layerzero-common-safe",
-        "label": "USDM common Ethereum/MegaETH OFT owner Safe (4-of-8)",
+        "label": "USDM common Ethereum/MegaETH OFT control Safe (4-of-8, through a 24h timelock)",
         "routeRefs": [
           "ethereum:0xec2af1c8b110a61fd9c3fa6a554a031ca9943926",
           "megaeth:0xfafddbb3fc7688494971a79cc65dca3ef82079e7"
@@ -196,12 +200,16 @@
           "safe:ethereum:0x141c03abc062a9d5d4238e1666b849c929e53cb2",
           "contract:ethereum:0xec2af1c8b110a61fd9c3fa6a554a031ca9943926",
           "contract:megaeth:0xfafddbb3fc7688494971a79cc65dca3ef82079e7",
-          "protocol:layerzero-v2"
+          "protocol:layerzero-v2",
+          "contract:ethereum:0xbcfc599bcf30063b5d371a95af7b17c07b95c178",
+          "contract:megaeth:0xbcfc599bcf30063b5d371a95af7b17c07b95c178"
         ],
         "authorityType": "safe",
         "threshold": 4,
         "signerCount": 8,
+        "timelockDelaySec": 0,
         "safe": {
+          "version": "1.4.1",
           "owners": [
             "0x9be91e640b980184e6bf0f8083f8dff05dd8df3f",
             "0xe3731a0ad5e59c3083fd899e234b7b2361d25b33",
@@ -214,25 +222,27 @@
           ],
           "threshold": 4,
           "enabledModules": [],
-          "observedAt": "2026-08-16",
-          "observedBlock": 25770585,
+          "guard": "0x74abe7805541c28f31953b3cda9711dc96278d29",
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688688,
           "source": "onchain"
         },
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "present",
         "routeChecks": {
-          "trustedPeerOrRemote": "At Ethereum block 25770580, endpoint() returned LayerZero Endpoint V2 0x1a44076050125825900e736c501f859c50fe728c and peers(30398) returned the exact MegaETH token. At MegaETH block 24121857, endpoint() returned 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, peers(30101) returned the exact Ethereum token, and isPeer(...) returned true. The common Safe can call setPeer and setDelegate on both OFT proxies.",
+          "trustedPeerOrRemote": "At Ethereum block 25770580, endpoint() returned LayerZero Endpoint V2 0x1a44076050125825900e736c501f859c50fe728c and peers(30398) returned the exact MegaETH token. At MegaETH block 24121857, endpoint() returned 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, peers(30101) returned the exact Ethereum token, and isPeer(...) returned true. Both proxies and their endpoint delegates are held by the 24-hour timelock 0xbcfc599bcf30063b5d371a95af7b17c07b95c178; its 4-of-8 Safe can call setPeer without delay, while setDelegate waits 24 hours.",
           "rateLimits": "The verified implementation exposes owner-configured per-destination-EID rate limits and rejects unconfigured destinations. The current limit and window values were not independently decoded in this pass, so no favorable numeric bound is asserted.",
-          "attestorQuorum": "LayerZero Endpoint V2 messaging, ULN, DVN, Executor, and delegate configuration are external/common failure domains. Current USDm-specific DVN, Executor, enforced-options, and delegate values were not independently replayed.",
-          "pausersAdminsUpgraders": "The common 4-of-8 Safe owns both UUPS OFT proxies and can call upgradeToAndCall, setPeer, setDelegate, setRateLimits, and minter-management functions without a timelock. Guard and fallback values were not asserted because direct getGuard() and getFallbackHandler() calls reverted on the reviewed Safe implementation."
+          "attestorQuorum": "LayerZero Endpoint V2 messaging, ULN, DVN, Executor, and delegate configuration are external/common failure domains. Current USDm-specific DVN, Executor, and enforced-options values were not independently replayed.",
+          "pausersAdminsUpgraders": "The 24-hour timelock 0xbcfc599bcf30063b5d371a95af7b17c07b95c178 owns both UUPS OFT proxies: upgradeToAndCall, setDelegate, setRateLimits and minter management wait 24 hours, while setPeer executes without delay for its 4-of-8 Safe. Neither token has a pause function. The Safe carries the EthenaSafeGuard 0x74abe7805541c28f31953b3cda9711dc96278d29, which restricts transaction executors but does not delay ordinary transactions."
         },
-        "capDescription": "The common Safe controls bridge burn/debit and mint/credit administration, UUPS upgrades, peer/delegate configuration, and destination-EID rate limits for the direct Ethereum-MegaETH OFT route. The route's ordinary burn/mint accounting is supply-conserving, but an owner-authorized implementation change or token-level arbitrary mint remains an adverse failure surface; that token-level mint authority is separately scored under native Ethereum Mint Authority.",
+        "capDescription": "The common Safe acts through a 24-hour timelock that owns both OFT proxies. UUPS upgrades, delegate configuration, minter management and rate-limit changes wait 24 hours; peer changes do not. The route's ordinary burn/mint accounting is supply-conserving, but a peer change, an owner-authorized implementation change or a token-level arbitrary mint remains an adverse failure surface; token-level mint authority is separately scored under native Ethereum Mint Authority.",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "LayerZero Endpoint V2, ULN, DVN, Executor, and delegate governance are external/common failure domains; current USDm-specific values were not independently replayed.",
-          "The common Safe can replace either OFT implementation or change peers and rate limits without an on-chain timelock."
+          "LayerZero Endpoint V2, ULN, DVN and Executor governance are external/common failure domains.",
+          "The Safe can change OFT peers without delay through the timelock whitelist, and verified messages from a peer it chooses mint USDm.",
+          "Upgrades, rate-limit, delegate and minter changes are delayed only 24 hours."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770585,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688710,
         "sources": [
           {
             "label": "USDM Ethereum token",
@@ -243,15 +253,19 @@
             "url": "https://megaeth.blockscout.com/address/0xfafddbb3fc7688494971a79cc65dca3ef82079e7"
           },
           {
-            "label": "USDM common owner Safe",
+            "label": "USDM common 4-of-8 Safe",
             "url": "https://eth.blockscout.com/address/0x141c03abc062a9d5d4238e1666b849c929e53cb2"
           },
           {
             "label": "LayerZero OFT reference",
             "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          },
+          {
+            "label": "EthenaTimelockController verified source (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xbcfc599bcf30063b5d371a95af7b17c07b95c178"
           }
         ],
-        "evidence": "At Ethereum block 25770580 and MegaETH block 24121857 (2026-08-16), the verified xUSDOFTUpgradeable proxies used reciprocal LayerZero Endpoint V2 peers: Ethereum EID 30398 pointed to the MegaETH token and MegaETH EID 30101 pointed to the Ethereum token, with MegaETH isPeer(...) true. LayerZero's direct OFT pattern debits or burns on the source and credits or mints on the paired destination, so the reviewed route is external-validated burn/mint and supply-conserving at the route level, not lock/mint. The common Safe 0x141c03abc062a9d5d4238e1666b849c929e53cb2 was 4-of-8 at Ethereum block 25770585 with eight current owners and no enabled modules; direct guard and fallback reads reverted. The Safe owns both UUPS proxies and can upgrade implementations, change peers/delegates and rate limits, and manage minters without a timelock. Current LayerZero DVN, Executor, delegate, enforced-options, and USDm-specific rate-limit values were not independently replayed. The implementation's arbitrary token mint function remains native Ethereum mint-authority evidence and is not erased by the route's conserved OFT accounting."
+        "evidence": "At Ethereum block 25770580 and MegaETH block 24121857 (2026-08-16), the verified xUSDOFTUpgradeable proxies used reciprocal LayerZero Endpoint V2 peers: Ethereum EID 30398 pointed to the MegaETH token and MegaETH EID 30101 pointed to the Ethereum token, with MegaETH isPeer(...) true. LayerZero's direct OFT pattern debits or burns on the source and credits or mints on the paired destination, so the reviewed route is external-validated burn/mint and supply-conserving at the route level, not lock/mint. The common Safe 0x141c03abc062a9d5d4238e1666b849c929e53cb2 was 4-of-8 at Ethereum block 25770585 with eight current owners and no enabled modules; direct guard and fallback reads reverted. At that time the Safe owned both UUPS proxies and could upgrade implementations, change peers/delegates and rate limits, and manage minters without a timelock, and LayerZero DVN, Executor, delegate, enforced-options, and USDm-specific rate-limit values were not independently replayed. The implementation's arbitrary token mint function remains native Ethereum mint-authority evidence and is not erased by the route's conserved OFT accounting. Re-verified 2026-12-22 (Ethereum block 26688710, MegaETH block 35178907): both proxies are owned by the 24-hour timelock 0xbcfc599bcf30063b5d371a95af7b17c07b95c178, which is also their LayerZero delegate. The 4-of-8 Safe is proposer and whitelisted executor on both chains, and on Ethereum the only one in the complete role history. It can change peers without delay, and verified messages from a new peer mint USDm; upgrades, delegate, rate-limit and minter changes wait 24 hours. The Safe has guard 0x74abe7805541c28f31953b3cda9711dc96278d29 and no modules."
       }
     ]
   }

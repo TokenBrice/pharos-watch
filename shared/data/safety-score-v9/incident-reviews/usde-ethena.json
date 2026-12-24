@@ -1,0 +1,1745 @@
+{
+  "incidents": [
+    {
+      "_order": 49,
+      "incidentId": "usde-2025-10-10-binance-local-holder-exit-dislocation",
+      "assetId": "usde-ethena",
+      "domain": "peg",
+      "kind": "holder-exit-impairment",
+      "occurredAt": "2025-10-10",
+      "resolvedAt": "2025-10-11",
+      "status": "resolved",
+      "scope": {
+        "kind": "holder-exit"
+      },
+      "posture": {
+        "treatment": "peg-multiplier-only"
+      },
+      "reviewedAt": "2026-10-21",
+      "reviewer": "R2 incident evidence research; severity rank 2 of broader sweep; draft for owner integration",
+      "primarySources": [
+        {
+          "label": "CoinDesk October 11 report: USDe briefly traded at USD 0.65 on Binance and quickly regained parity",
+          "url": "https://www.coindesk.com/markets/2025/10/11/ethena-s-usde-briefly-loses-peg-during-usd19b-crypto-liquidation-cascade",
+          "publishedAt": "2025-10-11"
+        },
+        {
+          "label": "CoinDesk correction: Binance-local dislocation, not a global USDe depeg",
+          "url": "https://www.coindesk.com/markets/2025/10/13/no-ethena-s-usde-didn-t-de-peg",
+          "publishedAt": "2025-10-13"
+        },
+        {
+          "label": "Ethena founder primary explanation of venue-local orderbook, oracle and deposit/withdrawal issues",
+          "url": "https://x.com/gdog97_/status/1977302805368222104",
+          "publishedAt": "2025-10-12"
+        }
+      ],
+      "finding": "During the October 10, 2025 market sell-off, USDe briefly traded as low as USD 0.65 on Binance, a roughly 35% venue-local discount, with collateral liquidations amplified by that venue's own orderbook-based pricing and deposit/withdrawal problems. CoinDesk's follow-up and Ethena's primary explanation explicitly distinguish this from a global USDe depeg: minting and redemption had no downtime, backing was not impaired, and deep on-chain pools remained near par. The founder reports less than 30 bps deviation in those pools; CoinDesk reports less than 100 bps. The USD 0.65 print must not be substituted for the global aggregated peg or converted into a 35% reserve loss. This row is confined to impaired secondary exit on Binance, not sUSDe share impairment or a protocol exploit.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2025-10-13",
+        "summary": "CoinDesk's October 11 report documents rapid restoration of parity; October 12 primary statements confirm uninterrupted protocol redemption, and the October 13 correction explains the venue-local scope. resolvedAt uses the first dated recovery report, not an invented minute-level recovery timestamp or a claim that all liquidated accounts were compensated.",
+        "sources": [
+          {
+            "label": "CoinDesk dated October 11 recovery report",
+            "url": "https://www.coindesk.com/markets/2025/10/11/ethena-s-usde-briefly-loses-peg-during-usd19b-crypto-liquidation-cascade",
+            "publishedAt": "2025-10-11"
+          },
+          {
+            "label": "CoinDesk venue-scope correction",
+            "url": "https://www.coindesk.com/markets/2025/10/13/no-ethena-s-usde-didn-t-de-peg",
+            "publishedAt": "2025-10-13"
+          },
+          {
+            "label": "Ethena primary account of uninterrupted mint/redeem",
+            "url": "https://x.com/gdog97_/status/1977302805368222104",
+            "publishedAt": "2025-10-12"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 109,
+      "reviewId": "i10usdeb-usde-ethena-0bc45bf6d0a35b69bdb2-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:55:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I10USDeb)",
+      "windowStartSec": 1718326443,
+      "windowEndSec": 1791698142,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ea65e6dd2268a5fa547c9eb9",
+        "surface:895f5e64758ba2bab606b4c4",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:698fe69d685b2de98149da34"
+      ],
+      "sourcesRefs": [
+        "source:6b05231d162c31ab85960fe4",
+        "source:9ffa9bda3fd725371b2b6dab",
+        "source:0d44ea3fac601be3809e45ea",
+        "source:89b596ee521aec700621ec0c",
+        "source:347d82adbf4e9a2c6fe32fae",
+        "source:85f1f175b3e00c1171492765",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 110,
+      "reviewId": "i10usdeb-usde-ethena-9f1a66795ef323ffda68-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:55:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I10USDeb)",
+      "windowStartSec": 1710118453,
+      "windowEndSec": 1791698142,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f151f00ca3ef8878af00e35f",
+        "surface:8103ee420bc4f4a37052431f",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:45cedbdf06ba67d024df8fd0"
+      ],
+      "sourcesRefs": [
+        "source:8bdb36419c769806e46f57e9",
+        "source:9ffa9bda3fd725371b2b6dab",
+        "source:773c0f09643c8d5d134d088d",
+        "source:b18bc247f142bff9caf70f34",
+        "source:365da110e6538416e1879f27",
+        "source:85f1f175b3e00c1171492765",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 111,
+      "reviewId": "i10usdeb-usde-ethena-841f4c79f324c47682b9-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:55:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I10USDeb)",
+      "windowStartSec": 1761566187,
+      "windowEndSec": 1791698142,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2a4b3a668de03bf0a8368e41",
+        "surface:5149bc4a1f809c472f3715c1",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:03b92d456917728bffbcf879"
+      ],
+      "sourcesRefs": [
+        "source:33b164b5a9434f52b9ec6ad8",
+        "source:9ffa9bda3fd725371b2b6dab",
+        "source:71515e3af6ce226db5f636e2",
+        "source:5bc4b54461fc1d8e671736d7",
+        "source:a20bf9ea6ee6840935e53e96",
+        "source:85f1f175b3e00c1171492765",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 397,
+      "reviewId": "j10usde-usde-ethena-93af1f75e0f5f51401b9-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J10USDe)",
+      "windowStartSec": 1754646364,
+      "windowEndSec": 1791704074,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4817e6ad9da34e47b22c72cc",
+        "surface:a896b6bc98d1c072591f2f88",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:6257ad0ff42feeb077ac349a"
+      ],
+      "sourcesRefs": [
+        "source:38b70d2f5e4eb63442521d1c",
+        "source:0b1a7b26b69382a39273e5fd",
+        "source:85f1f175b3e00c1171492765",
+        "source:d5401e4d25a3f564f091cd31",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:a9c696964c06a46e6b4fb4ae",
+        "source:746961a4445ae68c1e06da20",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 398,
+      "reviewId": "j10usde-usde-ethena-3d9f71f1f0e0d2b69f98-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "fraxtal:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J10USDe)",
+      "windowStartSec": 1710280993,
+      "windowEndSec": 1791704074,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:debb862209a1f44e8d67d831",
+        "surface:1d36182867a05dd3c03db754",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:4036541a4a0741582d763b44"
+      ],
+      "sourcesRefs": [
+        "source:a6695faebc05acef40b7d8a5",
+        "source:d781703d0ced085a4b0c5612",
+        "source:a33d7151a9c71c6cf0673443",
+        "source:85f1f175b3e00c1171492765",
+        "source:d5401e4d25a3f564f091cd31",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:bc4a8778f990563ac508f30a",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 399,
+      "reviewId": "j10usde-usde-ethena-c5d501d3b832ce358200-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperevm:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J10USDe)",
+      "windowStartSec": 1745800200,
+      "windowEndSec": 1791704074,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:76216fa21ae0b136ad45578f",
+        "surface:c3f41932eea6e5d9b0294f06",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:ce04ddddc13622b05ad11d39"
+      ],
+      "sourcesRefs": [
+        "source:2604e48fe5aee2ca0199affd",
+        "source:4d29885806615f3947694f9f",
+        "source:94859d2dc2d5cffe077c9430",
+        "source:547a22aa66d27a92eb1e7295",
+        "source:85f1f175b3e00c1171492765",
+        "source:d5401e4d25a3f564f091cd31",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 400,
+      "reviewId": "j10usde-usde-ethena-e7d867e7456d6d7f94cf-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "mantle:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J10USDe)",
+      "windowStartSec": 1709926643,
+      "windowEndSec": 1791704074,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2f4d7277fbdbb988be658c4a",
+        "surface:52f82478c5e60b99d89fdcfe",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:f124a619577c1796c65227da"
+      ],
+      "sourcesRefs": [
+        "source:91b84a78ce507d83d88dd862",
+        "source:7f9274c12dad77ad2be4703c",
+        "source:85f1f175b3e00c1171492765",
+        "source:f2413b6e62f77dc2992438c0",
+        "source:84e6c1844b547770c2cd9eb7",
+        "source:d5401e4d25a3f564f091cd31",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 401,
+      "reviewId": "j10usde-usde-ethena-a7124801f9a31ecd14c7-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "megaeth:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J10USDe)",
+      "windowStartSec": 1767108895,
+      "windowEndSec": 1791704074,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:840e0c6d289b698efbbdc043",
+        "surface:02274ad6a1dbee46f9cd6382",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:21b69d63c9df1126238f0611"
+      ],
+      "sourcesRefs": [
+        "source:03aaf9826b4748b0ff8589a7",
+        "source:a50fdd1c380d38e2bc702a0f",
+        "source:85f1f175b3e00c1171492765",
+        "source:67fe47a960c4c33154cbe12c",
+        "source:5ce83873340261d86f782185",
+        "source:d5401e4d25a3f564f091cd31",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 402,
+      "reviewId": "j10usde-usde-ethena-d9bebf276eb24c907acf-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J10USDe)",
+      "windowStartSec": 1757498945,
+      "windowEndSec": 1791704074,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8d1f91876ae3cbdd22cb557a",
+        "surface:486315a52ee12ab71c701463",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:a52f72355b4e31a0700fb954"
+      ],
+      "sourcesRefs": [
+        "source:d068219c36f2246d9479c819",
+        "source:f01b29406f3f62ff24dcccec",
+        "source:85f1f175b3e00c1171492765",
+        "source:c49346cb2813b9dce44fc400",
+        "source:a289acf1b621074267d2770c",
+        "source:d5401e4d25a3f564f091cd31",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 403,
+      "reviewId": "j10usde-usde-ethena-646bf649539e16ee6ec6-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "morph-l2:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J10USDe)",
+      "windowStartSec": 1734388557,
+      "windowEndSec": 1791704074,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:71b5529f4a08bc6b07b290d8",
+        "surface:230a20cdc6505907a50915bc",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:542d8c7c20b96fcda84794e6"
+      ],
+      "sourcesRefs": [
+        "source:3389d1e0ca5af88556ea45d9",
+        "source:5970aec797446ce51d4cee0d",
+        "source:f3a2084c85e5b4af49bce083",
+        "source:85f1f175b3e00c1171492765",
+        "source:d5401e4d25a3f564f091cd31",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:c032b57ed9587241651c512b",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 404,
+      "reviewId": "j10usde-usde-ethena-d5a58220e61e6384b8da-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J10USDe)",
+      "windowStartSec": 1710186779,
+      "windowEndSec": 1791704074,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:681ebba51ba3d8492aae0170",
+        "surface:c3c1ef8fb8243b4d2c4fdb3c",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:8cb8a9b99655d24e5b93be3b"
+      ],
+      "sourcesRefs": [
+        "source:cb4c1ea381dcfb3440cc414c",
+        "source:864b53b5b19853e5a1dd1bf8",
+        "source:85f1f175b3e00c1171492765",
+        "source:eb1683ec033f49300cd5175f",
+        "source:6527c133e614eb7176d25d55",
+        "source:d5401e4d25a3f564f091cd31",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 405,
+      "reviewId": "j10usde-usde-ethena-e0d27ad4acf8aa9e23df-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J10USDe)",
+      "windowStartSec": 1781186019,
+      "windowEndSec": 1791704074,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3ae47a01f802696fa752b06f",
+        "surface:cf38faa34dd3e4f1410d3d60",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:7aca693806982065e7f65ed1"
+      ],
+      "sourcesRefs": [
+        "source:b874a07a01315e92ddce6bf9",
+        "source:85f1f175b3e00c1171492765",
+        "source:6f713beb3d3b7f5a5c129401",
+        "source:98dfaf89873bea9f73cf8c17",
+        "source:d5401e4d25a3f564f091cd31",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:f5834f9daaef1ef20fc7f171",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 571,
+      "reviewId": "h08usde-usde-ethena-a975fa5545a40f2987eb-20261011",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "robinhood:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T11:00:03Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H08USDe)",
+      "windowStartSec": 1780403342,
+      "windowEndSec": 1791716403,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:55ffa4faf1a800b72804c902",
+        "surface:84aec6d7eed504b6fedfd5a8",
+        "surface:f4a313eb1848f234f47b8a7b"
+      ],
+      "sourcesRefs": [
+        "source:0dde2d64ee51e30f5660d82f",
+        "source:3d990b9461eb6323d6a2d251",
+        "source:b5bb6b75f063ceb0e4b40623",
+        "source:6791d1561fc4ca8edbff007e",
+        "source:3fe4f44890d2c892c216ce24",
+        "source:1d41403e21fb9f0f7b786e78",
+        "source:06e262ad3336fcf178f48bdc"
+      ]
+    },
+    {
+      "_order": 727,
+      "reviewId": "inc2-usde-ethena-bsc-20261123",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-23T23:45:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-2 negative incident review",
+      "windowStartSec": 1710186385,
+      "windowEndSec": 1795476089,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:beebd2fab069e7e901dc5c71",
+        "surface:e352b4b3fcd53b44feafaaa3",
+        "surface:ffa2435c7e4c60ad8f86d24e",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:6c82cc37547be309730a1076"
+      ],
+      "sourcesRefs": [
+        "source:71ec2c4c1a2174ff2ef2b631",
+        "source:551a537261ba0c3471bdf31a",
+        "source:ed7e41aa4801eced6caadfb9",
+        "source:b3c89b718e7b92fc0f87b208",
+        "source:181d4ecb03d92e11af9e7dd8",
+        "source:73f9690ceac113c13c2788cb",
+        "source:765f69340de5f75b255bbdc3",
+        "source:ae1454c9d96a0c6b0bf46bf4"
+      ]
+    },
+    {
+      "_order": 728,
+      "reviewId": "inc2-usde-ethena-berachain-20261123",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "berachain:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-23T23:45:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-2 negative incident review",
+      "windowStartSec": 1737667555,
+      "windowEndSec": 1795476100,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:beebd2fab069e7e901dc5c71",
+        "surface:e352b4b3fcd53b44feafaaa3",
+        "surface:ffa2435c7e4c60ad8f86d24e",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:a5a92063ec54e3969c4ff890"
+      ],
+      "sourcesRefs": [
+        "source:71ec2c4c1a2174ff2ef2b631",
+        "source:ed7e41aa4801eced6caadfb9",
+        "source:b3c89b718e7b92fc0f87b208",
+        "source:181d4ecb03d92e11af9e7dd8",
+        "source:73f9690ceac113c13c2788cb",
+        "source:b92ab6b62b1e85e4822bb91f",
+        "source:ae1454c9d96a0c6b0bf46bf4",
+        "source:92e47b09a42eaba979bb866f"
+      ]
+    },
+    {
+      "_order": 729,
+      "reviewId": "inc2-usde-ethena-xlayer-20261123",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "xlayer:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-23T23:45:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-2 negative incident review",
+      "windowStartSec": 1718327915,
+      "windowEndSec": 1795476103,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:beebd2fab069e7e901dc5c71",
+        "surface:e352b4b3fcd53b44feafaaa3",
+        "surface:ffa2435c7e4c60ad8f86d24e",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:eac860555d152fe294af4146"
+      ],
+      "sourcesRefs": [
+        "source:71ec2c4c1a2174ff2ef2b631",
+        "source:ed7e41aa4801eced6caadfb9",
+        "source:b3c89b718e7b92fc0f87b208",
+        "source:181d4ecb03d92e11af9e7dd8",
+        "source:73f9690ceac113c13c2788cb",
+        "source:871419f85ad06318bbc93946",
+        "source:ae1454c9d96a0c6b0bf46bf4",
+        "source:cf76954e419979437418805d"
+      ]
+    },
+    {
+      "_order": 730,
+      "reviewId": "inc2-usde-ethena-tempo-20261123",
+      "assetId": "usde-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c0000000000000000000002f52d5cc21a3207b",
+        "controlIds": [
+          "tempo-usde-oft-issuer",
+          "tempo-usde-token-admin"
+        ]
+      },
+      "reviewedAt": "2026-11-23T23:45:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-2 negative incident review",
+      "windowStartSec": 1776102020,
+      "windowEndSec": 1795476163,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:beebd2fab069e7e901dc5c71",
+        "surface:e352b4b3fcd53b44feafaaa3",
+        "surface:ffa2435c7e4c60ad8f86d24e",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:a22ddd8eebb60b5cacee33b4"
+      ],
+      "sourcesRefs": [
+        "source:71ec2c4c1a2174ff2ef2b631",
+        "source:ed7e41aa4801eced6caadfb9",
+        "source:b3c89b718e7b92fc0f87b208",
+        "source:181d4ecb03d92e11af9e7dd8",
+        "source:73f9690ceac113c13c2788cb",
+        "source:47495c3a6fbce67233d45a35",
+        "source:ae1454c9d96a0c6b0bf46bf4",
+        "source:440c6bc643f3ff5284c900c0"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 378,
+      "id": "source:6b05231d162c31ab85960fe4",
+      "value": {
+        "label": "Pinned exact rate-limit and peer state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:32:02.172Z",
+        "location": "eth_call exact token; block 52453544, hash 0xf43d4c880b45fd866bd786029afea42116225aa21b4b1dd3e80771778744837c, timestamp 2026-10-11T05:27:15.000Z; retained lane RPC artifact",
+        "excerpt": "Exact rateLimits(30101) and peers(30101) at block 52453544 (2026-10-11T05:27:15.000Z, hash 0xf43d4c880b45fd866bd786029afea42116225aa21b4b1dd3e80771778744837c), keyless https://api-base-mainnet-archive.n.dwellir.com: Ethereum peer 0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34; limit=10000000000000000000000000 raw units per window=3600 sec, amountInFlight=507487927217336599207684, lastUpdated=1791682521. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census."
+      }
+    },
+    {
+      "_order": 380,
+      "id": "source:0d44ea3fac601be3809e45ea",
+      "value": {
+        "label": "Exact displayed bounded explorer logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34/logs",
+        "observedAt": "2026-10-11T05:31:22.911659+00:00",
+        "location": "Default first 50 decoded explorer API event rows; I10USDeb-explorer-supplement.json",
+        "excerpt": "Decoded labels: Approval, Transfer; no decoded pause/freeze/emergency label in these displayed rows; pagination bounded."
+      }
+    },
+    {
+      "_order": 381,
+      "id": "source:89b596ee521aec700621ec0c",
+      "value": {
+        "label": "Exact verified emergency ABI and rate-limiter source",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T05:35:13.536930+00:00",
+        "location": "Verified USDeOFT ABI and inherited RateLimiter source; I10USDeb-explorer-supplement.json verifiedSources",
+        "excerpt": "No paused/frozen getter; rateLimits and peers expose channel configuration. RateLimitExceeded rejects amounts above decaying available allowance. No all-channel operational guarantee inferred."
+      }
+    },
+    {
+      "_order": 382,
+      "id": "source:347d82adbf4e9a2c6fe32fae",
+      "value": {
+        "label": "Exact first activity creation",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xa3fb06e893990908b92c9d49a26b3bee7d6e5ed46c7cb01efcacb1286e01c592",
+        "observedAt": "2026-10-11T05:55:42Z",
+        "location": "Successful retained creation proof, block 15768548; predecessor results/I10USDe.md or I10USDeb-explorer-supplement.json. Re-observed retained evidence this review; Base repeat remote attempts returned 429 and are not claimed successful.",
+        "excerpt": "Exact base:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation timestamp 2024-06-14T00:54:03Z; not a launch-date estimate."
+      }
+    },
+    {
+      "_order": 386,
+      "id": "source:8bdb36419c769806e46f57e9",
+      "value": {
+        "label": "Pinned exact rate-limit and peer state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:32:08.695Z",
+        "location": "eth_call exact token; block 513713278, hash 0xbdc41b260af3c50b31022c703030b52e620e73a1733ee32d3f6aa7d3e664438a, timestamp 2026-10-11T04:11:05.000Z; retained lane RPC artifact",
+        "excerpt": "Exact rateLimits(30101) and peers(30101) at block 513713278 (2026-10-11T04:11:05.000Z, hash 0xbdc41b260af3c50b31022c703030b52e620e73a1733ee32d3f6aa7d3e664438a), keyless https://api-arbitrum-mainnet-archive.n.dwellir.com: Ethereum peer 0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34; limit=10000000000000000000000000 raw units per window=3600 sec, amountInFlight=15007939431682864162470, lastUpdated=1791543918. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census."
+      }
+    },
+    {
+      "_order": 387,
+      "id": "source:773c0f09643c8d5d134d088d",
+      "value": {
+        "label": "Exact displayed bounded explorer logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34/logs",
+        "observedAt": "2026-10-11T05:31:22.929595+00:00",
+        "location": "Default first 50 decoded explorer API event rows; I10USDeb-explorer-supplement.json",
+        "excerpt": "Decoded labels: Approval, OFTReceived, Transfer; no decoded pause/freeze/emergency label in these displayed rows; pagination bounded."
+      }
+    },
+    {
+      "_order": 388,
+      "id": "source:b18bc247f142bff9caf70f34",
+      "value": {
+        "label": "Exact verified emergency ABI and rate-limiter source",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T05:35:15.940512+00:00",
+        "location": "Verified USDeOFT ABI and inherited RateLimiter source; I10USDeb-explorer-supplement.json verifiedSources",
+        "excerpt": "No paused/frozen getter; rateLimits and peers expose channel configuration. RateLimitExceeded rejects amounts above decaying available allowance. No all-channel operational guarantee inferred."
+      }
+    },
+    {
+      "_order": 389,
+      "id": "source:365da110e6538416e1879f27",
+      "value": {
+        "label": "Exact first activity creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0xc4068dfa76dcc6ec64409b90ba676ce6a73669398c92f1bf49e704c6f17d4247",
+        "observedAt": "2026-10-11T05:55:42Z",
+        "location": "Successful retained creation proof, block 189133001; predecessor results/I10USDe.md or I10USDeb-explorer-supplement.json. Re-observed retained evidence this review; Base repeat remote attempts returned 429 and are not claimed successful.",
+        "excerpt": "Exact arbitrum:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation timestamp 2024-03-11T00:54:13Z; not a launch-date estimate."
+      }
+    },
+    {
+      "_order": 390,
+      "id": "source:33b164b5a9434f52b9ec6ad8",
+      "value": {
+        "label": "Pinned exact rate-limit and peer state",
+        "url": "https://api-ink-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:22.450Z",
+        "location": "eth_call exact token; block 58194107, hash 0xaffb917187a7f0f4e25b17b2eb7c76c0f300c2f9cd8ab4a31d67f9a504172f72, timestamp 2026-10-11T04:21:58.000Z; retained lane RPC artifact",
+        "excerpt": "Exact rateLimits(30101) and peers(30101) at block 58194107 (2026-10-11T04:21:58.000Z, hash 0xaffb917187a7f0f4e25b17b2eb7c76c0f300c2f9cd8ab4a31d67f9a504172f72), keyless https://api-ink-mainnet.n.dwellir.com: Ethereum peer 0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34; limit=10000000000000000000000000 raw units per window=3600 sec, amountInFlight=141478217000000000000, lastUpdated=1791529918. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census."
+      }
+    },
+    {
+      "_order": 391,
+      "id": "source:71515e3af6ce226db5f636e2",
+      "value": {
+        "label": "Exact displayed bounded explorer logs",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34/logs",
+        "observedAt": "2026-10-11T05:28:45.086204+00:00",
+        "location": "Default first 50 decoded explorer API event rows; I10USDeb-explorer-supplement.json",
+        "excerpt": "Decoded labels: Approval, OFTReceived, OFTSent, Transfer; no decoded pause/freeze/emergency label in these displayed rows; pagination bounded."
+      }
+    },
+    {
+      "_order": 392,
+      "id": "source:5bc4b54461fc1d8e671736d7",
+      "value": {
+        "label": "Exact verified emergency ABI and rate-limiter source",
+        "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T05:35:22.168009+00:00",
+        "location": "Verified USDeOFT ABI and inherited RateLimiter source; I10USDeb-explorer-supplement.json verifiedSources",
+        "excerpt": "No paused/frozen getter; rateLimits and peers expose channel configuration. RateLimitExceeded rejects amounts above decaying available allowance. No all-channel operational guarantee inferred."
+      }
+    },
+    {
+      "_order": 393,
+      "id": "source:a20bf9ea6ee6840935e53e96",
+      "value": {
+        "label": "Exact first activity creation",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0x17c6a91f6255d5eb209ecbbe07ba3c740e74211290cecda4d9e7b6b98089f083",
+        "observedAt": "2026-10-11T05:28:57.907554+00:00",
+        "location": "Successful retained creation proof, block 28067776; predecessor results/I10USDe.md or I10USDeb-explorer-supplement.json. Re-observed retained evidence this review; Base repeat remote attempts returned 429 and are not claimed successful.",
+        "excerpt": "Exact ink:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation timestamp 2025-10-27T11:56:27Z; not a launch-date estimate."
+      }
+    },
+    {
+      "_order": 2041,
+      "id": "source:38b70d2f5e4eb63442521d1c",
+      "value": {
+        "label": "Pinned exact configuration and bounded emergency-event substitute",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T07:15:40.934Z",
+        "location": "agents/curation-campaign/research/J10USDe-avalanche-batch.json; agents/curation-campaign/research/J10USDe-avalanche-eth_getLogs.json",
+        "excerpt": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 97209918–97259917 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2025-08-08T09:46:04+00:00, block 66748921. Exact rateLimits(30101)=[amountInFlight=460608898522000000000000,lastUpdated=1791643834,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 97259917, hash 0x1752e7098de968660cd294e2be81a605360b6cdf74e42c318d7e69f18af86053, timestamp 2026-10-11T06:40:18.000Z, keyless https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 2042,
+      "id": "source:0b1a7b26b69382a39273e5fd",
+      "value": {
+        "label": "Fresh full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:32.726855+00:00",
+        "location": "J10USDe-surfaces.json fullTrackerSearch; all 1299 serialized rows and chain-name searches",
+        "excerpt": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including avalanche. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 2043,
+      "id": "source:d5401e4d25a3f564f091cd31",
+      "value": {
+        "label": "Fresh Rekt incident index",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:22:32.768939+00:00",
+        "location": "Current retrieved index; J10USDe-surfaces.json; retained Kelp investigation reviewed separately",
+        "excerpt": "Bounded index search with retained Kelp investigation; no exact Ethena deployment failure observed; not an archive census."
+      }
+    },
+    {
+      "_order": 2044,
+      "id": "source:a9c696964c06a46e6b4fb4ae",
+      "value": {
+        "label": "Exact verified OFT ABI",
+        "url": "https://snowscan.xyz/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T07:14:02.148917+00:00",
+        "location": "Verified exact-deployment OFT ABI; J10USDe-surfaces.json",
+        "excerpt": "No paused/frozen getter; exposed rateLimits/peers and ownership/rate-limit/peer configuration events reviewed. No sibling ABI substituted."
+      }
+    },
+    {
+      "_order": 2045,
+      "id": "source:746961a4445ae68c1e06da20",
+      "value": {
+        "label": "Exact first activity creation transaction",
+        "url": "https://snowscan.xyz/tx/0x8c822d0fa52bc4609bfe6b871a36aa388dd822a5900463139fdc66cc97a8af51",
+        "observedAt": "2026-10-11T07:14:32.143435+00:00",
+        "location": "Exact avalanche:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation transaction; block 66748921; retained primary extraction J10USDe-surfaces.json",
+        "excerpt": "Exact deployment first activity timestamp 2025-08-08T09:46:04+00:00; not an issuer launch estimate."
+      }
+    },
+    {
+      "_order": 2046,
+      "id": "source:a6695faebc05acef40b7d8a5",
+      "value": {
+        "label": "Fresh full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:32.726855+00:00",
+        "location": "J10USDe-surfaces.json fullTrackerSearch; all 1299 serialized rows and chain-name searches",
+        "excerpt": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including fraxtal. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 2047,
+      "id": "source:d781703d0ced085a4b0c5612",
+      "value": {
+        "label": "Exact verified OFT ABI",
+        "url": "https://fraxscan.com/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T07:14:02.150265+00:00",
+        "location": "Verified exact-deployment OFT ABI; J10USDe-surfaces.json",
+        "excerpt": "No paused/frozen getter; exposed rateLimits/peers and ownership/rate-limit/peer configuration events reviewed. No sibling ABI substituted."
+      }
+    },
+    {
+      "_order": 2048,
+      "id": "source:a33d7151a9c71c6cf0673443",
+      "value": {
+        "label": "Exact first activity creation transaction",
+        "url": "https://fraxscan.com/tx/0xddaf2a46740970d63109a8f0df02477ed855a3ecf1fb3d2a5708ba4d4529ab11",
+        "observedAt": "2026-10-11T07:14:32.143750+00:00",
+        "location": "Exact fraxtal:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation transaction; block 1735141; retained primary extraction J10USDe-surfaces.json",
+        "excerpt": "Exact deployment first activity timestamp 2024-03-12T22:03:13+00:00; not an issuer launch estimate."
+      }
+    },
+    {
+      "_order": 2049,
+      "id": "source:bc4a8778f990563ac508f30a",
+      "value": {
+        "label": "Pinned exact configuration and bounded emergency-event substitute",
+        "url": "https://rpc.frax.com",
+        "observedAt": "2026-10-11T07:19:23.975Z",
+        "location": "agents/curation-campaign/research/J10USDe-fraxtal-recent-batch.json; agents/curation-campaign/research/J10USDe-fraxtal-recent-eth_getLogs.json",
+        "excerpt": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 42396143–42446142 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2024-03-12T22:03:13+00:00, block 1735141. Exact rateLimits(30101)=[amountInFlight=2870321749000000000000,lastUpdated=1790966649,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 42446142, hash 0xcfb3fe779880f4defe4c043103c41776a7b0fdcff08b3fcdde824de26504cd3f, timestamp 2026-10-11T07:16:35.000Z, keyless https://rpc.frax.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 2050,
+      "id": "source:2604e48fe5aee2ca0199affd",
+      "value": {
+        "label": "Pinned exact configuration and bounded emergency-event substitute",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-10-11T07:15:41.568Z",
+        "location": "agents/curation-campaign/research/J10USDe-hyperevm-batch.json; agents/curation-campaign/research/J10USDe-hyperevm-eth_getLogs.json",
+        "excerpt": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 48185037–48235036 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2025-04-28T00:30:00+00:00, block 3073749. Exact rateLimits(30101)=[amountInFlight=93189000000697062128319,lastUpdated=1791379989,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 48235036, hash 0xa51d43d677c01b4841d5980fac436f9ed680c1e9563d1bc36fc383d81b5e5e0a, timestamp 2026-10-11T06:42:51.000Z, keyless https://api-hyperliquid-mainnet-evm.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 2051,
+      "id": "source:4d29885806615f3947694f9f",
+      "value": {
+        "label": "Fresh full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:32.726855+00:00",
+        "location": "J10USDe-surfaces.json fullTrackerSearch; all 1299 serialized rows and chain-name searches",
+        "excerpt": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including hyperevm. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 2052,
+      "id": "source:94859d2dc2d5cffe077c9430",
+      "value": {
+        "label": "Exact verified OFT ABI",
+        "url": "https://hyperevmscan.io/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T07:14:02.150545+00:00",
+        "location": "Verified exact-deployment OFT ABI; J10USDe-surfaces.json",
+        "excerpt": "No paused/frozen getter; exposed rateLimits/peers and ownership/rate-limit/peer configuration events reviewed. No sibling ABI substituted."
+      }
+    },
+    {
+      "_order": 2053,
+      "id": "source:547a22aa66d27a92eb1e7295",
+      "value": {
+        "label": "Exact first activity creation transaction",
+        "url": "https://hyperevmscan.io/tx/0x8ad86c2d23a7c4ba4c7aa71d7f5f8b488805885f76d841742481aae071822aef",
+        "observedAt": "2026-10-11T07:14:32.143861+00:00",
+        "location": "Exact hyperevm:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation transaction; block 3073749; retained primary extraction J10USDe-surfaces.json",
+        "excerpt": "Exact deployment first activity timestamp 2025-04-28T00:30:00+00:00; not an issuer launch estimate."
+      }
+    },
+    {
+      "_order": 2054,
+      "id": "source:91b84a78ce507d83d88dd862",
+      "value": {
+        "label": "Pinned exact configuration and bounded emergency-event substitute",
+        "url": "https://api-mantle-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:16:12.294Z",
+        "location": "agents/curation-campaign/research/J10USDe-mantle-batch.json; agents/curation-campaign/research/J10USDe-mantle-eth_getLogs.json",
+        "excerpt": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 101732075–101782074 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2024-03-08T19:37:23+00:00, block 59988676. Exact rateLimits(30101)=[amountInFlight=99989713000000000000,lastUpdated=1791557864,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 101782074, hash 0x3bb569315446a87758ed7d4e43abe33852078329326c546d4423fbeae36f4aa3, timestamp 2026-10-11T04:54:20.000Z, keyless https://api-mantle-mainnet.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 2055,
+      "id": "source:7f9274c12dad77ad2be4703c",
+      "value": {
+        "label": "Fresh full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:32.726855+00:00",
+        "location": "J10USDe-surfaces.json fullTrackerSearch; all 1299 serialized rows and chain-name searches",
+        "excerpt": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including mantle. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 2056,
+      "id": "source:f2413b6e62f77dc2992438c0",
+      "value": {
+        "label": "Exact verified OFT ABI",
+        "url": "https://mantlescan.xyz/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T07:14:02.490250+00:00",
+        "location": "Verified exact-deployment OFT ABI; J10USDe-surfaces.json",
+        "excerpt": "No paused/frozen getter; exposed rateLimits/peers and ownership/rate-limit/peer configuration events reviewed. No sibling ABI substituted."
+      }
+    },
+    {
+      "_order": 2057,
+      "id": "source:84e6c1844b547770c2cd9eb7",
+      "value": {
+        "label": "Exact first activity creation transaction",
+        "url": "https://mantlescan.xyz/tx/0x3afa0699984dd1ae38b7ad0785186c2f81d36af865fbabb615c36a987a8484c1",
+        "observedAt": "2026-10-11T07:14:32.144231+00:00",
+        "location": "Exact mantle:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation transaction; block 59988676; retained primary extraction J10USDe-surfaces.json",
+        "excerpt": "Exact deployment first activity timestamp 2024-03-08T19:37:23+00:00; not an issuer launch estimate."
+      }
+    },
+    {
+      "_order": 2058,
+      "id": "source:03aaf9826b4748b0ff8589a7",
+      "value": {
+        "label": "Pinned exact configuration and bounded emergency-event substitute",
+        "url": "https://api-megaeth-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:19:23.743Z",
+        "location": "agents/curation-campaign/research/J10USDe-megaeth-recent-batch.json; agents/curation-campaign/research/J10USDe-megaeth-recent-eth_getLogs.json",
+        "excerpt": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 28855984–28905983 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2025-12-30T15:34:55+00:00, block 4311884. Exact rateLimits(30101)=[amountInFlight=5026851669000000000000,lastUpdated=1791580428,limit=30000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 28905983, hash 0xe6a40857506e39ffce4280ee8e8a8f0f17ca54bca35c53e5821db4d149438b6f, timestamp 2026-10-11T07:16:34.000Z, keyless https://api-megaeth-mainnet.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 2059,
+      "id": "source:a50fdd1c380d38e2bc702a0f",
+      "value": {
+        "label": "Fresh full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:32.726855+00:00",
+        "location": "J10USDe-surfaces.json fullTrackerSearch; all 1299 serialized rows and chain-name searches",
+        "excerpt": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including megaeth. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 2060,
+      "id": "source:67fe47a960c4c33154cbe12c",
+      "value": {
+        "label": "Exact verified OFT ABI",
+        "url": "https://mega.etherscan.io/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T07:14:02.688996+00:00",
+        "location": "Verified exact-deployment OFT ABI; J10USDe-surfaces.json",
+        "excerpt": "No paused/frozen getter; exposed rateLimits/peers and ownership/rate-limit/peer configuration events reviewed. No sibling ABI substituted."
+      }
+    },
+    {
+      "_order": 2061,
+      "id": "source:5ce83873340261d86f782185",
+      "value": {
+        "label": "Exact first activity creation transaction",
+        "url": "https://mega.etherscan.io/tx/0x6fdce2aca6866355c0a8f0321576b5fadbecbe653966f6d6c52b1dac2343dd62",
+        "observedAt": "2026-10-11T07:14:32.144346+00:00",
+        "location": "Exact megaeth:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation transaction; block 4311884; retained primary extraction J10USDe-surfaces.json",
+        "excerpt": "Exact deployment first activity timestamp 2025-12-30T15:34:55+00:00; not an issuer launch estimate."
+      }
+    },
+    {
+      "_order": 2062,
+      "id": "source:d068219c36f2246d9479c819",
+      "value": {
+        "label": "Pinned exact configuration and bounded emergency-event substitute",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:16:02.463Z",
+        "location": "agents/curation-campaign/research/J10USDe-plasma-batch.json; agents/curation-campaign/research/J10USDe-plasma-eth_getLogs.json",
+        "excerpt": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 34694680–34744679 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2025-09-10T10:09:05+00:00, block 570680. Exact rateLimits(30101)=[amountInFlight=500963030370000000000000,lastUpdated=1791605267,limit=30000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 34744679, hash 0x64bff1462576bdd603da8cf2f5c599ec339f202c6d8325336cf858c0d5521f18, timestamp 2026-10-11T02:33:23.000Z, keyless https://api-plasma-mainnet.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 2063,
+      "id": "source:f01b29406f3f62ff24dcccec",
+      "value": {
+        "label": "Fresh full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:32.726855+00:00",
+        "location": "J10USDe-surfaces.json fullTrackerSearch; all 1299 serialized rows and chain-name searches",
+        "excerpt": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including plasma. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 2064,
+      "id": "source:c49346cb2813b9dce44fc400",
+      "value": {
+        "label": "Exact verified OFT ABI",
+        "url": "https://plasmascan.to/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T07:14:03.226240+00:00",
+        "location": "Verified exact-deployment OFT ABI; J10USDe-surfaces.json",
+        "excerpt": "No paused/frozen getter; exposed rateLimits/peers and ownership/rate-limit/peer configuration events reviewed. No sibling ABI substituted."
+      }
+    },
+    {
+      "_order": 2065,
+      "id": "source:a289acf1b621074267d2770c",
+      "value": {
+        "label": "Exact first activity creation transaction",
+        "url": "https://plasmascan.to/tx/0xc78c17066e6e5ad8eb346be6b03e1c849141d5363a10d4e78b84b4d02fdc416e",
+        "observedAt": "2026-10-11T07:14:32.420059+00:00",
+        "location": "Exact plasma:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation transaction; block 570680; retained primary extraction J10USDe-surfaces.json",
+        "excerpt": "Exact deployment first activity timestamp 2025-09-10T10:09:05+00:00; not an issuer launch estimate."
+      }
+    },
+    {
+      "_order": 2066,
+      "id": "source:3389d1e0ca5af88556ea45d9",
+      "value": {
+        "label": "Fresh full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:32.726855+00:00",
+        "location": "J10USDe-surfaces.json fullTrackerSearch; all 1299 serialized rows and chain-name searches",
+        "excerpt": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including morph-l2. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 2067,
+      "id": "source:5970aec797446ce51d4cee0d",
+      "value": {
+        "label": "Exact verified OFT ABI",
+        "url": "https://explorer-api.morph.network/api/v2/smart-contracts/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T07:18:46.450397+00:00",
+        "location": "Verified exact-deployment OFT ABI; J10USDe-surfaces.json",
+        "excerpt": "No paused/frozen getter; exposed rateLimits/peers and ownership/rate-limit/peer configuration events reviewed. No sibling ABI substituted."
+      }
+    },
+    {
+      "_order": 2068,
+      "id": "source:f3a2084c85e5b4af49bce083",
+      "value": {
+        "label": "Exact first activity creation transaction",
+        "url": "https://explorer-api.morph.network/api/v2/transactions/0x2c515f713889ddbc84308d434d4995a09c83e239a094993b6dee00e0070fae8a",
+        "observedAt": "2026-10-11T07:18:34.103779+00:00",
+        "location": "Exact morph-l2:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation transaction; block 1262577; retained primary extraction J10USDe-surfaces.json",
+        "excerpt": "Exact deployment first activity timestamp 2024-12-16T22:35:57.000000Z; not an issuer launch estimate."
+      }
+    },
+    {
+      "_order": 2069,
+      "id": "source:c032b57ed9587241651c512b",
+      "value": {
+        "label": "Pinned exact configuration and bounded emergency-event substitute",
+        "url": "https://rpc.morphl2.io",
+        "observedAt": "2026-10-11T07:21:58.337Z",
+        "location": "agents/curation-campaign/research/J10USDe-morph-l2-final-batch.json; agents/curation-campaign/research/J10USDe-morph-l2-final-eth_getLogs.json",
+        "excerpt": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 28065249–28115248 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2024-12-16T22:35:57.000000Z, block 1262577. Exact rateLimits(30101)=[amountInFlight=9998000000000000000,lastUpdated=1791234793,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 28115248, hash 0xb6617f34ce4ba5c9854d187a0d764ab078c851d7ee65e47ce478084e793a2d94, timestamp 2026-10-11T07:20:43.000Z, keyless https://rpc.morphl2.io. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 2070,
+      "id": "source:cb4c1ea381dcfb3440cc414c",
+      "value": {
+        "label": "Pinned exact configuration and bounded emergency-event substitute",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:21:31.378Z",
+        "location": "agents/curation-campaign/research/J10USDe-optimism-final-batch.json; agents/curation-campaign/research/J10USDe-optimism-final-eth_getLogs.json",
+        "excerpt": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 158002226–158052225 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2024-03-11T19:52:59.000000Z, block 117294001. Exact rateLimits(30101)=[amountInFlight=35478680000000000000,lastUpdated=1791434743,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 158052225, hash 0xaecb243b19b43baf3634747dcaf3cb639a857eea2416911d30bcfcd76c957dfe, timestamp 2026-10-11T07:20:27.000Z, keyless https://api-optimism-mainnet-archive.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 2071,
+      "id": "source:864b53b5b19853e5a1dd1bf8",
+      "value": {
+        "label": "Fresh full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:32.726855+00:00",
+        "location": "J10USDe-surfaces.json fullTrackerSearch; all 1299 serialized rows and chain-name searches",
+        "excerpt": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including optimism. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 2072,
+      "id": "source:eb1683ec033f49300cd5175f",
+      "value": {
+        "label": "Exact verified OFT ABI",
+        "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T07:16:38.042027+00:00",
+        "location": "Verified exact-deployment OFT ABI; J10USDe-surfaces.json",
+        "excerpt": "No paused/frozen getter; exposed rateLimits/peers and ownership/rate-limit/peer configuration events reviewed. No sibling ABI substituted."
+      }
+    },
+    {
+      "_order": 2073,
+      "id": "source:6527c133e614eb7176d25d55",
+      "value": {
+        "label": "Exact first activity creation transaction",
+        "url": "https://optimism.blockscout.com/api/v2/transactions/0x8933d55fee1682ab493588b11852020568c8054f70e31339210e227ca7f346ff",
+        "observedAt": "2026-10-11T07:16:37.845713+00:00",
+        "location": "Exact optimism:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation transaction; block 117294001; retained primary extraction J10USDe-surfaces.json",
+        "excerpt": "Exact deployment first activity timestamp 2024-03-11T19:52:59.000000Z; not an issuer launch estimate."
+      }
+    },
+    {
+      "_order": 2074,
+      "id": "source:b874a07a01315e92ddce6bf9",
+      "value": {
+        "label": "Fresh full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:32.726855+00:00",
+        "location": "J10USDe-surfaces.json fullTrackerSearch; all 1299 serialized rows and chain-name searches",
+        "excerpt": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including monad. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 2075,
+      "id": "source:6f713beb3d3b7f5a5c129401",
+      "value": {
+        "label": "Exact verified OFT ABI",
+        "url": "https://monadscan.com/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T07:14:02.842055+00:00",
+        "location": "Verified exact-deployment OFT ABI; J10USDe-surfaces.json",
+        "excerpt": "No paused/frozen getter; exposed rateLimits/peers and ownership/rate-limit/peer configuration events reviewed. No sibling ABI substituted."
+      }
+    },
+    {
+      "_order": 2076,
+      "id": "source:98dfaf89873bea9f73cf8c17",
+      "value": {
+        "label": "Exact first activity creation transaction",
+        "url": "https://monadscan.com/tx/0x4dafa2dabca5ca74298e44d81c6664ef31260605d27c0bc31f0022327e5ce9d3",
+        "observedAt": "2026-10-11T07:14:32.144448+00:00",
+        "location": "Exact monad:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 creation transaction; block 80591701; retained primary extraction J10USDe-surfaces.json",
+        "excerpt": "Exact deployment first activity timestamp 2026-06-11T13:53:39+00:00; not an issuer launch estimate."
+      }
+    },
+    {
+      "_order": 2077,
+      "id": "source:f5834f9daaef1ef20fc7f171",
+      "value": {
+        "label": "Pinned exact configuration and bounded emergency-event substitute",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-10-11T07:21:19.721Z",
+        "location": "agents/curation-campaign/research/J10USDe-monad-final-batch.json; agents/curation-campaign/research/J10USDe-monad-final-eth_getLogs.json",
+        "excerpt": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 112406557–112406656 (100 blocks) returned 0 matching logs. Provider public Monad explicitly limited eth_getLogs to 100 blocks (HTTP413/-32614); this successful 100-block range is the maximum allowed, not 50000 blocks. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2026-06-11T13:53:39+00:00, block 80591701. Exact rateLimits(30101)=[amountInFlight=9060667978246000000000000,lastUpdated=1791594422,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 112406656, hash 0x5a8ca883b898f471198f0baf6fb41e3fe47db1d70a4d29fc2d2287d1c0448658, timestamp 2026-10-11T07:16:36.000Z, keyless https://rpc.monad.xyz. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 3122,
+      "id": "source:0dde2d64ee51e30f5660d82f",
+      "value": {
+        "label": "Ethena bridge restoration primary announcement",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "observedAt": "2026-10-11T10:58:09.467091+00:00",
+        "location": "April21 resumption statement",
+        "excerpt": "Searched Ethena primary announcements for USDe, Robinhood and bridge incident/pause terms. Retrieved July31 Robinhood launch-growth update and April18/19/21 OFT precautionary-pause/resumption disclosures. April21 reports bridging restored and DVNs increased to4/4 with $10m/hour limits; the April episode predates this June2 exact deployment, so it is not attributed as a pause on this later contract. July31 identifies active USDe growth on Robinhood, not a bridge incident. No retrieved primary announcement names a compromise, unbacked mint, theft or unresolved suspension of this exact deployment; bounded named-surface search, not lifetime absence."
+      }
+    },
+    {
+      "_order": 3123,
+      "id": "source:3d990b9461eb6323d6a2d251",
+      "value": {
+        "label": "Ethena Robinhood primary launch-growth announcement",
+        "url": "https://x.com/ethena/status/2083263683296362960",
+        "observedAt": "2026-10-11T10:58:19.168580+00:00",
+        "location": "July31 2026 post",
+        "excerpt": "One month on from launch, Ethena assets on Robinhood Chain have crossed $200 million. USDe now accounts for close to a third of all USD value on the chain."
+      }
+    },
+    {
+      "_order": 3124,
+      "id": "source:b5bb6b75f063ceb0e4b40623",
+      "value": {
+        "label": "LayerZero scoped KelpDAO incident report",
+        "url": "https://layerzero.network/publications/kelpdao-incident-report.pdf",
+        "observedAt": "2026-10-11T10:58:26.437803+00:00",
+        "location": "May18 executive summary",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 3125,
+      "id": "source:6791d1561fc4ca8edbff007e",
+      "value": {
+        "label": "Rekt current incident index",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:58:26.727144+00:00",
+        "location": "bounded displayed October2026 index",
+        "excerpt": "Displayed current index searched for Ethena,USDe,LayerZero,Robinhood; no retrieved exact-control incident. Not a lifetime search."
+      }
+    },
+    {
+      "_order": 3126,
+      "id": "source:3fe4f44890d2c892c216ce24",
+      "value": {
+        "label": "Verified exact Robinhood USDeOFT ABI",
+        "url": "https://robinhoodchain.blockscout.com/api?module=contract&action=getabi&address=0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "observedAt": "2026-10-11T10:58:33.306311+00:00",
+        "location": "full getabi result; emergency/admin getter and event inventory",
+        "excerpt": "Verified ABI exposes rateLimits(uint32),peers(uint32),getAmountCanBeSent(uint32),rateLimiter(),owner(),pendingOwner(),preCrime(); no paused/isPaused getter or pause/freeze/role/upgrade event."
+      }
+    },
+    {
+      "_order": 3127,
+      "id": "source:1d41403e21fb9f0f7b786e78",
+      "value": {
+        "label": "Full independent incident tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:56:05.050420+00:00",
+        "location": "all1299 rows/all fields; exact asset/rail/chain/address search",
+        "excerpt": "Full1299-row DefiLlama hacks payload searched across every field for Ethena,USDe,LayerZero,Robinhood and exact address; the sole broad-name match is Robinhood2023 social-account takeover ($8200,CEX,bridgeHack=false), predating this June2026 contract and not an exact-control incident. Current displayed rekt.news index searched on the same names. LayerZero May18 KelpDAO primary report expressly states no other OApps,channels or transactions were compromised; its April18 rsETH exploit is not fanned to this USDe control. No unresolved exact-control adverse lead retrieved on these named surfaces."
+      }
+    },
+    {
+      "_order": 3128,
+      "id": "source:06e262ad3336fcf178f48bdc",
+      "value": {
+        "label": "Pinned exact Robinhood creation receipt, bounded admin/config logs and exposed route/emergency state",
+        "url": "https://api-robinhood-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T10:54:48.392Z",
+        "location": "receipt29380;tx0xd0043d10225e0d3b1fdb62dc1888c0a0cf1bdaff6f03a35cae1efc4f5dbe290e | logs85719483–85769482;100successful500-block chunks | 85769482;canonicalEthereum30101 getters",
+        "excerpt": "WaveF3/H6 substitute: verified exact Robinhood USDeOFT ABI from Blockscout API; successful canonical creation receipt tx0xd0043d10225e0d3b1fdb62dc1888c0a0cf1bdaff6f03a35cae1efc4f5dbe290e at block29380/hash0xffe9980e76ed37b752715db70e53116811975fa7e5ad8686d2087ff2cce265a0/time2026-06-02T12:29:02.000Z,status0x1,contractAddress0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34. At recent Robinhood85769482/hash0x35d02f9a8e125bf6497f517a08d9b44f1486c6a2b591cad93a6a181c3686a6ac/time2026-10-11T10:38:35.000Z, exact-address ABI-filtered admin/config logs85719483–85769482 cover50000 inclusive blocks in100 successful chunks,0 matching logs. Helper state empty is only a bounded empty log result, not lifetime absence. Filters: OwnershipTransferStarted,OwnershipTransferred,PeerSet,RateLimiterSet,RateLimitsChanged,PreCrimeSet,MsgInspectorSet,EnforcedOptionSet; verified ABI exposes no pause/freeze/upgrade/role events or paused/isPaused getter. Pinned exposed canonicalEthereum30101 rateLimits=[19978228398000000000000, 1791710322, 10000000000000000000000000, 3600],peers=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34,getAmountCanBeSent=[0, 10000000000000000000000000] (positive10mUSDe allowance,3600-second window). owner0x5b29acbb51a1290ebda7f6a7a209aa08caa35901,pendingOwner/rateLimiter/preCrime are returned zero addresses, not failed reads. Constructor RateLimitsChanged had an empty initial array; currentEthereum getter is observed, not an assertion that everypossibleEID has a live route. Scope is no-known-incident after practical bounded searches, not DVN-config certification, privileged-action census, or evidence that routine admin capability is an incident."
+      }
+    },
+    {
+      "_order": 4019,
+      "id": "source:71ec2c4c1a2174ff2ef2b631",
+      "value": {
+        "label": "Complete DefiLlama hacks search (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Full JSON array (1,375 hack records)",
+        "excerpt": "Full-payload search across all 1,375 records returned zero Ethena/USDe matches; KelpDAO (2026-04-18) is excluded by pinned DVN quorum reads."
+      }
+    },
+    {
+      "_order": 4020,
+      "id": "source:551a537261ba0c3471bdf31a",
+      "value": {
+        "label": "Pinned BSC USDeOFT state, creation, KelpDAO 3-bracket DVN reads, and 50k-block log scan",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "BSC blocks 36884334, 85193717, 92100422, 99197147, 135358025 and logs [135308026, 135358025]",
+        "excerpt": "BSC USDeOFT 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 created at block 36884334 (2024-03-11T19:46:25Z); at finalized block 135358025 (hash 0xfaa475b4...) peered to EID 30101, totalSupply=78,419,688.8401 USDe, rateLimit=$10M/3600s, 0 admin logs in 50k blocks; KelpDAO brackets prove 2-of-2 (Horizen + LZ Labs) on Mar 7 & Apr 12 and 4-of-4 (Horizen + Twinstake + Canary + LZ Labs) on May 19."
+      }
+    },
+    {
+      "_order": 4021,
+      "id": "source:ed7e41aa4801eced6caadfb9",
+      "value": {
+        "label": "Pinned Ethereum USDeOFTAdapter peering and bounded 50k-block log screen",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "Ethereum finalized block 26481011 (hash 0x882b7c2e54758fe1213956d59510099232e3fa29c2b198bb8462980219ec2b08, 2026-11-23T23:05:59Z) and logs [26431012, 26481011]",
+        "excerpt": "USDeOFTAdapter 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 confirms active peering to BSC (EID 30102), Berachain (EID 30362), X Layer (EID 30274), and Tempo (EID 30410 -> 0xf8b6aa0c...); 50,000-block admin-event scan returned only 2 routine RateLimitsChanged events at block 26447511 (tx 0x96c230f5...) for unrelated EIDs 30339/30383 and 0 pauses or ownership changes."
+      }
+    },
+    {
+      "_order": 4022,
+      "id": "source:181d4ecb03d92e11af9e7dd8",
+      "value": {
+        "label": "Ethena Foundation October 2026 Governance Update (Topic 879)",
+        "url": "https://gov.ethenafoundation.com/t/ethena-s-october-2026-governance-update/879",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Discourse topic 879 (bumped 2026-11-17) and latest.json index",
+        "excerpt": "Latest Ethena Foundation governance update and forum topic index through 2026-11-18 disclose no active bridge pause, unbacked mint, or control compromise on USDe OFT routes."
+      }
+    },
+    {
+      "_order": 4023,
+      "id": "source:765f69340de5f75b255bbdc3",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "bsc.dvns address directory",
+        "excerpt": "Maps BSC DVN addresses 0x247624e2... (Horizen), 0x31f748a3... (Twinstake), 0xfa9ba83c... (Canary), and 0xfd6865c8... (LayerZero Labs)."
+      }
+    },
+    {
+      "_order": 4024,
+      "id": "source:ae1454c9d96a0c6b0bf46bf4",
+      "value": {
+        "label": "Rekt leaderboard incident screen (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published leaderboard HTML",
+        "excerpt": "Zero Ethena/USDe entries on the published rekt.news leaderboard; KelpDAO (2026-04-18) is excluded by pinned multi-DVN reads."
+      }
+    },
+    {
+      "_order": 4025,
+      "id": "source:b92ab6b62b1e85e4822bb91f",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "bera.dvns address directory",
+        "excerpt": "Maps Berachain DVN addresses 0x06e80427... (Canary), 0x282b3386... (LayerZero Labs), 0xdd7b5e1d... (Twinstake), and 0xecbaa45c... (Horizen)."
+      }
+    },
+    {
+      "_order": 4026,
+      "id": "source:92e47b09a42eaba979bb866f",
+      "value": {
+        "label": "Pinned Berachain USDeOFT state, creation, KelpDAO 3-bracket DVN reads, and 50k-block log scan",
+        "url": "https://rpc.berachain.com",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "Berachain blocks 150282, 17935649, 19489608, 21088171, 29230692 and logs [29180693, 29230692]",
+        "excerpt": "Berachain USDeOFT 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 created at block 150282 (2025-01-23T21:25:55Z); at finalized block 29230692 (hash 0xdf65ae72...) peered to EID 30101, totalSupply=11,276,563.8601 USDe, rateLimit=$10M/3600s, 0 admin logs in 50k blocks; KelpDAO brackets prove 2-of-2 (LZ Labs + Twinstake) on Mar 7 & Apr 12 and 4-of-4 (Canary + LZ Labs + Twinstake + Horizen) on May 19."
+      }
+    },
+    {
+      "_order": 4027,
+      "id": "source:cf76954e419979437418805d",
+      "value": {
+        "label": "Pinned X Layer USDeOFT state, creation, KelpDAO 3-bracket DVN reads, and provider-max 100-block log scan",
+        "url": "https://rpc.xlayer.tech",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "X Layer blocks 2171987, 54117464, 57226218, 60423927, 76707067 and logs [76706968, 76707067]",
+        "excerpt": "X Layer USDeOFT 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 created at block 2171987 (2024-06-14T01:18:35Z); at finalized block 76707067 (hash 0x5631490b...) peered to EID 30101, totalSupply=60,324,397.7798 USDe, rateLimit=$10M/3600s, 0 admin logs in provider-maximum 100-block span; KelpDAO brackets prove 2-of-2 (LZ Labs + Horizen) on Mar 7 & Apr 12 and 4-of-4 (Canary + Twinstake + LZ Labs + Horizen) on May 19."
+      }
+    },
+    {
+      "_order": 4028,
+      "id": "source:47495c3a6fbce67233d45a35",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "tempo.dvns address directory",
+        "excerpt": "Maps Tempo DVN addresses 0x0d875bd6... (Twinstake), 0x76faff60... (LayerZero Labs), 0x97faa2a9... (Horizen), and 0xb30b5b27... (Canary)."
+      }
+    },
+    {
+      "_order": 4029,
+      "id": "source:440c6bc643f3ff5284c900c0",
+      "value": {
+        "label": "Pinned Tempo USDe TIP-20 and OFT state, early role history, 6 KelpDAO DVN brackets, and 50k-block log scans",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "Tempo blocks 14579720, 17346817, 17900000, 18324535, 18422479, 18728183, 19761114, 20794045, 50501950 and logs [14579720, 18730000] & [50451951, 50501950]",
+        "excerpt": "TIP-20 USDe created at 14579720 (2026-04-13T17:40:20Z); zero OFT issuer before 17346817 (2026-04-29T15:45:52Z); both initial OFT 0x5d3a1ff2... and replacement OFT 0xf8b6aa0c... enforced 4-of-4 required DVNs (Twinstake + LZ Labs + Horizen + Canary) throughout their active KelpDAO window; at finalized block 50501950 paused()=false, totalSupply=22.256021 USDe, 5-of-10 Safe admin intact, 0 admin logs in 50k blocks on both token and OFT."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 199,
+      "id": "surface:ea65e6dd2268a5fa547c9eb9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer announcements and official governance discussion searched for Ethena/USDe/USDtb and LayerZero chain controls, scoped here to base:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34. April 18 pause extended April 19 and restored April 21 for USDe/sUSDe, precautionary with no disclosed Ethena supply-integrity failure. No April outage is invented for USDtb or post-April deployments. Current inventory does not prove historical membership; not a full announcement archive."
+      }
+    },
+    {
+      "_order": 203,
+      "id": "surface:698fe69d685b2de98149da34",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34/logs",
+        "finding": "Exact explorer API displayed first 50 logs; decoded labels Approval, Transfer. No decoded pause/freeze/emergency event in this bounded page; pagination is not exhausted. Web shell/earlier 403 is not misrepresented as an empty event history. Exact rateLimits(30101) and peers(30101) at block 52453544 (2026-10-11T05:27:15.000Z, hash 0xf43d4c880b45fd866bd786029afea42116225aa21b4b1dd3e80771778744837c), keyless https://api-base-mainnet-archive.n.dwellir.com: Ethereum peer 0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34; limit=10000000000000000000000000 raw units per window=3600 sec, amountInFlight=507487927217336599207684, lastUpdated=1791682521. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census."
+      }
+    },
+    {
+      "_order": 204,
+      "id": "surface:f151f00ca3ef8878af00e35f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer announcements and official governance discussion searched for Ethena/USDe/USDtb and LayerZero chain controls, scoped here to arbitrum:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34. April 18 pause extended April 19 and restored April 21 for USDe/sUSDe, precautionary with no disclosed Ethena supply-integrity failure. No April outage is invented for USDtb or post-April deployments. Current inventory does not prove historical membership; not a full announcement archive."
+      }
+    },
+    {
+      "_order": 206,
+      "id": "surface:45cedbdf06ba67d024df8fd0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34/logs",
+        "finding": "Exact explorer API displayed first 50 logs; decoded labels Approval, OFTReceived, Transfer. No decoded pause/freeze/emergency event in this bounded page; pagination is not exhausted. Web shell/earlier 403 is not misrepresented as an empty event history. Exact rateLimits(30101) and peers(30101) at block 513713278 (2026-10-11T04:11:05.000Z, hash 0xbdc41b260af3c50b31022c703030b52e620e73a1733ee32d3f6aa7d3e664438a), keyless https://api-arbitrum-mainnet-archive.n.dwellir.com: Ethereum peer 0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34; limit=10000000000000000000000000 raw units per window=3600 sec, amountInFlight=15007939431682864162470, lastUpdated=1791543918. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census."
+      }
+    },
+    {
+      "_order": 207,
+      "id": "surface:2a4b3a668de03bf0a8368e41",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer announcements and official governance discussion searched for Ethena/USDe/USDtb and LayerZero chain controls, scoped here to ink:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34. April 18 pause extended April 19 and restored April 21 for USDe/sUSDe, precautionary with no disclosed Ethena supply-integrity failure. No April outage is invented for USDtb or post-April deployments. Current inventory does not prove historical membership; not a full announcement archive."
+      }
+    },
+    {
+      "_order": 208,
+      "id": "surface:5149bc4a1f809c472f3715c1",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "No Ethena, USDe, USDtb or LayerZero match. Kelp and chain-only matches are unrelated or explicitly scoped leads, not exact Ethena-control incidents. Full-text searched all 1299 rows, including ink."
+      }
+    },
+    {
+      "_order": 209,
+      "id": "surface:03b92d456917728bffbcf879",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34/logs",
+        "finding": "Exact explorer API displayed first 50 logs; decoded labels Approval, OFTReceived, OFTSent, Transfer. No decoded pause/freeze/emergency event in this bounded page; pagination is not exhausted. Web shell/earlier 403 is not misrepresented as an empty event history. Exact rateLimits(30101) and peers(30101) at block 58194107 (2026-10-11T04:21:58.000Z, hash 0xaffb917187a7f0f4e25b17b2eb7c76c0f300c2f9cd8ab4a31d67f9a504172f72), keyless https://api-ink-mainnet.n.dwellir.com: Ethereum peer 0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34; limit=10000000000000000000000000 raw units per window=3600 sec, amountInFlight=141478217000000000000, lastUpdated=1791529918. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census."
+      }
+    },
+    {
+      "_order": 1008,
+      "id": "surface:4817e6ad9da34e47b22c72cc",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer primary announcements searched for Ethena, USDe, LayerZero and exact avalanche deployment context. April18 precautionary pause was extended April19 and actually restored April21 without disclosed Ethena mint/supply-integrity failure; resolved precautionary pause is not a disqualifier. Current chain inventory does not prove April membership; no outage is invented for later deployments. This is bounded reviewed announcement evidence, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1009,
+      "id": "surface:a896b6bc98d1c072591f2f88",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including avalanche. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 1010,
+      "id": "surface:6257ad0ff42feeb077ac349a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "finding": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 97209918–97259917 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2025-08-08T09:46:04+00:00, block 66748921. Exact rateLimits(30101)=[amountInFlight=460608898522000000000000,lastUpdated=1791643834,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 97259917, hash 0x1752e7098de968660cd294e2be81a605360b6cdf74e42c318d7e69f18af86053, timestamp 2026-10-11T06:40:18.000Z, keyless https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 1011,
+      "id": "surface:debb862209a1f44e8d67d831",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer primary announcements searched for Ethena, USDe, LayerZero and exact fraxtal deployment context. April18 precautionary pause was extended April19 and actually restored April21 without disclosed Ethena mint/supply-integrity failure; resolved precautionary pause is not a disqualifier. Current chain inventory does not prove April membership; no outage is invented for later deployments. This is bounded reviewed announcement evidence, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1012,
+      "id": "surface:1d36182867a05dd3c03db754",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including fraxtal. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 1013,
+      "id": "surface:4036541a4a0741582d763b44",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.frax.com",
+        "finding": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 42396143–42446142 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2024-03-12T22:03:13+00:00, block 1735141. Exact rateLimits(30101)=[amountInFlight=2870321749000000000000,lastUpdated=1790966649,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 42446142, hash 0xcfb3fe779880f4defe4c043103c41776a7b0fdcff08b3fcdde824de26504cd3f, timestamp 2026-10-11T07:16:35.000Z, keyless https://rpc.frax.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 1014,
+      "id": "surface:76216fa21ae0b136ad45578f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer primary announcements searched for Ethena, USDe, LayerZero and exact hyperevm deployment context. April18 precautionary pause was extended April19 and actually restored April21 without disclosed Ethena mint/supply-integrity failure; resolved precautionary pause is not a disqualifier. Current chain inventory does not prove April membership; no outage is invented for later deployments. This is bounded reviewed announcement evidence, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1015,
+      "id": "surface:c3f41932eea6e5d9b0294f06",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including hyperevm. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 1016,
+      "id": "surface:ce04ddddc13622b05ad11d39",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 48185037–48235036 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2025-04-28T00:30:00+00:00, block 3073749. Exact rateLimits(30101)=[amountInFlight=93189000000697062128319,lastUpdated=1791379989,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 48235036, hash 0xa51d43d677c01b4841d5980fac436f9ed680c1e9563d1bc36fc383d81b5e5e0a, timestamp 2026-10-11T06:42:51.000Z, keyless https://api-hyperliquid-mainnet-evm.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 1017,
+      "id": "surface:2f4d7277fbdbb988be658c4a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer primary announcements searched for Ethena, USDe, LayerZero and exact mantle deployment context. April18 precautionary pause was extended April19 and actually restored April21 without disclosed Ethena mint/supply-integrity failure; resolved precautionary pause is not a disqualifier. Current chain inventory does not prove April membership; no outage is invented for later deployments. This is bounded reviewed announcement evidence, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1018,
+      "id": "surface:52f82478c5e60b99d89fdcfe",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including mantle. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 1019,
+      "id": "surface:f124a619577c1796c65227da",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-mantle-mainnet.n.dwellir.com",
+        "finding": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 101732075–101782074 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2024-03-08T19:37:23+00:00, block 59988676. Exact rateLimits(30101)=[amountInFlight=99989713000000000000,lastUpdated=1791557864,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 101782074, hash 0x3bb569315446a87758ed7d4e43abe33852078329326c546d4423fbeae36f4aa3, timestamp 2026-10-11T04:54:20.000Z, keyless https://api-mantle-mainnet.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 1020,
+      "id": "surface:840e0c6d289b698efbbdc043",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer primary announcements searched for Ethena, USDe, LayerZero and exact megaeth deployment context. April18 precautionary pause was extended April19 and actually restored April21 without disclosed Ethena mint/supply-integrity failure; resolved precautionary pause is not a disqualifier. Current chain inventory does not prove April membership; no outage is invented for later deployments. This is bounded reviewed announcement evidence, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1021,
+      "id": "surface:02274ad6a1dbee46f9cd6382",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including megaeth. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 1022,
+      "id": "surface:21b69d63c9df1126238f0611",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-megaeth-mainnet.n.dwellir.com",
+        "finding": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 28855984–28905983 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2025-12-30T15:34:55+00:00, block 4311884. Exact rateLimits(30101)=[amountInFlight=5026851669000000000000,lastUpdated=1791580428,limit=30000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 28905983, hash 0xe6a40857506e39ffce4280ee8e8a8f0f17ca54bca35c53e5821db4d149438b6f, timestamp 2026-10-11T07:16:34.000Z, keyless https://api-megaeth-mainnet.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 1023,
+      "id": "surface:8d1f91876ae3cbdd22cb557a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer primary announcements searched for Ethena, USDe, LayerZero and exact plasma deployment context. April18 precautionary pause was extended April19 and actually restored April21 without disclosed Ethena mint/supply-integrity failure; resolved precautionary pause is not a disqualifier. Current chain inventory does not prove April membership; no outage is invented for later deployments. This is bounded reviewed announcement evidence, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1024,
+      "id": "surface:486315a52ee12ab71c701463",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including plasma. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 1025,
+      "id": "surface:a52f72355b4e31a0700fb954",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "finding": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 34694680–34744679 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2025-09-10T10:09:05+00:00, block 570680. Exact rateLimits(30101)=[amountInFlight=500963030370000000000000,lastUpdated=1791605267,limit=30000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 34744679, hash 0x64bff1462576bdd603da8cf2f5c599ec339f202c6d8325336cf858c0d5521f18, timestamp 2026-10-11T02:33:23.000Z, keyless https://api-plasma-mainnet.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 1026,
+      "id": "surface:71b5529f4a08bc6b07b290d8",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer primary announcements searched for Ethena, USDe, LayerZero and exact morph-l2 deployment context. April18 precautionary pause was extended April19 and actually restored April21 without disclosed Ethena mint/supply-integrity failure; resolved precautionary pause is not a disqualifier. Current chain inventory does not prove April membership; no outage is invented for later deployments. This is bounded reviewed announcement evidence, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1027,
+      "id": "surface:230a20cdc6505907a50915bc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including morph-l2. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 1028,
+      "id": "surface:542d8c7c20b96fcda84794e6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.morphl2.io",
+        "finding": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 28065249–28115248 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2024-12-16T22:35:57.000000Z, block 1262577. Exact rateLimits(30101)=[amountInFlight=9998000000000000000,lastUpdated=1791234793,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 28115248, hash 0xb6617f34ce4ba5c9854d187a0d764ab078c851d7ee65e47ce478084e793a2d94, timestamp 2026-10-11T07:20:43.000Z, keyless https://rpc.morphl2.io. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 1029,
+      "id": "surface:681ebba51ba3d8492aae0170",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer primary announcements searched for Ethena, USDe, LayerZero and exact optimism deployment context. April18 precautionary pause was extended April19 and actually restored April21 without disclosed Ethena mint/supply-integrity failure; resolved precautionary pause is not a disqualifier. Current chain inventory does not prove April membership; no outage is invented for later deployments. This is bounded reviewed announcement evidence, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1030,
+      "id": "surface:c3c1ef8fb8243b4d2c4fdb3c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including optimism. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 1031,
+      "id": "surface:8cb8a9b99655d24e5b93be3b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "finding": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 158002226–158052225 (50000 blocks) returned 0 matching logs. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2024-03-11T19:52:59.000000Z, block 117294001. Exact rateLimits(30101)=[amountInFlight=35478680000000000000,lastUpdated=1791434743,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 158052225, hash 0xaecb243b19b43baf3634747dcaf3cb639a857eea2416911d30bcfcd76c957dfe, timestamp 2026-10-11T07:20:27.000Z, keyless https://api-optimism-mainnet-archive.n.dwellir.com. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 1032,
+      "id": "surface:3ae47a01f802696fa752b06f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer primary announcements searched for Ethena, USDe, LayerZero and exact monad deployment context. April18 precautionary pause was extended April19 and actually restored April21 without disclosed Ethena mint/supply-integrity failure; resolved precautionary pause is not a disqualifier. Current chain inventory does not prove April membership; no outage is invented for later deployments. This is bounded reviewed announcement evidence, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1033,
+      "id": "surface:cf38faa34dd3e4f1410d3d60",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched all 1299 serialized hacks rows for issuer Ethena, asset USDe, rail LayerZero and every packet chain name, including monad. Zero issuer/asset/rail matches. Kelp/chain-only matches are leads, not exact USDe-control incident evidence."
+      }
+    },
+    {
+      "_order": 1034,
+      "id": "surface:7aca693806982065e7f65ed1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.monad.xyz",
+        "finding": "Wave F substitute: exact-address pinned eth_getLogs filtered for verified ABI ownership/peer/rate-limit/emergency-related topics over 112406557–112406656 (100 blocks) returned 0 matching logs. Provider public Monad explicitly limited eth_getLogs to 100 blocks (HTTP413/-32614); this successful 100-block range is the maximum allowed, not 50000 blocks. No matching adverse event observed in this bounded range; empty-result-not-proof-of-absence is retained. Creation transaction pins exact first activity 2026-06-11T13:53:39+00:00, block 80591701. Exact rateLimits(30101)=[amountInFlight=9060667978246000000000000,lastUpdated=1791594422,limit=10000000000000000000000000,window=3600] and peers(30101)=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34 at block 112406656, hash 0x5a8ca883b898f471198f0baf6fb41e3fe47db1d70a4d29fc2d2287d1c0448658, timestamp 2026-10-11T07:16:36.000Z, keyless https://rpc.monad.xyz. No paused/frozen getter exists in this verified ABI; this records exposed channel emergency configuration rather than calling a nonexistent getter. Canonical Ethereum path is configured with a nonzero replenishing limit. Bounded local state only, not an all-channel operational guarantee."
+      }
+    },
+    {
+      "_order": 1523,
+      "id": "surface:55ffa4faf1a800b72804c902",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2083263683296362960",
+        "finding": "Searched Ethena primary announcements for USDe, Robinhood and bridge incident/pause terms. Retrieved July31 Robinhood launch-growth update and April18/19/21 OFT precautionary-pause/resumption disclosures. April21 reports bridging restored and DVNs increased to4/4 with $10m/hour limits; the April episode predates this June2 exact deployment, so it is not attributed as a pause on this later contract. July31 identifies active USDe growth on Robinhood, not a bridge incident. No retrieved primary announcement names a compromise, unbacked mint, theft or unresolved suspension of this exact deployment; bounded named-surface search, not lifetime absence."
+      }
+    },
+    {
+      "_order": 1524,
+      "id": "surface:84aec6d7eed504b6fedfd5a8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-row DefiLlama hacks payload searched across every field for Ethena,USDe,LayerZero,Robinhood and exact address; the sole broad-name match is Robinhood2023 social-account takeover ($8200,CEX,bridgeHack=false), predating this June2026 contract and not an exact-control incident. Current displayed rekt.news index searched on the same names. LayerZero May18 KelpDAO primary report expressly states no other OApps,channels or transactions were compromised; its April18 rsETH exploit is not fanned to this USDe control. No unresolved exact-control adverse lead retrieved on these named surfaces."
+      }
+    },
+    {
+      "_order": 1525,
+      "id": "surface:f4a313eb1848f234f47b8a7b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-robinhood-mainnet-archive.n.dwellir.com",
+        "finding": "WaveF3/H6 substitute: verified exact Robinhood USDeOFT ABI from Blockscout API; successful canonical creation receipt tx0xd0043d10225e0d3b1fdb62dc1888c0a0cf1bdaff6f03a35cae1efc4f5dbe290e at block29380/hash0xffe9980e76ed37b752715db70e53116811975fa7e5ad8686d2087ff2cce265a0/time2026-06-02T12:29:02.000Z,status0x1,contractAddress0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34. At recent Robinhood85769482/hash0x35d02f9a8e125bf6497f517a08d9b44f1486c6a2b591cad93a6a181c3686a6ac/time2026-10-11T10:38:35.000Z, exact-address ABI-filtered admin/config logs85719483–85769482 cover50000 inclusive blocks in100 successful chunks,0 matching logs. Helper state empty is only a bounded empty log result, not lifetime absence. Filters: OwnershipTransferStarted,OwnershipTransferred,PeerSet,RateLimiterSet,RateLimitsChanged,PreCrimeSet,MsgInspectorSet,EnforcedOptionSet; verified ABI exposes no pause/freeze/upgrade/role events or paused/isPaused getter. Pinned exposed canonicalEthereum30101 rateLimits=[19978228398000000000000, 1791710322, 10000000000000000000000000, 3600],peers=0x0000000000000000000000005d3a1ff2b6bab83b63cd9ad0787074081a52ef34,getAmountCanBeSent=[0, 10000000000000000000000000] (positive10mUSDe allowance,3600-second window). owner0x5b29acbb51a1290ebda7f6a7a209aa08caa35901,pendingOwner/rateLimiter/preCrime are returned zero addresses, not failed reads. Constructor RateLimitsChanged had an empty initial array; currentEthereum getter is observed, not an assertion that everypossibleEID has a live route. Scope is no-known-incident after practical bounded searches, not DVN-config certification, privileged-action census, or evidence that routine admin capability is an incident."
+      }
+    },
+    {
+      "_order": 2058,
+      "id": "surface:beebd2fab069e7e901dc5c71",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.ethenafoundation.com/t/ethena-s-october-2026-governance-update/879",
+        "finding": "Ethena Foundation governance forum latest index and governance updates (topics 791 and 879) searched on 2026-11-23 for USDe, LayerZero OFT, and bridge incidents. Topic 791 records the resolved April 19-20, 2026 precautionary LayerZero bridge pause (zero loss, hardened from 2-of-2 to 4-of-4 required DVNs and $10M/hr rate limits). Topic 879 (updated 2026-11-17) and latest topics through 2026-11-18 disclose no active bridge pause, unbacked mint, or control compromise on active USDe OFT lanes; forum updates are not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2059,
+      "id": "surface:e352b4b3fcd53b44feafaaa3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records) fetched on 2026-11-23 and searched across all fields for Ethena, USDe, sUSDe, LayerZero, OFT, and exact deployment addresses. Zero Ethena/USDe matches; the 2026-04-18 KelpDAO LayerZero Labs DVN exploit is excluded for this route by pinned historical ULN DVN reads."
+      }
+    },
+    {
+      "_order": 2060,
+      "id": "surface:ffa2435c7e4c60ad8f86d24e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard fetched on 2026-11-23 and searched for Ethena, USDe, and LayerZero. Zero Ethena/USDe entries; KelpDAO (2026-04-18) is excluded for this route by pinned historical ULN DVN reads inside 2026-03-06..2026-05-20."
+      }
+    },
+    {
+      "_order": 2061,
+      "id": "surface:6c82cc37547be309730a1076",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34#events",
+        "finding": "Creation pinned at BSC block 36884334 (2024-03-11T19:46:25Z, hash 0xef46af42d3947bc7c16ae39b8a28894b7b71d4ef6ec25a176a41feddc26d153b). Bounded 50,000-block eth_getLogs over [135308026, 135358025] via Alchemy BSC RPC across admin/pause/peer/rate-limit topics returned 0 matches (bounded empty result, not proof of lifetime absence). Pinned finalized BSC block 135358025 (2026-11-23T23:21:29Z, hash 0xfaa475b488ce581a1ab5a40a0283d1becfd8f2d1a6461b36f70dde6eacb750ac): peers(30101)=0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34, owner()=0x89bad41d3307072cfd3118b5fd08101e23b2e129 (contract), totalSupply()=78,419,688.8401 USDe, rateLimits(30101) limit=$10,000,000/3600s (amountInFlight=0.000354 USDe). Three KelpDAO bracket reads on BSC Endpoint 0x1a44076050125825900e736c501f859c50fe728c / receiveLib 0xb217266c3a98c8b2709ee26836c98cf12f6ccec1 confirm 2-of-2 required DVNs (Horizen + LayerZero Labs) at blocks 85193717 (2026-03-07T11:34:59Z) and 92100422 (2026-04-12T12:08:07Z), hardened to 4-of-4 required DVNs (Horizen + Twinstake + Canary + LayerZero Labs) by block 99197147 (2026-05-19T12:26:42Z)."
+      }
+    },
+    {
+      "_order": 2062,
+      "id": "surface:a5a92063ec54e3969c4ff890",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://berascan.com/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34#events",
+        "finding": "Creation pinned at Berachain block 150282 (2025-01-23T21:25:55Z, hash 0xe8502f23284d63629f80b3727654da13ffb2967cadbd5bbd4dcaad377159e2ee). Bounded 50,000-block eth_getLogs over [29180693, 29230692] via https://rpc.berachain.com returned 0 admin/pause/peer/rate-limit matches (bounded empty result, not proof of lifetime absence). Pinned finalized Berachain block 29230692 (2026-11-23T23:21:40Z, hash 0xdf65ae72e46c67e0032c5a0a95d28766928b2cd48235cbefbe17f30e205deaa4): peers(30101)=0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34, owner()=0x7f2315418c2bbdbab0bd325ab7b0e5a791a7683b (contract), totalSupply()=11,276,563.8601 USDe, rateLimits(30101) limit=$10,000,000/3600s (amountInFlight=49,880.112 USDe). Three KelpDAO bracket reads on Berachain Endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b / receiveLib 0xe1844c5d63a9543023008d332bd3d2e6f1fe1043 confirm 2-of-2 required DVNs (LayerZero Labs + Twinstake) at blocks 17935649 (2026-03-07T12:20:14Z) and 19489608 (2026-04-12T11:38:52Z), hardened to 4-of-4 required DVNs (Canary + LayerZero Labs + Twinstake + Horizen) by block 21088171 (2026-05-19T11:44:18Z)."
+      }
+    },
+    {
+      "_order": 2063,
+      "id": "surface:eac860555d152fe294af4146",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://www.oklink.com/xlayer/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "finding": "Creation pinned at X Layer block 2171987 (2024-06-14T01:18:35Z, hash 0xdcf9bf7b792e58e03826dd034d82f8ea6d515c3d6d2398c7cc81e1919eaed189). Pinned finalized X Layer block 76707067 (2026-11-23T23:21:43Z, hash 0x5631490b557cb5f55333e04405d973dbaf94bbbf2543d7bccf4d9186c8331983): peers(30101)=0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34, owner()=0xa179d46706d78a8bb24bd36bfb6472d4a0e15569 (contract), totalSupply()=60,324,397.7798 USDe, rateLimits(30101) limit=$10,000,000/3600s (amountInFlight=751,120.8955 USDe). Public X Layer RPC (https://rpc.xlayer.tech) caps eth_getLogs at 100 blocks per query (error: block range greater than 100 max); bounded scan over the provider-maximum 100-block window [76706968, 76707067] returned 0 admin/pause/peer/rate-limit matches (bounded empty result, not proof of lifetime absence). Three KelpDAO bracket reads on X Layer Endpoint 0x1a44076050125825900e736c501f859c50fe728c / receiveLib 0x2367325334447c5e1e0f1b3a6fb947b262f58312 confirm 2-of-2 required DVNs (LayerZero Labs + Horizen) at blocks 54117464 (2026-03-07T12:28:20Z) and 57226218 (2026-04-12T12:00:54Z), hardened to 4-of-4 required DVNs (Canary + Twinstake + LayerZero Labs + Horizen) by block 60423927 (2026-05-19T12:16:03Z)."
+      }
+    },
+    {
+      "_order": 2064,
+      "id": "surface:a22ddd8eebb60b5cacee33b4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explore.tempo.xyz/address/0x20c0000000000000000000002f52d5cc21a3207b",
+        "finding": "TIP-20 USDe token 0x20c0000000000000000000002f52d5cc21a3207b created at Tempo block 14579720 (2026-04-13T17:40:20Z, hash 0xe287a9d80b25989fa0e5aa4e82a61c52e6e5b611c6b9341248e6f0b3845ddb0d). Complete token log scan across [14579720, 18730000] proves no OFT held ISSUER_ROLE until block 17346817 (2026-04-29T15:45:52Z, hash 0xa3727023...), when initial OFT 0x5d3a1ff2... received ISSUER_ROLE already configured with 4-of-4 required DVNs (Twinstake + LayerZero Labs + Horizen + Canary, verified at blocks 17346817, 17900000, 18324535). Replacement OFT 0xf8b6aa0cee4e1ad87ee259dab5e556eb62297d7f was deployed at block 18422479 (2026-05-05T20:11:56Z, hash 0x1d0ffc28...) and received ISSUER_ROLE atomically as 0x5d3a1ff2... was revoked at block 18728183 (2026-05-07T14:21:34Z, hash 0x87aa055a...), also configured with the same 4-of-4 required DVNs across blocks 18728183, 19761114 (2026-05-13T13:01:53Z), and 20794045 (2026-05-19T11:41:33Z) on Tempo Endpoint 0x20bb7c2e2f4e5ca2b4c57060d1ae2615245dcc9c / receiveLib 0x0b6f08c2d39421acb49c99abce82050e356171e5. Bounded 50,000-block eth_getLogs over [50451951, 50501950] on both TIP-20 token and replacement OFT returned 0 admin/pause/role/peer matches (bounded empty result, not proof of lifetime absence). Pinned finalized Tempo block 50501950 (2026-11-23T23:22:43Z, hash 0xb18959773a15215b5cb131d3709b3a84d0f160a88de32cd4063763715cc127af): paused()=false, totalSupply()=22.256021 USDe (6 decimals), supplyCap()=300,000,000 USDe, 5-of-10 Safe 0x8c0abe5527e0f3a0296ebacb26055b060ae9e51b holds DEFAULT_ADMIN_ROLE, replacement OFT 0xf8b6aa0c... holds ISSUER_ROLE and peers(30101)=0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 with 4-of-4 required DVNs intact."
+      }
+    }
+  ]
+}

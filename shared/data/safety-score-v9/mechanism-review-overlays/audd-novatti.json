@@ -1,0 +1,34 @@
+{
+  "overlays": [
+    {
+      "_order": 64,
+      "assetId": "audd-novatti",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "AUDD transparency and reserve-report index",
+          "url": "https://www.audd.digital/transparency/"
+        },
+        {
+          "label": "AUDD agreed-upon-procedures report for June 2026 (named accounts and AMAL Bare Trust)",
+          "url": "https://www.audd.digital/wp-content/uploads/2026/07/AUDC-Agreed-upon-procedures-report-Jun26_.pdf"
+        },
+        {
+          "label": "AUDD whitepaper (holder ownership and segregated reserve structure)",
+          "url": "https://www.audd.digital/wp-content/uploads/2024/05/AUDD-Whitepaper_MAY2024.pdf"
+        }
+      ],
+      "notes": "AUDC Pty Ltd is an AFSL-regulated issuer whose disclosures state that users retain beneficial ownership and that reserves are held in segregated accounts. The June 2026 agreed-upon-procedures report reconciles multi-chain token supply and verifies reserves held through Banking Circle and a Westpac account under an AMAL Bare Trust. The documented holder trust, two named reserve paths, and current itemized factual procedures support adequate claim and segregation and adequate custody continuity. The engagement expressly provides no assurance conclusion, does not verify the previously disclosed In1Bank or ZeroCap paths, and does not establish alternate-custodian succession terms.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

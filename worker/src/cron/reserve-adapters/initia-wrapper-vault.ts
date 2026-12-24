@@ -1,12 +1,13 @@
+import { wholeSlice } from "./slice-math";
 import { z } from "zod";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { throwIfAborted } from "../../lib/abort";
 import {
+  requireRecord,
   decimalNumberFromBigInt,
   notApplicableFreshnessMetadata,
   requireJsonInput,
@@ -14,7 +15,7 @@ import {
   reserveDegradedWarning,
 } from "./helpers";
 import { fetchJsonPostWithRetry, fetchJsonWithRetry } from "./request";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext } from "./types";
 
 const ADAPTER = "initia-wrapper-vault" as const;
 type InitiaWrapperVaultParams = LiveReserveAdapterParamsByKey[typeof ADAPTER];
@@ -124,13 +125,6 @@ interface TransportFailure {
   reason: string;
 }
 
-function requireRecord(value: unknown, label: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`${ADAPTER}: ${label} is missing or malformed`);
-  }
-  return value as Record<string, unknown>;
-}
-
 function parseWithSchema<T extends z.ZodType>(schema: T, raw: unknown, label: string): z.output<T> {
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
@@ -149,9 +143,9 @@ function parseMoveResource(value: string, label: string): ParsedMoveResource {
   } catch {
     throw new Error(`${ADAPTER}: ${label} move_resource is not valid JSON`);
   }
-  const resource = requireRecord(decoded, `${label} move_resource`);
+  const resource = requireRecord(decoded, `${ADAPTER}: ${label} move_resource is missing or malformed`);
   const type = resource.type;
-  const data = requireRecord(resource.data, `${label} move_resource.data`);
+  const data = requireRecord(resource.data, `${ADAPTER}: ${label} move_resource.data is missing or malformed`);
   if (typeof type !== "string" || type.length === 0) {
     throw new Error(`${ADAPTER}: ${label} move_resource.type is missing`);
   }
@@ -224,14 +218,7 @@ function readSlice(params: InitiaWrapperVaultParams): ReserveSlice {
   if (params.slice.coinId !== "usdc-circle" || params.slice.depType !== "wrapper") {
     throw new Error(`${ADAPTER}: slice must target usdc-circle with depType wrapper`);
   }
-  return {
-    sourceKey: "initia-wrapper-vault:usdc-inj",
-    name: params.slice.name,
-    pct: 100,
-    risk: params.slice.risk,
-    coinId: "usdc-circle",
-    depType: "wrapper",
-  };
+  return wholeSlice("initia-wrapper-vault:usdc-inj", params.slice);
 }
 
 function readCollateralMetadata(
@@ -340,8 +327,8 @@ function identityParamsOnly(params: Record<string, unknown>): Record<string, unk
 
 function parseNodeInfoChainId(value: unknown): string {
   const nodeInfo = requireRecord(
-    requireRecord(value, "node info").default_node_info,
-    "node info default_node_info",
+    requireRecord(value, `${ADAPTER}: node info is missing or malformed`).default_node_info,
+    `${ADAPTER}: node info default_node_info is missing or malformed`,
   );
   const network = nodeInfo.network;
   if (typeof network !== "string" || network.length === 0) {
@@ -351,8 +338,8 @@ function parseNodeInfoChainId(value: unknown): string {
 }
 
 function parseLatestBlockHeader(value: unknown, expectedChainId: string): BlockHeaderObservation {
-  const block = requireRecord(requireRecord(value, "latest block").block, "latest block body");
-  const header = requireRecord(block.header, "latest block header");
+  const block = requireRecord(requireRecord(value, `${ADAPTER}: latest block is missing or malformed`).block, `${ADAPTER}: latest block body is missing or malformed`);
+  const header = requireRecord(block.header, `${ADAPTER}: latest block header is missing or malformed`);
   if (header.chain_id !== expectedChainId) {
     throw new Error(
       `${ADAPTER}: latest block chain id does not match the reviewed ${expectedChainId} (got ${String(header.chain_id)})`,
@@ -518,7 +505,7 @@ async function readEndpointBatch(
     moduleStoreType,
     "vault ModuleStore",
   );
-  const baseTokens = requireRecord(moduleStore.data.base_tokens, "vault base_tokens");
+  const baseTokens = requireRecord(moduleStore.data.base_tokens, `${ADAPTER}: vault base_tokens is missing or malformed`);
   const baseTokensLength = parseRawUnsigned(baseTokens.length, "vault base_tokens.length");
   if (baseTokensLength !== BigInt(params.expectedBaseTokenCount)) {
     throw new Error(`${ADAPTER}: unexpected-base-token-count (${baseTokensLength})`);
@@ -671,12 +658,7 @@ async function readCorroboratingSupply(
   return { provider, supplyRaw: parseBankSupply(supplyResponse, params.iusdDenom) };
 }
 
-export async function fetchInitiaWrapperVaultReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchInitiaWrapperVaultReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, ADAPTER);
   const rawParams = config.params ?? {};
   const params = parseLiveReserveAdapterParams(ADAPTER, identityParamsOnly(rawParams));
@@ -828,4 +810,4 @@ export async function fetchInitiaWrapperVaultReserves(
       },
     },
   };
-}
+};

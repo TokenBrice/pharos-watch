@@ -20,11 +20,11 @@ import daiSidecar from "@shared/data/stablecoins/domains/mint-authority/dai-make
 import usdsSidecar from "@shared/data/stablecoins/domains/mint-authority/usds-sky.json";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { buildSafetyScoreV9BaselineExtension, buildSafetyScoreV9BaselineExtensionFromNormalizedInput } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromFixedInput, compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
 import { admitSafetyScoreV9ExtensionAsset, admitSafetyScoreV9FactSetExtension, SafetyScoreV9FactSetExtensionV2Schema } from "../safety-score-v9/fact-set-schema";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension-shared";
-import { alphaMeta, metaMap } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, alphaMeta, metaMap } from "./safety-score-v9-fact-set.test-support";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 
 const CLOCK = Date.parse("2026-10-05T12:00:00Z") / 1000;
@@ -864,7 +864,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
       const fixed = makeV9FixedInput({ clockSec: CLOCK });
       const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(sourceMeta, alphaMeta({ ...targetFields, mintAuthority: profile })) });
       expect(extension.assets[0]!.admissionQuarantine).toMatchObject({ code: "fact-build-failed", path: "registry.mintBridgeOwnership" });
-      const facts = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
+      const facts = compileSafetyScoreV9FactSet(fixed, extension);
       expect(facts.assets[0]!.controls).toEqual([]);
       expect(facts.assets[0]!.issuanceFacts).toBeUndefined();
       return;

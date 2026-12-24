@@ -1,0 +1,110 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 266,
+      "reviewId": "i27nbasisb-nbasis-nest-fc9ac78be2cabe7c29d7-20261011",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0x11113ff3a60c2450f4b22515cb760417259ee94b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1765938977,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c2797f08215488721028af15",
+        "surface:9f772c9d398d5b40fc186244",
+        "surface:00a90b671a6535472746ff0d",
+        "surface:213b1b8e3870baa3305d17a4",
+        "surface:7150145be6f5830082187062",
+        "surface:606e9c02860e036920856752"
+      ],
+      "sourcesRefs": [
+        "source:548756fe51d6632839404a63",
+        "source:3d5fb7ced95f21249e76c134",
+        "source:bbaf5422fda7ea8a19268c04",
+        "source:c61fabb44b03bb2b550179a3",
+        "source:aa54927443be6f7ef2289a5b",
+        "source:8e8450d5aa88fd1cce305ce3",
+        "source:5a2a776f3e887b4f77a1d5a1",
+        "source:a65a7891dff11fd58b1866ed",
+        "source:98e48786c58a843376f0374d",
+        "source:0c01911c77d4075ee592d964",
+        "source:e8a3c8ed3c2d89afcf97c672",
+        "source:0a92dab393edf438938c405b"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1273,
+      "id": "source:548756fe51d6632839404a63",
+      "value": {
+        "label": "Pinned exact hook emergency and freeze reads",
+        "url": "https://api-worldchain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T06:24:10.625Z",
+        "location": "block36173683; hash0x0498e8d19256385163e75d4850df662a243a2cc1c2e474eebd1ce3aef8d72d01; timestamp2026-10-11T01:43:25.000Z",
+        "excerpt": "Pinned exact token hook()= 0x55ae76a7af214dc666ac64bac6c66d72d43aedda, implementation=0x0c136b12a59ff92b9254323bfd01d558de36a10a. Verified BlacklistHook beforeTransfer(from) reverts on isPaused or isBlacklisted(from); exact hook isPaused=false at block36173683, hash0x0498e8d19256385163e75d4850df662a243a2cc1c2e474eebd1ce3aef8d72d01, timestamp2026-10-11T01:43:25.000Z, observed2026-10-11T05:33:29.288Z. Additional isBlacklisted(address(0))=false at same pin (observed2026-10-11T06:24:10.625Z); no individual holder blacklist census. Verified NestShareOFT implementation exposes hook/setBeforeTransferHook but no separate token-wide pause/rate-limit getter. This does not certify all separate Tellers or every holder can transfer."
+      }
+    },
+    {
+      "_order": 1281,
+      "id": "source:98e48786c58a843376f0374d",
+      "value": {
+        "label": "Exact token bounded explorer activity",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x11113ff3a60c2450f4b22515cb760417259ee94b/logs",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address rows; source recovery and retained activity summary",
+        "excerpt": "Exact nBASIS token explorer displays 50 bounded logs, blocks32916720–35215062, with AUTH_OwnershipTransferred, Approval, Enter, Exit, OwnershipTransferred and Transfer; pagination remains. Latest displayed block timestamp2026-09-18T21:09:23Z. No emergency event among those displayed labels; not a lifetime absence claim."
+      }
+    },
+    {
+      "_order": 1282,
+      "id": "source:0c01911c77d4075ee592d964",
+      "value": {
+        "label": "Verified exact-chain token implementation",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0x0c136b12a59ff92b9254323bfd01d558de36a10a",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified NestShareOFT source/ABI",
+        "excerpt": "NestShareOFT implementation exposes hook/setBeforeTransferHook, no separate token-wide pause/rate-limit getter. Token ABI absence is not a statement about distinct external vault controllers."
+      }
+    },
+    {
+      "_order": 1283,
+      "id": "source:e8a3c8ed3c2d89afcf97c672",
+      "value": {
+        "label": "Verified exact-chain transfer hook",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0x55ae76a7af214dc666ac64bac6c66d72d43aedda",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "contracts/hooks/BlacklistHook.sol / ABI; source recovered by read-only scout",
+        "excerpt": "BlacklistHook beforeTransfer(from) checks only from, reverting if isPaused or isBlacklisted[from]; auth-gated pause/unpause and blacklist/unblacklist; getters isPaused/isBlacklisted."
+      }
+    },
+    {
+      "_order": 1284,
+      "id": "source:0a92dab393edf438938c405b",
+      "value": {
+        "label": "Exact token creation boundary",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/transactions/0x57d882a6a3dc092c5e9f1ba16e4d2b734aca4c6d5930e25aca7afc98ddf88e8d",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation tx/block timestamp; predecessor primary anchor retained",
+        "excerpt": "Explorer exact-token creation association/transaction block23301669; UTC2025-12-17T02:36:17Z."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 679,
+      "id": "surface:606e9c02860e036920856752",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x11113ff3a60c2450f4b22515cb760417259ee94b/logs",
+        "finding": "Exact nBASIS token explorer displays 50 bounded logs, blocks32916720–35215062, with AUTH_OwnershipTransferred, Approval, Enter, Exit, OwnershipTransferred and Transfer; pagination remains. Latest displayed block timestamp2026-09-18T21:09:23Z. No emergency event among those displayed labels; not a lifetime absence claim. Pinned exact token hook()= 0x55ae76a7af214dc666ac64bac6c66d72d43aedda, implementation=0x0c136b12a59ff92b9254323bfd01d558de36a10a. Verified BlacklistHook beforeTransfer(from) reverts on isPaused or isBlacklisted(from); exact hook isPaused=false at block36173683, hash0x0498e8d19256385163e75d4850df662a243a2cc1c2e474eebd1ce3aef8d72d01, timestamp2026-10-11T01:43:25.000Z, observed2026-10-11T05:33:29.288Z. Additional isBlacklisted(address(0))=false at same pin (observed2026-10-11T06:24:10.625Z); no individual holder blacklist census. Verified NestShareOFT implementation exposes hook/setBeforeTransferHook but no separate token-wide pause/rate-limit getter. This does not certify all separate Tellers or every holder can transfer."
+      }
+    }
+  ]
+}

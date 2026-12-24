@@ -279,9 +279,15 @@ export function YieldIntelligenceMethodologySection() {
                   <p>
                     Trailing APY metrics are computed from source-specific history rather than a mixed coin-level series, so
                     source switches no longer contaminate the displayed 7d/30d averages. For a source read from an on-chain
-                    exchange rate with at least seven days of rate history, the 30-day APY is the annualized change of
-                    that share price over the window, not an average of samples. It is the return a holder earned, and
-                    it is negative when the share price fell.
+                    exchange rate with at least seven days of rate history, the 7-day and 30-day APYs are the annualized
+                    change of that share price over the window, not an average of samples. They are the return a holder
+                    earned, and they are negative when the share price fell. A vault that settles once a month needs a
+                    source that spans whole settlements; without one it shows no current APY.
+                  </p>
+                  <p>
+                    The size of an on-chain vault source is the vault&apos;s own assets at their observed USD price. A
+                    curated pool&apos;s size is used only when that read is unavailable. The yBOLD rate is the 7-day return
+                    of staked yBOLD (ysyBOLD), and its score uses Yearn&apos;s 30-day return; unstaked yBOLD earns 0%.
                   </p>
                   <p>{YIELD_REVIEWED_HOLD_DESCRIPTION}</p>
                   <p>

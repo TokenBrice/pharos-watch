@@ -76,6 +76,18 @@ export function assessOnchainDataQuality(input: {
           threshold: STATUS_ONCHAIN_THRESHOLDS.ratioMinTrackedCoins,
         }]
       : [];
+  if (absoluteStale && !ratioStale) {
+    const staleSupplyExceeded = input.staleSupply >= STATUS_ONCHAIN_THRESHOLDS.staleAbsoluteStale;
+    causes.push({
+      code: "onchain_integrity_stale",
+      layer: "data-quality",
+      severity: "critical",
+      message: `On-chain integrity stale (stale supply: ${input.staleSupply}, divergences: ${input.divergences}).`,
+      metric: staleSupplyExceeded ? "staleOnchainSupply" : "onchainSupplyDivergences",
+      value: staleSupplyExceeded ? input.staleSupply : input.divergences,
+      threshold: staleSupplyExceeded ? STATUS_ONCHAIN_THRESHOLDS.staleAbsoluteStale : STATUS_ONCHAIN_THRESHOLDS.divergenceAbsoluteStale,
+    });
+  }
   const status: StatusResponse["dataQualityStatus"] = absoluteStale || ratioStale
     ? "stale"
     : ratioDegraded

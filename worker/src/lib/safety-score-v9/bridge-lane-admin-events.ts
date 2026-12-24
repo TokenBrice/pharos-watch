@@ -18,6 +18,7 @@ import type { ChainRpcConfig } from "../chain-registry";
 import {
   fetchEvmBlockHeader,
   fetchEvmRpcBatchDetailed,
+  isSplittableLogRangeError,
   toBlockTag,
   usableCcipRpcEndpoints,
   type EvmBlockHeader,
@@ -58,10 +59,6 @@ const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
 const QUANTITY_PATTERN = /^0x[0-9a-f]{1,16}$/u;
 const HEX_BYTES_PATTERN = /^0x[0-9a-f]*$/u;
 const PRUNED_MESSAGE_HINTS = ["pruned", "not available", "missing trie node", "history", "oldest", "earliest"] as const;
-const RANGE_MESSAGE_HINTS = [
-  "block range", "range is too", "too many", "more than", "limit", "query timeout", "timed out",
-  "response size", "result set", "exceeds",
-] as const;
 
 export interface LaneAdminEventEmitter {
   /** Lowercase emitter contract address (OApp, endpoint, ULN library, ...). */
@@ -177,13 +174,8 @@ function isPrunedMessage(message: string | undefined): boolean {
   return PRUNED_MESSAGE_HINTS.some((hint) => text.includes(hint));
 }
 
-function isRangeMessage(message: string | undefined): boolean {
-  const text = (message ?? "").toLowerCase();
-  return RANGE_MESSAGE_HINTS.some((hint) => text.includes(hint));
-}
-
 function rpcErrorReason(error: { code?: number; message?: string }): V9LaneScreeningFailureReason {
-  if (error.code === -32005 || isRangeMessage(error.message) || isPrunedMessage(error.message)) return "pruned-range";
+  if (isSplittableLogRangeError(error) || isPrunedMessage(error.message)) return "pruned-range";
   return "rpc-unavailable";
 }
 
@@ -214,41 +206,51 @@ async function readBatch(
   }
 }
 
+type ParseLogEntryResult =
+  | { status: "matched"; log: ParsedLog }
+  | { status: "out-of-scope" }
+  | { status: "malformed" };
+
 function parseLogEntry(
   value: unknown,
   lane: { addresses: ReadonlySet<string>; familiesByAddress: ReadonlyMap<string, ReadonlySet<string>>; fromBlock: number; toBlock: number },
-): ParsedLog | null {
-  if (!value || typeof value !== "object") return null;
+): ParseLogEntryResult {
+  if (!value || typeof value !== "object") return { status: "malformed" };
   const entry = value as Record<string, unknown>;
-  if (typeof entry.address !== "string") return null;
+  if (typeof entry.address !== "string") return { status: "malformed" };
   const address = entry.address.toLowerCase();
-  if (!ADDRESS_PATTERN.test(address) || !lane.addresses.has(address)) return null;
-  if (entry.removed === true) return null;
-  if (!Array.isArray(entry.topics) || entry.topics.length === 0) return null;
+  if (!ADDRESS_PATTERN.test(address) || !lane.addresses.has(address)) return { status: "malformed" };
+  if (entry.removed === true) return { status: "malformed" };
+  if (!Array.isArray(entry.topics) || entry.topics.length === 0) return { status: "malformed" };
   const topics: string[] = [];
   for (const topic of entry.topics) {
-    if (typeof topic !== "string" || !BYTES32_PATTERN.test(topic)) return null;
+    if (typeof topic !== "string" || !BYTES32_PATTERN.test(topic)) return { status: "malformed" };
     topics.push(topic);
   }
   const screened = TOPIC_BY0.get(topics[0]!);
-  if (screened === undefined) return null;
-  if (!lane.familiesByAddress.get(address)?.has(screened.family)) return null;
-  if (typeof entry.data !== "string" || entry.data.length % 2 !== 0 || !HEX_BYTES_PATTERN.test(entry.data)) return null;
-  if (typeof entry.blockHash !== "string" || !BYTES32_PATTERN.test(entry.blockHash)) return null;
-  if (typeof entry.transactionHash !== "string" || !BYTES32_PATTERN.test(entry.transactionHash)) return null;
+  if (screened === undefined) return { status: "malformed" };
+  if (typeof entry.data !== "string" || entry.data.length % 2 !== 0 || !HEX_BYTES_PATTERN.test(entry.data)) return { status: "malformed" };
+  if (typeof entry.blockHash !== "string" || !BYTES32_PATTERN.test(entry.blockHash)) return { status: "malformed" };
+  if (typeof entry.transactionHash !== "string" || !BYTES32_PATTERN.test(entry.transactionHash)) return { status: "malformed" };
   const blockNumber = hexQuantity(entry.blockNumber);
   const logIndex = hexQuantity(entry.logIndex);
-  if (blockNumber === null || logIndex === null || logIndex >= 1_000_000) return null;
-  if (blockNumber < lane.fromBlock || blockNumber > lane.toBlock) return null;
+  if (blockNumber === null || logIndex === null || logIndex >= 1_000_000) return { status: "malformed" };
+  if (blockNumber < lane.fromBlock || blockNumber > lane.toBlock) return { status: "malformed" };
+  // Multi-emitter eth_getLogs queries the Cartesian product of lane addresses and unioned topic0s;
+  // skip a structurally valid event whose topic belongs to another emitter's family set.
+  if (!lane.familiesByAddress.get(address)?.has(screened.family)) return { status: "out-of-scope" };
   return {
-    address,
-    family: screened.family,
-    topics,
-    data: entry.data,
-    blockNumber,
-    blockHash: entry.blockHash,
-    transactionHash: entry.transactionHash,
-    logIndex,
+    status: "matched",
+    log: {
+      address,
+      family: screened.family,
+      topics,
+      data: entry.data,
+      blockNumber,
+      blockHash: entry.blockHash,
+      transactionHash: entry.transactionHash,
+      logIndex,
+    },
   };
 }
 
@@ -407,7 +409,7 @@ export async function screenLaneAdminEvents(
     const error = batch.errors[0];
     if (error) {
       const narrowable = end > cursor && pages < LANE_ADMIN_EVENT_MAX_LOG_PAGES;
-      if ((error.code === -32005 || isRangeMessage(error.message)) && narrowable) {
+      if (isSplittableLogRangeError(error) && narrowable) {
         pageSpan = Math.max(1, Math.floor(pageSpan / 2));
         continue;
       }
@@ -426,9 +428,10 @@ export async function screenLaneAdminEvents(
 
     const pageLogs: ParsedLog[] = [];
     for (const value of raw) {
-      const log = parseLogEntry(value, { addresses: new Set(addresses), familiesByAddress, fromBlock: cursor, toBlock: end });
-      if (!log) return failedResult(subjectDeploymentKey, "malformed-read", observedAtSec, `malformed-log-entry:${cursor}-${end}`);
-      pageLogs.push(log);
+      const parsed = parseLogEntry(value, { addresses: new Set(addresses), familiesByAddress, fromBlock: cursor, toBlock: end });
+      if (parsed.status === "malformed") return failedResult(subjectDeploymentKey, "malformed-read", observedAtSec, `malformed-log-entry:${cursor}-${end}`);
+      if (parsed.status === "out-of-scope") continue;
+      pageLogs.push(parsed.log);
     }
     pageLogs.sort((left, right) => left.blockNumber - right.blockNumber || left.logIndex - right.logIndex);
     for (const log of pageLogs) {
@@ -515,20 +518,4 @@ export async function screenLaneAdminEvents(
     }),
   });
   return { outcome: "admitted", certificate };
-}
-
-/**
- * Screen lanes strictly one after another so a multi-lane cycle never holds more
- * than one RPC connection open. Results keep the input order.
- */
-export async function screenLaneAdminEventsBatch(
-  targets: readonly LaneAdminEventScreeningTarget[],
-  options: LaneAdminEventScreeningOptions,
-): Promise<V9LaneIncidentScreeningResult[]> {
-  const results: V9LaneIncidentScreeningResult[] = [];
-  for (const target of targets) {
-    throwIfAborted(options.signal);
-    results.push(await screenLaneAdminEvents(target, options));
-  }
-  return results;
 }

@@ -1,3 +1,4 @@
+import { HORIZON_SECONDS } from "@shared/lib/depeg-resolver/duration";
 import {
   DDR_DURATION_BAND_META,
   DDR_PUBLIC_WARNING,
@@ -33,7 +34,7 @@ import type {
   DdrSealInput,
   DdrSealedPublicPrediction,
 } from "../depeg-resolver-v2-contracts";
-import { DAY, DDR_SNAPSHOT_TTL_SEC } from "./constants";
+import { DDR_SNAPSHOT_TTL_SEC } from "./constants";
 import type { DdrAssessmentRow, DdrDiagnosticResponse, DdrLineage } from "./types";
 import { firstPublicationByPredictionId, sealedByIncident } from "./storage-adapters";
 
@@ -47,8 +48,7 @@ function buildFrozenDuration(row: DdrRow, lockedAt: number): DdrV2PredictionRow[
     iqrResolveAt: iqrSec == null ? null : [lockedAt + Math.round(iqrSec[0]), lockedAt + Math.round(iqrSec[1])],
     horizons: row.duration.horizons.map((cell) => ({
       ...cell,
-      horizonEndAt:
-        lockedAt + ({ "6h": 6 * 3600, "24h": 24 * 3600, "7d": 7 * DAY, "30d": 30 * DAY } as const)[cell.horizon],
+      horizonEndAt: lockedAt + HORIZON_SECONDS[cell.horizon],
       anchoredLabel: `within ${cell.horizon} of lock`,
     })),
   };
@@ -125,17 +125,7 @@ export function buildSealPayload(
   };
 }
 
-function buildPendingReadinessMeta(
-  row: DdrRow,
-  nowSec: number,
-): {
-  readiness: DdrForecastReadiness;
-  backstop: DdrForecastReadinessBackstop;
-  eligibleAt: number;
-  policyDelaySec: number;
-  lockTrigger: Exclude<DdrLockTrigger, "scheduled_24h"> | null;
-  eligible: boolean;
-} {
+export function buildPendingReadinessMeta(row: DdrRow, nowSec: number) {
   const readiness = forecastReadinessScore(row);
   const backstop = buildForecastReadinessBackstop({ startedAt: row.startedAt, nowSec });
   return {
@@ -425,22 +415,15 @@ function buildPublicRows(input: {
       byIncidentKey: errata.byIncidentKey,
     });
 
+    const sealedMeta = { incident, publicPredictionId, sealed, publication, deferralReason: null, modelAsOf: sealed.lockedAt };
+
     if (sealed.outcomeKind === "no_call") {
       const noCall = sealed.sealedPayload.noCall;
       if (errataHistory.length > 0) {
         return {
           ...buildBasePublicRow(sealed.sealedPayload, sealed),
           kind: "invalidated_prediction",
-          prediction: buildPredictionMeta({
-            state: "invalidated",
-            incident,
-            publicPredictionId,
-            sealed,
-            publication,
-            deferralReason: null,
-            modelAsOf: sealed.lockedAt,
-            errataHistory,
-          }),
+          prediction: buildPredictionMeta({ ...sealedMeta, state: "invalidated", errataHistory }),
           originalKind: "no_call",
           originalOutcome: noCall,
           noCall,
@@ -451,15 +434,7 @@ function buildPublicRows(input: {
       return {
         ...buildBasePublicRow(sealed.sealedPayload, sealed),
         kind: "no_call",
-        prediction: buildPredictionMeta({
-          state: "no_call",
-          incident,
-          publicPredictionId,
-          sealed,
-          publication,
-          deferralReason: null,
-          modelAsOf: sealed.lockedAt,
-        }),
+        prediction: buildPredictionMeta({ ...sealedMeta, state: "no_call" }),
         noCall,
         frozen: null,
         live,
@@ -472,16 +447,7 @@ function buildPublicRows(input: {
       return {
         ...buildBasePublicRow(sealed.sealedPayload, sealed),
         kind: "invalidated_prediction",
-        prediction: buildPredictionMeta({
-          state: "invalidated",
-          incident,
-          publicPredictionId,
-          sealed,
-          publication,
-          deferralReason: null,
-          modelAsOf: sealed.lockedAt,
-          errataHistory,
-        }),
+        prediction: buildPredictionMeta({ ...sealedMeta, state: "invalidated", errataHistory }),
         originalKind: "prediction",
         originalOutcome: frozen,
         frozen,
@@ -492,15 +458,7 @@ function buildPublicRows(input: {
     return {
       ...buildBasePublicRow(sealed.sealedPayload, sealed),
       kind: "prediction",
-      prediction: buildPredictionMeta({
-        state: "frozen",
-        incident,
-        publicPredictionId,
-        sealed,
-        publication,
-        deferralReason: null,
-        modelAsOf: sealed.lockedAt,
-      }),
+      prediction: buildPredictionMeta({ ...sealedMeta, state: "frozen" }),
       frozen,
       live: frozenLive,
     };

@@ -144,7 +144,7 @@ Read an individual decision rather than the entire record collection: [ADR-1](#a
 
 **Relations:** consolidates [ADR-20](#adr-20), [ADR-21](#adr-21), [ADR-22](#adr-22), [ADR-23](#adr-23), [ADR-25](#adr-25) (CPU-class placement and staggering) · **Enforcement:** `npm run check:cron-sync`, `npm run check:cron-connections`, `shared/lib/__tests__/cron-jobs.test.ts`
 
-- **ADR-10 — Cron growth is topology-reviewed against a three-unit ceiling model.** `CRON_GROWTH_HEADROOM_POLICY` in `shared/lib/cron-jobs.ts` caps the duplicate-free physical-expression union across both Wrangler configs, deduplicated fetch-capable job identities and headroom-full (`5/6`) slot plans; read current ceilings there. Growth adding logical work, fetch surface or connection pressure requires a measured capacity review and a dated entry in the [growth gate](process/cron-trigger-policy.md#current-growth-gate); a new ADR is required only when changing the ceiling model, execution substrate or Worker role authority. Alias/accounting-only changes get a dated note on the constant (P2-09, `80aa18d0b`). Logical cadence, slot identity and freshness stay separate from physical expressions: heavy sub-hourly lanes use hourly physical aliases declared by `cpuPlacement`, staggering keeps logical clocks and measured-execution-before-DEX ordering, and separate invocations prevent run-scoped heap overlap without guaranteeing isolate separation. Bounded capacity bumps reuse the cron runner; Queues/Workflows require [ADR-26](#adr-26) parity proof. [Incident evidence](process/adr-20-25-cron-incident-evidence.md).
+- **ADR-10 — Cron growth is topology-reviewed against a three-unit ceiling model.** `CRON_GROWTH_HEADROOM_POLICY` in `shared/lib/cron-jobs.ts` caps the duplicate-free physical-expression union across both Wrangler configs, deduplicated fetch-capable job identities and headroom-full (`5/6`) slot plans; read current ceilings there. Growth adding logical work, fetch surface or connection pressure requires a measured capacity review and a dated entry in the [growth gate](process/cron-trigger-policy.md#current-growth-gate); a new ADR is required only when changing the ceiling model, execution substrate or Worker role authority. Alias/accounting-only changes get a dated note on the constant (P2-09, `80aa18d0b`). Logical cadence, slot identity and freshness stay separate from physical expressions: heavy sub-hourly lanes use hourly physical aliases declared by `cpuPlacement`, staggering keeps logical clocks and measured-execution-before-DEX ordering, and separate invocations prevent run-scoped heap overlap without guaranteeing isolate separation. Bounded capacity bumps reuse the cron runner; Queues/Workflows require [ADR-26](#adr-26) parity proof. [Incident evidence](https://github.com/TokenBrice/pharos-watch/blob/55d54a8afdbb79b57a2b26c463056a1afd11f70d/docs/process/adr-20-25-cron-incident-evidence.md).
 
 #### ADR-19
 
@@ -156,7 +156,7 @@ Read an individual decision rather than the entire record collection: [ADR-1](#a
 
 **Status:** Parity gate active · **Relations:** consolidates [ADR-21](#adr-21) (one-shot publication replay safety); paired with [ADR-50](#adr-50); preserves [ADR-35](#adr-35), [ADR-36](#adr-36) · **Enforcement:** `npm run check:worker-config`, `npm run check:cron-connections`, `npm run check:migrations`, `npm run check:cloudflare-account-state`, `npm run test:v9-resource`, `shared/lib/v9-continuation-budget.ts` · **Evidence:** `b386ebfb0`, `29071d480`, [V9 Queue receipts](./deployment-process.md#safety-score-v9-queue-provisioning)
 
-- **ADR-26 — Workflows and Queues are transport substrates behind a parity gate.** A deterministic Workflow instance ID deduplicates only within one Workflow: it neither claims `cron_slot_executions`, takes over leases nor makes restart exactly-once. Slot fences, leases, generation identity and terminal `cron_runs` stay authoritative until an admitted protocol proves an equivalent; a one-shot writer never treats a terminated publication as replay-safe queued work. The V9 Workflow pilot is terminally retired ([sunset record](process/worker-infrastructure-appendix.md#safety-score-v9-workflow-shadow-pilot)); new proposals answer the [six parity questions](process/adr-26-workflows-measurements.md#parity-answers-and-lane-decisions) with current evidence.
+- **ADR-26 — Workflows and Queues are transport substrates behind a parity gate.** A deterministic Workflow instance ID deduplicates only within one Workflow: it neither claims `cron_slot_executions`, takes over leases nor makes restart exactly-once. Slot fences, leases, generation identity and terminal `cron_runs` stay authoritative until an admitted protocol proves an equivalent; a one-shot writer never treats a terminated publication as replay-safe queued work. The V9 Workflow pilot is terminally retired ([sunset record](process/worker-infrastructure-appendix.md#safety-score-v9-workflow-shadow-pilot)); new proposals answer the [six parity questions](https://github.com/TokenBrice/pharos-watch/blob/55d54a8afdbb79b57a2b26c463056a1afd11f70d/docs/process/adr-26-workflows-measurements.md#parity-answers-and-lane-decisions) with current evidence.
 
   Three Queue authority models are admitted. **Reserve continuation:** public-Worker wakeup hints for the existing reserve suffix and sealed cohort tail. **Missed-slot catch-up:** `WORKER_SLOT_CATCH_UP_MODE` one-shot replays for opt-in public lanes under their original slot fences, public-only with head-of-line isolation ([catch-up](./worker-infrastructure.md#missed-slot-catch-up)). **Safety Score V9 continuations:** heavy-only dependency-chunked evaluation, one atomic commit and decoupled materialization, with the R2 archive-tail handoff reserved in its declared non-cron connection budget. In every model a consumer rereads durable D1 state under the shared lease and ledger before work, delivery IDs and DLQ rows never grant execution, no synthetic cron slot or new cadence is created, and semantic failure falls back to unchanged cron recovery. Parameters, provisioning, rollback and acceptance: [reserve contract](process/live-reserves-appendix.md#queue-continuation-contract), [V9 continuations](./worker-infrastructure.md#safety-score-v9-queue-continuations-adr-26), [provisioning](./deployment-process.md#reserve-queue-provisioning).
 
@@ -255,7 +255,7 @@ Read an individual decision rather than the entire record collection: [ADR-1](#a
 
 **Enforcement:** `npm run check:stablecoin-data`, `npm run check:frozen-invariants`, `npm run check:new-asset-evidence-packet`, `shared/lib/stablecoins/__tests__/registry.test.ts`
 
-- **ADR-49 — Five-phase stablecoin lifecycle write and read authority.** Every `TRACKED_STABLECOINS` entry carries one phase: `active`, `pre-launch`, `quarantined`, `delisted` or `frozen`. Only `active` authorizes ordinary Worker collection, live cache publication, alerts and Safety Score recomputation; `READABLE_STABLECOINS` membership authorizes sitemap, search, redirects and preserved historical readback only, never writes, and quarantined reserve-only recovery needs an explicit expiring bootstrap. Core monetary aggregates and public grades additionally require qualifying listing-class admission, preserving dated historical cutovers. Phase transitions are catalog policy, not scoring changes. Frozen entries stay disjoint from `dead-stablecoins.json` and from independent active Worker/frontend registries (`MINT_BURN_CONFIG_SPECS`, `CONTRACT_CONFIGS`, `STATIC_COMPARE_PAIRS`). Owners: [listing policy](./listing-policy.md#lifecycle-policy), [stablecoin data](./stablecoin-data.md#source-files), [freezing](./freezing-stablecoins.md#procedure).
+- **ADR-49 — Five-phase stablecoin lifecycle write and read authority.** Every `TRACKED_STABLECOINS` entry carries one phase: `active`, `pre-launch`, `quarantined`, `delisted` or `frozen`. Only `active` authorizes ordinary Worker collection, live cache publication, alerts and Safety Score recomputation; `READABLE_STABLECOINS` membership authorizes sitemap, search, redirects and preserved historical readback only, never writes. Core monetary aggregates and public grades additionally require qualifying listing-class admission, preserving dated historical cutovers. Phase transitions are catalog policy, not scoring changes. Frozen entries stay disjoint from `dead-stablecoins.json` and from independent active Worker/frontend registries (`MINT_BURN_CONFIG_SPECS`, `CONTRACT_CONFIGS`, `STATIC_COMPARE_PAIRS`). Owners: [listing policy](./listing-policy.md#lifecycle-policy), [stablecoin data](./stablecoin-data.md#source-files), [freezing](./freezing-stablecoins.md#procedure).
 
 #### ADR-50
 
@@ -287,37 +287,37 @@ Read an individual decision rather than the entire record collection: [ADR-1](#a
 
 **Status:** Consolidated into [ADR-10](#adr-10) · **Relations:** consolidated into [ADR-10](#adr-10); falsified by [ADR-24](#adr-24) (Telegram deferral premise)
 
-- **ADR-20 — Cron CPU-class rebalance.** Hourly physical-alias placement and trigger-ceiling governance live in [ADR-10](#adr-10) and `shared/lib/cron-jobs.ts`. Incident evidence: [ADR-20 evidence](process/adr-20-25-cron-incident-evidence.md#adr-20).
+- **ADR-20 — Cron CPU-class rebalance.** Hourly physical-alias placement and trigger-ceiling governance live in [ADR-10](#adr-10) and `shared/lib/cron-jobs.ts`. Incident evidence: [ADR-20 evidence](https://github.com/TokenBrice/pharos-watch/blob/55d54a8afdbb79b57a2b26c463056a1afd11f70d/docs/process/adr-20-25-cron-incident-evidence.md#adr-20).
 
 #### ADR-21
 
 **Status:** Consolidated into [ADR-10](#adr-10) and [ADR-26](#adr-26) · **Relations:** consolidated into [ADR-10](#adr-10), [ADR-26](#adr-26); falsified by [ADR-24](#adr-24) (Telegram deferral premise)
 
-- **ADR-21 — V9 publication CPU-class rebalance.** Placement lives in [ADR-10](#adr-10); one-shot publication replay safety lives in [ADR-26](#adr-26). Incident evidence: [ADR-21 evidence](process/adr-20-25-cron-incident-evidence.md#adr-21).
+- **ADR-21 — V9 publication CPU-class rebalance.** Placement lives in [ADR-10](#adr-10); one-shot publication replay safety lives in [ADR-26](#adr-26). Incident evidence: [ADR-21 evidence](https://github.com/TokenBrice/pharos-watch/blob/55d54a8afdbb79b57a2b26c463056a1afd11f70d/docs/process/adr-20-25-cron-incident-evidence.md#adr-21).
 
 #### ADR-22
 
 **Status:** Consolidated into [ADR-10](#adr-10) · **Relations:** consolidated into [ADR-10](#adr-10)
 
-- **ADR-22 — DDR heap separation and mint/burn CPU class.** Run-scoped heap separation and critical mint/burn placement live in [ADR-10](#adr-10) and `shared/lib/cron-jobs.ts`. Incident evidence: [ADR-22 evidence](process/adr-20-25-cron-incident-evidence.md#adr-22).
+- **ADR-22 — DDR heap separation and mint/burn CPU class.** Run-scoped heap separation and critical mint/burn placement live in [ADR-10](#adr-10) and `shared/lib/cron-jobs.ts`. Incident evidence: [ADR-22 evidence](https://github.com/TokenBrice/pharos-watch/blob/55d54a8afdbb79b57a2b26c463056a1afd11f70d/docs/process/adr-20-25-cron-incident-evidence.md#adr-22).
 
 #### ADR-23
 
 **Status:** Consolidated into [ADR-10](#adr-10) · **Relations:** consolidated into [ADR-10](#adr-10)
 
-- **ADR-23 — Extended mint/burn CPU class.** Hourly physical placement lives in [ADR-10](#adr-10) and `shared/lib/cron-jobs.ts`. Incident evidence: [ADR-23 evidence](process/adr-20-25-cron-incident-evidence.md#adr-23).
+- **ADR-23 — Extended mint/burn CPU class.** Hourly physical placement lives in [ADR-10](#adr-10) and `shared/lib/cron-jobs.ts`. Incident evidence: [ADR-23 evidence](https://github.com/TokenBrice/pharos-watch/blob/55d54a8afdbb79b57a2b26c463056a1afd11f70d/docs/process/adr-20-25-cron-incident-evidence.md#adr-23).
 
 #### ADR-24
 
 **Status:** Consolidated into [ADR-27](#adr-27) and [ADR-37](#adr-37) · **Relations:** consolidated into [ADR-27](#adr-27), [ADR-37](#adr-37); falsifies [ADR-20](#adr-20), [ADR-21](#adr-21) (Telegram deferral premise)
 
-- **ADR-24 — Narrow Telegram lane runtime.** Narrow-registry reachability lives in [ADR-37](#adr-37); terminal `unknown` for expired `sending` claims lives in [ADR-27](#adr-27). Incident evidence: [ADR-24 evidence](process/adr-20-25-cron-incident-evidence.md#adr-24).
+- **ADR-24 — Narrow Telegram lane runtime.** Narrow-registry reachability lives in [ADR-37](#adr-37); terminal `unknown` for expired `sending` claims lives in [ADR-27](#adr-27). Incident evidence: [ADR-24 evidence](https://github.com/TokenBrice/pharos-watch/blob/55d54a8afdbb79b57a2b26c463056a1afd11f70d/docs/process/adr-20-25-cron-incident-evidence.md#adr-24).
 
 #### ADR-25
 
 **Status:** Consolidated into [ADR-10](#adr-10) and [ADR-37](#adr-37) · **Relations:** consolidated into [ADR-10](#adr-10), [ADR-37](#adr-37)
 
-- **ADR-25 — Staggered memory-heavy invocations.** Staggering, logical-clock preservation and measured-execution-before-DEX ordering live in [ADR-10](#adr-10); full-catalog isolation lives in [ADR-37](#adr-37). Evidence: [ADR-25 evidence](process/adr-20-25-cron-incident-evidence.md#adr-25).
+- **ADR-25 — Staggered memory-heavy invocations.** Staggering, logical-clock preservation and measured-execution-before-DEX ordering live in [ADR-10](#adr-10); full-catalog isolation lives in [ADR-37](#adr-37). Evidence: [ADR-25 evidence](https://github.com/TokenBrice/pharos-watch/blob/55d54a8afdbb79b57a2b26c463056a1afd11f70d/docs/process/adr-20-25-cron-incident-evidence.md#adr-25).
 
 #### ADR-39
 

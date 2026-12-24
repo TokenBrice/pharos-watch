@@ -2,6 +2,18 @@
   "version": 2,
   "status": "canonical",
   "purpose": "Canonical source-to-document routing for agents and change checks. Code, schemas, registries, and checked runtime data remain authoritative for behavior.",
+  "refSets": {
+    "integrity": [
+      { "path": "docs/architecture.md", "anchor": "adr-28" },
+      { "path": "docs/architecture.md", "anchor": "adr-29" },
+      { "path": "docs/architecture.md", "anchor": "adr-30" },
+      { "path": "docs/architecture.md", "anchor": "adr-31" },
+      { "path": "docs/architecture.md", "anchor": "adr-32" },
+      { "path": "docs/architecture.md", "anchor": "adr-33" },
+      { "path": "docs/architecture.md", "anchor": "adr-34" },
+      { "path": "docs/architecture.md", "anchor": "adr-35" }
+    ]
+  },
   "mappings": [
     {
       "id": "daily-social-posts",
@@ -53,22 +65,15 @@
     },
     {
       "id": "stablecoin-registry",
-      "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" }
-      ],
+      "requiredRefSets": ["integrity"],
       "label": "Stablecoin data and research sidecars",
       "risk": "high",
       "sources": [
         "shared/data/stablecoins/coins/**",
         "shared/data/stablecoins/canonical-order.json",
         "shared/data/stablecoins/listing-decisions.json",
+        "shared/data/owner-rulings.json",
+        "shared/types/owner-rulings.ts",
         "shared/data/stablecoins/domains/**",
         "shared/lib/stablecoins/**",
         "shared/lib/stablecoin-id-registry.ts",
@@ -90,7 +95,9 @@
         ".github/artifacts/new-asset-evidence-packet/**",
         "scripts/maintenance/approve-failure-scenario.ts",
         "scripts/maintenance/verify-failure-scenarios.ts",
-        ".codex/skills/scenario-verification/**",
+        ".github/workflows/scenario-verification.yml",
+        ".agents/skills/scenario-verification/**",
+        "shared/data/editorial-policy.json",
         "docs/classification.md",
         "docs/freezing-stablecoins.md",
         "docs/listing-policy.md",
@@ -131,7 +138,7 @@
             { "path": "docs/stablecoin-data.md", "anchor": "registry-editing-entry" },
             { "path": "docs/classification.md", "anchor": "classification-entry" },
             { "path": "docs/process/adding-a-stablecoin.md", "anchor": "source-of-truth" },
-            "docs/process/stablecoin-research-sidecars.md"
+            { "path": "docs/process/stablecoin-research-sidecars.md" }
           ]
         }
       ],
@@ -167,16 +174,39 @@
       ]
     },
     {
+      "id": "shared-supply",
+      "label": "Shared supply and peg reference helpers",
+      "risk": "high",
+      "sources": ["shared/lib/supply.ts", "shared/lib/onchain-supply-probe.ts", "shared/lib/peg-rates.ts"],
+      "requiredRefSets": ["integrity"],
+      "docs": [
+        { "path": "docs/supply-snapshot.md", "anchor": "supply-admission-and-nullable-helpers" },
+        { "path": "docs/supply-snapshot.md", "anchor": "supply-pipeline" }
+      ],
+      "reading": [
+        {
+          "sources": ["shared/lib/peg-rates.ts"],
+          "local": [
+            { "path": "docs/architecture.md", "anchor": "adr-45" },
+            { "path": "docs/depeg-detection.md", "anchor": "reference-admission-and-calibration" }
+          ],
+          "contract": [{ "path": "docs/api-reference.md", "anchor": "reference-valuation-and-coverage-fields" }]
+        }
+      ],
+      "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-3" },
+        { "path": "docs/pricing-pipeline.md", "anchor": "primary-consensus" }
+      ],
+      "checks": ["npm run audit:pricing-providers", "npx vitest run shared/lib worker/src/lib"],
+      "rules": [
+        "Apply docs/architecture.md#adr-3 before changing methodology.",
+        "Do not multiply DefiLlama list-endpoint supply by price."
+      ]
+    },
+    {
       "id": "pricing-pipeline",
+      "requiredRefSets": ["integrity"],
       "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" },
         { "path": "docs/architecture.md", "anchor": "adr-3" }
       ],
       "label": "Pricing and supply pipelines",
@@ -195,9 +225,7 @@
         "worker/src/lib/authoritative-price-sources/**",
         "shared/lib/pricing-*.ts",
         "shared/lib/pricing-provider-config.ts",
-        "shared/lib/supply.ts",
         "shared/lib/supply-perimeter-changes.ts",
-        "shared/lib/onchain-supply-probe.ts",
         "docs/data-flow-map.md",
         "docs/pricing-pipeline.md",
         "docs/process/pricing-pipeline-appendix.md",
@@ -261,16 +289,7 @@
     },
     {
       "id": "live-reserves",
-      "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" }
-      ],
+      "requiredRefSets": ["integrity"],
       "label": "Live reserve evidence and consumers",
       "risk": "high",
       "sources": [
@@ -322,10 +341,10 @@
         "scripts/maintenance/generate-dependency-coverage-audit.ts",
         "scripts/maintenance/reconcile-dependency-graph.ts",
         "scripts/ci/check-dependency-review-gaps.ts",
-        ".codex/skills/dependency-coverage-drain/**",
+        ".agents/skills/dependency-coverage-drain/**",
         ".claude/skills/dependency-coverage-drain/**",
         "docs/runbooks/dependency-network.md",
-        "docs/runbooks/artifacts/dependency-coverage-reviewed-ledger.json",
+        "shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json",
         "docs/access-lookthrough.md",
         "docs/dependency-map.md",
         "docs/live-reserves.md",
@@ -345,7 +364,7 @@
       "background": [
         {"path": "docs/process/live-reserves-appendix.md", "anchor": "adapter-specific-evidence-boundaries"},
         {"path": "docs/process/live-reserves-appendix.md", "anchor": "packet-admission-details"},
-        {"path": "docs/process/reserve-expansion-scoping-2026-12.md", "anchor": "common-acceptance-tests"},
+        {"path": "docs/process/live-reserves-appendix.md", "anchor": "reserve-expansion-acceptance-tests"},
         {"path": "docs/architecture.md", "anchor": "adr-36"},
         {"path": "docs/dependency-map.md", "anchor": "offline-modeled-scenarios"},
         {"path": "docs/dependency-map.md", "anchor": "shared-failure-domains-board"},
@@ -368,15 +387,8 @@
     },
     {
       "id": "yield-intelligence",
+      "requiredRefSets": ["integrity"],
       "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" },
         { "path": "docs/architecture.md", "anchor": "adr-3" }
       ],
       "label": "Domain yield producers and consumers",
@@ -504,16 +516,7 @@
     },
     {
       "id": "worker-admin-api",
-      "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" }
-      ],
+      "requiredRefSets": ["integrity"],
       "label": "Admin API bindings and handlers",
       "risk": "high",
       "sources": [
@@ -555,16 +558,7 @@
     },
     {
       "id": "worker-api-auth",
-      "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" }
-      ],
+      "requiredRefSets": ["integrity"],
       "label": "Worker API and authentication",
       "risk": "high",
       "sources": [
@@ -572,6 +566,8 @@
         "worker/src/routes/**",
         "worker/src/router.ts",
         "worker/src/api/**",
+        "worker/src/lib/blacklist-summary-service.ts",
+        "worker/src/handlers/scheduled/yield-coverage-audit-manual.ts",
         "worker/src/lib/mint-burn-pipeline/flow-aggregate.ts",
         "worker/src/telegram/webhook/**",
         "worker/src/telegram/commands/**",
@@ -596,6 +592,7 @@
         "docs/api-reference.md",
         "docs/incident-response/safe-browsing-flag.md",
         "docs/operator-origin-access.md",
+        "SECURITY.md",
         "docs/security-governance.md",
         "docs/worker-infrastructure.md"
       ],
@@ -607,6 +604,7 @@
         { "path": "docs/api-reference.md", "anchor": "public-api-auth" }
       ],
       "reading": [
+        { "sources": ["SECURITY.md"], "local": [{ "path": "docs/security-governance.md", "anchor": "rules" }] },
         {
           "sources": ["worker/src/api/**"],
           "local": [
@@ -645,84 +643,7 @@
             { "path": "docs/frontend-runtime-and-seo.md", "anchor": "standalone-pharosville" }
           ]
         },
-        { "sources": ["worker/src/api/events.ts", "worker/src/api/__tests__/events*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apievents" }] },
-        { "sources": ["worker/src/api/cache-handlers.ts", "worker/src/api/__tests__/cache-handlers*.ts"], "required": [
-          { "path": "docs/api-reference.md", "anchor": "get-apistablecoins" },
-          { "path": "docs/api-reference.md", "anchor": "get-apistablecoin-charts" },
-          { "path": "docs/api-reference.md", "anchor": "get-apiusds-status" },
-          { "path": "docs/api-reference.md", "anchor": "get-apiyield-rankings" }
-        ] },
-        { "sources": ["worker/src/api/stablecoin-detail.ts", "worker/src/api/stablecoin-detail/**", "worker/src/api/__tests__/stablecoin-detail*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apistablecoinid" }] },
-        { "sources": ["worker/src/api/stablecoin-detail/snapshot-inputs.ts"], "required": [{ "path": "docs/process/worker-infrastructure-appendix.md", "anchor": "internal-detail-snapshot-inputs" }] },
-        { "sources": ["worker/src/api/stablecoin-summary.ts", "worker/src/api/__tests__/stablecoin-summary*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apistablecoin-summaryid" }] },
-        { "sources": ["worker/src/api/stablecoin-reserves.ts", "worker/src/api/__tests__/stablecoin-reserves*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apistablecoin-reservesid" }] },
-        { "sources": ["worker/src/api/non-usd-share.ts", "worker/src/api/__tests__/non-usd-share*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apinon-usd-share" }] },
-        { "sources": ["worker/src/api/chains.ts", "worker/src/api/__tests__/chains*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apichains" }] },
-        { "sources": ["worker/src/api/blacklist.ts", "worker/src/api/__tests__/blacklist*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiblacklist" }] },
-        { "sources": ["worker/src/api/depeg-events.ts", "worker/src/api/__tests__/depeg-events*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidepeg-events" }] },
-        { "sources": ["worker/src/api/depeg-resolver.ts", "worker/src/api/__tests__/depeg-resolver.test.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidepeg-resolver" }] },
-        { "sources": ["worker/src/api/depeg-resolver-review.ts", "worker/src/api/__tests__/depeg-resolver-review*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidepeg-resolver-review" }] },
-        { "sources": ["worker/src/api/peg-summary.ts", "worker/src/api/__tests__/peg-summary*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apipeg-summary" }] },
-        { "sources": ["worker/src/api/dex-liquidity.ts", "worker/src/api/__tests__/dex-liquidity.test.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidex-liquidity" }] },
-        { "sources": ["worker/src/api/dex-liquidity-history.ts", "worker/src/api/__tests__/dex-liquidity-history*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidex-liquidity-history" }] },
-        { "sources": ["worker/src/api/supply-history.ts", "worker/src/api/__tests__/supply-history*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apisupply-history" }] },
-        { "sources": ["worker/src/api/daily-digest.ts", "worker/src/api/__tests__/daily-digest*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidaily-digest" }] },
-        { "sources": ["worker/src/api/digest-archive.ts", "worker/src/api/__tests__/digest-archive*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidigest-archive" }] },
-        { "sources": ["worker/src/api/digest-snapshot.ts", "worker/src/api/__tests__/digest-snapshot*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidigest-snapshot" }] },
-        { "sources": ["worker/src/api/snapshot.ts", "worker/src/api/__tests__/snapshot*.ts"], "required": [
-          { "path": "docs/api-reference.md", "anchor": "get-apisnapshotsindex" },
-          { "path": "docs/api-reference.md", "anchor": "get-apisnapshotsdatejson" },
-          { "path": "docs/api-reference.md", "anchor": "get-apisnapshotdatestablecoinid" }
-        ] },
-        { "sources": ["worker/src/api/health.ts", "worker/src/api/__tests__/health*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apihealth" }] },
-        { "sources": ["worker/src/api/public-status-history.ts", "worker/src/api/__tests__/public-status-history*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apipublic-status-history" }] },
-        { "sources": ["worker/src/telegram/webhook/telegram-pulse.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apitelegram-pulse" }] },
-        { "sources": ["worker/src/api/stability-index.ts", "worker/src/api/__tests__/stability-index*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apistability-index" }] },
-        { "sources": ["worker/src/api/og.tsx", "worker/src/api/og-legacy-redirects.json", "worker/src/api/__tests__/og*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiog" }] },
-        { "sources": ["worker/src/api/report-cards-v9.ts", "worker/src/api/__tests__/report-cards-v9*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apireport-cardsv9" }] },
-        { "sources": ["worker/src/api/safety-grades.ts", "worker/src/api/__tests__/safety-grades*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apisafety-grades" }] },
-        { "sources": ["worker/src/api/dependency-graph.ts", "worker/src/api/__tests__/dependency-graph*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidependency-graphv1" }] },
-        { "sources": ["worker/src/api/dependency-scenarios.ts", "worker/src/api/__tests__/dependency-scenarios*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidependency-scenariosv1" }] },
-        { "sources": ["worker/src/api/redemption-backstops.ts", "worker/src/api/__tests__/redemption-backstops*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiredemption-backstops" }] },
-        { "sources": ["worker/src/api/safety-score-history.ts", "worker/src/api/__tests__/safety-score-history.test.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apisafety-score-history" }] },
-        { "sources": ["worker/src/api/safety-score-history-v2.ts", "worker/src/api/__tests__/safety-score-history.test.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apisafety-score-history-v2" }] },
-        { "sources": ["worker/src/api/yield-rankings*.ts", "worker/src/api/__tests__/yield-rankings*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiyield-rankings" }] },
-        { "sources": ["worker/src/api/yield-adapter-manifest.ts", "worker/src/api/__tests__/yield-adapter-manifest*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiyield-adapter-manifest" }] },
-        { "sources": ["worker/src/api/yield-history.ts", "worker/src/api/__tests__/yield-history*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiyield-history" }] },
-        { "sources": ["worker/src/api/mint-burn-flows.ts", "worker/src/lib/mint-burn-pipeline/flow-aggregate.ts", "worker/src/api/__tests__/mint-burn-flows*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apimint-burn-flows" }] },
-        { "sources": ["worker/src/api/mint-burn-events.ts", "worker/src/api/__tests__/mint-burn-events*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apimint-burn-events" }] },
-        { "sources": ["worker/src/api/stress-signals.ts", "worker/src/api/__tests__/stress-signals*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apistress-signals" }] },
-        { "sources": ["worker/src/api/donor-key-claims.ts", "worker/src/api/__tests__/donor-key-claims*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "post-apidonor-key-claims" }] },
-        { "sources": ["worker/src/api/feedback.ts", "worker/src/api/feedback/**", "worker/src/api/__tests__/feedback*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "post-apifeedback" }] },
-        { "sources": ["worker/src/api/status.ts", "worker/src/api/__tests__/status.test.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "get-apistatus" }] },
-        { "sources": ["worker/src/api/status-cron-detail.ts", "worker/src/api/__tests__/status-cron-detail*.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "get-apistatus-cron-detail" }] },
-        { "sources": ["worker/src/api/status-history.ts", "worker/src/api/__tests__/status-history*.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "get-apistatus-history" }] },
-        { "sources": ["worker/src/api/reserve-attempt-history.ts", "worker/src/api/__tests__/reserve-attempt-history*.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "get-apireserve-attempt-history" }] },
-        { "sources": ["worker/src/api/request-source-stats.ts", "worker/src/api/__tests__/request-source-stats*.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "get-apirequest-source-stats" }] },
-        { "sources": ["worker/src/api/api-keys.ts", "worker/src/api/__tests__/api-keys*.ts"], "required": [
-          { "path": "docs/api-reference-admin.md", "anchor": "get-apiapi-keys" },
-          { "path": "docs/api-reference-admin.md", "anchor": "get-apiapi-keyslifecycle-summary" },
-          { "path": "docs/api-reference-admin.md", "anchor": "post-apiapi-keys" },
-          { "path": "docs/api-reference-admin.md", "anchor": "post-apiapi-keysidupdate" },
-          { "path": "docs/api-reference-admin.md", "anchor": "post-apiapi-keysiddeactivate" },
-          { "path": "docs/api-reference-admin.md", "anchor": "post-apiapi-keysidrotate" }
-        ] },
-        { "sources": ["worker/src/api/api-key-audit-log.ts", "worker/src/api/__tests__/api-key-audit-log*.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "get-apiapi-keysaudit-log" }] },
-        { "sources": ["worker/src/api/backfill-dews.ts", "worker/src/api/__tests__/backfill-dews*.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "get-apibackfill-dews" }] },
-        { "sources": ["worker/src/api/rpc-provider-trial.ts", "worker/src/api/__tests__/rpc-provider-trial*.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "get-apirpc-provider-trial" }] },
-        { "sources": ["worker/src/api/remediate-blacklist-amount-gaps.ts", "worker/src/api/__tests__/remediate-blacklist-amount-gaps*.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "post-apiremediate-blacklist-amount-gaps" }] },
-        { "sources": ["worker/src/api/admin-action-log.ts", "worker/src/api/__tests__/admin-action-log*.ts"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "get-apiadmin-action-log" }] },
-        { "sources": ["worker/src/api/admin-actions.ts", "worker/src/api/__tests__/admin-actions*.ts"], "required": [
-          { "path": "docs/api-reference-admin.md", "anchor": "post-apitrigger-digest" },
-          { "path": "docs/api-reference-admin.md", "anchor": "post-apireset-blacklist-sync" },
-          { "path": "docs/api-reference-admin.md", "anchor": "get-apidebug-sync-state" }
-        ] },
-        { "sources": ["worker/src/telegram/mini-app/telegram-mini-app.ts"], "required": [
-          { "path": "docs/api-reference.md", "anchor": "post-apitelegram-mini-appsession" },
-          { "path": "docs/api-reference.md", "anchor": "post-apitelegram-mini-appmutate" }
-        ] },
-        { "sources": ["worker/src/telegram/webhook/telegram-webhook.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "post-apitelegram-webhook" }] },
-        { "sources": ["worker/src/telegram/admin/**"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "post-apiadmin-telegram-broadcast" }] }
+        { "sources": ["worker/src/api/stablecoin-detail/snapshot-inputs.ts"], "required": [{ "path": "docs/process/worker-infrastructure-appendix.md", "anchor": "internal-detail-snapshot-inputs" }] }
       ],
       "background": [
         { "path": "docs/architecture.md", "anchor": "adr-4" },
@@ -741,16 +662,7 @@
     },
     {
       "id": "worker-cron",
-      "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" }
-      ],
+      "requiredRefSets": ["integrity"],
       "label": "Worker cron and scheduled pipelines",
       "risk": "high",
       "sources": [
@@ -772,8 +684,6 @@
         "worker/src/cron/**",
         "worker/src/cron/rpc-provider-parity/**",
         "docs/README.md",
-        "docs/process/adr-20-25-cron-incident-evidence.md",
-        "docs/process/adr-26-workflows-measurements.md",
         "docs/process/cron-trigger-policy.md",
         "docs/process/worker-runtime-experiments.md",
         "docs/runbooks/blocked-digest-edition.md",
@@ -811,14 +721,12 @@
         { "path": "docs/architecture.md", "anchor": "adr-26" },
         { "path": "docs/architecture.md", "anchor": "adr-38" },
         { "path": "docs/architecture.md", "anchor": "adr-45" },
-        "docs/process/adr-20-25-cron-incident-evidence.md",
         {"path": "docs/worker-and-api-limits.md", "anchor": "connection-budget-operating-assumption"},
         {"path": "docs/data-flow-map.md", "anchor": "risk-and-reserve-flows"},
         {"path": "docs/worker-infrastructure.md", "anchor": "cron-scheduling"},
         {"path": "docs/README.md", "anchor": "stale-output-diagnosis"},
         {"path": "docs/deployment-process.md", "anchor": "monitoring-without-model-polling"},
         {"path": "docs/worker-infrastructure.md", "anchor": "remote-d1-inspection"},
-        "docs/process/adr-26-workflows-measurements.md",
         "docs/process/worker-runtime-experiments.md",
         { "path": "docs/runbooks/cron-delivery-stall.md", "runbook": { "label": "Scheduled delivery stall", "kind": "symptom" } },
         { "path": "docs/runbooks/cron-slot-abandonment.md", "anchor": "first-checks", "runbook": { "label": "Cron slot abandonment", "kind": "symptom" } },
@@ -895,7 +803,7 @@
           ]
         },
         {
-          "sources": ["worker/src/cron/telegram/recap/**", "worker/src/telegram/recap/**"],
+          "sources": ["worker/src/telegram/commands/legacy.ts"],
           "local": [
             { "path": "docs/telegram-alerts.md", "anchor": "personalized-daily-recap" },
             { "path": "docs/telegram-alerts.md", "anchor": "pending-delivery-queue" }
@@ -940,7 +848,7 @@
           ]
         },
         {
-          "sources": ["worker/src/telegram/webhook/telegram-webhook-auth.ts", "worker/src/telegram/webhook/__tests__/telegram-chat-member*.ts"],
+          "sources": ["worker/src/telegram/webhook/telegram-webhook-auth.ts", "worker/src/telegram/webhook/__tests__/telegram-webhook-setup-access.test.ts"],
           "local": [
             { "path": "docs/telegram-alerts.md", "anchor": "group-admin-gating" },
             { "path": "docs/telegram-architecture.md", "anchor": "7-state--persistence" }
@@ -982,16 +890,7 @@
     },
     {
       "id": "d1-migration",
-      "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" }
-      ],
+      "requiredRefSets": ["integrity"],
       "label": "D1 schema or migration",
       "risk": "high",
       "sources": [
@@ -1026,15 +925,8 @@
     },
     {
       "id": "methodology-scoring",
+      "requiredRefSets": ["integrity"],
       "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" },
         { "path": "docs/architecture.md", "anchor": "adr-3" }
       ],
       "label": "Methodology and scoring",
@@ -1044,7 +936,6 @@
         "shared/lib/methodology-versions/**",
         "shared/lib/report-card*.ts",
         "shared/lib/peg-score.ts",
-        "shared/lib/peg-rates.ts",
         "shared/lib/reference-market-hours.ts",
         "shared/lib/reference-admission.ts",
         "shared/types/reference-admission.ts",
@@ -1075,11 +966,14 @@
         "docs/process/mechanism-overlay-evidence-standard.md",
         "docs/chain-health.md",
         "docs/depeg-detection.md",
+        "docs/process/depeg-detection-appendix.md",
         "docs/depeg-resolver.md",
         "docs/dews.md",
         "docs/dex-liquidity.md",
+        "shared/lib/dex-quality-multipliers.ts",
         "docs/methodology-page.md",
         "docs/mint-burn-flows.md",
+        "docs/process/mint-burn-flows-appendix.md",
         "docs/process/dex-liquidity-appendix.md",
         "docs/report-cards.md",
         "docs/runbooks/depeg-artifact-removal.md",
@@ -1090,7 +984,7 @@
       "docs": [{ "path": "docs/methodology-page.md", "anchor": "methodology-editing-entry" }, { "path": "docs/report-cards.md", "anchor": "methodology-identity" }],
       "reading": [
         {
-          "sources": ["shared/lib/peg-rates.ts", "shared/lib/reference-market-hours.ts", "shared/lib/reference-admission.ts", "shared/types/reference-admission.ts", "worker/src/lib/fx-admission-coverage.ts", "worker/src/lib/fx-observations.ts", "worker/src/lib/fx-rate-state.ts"],
+          "sources": ["shared/lib/reference-market-hours.ts", "shared/lib/reference-admission.ts", "shared/types/reference-admission.ts", "worker/src/lib/fx-admission-coverage.ts", "worker/src/lib/fx-observations.ts", "worker/src/lib/fx-rate-state.ts"],
           "local": [
             { "path": "docs/architecture.md", "anchor": "adr-45" },
             { "path": "docs/depeg-detection.md", "anchor": "reference-admission-and-calibration" }
@@ -1145,6 +1039,8 @@
         {"path": "docs/process/mechanism-overlay-evidence-standard.md", "anchor": "evidence-classes"},
         {"path": "docs/process/mechanism-overlay-evidence-standard.md", "anchor": "component-applicability-states"},
         {"path": "docs/process/dex-liquidity-appendix.md", "anchor": "methodology-versioning"},
+        {"path": "docs/process/depeg-detection-appendix.md", "anchor": "database-schema"},
+        {"path": "docs/process/mint-burn-flows-appendix.md", "anchor": "sync-algorithm"},
         "docs/chain-health.md",
         { "path": "docs/runbooks/depeg-artifact-removal.md", "runbook": { "label": "Reviewed depeg artifact removal", "kind": "procedure" } },
         { "path": "docs/runbooks/depeg-lifecycle-review.md", "runbook": { "label": "Depeg lifecycle review", "kind": "procedure" } },
@@ -1161,15 +1057,8 @@
     },
     {
       "id": "safety-score-v9",
+      "requiredRefSets": ["integrity"],
       "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" },
         { "path": "docs/architecture.md", "anchor": "adr-3" }
       ],
       "label": "Safety Score V9 and publication surfaces",
@@ -1180,7 +1069,12 @@
         "shared/types/safety-score-v9*.ts",
         "shared/types/digest*.ts",
         "shared/data/safety-score-v9/**",
+        "scripts/maintenance/curation-impact.ts",
+        "worker/scripts/diff-safety-score-v9-movers.ts",
         "worker/src/lib/safety-score-v9/**",
+        "shared/lib/__tests__/safety-score-v9-control-bridge*.test.ts",
+        "worker/src/lib/__tests__/safety-score-v9-extension-bridge*.test.ts",
+        "worker/src/lib/__tests__/safety-score-v9-*supply*.test.ts",
         "worker/src/cron/sync-v9-supply-attribution.ts",
         "worker/src/lib/digest-safety-map.ts",
         "worker/src/cron/daily-digest.ts",
@@ -1241,7 +1135,7 @@
           ]
         },
         {
-          "sources": ["worker/src/lib/safety-score-v9/*supply*.ts", "worker/src/lib/safety-score-v9/__tests__/*supply*.test.ts", "worker/src/cron/sync-v9-supply-attribution.ts"],
+          "sources": ["worker/src/lib/safety-score-v9/*supply*.ts", "worker/src/lib/__tests__/safety-score-v9-*supply*.test.ts", "worker/src/cron/sync-v9-supply-attribution.ts"],
           "local": [{ "path": "docs/report-cards.md", "anchor": "v10-model" }],
           "contract": [
             { "path": "docs/report-cards.md", "anchor": "api" },
@@ -1250,7 +1144,7 @@
           "required": [{ "path": "docs/process/report-cards-appendix.md", "anchor": "supply-attribution-and-in-flight-accounting" }]
         },
         {
-          "sources": ["worker/src/lib/safety-score-v9/extension-bridge.ts", "shared/lib/safety-score-v9/control-bridge-join.ts", "worker/src/lib/safety-score-v9/__tests__/extension-bridge.test.ts", "shared/lib/safety-score-v9/__tests__/control-bridge-join.test.ts"],
+          "sources": ["worker/src/lib/safety-score-v9/extension-bridge.ts", "shared/lib/safety-score-v9/control-bridge-join.ts", "worker/src/lib/__tests__/safety-score-v9-extension-bridge*.test.ts", "shared/lib/__tests__/safety-score-v9-control-bridge*.test.ts"],
           "required": [{ "path": "docs/process/report-cards-appendix.md", "anchor": "bridge-in-flight-accounting" }]
         },
         {
@@ -1335,6 +1229,12 @@
           "local": [
             { "path": "docs/process/report-cards-appendix.md", "anchor": "incident-review-authoring-and-research" }
           ]
+        },
+        {
+          "sources": ["scripts/maintenance/curation-impact.ts", "worker/scripts/diff-safety-score-v9-movers.ts"],
+          "local": [
+            { "path": "docs/process/safety-score-equivalence-harness.md", "anchor": "when-to-use-it" }
+          ]
         }
       ],
       "background": [
@@ -1356,6 +1256,10 @@
       ],
       "checks": ["npm run audit:mint-authority-review", "npx vitest run shared/lib/safety-score-v9 worker/src/lib"],
       "testOwnership": [
+        {
+          "sources": ["scripts/maintenance/curation-impact.ts", "worker/scripts/diff-safety-score-v9-movers.ts"],
+          "tests": ["worker/scripts/__tests__/diff-safety-score-v9-movers.test.ts"]
+        },
         {
           "sources": ["shared/**", "worker/src/lib/**", "worker/wrangler*.toml", "package.json", "scripts/lib/safety-score-v9-evaluation-inputs.mts", "scripts/lib/package-imports.mts", "scripts/lib/automation-registry.mjs", "scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts"],
           "tests": ["scripts/__tests__/generate-safety-score-v9-evaluation-build-manifest.test.ts"]
@@ -1439,6 +1343,7 @@
         "docs/process/lane-freshness-matrix.md",
         "docs/runbooks/**",
         "docs/runbooks/blacklist-sync.md",
+        "docs/process/blacklist-sync-architecture.md",
         "docs/runbooks/dated-source-age-caps.md",
         "docs/runbooks/review-renewal.md",
         "docs/status-dashboard.md"
@@ -1524,16 +1429,7 @@
     },
     {
       "id": "validation-ci-policy",
-      "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" }
-      ],
+      "requiredRefSets": ["integrity"],
       "label": "Deployment, CI, and repository policy",
       "risk": "high",
       "sources": [
@@ -1546,7 +1442,10 @@
         "scripts/lib/post-deploy-acceptance.mts",
         "scripts/lib/pr-*.mts",
         "scripts/lib/critical-*.m*",
+        ".ci/adr3-methodology-ledger.json",
         ".ci/critical-coverage-baseline.json",
+        ".ci/doc-corpus-budget.json",
+        ".ci/route-budgets.lock.json",
         ".ci/static-guard-baselines.json",
         ".ci/test-corpus-budget.json",
         "scripts/lib/static-guard-baseline.mjs",
@@ -1577,6 +1476,12 @@
         "next.config.ts",
         "eslint.config.mjs",
         "eslint.typed.config.mjs",
+        "scripts/lib/eslint-rules/**",
+        "scripts/lib/agent-harness-dirs.mjs",
+        "scripts/lib/script-catalog-manifest.mjs",
+        "scripts/lib/seo-static/**",
+        "scripts/lib/report-violations.mts",
+        "shared/contracts/tsconfig.json",
         "postcss.config.mjs",
         "tsconfig*.json",
         "vitest.config.ts",
@@ -1605,10 +1510,10 @@
         },
         {
           "sources": ["scripts/ci/pharos-change-contract.ts"],
-          "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "local-hook-setup" }]
+          "local": [{ "path": "docs/process/harness-and-hooks.md", "anchor": "local-hook-setup" }]
         },
         {
-          "sources": ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts"],
+          "sources": ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts", "scripts/ci/check-doc-corpus-budget.ts", "scripts/ci/check-route-context-budgets.ts", "scripts/ci/check-agent-guides.ts", ".ci/doc-corpus-budget.json", ".ci/route-budgets.lock.json", ".ci/adr3-methodology-ledger.json"],
           "local": [
             { "path": "docs/README.md", "anchor": "documentation-rules" },
             { "path": "docs/testing.md", "anchor": "generated-artifact-failure-playbook" }
@@ -1685,7 +1590,7 @@
         },
         {
           "sources": ["assets/fonts/**", "scripts/maintenance/subset-fonts.mjs"],
-          "local": ["docs/process/font-assets.md"]
+          "local": [{ "path": "docs/process/font-assets.md" }]
         },
         {
           "sources": [
@@ -1726,6 +1631,10 @@
             "scripts/lib/safety-scores-replay.ts",
             "scripts/maintenance/smoke-static-export-ui.ts",
             "scripts/maintenance/serve-static-export.ts",
+            "scripts/maintenance/preview-agent.ts",
+            "scripts/maintenance/qa-visual.ts",
+            "scripts/maintenance/dev.ts",
+            "scripts/maintenance/dev-api-proxy.ts",
             "scripts/maintenance/static-export-replay/**",
             "scripts/maintenance/lighthouse-replay/**"
           ],
@@ -1764,8 +1673,24 @@
       ],
       "testOwnership": [
         {
+          "sources": ["scripts/maintenance/preview-agent.ts", "scripts/maintenance/qa-visual.ts"],
+          "tests": ["scripts/__tests__/smoke-ui-runners.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/dev.ts", "scripts/maintenance/dev-api-proxy.ts"],
+          "tests": ["scripts/__tests__/dev-api-proxy.test.ts"]
+        },
+        {
           "sources": [".ci/test-corpus-budget.json"],
           "tests": ["scripts/__tests__/check-test-corpus-budget.test.ts"]
+        },
+        {
+          "sources": ["scripts/ci/check-doc-corpus-budget.ts", ".ci/doc-corpus-budget.json"],
+          "tests": ["scripts/__tests__/check-doc-corpus-budget.test.ts"]
+        },
+        {
+          "sources": ["scripts/ci/check-agent-guides.ts", "AGENTS.md"],
+          "tests": ["scripts/__tests__/check-agent-guides.test.ts"]
         },
         {
           "sources": [".github/workflows/deploy-cloudflare.yml"],
@@ -1786,6 +1711,10 @@
         {
           "sources": [".github/workflows/nightly-validation.yml"],
           "tests": ["scripts/__tests__/ci-workflow-scope.test.ts", "scripts/__tests__/setup-workspace-cache.test.ts"]
+        },
+        {
+          "sources": [".github/workflows/weekly-validation.yml"],
+          "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
         },
         {
           "sources": [".github/workflows/post-deploy-first-execution.yml", "scripts/ci/check-post-deploy-first-execution.ts"],
@@ -1812,10 +1741,39 @@
           "tests": ["scripts/maintenance/__tests__/freeze-validation-archive.test.ts"]
         },
         {
+          "sources": ["scripts/maintenance/probe-runtime-gate.ts", "scripts/maintenance/check-addition.ts", "scripts/maintenance/reconcile-funding.ts", "scripts/maintenance/collect-changelog-week.ts", "scripts/maintenance/ops-due-sweep.ts", "scripts/maintenance/scaffold-pre-launch-stub.ts", "scripts/maintenance/validate-sidecar-candidate.ts", "scripts/maintenance/verify-coin-live.ts"],
+          "tests": ["scripts/maintenance/__tests__/skill-loop-clis.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/pulse-report/**"],
+          "tests": ["scripts/__tests__/pulse-report.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/agent-closure-check.ts", "scripts/maintenance/agent-gc.ts", "scripts/ci/check-review-registry-wiring.ts"],
+          "tests": ["scripts/maintenance/__tests__/continuity-tools.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/generate-design-docs.ts", "DESIGN.md", "src/styles/tokens/**"],
+          "tests": ["scripts/__tests__/generate-design-docs.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/ops-d1.ts", "scripts/ci/check-cron-liveness.ts", "scripts/ci/check-remote-d1-schema.ts"],
+          "tests": ["scripts/__tests__/watch-worker-cron.test.ts"]
+        },
+        {
           "sources": [".github/workflows/validation-archive-roll.yml"],
           "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
         }
       ]
+    },
+    {
+      "id": "agent-guides",
+      "label": "Repository and scoped agent guides",
+      "risk": "low",
+      "sources": ["AGENTS.md", "**/AGENTS.md", ".github/workflows/AGENTS.md", "CLAUDE.md"],
+      "docs": [{ "path": "docs/process/agent-start-here.md", "anchor": "1-before-touching-files" }],
+      "checks": ["npm run check:verified-doc-links", "npm run check:agent-skills", "npx vitest run scripts/__tests__/pharos-change-contract.test.ts"],
+      "rules": ["Root AGENTS.md is the single authored instruction file; CLAUDE.md imports it."]
     },
     {
       "id": "agent-hooks-process",
@@ -1825,17 +1783,23 @@
         ".agents/**",
         ".claude/**",
         ".codex/**",
-        ".omp/config.yml",
-        "AGENTS.md",
-        "**/AGENTS.md",
-        ".github/workflows/AGENTS.md",
-        "CLAUDE.md",
         "docs/process/agent-start-here.md",
         "docs/process/agent-artifacts.md",
+        "docs/process/pinned-onchain-evidence.md",
+        "docs/process/adr-charter.md",
+        "docs/process/harness-and-hooks.md",
         "docs/process/architecture-appendix.md",
         "scripts/ci/pharos-change-contract.ts",
+        "scripts/ci/pharos-hook-fast.mjs",
+        "scripts/ci/check-review-registry-wiring.ts",
+        "scripts/lib/agent-harness-dirs.mjs",
         "scripts/lib/change-contract-*.ts",
+        "scripts/lib/hook-manifest.mjs",
+        "scripts/lib/doc-markdown.mts", "scripts/maintenance/doc-ownership-edit.ts",
         "scripts/lib/doc-ownership-registry.mts",
+        "scripts/maintenance/agent-closure-check.ts",
+        "scripts/maintenance/agent-doctor.ts",
+        "scripts/maintenance/agent-gc.ts",
         "scripts/maintenance/run-focused-checks.ts",
         "scripts/maintenance/setup-agent-hooks.ts",
         "scripts/maintenance/sync-agent-skills.mjs",
@@ -1844,19 +1808,21 @@
         "scripts/__tests__/sync-agent-skills.test.ts",
         "docs/doc-ownership.json"
       ],
-      "docs": ["docs/process/agent-start-here.md", { "path": "docs/process/agent-artifacts.md", "anchor": "harness-configuration" }, { "path": "docs/process/agent-artifacts.md", "anchor": "agent-skills" }],
+      "docs": ["docs/process/agent-start-here.md", { "path": "docs/process/harness-and-hooks.md", "anchor": "harness-configuration" }, { "path": "docs/process/harness-and-hooks.md", "anchor": "agent-skills" }],
+      "background": [
+        "docs/process/agent-artifacts.md",
+        "docs/process/pinned-onchain-evidence.md",
+        "docs/process/adr-charter.md",
+        "docs/process/harness-and-hooks.md"
+      ],
       "reading": [
         {
           "sources": ["docs/process/architecture-appendix.md"],
-          "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "architectural-decisions" }]
+          "local": [{ "path": "docs/process/adr-charter.md", "anchor": "architectural-decisions" }]
         },
         {
-          "sources": ["*/**/AGENTS.md", ".github/workflows/AGENTS.md"],
-          "local": [{ "path": "docs/process/agent-start-here.md", "anchor": "1-before-touching-files" }]
-        },
-        {
-          "sources": ["scripts/lib/change-contract-hooks.ts", "scripts/maintenance/setup-agent-hooks.ts", ".claude/settings.json"],
-          "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "local-hook-setup" }, { "path": "docs/process/agent-artifacts.md", "anchor": "harness-configuration" }]
+          "sources": ["scripts/lib/change-contract-hooks.ts", "scripts/ci/pharos-hook-fast.mjs", "scripts/lib/hook-manifest.mjs", "scripts/maintenance/agent-doctor.ts", "scripts/maintenance/setup-agent-hooks.ts", ".claude/settings.json"],
+          "local": [{ "path": "docs/process/harness-and-hooks.md", "anchor": "local-hook-setup" }, { "path": "docs/process/harness-and-hooks.md", "anchor": "harness-configuration" }]
         }
       ],
       "checks": ["npm run check:agent-skills", "npx vitest run scripts/__tests__/pharos-change-contract.test.ts scripts/__tests__/doc-ownership-registry.test.ts scripts/__tests__/sync-agent-skills.test.ts"],
@@ -1876,6 +1842,7 @@
       "label": "Depeg & Recovery route composition",
       "risk": "medium",
       "sources": [
+        "data/depeg-events/**",
         "src/app/depeg/**",
         "src/components/depeg/depeg-outlook-hero.tsx",
         "src/components/depeg/depeg-control-board.tsx",
@@ -1889,6 +1856,9 @@
         "docs/design-language.md"
       ],
       "docs": [{ "path": "docs/depeg-page.md", "anchor": "route-shape" }],
+      "reading": [
+        { "sources": ["data/depeg-events/**"], "local": [{ "path": "docs/process/depeg-detection-appendix.md", "anchor": "build-time-event-archive" }] }
+      ],
       "background": [{ "path": "docs/architecture.md", "anchor": "adr-45" }, { "path": "docs/design-language.md", "anchor": "context" }],
       "alsoRead": ["src/app/AGENTS.md"],
       "rules": [
@@ -1917,6 +1887,7 @@
       "label": "Frontend page or route behavior",
       "risk": "medium",
       "sources": [
+        "DESIGN.md",
         "src/**",
         "data/logos.json",
         "public/logos/**",
@@ -1924,9 +1895,9 @@
         "public/blog/**",
         "public/chains/**",
         "public/datasets/stablecoin-cemetery.*",
-        "public/llms.txt",
+        "scripts/maintenance/generate-llms-txt.ts",
         "public/og-cemetery.png",
-        "public/og-editorial-*.png",
+        "scripts/ci/legacy-og-redirects.json",
         "public/portfolio-bootstrap.js",
         "shared/lib/public-docs.ts",
         "shared/lib/social-preview.ts",
@@ -1973,8 +1944,11 @@
         { "path": "docs/frontend-runtime-and-seo.md", "anchor": "runtime-host-and-env-rules" }
       ],
       "reading": [
+        { "sources": ["DESIGN.md"], "local": [{ "path": "docs/design-language.md", "anchor": "context" }] },
+        { "sources": ["src/styles/tokens/**"], "local": [{ "path": "docs/design-tokens.md", "anchor": "architecture" }, { "path": "docs/design-tokens.md", "anchor": "usage-guidelines" }] },
+        { "sources": ["src/components/stablecoin-detail/**"], "local": [{ "path": "docs/stablecoin-detail-page.md", "anchor": "section-responsibilities" }, { "path": "docs/stablecoin-detail-page.md", "anchor": "fallback-and-staleness-rules" }] },
         {
-          "sources": ["public/og-editorial-*.png"],
+          "sources": ["scripts/ci/legacy-og-redirects.json"],
           "local": [{ "path": "docs/og-images.md", "anchor": "2-editorial-content-cards-publicog-editorial-png" }]
         },
         {
@@ -1986,7 +1960,7 @@
           ]
         },
         {
-          "sources": ["public/llms.txt"],
+          "sources": ["scripts/maintenance/generate-llms-txt.ts"],
           "local": [
             { "path": "docs/frontend-runtime-and-seo.md", "anchor": "metadata-and-crawl-ownership" },
             { "path": "docs/stablecoin-detail-page.md", "anchor": "route-shape" }
@@ -2072,16 +2046,7 @@
     },
     {
       "id": "worker-runtime",
-      "required": [
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" }
-      ],
+      "requiredRefSets": ["integrity"],
       "label": "Worker runtime implementation",
       "risk": "medium",
       "sources": [
@@ -2145,8 +2110,8 @@
         {"path": "docs/process/worker-infrastructure-appendix.md", "anchor": "event-entry-recovery-details"},
         {"path": "docs/process/worker-infrastructure-appendix.md", "anchor": "database-maintenance-details"},
         {"path": "docs/blacklist-tracker.md", "anchor": "public-exposure-contract"},
-        {"path": "docs/runbooks/blacklist-sync.md", "anchor": "public-exposure-contract"},
-        {"path": "docs/runbooks/blacklist-sync.md", "anchor": "storage-semantics"}
+        {"path": "docs/process/blacklist-sync-architecture.md", "anchor": "public-exposure-contract"},
+        {"path": "docs/process/blacklist-sync-architecture.md", "anchor": "storage-semantics"}
       ],
       "alsoRead": ["worker/AGENTS.md"],
       "testOwnership": [
@@ -2159,22 +2124,16 @@
     },
     {
       "id": "shared-runtime",
+      "requiredRefSets": ["integrity"],
       "required": [
-        { "path": "docs/architecture.md", "anchor": "typescript-target-constraints" },
-        { "path": "docs/architecture.md", "anchor": "adr-28" },
-        { "path": "docs/architecture.md", "anchor": "adr-29" },
-        { "path": "docs/architecture.md", "anchor": "adr-30" },
-        { "path": "docs/architecture.md", "anchor": "adr-31" },
-        { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-33" },
-        { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-35" }
+        { "path": "docs/architecture.md", "anchor": "typescript-target-constraints" }
       ],
       "label": "Shared runtime contracts",
       "risk": "medium",
       "sources": ["shared/**"],
       "docs": [{ "path": "docs/architecture.md", "anchor": "file-tree-guide" }],
       "reading": [
+        { "sources": ["shared/lib/**"], "local": [] },
         {
           "sources": ["shared/lib/pharosville*.ts", "shared/types/pharosville*.ts"],
           "local": [
@@ -2184,6 +2143,7 @@
         }
       ],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "file-tree-guide" },
         { "path": "docs/architecture.md", "anchor": "adr-48" },
         { "path": "docs/architecture.md", "anchor": "adr-49" },
         { "path": "docs/architecture.md", "anchor": "adr-1" },
@@ -2224,22 +2184,27 @@
     { "skill": "mint-authority-research", "sources": ["shared/data/stablecoins/domains/mint-authority/**"] },
     { "skill": "supply-plan-authoring", "sources": ["shared/lib/onchain-supply-probe.ts", "shared/lib/supply-perimeter-changes.ts"] },
     { "skill": "write-ai-summaries", "sources": ["data/ai-summaries.json"] },
-    { "skill": "scenario-verification", "sources": ["data/failure-scenarios.json", "shared/data/failure-scenario-documents.json", "shared/data/failure-scenarios/**"] },
-    { "skill": "annotations-refresh", "sources": ["shared/data/annotations/**"] },
+    { "skill": "scenario-verification", "sources": ["data/failure-scenarios.json", "shared/data/failure-scenario-documents.json", "shared/data/failure-scenarios/**", ".github/workflows/scenario-verification.yml"] },
+    { "skill": "annotations-refresh", "sources": ["shared/data/annotations/**", "shared/types/review-ledgers.ts"] },
     { "skill": "funding-update", "sources": ["shared/data/funding/donations.json"] },
     { "skill": "changelog-collect", "sources": ["src/data/changelogs/**"] },
-    { "skill": "yield-coverage-audit-drain", "sources": ["worker/src/lib/yield-config/**", "worker/src/cron/yield-coverage-audit/**", "shared/lib/yield-auto-lending.ts", "shared/lib/yield-source-risk-registry.ts", "shared/data/yield-source-risk-evidence.json"] },
-    { "skill": "dependency-coverage-drain", "sources": ["docs/runbooks/artifacts/dependency-coverage-reviewed-ledger.json", "shared/data/coverage-dispositions/dependency-target-dispositions.ts", "scripts/maintenance/generate-dependency-coverage-audit.ts"] },
+    { "skill": "yield-coverage-audit-drain", "sources": ["worker/src/lib/yield-config/**", "worker/src/cron/yield-coverage-audit/**", "shared/lib/yield-auto-lending.ts", "shared/lib/yield-source-risk-registry.ts", "shared/data/yield-source-risk-evidence.json", "shared/data/yield/review-ledger.json", "shared/types/review-ledgers.ts"] },
+    { "skill": "dependency-coverage-drain", "sources": ["shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json", "shared/data/coverage-dispositions/dependency-target-dispositions.ts", "scripts/maintenance/generate-dependency-coverage-audit.ts"] },
     { "skill": "review-registry-renewal", "sources": ["docs/runbooks/review-renewal.md", "scripts/maintenance/weekly-curation-digest.mjs", "worker/src/lib/reserve-feed-reviews.ts", "worker/src/lib/stablecoin-publication-reviews.ts", "worker/src/lib/supply-integrity.ts", "worker/src/lib/canary-checks-depeg.ts", "worker/src/cron/sync-stablecoins/chain-dropout-seed.ts", "worker/src/cron/dex-liquidity/orchestrator-drift.ts", "shared/lib/dex-deployment-coverage.ts"] },
     { "skill": "pharos-ci-failure-triage", "sources": [".github/workflows/*.y*ml"] },
     { "skill": "ci-slim-pass", "sources": ["scripts/lib/pr-lanes.mts", ".ci/test-corpus-budget.json", "scripts/lib/nightly-test-tier.mts"] },
+    { "skill": "stablecoin-pulse-report", "sources": ["scripts/maintenance/pulse-report/**"] },
+    { "skill": "frontend-visual-qa", "sources": ["scripts/maintenance/qa-visual.ts", "scripts/maintenance/preview-agent.ts"] },
+    { "skill": "prod-incident-triage", "sources": ["docs/runbooks/**", "docs/incident-response/**", "scripts/maintenance/worker-incident-bundle.mjs", "scripts/maintenance/worker-evidence-report.mjs", "scripts/maintenance/watch-worker-cron.mjs"] },
+    { "skill": "operator-review-brief", "sources": ["scripts/maintenance/curation-impact.ts"] },
     {
       "skill": "pharos-docs-sync-audit",
       "sources": [
         "README.md", "docs/**/*.md", "docs/doc-ownership.json",
-        "**/AGENTS.md", ".github/workflows/AGENTS.md", "CLAUDE.md", ".codex/skills/**",
+        "**/AGENTS.md", ".github/workflows/AGENTS.md", "CLAUDE.md", ".agents/skills/**",
         "scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts", "scripts/lib/doc-sync/**",
         "scripts/ci/pharos-change-contract.ts", "scripts/lib/change-contract-*.ts",
+        "scripts/lib/doc-markdown.mts", "scripts/maintenance/doc-ownership-edit.ts",
         "scripts/lib/doc-ownership-registry.mts", "scripts/maintenance/sync-agent-skills.mjs"
       ]
     }

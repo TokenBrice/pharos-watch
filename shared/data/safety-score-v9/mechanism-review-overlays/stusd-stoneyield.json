@@ -1,0 +1,39 @@
+{
+  "overlays": [
+    {
+      "_order": 160,
+      "assetId": "stusd-stoneyield",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "StoneYield contract design documentation (USDC routing, owner controls, and multisig recommendation)",
+          "url": "https://docs.stoneyield.io/docs/protocol/contract-design"
+        },
+        {
+          "label": "StoneYield transfer restrictions documentation (manual unlock and system-address allowlists)",
+          "url": "https://docs.stoneyield.io/docs/protocol/transfer-restrictions"
+        },
+        {
+          "label": "StoneYield public contracts repository (one-way wrapper and operator reserve-transfer controls)",
+          "url": "https://github.com/stoneyield/stoneyield-contracts"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-08 as a fiat-cash wrapper under runtime variant resolution: the coin JSON omits mechanismArchetype but variantOf usdc-circle resolves to fiat-cash. StoneYield's docs and repository establish that USDC deposits are routed through StrategyRouter into a Venus ERC-4626 vault, while STUSDWrapper exposes no holder unwrap path and permits operator/owner reserve transfers and USDC sweeps. That affirmative one-way, pooled, operator-sweepable design supports weak claim and segregation rather than treating missing legal documents as weakness. The repository identifies the deployed routing/vault addresses and Venus integration, providing an onchain anchor for limited custody continuity, but the administrator retains pause/sweep/configuration powers and multisig ownership is only recommended. The reviewed docs and repository still publish no independent security audit, proof-of-reserves report, attestation, or STUSD-supply-to-vault reconciliation.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Searched the StoneYield contract-design and transfer-restriction documentation and the complete public contract repository. None publishes an independent audit, proof-of-reserves report, attestation, or dated STUSD supply-to-strategy-assets reconciliation; the repository's audit-friendly layout claim is not assurance evidence.",
+          "sourceUrl": "https://github.com/stoneyield/stoneyield-contracts"
+        }
+      }
+    }
+  ]
+}

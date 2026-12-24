@@ -1,3 +1,4 @@
+import { TelegramPulseOutputSchema } from "@shared/types/status/telegram";
 import { readJsonResponse } from "../../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -39,6 +40,25 @@ function mockD1(
     { match: "FROM telegram_usage_daily", rows: [], first: null },
     { match: "INSERT INTO cache", rows: [], runMeta: { changes: 1 } },
   ], options);
+}
+
+function buildRebuildSourceDb(pendingError?: Error): MockD1Database {
+  return mockD1([
+    { match: "FROM telegram_watcher_lifecycle_daily", rows: [] },
+    { match: "FROM telegram_subscribers s", first: pulseAggregate(), rows: [] },
+    { match: "FROM telegram_preset_subscriptions", rows: [] },
+    { match: "FROM telegram_subscriptions", rows: [] },
+    {
+      match: "FROM telegram_deliveries",
+      ...(pendingError ? { throwError: pendingError } : { first: { pending_count: 0 } }),
+      rows: [],
+    },
+    {
+      match: "FROM telegram_usage_daily",
+      first: { mini_app_sessions: 0, mini_app_mutations: 0, mini_app_denied: 0, mini_app_replay_claimed: 0 },
+      rows: [],
+    },
+  ]);
 }
 
 describe("handleTelegramPulse", () => {
@@ -180,47 +200,15 @@ describe("handleTelegramPulse", () => {
       { match: "FROM telegram_deliveries", first: { pending_count: 0 }, rows: [] },
     ]);
 
-    const body = await (await handleTelegramPulse(db)).json() as Record<string, unknown>;
+    const body = await readJsonResponse<Record<string, unknown>>(await handleTelegramPulse(db), 200);
+    TelegramPulseOutputSchema.parse(body);
 
     expect(Object.keys(body).filter((key) => key.startsWith("miniApp"))).toEqual([]);
     expect(db.getHistory().some((entry) => /telegram_usage_daily|telegram_adoption_/.test(entry.sql))).toBe(false);
   });
 
   it("reports unavailable pending deliveries through quality instead of privacy suppression", async () => {
-    const db = mockD1([
-      {
-        match: "FROM telegram_watcher_lifecycle_daily",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_subscribers s",
-        first: pulseAggregate(),
-        rows: [],
-      },
-      {
-        match: "FROM telegram_preset_subscriptions",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_subscriptions",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_deliveries",
-        throwError: new Error("pending table unavailable"),
-        rows: [],
-      },
-      {
-        match: "FROM telegram_usage_daily",
-        first: {
-          mini_app_sessions: 0,
-          mini_app_mutations: 0,
-          mini_app_denied: 0,
-          mini_app_replay_claimed: 0,
-        },
-        rows: [],
-      },
-    ]);
+    const db = buildRebuildSourceDb(new Error("pending table unavailable"));
 
     const response = await handleTelegramPulse(db);
     const body = (await response.json()) as {
@@ -470,43 +458,6 @@ describe("publishTelegramPulseSnapshotWithOutcome", () => {
         } as unknown as MockPreparedStatement;
       },
     } as unknown as MockD1Database;
-  }
-
-  function buildRebuildSourceDb(): MockD1Database {
-    return mockD1([
-      {
-        match: "FROM telegram_watcher_lifecycle_daily",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_subscribers s",
-        first: pulseAggregate(),
-        rows: [],
-      },
-      {
-        match: "FROM telegram_preset_subscriptions",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_subscriptions",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_deliveries",
-        first: { pending_count: 0 },
-        rows: [],
-      },
-      {
-        match: "FROM telegram_usage_daily",
-        first: {
-          mini_app_sessions: 0,
-          mini_app_mutations: 0,
-          mini_app_denied: 0,
-          mini_app_replay_claimed: 0,
-        },
-        rows: [],
-      },
-    ]);
   }
 
   it("reports a failed snapshot write and does not advance the heavy-section marker", async () => {

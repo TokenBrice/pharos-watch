@@ -1,5 +1,5 @@
 import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
-import { batchExecute, executeAtomicBatch } from "./db";
+import { batchExecute, buildInClause, executeAtomicBatch } from "./db";
 import { D1_BATCH_SIZE } from "./constants";
 import { getCache, setCache } from "./db-cache";
 import { runWithOverloadRetry } from "./d1-overload-retry";
@@ -189,6 +189,9 @@ export async function filterUnprojectedTapeEvents(
   return unprojected;
 }
 
+// Two groups (type/class and coin) leave ample D1 binds for the fixed filters and cursor.
+export const MAX_TAPE_FILTER_VALUES = 24;
+
 export interface TapeEventQueryFilters {
   typeExact?: string[];
   typePrefixes?: string[];        // each entry already stripped of trailing ".*"
@@ -259,7 +262,7 @@ function buildWhereClause(
   }
   if (filters.pegCurrency) {
     const pegValues = pegCurrencyFilterValues(filters.pegCurrency);
-    conditions.push(`peg_currency IN (${pegValues.map(() => "?").join(", ")})`);
+    conditions.push(`peg_currency IN (${buildInClause(pegValues).sql})`);
     bindings.push(...pegValues);
   }
   if (filters.chain) {

@@ -1,0 +1,278 @@
+{
+  "entries": [
+    {
+      "_order": 199,
+      "id": "uw-nusd-nexus-61d11e53cf6d122e",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:52Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:bf16d9bc659608c4b4694053"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5f1d4719e6df59b04bf41c30",
+        "surface:870b5b0d6139a07bd96f380a",
+        "surface:4852ff27e4bf7dd0621fe314",
+        "surface:df35a5dd13dc8f41ff47c757",
+        "surface:f036d9adc6c5858c12cb9a57",
+        "surface:e032b0634f8565cadbf37a91",
+        "surface:fb371362bc7c9795205b4361"
+      ],
+      "rationale": "No dated whole-NUSD liability/backing reconciliation procedure and cadence spanning native LP supply, bridge escrows and all satellite representations was disclosed. Native LP invariant/accounting and public deployment lists do not establish that common-clock whole-supply reconciliation."
+    },
+    {
+      "_order": 200,
+      "id": "uw-nusd-nexus-4e4ecfee88801915",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3c97cdfc8418680ef82108de",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:52Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:ddabe306470f6850fb15870a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5f1d4719e6df59b04bf41c30",
+        "surface:4852ff27e4bf7dd0621fe314",
+        "surface:870b5b0d6139a07bd96f380a",
+        "surface:e032b0634f8565cadbf37a91",
+        "surface:7b68538d16c56591f0df521e"
+      ],
+      "rationale": "The exact DAI/USDC/USDT position-wide liquidityHorizon is not published. Pool pro-rata redemption and token transferability establish mechanics, not whole-position realizability at a known value; single-asset exits can be paused and satellite escrow scope is separate. No scalar horizon is inferred."
+    },
+    {
+      "_order": 201,
+      "id": "uw-nusd-nexus-bb16f599840ee130",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7c34054d5323f1adbc700d54",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:52Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:ddabe306470f6850fb15870a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5f1d4719e6df59b04bf41c30",
+        "surface:4852ff27e4bf7dd0621fe314",
+        "surface:870b5b0d6139a07bd96f380a",
+        "surface:e032b0634f8565cadbf37a91",
+        "surface:7b68538d16c56591f0df521e"
+      ],
+      "rationale": "The exact DAI/USDC/USDT position-wide liquidityHorizon is not published. Pool pro-rata redemption and token transferability establish mechanics, not whole-position realizability at a known value; single-asset exits can be paused and satellite escrow scope is separate. No scalar horizon is inferred."
+    },
+    {
+      "_order": 202,
+      "id": "uw-nusd-nexus-853f24b15bf3e1c7",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:81c957a7cb8150d40ea55f7a",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:52Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:ddabe306470f6850fb15870a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5f1d4719e6df59b04bf41c30",
+        "surface:4852ff27e4bf7dd0621fe314",
+        "surface:870b5b0d6139a07bd96f380a",
+        "surface:e032b0634f8565cadbf37a91",
+        "surface:7b68538d16c56591f0df521e"
+      ],
+      "rationale": "The exact DAI/USDC/USDT position-wide liquidityHorizon is not published. Pool pro-rata redemption and token transferability establish mechanics, not whole-position realizability at a known value; single-asset exits can be paused and satellite escrow scope is separate. No scalar horizon is inferred."
+    },
+    {
+      "_order": 1819,
+      "id": "rs2017-nusd-avalanche-minter-control-20261030",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nusd-nexus:1b1749df22560a85ddbf",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:nusd-nexus:1b1749df22560a85ddbf"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:16Z",
+      "reviewer": "RS2-017 open-evidence research 2026-10-30",
+      "sourcesRefs": [
+        "source:707129f442a57fde83d1daa1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5f1d4719e6df59b04bf41c30",
+        "surface:72296392f55355963bd060a2"
+      ],
+      "rationale": "The reviewed control is the NUSD Avalanche SynapseERC20 MINTER_ROLE controller (contract authority, no signer set). The producer's public surfaces publish no per-chain minter-role authority statement, no controller ownership or permission-change path, and no deployment-scoped incident disposition; the project site now redirects to a third-party application page that describes the messaging network in general terms only, and the documented docs host serves no protocol text. The remaining control-identity facts are therefore researched non-disclosure. This entry does not classify the separate incidentState datum."
+    },
+    {
+      "_order": 1820,
+      "id": "rs2017-nusd-cronos-minter-control-20261030",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nusd-nexus:3c0302e22bc8785d5870",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:nusd-nexus:3c0302e22bc8785d5870"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:16Z",
+      "reviewer": "RS2-017 open-evidence research 2026-10-30",
+      "sourcesRefs": [
+        "source:707129f442a57fde83d1daa1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5f1d4719e6df59b04bf41c30",
+        "surface:72296392f55355963bd060a2"
+      ],
+      "rationale": "The reviewed control is the NUSD Cronos SynapseERC20 MINTER_ROLE controller. No public surface reviewed names the controller's owner, its threshold or signer set, the permission-change or upgrade path that can grant further minters, or a Cronos-scoped incident disposition. The project site redirects to a third-party application page and the docs host serves no protocol text; the required control-identity datum is recorded as researched non-disclosure. This entry does not classify the separate incidentState datum."
+    },
+    {
+      "_order": 1821,
+      "id": "rs2017-nusd-fantom-minter-control-20261030",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nusd-nexus:a690ba96683054d0b364",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:nusd-nexus:a690ba96683054d0b364"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:16Z",
+      "reviewer": "RS2-017 open-evidence research 2026-10-30",
+      "sourcesRefs": [
+        "source:707129f442a57fde83d1daa1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5f1d4719e6df59b04bf41c30",
+        "surface:72296392f55355963bd060a2"
+      ],
+      "rationale": "The reviewed control is the NUSD Fantom SynapseERC20 MINTER_ROLE controller. No public surface reviewed discloses the controller's owner, signer set, permission-change path or a Fantom-scoped incident disposition, and the project's website now redirects to a third-party application while the docs host serves no protocol text. The required control-identity datum remains researched non-disclosure; this entry does not classify the separate incidentState datum."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 230,
+      "id": "source:bf16d9bc659608c4b4694053",
+      "value": {
+        "url": "https://raw.githubusercontent.com/synapsecns/synapse-contracts/master/contracts/amm/Swap.sol",
+        "observedAt": "2026-10-03T23:15:30Z",
+        "datumAsOf": null,
+        "location": "Swap contract description",
+        "excerpt": "Users can burn pool tokens and withdraw their share of token(s).",
+        "assertion": "Native pool accounting explains deposit/share/burn mechanics, not a dated common-clock reconciliation of every satellite representation and escrow against backing."
+      }
+    },
+    {
+      "_order": 231,
+      "id": "source:ddabe306470f6850fb15870a",
+      "value": {
+        "url": "https://raw.githubusercontent.com/synapsecns/synapse-contracts/master/contracts/amm/Swap.sol",
+        "observedAt": "2026-10-03T23:15:30Z",
+        "datumAsOf": null,
+        "location": "Swap contract emergency/withdrawal documentation",
+        "excerpt": "Users can always withdraw their tokens via multi-asset withdraws.",
+        "assertion": "Pro-rata asset withdrawal is disclosed, but no bound for realizing the entire DAI, USDC or USDT pool position at final USD value."
+      }
+    },
+    {
+      "_order": 2489,
+      "id": "source:707129f442a57fde83d1daa1",
+      "value": {
+        "url": "https://synapseprotocol.com/",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Project website (HTTP 200, served from https://hypercall.xyz/synapse)",
+        "excerpt": "Synapse Protocol is live — options on anything, starting with SpaceX. ... Synapse is comprised of a cross-chain messaging framework and an economically secure method to reach consensus on the validity of cross-chain transactions, enabling developers to build truly native cross-chain apps.",
+        "assertion": "The live project site is a third-party application landing page describing the messaging network generally; it publishes no NUSD minter-role controller, signer set, permission path or incident register."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 567,
+      "id": "surface:5f1d4719e6df59b04bf41c30",
+      "value": "https://synapseprotocol.com/"
+    },
+    {
+      "_order": 568,
+      "id": "surface:870b5b0d6139a07bd96f380a",
+      "value": "https://docs.synapseprotocol.com/docs/Bridge/"
+    },
+    {
+      "_order": 569,
+      "id": "surface:4852ff27e4bf7dd0621fe314",
+      "value": "https://docs.synapseprotocol.com/docs/Contracts/Liquidity-Pools"
+    },
+    {
+      "_order": 570,
+      "id": "surface:df35a5dd13dc8f41ff47c757",
+      "value": "https://docs.synapseprotocol.com/docs/Contracts/Intermediate-Tokens"
+    },
+    {
+      "_order": 571,
+      "id": "surface:f036d9adc6c5858c12cb9a57",
+      "value": "https://docs.synapseprotocol.com/docs/Contracts/SynapseBridge"
+    },
+    {
+      "_order": 572,
+      "id": "surface:e032b0634f8565cadbf37a91",
+      "value": "https://raw.githubusercontent.com/synapsecns/synapse-contracts/master/contracts/amm/Swap.sol"
+    },
+    {
+      "_order": 573,
+      "id": "surface:fb371362bc7c9795205b4361",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x6c8c6e68604e78b549c96907bfe9ebdaac04e3b3"
+    },
+    {
+      "_order": 574,
+      "id": "surface:7b68538d16c56591f0df521e",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x5a5fff6f753d7c11a56a52fe47a177a87e431655"
+    },
+    {
+      "_order": 3368,
+      "id": "surface:72296392f55355963bd060a2",
+      "value": "https://docs.synapseprotocol.com/"
+    }
+  ]
+}

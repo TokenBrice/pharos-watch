@@ -1,0 +1,37 @@
+{
+  "overlays": [
+    {
+      "_order": 227,
+      "assetId": "ousd-origin-protocol",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Origin Dollar (OUSD) documentation — 100% USDC backing, Morpho/Curve strategies, 1:1 redemption terms with buffer delays, cross-chain deployment via CCTP",
+          "url": "https://docs.originprotocol.com/yield-bearing-tokens/origin-dollar-ousd"
+        },
+        {
+          "label": "Origin Protocol audits page — continuous audit program including Sigma Prime OUSD upgrade assessment (February 2026), Certora formal verification, OpenZeppelin reviews",
+          "url": "https://docs.originprotocol.com/security-and-risk/audits.md"
+        },
+        {
+          "label": "Ethereum PublicNode RPC — fixed-block eth_call reads of the OUSD Vault and token at block 25572101",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "OUSD is Origin Protocol's rebasing USDC wrapper minted 1:1 against USDC deposited into the OUSD Vault, which deploys backing into Morpho lending vaults (co-curated with Yearn) and a Curve OUSD/USDC AMO, including cross-chain strategies on Base and HyperLiquid settled back via Circle CCTP. CLAIM AND SEGREGATION (limited): Origin's documentation establishes a code-enforced 1:1 redemption of OUSD for USDC through the Vault — after a ~10 minute buffer delay, extendable to up to 24 hours when the buffer must be refilled — and states OUSD is 100% backed by USDC. The holder claim is therefore a documented, smart-contract-level redemption right. What was NOT established: no binding holder terms of service, trust agreement, or legal segregation/bankruptcy-remoteness document was located (originprotocol.com exposes only a privacy policy in its footer), so there is no documented legal claim on segregated reserves; withdrawals can also be liquidity-gated by Morpho market utilization, as Origin's own documentation describes. CUSTODY CONTINUITY (limited): Reserves are USDC held by the OUSD Vault contract and deployed into on-chain Morpho and Curve strategies; there is no named off-chain custodian and no rehypothecation path. Custody is smart-contract based but NOT immutable: the Vault and token are transparent proxies upgradeable under a 48-hour Timelock (project-verified admin structure with a 2-of-8 Strategist Safe for allocations), and a privileged Curve AMO can pre-mint OUSD into protocol-owned liquidity — a material gap versus immutable-vault custody. ASSURANCE AND RECONCILIATION (limited): Backing is continuously reconcilable on-chain — at Ethereum block 25572101 via PublicNode RPC, Vault checkBalance(USDC)/totalValue()=6,650,277.44 USDC against OUSD totalSupply()=6,641,034.38, a coverage ratio of ~1.0014 — and Origin maintains a real-time self-reported analytics dashboard plus a continuous multi-firm audit program (Sigma Prime OUSD Upgrade Security Assessment v2 of February 2026, Certora formal verification December 2024, repeated OpenZeppelin reviews, and independent Yearn Curation risk assessment of OUSD). What was NOT established: no independent financial attestation or examination reconciling reserves to circulation exists; the audits are code-security reviews, not reserve attestations, and the dashboard is self-reported. All tiers limited: redemption, custody structure, and reconciliation are documented and on-chain verifiable, but there are no binding legal documents, no named custodians, and no independent assurance.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

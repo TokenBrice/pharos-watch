@@ -1,0 +1,176 @@
+{
+  "entries": [
+    {
+      "_order": 1309,
+      "id": "lane54-usdh-hubble-reserve-composition-20261009",
+      "assetId": "usdh-hubble",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:30:34Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane54Enosys)",
+      "sourcesRefs": [
+        "source:fbb877703b8e9d61fa7d08cb",
+        "source:00ba7e57f603cfd336af77fa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0abb69c46144e78ecb3becb4",
+        "surface:2df7747c06eb15e8d5a42608",
+        "surface:87342c455189825d535c5764"
+      ],
+      "rationale": "Current primary documentation names reserve vaults and the USDC PSM mechanism without a dated complete market-value composition and reconciled denominator. Existing numerical envelope is dated August 8 and is not renewed by these source reviews. Raw public balances remain research leads; full same-slot PSM/CDP/receipt inventory, exclusions and LP look-through are not established by the issuer documents. C records absent full composition disclosure, never a claim that balances are private or zero."
+    },
+    {
+      "_order": 2226,
+      "id": "night-20261124-usdh-hubble-kamino-usdc-liquidity",
+      "assetId": "usdh-hubble",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:68448837294521e556d06205",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:fb57c4f3a339c815481a165a",
+        "source:2d6cd6f1a3c489a426d254f1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:105c0ccd465c80e67a1da792",
+        "surface:ad01be008d649e94140da355",
+        "surface:1e193be48382928c2b8f8af1",
+        "surface:e4fa9f0e8e0140ccbdf749b2",
+        "surface:b24d82fc911099dd7c3286cc"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for USDH's USDC in Kamino kUSDH-USDC vault (market2) slice (0.1130%). At finalized Solana slot 473168518, Hubble GlobalConfig (8HuhMF7ppoYdPD9fAdn9d9ZU1rL4ipty6CJEcZ5F17o1) keeps direct CDP redemption disabled (blockRedeem=true), docs.hubbleprotocol.io fails DNS resolution (NXDOMAIN), hubbleprotocol.io publishes no collateral liquidation SLA, and the underlying Kamino kUSDH-USDC WhirlpoolStrategy (Cfuy5T6osdazUeLego5LFycBQebm9PP3H7VNdCndXXEN) is deprecated (status=2, zero Orca liquidity). Neither Hubble nor Kamino publishes a guaranteed whole-position realization deadline for this wrapped deprecated vault collateral."
+    },
+    {
+      "_order": 2227,
+      "id": "night-20261124-usdh-hubble-other-cdp-liquidity",
+      "assetId": "usdh-hubble",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:94abff205cd1910483dc6ce6",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:fb57c4f3a339c815481a165a",
+        "source:2d6cd6f1a3c489a426d254f1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:105c0ccd465c80e67a1da792",
+        "surface:ad01be008d649e94140da355",
+        "surface:1e193be48382928c2b8f8af1",
+        "surface:e4fa9f0e8e0140ccbdf749b2",
+        "surface:b24d82fc911099dd7c3286cc"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for USDH's Other CDP collateral slice (0.0841%: stSOL, Wormhole Portal WETH, RAY, Solend cSOL, and impaired/Scope-unpriced post-FTX Sollet soBTC, LDO, soFTT, SRM dust across market0 and market1). At finalized Solana slot 473168518, Hubble GlobalConfig keeps direct CDP redemption disabled (blockRedeem=true), docs.hubbleprotocol.io fails DNS resolution (NXDOMAIN), and neither Hubble nor any collateral venue publishes a guaranteed whole-position realization deadline across this heterogeneous and partially impaired residual basket."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1467,
+      "id": "source:fbb877703b8e9d61fa7d08cb",
+      "value": {
+        "url": "https://docs.hubbleprotocol.io/resources/technical-resources",
+        "observedAt": "2026-10-09T10:30:34Z",
+        "datumAsOf": null,
+        "location": "Contract Addresses and Proof of Reserves",
+        "excerpt": "USDC; KUSDHUSDCORCA; STSOL; MSOL; SOL; DAOSOL; ETH; CSOL; CMSOL; CSTSOL; CETH",
+        "assertion": "Issuer publishes eleven vault identities and the exact USDH mint, but no dated complete aggregate valuation/PSM-CDP denominator with LP look-through."
+      }
+    },
+    {
+      "_order": 1468,
+      "id": "source:00ba7e57f603cfd336af77fa",
+      "value": {
+        "url": "https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module",
+        "observedAt": "2026-10-09T10:30:34Z",
+        "datumAsOf": null,
+        "location": "PSM mechanism and risks",
+        "excerpt": "the USDC is swapped directly for USDH",
+        "assertion": "The documented PSM backing mechanism does not publish current PSM deposited/minted balances, borrowing-market debt or complete valued collateral weights."
+      }
+    },
+    {
+      "_order": 3164,
+      "id": "source:fb57c4f3a339c815481a165a",
+      "value": {
+        "url": "https://api.mainnet-beta.solana.com",
+        "observedAt": "2026-11-24T01:58:00Z",
+        "datumAsOf": "2026-11-24T01:58:00Z",
+        "location": "Solana finalized slot 473168518: Hubble GlobalConfig 8HuhMF7ppoYdPD9fAdn9d9ZU1rL4ipty6CJEcZ5F17o1 decoded via @hubbleprotocol/hubble-sdk@8.0.5 IDL",
+        "excerpt": "\"blockRedeem\": true, \"blockPsmBurn\": false, \"blockWithdrawCollateral\": false",
+        "assertion": "On-chain Hubble GlobalConfig keeps direct USDH-for-CDP-collateral redemption disabled (blockRedeem=true), establishing no protocol-level realization timeline for CDP collateral slices."
+      }
+    },
+    {
+      "_order": 3165,
+      "id": "source:2d6cd6f1a3c489a426d254f1",
+      "value": {
+        "url": "https://unpkg.com/@hubbleprotocol/hubble-sdk@8.0.5/dist/borrowing.json",
+        "observedAt": "2026-11-24T01:57:36Z",
+        "datumAsOf": null,
+        "location": "accounts[GlobalConfig].type.fields",
+        "excerpt": "\"name\":\"blockRedeem\",\"type\":\"bool\"",
+        "assertion": "Official published Hubble borrowing Anchor IDL defines GlobalConfig.blockRedeem and publishes no collateral realization horizon."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2781,
+      "id": "surface:0abb69c46144e78ecb3becb4",
+      "value": "https://app.hubbleprotocol.io/"
+    },
+    {
+      "_order": 2782,
+      "id": "surface:2df7747c06eb15e8d5a42608",
+      "value": "https://docs.hubbleprotocol.io/resources/technical-resources"
+    },
+    {
+      "_order": 2783,
+      "id": "surface:87342c455189825d535c5764",
+      "value": "https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module"
+    },
+    {
+      "_order": 3785,
+      "id": "surface:105c0ccd465c80e67a1da792",
+      "value": "https://docs.hubbleprotocol.io"
+    },
+    {
+      "_order": 3786,
+      "id": "surface:ad01be008d649e94140da355",
+      "value": "https://hubbleprotocol.io/"
+    },
+    {
+      "_order": 3787,
+      "id": "surface:1e193be48382928c2b8f8af1",
+      "value": "https://unpkg.com/@hubbleprotocol/hubble-sdk@8.0.5/dist/borrowing.json"
+    },
+    {
+      "_order": 3788,
+      "id": "surface:e4fa9f0e8e0140ccbdf749b2",
+      "value": "https://api.github.com/orgs/hubbleprotocol/repos?per_page=30"
+    }
+  ]
+}

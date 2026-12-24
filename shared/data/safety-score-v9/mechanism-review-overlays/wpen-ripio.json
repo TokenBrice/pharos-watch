@@ -1,0 +1,43 @@
+{
+  "overlays": [
+    {
+      "_order": 176,
+      "assetId": "wpen-ripio",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Ripio wFIAT product page (1:1 mint against local-currency deposits and burn-to-redeem flow covering the wFIAT token family)",
+          "url": "https://www.ripio.com/en/wfiat"
+        },
+        {
+          "label": "Ripio local stablecoins page (wFIAT product page with attestation section)",
+          "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+        },
+        {
+          "label": "wPEN certification as of 2026-09-30, signed 2026-10-16",
+          "url": "https://statics.ripio.com/wfiat-attestations/Token%20wPEN%2009.30.2026%20Certification.pdf"
+        }
+      ],
+      "notes": "Ripio identifies wPEN as a member of its local-currency wFIAT family and describes 1:1 deposit/mint and burn/payout mechanics, but publishes no wPEN-specific binding legal terms. Under the canonical fiat evidence standard, family-level marketing cannot support a quality grade for claim and segregation; it is explicitly unavailable. A wPEN accountant certification as of 2026-09-30, signed 2026-10-16, is published; it states that it is not an audit or review and has not been graded. The reserve institution, account structure, provider continuity, and reconciliation are also undisclosed, so custody and assurance remain unavailable.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "Ripio's wFIAT product page describes a family-level deposit, mint, burn, and payout flow but publishes no wPEN-specific binding redemption terms, holder reserve claim, trust, account segregation, or bankruptcy-remoteness instrument.",
+          "sourceUrl": "https://www.ripio.com/en/wfiat"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Ripio publishes a wPEN accountant certification as of 2026-09-30, signed 2026-10-16: 132,950.00 tokens against 134,559.76 in soles at an unnamed institution in Colombia. It states that it is not an audit or review and gives no instrument split or reconciliation cadence. It has not been graded, and no weak or failed grade is inferred.",
+          "sourceUrl": "https://statics.ripio.com/wfiat-attestations/Token%20wPEN%2009.30.2026%20Certification.pdf"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Re-checked 2026-07-30 across the Ripio wFIAT page, local-stablecoins page, wFIAT whitepaper, and Ripio legal paths (terms URL 404): the issuer does not publish the wPEN reserve custodian or bank identity, account segregation or bankruptcy-remoteness structure, anti-rehypothecation terms, or any custodian-failure, replacement, or successor-custody mechanics. SOC 1/SOC 2 Type II claims cover Ripio infrastructure, not wPEN reserve custody. Recorded as issuer-undisclosed; no weak or failed grade inferred from absence.",
+          "sourceUrl": "https://www.ripio.com/en/wfiat"
+        }
+      }
+    }
+  ]
+}

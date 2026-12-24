@@ -1,3 +1,4 @@
+import { migrateTelegramChatId } from "../store/subscriber-lifecycle";
 import {
   PENDING_MAX_ATTEMPTS,
   SEND_BATCH_SIZE,
@@ -26,7 +27,6 @@ import {
 } from "./jobs";
 import {
   schedulePerChatBatches,
-  sendPhotoToChat,
   sendToChat,
   type BatchResult,
   type PreSendBatchResult,
@@ -54,7 +54,6 @@ export interface ClaimedTelegramDelivery {
   chat_id: string;
   seq: number;
   audience: TelegramDeliveryAudience;
-  method: "sendMessage" | "sendPhoto";
   body: string | null;
   options_json: string | null;
   coin_ids: string | null;
@@ -114,13 +113,9 @@ export interface TelegramDeliveryDrainOptions {
   signal?: AbortSignal;
   /** Kinds held back this run (claimed by a later run); e.g. freeze when retraction checks failed. */
   holdKinds?: readonly string[];
-  /** Restrict the drain to one job (inline digest delivery). */
-  jobId?: string;
   /** Upper bound on claimed rows for this call. */
   maxRows?: number;
   sendMessage?: typeof sendToChat;
-  sendPhoto?: typeof sendPhotoToChat;
-  onDeliveryStarted?: () => void;
   /**
    * Retracted keys among `freeze:<tapeEventId>` claims, read fresh before each
    * send wave; null when the read failed. Absent means unavailable: freeze-
@@ -140,7 +135,6 @@ async function claimDueDeliveries(
   owner: string,
   nowSec: number,
   limit: number,
-  jobId: string | undefined,
   holdKinds: readonly string[] = [],
 ): Promise<ClaimedTelegramDelivery[]> {
   const result = await db.prepare(
@@ -154,8 +148,7 @@ async function claimDueDeliveries(
          WHERE d.state IN ('pending', 'retry')
            AND d.next_attempt_at <= ?2
            AND d.expires_at > ?2
-           AND (?3 IS NULL OR d.job_id = ?3)
-           AND d.kind NOT IN (SELECT value FROM json_each(?5))
+           AND d.kind NOT IN (SELECT value FROM json_each(?4))
            AND NOT EXISTS (
              SELECT 1 FROM telegram_deliveries prev
               WHERE prev.job_id = d.job_id
@@ -165,12 +158,12 @@ async function claimDueDeliveries(
                 AND NOT (prev.state IN ('pending', 'retry') AND prev.next_attempt_at <= ?2)
            )
          ORDER BY d.priority ASC, d.created_at ASC, d.job_id ASC, d.chat_id ASC, d.seq ASC
-         LIMIT ?4
+         LIMIT ?3
       )
         AND state IN ('pending', 'retry')
-      RETURNING id, job_id, kind, chat_id, seq, audience, method, body, options_json,
+      RETURNING id, job_id, kind, chat_id, seq, audience, body, options_json,
                 coin_ids, families, attempts, expires_at, priority, created_at`,
-  ).bind(owner, nowSec, jobId ?? null, limit, JSON.stringify(holdKinds)).all<ClaimedTelegramDelivery>();
+  ).bind(owner, nowSec, limit, JSON.stringify(holdKinds)).all<ClaimedTelegramDelivery>();
   return (result.results ?? []).sort((a, b) =>
     a.priority - b.priority || a.created_at - b.created_at ||
     a.job_id.localeCompare(b.job_id) || a.chat_id.localeCompare(b.chat_id) || a.seq - b.seq);
@@ -334,8 +327,8 @@ function classifyAttempt(
   row: ClaimedTelegramDelivery,
   result: BatchResult,
   nowSec: number,
-  /** Job of the chat's failed head this run; tails of other jobs are independent messages. */
-  failedHeadJob?: string,
+  /** Failed head of the chat this run; tails of other jobs are independent messages. */
+  failedHead?: { jobId: string; state: TelegramDeliveryState },
 ): Settlement {
   const base = {
     row,
@@ -352,10 +345,14 @@ function classifyAttempt(
     if (predecessor && result.blocked) {
       return { ...base, state: "cancelled", reason: "predecessor_failed" };
     }
-    if (predecessor && failedHeadJob === row.job_id && result.permanentFailure) {
+    if (
+      predecessor &&
+      failedHead?.jobId === row.job_id &&
+      (failedHead.state === "failed" || (result.permanentFailure && result.errorClass !== "chat_migrated"))
+    ) {
       return { ...base, state: "cancelled", reason: "predecessor_failed" };
     }
-    if (predecessor && failedHeadJob === row.job_id && UNKNOWN_ERROR_CLASSES.has(result.errorClass ?? "")) {
+    if (predecessor && failedHead?.jobId === row.job_id && UNKNOWN_ERROR_CLASSES.has(result.errorClass ?? "")) {
       return { ...base, state: "cancelled", reason: "predecessor_unknown" };
     }
     const delaySec = result.retryAfterSec ?? 0;
@@ -373,7 +370,7 @@ function classifyAttempt(
   }
   if (result.blocked) return { ...base, state: "blocked", reason: result.errorClass ?? "blocked" };
   const attempts = row.attempts + 1;
-  if (result.retryable && attempts < PENDING_MAX_ATTEMPTS) {
+  if ((result.retryable || (result.errorClass === "chat_migrated" && result.migrateToChatId)) && attempts < PENDING_MAX_ATTEMPTS) {
     return {
       ...base,
       state: "retry",
@@ -463,9 +460,6 @@ function sendClaimedRow(
     ...(stored.replyMarkup != null ? { replyMarkup: stored.replyMarkup } : {}),
     signal: options.signal,
   };
-  if (row.method === "sendPhoto") {
-    return (options.sendPhoto ?? sendPhotoToChat)(row.chat_id, stored.photoUrl ?? "", row.body ?? "", botToken, opts);
-  }
   return (options.sendMessage ?? sendToChat)(row.chat_id, row.body ?? "", botToken, opts);
 }
 
@@ -484,6 +478,7 @@ export async function drainTelegramDeliveries(
   const result = emptyTelegramDeliveryDrainResult();
   const owner = `telegram-drain:${crypto.randomUUID()}`;
   const blockedChatsThisRun = new Set<string>();
+  const pendingResets = new Set<string>();
   const sentChats = new Set<string>();
   // Per-chat delivery diagnostics shown by /status, /list and the Mini App.
   const deliveryOutcomes: Array<{ chatId: string; ok: boolean; errorClass: string | null; nowSec: number }> = [];
@@ -513,7 +508,7 @@ export async function drainTelegramDeliveries(
       const remaining = options.maxRows == null ? CLAIM_PAGE_SIZE : Math.min(CLAIM_PAGE_SIZE, options.maxRows - result.claimed);
       if (remaining <= 0) break;
       const claimNow = now();
-      const claimed = await claimDueDeliveries(db, owner, claimNow, remaining, options.jobId, options.holdKinds);
+      const claimed = await claimDueDeliveries(db, owner, claimNow, remaining, options.holdKinds);
       if (claimed.length === 0) {
         result.stoppedReason = "empty";
         break;
@@ -527,9 +522,14 @@ export async function drainTelegramDeliveries(
       const freezeVerdicts = new Map<string, FreezeClaimVerdict>();
       // An unattempted row whose message failed freeze revalidation settles
       // by that verdict, before any transport classification.
-      const settle = (row: ClaimedTelegramDelivery, batch: BatchResult, settleNow: number, failedHeadJob?: string): Settlement => {
+      const settle = (
+        row: ClaimedTelegramDelivery,
+        batch: BatchResult,
+        settleNow: number,
+        failedHead?: { jobId: string; state: TelegramDeliveryState },
+      ): Settlement => {
         const verdict = batch.attempted === false ? freezeVerdicts.get(`${row.job_id}\0${row.chat_id}`) : undefined;
-        if (!verdict) return classifyAttempt(row, batch, settleNow, failedHeadJob);
+        if (!verdict) return classifyAttempt(row, batch, settleNow, failedHead);
         return {
           row,
           attempted: false,
@@ -564,9 +564,8 @@ export async function drainTelegramDeliveries(
           sendable.push(row);
         }
         await persistSettlements(db, preSettled, claimNow, owner);
-        if (sendable.length > 0) options.onDeliveryStarted?.();
 
-        const failedHeadJobByChat = new Map<string, string>();
+        const failedHeadByChat = new Map<string, { jobId: string; state: TelegramDeliveryState }>();
         const settledIds = new Set<number>();
         const items = sendable.map((row) => ({ chatId: row.chat_id, row }));
         const scheduled: BatchResult[] = await schedulePerChatBatches(
@@ -615,13 +614,26 @@ export async function drainTelegramDeliveries(
             afterSendBatch: async (entries, waveResults) => {
               const settleNow = now();
               const settlements = entries.map((entry, index) =>
-                settle(entry.item.row, waveResults[index]!, settleNow, failedHeadJobByChat.get(entry.item.row.chat_id)));
+                settle(entry.item.row, waveResults[index]!, settleNow, failedHeadByChat.get(entry.item.row.chat_id)));
               for (const settlement of settlements) {
                 if (settlement.attempted && settlement.state !== "sent") {
-                  failedHeadJobByChat.set(settlement.row.chat_id, settlement.row.job_id);
+                  failedHeadByChat.set(settlement.row.chat_id, { jobId: settlement.row.job_id, state: settlement.state });
                 }
               }
-              await persistSettlements(db, settlements, settleNow, owner);
+              const remaining: Settlement[] = [];
+              const migratedTargetByIndex = new Map<number, string>();
+              for (const [index, settlement] of settlements.entries()) {
+                const target = waveResults[index]?.migrateToChatId;
+                if (target && settlement.attempted && settlement.errorClass === "chat_migrated" && target !== settlement.row.chat_id) {
+                  await migrateTelegramChatId(db, settlement.row.chat_id, target, {
+                    operationStatements: [settleStatement(db, settlement, settleNow, owner)],
+                  });
+                  migratedTargetByIndex.set(index, target);
+                } else {
+                  remaining.push(settlement);
+                }
+              }
+              await persistSettlements(db, remaining, settleNow, owner);
               for (const settlement of settlements) settledIds.add(settlement.row.id);
               const rateLimited = waveResults.filter((wave) => wave.attempted !== false && wave.errorClass === "rate_limit");
               const rateLimitedChats = new Set(rateLimited.map((wave) => wave.chatId));
@@ -629,7 +641,7 @@ export async function drainTelegramDeliveries(
               settlements.forEach((settlement, index) => {
                 if (!settlement.attempted) return;
                 deliveryOutcomes.push({
-                  chatId: settlement.row.chat_id,
+                  chatId: migratedTargetByIndex.get(index) ?? settlement.row.chat_id,
                   ok: settlement.state === "sent",
                   errorClass: waveResults[index]!.errorClass,
                   nowSec: settleNow,
@@ -640,6 +652,7 @@ export async function drainTelegramDeliveries(
                 if (settlement.state === "sent") {
                   result.sent += 1;
                   sentChats.add(settlement.row.chat_id);
+                  pendingResets.add(settlement.row.chat_id);
                 } else if (settlement.state === "retry") {
                   result.retried += 1;
                 } else if (settlement.state === "failed") {
@@ -657,6 +670,10 @@ export async function drainTelegramDeliveries(
                   result.cancelled += 1;
                 } else if (settlement.state === "blocked") {
                   result.blocked += 1;
+                  if (pendingResets.delete(settlement.row.chat_id)) {
+                    await flushChatSuccessResets(db, new Set([settlement.row.chat_id]));
+                    blockedChatsThisRun.delete(settlement.row.chat_id);
+                  }
                   const cascade = await handleBlockedChat(db, settlement.row.chat_id, settleNow, blockedChatsThisRun);
                   if (cascade.disabled) result.blockedChatsDisabled += 1;
                 }
@@ -704,7 +721,7 @@ export async function drainTelegramDeliveries(
         const tails = items.flatMap((item, index) =>
           settledIds.has(item.row.id)
             ? []
-            : [settle(item.row, scheduled[index]!, tailNow, failedHeadJobByChat.get(item.row.chat_id))]);
+            : [settle(item.row, scheduled[index]!, tailNow, failedHeadByChat.get(item.row.chat_id))]);
         await persistSettlements(db, tails, tailNow, owner);
         await cancelFreezeMessageSiblings(db, freezeVerdicts, tailNow);
         for (const settlement of tails) {
@@ -741,7 +758,7 @@ export async function drainTelegramDeliveries(
   }
 
   result.acceptedChats = sentChats.size;
-  if (sentChats.size > 0) await flushChatSuccessResets(db, sentChats);
+  if (pendingResets.size > 0) await flushChatSuccessResets(db, pendingResets);
   if (result.attempted > 0 || result.unknown > 0) {
     logTelegramEvent({
       level: "info",

@@ -1,5 +1,7 @@
+import { buildMethodologyEnvelope } from "./api-methodology";
+import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { createHash, randomUUID } from "node:crypto";
-import { cloneResponse, createJsonResponse } from "@shared/lib/http-response";
+import { etagMatches, cloneResponse, createJsonResponse } from "@shared/lib/http-response";
 import { addFreshnessHeaders } from "./api-freshness-headers";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { logWorkerEvent } from "./structured-log";
@@ -137,10 +139,7 @@ export function conditionalGetResponse(request: Request, response: Response, pol
   const condition = request.headers.get("If-None-Match");
   if (!etag || !condition) return response;
   if (!isResponseWithinFreshLifetime(response)) return response;
-  const opaqueTag = etag.replace(/^W\//, "");
-  // Entity-tag values can contain commas; do not split a quoted opaque tag.
-  const tags = condition.match(/(?:W\/)?"[^"]*"|\*/g) ?? [];
-  if (!tags.some((tag) => tag === "*" || tag.replace(/^W\//, "") === opaqueTag)) return response;
+  if (!etagMatches(condition, etag)) return response;
   const headers = new Headers(response.headers);
   headers.delete("Content-Length");
   headers.delete("Content-Encoding");
@@ -249,6 +248,39 @@ export function cacheControlForDegradedPayload(payload: { _meta: { degraded: boo
   return payload._meta.degraded ? CACHE_PROFILES.noStore : CACHE_PROFILES.standard;
 }
 
-export function jsonFreshDegradedResponse(payload: { _meta: { degraded: boolean } }, updatedAt: number, maxAgeSec: number): Response {
+export function jsonFreshDegradedResponse(payload: { _meta: { degraded: boolean } }, updatedAt: number | null, maxAgeSec: number): Response {
+  if (updatedAt == null) {
+    return jsonFreshResponse(payload, {
+      cacheControl: CACHE_PROFILES.noStore,
+      headers: {
+        "X-Data-Freshness": "unknown",
+        "X-Data-Freshness-Reason": "generation-unavailable",
+        "X-Data-Age": "unavailable",
+        "X-Data-Updated-At": "unknown",
+      },
+    });
+  }
   return jsonFreshResponse(payload, { cacheControl: cacheControlForDegradedPayload(payload), updatedAt, maxAgeSec });
+}
+
+export function undatedDigestHeaders(edition: string): Record<string, string> {
+  return {
+    "Cache-Control": CACHE_PROFILES.noStore,
+    "X-Data-Updated-At": "unknown",
+    "X-Data-Age": "unavailable",
+    Warning: `199 - "${edition} has no published edition to date the response"`,
+  };
+}
+
+export function createMethodologyEnvelopeFactory(
+  currentVersion: string,
+  currentVersionLabel: string,
+  defaultChangelogPath: string,
+) {
+  return (
+    asOf: number,
+    version = currentVersion,
+    versionLabel = version === currentVersion ? currentVersionLabel : toMethodologyVersionLabel(version),
+    changelogPath = defaultChangelogPath,
+  ) => buildMethodologyEnvelope({ version, versionLabel, currentVersion, currentVersionLabel, changelogPath, asOf });
 }

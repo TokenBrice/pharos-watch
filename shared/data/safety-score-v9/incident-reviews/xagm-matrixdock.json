@@ -1,0 +1,103 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 488,
+      "reviewId": "j30usdx-xagm-matrixdock-23588d28ecd15030fc97-20261011",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "kind": "control",
+        "routeId": "sui:0x64bddec0f898ccaa022b8a6e0a5f75d80f53177b87a9795dd15aefe9ac12ee6c::xagm::XAGM",
+        "controlIds": [
+          "xagm-ethereum-layerzero-messenger-owner",
+          "xagm-sui-layerzero-messenger-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:40:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J30USDX)",
+      "windowStartSec": 1773705600,
+      "windowEndSec": 1791704426,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4d04d6908ed40be89fc3598d",
+        "surface:24f426b8abf86594f17d9215",
+        "surface:d494e3932b4f7d3d67d17778"
+      ],
+      "sourcesRefs": [
+        "source:d84606237d0fa17b4a1cd41a",
+        "source:10ee5b63c2571b042bac2e10",
+        "source:235776f00611eab3ee5303e5",
+        "source:458d680776356a97098c63de",
+        "source:9e03113a0adaaef6a716faf7",
+        "source:3ec44da775801633ff9b9085",
+        "source:524ab6604ce91b58baf9d03d"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2606,
+      "id": "source:10ee5b63c2571b042bac2e10",
+      "value": {
+        "label": "Pinned exact messenger emergency state",
+        "url": "https://graphql.mainnet.sui.io/graphql",
+        "observedAt": "2026-10-11T07:18:31.458Z",
+        "location": "research/J30USDX-xagm-sui-messenger.json; checkpoint-scoped Sui object query",
+        "excerpt": "Exact bound messenger State 0xe49200201636d6b4f5256946f3fe3feec67babce3bb676a68b5cfa5e4527b86b inspected via Suiscan's own RPC backend ChangedObject transaction query: ten returned digest rows, one fully decoded execution (GHahrsj4xBAJSQiQRZBUYMWbtEqBXSXVj6cuzf3FHfxq, checkpoint306560449, 2026-08-04T03:48:41.431Z) containing PacketDeliveredEvent, CCReceiveMintBudgetEvent and CCReceiveEvent, not a pause/emergency/supply-loss disclosure. Nine other rows were digest-only, not claimed as decoded clean event pages; pagination hasNextPage=true. Same-explorer REST and Suivision/Suiscan UI failures remain recorded. Separate helper sui_getObject at checkpoint332725683, digestHSNz9Hcm3iSPVtUCShGaVERikj71RkHCtvPEyan9PgrR, timestamp2026-10-11T07:17:52.576Z returns source-typed messenger_oapp::State, paused=false and blocked_tokens.size=0; endpoint https://graphql.mainnet.sui.io/graphql, observed 2026-10-11T07:18:31.458Z. No unexposed global freeze/rate-limit getter invented. Exact package previousTransaction was recovered but transaction birth lookup failed; conservative issuer token launch March17,2026 is window start (earlier than issuer Sui expansion May12). Ethereum messenger's unexplained historical pauses remain a disqualifier only for the separate Ethereum control; not asserted resolved or fanned to Sui."
+      }
+    },
+    {
+      "_order": 2609,
+      "id": "source:9e03113a0adaaef6a716faf7",
+      "value": {
+        "label": "Same-explorer exact messenger transaction API",
+        "url": "https://rpc-mainnet.suiscan.xyz/",
+        "observedAt": "2026-10-11T07:20:12.566767Z",
+        "location": "ChangedObject exact messenger State; request/response retained research/J30USDX-observations.json",
+        "excerpt": "Exact bound messenger State 0xe49200201636d6b4f5256946f3fe3feec67babce3bb676a68b5cfa5e4527b86b inspected via Suiscan's own RPC backend ChangedObject transaction query: ten returned digest rows, one fully decoded execution (GHahrsj4xBAJSQiQRZBUYMWbtEqBXSXVj6cuzf3FHfxq, checkpoint306560449, 2026-08-04T03:48:41.431Z) containing PacketDeliveredEvent, CCReceiveMintBudgetEvent and CCReceiveEvent, not a pause/emergency/supply-loss disclosure. Nine other rows were digest-only, not claimed as decoded clean event pages; pagination hasNextPage=true. Same-explorer REST and Suivision/Suiscan UI failures remain recorded. Separate helper sui_getObject at checkpoint332725683, digestHSNz9Hcm3iSPVtUCShGaVERikj71RkHCtvPEyan9PgrR, timestamp2026-10-11T07:17:52.576Z returns source-typed messenger_oapp::State, paused=false and blocked_tokens.size=0; endpoint https://graphql.mainnet.sui.io/graphql, observed 2026-10-11T07:18:31.458Z. No unexposed global freeze/rate-limit getter invented. Exact package previousTransaction was recovered but transaction birth lookup failed; conservative issuer token launch March17,2026 is window start (earlier than issuer Sui expansion May12). Ethereum messenger's unexplained historical pauses remain a disqualifier only for the separate Ethereum control; not asserted resolved or fanned to Sui."
+      }
+    },
+    {
+      "_order": 2610,
+      "id": "source:3ec44da775801633ff9b9085",
+      "value": {
+        "label": "Issuer exact Sui expansion",
+        "url": "https://www.matrixdock.com/blog/announcements/matrixdock-expands-tokenized-silver-xagm-to-sui-enabling-institutional-grade",
+        "observedAt": "2026-10-11T07:36:20.941698Z",
+        "location": "Article published_time and Sui/XAGm announcement",
+        "excerpt": "Issuer XAGm launch March17 and Sui expansion May12 announcements plus current Matrixdock blog and predecessor bounded asset/chain/pause/exploit announcement searches reviewed. No primary unresolved adverse event on the exact Sui messenger located. Historical Ethereum messenger pause disposition is not resolved and is retained U on that sibling control. No absence inferred from private/social archive coverage."
+      }
+    },
+    {
+      "_order": 2611,
+      "id": "source:524ab6604ce91b58baf9d03d",
+      "value": {
+        "label": "Issuer token launch fallback",
+        "url": "https://www.matrixdock.com/blog/announcements/matrixdock-launches-xagm-bringing-lbma-good-delivery-silver-on-chain",
+        "observedAt": "2026-10-11T07:36:20.877105Z",
+        "location": "Article published_time and opening March17,2026 launch announcement",
+        "excerpt": "March17,2026 XAGm launch. Package creation transaction unavailable; this earlier issuer token launch date is the conservative permitted start, not a fabricated Sui deployment timestamp."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1288,
+      "id": "surface:4d04d6908ed40be89fc3598d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.matrixdock.com/blog/announcements/matrixdock-expands-tokenized-silver-xagm-to-sui-enabling-institutional-grade",
+        "finding": "Issuer XAGm launch March17 and Sui expansion May12 announcements plus current Matrixdock blog and predecessor bounded asset/chain/pause/exploit announcement searches reviewed. No primary unresolved adverse event on the exact Sui messenger located. Historical Ethereum messenger pause disposition is not resolved and is retained U on that sibling control. No absence inferred from private/social archive coverage."
+      }
+    },
+    {
+      "_order": 1290,
+      "id": "surface:d494e3932b4f7d3d67d17778",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc-mainnet.suiscan.xyz/",
+        "finding": "Exact bound messenger State 0xe49200201636d6b4f5256946f3fe3feec67babce3bb676a68b5cfa5e4527b86b inspected via Suiscan's own RPC backend ChangedObject transaction query: ten returned digest rows, one fully decoded execution (GHahrsj4xBAJSQiQRZBUYMWbtEqBXSXVj6cuzf3FHfxq, checkpoint306560449, 2026-08-04T03:48:41.431Z) containing PacketDeliveredEvent, CCReceiveMintBudgetEvent and CCReceiveEvent, not a pause/emergency/supply-loss disclosure. Nine other rows were digest-only, not claimed as decoded clean event pages; pagination hasNextPage=true. Same-explorer REST and Suivision/Suiscan UI failures remain recorded. Separate helper sui_getObject at checkpoint332725683, digestHSNz9Hcm3iSPVtUCShGaVERikj71RkHCtvPEyan9PgrR, timestamp2026-10-11T07:17:52.576Z returns source-typed messenger_oapp::State, paused=false and blocked_tokens.size=0; endpoint https://graphql.mainnet.sui.io/graphql, observed 2026-10-11T07:18:31.458Z. No unexposed global freeze/rate-limit getter invented. Exact package previousTransaction was recovered but transaction birth lookup failed; conservative issuer token launch March17,2026 is window start (earlier than issuer Sui expansion May12). Ethereum messenger's unexplained historical pauses remain a disqualifier only for the separate Ethereum control; not asserted resolved or fanned to Sui."
+      }
+    }
+  ]
+}

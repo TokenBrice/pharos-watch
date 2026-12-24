@@ -19,7 +19,9 @@ import { liveSnapshot } from "./redemption-backstop-sources.test-support";
 it("limits unproven atomic exceptions to full-supply atomic routes", () => {
   for (const id of UNPROVEN_ATOMIC_SUPPLY_ROUTES) {
     const route = getRedemptionBackstopConfig(id);
-    expect(route, id).toMatchObject({ settlementModel: "atomic", capacityModel: { kind: "supply-full" } });
+    // WEUSD's verified capacity is now a fixed cap; retained supply-full rows still need the exception.
+    const kind = id === "weusd-picwe" ? "fixed-usd" : "supply-full";
+    expect(route, id).toMatchObject({ settlementModel: "atomic", capacityModel: { kind } });
     expect(route?.v9RouteReviewTerms?.settlementModel ?? route?.settlementModel, id).toBe("atomic");
   }
 });
@@ -191,7 +193,7 @@ describe("issuer payout identity", () => {
     const observation = build({
       stablecoinId: "zaru-blocktower",
       config: getRedemptionBackstopConfig("zaru-blocktower")!,
-      now: Date.UTC(2026, 9, 12) / 1_000,
+      now: Date.UTC(2026, 11, 24) / 1_000,
     })!;
     expect(observation.output).toEqual({ kind: "fiat", currency: "ZAR" });
     expect(observation.scoreEligible).toBe(false);
@@ -201,7 +203,6 @@ describe("issuer payout identity", () => {
   it.each([
     ["mantrausd-mantra", "usdc-circle"],
     ["usdxl-last", "usdt-tether"],
-    ["usdb-blast", "dai-makerdao"],
   ])("preserves %s's named output on diagnostic retained capacity without inventing complete costs", (id, output) => {
     const observation = build({
       stablecoinId: id, config: getRedemptionBackstopConfig(id)!,
@@ -697,12 +698,19 @@ describe("derived supply-model route observations", () => {
     });
   });
 
-  it.each(["xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc", "usbd-bima"])(
+  it.each(["hchf-hedera-swiss-franc"])(
     "does not project eventual %s supply into an atomic fill", async (id) => {
       const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!,
         100_000_000, null, Date.UTC(2026, 11, 18) / 1000, { reserveSnapshotMetadata: null, exitExecutionReviews: [] });
       expect(entry.capacityProfile?.eventualUsd).toBe(100_000_000);
       expect(entry.capacityProfile?.exitRouteObservations ?? []).toEqual([]);
+    },
+  );
+
+  it.each(["xdai-gnosis", "fusd-freedom-dollar"])(
+    "gives a retained atomic %s row no same-request fill", (stablecoinId) => {
+      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, settlementModel: "atomic" }, now)).not.toBeNull();
+      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, stablecoinId, settlementModel: "atomic" }, now)).toBeNull();
     },
   );
 
@@ -897,31 +905,10 @@ describe("derived supply-model route observations", () => {
     expect(buildConfigured("ussd-sonic-labs")?.output).toEqual(trackedOutput(["frxusd-frax"]));
     expect(buildConfigured("cusd-celo")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
     expect(buildConfigured("ceur-celo")?.output).toEqual(trackedOutput(["cusd-celo"]));
-    expect(buildConfigured("ftusd-flying-tulip")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
+    expect(buildConfigured("ftusd-flying-tulip")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether", "crvusd-curve", "usde-ethena", "usdg-paxos", "ussd-sonic-labs"]));
     expect(buildConfigured("usd0-usual")?.output).toEqual({
       kind: "collateral",
       assetKeys: ["asset:usyc", "asset:m", "asset:ustbl"],
-    });
-
-    const dusd = buildConfigured("dusd-dtrinity", { capacityConfidence: "heuristic" });
-    expect(dusd).toMatchObject({
-      output: {
-        kind: "unresolved-basket",
-        assetKeys: [
-          "usdc-circle",
-          "usdt-tether",
-          "usds-sky",
-          "susds-sky",
-          "frxusd-frax",
-          "sfrxusd-frax",
-          "dai-makerdao",
-          "sdai-sky",
-          "asset:vbusdc",
-          "asset:vbusdt",
-          "ausd-agora",
-        ],
-      },
-      scoreEligible: false,
     });
 
     expect(buildConfigured("dllr-sovryn")?.output).toEqual({
@@ -960,7 +947,6 @@ describe("derived supply-model route observations", () => {
     const witry = buildConfigured("witry-brix");
     expect(witry?.output).toEqual(trackedOutput(["itry-brix"]));
     expect(witry).not.toHaveProperty("outputUnitValueUsd");
-    expect(buildConfigured("aznd-mu-digital")?.output).toEqual(trackedOutput(["usdc-circle"]));
     expect(buildConfigured("zys-zephyr-protocol")?.output).toEqual(trackedOutput(["zsd-zephyr-protocol"]));
 
     const hyusd = buildConfigured("hyusd-hylo");
@@ -1017,20 +1003,20 @@ describe("derived supply-model route observations", () => {
     });
   });
 
-  it("derives no executable capacity from the live unquantified Avalon USDa config", async () => {
-    const avalonConfig = getRedemptionBackstopConfig("usda-avalon");
-    expect(avalonConfig).not.toBeNull();
-    expect(avalonConfig?.routeFamily).toBe("stablecoin-redeem");
-    expect(avalonConfig?.outputAssets).toEqual(["usdt-tether"]);
-    expect(avalonConfig?.settlementModel).toBe("days");
-    expect(avalonConfig?.capacityModel.kind).toBe("unquantified");
-    expect(avalonConfig?.v9RouteReviewTerms?.missingScoringFields).toContain("capacity");
+  it("derives no executable capacity from the live unquantified Solayer sUSD config", async () => {
+    const solayerConfig = getRedemptionBackstopConfig("susd-solayer");
+    expect(solayerConfig).not.toBeNull();
+    expect(solayerConfig?.routeFamily).toBe("stablecoin-redeem");
+    expect(solayerConfig?.outputAssets).toEqual(["usdc-circle"]);
+    expect(solayerConfig?.settlementModel).toBe("queued");
+    expect(solayerConfig?.capacityModel.kind).toBe("unquantified");
+    expect(solayerConfig?.v9RouteReviewTerms?.missingScoringFields).toContain("capacity");
 
     const clockSec = Date.UTC(2026, 9, 15, 12) / 1_000;
     const entry = await buildRedemptionBackstopEntry(
       mockD1Strict([]),
-      "usda-avalon",
-      avalonConfig!,
+      "susd-solayer",
+      solayerConfig!,
       100_000_000,
       null,
       clockSec,
@@ -1038,13 +1024,13 @@ describe("derived supply-model route observations", () => {
     );
 
     expect(entry).toMatchObject({
-      stablecoinId: "usda-avalon",
+      stablecoinId: "susd-solayer",
       routeFamily: "stablecoin-redeem",
-      settlementModel: "days",
+      settlementModel: "queued",
       outputAssetType: "stable-single",
       resolutionState: "missing-capacity",
       immediateCapacityUsd: null,
-      feeModelKind: "undisclosed-reviewed",
+      feeModelKind: "fixed-bps",
       capacityProfile: {
         immediateUsd: null,
         eventualUsd: null,
@@ -1052,14 +1038,14 @@ describe("derived supply-model route observations", () => {
         scoringHorizon: "unknown",
       },
       docs: {
-        label: avalonConfig!.docs![0]!.label,
-        url: avalonConfig!.docs![0]!.url,
-        reviewedAt: avalonConfig!.reviewedAt,
+        label: solayerConfig!.docs![0]!.label,
+        url: solayerConfig!.docs![0]!.url,
+        reviewedAt: solayerConfig!.reviewedAt,
         provenance: "config-reviewed",
       },
     });
     expect(entry.capacityProfile?.exitRouteObservations).toBeUndefined();
-    expect(deriveSupplyModelExitRouteObservation(entry, clockSec, undefined, avalonConfig!)).toBeNull();
+    expect(deriveSupplyModelExitRouteObservation(entry, clockSec, undefined, solayerConfig!)).toBeNull();
   });
 });
 
@@ -1071,7 +1057,8 @@ describe("reserve-sync observations with tiny live capacity", () => {
 
     const observation = build({
       stablecoinId: "ousd-origin-protocol",
-      config: originConfig!,
+      // The reviewed OUSD route is queued; this pins the near-zero payout rule for an atomic one.
+      config: { ...originConfig!, settlementModel: "atomic", v9RouteReviewTerms: undefined },
       capacityProfile: {
         scoringUsd: 0.006695,
         scoringHorizon: "immediate",

@@ -1,10 +1,5 @@
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type {
-  LiabilityRatioUnavailableReason,
-  LiveReservesConfig,
-  LiveReserveWarning,
-} from "@shared/types/live-reserves";
+import type { LiabilityRatioUnavailableReason, LiveReserveWarning } from "@shared/types/live-reserves";
 import { decodeAbiParameters } from "viem/utils";
 import {
   DECIMALS_SELECTOR,
@@ -14,15 +9,15 @@ import {
   encodeUint256,
 } from "../../lib/evm-selectors";
 import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
-import type { AdapterContext, AdapterResult } from "./types";
-import { resolveCoinContractAddress } from "./evm";
+import type { AdapterFn } from "./types";
+import { resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import {
   addressObservation,
   customObservation,
   executeEvmObservationPlan,
   pinnedBlockPlan,
   uint256Observation,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
@@ -91,12 +86,7 @@ function decodeFeedPrice(raw: `0x${string}`): { price: bigint; updatedAt: bigint
   }
 }
 
-export async function fetchMonolithLenderReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchMonolithLenderReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   if (input.chain !== SUPPORTED_CHAIN) {
     throw new Error(`${ADAPTER_KEY} only supports ${SUPPORTED_CHAIN}, got "${input.chain}"`);
@@ -531,4 +521,4 @@ export async function fetchMonolithLenderReserves(
       }),
     },
   };
-}
+};

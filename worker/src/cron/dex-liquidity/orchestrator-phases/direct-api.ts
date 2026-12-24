@@ -1,4 +1,4 @@
-import { forDexPriceCandidateCollection } from "../price-sanity";
+import { forDexPriceCandidateCollection } from "../../../lib/dex-liquidity-price-sanity";
 import { logWorkerEventArgs } from "../../../lib/structured-log";
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
@@ -12,16 +12,8 @@ import {
   type CircuitState,
 } from "../../../lib/circuit-breaker";
 import { abortError, throwIfAborted } from "../../../lib/abort";
-import {
-  DIRECT_API_POOL_MIN_TVL_USD,
-  convertToGtNewPools,
-  extractPriceObservations,
-  hydrateDirectApiPoolMetadata,
-  isEligibleDirectApiPool,
-  makeDexApiFetchResult,
-  normalizeDexApiPoolsForMerge,
-  type DexApiPool,
-} from "../../../lib/dex-api-common";
+import type { DexApiPool } from "../../../lib/dex-api-types";
+import { DIRECT_API_POOL_MIN_TVL_USD, convertToGtNewPools, extractPriceObservations, hydrateDirectApiPoolMetadata, isEligibleDirectApiPool, makeDexApiFetchResult, normalizeDexApiPoolsForMerge } from "../../../lib/dex-api-pool-shaping";
 import { resolveStablecoinIdForDexApiToken } from "../../../lib/dex-api-token-pricing";
 import { fetchFluidPools } from "../fetch-fluid";
 import { fetchRaydiumPools } from "../fetch-raydium";
@@ -32,15 +24,17 @@ import { fetchSlipstreamPools } from "../fetch-slipstream";
 import { AERO_CHAINS, fetchAeroBasicPools, fetchAeroSlipstreamPools } from "../fetch-aero";
 import { fetchUniswapV3BscShadowPools } from "../fetch-uniswap-v3-bsc";
 import { mergeGtPools } from "../fetch-crawlers";
+import { capDirectApiPoolValues } from "../independent-pool-value";
 import { normalizeProtocol, parsePoolSymbols } from "../pool-helpers";
 import { buildDirectApiPoolIdentity } from "../direct-source-helpers";
 import {
+  buildPrimaryPoolKey,
   countPoolIdentityKeys,
   partitionByKnownIdentity,
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
   type KnownPoolIdentityIndex,
-} from "../pool-identity";
+} from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import type { DexPriceObs, GtNewPool, LiquidityFallbackCounters, SourcePoolGraph, PoolEntry, SymbolLookups } from "../types";
 import { mergeDexPriceObservationMap } from "../subgraph-helpers";
 import { DIRECT_API_FETCH_PHASE_CONCURRENCY, DIRECT_API_PROVIDER_TIMEOUT_MS } from "../direct-api-policy";
@@ -80,7 +74,10 @@ export interface DexPoolSourceAdapter {
   censusScope: DirectApiCensusScope;
   fn: (signal?: AbortSignal) => Promise<PaginatedDexApiFetchResult>;
 }
-export type DirectApiFetcher = DexPoolSourceAdapter;
+export interface DirectApiFetcher extends DexPoolSourceAdapter {
+  /** Bounds the fetched pools at DefiLlama prices, outside the provider's circuit: a failure there fails the source, not the provider. */
+  boundValues?: (pools: DexApiPool[], signal?: AbortSignal) => Promise<void>;
+}
 
 
 export interface DirectApiFetchPhaseEntry {
@@ -215,8 +212,11 @@ function compactDirectApiProviderEntry(
 
   for (const rawPool of rawPools) {
     if (authoritativeExactPoolKeys) {
+      // Published TVL admits a pool to the raw census; its capped value decides
+      // whether the pool may still confirm a remembered row at or above the floor.
       const exactPoolKey = buildDirectApiPoolIdentity(rawPool).exactPoolKey;
-      if (exactPoolKey) authoritativeExactPoolKeys.add(exactPoolKey);
+      if (exactPoolKey && rawPool.tvlUsd >= DIRECT_API_POOL_MIN_TVL_USD) authoritativeExactPoolKeys.add(exactPoolKey);
+      else if (exactPoolKey) authoritativeExactPoolKeys.delete(exactPoolKey);
     }
     if (
       (rawPool.source === "pancakeswap" ||
@@ -343,6 +343,7 @@ export function buildDexDirectApiFetchers(params: {
       normalizedProtocol: "aerodrome",
       poolSource: "aerodrome-slipstream",
       supportedChains: ["base"],
+      // Other live Aerodrome factories exist beside the one Sugar enumerates.
       // `fetchSugarPools` keeps only pools holding a tracked token, and
       // `fetchSlipstreamPools` then drops any pool with a one-sided reserve or
       // an underivable USD price. A tick-spacing-1 CL pool sitting entirely on
@@ -409,7 +410,14 @@ export function buildDexDirectApiFetchers(params: {
         }),
     },
   ];
-  return adapters;
+  return adapters.map((adapter) => ({
+    ...adapter,
+    // Shadow pools never publish a TVL.
+    ...(adapter.normalizedProtocol === "uniswap-v3-shadow" ? {} : {
+      boundValues: (pools: DexApiPool[], signal?: AbortSignal) =>
+        capDirectApiPoolValues(params.db, pools, params, params.stablecoinPriceById, signal),
+    }),
+  }));
 }
 
 export async function runDirectApiFetchPhase(
@@ -421,7 +429,7 @@ export async function runDirectApiFetchPhase(
   const entries = await mapWithConcurrency(
     fetchers,
     DIRECT_API_FETCH_PHASE_CONCURRENCY,
-    async ({ name, circuitKey, normalizedProtocol, supportedChains, censusScope, fn }) => {
+    async ({ name, circuitKey, normalizedProtocol, supportedChains, censusScope, fn, boundValues }) => {
       const failedSources: string[] = [];
       const degradedSources: string[] = [];
       const fallbackSignals: string[] = [];
@@ -453,6 +461,8 @@ export async function runDirectApiFetchPhase(
         const result = execution.value;
         const event = directApiCircuitEventFromOutcome(circuitKey, execution.circuitOutcome);
         if (event) circuitEvents.push(event);
+        const valueTimeout = AbortSignal.timeout(DIRECT_API_PROVIDER_TIMEOUT_MS);
+        await boundValues?.(result.pools, signal ? AbortSignal.any([signal, valueTimeout]) : valueTimeout);
         sourceWarnings.push(...(result.warnings ?? []).map((warning) => `${circuitKey}: ${warning}`));
         if (result.degraded) {
           sourceWarnings.push(...result.errors.map((error) => `${circuitKey}: ${error}`));
@@ -765,6 +775,10 @@ export async function integrateDirectApiLiquidityPhase(params: {
       params.volumeObservedAtSec,
       priceAssessedAtSec,
     );
+    const uncreditedGtPools = selectUncreditedDuplicates(params.metrics, exactDuplicateGtPools);
+    if (uncreditedGtPools.size > 0) {
+      await mergeGtPools(params.metrics, uncreditedGtPools, params.db, params.fallbackCounters);
+    }
     matchedExactDuplicateRatios = retainExactDuplicatePoolEvidence(params.metrics, exactDuplicateGtPools);
   }
 
@@ -865,6 +879,27 @@ function attachRegisteredDirectApiExecutionTargets(
   }
 }
 
+/** A retained row replaces its exact duplicate only for the coins it credits. */
+function selectUncreditedDuplicates(
+  metrics: ReadonlyMap<string, SourcePoolGraph>,
+  exactDuplicateGtPools: ReadonlyMap<string, GtNewPool[]>,
+): Map<string, GtNewPool[]> {
+  const creditedCoins = new Map<string, Set<string>>();
+  for (const [stablecoinId, metric] of metrics) {
+    for (const pool of metric.pools) {
+      const key = buildPrimaryPoolKey(pool.chain, pool.poolId, pool.project);
+      creditedCoins.set(key, (creditedCoins.get(key) ?? new Set()).add(stablecoinId));
+    }
+  }
+  const uncredited = new Map<string, GtNewPool[]>();
+  for (const [stablecoinId, pools] of exactDuplicateGtPools) {
+    const missing = pools.filter((pool) =>
+      creditedCoins.get(buildPrimaryPoolKey(pool.chain, pool.address, pool.dexId))?.has(stablecoinId) === false);
+    if (missing.length > 0) uncredited.set(stablecoinId, missing);
+  }
+  return uncredited;
+}
+
 function retainExactDuplicatePoolEvidence(
   metrics: Map<string, SourcePoolGraph>,
   exactDuplicateGtPools: Map<string, GtNewPool[]>,
@@ -879,6 +914,16 @@ function retainExactDuplicatePoolEvidence(
         (candidate) => candidate.poolId === canonicalExitRouteAssetKey(pool.chain, pool.address),
       );
       if (!existingPool || !isCompatibleExactDuplicateEvidence(existingPool, pool)) continue;
+
+      // PancakeSwap duplicates do not carry their own volume window clock.
+      if (existingPool.volumeReading?.volume24hUsd == null && pool.volume24hUsd != null && pool.dexId !== "pancakeswap") {
+        existingPool.volumeReading = {
+          volume24hUsd: pool.volume24hUsd,
+          volume7dUsd: existingPool.volumeReading?.volume7dUsd ?? null,
+          observedAtSec: pool.volumeObservedAtSec ?? null,
+        };
+        existingPool.volumeUsd1d = pool.volume24hUsd;
+      }
 
       if (!(typeof existingPool.price === "number" && existingPool.price > 0)) {
         // An exact private candidate can survive even when the public pool mark is still provisional.

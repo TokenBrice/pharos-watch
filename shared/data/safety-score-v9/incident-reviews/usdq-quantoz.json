@@ -1,0 +1,324 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 150,
+      "reviewId": "i44usdqb-usdq-quantoz-5478832bee959c7e9e9f-20261011",
+      "assetId": "usdq-quantoz",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xc83e27f270cce0a3a3a29521173a83f402c1768b",
+        "controlIds": [
+          "layerzero-vta-ethereum-polygon-transfer-delegate",
+          "layerzero-vta-polygon-ethereum-transfer-delegate"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I44USDQb)",
+      "windowStartSec": 1731510587,
+      "windowEndSec": 1791698337,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4393475b755abc59287ac42e",
+        "surface:7a379c82ced9cd8d55c8fff8",
+        "surface:0494b8bb60cdfab8a1af214a",
+        "surface:5c9726dbb98bddf72e486cd0",
+        "surface:96f728609966dbac82602b4b",
+        "surface:df9bff48d6e243d5f5175667"
+      ],
+      "sourcesRefs": [
+        "source:85ce505abe3b5aff63573701",
+        "source:084da9cead8b8967c1759adb",
+        "source:9298ae714cbbc62bb23bcc56",
+        "source:95eec566716fb821a13a69ed",
+        "source:acbf6104d0dca310ca7f5096",
+        "source:6d272a69b0fc5f35806a6b49",
+        "source:c0ffea386ff32ee0403f9da3",
+        "source:6cfbf5b907ea954aad00cb70",
+        "source:edd737b71ab42fbe926f944c",
+        "source:7656086e32f9aee774866914",
+        "source:77270eba6bdfb9d11005474d",
+        "source:7ee180168a0952ab6ce2f9b9"
+      ]
+    },
+    {
+      "_order": 151,
+      "reviewId": "i44usdqb-usdq-quantoz-e9fa651293827756842d-20261011",
+      "assetId": "usdq-quantoz",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xb291996477504506bf5f583102b5b5ea5d1e40e0",
+        "controlIds": [
+          "layerzero-vta-ethereum-polygon-transfer-delegate",
+          "layerzero-vta-polygon-ethereum-transfer-delegate"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I44USDQb)",
+      "windowStartSec": 1731888000,
+      "windowEndSec": 1791698337,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4393475b755abc59287ac42e",
+        "surface:7a379c82ced9cd8d55c8fff8",
+        "surface:0494b8bb60cdfab8a1af214a",
+        "surface:5c9726dbb98bddf72e486cd0",
+        "surface:67b766e4eec65f8a55410973",
+        "surface:9db7e897f8fcb96fa54ebd34"
+      ],
+      "sourcesRefs": [
+        "source:18ee527efd6b646c312a38d0",
+        "source:084da9cead8b8967c1759adb",
+        "source:95eec566716fb821a13a69ed",
+        "source:c0ffea386ff32ee0403f9da3",
+        "source:de57c78a79747c0264bf7a4a",
+        "source:4fd9d627fee995e39a3b7e98",
+        "source:4c35bf1b1e240365aee8c9e2",
+        "source:fd2d84651d1e180f25169e0e",
+        "source:304fdd3ce231610d69612f92",
+        "source:51e44512db47e47f9171cc5b",
+        "source:6cfbf5b907ea954aad00cb70",
+        "source:9e14ed6b6ef1c573a4a63827",
+        "source:7656086e32f9aee774866914",
+        "source:77270eba6bdfb9d11005474d",
+        "source:7ee180168a0952ab6ce2f9b9"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 600,
+      "id": "source:85ce505abe3b5aff63573701",
+      "value": {
+        "label": "Pinned exact bridge-actor native-token freeze reads",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "eth_call isBlocked(address); artifacts research/I44USDQb-usdq-ethereum-{delegate,caller}-isBlocked.json",
+        "excerpt": "isBlocked(delegate 0x72faebf58a62e33c044c37d8d973a961633ea294)=false and isBlocked(LZMulticall 0xacddac6c77318b615f7f6fb9bb67c6833e9c05f1)=false at Ethereum block 26166997, 2026-10-11T05:04:23.000Z; keyless https://api-ethereum-mainnet-erigon.n.dwellir.com. Native token first activity 2024-11-13T15:09:47Z (1731510587) precedes issuer launch November 18. Both packet controls compile to Ethereum TransferDelegate authority 0x72faebf58a62e33c044c37d8d973a961633ea294; the two exact deployment scopes remain separate. Verified delegates and their authorized LZMulticall callers expose no pause/freeze/rate-limit getter and delegate contracts emit no events. Native isBlocked is per-account, so these exact bridge actors were checked; no assertion that all token holders are unfrozen."
+      }
+    },
+    {
+      "_order": 602,
+      "id": "source:9298ae714cbbc62bb23bcc56",
+      "value": {
+        "label": "Exact deployed token displayed event rows",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xc83e27f270cce0a3a3a29521173a83f402c1768b/logs",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "First returned page; 50 records, next_page_params retained",
+        "excerpt": "Exact deployment ethereum:0xc83e27f270cce0a3a3a29521173a83f402c1768b; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-10-11T05:04:23.000000Z through 2026-10-10T18:45:35.000000Z; observed event types: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 603,
+      "id": "source:95eec566716fb821a13a69ed",
+      "value": {
+        "label": "Verified Ethereum transfer delegate",
+        "url": "https://etherscan.io/address/0x72faebf58a62e33c044c37d8d973a961633ea294#events",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Exact verified TransferDelegate ABI",
+        "excerpt": "LZ_MULTI_CALL and delegateTransferFrom; no emitted events or pause/freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 604,
+      "id": "source:acbf6104d0dca310ca7f5096",
+      "value": {
+        "label": "Verified authorized LZMulticall caller",
+        "url": "https://etherscan.io/address/0xacddac6c77318b615f7f6fb9bb67c6833e9c05f1#code",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Complete exact verified LZMulticall ABI",
+        "excerpt": "Verified authorized caller exposes no global pause/freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 605,
+      "id": "source:6d272a69b0fc5f35806a6b49",
+      "value": {
+        "label": "Exact deployed token explorer",
+        "url": "https://etherscan.io/address/0xc83e27f270cce0a3a3a29521173a83f402c1768b#events",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Contract creator / first activity, verified code, displayed latest transaction rows",
+        "excerpt": "Exact deployed token 0xc83e27f270cce0a3a3a29521173a83f402c1768b; bounded displayed page, dynamic Events tab Loading; no empty-tab absence claim."
+      }
+    },
+    {
+      "_order": 608,
+      "id": "source:edd737b71ab42fbe926f944c",
+      "value": {
+        "label": "Verified exact control implementation ABI",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xbae166f5e8b4b6735341446b1405fa779a92d7c7?fields=abi",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Complete function/event ABI",
+        "excerpt": "No global paused/frozen/rate-limit emergency-state getter is exposed by this verified implementation; unsupported getters are not inferred false."
+      }
+    },
+    {
+      "_order": 609,
+      "id": "source:7656086e32f9aee774866914",
+      "value": {
+        "label": "Issuer exact bridge route binding",
+        "url": "https://www.quantoz.com/articles/layerzero-enables-cross-chain-interoperability-for-quantoz-stablecoins-eurq-and-usdq/",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Inherited primary retrieval in predecessor rail cache (recorded 2026-10-11T01:39Z–01:47Z), reviewed at this observation clock; LayerZero/OFT route description",
+        "excerpt": "Ethereum/Polygon LayerZero plus Stargate route."
+      }
+    },
+    {
+      "_order": 610,
+      "id": "source:77270eba6bdfb9d11005474d",
+      "value": {
+        "label": "Issuer launch, conservative review boundary",
+        "url": "https://www.quantoz.com/articles/quantoz-payments-issues-euro-and-us-dollar-stablecoins/",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "News November 18 2024",
+        "excerpt": "Quantoz will start issuing EURQ and USDQ on Monday 18th November."
+      }
+    },
+    {
+      "_order": 611,
+      "id": "source:7ee180168a0952ab6ce2f9b9",
+      "value": {
+        "label": "Issuer displayed announcements",
+        "url": "https://www.quantoz.com/marketing-communications",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Inherited primary retrieval in predecessor rail cache (recorded 2026-10-11T01:39Z–01:47Z), reviewed at this observation clock; Bounded displayed announcements/register",
+        "excerpt": "Quantoz issuer communications register rendered 68 entries, latest publication April 14 2026. Searched displayed issuer communications and the October 1 2025 Ethereum/Polygon LayerZero/Stargate announcement for USDQ/bridge/chain incident, exploit, pause and hack; no exact-control adverse notice found. Bounded register, not exhaustive historical status archive."
+      }
+    },
+    {
+      "_order": 612,
+      "id": "source:18ee527efd6b646c312a38d0",
+      "value": {
+        "label": "Pinned shared Ethereum bridge authority freeze checks",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "research/I44USDQb-usdq-ethereum-{delegate,caller}-isBlocked.json",
+        "excerpt": "Both compiled controls bind Ethereum TransferDelegate. Its exact delegate and Ethereum caller isBlocked checks are also false at Ethereum block 26166997, 2026-10-11T05:04:23.000Z; https://api-ethereum-mainnet-erigon.n.dwellir.com. Polygon counterpart checks are supplemental, not substituted for this shared authority."
+      }
+    },
+    {
+      "_order": 613,
+      "id": "source:de57c78a79747c0264bf7a4a",
+      "value": {
+        "label": "Pinned exact bridge-actor native-token freeze reads",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "eth_call isBlocked(address); artifacts research/I44USDQb-usdq-polygon-{delegate,caller}-isBlocked.json",
+        "excerpt": "isBlocked(Polygon delegate 0x60fccb9b58d5e806ca5cb8bfce721c2274609de4)=false and isBlocked(Polygon LZMulticall 0x8e60b7b64b63cd56b18ebcecadcb79b04919286e)=false at Polygon block 95324670, 2026-10-11T04:17:36.000Z; keyless https://polygon-mainnet.g.alchemy.com/v2/. Polygon token creation March 21 2025 16:05:09Z is later than issuer launch November 18 2024; conservative window uses launch midnight, not later delegate January 2026 creation. Both packet controls compile to Ethereum TransferDelegate authority 0x72faebf58a62e33c044c37d8d973a961633ea294; the two exact deployment scopes remain separate. Verified delegates and their authorized LZMulticall callers expose no pause/freeze/rate-limit getter and delegate contracts emit no events. Native isBlocked is per-account, so these exact bridge actors were checked; no assertion that all token holders are unfrozen."
+      }
+    },
+    {
+      "_order": 614,
+      "id": "source:4fd9d627fee995e39a3b7e98",
+      "value": {
+        "label": "Exact deployed token displayed event rows",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xb291996477504506bf5f583102b5b5ea5d1e40e0/logs",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "First returned page; 50 records, next_page_params retained",
+        "excerpt": "Exact deployment polygon:0xb291996477504506bf5f583102b5b5ea5d1e40e0; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-10-08T17:48:09.000000Z through 2026-09-26T23:48:57.000000Z; observed event types: Approval(address indexed owner, address indexed spender, uint256 value), Mint(address indexed _to, uint256 _amount), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 615,
+      "id": "source:4c35bf1b1e240365aee8c9e2",
+      "value": {
+        "label": "Verified Polygon transfer delegate",
+        "url": "https://polygonscan.com/address/0x60fccb9b58d5e806ca5cb8bfce721c2274609de4#events",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Exact verified TransferDelegate ABI",
+        "excerpt": "LZ_MULTI_CALL and delegateTransferFrom; no emitted events or pause/freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 616,
+      "id": "source:fd2d84651d1e180f25169e0e",
+      "value": {
+        "label": "Verified authorized LZMulticall caller",
+        "url": "https://polygonscan.com/address/0x8e60b7b64b63cd56b18ebcecadcb79b04919286e#code",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Complete exact verified LZMulticall ABI",
+        "excerpt": "Verified authorized caller exposes no global pause/freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 617,
+      "id": "source:304fdd3ce231610d69612f92",
+      "value": {
+        "label": "Exact deployed token explorer",
+        "url": "https://polygonscan.com/address/0xb291996477504506bf5f583102b5b5ea5d1e40e0#events",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Contract creator / first activity, verified code, displayed latest transaction rows",
+        "excerpt": "Exact deployed token 0xb291996477504506bf5f583102b5b5ea5d1e40e0; bounded displayed page, dynamic Events tab Loading; no empty-tab absence claim."
+      }
+    },
+    {
+      "_order": 618,
+      "id": "source:51e44512db47e47f9171cc5b",
+      "value": {
+        "label": "Exact Polygon token creation receipt",
+        "url": "https://polygonscan.com/tx/0x8362797842f45309e150e06298b2c10eb9ea77375efbe762becab00f82ff43d6",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Contract Created / block 69326454 / Timestamp",
+        "excerpt": "Mar-21-2025 04:05:09 PM +UTC; Quantoz Payments: USDQ Token created."
+      }
+    },
+    {
+      "_order": 619,
+      "id": "source:9e14ed6b6ef1c573a4a63827",
+      "value": {
+        "label": "Verified exact control implementation ABI",
+        "url": "https://sourcify.dev/server/v2/contract/137/0x43f2f77664c29626f4756f6b22fa73dbd59306b0?fields=abi",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Complete function/event ABI",
+        "excerpt": "No global paused/frozen/rate-limit emergency-state getter is exposed by this verified implementation; unsupported getters are not inferred false."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 320,
+      "id": "surface:4393475b755abc59287ac42e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.quantoz.com/marketing-communications",
+        "finding": "Quantoz issuer communications register rendered 68 entries, latest publication April 14 2026. Searched displayed issuer communications and the October 1 2025 Ethereum/Polygon LayerZero/Stargate announcement for USDQ/bridge/chain incident, exploit, pause and hack; no exact-control adverse notice found. Bounded register, not exhaustive historical status archive."
+      }
+    },
+    {
+      "_order": 324,
+      "id": "surface:96f728609966dbac82602b4b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0xc83e27f270cce0a3a3a29521173a83f402c1768b#events",
+        "finding": "Exact deployment ethereum:0xc83e27f270cce0a3a3a29521173a83f402c1768b; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-10-11T05:04:23.000000Z through 2026-10-10T18:45:35.000000Z; observed event types: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; no lifetime census asserted. isBlocked(delegate 0x72faebf58a62e33c044c37d8d973a961633ea294)=false and isBlocked(LZMulticall 0xacddac6c77318b615f7f6fb9bb67c6833e9c05f1)=false at Ethereum block 26166997, 2026-10-11T05:04:23.000Z; keyless https://api-ethereum-mainnet-erigon.n.dwellir.com. Native token first activity 2024-11-13T15:09:47Z (1731510587) precedes issuer launch November 18. Both packet controls compile to Ethereum TransferDelegate authority 0x72faebf58a62e33c044c37d8d973a961633ea294; the two exact deployment scopes remain separate. Verified delegates and their authorized LZMulticall callers expose no pause/freeze/rate-limit getter and delegate contracts emit no events. Native isBlocked is per-account, so these exact bridge actors were checked; no assertion that all token holders are unfrozen."
+      }
+    },
+    {
+      "_order": 325,
+      "id": "surface:df9bff48d6e243d5f5175667",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xc83e27f270cce0a3a3a29521173a83f402c1768b/logs",
+        "finding": "Exact-address displayed decoded logs first page only; pagination not exhausted. Exact deployment ethereum:0xc83e27f270cce0a3a3a29521173a83f402c1768b; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-10-11T05:04:23.000000Z through 2026-10-10T18:45:35.000000Z; observed event types: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 326,
+      "id": "surface:67b766e4eec65f8a55410973",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0xb291996477504506bf5f583102b5b5ea5d1e40e0#events",
+        "finding": "Exact deployment polygon:0xb291996477504506bf5f583102b5b5ea5d1e40e0; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-10-08T17:48:09.000000Z through 2026-09-26T23:48:57.000000Z; observed event types: Approval(address indexed owner, address indexed spender, uint256 value), Mint(address indexed _to, uint256 _amount), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; no lifetime census asserted. isBlocked(Polygon delegate 0x60fccb9b58d5e806ca5cb8bfce721c2274609de4)=false and isBlocked(Polygon LZMulticall 0x8e60b7b64b63cd56b18ebcecadcb79b04919286e)=false at Polygon block 95324670, 2026-10-11T04:17:36.000Z; keyless https://polygon-mainnet.g.alchemy.com/v2/. Polygon token creation March 21 2025 16:05:09Z is later than issuer launch November 18 2024; conservative window uses launch midnight, not later delegate January 2026 creation. Both packet controls compile to Ethereum TransferDelegate authority 0x72faebf58a62e33c044c37d8d973a961633ea294; the two exact deployment scopes remain separate. Verified delegates and their authorized LZMulticall callers expose no pause/freeze/rate-limit getter and delegate contracts emit no events. Native isBlocked is per-account, so these exact bridge actors were checked; no assertion that all token holders are unfrozen. Both compiled controls bind Ethereum TransferDelegate. Its exact delegate and Ethereum caller isBlocked checks are also false at Ethereum block 26166997, 2026-10-11T05:04:23.000Z; https://api-ethereum-mainnet-erigon.n.dwellir.com. Polygon counterpart checks are supplemental, not substituted for this shared authority."
+      }
+    },
+    {
+      "_order": 327,
+      "id": "surface:9db7e897f8fcb96fa54ebd34",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xb291996477504506bf5f583102b5b5ea5d1e40e0/logs",
+        "finding": "Exact-address displayed decoded logs first page only; pagination not exhausted. Exact deployment polygon:0xb291996477504506bf5f583102b5b5ea5d1e40e0; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-10-08T17:48:09.000000Z through 2026-09-26T23:48:57.000000Z; observed event types: Approval(address indexed owner, address indexed spender, uint256 value), Mint(address indexed _to, uint256 _amount), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; no lifetime census asserted."
+      }
+    }
+  ]
+}

@@ -66,38 +66,10 @@ function kinesisObservedAt(payload: unknown, nowSec: number): number {
   return Math.floor(timestamp);
 }
 
-function isAsciiDigit(code: number): boolean {
-  return code >= 48 && code <= 57;
-}
-
-function isCanonicalKinesisNumber(value: string): boolean {
-  const decimalIndex = value.indexOf(".");
-  const integerEnd = decimalIndex === -1 ? value.length : decimalIndex;
-  if (integerEnd === 0) return false;
-
-  const firstCode = value.charCodeAt(0);
-  if (firstCode === 48) {
-    if (integerEnd !== 1) return false;
-  } else if (firstCode < 49 || firstCode > 57) {
-    return false;
-  }
-  for (let index = 1; index < integerEnd; index += 1) {
-    if (!isAsciiDigit(value.charCodeAt(index))) return false;
-  }
-
-  if (decimalIndex === -1 || decimalIndex === value.length - 1) {
-    return decimalIndex === -1;
-  }
-  for (let index = decimalIndex + 1; index < value.length; index += 1) {
-    if (!isAsciiDigit(value.charCodeAt(index))) return false;
-  }
-  return true;
-}
-
 function decodeKinesisNumber(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value !== "string" || value.length === 0 || value.trim() !== value) return null;
-  if (!isCanonicalKinesisNumber(value)) return null;
+  if (!/^(?:0|[1-9]\d*)$/.test(value) && !/^(?:0|[1-9]\d*)\.\d+$/.test(value)) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -163,6 +135,7 @@ export async function syncKinesisSupply(
   let synced = 0;
   let failed = 0;
   let skipped = 0;
+  let olderLedgers = 0;
   let invalidPayloads = 0;
   let invalidPayloadReason: string | undefined;
   let fetchFailures = 0;
@@ -235,17 +208,24 @@ export async function syncKinesisSupply(
       const nowSec = Math.floor(Date.now() / 1000);
       const stablecoinId = isKinesisWrapperSupplyCutoverActive(config.stablecoinId, runStartedAt)
         ? config.nativeProgramId : config.stablecoinId;
-      await runWithOverloadRetry(
+      const write = await runWithOverloadRetry(
         () =>
           db
             .prepare(
-              "INSERT OR REPLACE INTO onchain_supply (stablecoin_id, chain, supply, updated_at) VALUES (?, ?, ?, ?)",
+              `INSERT INTO onchain_supply (stablecoin_id, chain, supply, updated_at) VALUES (?, ?, ?, ?)
+               ON CONFLICT(stablecoin_id, chain) DO UPDATE SET supply = excluded.supply, updated_at = excluded.updated_at
+               WHERE excluded.updated_at >= onchain_supply.updated_at`,
             )
             .bind(stablecoinId, config.chain, parsed.circulation, observedAt)
             .run(),
         3,
         signal,
       );
+      if (write.meta.changes === 0) {
+        olderLedgers++;
+        chainResults.push({ chain: config.chain, status: "skipped", reason: "older-ledger" });
+        continue;
+      }
       outputPublishedAt = nowSec;
     } catch (err) {
       if (signal.aborted) throw err instanceof Error ? err : new Error(String(err));
@@ -286,8 +266,8 @@ export async function syncKinesisSupply(
       ...(outputPublishedAt != null ? { outputPublishedAt } : {}),
       synced,
       failed,
-      skipped,
-      reason: reason ?? "supply-synced",
+      skipped: skipped + olderLedgers,
+      reason: reason ?? (olderLedgers > 0 ? "older-ledger" : "supply-synced"),
       chains: chainResults,
     },
   });

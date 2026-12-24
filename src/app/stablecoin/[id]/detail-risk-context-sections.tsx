@@ -23,7 +23,7 @@ import { IntentLink } from "@/components/intent-link";
 import { LazySection } from "@/components/lazy-section";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
+import type { ReadyDetailViewModel } from "@/lib/stablecoin-detail-view-model-types";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { describeReserveScoreAdmission, resolveReviewedReserveScoreAttribution } from "@/lib/reserve-score-admission";
@@ -64,8 +64,6 @@ export function FailureScenarioDossierLink({ coinId, id }: { coinId: string; id?
     </p>
   );
 }
-
-type ReadyDetailViewModel = Extract<StablecoinDetailViewModel, { status: "ready" }>;
 
 /** Beyond this many reviewed slices Reserves outgrows the Safety Score card, so the two stack. */
 const PAIRED_RESERVES_MAX_SLICES = 5;

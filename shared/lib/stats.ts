@@ -101,14 +101,3 @@ export function percentileLinear(values: readonly number[], percentile: number):
   const weight = position - lowerIndex;
   return samples[lowerIndex] + (samples[upperIndex] - samples[lowerIndex]) * weight;
 }
-
-/**
- * Percentage helper: numerator / denominator * 100.
- * Returns a 0-100 percentage (not a 0-1 ratio); do not adopt for ratio-based callers
- * such as depeg-resolver-review/summary.ts's local `pct`, which returns num/den.
- * Returns null when either input is non-finite or the denominator is zero.
- */
-export function pct(numerator: number, denominator: number): number | null {
-  const value = ratio(numerator, denominator);
-  return value == null ? null : ratioToPercentage(value);
-}

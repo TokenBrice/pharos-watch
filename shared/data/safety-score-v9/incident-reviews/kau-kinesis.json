@@ -1,0 +1,85 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 158,
+      "reviewId": "i32kaub-kau-kinesis-b4b937c5cec9401b893d-20261011",
+      "assetId": "kau-kinesis",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x14dab79fd7b7b3f748d434812fd6a9aac460ea52",
+        "controlIds": [
+          "kau-ethereum-default-admin-eoa",
+          "kau-ethereum-minter-eoa"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:02:18Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I32KAUb)",
+      "windowStartSec": 1757562671,
+      "windowEndSec": 1791698538,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:414d93e2bc67d5debbbe6d8e",
+        "surface:c90ddc246eb77e5775bb8ff1",
+        "surface:f0e2daa16c2cff3343bbc94b"
+      ],
+      "sourcesRefs": [
+        "source:a92cda7148f565e5ae522334",
+        "source:f194aa0b278c0c3212cb24ed",
+        "source:16d0cd9a0da482e79a0afbbd",
+        "source:de5d6337722d736b2e74e15d",
+        "source:4698816679b6a14a9ca2d4ab",
+        "source:88a467ce79ab64e420c7ae9f",
+        "source:766cd2605c775de62747d186",
+        "source:4a4f2bc1a846b1a82799ef67",
+        "source:932c474898004c8d6a0cd043"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 663,
+      "id": "source:a92cda7148f565e5ae522334",
+      "value": {
+        "label": "Pinned token and bound registry emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:58:05.835Z",
+        "location": "Artifacts agents/curation-campaign/I32KAUb-kms-paused.json; I32KAUb-ethereum-rail-identities.json; I32KAUb-kms-registry-paused.json",
+        "excerpt": "Exact token paused()=false at ethereum block 26165734, hash 0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712, timestamp 2026-10-11T00:50:59.000Z; https://api-ethereum-mainnet-erigon.n.dwellir.com; artifact I32KAUb-kms-paused.json observed 2026-10-11T05:29:03.907Z. Exact bound AccessRegistry 0xbdac11e1b2bb8d61bdef18ece5d1bc88387ab458 paused()=false at block 26167093, hash 0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp 2026-10-11T05:23:35.000Z; artifact I32KAUb-kms-registry-paused.json observed 2026-10-11T05:58:05.835Z. Verified ERC20F exposes pause/recovery; bound DenyList exposes registry pause and account deny-list, not a blanket frozen or rate-limit flag. Registry hasAccess() is account-specific; no claim that every account is permitted, no freeze lookthrough or custody-clean conclusion."
+      }
+    },
+    {
+      "_order": 665,
+      "id": "source:16d0cd9a0da482e79a0afbbd",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x14dab79fd7b7b3f748d434812fd6a9aac460ea52/logs",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "First returned decoded explorer event page; pagination retained",
+        "excerpt": "Inspected 50 displayed decoded explorer/API event rows: AccessRegistryUpdated, Approval, RoleGranted, Transfer. Latest/oldest blocks 26103877/24869087; next-page cursor {\"index\":443,\"block_number\":24869087,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census."
+      }
+    },
+    {
+      "_order": 668,
+      "id": "source:88a467ce79ab64e420c7ae9f",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://etherscan.io/tx/0xb13d4a229f3e63d83c7d47583421072ce375d9a42ba70f4b7ed8bb75a5865d34",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "Creation/first activity block 23337251",
+        "excerpt": "Exact deployment first activity 2025-09-11T03:51:11Z, block 23337251; independently retrieved now, consistent with predecessor I32KAU provenance."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 353,
+      "id": "surface:f0e2daa16c2cff3343bbc94b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x14dab79fd7b7b3f748d434812fd6a9aac460ea52/logs",
+        "finding": "Inspected 50 displayed decoded explorer/API event rows: AccessRegistryUpdated, Approval, RoleGranted, Transfer. Latest/oldest blocks 26103877/24869087; next-page cursor {\"index\":443,\"block_number\":24869087,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census. Exact token paused()=false at ethereum block 26165734, hash 0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712, timestamp 2026-10-11T00:50:59.000Z; https://api-ethereum-mainnet-erigon.n.dwellir.com; artifact I32KAUb-kms-paused.json observed 2026-10-11T05:29:03.907Z. Exact bound AccessRegistry 0xbdac11e1b2bb8d61bdef18ece5d1bc88387ab458 paused()=false at block 26167093, hash 0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp 2026-10-11T05:23:35.000Z; artifact I32KAUb-kms-registry-paused.json observed 2026-10-11T05:58:05.835Z. Verified ERC20F exposes pause/recovery; bound DenyList exposes registry pause and account deny-list, not a blanket frozen or rate-limit flag. Registry hasAccess() is account-specific; no claim that every account is permitted, no freeze lookthrough or custody-clean conclusion."
+      }
+    }
+  ]
+}

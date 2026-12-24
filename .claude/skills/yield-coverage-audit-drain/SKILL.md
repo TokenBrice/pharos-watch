@@ -1,1 +1,1 @@
-../../../.codex/skills/yield-coverage-audit-drain/SKILL.md
+../../../.agents/skills/yield-coverage-audit-drain/SKILL.md

@@ -1,0 +1,144 @@
+{
+  "entries": [
+    {
+      "_order": 511,
+      "id": "uw-meusd-mezo-881509c484b0c573",
+      "assetId": "meusd-mezo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:26756f39072e8bc2e09da2d2",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R08)",
+      "sourcesRefs": [
+        "source:65e1edd5da07cc2605d4ec9d",
+        "source:7f02aa13191134cee3b9009c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ba01bae69f2eacb66c01a7f9",
+        "surface:2307af11c655f640caff057d",
+        "surface:35bb9b1d404813b76c0a6778",
+        "surface:835bff886f34345609ebc719",
+        "surface:579ce1e3c39eca471deb4e21",
+        "surface:9dbcd90fcb3aaaf489617b77"
+      ],
+      "rationale": "No maximum liquidityHorizon for the entire BTC-in-ActivePool reserve slice is specified. Redemptions require TCR >=110%, eligible Troves and feasible iteration/gas limits; some MUSD can remain unredeemed. Terms disclaim availability/reliability. Native BTC being transferable and an individual successful redemption do not bound realization of the whole protocol collateral slice."
+    },
+    {
+      "_order": 512,
+      "id": "uw-meusd-mezo-0a03c0b848509961",
+      "assetId": "meusd-mezo",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R08)",
+      "sourcesRefs": [
+        "source:2c697add0295da261db7503d",
+        "source:7f02aa13191134cee3b9009c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ba01bae69f2eacb66c01a7f9",
+        "surface:9dbcd90fcb3aaaf489617b77",
+        "surface:835bff886f34345609ebc719",
+        "surface:579ce1e3c39eca471deb4e21",
+        "surface:b3f9dd693b78ab0772810eeb",
+        "surface:bad51ae5b5eadb2577f437bf"
+      ],
+      "rationale": "No whole-supply reconciliation procedure and actual recurring cadence is published for all MUSD mint paths and cross-chain liabilities on a common backing observation clock. Docs disclose Trove accounting; security audits are not financial reconciliation. The owner-controlled mint list additionally authorizes InterestRateManager and EnclaveDebtManager. Per-position debt/fees and NTT lock/burn mechanics do not establish full supply-to-backing assurance or justify not-applicable."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 565,
+      "id": "source:65e1edd5da07cc2605d4ec9d",
+      "value": {
+        "url": "https://mezo.org/docs/developers/musd/musd-redemptions/",
+        "observedAt": "2026-10-03T22:56:02Z",
+        "datumAsOf": null,
+        "location": "Common Issues: TCR condition",
+        "excerpt": "System TCR is below 110%. Wait until it recovers.",
+        "assertion": "Redemption is conditional on system collateralization and eligible Troves; no maximum realization horizon for the entire ActivePool BTC slice is specified."
+      }
+    },
+    {
+      "_order": 566,
+      "id": "source:7f02aa13191134cee3b9009c",
+      "value": {
+        "url": "https://mezo.org/legal/terms",
+        "observedAt": "2026-10-03T22:56:03Z",
+        "datumAsOf": "2026-03-16",
+        "location": "Section 3.1.1 MUSD Protocol",
+        "excerpt": "We are not responsible for minting nor redemption of MUSD, which instead occurs through smart contract interactions.",
+        "assertion": "Terms describe automated mint/redemption; they do not add a financial assurance or whole-supply reconciliation report/cadence."
+      }
+    },
+    {
+      "_order": 567,
+      "id": "source:2c697add0295da261db7503d",
+      "value": {
+        "url": "https://mezo.org/docs/developers/musd/",
+        "observedAt": "2026-10-03T22:56:02Z",
+        "datumAsOf": null,
+        "location": "Architectural Overview",
+        "excerpt": "The BTC is routed to the `ActivePool`, where it stays until a user either:",
+        "assertion": "Documents per-Trove collateral/debt mechanisms, not a dated whole-supply reconciliation cadence covering owner-authorized mint paths and bridged liabilities."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1498,
+      "id": "surface:ba01bae69f2eacb66c01a7f9",
+      "value": "https://mezo.org/docs/developers/musd/"
+    },
+    {
+      "_order": 1499,
+      "id": "surface:2307af11c655f640caff057d",
+      "value": "https://mezo.org/docs/developers/musd/musd-redemptions/"
+    },
+    {
+      "_order": 1500,
+      "id": "surface:35bb9b1d404813b76c0a6778",
+      "value": "https://mezo.org/docs/users/borrow/"
+    },
+    {
+      "_order": 1501,
+      "id": "surface:835bff886f34345609ebc719",
+      "value": "https://mezo.org/docs/users/resources/audits/"
+    },
+    {
+      "_order": 1502,
+      "id": "surface:579ce1e3c39eca471deb4e21",
+      "value": "https://mezo.org/legal/terms"
+    },
+    {
+      "_order": 1503,
+      "id": "surface:9dbcd90fcb3aaaf489617b77",
+      "value": "https://mezo.org/docs/users/resources/contracts-reference"
+    },
+    {
+      "_order": 1504,
+      "id": "surface:b3f9dd693b78ab0772810eeb",
+      "value": "https://raw.githubusercontent.com/mezo-org/ntt-bridge-musd-mainnet/main/deployment.json"
+    },
+    {
+      "_order": 1505,
+      "id": "surface:bad51ae5b5eadb2577f437bf",
+      "value": "https://api.explorer.mezo.org/api/v2/smart-contracts/0x3ea98a11d349b515e628c1cc74ca999230744c43"
+    }
+  ]
+}

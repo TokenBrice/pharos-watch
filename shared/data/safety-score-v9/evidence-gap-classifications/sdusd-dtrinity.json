@@ -1,0 +1,181 @@
+{
+  "entries": [
+    {
+      "_order": 634,
+      "id": "uw-sdusd-dtrinity-f2288cd4abe3c73e",
+      "assetId": "sdusd-dtrinity",
+      "scope": {
+        "componentKey": "access:transfer",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:transfer",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-04T00:08:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R35)",
+      "sourcesRefs": [
+        "source:5a912da205f1f0187cc30ba5",
+        "source:18fd95b2302f97e2e29c9bea"
+      ]
+    },
+    {
+      "_order": 692,
+      "id": "uw-sdusd-dtrinity-02a8280e0601e237",
+      "assetId": "sdusd-dtrinity",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:4de57642127ec5384ce3e34a",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R80)",
+      "sourcesRefs": [
+        "source:da6a474fec9d6b6eec055a0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:65dbcf236ff4fd6b1b7f9a90",
+        "surface:f86d518b7183d4a0f3d9c4bb",
+        "surface:e81ba056813ec60b5662989c",
+        "surface:c8b04a542a4813ffc6abf7d6",
+        "surface:e936ad9827f5e5a392767133",
+        "surface:2d3027aba2faa7c9d68227f4",
+        "surface:caa92d9909d690ac714c1fcb"
+      ],
+      "rationale": "Exact sdUSD whole-position liquidity horizon is not published. Permissionless atomic unstaking is contingent on available dLEND liquidity and is not a guaranteed current realization bound."
+    },
+    {
+      "_order": 693,
+      "id": "uw-sdusd-dtrinity-b4c8c9c2759ba8f8",
+      "assetId": "sdusd-dtrinity",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R80)",
+      "sourcesRefs": [
+        "source:dc2081bc14c1b22aa53806d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:65dbcf236ff4fd6b1b7f9a90",
+        "surface:f86d518b7183d4a0f3d9c4bb",
+        "surface:e81ba056813ec60b5662989c",
+        "surface:c8b04a542a4813ffc6abf7d6",
+        "surface:e936ad9827f5e5a392767133",
+        "surface:2d3027aba2faa7c9d68227f4",
+        "surface:caa92d9909d690ac714c1fcb"
+      ],
+      "rationale": "Exact whole-sdUSD allocation legal segregation/bankruptcy remoteness, leverage and reuse/correlation bounds are not published. dLEND default collateral rehypothecation settings and loan LTVs are not an exhaustive current sdUSD allocation certificate; technical noncustody is not legal escrow."
+    },
+    {
+      "_order": 1177,
+      "id": "campaign-lane21-sdusd-rehypothecation-20261009",
+      "assetId": "sdusd-dtrinity",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "rehypothecationCorrelation",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "rehypothecationCorrelation"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:39:47Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane21Finchain)",
+      "sourcesRefs": [
+        "source:a79c77ab6eea59ec5a092ab5",
+        "source:718b2cc6e43896475c1f3180"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 671,
+      "id": "source:5a912da205f1f0187cc30ba5",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/252/0x58acc2600835211dcb5847c5fa422791fd492409?fields=sources",
+        "observedAt": "2026-10-04T00:08:07Z",
+        "datumAsOf": null,
+        "location": "TransparentUpgradeableProxy.sol upgradeTo",
+        "excerpt": "function upgradeTo(address newImplementation) external ifAdmin {",
+        "assertion": "Declared Ethereum/Fraxtal sdUSD holder-transfer posture is restrictable via live proxy replacement. Both public deployment reviews already exist; captured aggregate-only supply lacks the authoritative material scope needed by extension-transfer.ts:145-151."
+      }
+    },
+    {
+      "_order": 672,
+      "id": "source:18fd95b2302f97e2e29c9bea",
+      "value": {
+        "url": "https://docs.dtrinity.org/protocol-components/sdusd",
+        "observedAt": "2026-10-04T00:08:07Z",
+        "datumAsOf": null,
+        "location": "Overview and supported deployment table",
+        "excerpt": "dSTAKE and sdUSD deployments are chain-isolated by design to mitigate network-specific risks, similar to dUSD’s architecture.",
+        "assertion": "Published Ethereum and Fraxtal receipt identities match catalog. Fresh Ethereum block 26115282 and Fraxtal block 42130780 confirm unchanged implementations and nonzero ProxyAdmins; issuer evidence cannot author the current runtime census packet."
+      }
+    },
+    {
+      "_order": 739,
+      "id": "source:da6a474fec9d6b6eec055a0e",
+      "value": {
+        "url": "https://docs.dtrinity.org/protocol-components/sdusd",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": null,
+        "location": "Issuer public documentation",
+        "excerpt": "unstaking capacity is based on unutilized liquidity that’s available for withdrawal from dLEND.",
+        "assertion": "Discloses utilization-dependent withdrawal, not a whole-position time bound."
+      }
+    },
+    {
+      "_order": 740,
+      "id": "source:dc2081bc14c1b22aa53806d8",
+      "value": {
+        "url": "https://docs.dtrinity.org/informational/terms-of-use",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": null,
+        "location": "Issuer public documentation",
+        "excerpt": "No fiduciary duties",
+        "assertion": "Nearby legal disclaimer does not establish whole-allocation segregation or remoteness."
+      }
+    },
+    {
+      "_order": 1242,
+      "id": "source:a79c77ab6eea59ec5a092ab5",
+      "value": {
+        "url": "https://docs.dtrinity.org/protocol-components/sdusd",
+        "observedAt": "2026-10-09T10:39:47Z",
+        "datumAsOf": null,
+        "location": "Overview; Vault Strategy / Risk Management",
+        "excerpt": "dUSD in the vault is automatically supplied into dLEND ... sdUSD holders are effectively dUSD lenders. If dLEND incurs bad debt, dUSD lenders and sdUSD holders could be exposed to potential losses.",
+        "assertion": "The issuer explicitly discloses lender-capital reuse and borrower bad-debt exposure, not segregated idle-token custody or no reuse."
+      }
+    },
+    {
+      "_order": 1243,
+      "id": "source:718b2cc6e43896475c1f3180",
+      "value": {
+        "url": "https://docs.dtrinity.org/protocol-components/dlend",
+        "observedAt": "2026-10-09T10:39:47Z",
+        "datumAsOf": null,
+        "location": "Overview; Risk Management; Collateral Assets",
+        "excerpt": "lenders earn yield by supplying dUSD into a shared pool while others borrow dUSD from that pool by supplying one or more collateral assets. ... Lending deposits are also over-collateralized ... crypto, stablecoins, yieldcoins, liquid staking tokens (LST), liquid restaking tokens (LRT), Pendle principal tokens (PT), and tokenized real-world assets (RWA).",
+        "assertion": "Public primary documentation supplies the mixed overcollateralized lending reuse model; restrictions on reusing borrower collateral do not prohibit lending supplier dUSD. Whole-allocation/current reach proof remains a separate prerequisite."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

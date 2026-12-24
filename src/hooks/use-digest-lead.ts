@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useDailyDigest, useDigestArchive } from "@/hooks/api-hooks";
+import { useDigestArchive } from "@/hooks/api-hooks";
 import { formatLongDate } from "@shared/lib/format";
 import type { DigestContentEntry } from "@shared/types/digest";
 
@@ -11,32 +11,56 @@ export function digestDateSlug(ts: number): string {
 
 /**
  * Pick the displayed lead once, for both the archive lead and the masthead, so
- * the nameplate's issue number and date always describe that same edition.
- * `initialLead` holds the first render until a newer live edition arrives.
+ * the nameplate's issue number, date, and model credit always describe that
+ * same edition. `initialLead` holds the first render until a newer live edition
+ * or same-day rerun arrives from the archive query.
  */
 export function useDigestLead(initialLead?: DigestContentEntry) {
   const [seed] = useState(initialLead);
   const archiveQuery = useDigestArchive();
-  const { data: dailyLead } = useDailyDigest();
-  const archiveLead = seed ? archiveQuery.data?.digests.find((entry) => entry.digestType !== "weekly") : null;
-  const liveLead = archiveLead && (!dailyLead?.digest || !dailyLead.generatedAt || archiveLead.generatedAt > dailyLead.generatedAt)
+  const archiveLead = archiveQuery.data?.digests.find((entry) => entry.digestType !== "weekly") ?? null;
+  const liveLead = archiveLead?.digestText && archiveLead.generatedAt
     ? { ...archiveLead, digest: archiveLead.digestText }
-    : dailyLead;
-  const liveSlug = liveLead?.digest && liveLead.generatedAt ? digestDateSlug(liveLead.generatedAt) : null;
+    : null;
+  const liveSlug = liveLead ? digestDateSlug(liveLead.generatedAt) : null;
   const seedData = seed ? {
-    digest: seed.text, digestTitle: seed.title, digestExtended: seed.extended, generatedAt: seed.generatedAt,
+    digest: seed.text,
+    digestTitle: seed.title,
+    digestExtended: seed.extended,
+    generatedAt: seed.generatedAt,
   } : null;
-  const lead = liveSlug && (!seed || liveSlug > seed.date) ? liveLead : seedData && liveSlug === seed?.date ? {
-    ...seedData,
-    riskSignal: liveLead?.riskSignal,
-    riskTape: liveLead?.riskTape,
-    nextTriggers: liveLead?.nextTriggers,
-  } : seedData;
+
+  // Replace atomically on a newer UTC date or a same-day rerun (higher generatedAt).
+  const replacesSeed = liveLead !== null && liveSlug !== null && (
+    !seed
+    || liveSlug > seed.date
+    || (liveSlug === seed.date && liveLead.generatedAt > seed.generatedAt)
+  );
+  const enrichesSameEdition = !replacesSeed && seedData !== null && liveLead !== null
+    && liveSlug === seed?.date && liveLead.generatedAt === seed?.generatedAt;
+
+  const lead = replacesSeed
+    ? liveLead
+    : enrichesSameEdition
+      ? {
+          ...seedData,
+          riskSignal: liveLead.riskSignal,
+          riskTape: liveLead.riskTape,
+          nextTriggers: liveLead.nextTriggers,
+          forwardLookOutcomes: liveLead.forwardLookOutcomes,
+        }
+      : seedData;
+
   const leadSlug = lead?.generatedAt ? digestDateSlug(lead.generatedAt) : null;
   const leadDate = lead?.generatedAt ? formatLongDate(new Date(lead.generatedAt * 1000), { utc: true }) : null;
   // The nameplate reads the source edition actually displayed, never a separate read.
-  const showsLiveEdition = liveSlug !== null && (!seed || liveSlug > seed.date);
-  const editionNumber = showsLiveEdition ? (liveLead?.editionNumber ?? null) : (seed?.editionNumber ?? null);
-  const editionDate = showsLiveEdition ? liveSlug : (seed?.date ?? null);
-  return { lead, leadSlug, leadDate, editionNumber, editionDate, archiveQuery };
+  const editionNumber = replacesSeed ? (liveLead.editionNumber ?? null) : (seed?.editionNumber ?? null);
+  const editionDate = replacesSeed ? liveSlug : (seed?.date ?? null);
+  const servedModel = replacesSeed
+    ? (liveLead.llm?.servedModel ?? null)
+    : enrichesSameEdition
+      ? (liveLead.llm?.servedModel ?? seed?.llm?.servedModel ?? null)
+      : (seed?.llm?.servedModel ?? null);
+
+  return { lead, leadSlug, leadDate, editionNumber, editionDate, servedModel, archiveQuery };
 }

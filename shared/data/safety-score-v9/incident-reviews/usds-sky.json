@@ -1,0 +1,560 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 234,
+      "reviewId": "i06usdsb-usds-sky-401d8e83aec65cfe75b1-20261011",
+      "assetId": "usds-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "unichain:0x7e10036acc4b56d4dfca3b77810356ce52313f9c",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1745994447,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8aba7cb35345db813a52c372",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:930db1d02e65b3cf7a96d25d",
+        "surface:bb773de77aa9270e992a160e",
+        "surface:5b250feb0cfeb757b5f50b23"
+      ],
+      "sourcesRefs": [
+        "source:46b36313b65d03fe5f60fa6c",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:55cc22f1da0c5c7d46a861b0",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:7d86cfd31b320af75d95a9bb",
+        "source:612db081e45082f0cac6bc5c",
+        "source:4dc7e23161e20da5d22f20d1",
+        "source:766247ce47b6437c2586d230"
+      ]
+    },
+    {
+      "_order": 235,
+      "reviewId": "i06usdsb-usds-sky-7ea0a1a75bdaaebd753d-20261011",
+      "assetId": "usds-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x6491c05a82219b8d1479057361ff1654749b876b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1737544573,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8aba7cb35345db813a52c372",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:8d32d81477764df907a6be17",
+        "surface:512666515eeee6134e28b033",
+        "surface:0c3a2155fac9ba2fa6fb1550"
+      ],
+      "sourcesRefs": [
+        "source:150333ef48e0d593e03c38a7",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:918cb084e3e7aa0cc527b152",
+        "source:f29b37154c07625aa9c97510",
+        "source:ef117bfb01d661fa6e6ea236",
+        "source:bbcd660ba1e6cde23bf85cb9",
+        "source:55cc22f1da0c5c7d46a861b0",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:0987485480cf4b496aa0b266"
+      ]
+    },
+    {
+      "_order": 236,
+      "reviewId": "i06usdsb-usds-sky-bb9c8747271e9b75cf98-20261011",
+      "assetId": "usds-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x820c137fa70c8691f0e44dc420a5e53c168921dc",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1728558915,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8aba7cb35345db813a52c372",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:c90c71ee988150f05925a8db",
+        "surface:75b06b90c159f11670f87429",
+        "surface:1217c20da05ee424dfcea0b5"
+      ],
+      "sourcesRefs": [
+        "source:59c0c2f4d49200a0db10c688",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:014c89c06d101f19c43d1e62",
+        "source:4a064f6c5859c061f5fcd531",
+        "source:1c385e04d74e0489d7b7db61",
+        "source:e3744db09eee7786bbf6bd89",
+        "source:55cc22f1da0c5c7d46a861b0",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:7552a836c45700c2e1705ae6"
+      ]
+    },
+    {
+      "_order": 237,
+      "reviewId": "i06usdsb-usds-sky-ee9b07b8ba479a5d480c-20261011",
+      "assetId": "usds-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x4f13a96ec5c4cf34e442b46bbd98a0791f20edc3",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1745995631,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8aba7cb35345db813a52c372",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:4d7d9e6cf239142beed2f8ff",
+        "surface:c6852c627172f03c9a176c3e",
+        "surface:9304f9325797f8a4a7c6d206"
+      ],
+      "sourcesRefs": [
+        "source:d9b74e2f200af4a5389102b8",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:55cc22f1da0c5c7d46a861b0",
+        "source:3b387f3a77110511df4279c1",
+        "source:683de60debc1a9202104ba02",
+        "source:02ea2805d45ab315b4f65803",
+        "source:647b18ad4022c2b0c32b60f4",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:3dbd49c47e7c623fc6b87b4d"
+      ]
+    },
+    {
+      "_order": 568,
+      "reviewId": "h06lusd-usds-sky-e6f4daf485a27cc7be39-20261011",
+      "assetId": "usds-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:43:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H06LUSD)",
+      "windowStartSec": 1762506537,
+      "windowEndSec": 1791715426,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d1378df31cd02a85c1eb4b33",
+        "surface:8a4fe7aaa21faf4fa92e479a",
+        "surface:c48e14d65af00168295f581a"
+      ],
+      "sourcesRefs": [
+        "source:ffa9b0f3cbead581ae6c9416",
+        "source:4f1f63ae16cf2c63a2582bd6",
+        "source:8a98ce661222cd84645fd6d2",
+        "source:b85cee0fda0003ee96c4b96b",
+        "source:91777ea0582b172526db9a78",
+        "source:6412f89605791db9b3620e4f",
+        "source:aed061ae3438192d54d5af77",
+        "source:e6aaa52964ab519ef64aefd1",
+        "source:2c8e35cb20871f898cb361ef",
+        "source:52cc02f86a5cc010b433f6cc",
+        "source:8f94e2aee8f2a071beddcd3a"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1078,
+      "id": "source:7d86cfd31b320af75d95a9bb",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x7e10036acc4b56d4dfca3b77810356ce52313f9c/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 56366746; controller ERC20BridgeInitiated 52612800. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1079,
+      "id": "source:612db081e45082f0cac6bc5c",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0xa13152006d0216fe4627a0d3b006087a6a55d752/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 56366746; controller ERC20BridgeInitiated 52612800. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1080,
+      "id": "source:4dc7e23161e20da5d22f20d1",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0x8fb6ef2da06a6957fc84c2c55bb195837fb7dba9",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current Token implementation/direct contract has no local pause getter; bridge emergency mechanism is reviewed separately."
+      }
+    },
+    {
+      "_order": 1083,
+      "id": "source:918cb084e3e7aa0cc527b152",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x13f7f24ca959359a4d710d32c715d4bce273c793/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 513680764; controller WithdrawalInitiated 511952606. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1084,
+      "id": "source:f29b37154c07625aa9c97510",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x6491c05a82219b8d1479057361ff1654749b876b/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 513680764; controller WithdrawalInitiated 511952606. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1085,
+      "id": "source:ef117bfb01d661fa6e6ea236",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x8479c0125db3a0a72d3c61809fab4039bfcfbec3",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current Token implementation/direct contract has no local pause getter; bridge emergency mechanism is reviewed separately."
+      }
+    },
+    {
+      "_order": 1089,
+      "id": "source:014c89c06d101f19c43d1e62",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x820c137fa70c8691f0e44dc420a5e53c168921dc/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 52454428; controller ERC20BridgeFinalized 52442165. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1090,
+      "id": "source:4a064f6c5859c061f5fcd531",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xee44cdb68d618d58f75d9fe0818b640bd7b8a7b7/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 52454428; controller ERC20BridgeFinalized 52442165. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1091,
+      "id": "source:1c385e04d74e0489d7b7db61",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x191cd41681a3fe15aa15a0bec415821ce24cad5e",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current Token implementation/direct contract has no local pause getter; bridge emergency mechanism is reviewed separately."
+      }
+    },
+    {
+      "_order": 1094,
+      "id": "source:d9b74e2f200af4a5389102b8",
+      "value": {
+        "label": "Recent keyless RPC emergency-state pin",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:14:05.770Z",
+        "location": "agents/curation-campaign/I06USDSb-optimism-isOpen.json",
+        "excerpt": "Recent pinned isOpen()=1 at exact contract 0x8f41dbf6b8498561ce1d73af16cd9c0d8ee20ba6; block158049699 hash0x384ef1696c62752644c1895c10accdf7721eae18effd5a17c75776231ad9c1a5 timestamp2026-10-11T05:56:15.000Z; raw artifact agents/curation-campaign/I06USDSb-optimism-isOpen.json."
+      }
+    },
+    {
+      "_order": 1095,
+      "id": "source:3b387f3a77110511df4279c1",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x4f13a96ec5c4cf34e442b46bbd98a0791f20edc3/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer/Approval 157530409; controller ERC20BridgeFinalized 155896049. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1096,
+      "id": "source:683de60debc1a9202104ba02",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x8f41dbf6b8498561ce1d73af16cd9c0d8ee20ba6/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer/Approval 157530409; controller ERC20BridgeFinalized 155896049. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1097,
+      "id": "source:02ea2805d45ab315b4f65803",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x2a3541003b34f34833a82f194e4dc69a7a39b057",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current Token implementation/direct contract has no local pause getter; bridge emergency mechanism is reviewed separately."
+      }
+    },
+    {
+      "_order": 1098,
+      "id": "source:647b18ad4022c2b0c32b60f4",
+      "value": {
+        "label": "Exact mint bridge current verified implementation ABI/source",
+        "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0xc2702c859016db756149716cc4d2b7d7a436cf04",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact proxy/controller 0x8f41dbf6b8498561ce1d73af16cd9c0d8ee20ba6 current implementation 0xc2702c859016db756149716cc4d2b7d7a436cf04; verified source exposes isOpen() uint256, close() and Closed event. Recent exact proxy isOpen()=1 pin is linked separately; local token has no pause getter."
+      }
+    },
+    {
+      "_order": 3094,
+      "id": "source:ffa9b0f3cbead581ae6c9416",
+      "value": {
+        "label": "Full DefiLlama hacks record search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:35:16.045Z",
+        "location": "All1299 entire JSON records; H06LUSD-tracker-search.json issuer/asset/rail/chain term hits",
+        "excerpt": "USDS0 exact substring hits; Sky2 unrelated Skyward Finance/SKYDAO; Maker7 includes legacy MakerDAO oracle, ETH-A keeper and unrelated-name entries, not exact Solana OFT store. LayerZero0/Wormhole0 is a dataset-coverage limitation: known rail incidents are separately read in primary/Rekt reports. Solana54 chain-only leads are not exact attribution."
+      }
+    },
+    {
+      "_order": 3095,
+      "id": "source:4f1f63ae16cf2c63a2582bd6",
+      "value": {
+        "label": "Sky exact migration identity",
+        "url": "https://developers.skyeco.com/guides/skylink/usds-ethereum-solana-bridge/",
+        "observedAt": "2026-10-11T10:39:05.473Z",
+        "location": "Retrieved issuer migration guide, Important Addresses and deployment constants",
+        "excerpt": "Exact same USDS Solana mint survives Wormhole-to-LayerZero migration; current OFT program is SKYTAiJRkgexqQqFoqhXdCANyfziwrVrzjhBaCzdbKW; documented Solana peer is EID30101 Ethereum adapter 0x1e1d42781fc170ef9da004fb735f56f0276d01b8. Planned Wormhole pending-transfer finalization is not invented execution proof."
+      }
+    },
+    {
+      "_order": 3096,
+      "id": "source:8a98ce661222cd84645fd6d2",
+      "value": {
+        "label": "Sky exact technical unpause scope",
+        "url": "https://forum.skyeco.com/t/technical-scope-unpausing-the-layerzero-solana-bridge/27894.json",
+        "observedAt": "2026-10-11T10:39:05.371Z",
+        "location": "Retrieved issuer technical scope, relevant contracts and recovery sequencing",
+        "excerpt": "Issuer names exact SKYTAiJRkgexqQqFoqhXdCANyfziwrVrzjhBaCzdbKW program and BEvTHkTyXooyaJzP8egDUC7WQK8cyRrq5WvERZNWhuah store; Solana/Ethereum unpause scope and 5 million USDS daily limits are distinct from Avalanche, which remains paused. This historical proposal alone is not current execution proof."
+      }
+    },
+    {
+      "_order": 3097,
+      "id": "source:b85cee0fda0003ee96c4b96b",
+      "value": {
+        "label": "Provider Kelp exact exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T10:39:05.716Z",
+        "location": "Retrieved primary provider Executive Summary, May 20 2026",
+        "excerpt": "The affected OApp single-verifier configuration unlocked rsETH. No other OApps, channels or transactions were compromised. No Kelp theft attributed to this Sky OApp; known Sky precautionary pause is separately dispositioned with current pins."
+      }
+    },
+    {
+      "_order": 3098,
+      "id": "source:91777ea0582b172526db9a78",
+      "value": {
+        "label": "Issuer-bound OFTStore source",
+        "url": "https://raw.githubusercontent.com/sky-ecosystem/sky-oapp-oft/055886ca0b239ec743dba3416225d2800fd5da41/programs/oft/src/state/oft.rs",
+        "observedAt": "2026-10-11T10:39:05.956Z",
+        "location": "Issuer-linked immutable source commit055886ca0b239ec743dba3416225d2800fd5da41, struct OFTStore",
+        "excerpt": "OFTStore exposes token_mint, endpoint, admin, paused, pauser and unpauser. Retained223-byte account owner/discriminator/token match; paused byte156=0 at slot455462403. This is source/account-layout binding, not independently verified deployed program bytecode."
+      }
+    },
+    {
+      "_order": 3099,
+      "id": "source:6412f89605791db9b3620e4f",
+      "value": {
+        "label": "Issuer-bound PeerConfig source",
+        "url": "https://raw.githubusercontent.com/sky-ecosystem/sky-oapp-oft/055886ca0b239ec743dba3416225d2800fd5da41/programs/oft/src/state/peer_config.rs",
+        "observedAt": "2026-10-11T10:39:06.166Z",
+        "location": "Same immutable issuer-linked commit, PeerConfig and RateLimiter structs",
+        "excerpt": "Peer address, enforced options and optional outbound/inbound RateLimiter state; same-slot exact ETH peer both capacities5000000000000, refill57870370, available outbound4899987540429/inbound5000000000000, Net. These are sampled current buckets, not whole-supply or lifetime guarantees."
+      }
+    },
+    {
+      "_order": 3100,
+      "id": "source:aed061ae3438192d54d5af77",
+      "value": {
+        "label": "Rekt Maker governance scope",
+        "url": "https://rekt.news/emergency-powers",
+        "observedAt": "2026-10-11T10:39:06.355Z",
+        "location": "Retrieved independent Emergency Powers report dated February27 2025",
+        "excerpt": "Maker/Sky root-governance political/risk-parameter dispute; no report of compromise, unauthorized mint, theft or stuck supply on exact later Solana OFT store. Root policy/legacy keeper/oracle findings are not certified absent by this control review."
+      }
+    },
+    {
+      "_order": 3101,
+      "id": "source:e6aaa52964ab519ef64aefd1",
+      "value": {
+        "label": "Rekt Wormhole historical scope",
+        "url": "https://rekt.news/wormhole-rekt",
+        "observedAt": "2026-10-11T10:39:06.291Z",
+        "location": "Retrieved independent Wormhole report dated February3 2022",
+        "excerpt": "Reports unauthorized whETH mint on legacy Wormhole in2022, preceding exact Sky OFT first message2025-11-07; not an incident on this exact later store. No chain-only rail loss fanout."
+      }
+    },
+    {
+      "_order": 3102,
+      "id": "source:2c8e35cb20871f898cb361ef",
+      "value": {
+        "label": "Exact Solana LayerZero Scan bounded message history",
+        "url": "https://scan.layerzero-api.com/v1/messages/oapp/30168/BEvTHkTyXooyaJzP8egDUC7WQK8cyRrq5WvERZNWhuah?limit=100",
+        "observedAt": "2026-10-11T10:33:38.176Z",
+        "location": "Exact OApp30168/BEvTH... API,15 successful pages retained in H06LUSD-usds-solana-messages.json; continuation404 not empty",
+        "excerpt": "1425 unique exact OApp messages across both directions all DELIVERED, no displayed config.error or failed/blocked/stuck/DVN-mismatch lead. Both first path nonces1 recovered, earliest local Send slot378483453/time2025-11-07T09:08:57Z; latest local Send455462403. A subsequent pagination request404 leaves coverage bounded, not exhaustive event/lifetime absence. H4 provider message surface is combined with pinned first activity and exact store/peer emergency state, not substituted for admin event logs."
+      }
+    },
+    {
+      "_order": 3103,
+      "id": "source:52cc02f86a5cc010b433f6cc",
+      "value": {
+        "label": "Pinned exact Solana first activity and emergency state",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:34:00.151Z",
+        "location": "H06LUSD-usds-solana-{first-message,store,peer}.json; helper getTransaction/getAccountInfo",
+        "excerpt": "First outbound nonce1 transaction5Tje7Xz8CJGAj2wtYarDfzXBSKce3MX7qH9cNCkMxxazQgoqBVB7RabYeJNhpk3PypBQbUwmFJvJMUWQyzLd4svh: exact store+program Send, meta.err=null, slot378483453/hashAdX8GgfXVqnfbimTgJtnb5uoTDbV6rYRmMR372s2iEc1/time2025-11-07T09:08:57Z, observed10:34:00.151Z. Current state slot455462403/hashHNdY7Cc3agse73LiBuzScZoMwN1q9P46CNKuHUiNPxwV/time2026-10-11T01:02:30Z, store observed10:32:13.710Z paused=false and token matches; peer observed10:32:13.147Z exact Ethereum address and positive both capacities/refill. First message is an explicit first-activity witness, not invented creation."
+      }
+    },
+    {
+      "_order": 3104,
+      "id": "source:8f94e2aee8f2a071beddcd3a",
+      "value": {
+        "label": "Sky exact Solana restoration proposal",
+        "url": "https://vote.sky.money/executive/template-executive-vote-unpause-solana-skylink-bridge-increase-gsm-pause-delay-april-2026-monthly-settlement-cycle-update-staking-rewards-prime-agent-proxy-spells-may-7-2026",
+        "observedAt": "2026-10-11T10:39:05.594Z",
+        "location": "Retrieved issuer May 7 2026 executive proposal, Unpause Solana SkyLink Bridge",
+        "excerpt": "Proposes exact Solana unpause and both limiter capacities 5000000000000/refill57870370; explicitly disables Avalanche flow while that adapter remains paused. Actual recent Solana state is independently pinned, not inferred from a vote proposal."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 580,
+      "id": "surface:930db1d02e65b3cf7a96d25d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x7e10036acc4b56d4dfca3b77810356ce52313f9c/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 56366746; controller ERC20BridgeInitiated 52612800. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 581,
+      "id": "surface:bb773de77aa9270e992a160e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0xa13152006d0216fe4627a0d3b006087a6a55d752/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 56366746; controller ERC20BridgeInitiated 52612800. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 583,
+      "id": "surface:8d32d81477764df907a6be17",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x6491c05a82219b8d1479057361ff1654749b876b/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 513680764; controller WithdrawalInitiated 511952606. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 584,
+      "id": "surface:512666515eeee6134e28b033",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x13f7f24ca959359a4d710d32c715d4bce273c793/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 513680764; controller WithdrawalInitiated 511952606. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 586,
+      "id": "surface:c90c71ee988150f05925a8db",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x820c137fa70c8691f0e44dc420a5e53c168921dc/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 52454428; controller ERC20BridgeFinalized 52442165. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 587,
+      "id": "surface:75b06b90c159f11670f87429",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xee44cdb68d618d58f75d9fe0818b640bd7b8a7b7/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 52454428; controller ERC20BridgeFinalized 52442165. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 589,
+      "id": "surface:4d7d9e6cf239142beed2f8ff",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x4f13a96ec5c4cf34e442b46bbd98a0791f20edc3/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer/Approval 157530409; controller ERC20BridgeFinalized 155896049. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 590,
+      "id": "surface:c6852c627172f03c9a176c3e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x8f41dbf6b8498561ce1d73af16cd9c0d8ee20ba6/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer/Approval 157530409; controller ERC20BridgeFinalized 155896049. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 591,
+      "id": "surface:9304f9325797f8a4a7c6d206",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "finding": "Recent pinned isOpen()=1 at exact contract 0x8f41dbf6b8498561ce1d73af16cd9c0d8ee20ba6; block158049699 hash0x384ef1696c62752644c1895c10accdf7721eae18effd5a17c75776231ad9c1a5 timestamp2026-10-11T05:56:15.000Z; raw artifact agents/curation-campaign/I06USDSb-optimism-isOpen.json."
+      }
+    },
+    {
+      "_order": 1507,
+      "id": "surface:d1378df31cd02a85c1eb4b33",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.skyeco.com/t/technical-scope-unpausing-the-layerzero-solana-bridge/27894.json",
+        "finding": "Exact issuer program/store, migration and May precautionary pause/unpause scopes reviewed with targeted issuer USDS/Solana/LayerZero adverse searches. Proposal not treated as executed state; same-pin current store paused=false, both documented ETH peer rate buckets positive, and delivered transfers establish bounded resumption. Avalanche remains separately paused and is not certified here. No retrieved exact-control compromise, unauthorized mint, theft, supply-integrity failure or unresolved adverse message lead."
+      }
+    },
+    {
+      "_order": 1508,
+      "id": "surface:8a4fe7aaa21faf4fa92e479a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1299 entire records searched case-insensitively for USDS/Sky/Maker/LayerZero/Wormhole/Solana plus lane issuer/asset/rail terms. USDS0; Sky2 unrelated names, Maker7 legacy oracle/keeper/other names, chain-only hits not attributed. Independent Rekt Wormhole and Emergency Powers reports reviewed plus bounded Rekt exact issuer/rail search. Kelp provider primary report explicitly excludes other OApps/channels/transactions; known Sky local protective pause is retained and currently resolved on the reviewed store/peer, not erased by that exclusion."
+      }
+    },
+    {
+      "_order": 1509,
+      "id": "surface:c48e14d65af00168295f581a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://scan.layerzero-api.com/v1/messages/oapp/30168/BEvTHkTyXooyaJzP8egDUC7WQK8cyRrq5WvERZNWhuah?limit=100",
+        "finding": "Wave H4 bounded exact-OApp LayerZero Scan message history:15 successful pages/1425 unique exact-address both-direction messages, all DELIVERED, no displayed config.error or failed/blocked/stuck/DVN-mismatch lead. Next continuation404 is unavailable, never empty or completeness. First local outbound nonce1 pinned Send at378483453/time2025-11-07T09:08:57Z; first-activity witness, not contract creation. Current getAccountInfo at455462403/time2026-10-11T01:02:30Z matches exact issuer program/store/mint, paused byte156=false; exact documented ETH PeerConfig peer0x1e1d42781fc170ef9da004fb735f56f0276d01b8, both limiter capacity5000000000000/refill57870370, positive available buckets. Issuer-linked immutable OFTStore/PeerConfig layouts/discriminators bind reads; no independent deployed bytecode-hash assertion. Provider message flow is not admin-event absence or a lifetime census."
+      }
+    }
+  ]
+}

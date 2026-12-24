@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USDm has one canonical native issuance deployment on Celo. The Mento Broker and ReserveLiquidityStrategy are active Celo minters; the Broker is Timelock-backed for configuration while the token owner Safe can authorize minters and replace StableTokenV3 immediately. Monad NTT, NEAR, Ethereum, Solana, and Klaytn are bridge representations and are excluded from Mint Authority. Native Celo issuance remains economically unbounded because the owner can authorize additional minters or replace mint-critical logic.",
+    "summary": "USDm is natively issued on Celo, where the Mento Broker and ReserveLiquidityStrategy are authorized minters. Celo Governance owns and administers the Celo token and both minters, so it can authorize further minters or replace mint logic. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period. A Mento Safe with no timelock owns the Wormhole NTT manager, another authorized Celo minter that it can upgrade, and the Monad and Polygon tokens, where a ReserveLiquidityStrategy can also mint. This profile covers the Celo deployment; the other chains are reviewed under Bridge Risk. Native issuance remains economically unbounded.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -21,15 +21,13 @@
         "0x420fbdb50dadf0286144bff91ed62a6893dee148"
       ],
       "adminAddresses": [
-        "0x58099b74f4acd642da77b4b7966b4138ec5ba458",
-        "0x890db8a597940165901372dd7db61c9f246e2147",
+        "0xd533ca259b330c7a88f74e000a3faea2d63b7972",
         "0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7"
       ],
       "canChangeMintLogic": true,
-      "controlRef": "Mento USDm Celo native token owner Safe",
-      "delaySec": 0,
-      "observedAt": "2026-08-16",
-      "observedBlock": 75020227,
+      "controlRef": "Celo Governance - USDm token owner and proxy admin",
+      "observedAt": "2026-12-22",
+      "observedBlock": 86074848,
       "sources": [
         {
           "label": "Mento StableTokenV3 source",
@@ -56,8 +54,8 @@
           "url": "https://celo.blockscout.com/address/0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b"
         },
         {
-          "label": "Mento Broker Timelock",
-          "url": "https://celo.blockscout.com/address/0x890db8a597940165901372dd7db61c9f246e2147"
+          "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+          "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
         },
         {
           "label": "ReserveLiquidityStrategy ProxyAdmin",
@@ -80,16 +78,15 @@
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "direct",
-        "timelockDelaySec": 172800,
-        "capDescription": "The Broker mints through owner-configured exchange providers, reserve pools, and trading limits, but USDm has no immutable token-level numeric supply ceiling; its configuration and upgrade path are governed by the Mento Timelock.",
-        "canRaiseCap": true,
+        "capDescription": "The Broker mints through owner-configured exchange providers, reserve pools, and trading limits, but USDm has no immutable token-level numeric supply ceiling; its configuration and upgrade path are governed by Celo Governance.",
+        "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "contract:celo:0x777a8255ca72412f0d706dc03c9d1987306b4cad",
-          "timelock:celo:0x890db8a597940165901372dd7db61c9f246e2147"
+          "contract:celo:0xd533ca259b330c7a88f74e000a3faea2d63b7972"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 75020227,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86074848,
         "sources": [
           {
             "label": "Celo USDm verified proxy",
@@ -108,95 +105,48 @@
             "url": "https://forno.celo.org"
           }
         ],
-        "evidence": "At Celo block 75020227, USDm isMinter(0x777a8255ca72412f0d706dc03c9d1987306b4cad) returned true. The Broker owner is Timelock 0x890db8a597940165901372dd7db61c9f246e2147; the Broker implementation slot returned 0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37 and the Timelock implementation returned 0x3efad8f997f705675924470ec84677db68c5a2d0 with getMinDelay() = 172800 seconds. The verified Broker source mints through transferOut() after owner-configured exchange-provider, reserve, and trading-limit checks, but no immutable token-level numeric supply ceiling was found."
+        "evidence": "At Celo block 86074848, USDm isMinter(0x777a8255ca72412f0d706dc03c9d1987306b4cad) returned true. The Broker owner and proxy admin are Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972, and the Broker implementation slot returned 0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37. The verified Broker source mints through transferOut() after owner-configured exchange-provider, reserve, and trading-limit checks, but no immutable token-level numeric supply ceiling was found. At Celo block 86113849 (2026-12-23), the verified Broker source makes configureTradingLimit onlyOwner, and owner() is Celo Governance, so the Broker cannot raise its own limits; that power is recorded on the Celo Governance control."
       },
       {
         "chain": "celo",
-        "address": "0x890db8a597940165901372dd7db61c9f246e2147",
+        "address": "0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972",
+        "label": "Celo Governance - USDm token owner and proxy admin",
+        "role": "minter-admin",
+        "authorityType": "dao-governor",
+        "directMintAbility": "can-authorize",
         "deploymentRefs": [
           "celo:0x765de816845861e75a25fca122bb6898b8b1282a"
         ],
-        "label": "Mento Broker Timelock — native configuration and upgrade authority",
-        "role": "minter-admin",
-        "authorityType": "timelock",
-        "directMintAbility": "can-authorize",
-        "timelockDelaySec": 172800,
-        "capDescription": "The Timelock can configure or replace the Broker mint path after its 172800-second delay; the token owner Safe remains an independent immediate native mint-logic authority.",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
-          "timelock:celo:0x890db8a597940165901372dd7db61c9f246e2147"
+          "contract:celo:0xd533ca259b330c7a88f74e000a3faea2d63b7972"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 75020227,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86074848,
         "sources": [
           {
-            "label": "Mento Broker",
-            "url": "https://celo.blockscout.com/address/0x777a8255ca72412f0d706dc03c9d1987306b4cad"
+            "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
           },
           {
-            "label": "Mento Broker Timelock",
-            "url": "https://celo.blockscout.com/address/0x890db8a597940165901372dd7db61c9f246e2147"
+            "label": "Verified StableTokenV3 implementation",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x815795c30d0758a297b08cd4e0643620c974c318"
           },
           {
-            "label": "Celo Forno RPC",
-            "url": "https://forno.celo.org"
-          }
-        ],
-        "evidence": "At Celo block 75020227, the Mento Broker owner and proxy-admin path resolved to Timelock 0x890db8a597940165901372dd7db61c9f246e2147. The Timelock's getMinDelay() returned 172800 seconds, so it governs Broker configuration and mint-critical upgrades with a two-day delay."
-      },
-      {
-        "chain": "celo",
-        "address": "0x58099b74f4acd642da77b4b7966b4138ec5ba458",
-        "deploymentRefs": [
-          "celo:0x765de816845861e75a25fca122bb6898b8b1282a"
-        ],
-        "label": "Mento USDm Celo native token owner Safe",
-        "role": "proxy-admin",
-        "authorityType": "safe",
-        "directMintAbility": "can-authorize",
-        "threshold": 4,
-        "signerCount": 6,
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "safe": {
-          "owners": [
-            "0xb1074d0f9e54763e073c7fdb25b622b4326327cb",
-            "0x95be2b73d313768d3b2dfeeca3213ed0a6434060",
-            "0x66b94446f5ff3f0d8673c1f502a298b50ba2f0ce",
-            "0x6dec25d7be9bf6c6fc302977629f2e801e98611c",
-            "0x7a678c8f9e8a7ac08c8c6f34d38126f3219958f2",
-            "0x628ffa32ab958c5b9ce74d8b81d73f335c3776b0"
-          ],
-          "threshold": 4,
-          "enabledModules": [],
-          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
-          "version": "1.4.1+L2",
-          "observedBlock": 75020227,
-          "observedAt": "2026-08-16",
-          "source": "onchain"
-        },
-        "failureDomainKeys": [
-          "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
-        ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 75020227,
-        "sources": [
-          {
-            "label": "Mento USDm Celo verified proxy",
+            "label": "USDm token on Celo Blockscout",
             "url": "https://celo.blockscout.com/address/0x765de816845861e75a25fca122bb6898b8b1282a"
           },
           {
-            "label": "Mento Safe Transaction Service - Celo",
-            "url": "https://api.safe.global/tx-service/celo/api/v1/safes/0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458/"
+            "label": "Ownership transfer to Celo Governance, block 83011949",
+            "url": "https://celo.blockscout.com/tx/0x6d90f2f992c6cc2677a0a805dd0fad7e9bd2ec97c4fe4a500c15329e14dbd1f7"
           },
           {
-            "label": "Celo Forno RPC",
-            "url": "https://forno.celo.org"
+            "label": "Security Council Safe on Ethereum",
+            "url": "https://etherscan.io/address/0x4092a77baf58fef0309452ceacb09221e556e112"
           }
         ],
-        "evidence": "At Celo block 75020227, USDm owner(), the custom proxy owner slot, and the EIP-1967 admin slot resolved to the 4-of-6 Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458. getOwners() returned six owners, getThreshold() returned 4, and the reviewed module-list call returned no enabled modules; the current SafeL2 ABI did not expose a guard getter, so no current guard value is claimed. The Safe can authorize another native minter or replace StableTokenV3 immediately. Monad representation and NTT ownership by this same Safe are separately authored under Bridge Risk and do not expand the canonical Celo Mint Authority scope."
+        "evidence": "At Celo block 86074848, owner() and the proxy admin of the Celo USDm token, the Broker, and the ReserveLiquidityStrategy (through ProxyAdmin 0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7) are Celo Governance. It can appoint minters, burners and operators and replace the token and minter logic on Celo. It does not own the Monad or Polygon tokens or the Wormhole NTT managers. Ordinary proposals need approval by the 3-of-14 approver multisig 0x41822d8A191fcfB1cfcA5F7048818aCd8eE933d3 and a passing 604800-second referendum. A hotfix approved by that multisig and by the Security Council can execute immediately without a referendum, so no minimum execution delay is credited. The Security Council address 0x51a3a77baF58fef0309452CeaCB09221e556f223 is the Celo alias of Ethereum Safe 0x4092a77baf58fef0309452ceacb09221e556e112, a 2-of-2 whose owners are two 6-of-8 Safes (Ethereum block 26688607). The hotfix execution window has been 86400 seconds since Celo block 82407646 (2026-11-10)."
       },
       {
         "chain": "celo",
@@ -213,10 +163,10 @@
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "contract:celo:0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b",
-          "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
+          "contract:celo:0xd533ca259b330c7a88f74e000a3faea2d63b7972"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 75020227,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86074848,
         "sources": [
           {
             "label": "Mento ReserveLiquidityStrategy source",
@@ -235,7 +185,7 @@
             "url": "https://forno.celo.org"
           }
         ],
-        "evidence": "At Celo block 75020227, USDm isMinter(0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b) returned true. The strategy implementation was 0x420fbdb50dadf0286144bff91ed62a6893dee148, its ProxyAdmin was 0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7, and the strategy owner and ProxyAdmin owner were the Mento Safe. reserve() returned 0x4255cf38e51516766180b33122029a88cb853806 with four configured pools. The verified source's _transferToPool() calls USDm mint() for configured stable-asset pools, establishing a second native Celo issuance path."
+        "evidence": "At Celo block 86074848, USDm isMinter(0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b) returned true. The strategy implementation was 0x420fbdb50dadf0286144bff91ed62a6893dee148, its ProxyAdmin was 0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7, and the strategy owner and ProxyAdmin owner were Celo Governance. reserve() returned 0x4255cf38e51516766180b33122029a88cb853806 with four configured pools. The verified source calls USDm mint() when it sends USDm to a configured pool, establishing a second native Celo issuance path."
       },
       {
         "chain": "celo",
@@ -251,10 +201,10 @@
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "contract:celo:0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7",
-          "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
+          "contract:celo:0xd533ca259b330c7a88f74e000a3faea2d63b7972"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 75020227,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86074848,
         "sources": [
           {
             "label": "ReserveLiquidityStrategy ProxyAdmin",
@@ -269,7 +219,7 @@
             "url": "https://forno.celo.org"
           }
         ],
-        "evidence": "At Celo block 75020227, the ReserveLiquidityStrategy proxy resolved to implementation 0x420fbdb50dadf0286144bff91ed62a6893dee148 and ProxyAdmin 0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7. The ProxyAdmin owner was the Mento Safe, so the Safe can replace the native strategy mint logic without an independently identified timelock."
+        "evidence": "At Celo block 86074848, the ReserveLiquidityStrategy proxy resolved to implementation 0x420fbdb50dadf0286144bff91ed62a6893dee148 and ProxyAdmin 0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7. The ProxyAdmin owner was Celo Governance, which can replace the native strategy mint logic by an ordinary proposal or by a hotfix with no referendum and no delay."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -307,7 +257,7 @@
           "url": "https://forno.celo.org"
         }
       ],
-      "evidence": "Canonical-chain review at Celo block 75020227 on 2026-08-16: USDm proxy 0x765de816845861e75a25fca122bb6898b8b1282a used StableTokenV3 implementation 0x815795c30d0758a297b08cd4e0643620c974c318 and was owned/administered by the 4-of-6 Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458. Broker 0x777a8255ca72412f0d706dc03c9d1987306b4cad and ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b both returned true from isMinter(). Broker configuration and upgradeability resolve to Timelock 0x890db8a597940165901372dd7db61c9f246e2147 with getMinDelay() = 172800 seconds; the strategy implementation 0x420fbdb50dadf0286144bff91ed62a6893dee148 is behind ProxyAdmin 0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7 owned by the same Safe, and reserve() returned 0x4255cf38e51516766180b33122029a88cb853806 with four configured pools. The token owner can replace mint-critical logic and authorize another native minter immediately, so native economic cap semantics remain unbounded. The reserve dashboard and live strategy support continuous reconciliation, and no prudential supervisor was identified. The canonical-side NTT minter role and all non-Celo deployments are bridge machinery and are reviewed separately under bridgeRouteRisk; a complete historical MinterUpdated event sweep was not recovered, so these are not claimed to be the only minters.",
+      "evidence": "Canonical-chain review at Celo block 75020227 on 2026-08-16: USDm proxy 0x765de816845861e75a25fca122bb6898b8b1282a used StableTokenV3 implementation 0x815795c30d0758a297b08cd4e0643620c974c318 and was owned/administered by the 4-of-6 Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458. Broker 0x777a8255ca72412f0d706dc03c9d1987306b4cad and ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b both returned true from isMinter(). Broker configuration and upgradeability resolve to Timelock 0x890db8a597940165901372dd7db61c9f246e2147 with getMinDelay() = 172800 seconds; the strategy implementation 0x420fbdb50dadf0286144bff91ed62a6893dee148 is behind ProxyAdmin 0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7 owned by the same Safe, and reserve() returned 0x4255cf38e51516766180b33122029a88cb853806 with four configured pools. The token owner can replace mint-critical logic and authorize another native minter immediately, so native economic cap semantics remain unbounded. The reserve dashboard and live strategy support continuous reconciliation, and no prudential supervisor was identified. The canonical-side NTT minter role and the non-Celo deployments are reviewed separately under bridgeRouteRisk; a complete historical MinterUpdated event sweep was not recovered, so these are not claimed to be the only minters. Re-read 2026-12-22 at Celo block 86074848: the owner and proxy admin of the token and Broker, and the owner of the strategy and its ProxyAdmin, are Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972. ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b is also an authorized minter of the Monad and Polygon tokens. The Mento Safe and Timelock statements above describe the state before those transfers.",
       "reviewer": "Codex cusd-celo mint/bridge boundary migration",
       "reviewedAt": "2026-08-16"
     }

@@ -1,5 +1,50 @@
 [
   {
+    "version": "7.70",
+    "title": "Read untraded pools on chain instead of trusting a remembered balance",
+    "date": "2026-12-24",
+    "effectiveAt": 1798106400,
+    "summary": "Liquidity v7.70 corrects drained pools that v7.68 still counted. CoinGecko can keep the token balances a pool had before it was emptied, for as long as nobody trades in it. Pharos now reads those balances from the pool contract.",
+    "impact": [
+      "The check covers CoinGecko onchain pools of $100K or more without a trade in the past 24 hours, on EVM chains and on exchanges whose pool contracts hold their own tokens: Uniswap and PancakeSwap v2 and v3, Trader Joe, Merchant Moe, KyberSwap Elastic, Biswap and QuickSwap. For each token the smaller of the two balances counts.",
+      "Exchanges that keep tokens in a shared contract, such as Balancer and Fluid, and Curve pools, which can hold native ETH, keep the v7.68 rule because a low balance proves nothing there. If the chain cannot be read, or reports zero for both tokens, the earlier accepted reading stands, is not refreshed and leaves after 14 days. Where a balance on chain is more than 1% lower than CoinGecko's, the pool counts for what its tokens are worth and no longer keeps the published value.",
+      "In a replay of 134 untraded pools on 2026-12-24, 11 pools shown at $11.3M held about $2K. The largest are AUSD / USDe ($6.4M) and USDe / USDC ($2.1M) on Mantle and savUSD / avUSD ($1.0M) on Avalanche. Another 109 kept their value and 14 are on exchanges or chains outside this check. The replay measured TVL only and did not recalculate scores.",
+      "TVL comparisons start a new period, so the correction does not look like a withdrawal. Component weights do not change."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "7.69",
+    "title": "Keep a pool's own zero-volume day when DeFiLlama lists only its week",
+    "date": "2026-12-23",
+    "effectiveAt": 1798012800,
+    "summary": "Liquidity v7.69 fills one gap left by v7.68. When DeFiLlama lists a pool with a 7-day volume but no 24-hour volume, and Pharos holds a recent reading of that exact pool with no trades in 24 hours, that zero now counts.",
+    "impact": [
+      "Since v7.68 a pool reported by two sources counts once. For quiet Orca pools the DeFiLlama row could stay without a 24-hour volume, although Orca had reported a real zero. The coin then lost its liquidity score until Orca's list reached the pool again.",
+      "Only a zero that is recent enough to count is used, and each volume keeps its own observation time. TVL, component weights and the pools that count do not change.",
+      "In a replay of the 2026-12-23 07:10 UTC data, three coins get a score back: MXNe 60, ZARSC 46 and MOVEUSD 45. No other score moves."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "7.68",
+    "title": "Value pools at prices their own source did not supply",
+    "date": "2026-12-23",
+    "effectiveAt": 1798009200,
+    "summary": "Liquidity v7.68 stops counting pool value that no independent price supports. It also drops pools the provider no longer lists, counts a pool once when two sources report it, and gives a pool the same quality class whichever source reported it.",
+    "impact": [
+      "A direct-API pool, and a CoinGecko onchain pool of $100K or more, now counts for no more than its balances are worth at token prices its own source did not supply. Tracked coins use the price Pharos already holds and other tokens use DefiLlama prices with confidence of at least 0.9. For a rare token the DefiLlama price can itself come from that pool. The confidence floor limits this but does not rule it out. A pool with at least 45% of its published value in a tracked coin keeps that value. If a token has no independent price, the pool counts for at most twice its priced side. Pools without readable balances are unchanged. If a price cannot be read or is missing from the answer, the last good price is used for up to 24 hours. After a failed read without one, the source fails and its accepted data is retained. A CoinGecko pool of $100K or more whose value could not be read is not added, and an earlier unbounded reading counts for at most 24 hours.",
+      "Raydium's list is sorted by liquidity. Once it is read cleanly down to the $10K floor, remembered Raydium pools that are missing from it no longer count. A remembered pool also stops counting once CoinGecko reads it with less than $1K. Tempo exchange pairs are withheld because CoinGecko credits every pair with the balance of the whole exchange ($36.7M across nine pairs).",
+      "In a replay of 12,693 pools from the 2026-12-22 publication, pools shown at $3.33B whose tokens were worth about $84M fell to $194M. Pools whose value was confirmed kept $1,782M of $1,786M. The replay measured TVL only and did not recalculate scores.",
+      "Provider pool addresses now identify the same pool across DefiLlama, direct and discovery sources, so it is counted once. The fee class of a CoinGecko pool falls back to the fee in its name, PancakeSwap V3 and Slipstream pools use the fee classes of their venue in every source, PancakeSwap v2 pools use their own multiplier, and pair quality follows the token address instead of a shared symbol.",
+      "Scoring requires payload v17 because older captures carry the unbounded values. Component weights stay unchanged. A new retained-TVL comparison epoch separates the correction from market moves, and historical rows retain their original methodology versions."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.67",
     "title": "Exclude blocked venues before merging staged pools",
     "date": "2026-12-12",

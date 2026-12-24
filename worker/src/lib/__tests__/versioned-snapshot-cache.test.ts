@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { loadVersionedSnapshotCache, writeVersionedSnapshotCache, type VersionedSnapshotCacheOptions } from "../versioned-snapshot-cache";
+import { parseVersionedSnapshotCache, loadVersionedSnapshotCache, writeVersionedSnapshotCache, type VersionedSnapshotCacheOptions } from "../versioned-snapshot-cache";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(fixtures.closeAll);
-import { makeNoopD1 } from "../../test-helpers/noop-d1";
+import { matchCacheLookup, mockD1 } from "@shared/test-utils/mock-d1";
 
 type Reason = "missing" | "clock" | "parse" | "payload" | "envelope" | "generation" | "methodology";
 interface Payload { computedAt: number }
@@ -41,13 +41,7 @@ const options: VersionedSnapshotCacheOptions<Payload, Reason> = {
 };
 
 function cacheDb(value: unknown, updatedAt = 1): D1Database {
-  return makeNoopD1({
-    prepare: () => ({
-      bind: () => ({
-        first: async () => ({ value: JSON.stringify(value), updated_at: updatedAt }),
-      }),
-    }),
-  });
+  return mockD1([matchCacheLookup([{ key: options.cacheKey, value: JSON.stringify(value), updated_at: updatedAt }])]);
 }
 
 describe("versioned snapshot cache policy", () => {
@@ -110,6 +104,8 @@ describe("versioned snapshot cache policy", () => {
       updatedAt: future,
     });
     expect(sqlite.prepare("SELECT value FROM cache").get()).toBeDefined();
+    expect(parseVersionedSnapshotCache({ value: "{}", updatedAt: future }, options))
+      .toEqual({ kind: "error", reason: "clock", updatedAt: future });
   });
 
   it("leaves the accepted cache untouched when schema or payload validation rejects a write", async () => {

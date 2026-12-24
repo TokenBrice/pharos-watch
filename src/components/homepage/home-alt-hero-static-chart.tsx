@@ -3,16 +3,9 @@ import { formatLongDate } from "@shared/lib/format";
 import { MARKET_PERIMETER_MARKERS } from "@shared/lib/supply-perimeter-changes";
 import { HOMEPAGE_HERO_MAX_FALLBACK_AGE_MS } from "@/lib/homepage-hero-snapshot";
 import { HomeAltHeroChartFallback } from "@/components/homepage/home-alt-hero-chart-fallback";
-import { CHART_BLUE, CHART_SLATE } from "@/lib/chart-colors";
-import {
-  CHART_AXIS_TICK,
-  CHART_GRID_DASH,
-  CHART_GRID_STROKE,
-  CHART_REFERENCE_DASH,
-  CHART_STROKE_WIDTH,
-  CHART_TICK_FONT_SIZE,
-} from "@/lib/chart-theme";
-import { formatCurrencyTick, niceTicks, niceTimeTicks } from "@/lib/chart-ticks";
+import { CHART_BLUE } from "@/lib/chart-colors";
+import { buildLinePath, buildTotalAreaPath, HeroChartAxes, HeroPerimeterMarkers } from "./home-alt-hero-svg";
+import { niceTicks, niceTimeTicks } from "@/lib/chart-ticks";
 
 const VIEW_WIDTH = 640;
 const VIEW_HEIGHT = 216;
@@ -55,8 +48,10 @@ export function HomeAltHeroStaticChart({
   const yScale = (value: number) => PLOT_Y1 - ((value - yDomain[0]) / ySpan) * (PLOT_Y1 - PLOT_Y0);
   const xTicks = niceTimeTicks(start, end, 4);
 
-  const strokePath = buildStaticStrokePath(rows, xScale, yScale);
-  const fillPath = buildStaticAreaPath(rows, xScale, yScale, PLOT_Y1);
+  const scales = { x: xScale, y: yScale };
+  const bounds = { x0: PLOT_X0, x1: PLOT_X1, y0: PLOT_Y0, y1: PLOT_Y1 };
+  const strokePath = buildLinePath({ rows, key: "total", scales });
+  const fillPath = buildTotalAreaPath({ rows, scales, baselineY: PLOT_Y1 });
   const visibleMarkers = MARKET_PERIMETER_MARKERS.filter((marker) => marker.tsMs > start && marker.tsMs <= end);
 
   return (
@@ -75,36 +70,8 @@ export function HomeAltHeroStaticChart({
           </linearGradient>
         </defs>
         <g aria-hidden="true">
-          {yTicks.map((value) => {
-            const y = yScale(value);
-            return (
-              <g key={value}>
-                <line
-                  x1={PLOT_X0}
-                  x2={PLOT_X1}
-                  y1={y}
-                  y2={y}
-                  stroke={CHART_GRID_STROKE}
-                  strokeDasharray={CHART_GRID_DASH}
-                  strokeWidth={CHART_STROKE_WIDTH.guide}
-                />
-                <text x={PLOT_X0 - 8} y={y + CHART_TICK_FONT_SIZE / 2 - 2} textAnchor="end" {...CHART_AXIS_TICK}>
-                  {formatCurrencyTick(value)}
-                </text>
-              </g>
-            );
-          })}
-          {xTicks.ticks.map((ts) => (
-            <text
-              key={ts}
-              x={xScale(ts)}
-              y={PLOT_Y1 + 12 + CHART_TICK_FONT_SIZE}
-              textAnchor="middle"
-              {...CHART_AXIS_TICK}
-            >
-              {DATE_TICK_FORMATTER.format(new Date(ts))}
-            </text>
-          ))}
+          <HeroChartAxes bounds={bounds} scales={scales} yTicks={yTicks} xTicks={xTicks.ticks}
+            dateFormat={DATE_TICK_FORMATTER} labelOffset={12} />
         </g>
         <path
           d={strokePath}
@@ -115,31 +82,7 @@ export function HomeAltHeroStaticChart({
           strokeLinejoin="round"
         />
         {fillPath ? <path d={fillPath} fill="url(#home-alt-static-total-fill)" /> : null}
-        {visibleMarkers.map((marker) => {
-          const markerX = xScale(marker.tsMs);
-          const anchorEnd = markerX > PLOT_X0 + (PLOT_X1 - PLOT_X0) * 0.72;
-          return (
-            <g key={marker.id} data-perimeter-marker={marker.id}>
-              <line
-                x1={markerX}
-                x2={markerX}
-                y1={PLOT_Y0}
-                y2={PLOT_Y1}
-                stroke={CHART_SLATE}
-                strokeDasharray={CHART_REFERENCE_DASH}
-                strokeWidth={CHART_STROKE_WIDTH.guide}
-              />
-              <text
-                x={anchorEnd ? markerX - 6 : markerX + 6}
-                y={PLOT_Y0 + CHART_TICK_FONT_SIZE + 2}
-                textAnchor={anchorEnd ? "end" : "start"}
-                {...CHART_AXIS_TICK}
-              >
-                {marker.shortLabel}
-              </text>
-            </g>
-          );
-        })}
+        <HeroPerimeterMarkers markers={visibleMarkers} bounds={bounds} xScale={xScale} />
       </svg>
       <figcaption className="pharos-meta">
         <span>Total market cap history · as of {formatLongDate(new Date(updatedAt * 1000), { utc: true })}</span>
@@ -151,59 +94,4 @@ export function HomeAltHeroStaticChart({
       </figcaption>
     </figure>
   );
-}
-
-function buildStaticStrokePath(
-  rows: HomepageHistory["rows"],
-  xScale: (ts: number) => number,
-  yScale: (value: number) => number,
-): string {
-  const parts: string[] = [];
-  let inSegment = false;
-  for (const row of rows) {
-    if (row.total === null || !Number.isFinite(row.total)) {
-      inSegment = false;
-      continue;
-    }
-    parts.push(`${inSegment ? "L" : "M"}${xScale(row.ts).toFixed(1)},${yScale(row.total).toFixed(1)}`);
-    inSegment = true;
-  }
-  return parts.join(" ");
-}
-
-function buildStaticAreaPath(
-  rows: HomepageHistory["rows"],
-  xScale: (ts: number) => number,
-  yScale: (value: number) => number,
-  baselineY: number,
-): string {
-  const commands: string[] = [];
-  const baseY = baselineY.toFixed(1);
-  let firstX: string | null = null;
-  let lastX = "";
-  let segmentPoints = 0;
-
-  const closeSegment = () => {
-    if (firstX !== null) {
-      if (segmentPoints > 1) commands.push(`L${lastX},${baseY} L${firstX},${baseY} Z`);
-      else commands.pop();
-      firstX = null;
-      segmentPoints = 0;
-    }
-  };
-
-  for (const row of rows) {
-    if (row.total === null || !Number.isFinite(row.total)) {
-      closeSegment();
-      continue;
-    }
-    const x = xScale(row.ts).toFixed(1);
-    const y = yScale(row.total).toFixed(1);
-    commands.push(`${firstX === null ? "M" : "L"}${x},${y}`);
-    firstX ??= x;
-    lastX = x;
-    segmentPoints += 1;
-  }
-  closeSegment();
-  return commands.join(" ");
 }

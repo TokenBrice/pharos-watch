@@ -1,0 +1,966 @@
+{
+  "entries": [
+    {
+      "_order": 743,
+      "id": "uw-frax-frax-cd20d99c1a49b128",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2417b93c27823b739a6c7dc0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:7c047d6e5fa7ab81fcb702ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:430560fcb73078d9ad6228fc",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for ZK was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Exact token and held position are identified in the primary API; transferability or LP reserves alone are not a guaranteed cash realization horizon."
+    },
+    {
+      "_order": 744,
+      "id": "uw-frax-frax-e9faffb7f5786bb2",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2848a16cbbee5bebd320be4a",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:fcdf5f2264e434d9e2190185"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:430560fcb73078d9ad6228fc",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for WPOL was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Exact token and held position are identified in the primary API; transferability or LP reserves alone are not a guaranteed cash realization horizon."
+    },
+    {
+      "_order": 745,
+      "id": "uw-frax-frax-f1b979dbf61bc346",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:28f8cc7b06326bcd85a114dc",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:6b5fccf923c4bceebc842a56"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:ecef96acf5ebbecde0694e2b"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for PYUSD was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Paxos legal terms restrict redemption to verified customers, round down to US cent and allow longer large withdrawals. API PYUSD position is only about0.00451USD: generic issuer redemption cannot establish this exact dust position liquid."
+    },
+    {
+      "_order": 746,
+      "id": "uw-frax-frax-b48b22e0d74605dd",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3590984148c3bc2af6a9da01",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:009931e6bc831efa6bdeae35"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:430560fcb73078d9ad6228fc",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for WAVAX was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Exact token and held position are identified in the primary API; transferability or LP reserves alone are not a guaranteed cash realization horizon."
+    },
+    {
+      "_order": 747,
+      "id": "uw-frax-frax-64497df6d77bb068",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:430b0a0153546e63f66585de",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:32db3d16ecb0ef7d757199a4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:e014884c108933a7177bef5f"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for USDT was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Tether legal section4.1 requires verified customer, minimums and eligible chain. Section6 permits service suspension. Exact AMO-held LP and cash route not validated."
+    },
+    {
+      "_order": 748,
+      "id": "uw-frax-frax-1a79cdf6f75c788e",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:511eba854c9b73666b44f2e0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:73cffc623c1460efede9ebe9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:430560fcb73078d9ad6228fc",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for MATIC was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Exact token and held position are identified in the primary API; transferability or LP reserves alone are not a guaranteed cash realization horizon."
+    },
+    {
+      "_order": 749,
+      "id": "uw-frax-frax-f1dfd2151979c85d",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:86462927788fa968dc20eafb",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:aed3011ef9a13c91859ab5ac"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:430560fcb73078d9ad6228fc",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for AVAX was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Exact token and held position are identified in the primary API; transferability or LP reserves alone are not a guaranteed cash realization horizon."
+    },
+    {
+      "_order": 750,
+      "id": "uw-frax-frax-ee5570f246585c8d",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a2bc8edfdc7fa498e105037b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:dcf98bcce83060108fd313a2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:430560fcb73078d9ad6228fc",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for BNB was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Exact token and held position are identified in the primary API; transferability or LP reserves alone are not a guaranteed cash realization horizon."
+    },
+    {
+      "_order": 751,
+      "id": "uw-frax-frax-b85283fe22c69908",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c9a0bb8a009ba2a3defb89e6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:cef8a968a7448992dba0f71e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:430560fcb73078d9ad6228fc",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for OP was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Exact token and held position are identified in the primary API; transferability or LP reserves alone are not a guaranteed cash realization horizon."
+    },
+    {
+      "_order": 752,
+      "id": "uw-frax-frax-c7b1628ee85940d6",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e402c1c9f6665a42094d9028",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:5516b437c355374a5b206ccd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:baec80af71243b9042157315"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for USDB (Bridge) was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Bridge terms give two business days after compliance determination, with delays outside control. This is conditional approved-holder schedule, not a whole-position hard calendar maximum."
+    },
+    {
+      "_order": 753,
+      "id": "uw-frax-frax-3c2b601409358fed",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e48b396e49d60e76efac31c2",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:a672fc139a7a8eb889e73000"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:430560fcb73078d9ad6228fc",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a"
+      ],
+      "rationale": "No published whole-slice liquidityHorizon for ZZ was found in the exact Frax position inventory, AMO/withdrawal documents, issuer terms or deployment sources. The API identifies the position and values it but does not publish a complete withdrawal/unwind-to-cash bound. Exact token and held position are identified in the primary API; transferability or LP reserves alone are not a guaranteed cash realization horizon."
+    },
+    {
+      "_order": 754,
+      "id": "uw-frax-frax-be81f7a592a3af8f",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7b9984ce7729a18c0e42bcfb",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:8ec99f53314e1182d84ae597",
+        "source:8a33a9a373a7786cdb34c24e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:fd80fc09cecdd6f057e6cd0c",
+        "surface:23c20a28e2481a807345773a"
+      ],
+      "rationale": "The exact institutional Erebor FBO reserve-account maturityDaysMax is not publicly disclosed. The Frax API names the account and value, not demand/term contractual conditions; RWA policy supplies categories rather than this account agreement. The accessible consumer agreement expressly excludes business use, so neither its withdrawal terms nor a zero maturity can be borrowed. No public institutional FBO maturity instrument was found."
+    },
+    {
+      "_order": 755,
+      "id": "uw-frax-frax-417bd166c387e39a",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c18fa900f9c313b2be2eb36d",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:70013f5cd539e9d7e34a8fdc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:76ba5e64a376528b42a7b677",
+        "surface:892b855b4ca2a6891d28cdc7",
+        "surface:fdbb83ab01b95c92025f1527"
+      ],
+      "rationale": "No maturityDaysMax for the entire USTB fund-share claim is disclosed in public fund descriptions, holdings, investor terms or redemption documentation. Holdings show dated Treasury/derivative instruments, not a hard governing maximum of the share claim. The public pages direct investors to private offering materials and describe discretionary changing portfolios. A holdings maximum or T+ settlement is not this required contractual whole-slice maturity bound."
+    },
+    {
+      "_order": 756,
+      "id": "uw-frax-frax-fbb8db60db40d2b9",
+      "assetId": "frax-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e68c57d1c1780aede70b20a7",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R28)",
+      "sourcesRefs": [
+        "source:0cc7ed1ef8793d7d17a10e19"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e",
+        "surface:ba7159b099cac771ea98c628",
+        "surface:03ce39395997abd7b116cda7",
+        "surface:1221a31e56f021c1e629eb55",
+        "surface:d510793f6007d050a8d88776",
+        "surface:892b855b4ca2a6891d28cdc7",
+        "surface:fdbb83ab01b95c92025f1527"
+      ],
+      "rationale": "No maturityDaysMax for the entire USCC fund-share claim is disclosed in public fund descriptions, holdings, investor terms or redemption documentation. Holdings show dated Treasury/derivative instruments, not a hard governing maximum of the share claim. The public pages direct investors to private offering materials and describe discretionary changing portfolios. A holdings maximum or T+ settlement is not this required contractual whole-slice maturity bound."
+    },
+    {
+      "_order": 1379,
+      "id": "L33FRAX-frax-frax-ausd-whole-position-liquidity-20261010",
+      "assetId": "frax-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:1992dea5e9223023e2bf0bb7",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:39:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L33FRAX)",
+      "sourcesRefs": [
+        "source:43832cca7d2a7e2c2860da08",
+        "source:d8b2c529b2218655934b8ed5",
+        "source:0b6f9025047465db57e0fcbc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f93682779598697581b17fed",
+        "surface:9b56ac14bdcd8f97e8b314e8",
+        "surface:a1315dbcdc2f59e0795e273e",
+        "surface:bc74e531d9d397ed859ae079",
+        "surface:c2206306c3237818d3c05961",
+        "surface:a0d17a5c66d34407c97b60fa"
+      ],
+      "rationale": "Research on the dated Frax position census and retrieved issuer redemption/instant-settlement documentation found no published contractual maximum for realizing the whole AUSD slice held in the inventoried FRAX treasury/redemption-contract positions. Public instant-swap eligibility is whitelist-dependent and its inventory is managed by Agora; reusable redemption instructions have no published maximum elapsed settlement time. This C is narrowly about the whole-position liquidityHorizon, not absence of AUSD redemption routes, token transferability, or proof that the holders lack eligibility. No zero duration, fiat-redemption guarantee, or favorable liquidity tier is inferred."
+    },
+    {
+      "_order": 1471,
+      "id": "rs-010-frax-frax-axlusdc-ra-lp-liquidity-20261029",
+      "assetId": "frax-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:48f301e1dcef61d20ad4f91e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "Sprint RS-010 issuer-surface review (frax-frax)",
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the axlUSDC position the issuer reports as \"Quantity of axlUSDC in RA LP #36 axlUSDC/frxUSD\" on Fraxtal. The dated balance-sheet read identifies the exact position and its USD value only; it publishes no withdrawal, unwind-to-cash or realization bound, and no termination or settlement terms for that RA LP. The issuer's complete documentation index and its FRAX v3 overview, AMO, Fraxswap specification and Curve AMO pages describe how protocol-owned positions are created, rebalanced and valued (the Curve page only prices a worst-case pool exit) but publish no elapsed-time or business-day horizon for liquidating a protocol-owned LP share, and the Miscellaneous section states only that governance-managed multisigs hold such positions. axlUSDC is itself a bridged representation, whose unwrap path is not covered by the FraxFerry 24-48hr bridging window the issuer publishes for its own bridge. No zero duration, immediate realization or favourable tier is inferred; the factor stays bounded at the disclosed position identity and value.",
+      "sourcesRefs": [
+        "source:130df96ccd9314ff2572d35d",
+        "source:ba04184472bacdca60dab08b",
+        "source:1ce883ab23a976d489ed662c",
+        "source:fa65fd8d863511dc6d99ef2a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:ad3473f3157de720f271c91b",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a",
+        "surface:416ec013ee1a5ba7b21d35f6",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e"
+      ]
+    },
+    {
+      "_order": 1472,
+      "id": "rs-010-frax-frax-axlfrxeth-ra-lp-liquidity-20261029",
+      "assetId": "frax-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:2d1923d569c970d51335ccd0",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "Sprint RS-010 issuer-surface review (frax-frax)",
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the axlfrxETH position the issuer reports as \"Quantity of axlfrxETH in RA LP #38 axlfrxETH/frxETH\" on Fraxtal. The dated balance-sheet read identifies the exact position and its USD value only, publishing no withdrawal or realization horizon for the LP share. The issuer's documentation index and its FRAX v3 overview, AMO, Fraxswap specification and FraxFerry pages describe protocol-owned positions and the mechanics of exiting an AMM or bridging through the issuer's own FraxFerry service, but publish no schedule, limit or elapsed-second bound for realizing an Axelar-wrapped frxETH LP position, and the published 24-48hr FraxFerry window is specific to that bridge. No immediate-realization assumption, bridge-time inference or favourable tier is made; the factor stays bounded at the disclosed position identity and value.",
+      "sourcesRefs": [
+        "source:96736f8989b7f6af6afafd09",
+        "source:ba04184472bacdca60dab08b",
+        "source:fa65fd8d863511dc6d99ef2a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:ad3473f3157de720f271c91b",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a",
+        "surface:416ec013ee1a5ba7b21d35f6",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e"
+      ]
+    },
+    {
+      "_order": 1473,
+      "id": "rs-010-frax-frax-crvusd-curve-lp-liquidity-20261029",
+      "assetId": "frax-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:a855fb9fe11095d920770a91",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "Sprint RS-010 issuer-surface review (frax-frax)",
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the position the issuer reports as \"crvUSD directly held in unstaked, pure Curve sfrxUSD/scrvUSD LP\" on Ethereum, which the position name and the reviewed slice identify as an sfrxUSD/scrvUSD Curve LP rather than a pure crvUSD claim. The dated balance-sheet read identifies the exact position and its USD value only. The issuer's documentation index, FRAX v3 overview, Curve AMO and AMO pages describe Curve LP creation, withdrawal-and-burn operations and a worst-case pool-balance valuation, but publish no withdrawal limit, exit term or elapsed-time horizon for realizing the unstaked LP-in-LP position, and the Miscellaneous section states only that governance-managed multisigs hold such positions. No immediate-realization assumption or favourable tier is inferred; the factor stays bounded at the disclosed position identity and value.",
+      "sourcesRefs": [
+        "source:f9a1499ba41ad94e6c71574c",
+        "source:ba04184472bacdca60dab08b",
+        "source:94f6018b2f94f9d9ca588bff",
+        "source:4003cc3b1dca5c264b98f718"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34bcb22aef1bfd76ae8aa34f",
+        "surface:5c1dcc092950b4b90187652c",
+        "surface:ad3473f3157de720f271c91b",
+        "surface:685c710aa0456ee683650d94",
+        "surface:8ac8de5257b76714a203719a",
+        "surface:416ec013ee1a5ba7b21d35f6",
+        "surface:f93682779598697581b17fed",
+        "surface:48a8d5e2cac8646889cf8a8e"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 801,
+      "id": "source:7c047d6e5fa7ab81fcb702ff",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "ZKsync (ZK) held directly",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 802,
+      "id": "source:fcdf5f2264e434d9e2190185",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "WPOL quantity in Fraxswap V2 WPOL/FRAX LP",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 803,
+      "id": "source:6b5fccf923c4bceebc842a56",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "PayPal USD (PYUSD) held directly",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 804,
+      "id": "source:009931e6bc831efa6bdeae35",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "WAVAX quantity in Fraxswap V2 WAVAX/FRAX LP",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 805,
+      "id": "source:32db3d16ecb0ef7d757199a4",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "USDT directly held in unstaked, pure Curve frxUSD/USDT LP",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 806,
+      "id": "source:73cffc623c1460efede9ebe9",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "Polygon Matic (MATIC) held directly",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 807,
+      "id": "source:aed3011ef9a13c91859ab5ac",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "Avalanche (AVAX) held directly",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 808,
+      "id": "source:dcf98bcce83060108fd313a2",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "BNB Coin (BNB) held directly",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 809,
+      "id": "source:cef8a968a7448992dba0f71e",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "Optimism (OP) held directly",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 810,
+      "id": "source:5516b437c355374a5b206ccd",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "USDB held in primary multisig account balance on Solana",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 811,
+      "id": "source:a672fc139a7a8eb889e73000",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] description; exact token and chain in W1R53 research.json",
+        "excerpt": "ZZ quantity in Fraxswap V2 FRAX/ZZ LP",
+        "assertion": "Discloses exact held position, not its entire realization horizon."
+      }
+    },
+    {
+      "_order": 812,
+      "id": "source:8ec99f53314e1182d84ae597",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-10-03",
+        "location": "assets[] EREBOR_USD description",
+        "excerpt": "FBO frxUSD Stablecoin Reserve Account, a segregated FDIC-insured Erebor Bank account holding reserves for frxUSD.",
+        "assertion": "Names the institutional FBO account but not a contractual maturity."
+      }
+    },
+    {
+      "_order": 813,
+      "id": "source:8a33a9a373a7786cdb34c24e",
+      "value": {
+        "url": "https://www.brookwell.com/disclosures/erebor/consumer-deposit-account-agreement",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": "2026-08-07",
+        "location": "Section 4.2",
+        "excerpt": "You may not use the Account for business purposes.",
+        "assertion": "The public consumer agreement cannot bind the institutional FBO reserve deposit."
+      }
+    },
+    {
+      "_order": 814,
+      "id": "source:70013f5cd539e9d7e34a8fdc",
+      "value": {
+        "url": "https://superstate.com/assets/ustb",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": null,
+        "location": "Published disclosure",
+        "excerpt": "Ownership in the Fund is represented by USTB, held either as a token or in book-entry record keeping.",
+        "assertion": "Identifies a fund-share claim, not a fixed-term Treasury claim with a complete published scalar maturity maximum."
+      }
+    },
+    {
+      "_order": 815,
+      "id": "source:0cc7ed1ef8793d7d17a10e19",
+      "value": {
+        "url": "https://superstate.com/assets/uscc",
+        "observedAt": "2026-10-03T23:50:11Z",
+        "datumAsOf": null,
+        "location": "Published disclosure",
+        "excerpt": "Ownership in the Fund is via the USCC token or book-entry record keeping.",
+        "assertion": "Identifies a fund-share claim, not a fixed-term Treasury claim with a complete published scalar maturity maximum."
+      }
+    },
+    {
+      "_order": 1579,
+      "id": "source:43832cca7d2a7e2c2860da08",
+      "value": {
+        "url": "https://docs.agora.finance/api/endpoints/routes/overview.md",
+        "observedAt": "2026-10-10T23:39:00Z",
+        "datumAsOf": null,
+        "location": "Settlement and Topologies",
+        "excerpt": "Agora delivers the destination currency to to.accountId for the amount received.",
+        "assertion": "The issuer describes AUSD-to-USD and AUSD-to-USDC routes but does not state a maximum elapsed settlement time for the whole inventoried FRAX holding."
+      }
+    },
+    {
+      "_order": 1580,
+      "id": "source:d8b2c529b2218655934b8ed5",
+      "value": {
+        "url": "https://docs.agora.finance/instant-settlement.md",
+        "observedAt": "2026-10-10T23:39:00Z",
+        "datumAsOf": null,
+        "location": "Overview; Ecosystem Participants; Whitelisted Users",
+        "excerpt": "The Instant Settlement facility adheres to the Uniswap-v2 interface and is available exclusively to verified platform users through a protected whitelist.",
+        "assertion": "The instant facility is conditional on verified-user eligibility and issuer-managed inventory; its description is not an unconditional whole-position liquidity deadline for the exact FRAX treasury holders."
+      }
+    },
+    {
+      "_order": 1581,
+      "id": "source:0b6f9025047465db57e0fcbc",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-10T23:39:00Z",
+        "datumAsOf": "2026-10-10T23:23:47Z",
+        "location": "AUSD assets and their direct Ethereum holding positions; asOfBlockNumbers.ethereum 26165300",
+        "excerpt": "AUSD (Agora Dollar)",
+        "assertion": "The source identifies AUSD token 0x00000000efe302beaa2b3e6e1b18d08d69a9012a and the frxUSD redemption/treasury holdings, but supplies no liquidityHorizon or contractual full-position completion bound."
+      }
+    },
+    {
+      "_order": 1763,
+      "id": "source:130df96ccd9314ff2572d35d",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-29T19:13:33Z",
+        "datumAsOf": "2026-10-29",
+        "location": "assets[] axlUSDC row (Fraxtal)",
+        "excerpt": "Quantity of axlUSDC in RA LP #36 axlUSDC/frxUSD",
+        "assertion": "The issuer's live balance sheet identifies the exact axlUSDC Fraxswap RA LP position and its USD value but publishes no withdrawal, unwind or realization horizon for the LP share."
+      }
+    },
+    {
+      "_order": 1764,
+      "id": "source:96736f8989b7f6af6afafd09",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-29T19:13:33Z",
+        "datumAsOf": "2026-10-29",
+        "location": "assets[] axlfrxETH row (Fraxtal)",
+        "excerpt": "Quantity of axlfrxETH in RA LP #38 axlfrxETH/frxETH",
+        "assertion": "The issuer's live balance sheet identifies the exact axlfrxETH Fraxswap RA LP position and its USD value but publishes no withdrawal, unwind or realization horizon for the LP share."
+      }
+    },
+    {
+      "_order": 1765,
+      "id": "source:f9a1499ba41ad94e6c71574c",
+      "value": {
+        "url": "https://api.frax.finance/v2/frax/balance-sheet/latest",
+        "observedAt": "2026-10-29T19:13:33Z",
+        "datumAsOf": "2026-10-29",
+        "location": "assets[] crvUSD row (Ethereum)",
+        "excerpt": "crvUSD directly held in unstaked, pure Curve sfrxUSD/scrvUSD LP",
+        "assertion": "The issuer's live balance sheet identifies the exact unstaked Curve sfrxUSD/scrvUSD LP position and its USD value but publishes no withdrawal, unwind or realization horizon for the position."
+      }
+    },
+    {
+      "_order": 1766,
+      "id": "source:ba04184472bacdca60dab08b",
+      "value": {
+        "url": "https://docs.frax.finance/frax-v3-100-cr-and-more/amos.md",
+        "observedAt": "2026-10-29T19:13:33Z",
+        "datumAsOf": null,
+        "location": "Miscellaneous",
+        "excerpt": "Various protocol-owned multisig addresses hold and manage revenue-earning positions in accordance with governance decisions. Examples include Curve/Convex farms and directly held tokens like sDAI and sfrxETH.",
+        "assertion": "The protocol-owned-position disclosure states who holds the positions and that governance manages them; it publishes no elapsed-time or business-day bound for converting a position to cash."
+      }
+    },
+    {
+      "_order": 1767,
+      "id": "source:94f6018b2f94f9d9ca588bff",
+      "value": {
+        "url": "https://docs.frax.finance/frax-v3-100-cr-and-more/amos.md",
+        "observedAt": "2026-10-29T19:13:33Z",
+        "datumAsOf": null,
+        "location": "Curve AMO",
+        "excerpt": "The AMO also withdraws FRAX and burns supply to keep the exchange rate of each Curve pool in a tight range based on the USD price of FRAX by the reference oracles.",
+        "assertion": "The Curve AMO section describes withdraw/burn market operations but publishes no realization horizon, withdrawal limit or settlement term for a protocol-owned Curve LP position."
+      }
+    },
+    {
+      "_order": 1768,
+      "id": "source:1ce883ab23a976d489ed662c",
+      "value": {
+        "url": "https://docs.frax.finance/fraxswap/technical-specifications.md",
+        "observedAt": "2026-10-29T19:13:33Z",
+        "datumAsOf": null,
+        "location": "Time-weighted Average Market Maker (TWAMM)",
+        "excerpt": "The TWAMM breaks these long-term orders into infinitely many infinitely small virtual sub-orders, which trade against the embedded AMM at an even rate over time.",
+        "assertion": "Fraxswap documents TWAMM order pacing only; it publishes no realization bound, pool-exit term or settlement horizon for exiting a protocol-owned Fraxswap LP position."
+      }
+    },
+    {
+      "_order": 1769,
+      "id": "source:fa65fd8d863511dc6d99ef2a",
+      "value": {
+        "url": "https://docs.frax.finance/cross-chain/bridge.md",
+        "observedAt": "2026-10-29T19:13:33Z",
+        "datumAsOf": null,
+        "location": "Summary",
+        "excerpt": "A 24-48hr token bridging solution designed and implemented by the Frax team.",
+        "assertion": "The issuer publishes a FraxFerry bridging window for its own bridge; it publishes no reachability or realization schedule for an Axelar-wrapped frxETH position held inside a Fraxtal LP."
+      }
+    },
+    {
+      "_order": 1770,
+      "id": "source:4003cc3b1dca5c264b98f718",
+      "value": {
+        "url": "https://docs.frax.finance/amo/curve.md",
+        "observedAt": "2026-10-29T19:13:33Z",
+        "datumAsOf": null,
+        "location": "Curve AMO specs / iterate()",
+        "excerpt": "iterate() The iterate function calculates the balances of FRAX and 3CRV in the metapool in the hypothetical worst-case assumption of FRAX price falling to the CR.",
+        "assertion": "Curve position valuation is documented as a hypothetical worst-case pool balance calculation; no time-to-cash horizon is published for protocol-owned Curve LP positions."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2098,
+      "id": "surface:5c1dcc092950b4b90187652c",
+      "value": "https://docs.frax.finance/frax-v3-100-cr-and-more/overview.md"
+    },
+    {
+      "_order": 2099,
+      "id": "surface:f93682779598697581b17fed",
+      "value": "https://api.frax.finance/v2/frax/balance-sheet/latest"
+    },
+    {
+      "_order": 2100,
+      "id": "surface:48a8d5e2cac8646889cf8a8e",
+      "value": "https://facts.frax.finance/frax/balance-sheet"
+    },
+    {
+      "_order": 2102,
+      "id": "surface:03ce39395997abd7b116cda7",
+      "value": "https://docs.frax.finance/smart-contracts/all-contract-addresses.md"
+    },
+    {
+      "_order": 2103,
+      "id": "surface:430560fcb73078d9ad6228fc",
+      "value": "https://docs.frax.finance/amo/uniswap-v3.md"
+    },
+    {
+      "_order": 2104,
+      "id": "surface:685c710aa0456ee683650d94",
+      "value": "https://docs.frax.finance/amo/curve.md"
+    },
+    {
+      "_order": 2105,
+      "id": "surface:8ac8de5257b76714a203719a",
+      "value": "https://docs.frax.finance/fraxswap/technical-specifications.md"
+    },
+    {
+      "_order": 2107,
+      "id": "surface:fd80fc09cecdd6f057e6cd0c",
+      "value": "https://www.brookwell.com/disclosures/erebor/consumer-deposit-account-agreement"
+    },
+    {
+      "_order": 2108,
+      "id": "surface:23c20a28e2481a807345773a",
+      "value": "https://docs.frax.finance/frax-v3-100-cr-and-more/rwas.md"
+    },
+    {
+      "_order": 2830,
+      "id": "surface:bc74e531d9d397ed859ae079",
+      "value": "https://docs.agora.finance/instant-settlement.md"
+    },
+    {
+      "_order": 2831,
+      "id": "surface:c2206306c3237818d3c05961",
+      "value": "https://docs.frax.finance/frax-v3-100-cr-and-more/overview"
+    },
+    {
+      "_order": 2832,
+      "id": "surface:a0d17a5c66d34407c97b60fa",
+      "value": "https://docs.frax.finance/frax-v3-100-cr-and-more/rwas"
+    },
+    {
+      "_order": 2946,
+      "id": "surface:ad3473f3157de720f271c91b",
+      "value": "https://docs.frax.finance/frax-v3-100-cr-and-more/amos.md"
+    },
+    {
+      "_order": 2947,
+      "id": "surface:416ec013ee1a5ba7b21d35f6",
+      "value": "https://docs.frax.finance/cross-chain/bridge.md"
+    }
+  ]
+}

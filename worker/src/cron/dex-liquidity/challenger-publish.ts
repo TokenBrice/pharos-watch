@@ -1,7 +1,6 @@
-import { chunkArray } from "@shared/lib/collections";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { throwIfAborted } from "../../lib/abort";
-import { batchExecute, executeAtomicBatch } from "../../lib/db";
+import { batchExecute, D1_MAX_BOUND_PARAMETERS, executeAtomicBatch, prepareMultiRowInsertStatements } from "../../lib/db";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { isFreshDexPoolObservation } from "../../lib/depeg-trust-policy";
 import { requireFiniteNumber } from "../../lib/number-utils";
@@ -10,8 +9,8 @@ import {
   type CurveNavSpotQuoteEvidence,
   type PoolEntry,
 } from "./types";
-import { getDexGroupLineage, selectIndependentChallengerPools, type DexPriceLineage } from "./price-lineage";
-import { CHALLENGER_LINEAGE_PRICE, hasChallengerPriceLineageColumn } from "./challenger-types";
+import { getDexGroupLineage, selectIndependentChallengerPools, type DexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
+import { CHALLENGER_LINEAGE_PRICE, hasChallengerPriceLineageColumn } from "../../lib/dex-liquidity-challengers/types";
 import {
   areUniformClockedCurveNavObservations,
   buildCurveNavRejectedPoolFilter,
@@ -46,40 +45,6 @@ const CHALLENGER_COVERAGE_TARGET = 0.95;
 const CHALLENGER_HARD_CAP = 50;
 /** Bound prepared challenger rows independently of the full active asset set. */
 export const DEX_PRICE_CHALLENGER_BATCH_SIZE = 25;
-const CHALLENGER_D1_MAX_BOUND_PARAMETERS = 100;
-function prepareMultiRowStatements(
-  db: D1Database,
-  rows: readonly (readonly unknown[])[],
-  storeLineage: boolean,
-): D1PreparedStatement[] {
-  const columnCount = storeLineage ? 10 : 9;
-  if (rows.length === 0) return [];
-  if (rows.some((row) => row.length !== columnCount)) {
-    throw new Error(
-      `DEX challenger publication expected ${columnCount} binds per row`,
-    );
-  }
-
-  const rowsPerStatement = Math.floor(
-    CHALLENGER_D1_MAX_BOUND_PARAMETERS / columnCount,
-  );
-  return chunkArray(rows, rowsPerStatement).map((rowChunk) => {
-    const placeholders = `(${new Array(columnCount).fill("?").join(", ")})`;
-    const valuesSql = new Array(rowChunk.length).fill(placeholders).join(", ");
-    return db
-      .prepare(
-        `INSERT INTO dex_price_challenger_payloads_v2
-          (publication_id, stablecoin_id, pool_id, chain, protocol, source_family,
-           price_usd, tvl_usd, price_observed_at${storeLineage ? ", price_lineage_json" : ""})
-         VALUES ${valuesSql}
-         ON CONFLICT(publication_id, stablecoin_id, pool_id) DO NOTHING`,
-      )
-      .bind(...rowChunk.flat());
-  });
-}
-
-
-
 export function projectPoolChallenger(
   stablecoinId: string,
   pool: PoolEntry,
@@ -414,10 +379,10 @@ export async function publishDexPriceChallengerSnapshots(
       pools.length = 0;
     }
     const statementCount = Math.ceil(rows.length / Math.floor(
-      CHALLENGER_D1_MAX_BOUND_PARAMETERS / (storeLineage ? 10 : 9),
+      D1_MAX_BOUND_PARAMETERS / (storeLineage ? 10 : 9),
     ));
     if (pending.length + statementCount > DEX_PRICE_CHALLENGER_BATCH_SIZE) await flush();
-    for (const statement of prepareMultiRowStatements(db, rows.map((row) => {
+    const payloadRows = rows.map((row) => {
       const requiresReceipt = row.upstreamKeys !== undefined || row.curveNavSpotQuote !== undefined;
       return [
         publicationId, row.stablecoinId, row.poolId, row.chain, row.protocol,
@@ -437,7 +402,15 @@ export async function publishDexPriceChallengerSnapshots(
             })
           : null] : []),
       ];
-    }), storeLineage)) {
+    });
+    for (const statement of prepareMultiRowInsertStatements(
+      db,
+      `INSERT INTO dex_price_challenger_payloads_v2
+         (publication_id, stablecoin_id, pool_id, chain, protocol, source_family,
+          price_usd, tvl_usd, price_observed_at${storeLineage ? ", price_lineage_json" : ""})`,
+      payloadRows,
+      "ON CONFLICT(publication_id, stablecoin_id, pool_id) DO NOTHING",
+    )) {
       pending.push(statement);
       if (pending.length >= DEX_PRICE_CHALLENGER_BATCH_SIZE) await flush();
     }

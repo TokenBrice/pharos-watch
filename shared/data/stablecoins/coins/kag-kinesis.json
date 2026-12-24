@@ -23,17 +23,17 @@
     "attestorTier": "niche",
     "cadence": "semi-annual",
     "latestReport": {
-      "periodEnd": "2026-04-20",
-      "publishedAt": "2026-06-03",
+      "periodEnd": "2026-10-26",
+      "publishedAt": "2026-12-09",
       "assuranceMethod": "agreed-upon-procedures",
       "scope": "assets-only",
       "liabilityReconciliation": "none",
-      "reviewer": "PoR verification sweep 2026-08 (reconciliation set to none: the token-vs-metal comparison appears only in the issuer cover letter, not in Bureau Veritas's findings)",
+      "reviewer": "Pharos reserve review 2026-12-23 (reconciliation set to none: the token-vs-metal comparison appears only in the issuer cover letter, not in Bureau Veritas's findings)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Kinesis April 2026 independent audit",
-          "url": "https://kinesis.money/audit-april-2026/"
+          "label": "Kinesis October 2026 independent audit",
+          "url": "https://kinesis.money/audit-october-2026/"
         },
         {
           "label": "Kinesis trust and security",

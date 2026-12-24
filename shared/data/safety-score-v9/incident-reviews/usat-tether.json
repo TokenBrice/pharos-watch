@@ -1,0 +1,244 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 313,
+      "reviewId": "i04usatb-usat-tether-4bba0d49ec95b94e7d42-20261011",
+      "assetId": "usat-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0xd2ab3c9a02dbbab236bfec45d1d755df4267f771",
+        "controlIds": [
+          "usat-celo-oft-owner",
+          "usat-ethereum-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:35:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I04USATb)",
+      "windowStartSec": 1775056859,
+      "windowEndSec": 1791700557,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e3644c856231344f9aef341e",
+        "surface:be503cc0dc65d39f6737eea0",
+        "surface:e143b84a2667f41d047677dc",
+        "surface:615e616f6fb574f6c0e7f2b0"
+      ],
+      "sourcesRefs": [
+        "source:7a2d30dd8b1fff0a298c1307",
+        "source:186a3f5a12bb16f1a4cc4640",
+        "source:40bf01e5ddabfa8bf4f4c069",
+        "source:cf090c5d06c736445bcb9349",
+        "source:51f97b6a195954f857f39c56",
+        "source:fc998c3e19be56c6767d3bff",
+        "source:5186de0b2fcafea5d7991be6",
+        "source:6251b168dfba23ba379a0bc0",
+        "source:1f0e407a8b3598eb92d1934c",
+        "source:5c209bad5a172d2bed47f263",
+        "source:d40a74115bf70fbf0dbcfd73",
+        "source:4950fed9e696ec391c1cdefe",
+        "source:e2a4f1df15ba9b1383a58330",
+        "source:1f30dd98bbdc4397f1d2921d",
+        "source:fc7a019696150632f283f08e",
+        "source:55502839d5732c19d9be2cf9",
+        "source:e35712ace2a7a5aef97cd92e"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1547,
+      "id": "source:7a2d30dd8b1fff0a298c1307",
+      "value": {
+        "label": "Celo OFT current blocker state",
+        "url": "https://api-celo-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:32:18.291Z",
+        "location": "agents/curation-campaign/research/I04USATb-usat-celo-blocked.json; numbered block 79795827; hash 0x82d09e46a5ed472a14e4ebc67c3d0766ba5b0bb33bf57a4405c8dba8b401dcf6; block timestamp 2026-10-11T05:29:45.000Z; actual helper state ok",
+        "excerpt": "At79795827/2026-10-11T05:29:45Z, exact Celo token isBlocked(Celo OFT)=false."
+      }
+    },
+    {
+      "_order": 1548,
+      "id": "source:186a3f5a12bb16f1a4cc4640",
+      "value": {
+        "label": "Ethereum adapter current blocker state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:32:18.617Z",
+        "location": "agents/curation-campaign/research/I04USATb-usat-ethereum-blocked.json; numbered block 26167122; hash 0xd52638446087893038aa6d11d309d91dc9c037c1f4681caedd8f800ab7e2f145; block timestamp 2026-10-11T05:29:23.000Z; actual helper state ok",
+        "excerpt": "At26167122/2026-10-11T05:29:23Z, native USAT isBlocked(exact Ethereum adapter)=false."
+      }
+    },
+    {
+      "_order": 1550,
+      "id": "source:cf090c5d06c736445bcb9349",
+      "value": {
+        "label": "Exact grouped contributor activity",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0xc8f467e1ba04ffdeca1cd1878ca3416d84045d0e/logs",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Displayed paginated recent OFT events",
+        "excerpt": "Bounded exact contributor feed shows OFTSent/OFTReceived matching GUIDs/amounts across Celo/Ethereum on2026-10-05 and2026-10-07; no exact compromise found in displayed activity. Both grouped contributors reviewed; not a lifetime census."
+      }
+    },
+    {
+      "_order": 1551,
+      "id": "source:51f97b6a195954f857f39c56",
+      "value": {
+        "label": "Verified Celo OUpgradeable OFT",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x338d020881b6c1fca8bb07b659f28f0c3efbdfce",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Exact chain-local implementation linked from proxy",
+        "excerpt": "Tokens expose isBlocked(address), not a global paused/throughput getter; OFT/adapter ABIs expose no global pause/rate getter. Celo OFT binds exact token crosschainBurn/Mint; Ethereum adapter escrows exact native token. No copied cross-chain ABI."
+      }
+    },
+    {
+      "_order": 1552,
+      "id": "source:fc998c3e19be56c6767d3bff",
+      "value": {
+        "label": "Verified Celo OFTExtension token",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xdcc9e86b559d04dae816caba1e44481fe7903e59",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Exact chain-local implementation linked from proxy",
+        "excerpt": "Tokens expose isBlocked(address), not a global paused/throughput getter; OFT/adapter ABIs expose no global pause/rate getter. Celo OFT binds exact token crosschainBurn/Mint; Ethereum adapter escrows exact native token. No copied cross-chain ABI."
+      }
+    },
+    {
+      "_order": 1553,
+      "id": "source:5186de0b2fcafea5d7991be6",
+      "value": {
+        "label": "Exact inception or emergency receipt",
+        "url": "https://celo.blockscout.com/api/v2/transactions/0xbf2fc3f6f0302e8c65e8a26b3843b003dac8355e8c835e3eb0de4d9e65217add",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Primary transaction/decoded event receipt",
+        "excerpt": "Celo token created63590831/2026-04-06T16:06:29Z; Celo OFT63592775/16:38:53Z."
+      }
+    },
+    {
+      "_order": 1554,
+      "id": "source:6251b168dfba23ba379a0bc0",
+      "value": {
+        "label": "Exact inception or emergency receipt",
+        "url": "https://celo.blockscout.com/api/v2/transactions/0xd1ab97f501858867a8bda049dcef65f56751afd015fd0173760c23a64cd8f0bf/logs",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Primary transaction/decoded event receipt",
+        "excerpt": "BlockPlaced at79676194/2026-10-09T20:15:52Z targets designated address, not the bridge OFT; preserved predecessor pinned log supports exact event."
+      }
+    },
+    {
+      "_order": 1555,
+      "id": "source:1f0e407a8b3598eb92d1934c",
+      "value": {
+        "label": "Exact grouped contributor activity",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x18171f318a49051301c3422b6042fca2d8be43df/logs",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Displayed paginated recent OFT events",
+        "excerpt": "Bounded exact contributor feed shows OFTSent/OFTReceived matching GUIDs/amounts across Celo/Ethereum on2026-10-05 and2026-10-07; no exact compromise found in displayed activity. Both grouped contributors reviewed; not a lifetime census."
+      }
+    },
+    {
+      "_order": 1556,
+      "id": "source:5c209bad5a172d2bed47f263",
+      "value": {
+        "label": "Verified Ethereum HadronToken",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8b98bcd9b1f8ae112fb2b58b45c3bc9a75cc4d0e",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Exact chain-local implementation linked from proxy",
+        "excerpt": "Tokens expose isBlocked(address), not a global paused/throughput getter; OFT/adapter ABIs expose no global pause/rate getter. Celo OFT binds exact token crosschainBurn/Mint; Ethereum adapter escrows exact native token. No copied cross-chain ABI."
+      }
+    },
+    {
+      "_order": 1557,
+      "id": "source:d40a74115bf70fbf0dbcfd73",
+      "value": {
+        "label": "Verified Ethereum OAdapterUpgradeable",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd5d5a960dc2ba87349fd7977af0cd15a2b699355",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Exact chain-local implementation linked from proxy",
+        "excerpt": "Tokens expose isBlocked(address), not a global paused/throughput getter; OFT/adapter ABIs expose no global pause/rate getter. Celo OFT binds exact token crosschainBurn/Mint; Ethereum adapter escrows exact native token. No copied cross-chain ABI."
+      }
+    },
+    {
+      "_order": 1558,
+      "id": "source:4950fed9e696ec391c1cdefe",
+      "value": {
+        "label": "Exact inception or emergency receipt",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x3a19a85a51d452d2134fe5fd4de91226bf4651bb00c554285ace37d5b28aa686",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Primary transaction/decoded event receipt",
+        "excerpt": "Earliest bridge contributor adapter created24785606/2026-04-01T15:20:59Z; window begins here, not September announcement."
+      }
+    },
+    {
+      "_order": 1559,
+      "id": "source:e2a4f1df15ba9b1383a58330",
+      "value": {
+        "label": "Exact inception or emergency receipt",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xac0ae30420b07dddd49c5c6988a17e6af0037309e9e0a1fdb91ba36f2e9e4039/logs",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Primary transaction/decoded event receipt",
+        "excerpt": "Native BlockPlaced24285239/2026-01-21T19:25:11Z same designated address; predates adapter birth, not bridge compromise."
+      }
+    },
+    {
+      "_order": 1561,
+      "id": "source:fc7a019696150632f283f08e",
+      "value": {
+        "label": "OFAC exact target designation",
+        "url": "https://sanctionssearch.ofac.treas.gov/Details.aspx?id=29584",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Designated target0x7f367cc41522ce07553e823bf3be79a889debe1b",
+        "excerpt": "Exact observed USAT BlockPlaced actions target this designated address; no unauthorized mint/control or supply-integrity failure established."
+      }
+    },
+    {
+      "_order": 1562,
+      "id": "source:55502839d5732c19d9be2cf9",
+      "value": {
+        "label": "USAT issuer announcements",
+        "url": "https://usat.io/news",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Retrieved issuer news plus targeted issuer/asset/bridge/incident/pause searches",
+        "excerpt": "No exact grouped-control compromise or active suspension found in successfully retrieved bounded issuer surfaces."
+      }
+    },
+    {
+      "_order": 1563,
+      "id": "source:e35712ace2a7a5aef97cd92e",
+      "value": {
+        "label": "Anchorage USAT policies",
+        "url": "https://www.anchorage.com/usat-policies-disclosures",
+        "observedAt": "2026-10-11T06:04:07Z",
+        "location": "Policy updated2026-08-21; stated effective2026-12-01",
+        "excerpt": "Specified-address block/freeze/seize are disclosed compliance capabilities, not automatically bridge incidents."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 822,
+      "id": "surface:e3644c856231344f9aef341e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://usat.io/news",
+        "finding": "No-known-incident under practical bar for this grouped bridge control only. Successfully retrieved issuer news/disclosures and exact contributor event/source/emergency surfaces; designated-address compliance blocks dispositioned without inventing damage. Current exact OFT/adapter not blocked at numbered pins; no known active whole-control pause. Incomplete lifetime census and private admin reconciliation are not prerequisites."
+      }
+    },
+    {
+      "_order": 823,
+      "id": "surface:be503cc0dc65d39f6737eea0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0xc8f467e1ba04ffdeca1cd1878ca3416d84045d0e/logs",
+        "finding": "Bounded exact contributor feed shows OFTSent/OFTReceived matching GUIDs/amounts across Celo/Ethereum on2026-10-05 and2026-10-07; no exact compromise found in displayed activity. Both grouped contributors reviewed; not a lifetime census."
+      }
+    },
+    {
+      "_order": 824,
+      "id": "surface:e143b84a2667f41d047677dc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x18171f318a49051301c3422b6042fca2d8be43df/logs",
+        "finding": "Bounded exact contributor feed shows OFTSent/OFTReceived matching GUIDs/amounts across Celo/Ethereum on2026-10-05 and2026-10-07; no exact compromise found in displayed activity. Both grouped contributors reviewed; not a lifetime census."
+      }
+    }
+  ]
+}

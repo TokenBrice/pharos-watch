@@ -1,6 +1,5 @@
 import type {
   TelegramDeliveryInput,
-  TelegramDeliveryState,
   TelegramJobRow,
 } from "./jobs";
 
@@ -21,21 +20,12 @@ export interface TelegramJobPage {
   nextCursor: string | null;
 }
 
-export interface TelegramJobDoneContext<P> {
-  db: D1Database;
-  job: TelegramJobRow;
-  payload: P;
-  counts: Partial<Record<TelegramDeliveryState, number>>;
-}
-
 /**
  * Per-kind behavior. `buildPage` is required for jobs enqueued without direct
  * deliveries; it must be deterministic per cursor (rows insert with INSERT OR
- * IGNORE) and throw to fail closed. `onDone` runs before the job is marked
- * `done`, so it must be idempotent: a crash in between re-runs it.
+ * IGNORE) and throw to fail closed.
  */
 export interface TelegramJobKindHandler<P = unknown, K extends TelegramJobRow["kind"] = TelegramJobRow["kind"]> {
   kind: K;
   buildPage?: (ctx: TelegramJobPageContext<P>) => Promise<TelegramJobPage>;
-  onDone?: (ctx: TelegramJobDoneContext<P>) => Promise<void>;
 }

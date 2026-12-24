@@ -59,11 +59,17 @@ function outcomeWrite(overrides: { chain: string; address: string }) {
   };
 }
 
+function classifyDeployments(overrides: Partial<Parameters<typeof classifyDexDeploymentOutcomes>[0]> = {}) {
+  return classifyDexDeploymentOutcomes({
+    stablecoinId: "test", deployments: [DEPLOYMENT], pools: [], providerChecks: [], nowSec: 100, ...overrides,
+  });
+}
+
 describe("DEX deployment outcomes", () => {
   it.each([0, 1])("retains positive degraded native counts without certifying empty: %s", (count) => {
     const deployment = { chain: "noble", address: "uusdn", decimals: 6 };
-    const [outcome] = classifyDexDeploymentOutcomes({
-      stablecoinId: "usdn-noble", deployments: [deployment], pools: [], nowSec: 100,
+    const [outcome] = classifyDeployments({
+      stablecoinId: "usdn-noble", deployments: [deployment],
       providerChecks: [{ ...deployment, provider: "noble-swap", status: "degraded", observedPoolCount: count }],
     });
     expect(outcome?.observedPoolCount).toBe(count);
@@ -73,12 +79,9 @@ describe("DEX deployment outcomes", () => {
 
   it("keeps a degraded scope-limited census out of the provider-outage bucket", () => {
     const deployment = { chain: "tezos", address: "KT1XRPEPXbZK25r3Htzp2o1x7xdMMmfocKNW", decimals: 12 };
-    const [outcome] = classifyDexDeploymentOutcomes({
-      stablecoinId: "uusd-youves",
-      deployments: [deployment],
-      pools: [],
+    const [outcome] = classifyDeployments({
+      stablecoinId: "uusd-youves", deployments: [deployment],
       providerChecks: [{ ...deployment, provider: "tezos", status: "degraded", observedPoolCount: 0 }],
-      nowSec: 100,
     });
 
     // The provider answered both pages; a scope limit is not a schema-degraded
@@ -131,34 +134,19 @@ describe("DEX deployment outcomes", () => {
       { ...DEPLOYMENT, provider: "curve" as const, status: "success" as const, observedPoolCount: 0 },
     ];
     for (const [count, outcome] of [[0, "provider_inaccessible"], [2, "observed_pools"]] as const) {
-      const result = classifyDexDeploymentOutcomes({
-        stablecoinId: "test", deployments: [DEPLOYMENT], pools: [], nowSec: 100,
-        providerChecks: providerChecks.map((check) => check.provider === "curve"
-          ? { ...check, observedPoolCount: count } : check),
-      })[0];
+      const result = classifyDeployments({ providerChecks: providerChecks.map((check) => check.provider === "curve"
+          ? { ...check, observedPoolCount: count } : check) })[0];
       expect(result).toMatchObject({ outcome, observedPoolCount: count });
     }
   });
 
   it("separates observed, verified empty, and inaccessible outcomes", () => {
-    const observed = classifyDexDeploymentOutcomes({
-      stablecoinId: "test",
-      deployments: [DEPLOYMENT],
-      pools: [poolFor(DEPLOYMENT.address)],
-      providerChecks: [],
-      nowSec: 100,
-    });
+    const observed = classifyDeployments({ pools: [poolFor(DEPLOYMENT.address)] });
     expect(observed[0]).toMatchObject({ outcome: "observed_pools", observedPoolCount: 1 });
 
-    const empty = classifyDexDeploymentOutcomes({
-      stablecoinId: "test",
-      deployments: [DEPLOYMENT],
-      pools: [],
-      providerChecks: [
+    const empty = classifyDeployments({ providerChecks: [
         { ...DEPLOYMENT, provider: "coingecko", status: "success", paginationComplete: true },
-      ],
-      nowSec: 100,
-    });
+      ] });
     expect(empty[0]).toMatchObject({
       outcome: "verified_no_pools",
       providers: ["coingecko", "geckoterminal", "dexscreener", "curve"],
@@ -166,28 +154,16 @@ describe("DEX deployment outcomes", () => {
       observedPoolCount: 0,
     });
 
-    const cappedEmpty = classifyDexDeploymentOutcomes({
-      stablecoinId: "test",
-      deployments: [DEPLOYMENT],
-      pools: [],
-      providerChecks: [
+    const cappedEmpty = classifyDeployments({ providerChecks: [
         { ...DEPLOYMENT, provider: "coingecko", status: "success", paginationComplete: false },
-      ],
-      nowSec: 100,
-    });
+      ] });
     expect(cappedEmpty[0]).toMatchObject({
       outcome: "provider_inaccessible",
       reason: "Provider census is not exhaustive for this chain",
       observedPoolCount: 0,
     });
 
-    const neverRan = classifyDexDeploymentOutcomes({
-      stablecoinId: "test",
-      deployments: [DEPLOYMENT],
-      pools: [],
-      providerChecks: [],
-      nowSec: 100,
-    });
+    const neverRan = classifyDeployments();
     expect(neverRan[0]).toMatchObject({
       outcome: "provider_inaccessible",
       providers: ["coingecko", "geckoterminal", "dexscreener", "curve"],
@@ -198,13 +174,7 @@ describe("DEX deployment outcomes", () => {
 
   it("classifies Soroban identities as unsupported method rather than Horizon outage", () => {
     expect(
-      classifyDexDeploymentOutcomes({
-        stablecoinId: "test",
-        deployments: [STELLAR_SOROBAN_DEPLOYMENT],
-        pools: [],
-        providerChecks: [],
-        nowSec: 100,
-      }),
+      classifyDeployments({ deployments: [STELLAR_SOROBAN_DEPLOYMENT] }),
     ).toEqual([
       expect.objectContaining({
         outcome: "provider_inaccessible",
@@ -216,11 +186,8 @@ describe("DEX deployment outcomes", () => {
 
   it.each([undefined, "degraded", "success"] as const)("certifies a Cardano asset empty only beside a clean SundaeSwap answer: %s", (status) => {
     const deployment = { chain: "cardano", address: "ab".repeat(30), decimals: 6 };
-    const [outcome] = classifyDexDeploymentOutcomes({
-      stablecoinId: "test", deployments: [deployment], pools: [], nowSec: 100,
-      providerChecks: [{ ...deployment, provider: "coingecko", status: "success", paginationComplete: true },
-        ...(status ? [{ ...deployment, provider: "sundaeswap" as const, status }] : [])],
-    });
+    const [outcome] = classifyDeployments({ deployments: [deployment], providerChecks: [{ ...deployment, provider: "coingecko", status: "success", paginationComplete: true },
+        ...(status ? [{ ...deployment, provider: "sundaeswap" as const, status }] : [])] });
     expect(outcome?.reason).toBe(status === "success"
       ? "A provider completed the direct-token query with no eligible pool" : DEX_DISCOVERY_NON_EXHAUSTIVE_CENSUS_REASON);
   });
@@ -229,13 +196,10 @@ describe("DEX deployment outcomes", () => {
     const deployment = {
       chain: "stellar", address: "CAJD2IBSP7VO2VYJQUYJSOGPJINTUYV7MQITINXVPTIH3CCLCUENNMW4", decimals: 5,
     };
-    const [outcome] = classifyDexDeploymentOutcomes({
-      stablecoinId: "chfsafo-spiko", deployments: [deployment], pools: [], nowSec: 100,
-      providerChecks: [{
+    const [outcome] = classifyDeployments({ stablecoinId: "chfsafo-spiko", deployments: [deployment], providerChecks: [{
         ...deployment, provider: "aquarius", status: "success", observedPoolCount: count,
         paginationComplete: true,
-      }],
-    });
+      }] });
     expect(outcome).toMatchObject({
       providers: ["aquarius"], observedPoolCount: count,
       outcome: count > 0 ? "observed_pools" : "provider_inaccessible",
@@ -251,13 +215,7 @@ describe("DEX deployment outcomes", () => {
       decimals: 12,
     };
     expect(
-      classifyDexDeploymentOutcomes({
-        stablecoinId: "test",
-        deployments: [deployment],
-        pools: [],
-        providerChecks: [{ ...deployment, provider: "tezos", status: "success", observedPoolCount: 0 }],
-        nowSec: 100,
-      }),
+      classifyDeployments({ deployments: [deployment], providerChecks: [{ ...deployment, provider: "tezos", status: "success", observedPoolCount: 0 }] }),
     ).toEqual([
       expect.objectContaining({
         outcome: "verified_no_pools",
@@ -268,28 +226,16 @@ describe("DEX deployment outcomes", () => {
   });
 
   it("does not persist retryable provider misses as a hard outage", () => {
-    const retryable = classifyDexDeploymentOutcomes({
-      stablecoinId: "test",
-      deployments: [DEPLOYMENT],
-      pools: [],
-      providerChecks: [
+    const retryable = classifyDeployments({ providerChecks: [
         { ...DEPLOYMENT, provider: "geckoterminal", status: "failure", retryable: true },
         { ...DEPLOYMENT, provider: "dexscreener", status: "failure", retryable: true },
-      ],
-      nowSec: 100,
-    });
+      ] });
     expect(retryable[0]).toMatchObject({
       outcome: "provider_inaccessible",
       reason: "No provider completed a query for this deployment in the bounded crawl",
     });
 
-    const hardFailure = classifyDexDeploymentOutcomes({
-      stablecoinId: "test",
-      deployments: [DEPLOYMENT],
-      pools: [],
-      providerChecks: [{ ...DEPLOYMENT, provider: "geckoterminal", status: "failure" }],
-      nowSec: 100,
-    });
+    const hardFailure = classifyDeployments({ providerChecks: [{ ...DEPLOYMENT, provider: "geckoterminal", status: "failure" }] });
     expect(hardFailure[0]).toMatchObject({
       outcome: "provider_inaccessible",
       reason: "All attempted token-pool provider queries failed",
@@ -350,33 +296,15 @@ describe("DEX deployment outcomes", () => {
 
   it("matches non-EVM deployments case-sensitively while retaining EVM normalization", () => {
     const solanaDeployment = { chain: "solana", address: "MintCase", decimals: 6 };
-    const caseDistinct = classifyDexDeploymentOutcomes({
-      stablecoinId: "test",
-      deployments: [solanaDeployment],
-      pools: [{ ...poolFor("mintCase"), chain: "solana", poolId: "solana:PoolCase" }],
-      providerChecks: [
+    const caseDistinct = classifyDeployments({ deployments: [solanaDeployment], pools: [{ ...poolFor("mintCase"), chain: "solana", poolId: "solana:PoolCase" }], providerChecks: [
         { ...solanaDeployment, provider: "coingecko", status: "success", paginationComplete: true },
-      ],
-      nowSec: 100,
-    });
+      ] });
     expect(caseDistinct[0]).toMatchObject({ outcome: "verified_no_pools", observedPoolCount: 0 });
 
-    const exact = classifyDexDeploymentOutcomes({
-      stablecoinId: "test",
-      deployments: [solanaDeployment],
-      pools: [{ ...poolFor("MintCase"), chain: "solana", poolId: "solana:PoolCase" }],
-      providerChecks: [],
-      nowSec: 100,
-    });
+    const exact = classifyDeployments({ deployments: [solanaDeployment], pools: [{ ...poolFor("MintCase"), chain: "solana", poolId: "solana:PoolCase" }] });
     expect(exact[0]).toMatchObject({ outcome: "observed_pools", observedPoolCount: 1 });
 
-    const evm = classifyDexDeploymentOutcomes({
-      stablecoinId: "test",
-      deployments: [{ ...DEPLOYMENT, address: "0xAbC" }],
-      pools: [poolFor("0xabc")],
-      providerChecks: [],
-      nowSec: 100,
-    });
+    const evm = classifyDeployments({ deployments: [{ ...DEPLOYMENT, address: "0xAbC" }], pools: [poolFor("0xabc")] });
     expect(evm[0]).toMatchObject({ outcome: "observed_pools", observedPoolCount: 1 });
   });
 
@@ -449,14 +377,11 @@ describe("DEX deployment outcomes", () => {
 
     const nowSec = 100_000;
     const deployments = [flippedAddress, alreadyEmptyAddress].map((address) => ({ ...DEPLOYMENT, address }));
-    const candidates = classifyDexDeploymentOutcomes({
-      stablecoinId: "test", deployments, pools: [], nowSec,
-      providerChecks: deployments.flatMap((deployment) => [
+    const candidates = classifyDeployments({ deployments, nowSec, providerChecks: deployments.flatMap((deployment) => [
         { ...deployment, provider: "coingecko", status: "success", paginationComplete: true, observedPoolCount: 0 },
         { ...deployment, provider: "curve", status: "success", observedPoolCount: 0 },
         { ...deployment, provider: "dexscreener", status: "failure", retryable: true },
-      ]),
-    });
+      ]) });
     await upsertStagedPools(db, [stagedPool({
       baseToken: flippedAddress, source: "gecko_terminal", tvlUsd, refreshedAt: fresh ? nowSec - 60 : 1,
     })]);

@@ -1,0 +1,147 @@
+{
+  "overlays": [
+    {
+      "_order": 7,
+      "assetId": "usdq-quill",
+      "archetype": "cdp",
+      "reviewedAt": "2026-12-22",
+      "sources": [
+        {
+          "label": "Quill CollateralRegistry and branch state on Scroll",
+          "url": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+        },
+        {
+          "label": "Quill deployment documentation",
+          "url": "https://docs.quill.finance/documentation/contract-addresses"
+        },
+        {
+          "label": "Quill Stability Pool documentation",
+          "url": "https://docs.quill.finance/faq/price-stability-and-stability-pool"
+        },
+        {
+          "label": "Quill liquidation and redemption documentation",
+          "url": "https://docs.quill.finance/faq/liquidations-oracle-and-redemptions"
+        },
+        {
+          "label": "Current verified Quill TroveManager methods and branch measurement semantics",
+          "url": "https://scroll.blockscout.com/api/v2/smart-contracts/0x9d2ad9712f3905f3e7803c92d027a197b4c8da90"
+        },
+        {
+          "label": "Pinned Scroll RPC observation",
+          "url": "https://api-scroll-mainnet.n.dwellir.com"
+        }
+      ],
+      "notes": "Pinned Scroll block 37074237 (2026-12-22): the same four token-registry branches remain enumerated. Protocol-priced collateral in ActivePool plus DefaultPool totals $59,850.32 against 118,550.89 USDQ of entire branch debt; collateralizationRatio = 0.504849. CoinGecko prices at the same time give 0.505. USDQ supply is 118,458.22 and Stability Pool deposits total 506.77, so liquidationCapacityRatio = 0.0042747. The October 2 snapshot (0.905990) is superseded; collateral amounts are unchanged and the fall is price. SCR still has shutdownTime 1775494874 and is not redeemable; the other three branches remain live/redeemable. Branch debt exceeds supply by 0.0782%; this review does not claim debt/supply equality or independent assurance. Whole branch-debt collateralization is measured from the complete registry, not inferred from supply. The July 15 historical snapshot (CR 0.676425, liquidationCapacityRatio 0.003830) remains historical; it is superseded numerically, not silently reused as current. CR remains below one and liquidation resources remain thin. Static risk-component assessments are retained; no evidence supports unconditional recapitalization or a recovery of the shutdown SCR branch.",
+      "metrics": {
+        "collateralizationRatio": 0.504849,
+        "liquidationCapacityRatio": 0.0042747
+      },
+      "collateralizationMeasurement": {
+        "measurementId": "usdq-quill:scroll:37074237",
+        "ratio": 0.504849,
+        "rationale": "All four Quill branches at Scroll block 37074237 held 59850.32 USD of collateral at protocol prices against 118550.89 USDQ of branch debt, leaving 58700.57 USD uncovered. The shut-down SCR branch carries 89733.83 USDQ of that debt.",
+        "sourceUrl": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "measured"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-02",
+            "reviewer": "Quill USDQ mechanism review 2026-10-02",
+            "rationale": "Retained from the October 2, 2026 review of the four Quill branches. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Quill CollateralRegistry and branch state on Scroll",
+                "url": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+              }
+            ]
+          }
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "weak",
+          "review": {
+            "reviewedAt": "2026-10-02",
+            "reviewer": "Quill USDQ mechanism review 2026-10-02",
+            "rationale": "Retained from the October 2, 2026 review of the four Quill branches. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Quill CollateralRegistry and branch state on Scroll",
+                "url": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+              }
+            ]
+          }
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "weak",
+          "review": {
+            "reviewedAt": "2026-10-02",
+            "reviewer": "Quill USDQ mechanism review 2026-10-02",
+            "rationale": "Retained from the October 2, 2026 review of the four Quill branches. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Quill CollateralRegistry and branch state on Scroll",
+                "url": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+              }
+            ]
+          }
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-02",
+            "reviewer": "Quill USDQ mechanism review 2026-10-02",
+            "rationale": "Retained from the October 2, 2026 review of the four Quill branches. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Quill CollateralRegistry and branch state on Scroll",
+                "url": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+              }
+            ]
+          }
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "failed",
+          "review": {
+            "reviewedAt": "2026-10-02",
+            "reviewer": "Quill USDQ mechanism review 2026-10-02",
+            "rationale": "Retained from the October 2, 2026 review of the four Quill branches. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Quill CollateralRegistry and branch state on Scroll",
+                "url": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+              }
+            ]
+          }
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "weak",
+          "review": {
+            "reviewedAt": "2026-10-02",
+            "reviewer": "Quill USDQ mechanism review 2026-10-02",
+            "rationale": "Retained from the October 2, 2026 review of the four Quill branches. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Quill CollateralRegistry and branch state on Scroll",
+                "url": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

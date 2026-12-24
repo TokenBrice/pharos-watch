@@ -1,0 +1,75 @@
+{
+  "entries": [
+    {
+      "_order": 1654,
+      "id": "rs2-005-bold-liquity-control-inventory-20261030",
+      "assetId": "bold-liquity",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:e9beff25fc63da06296b2a3c",
+        "source:a3ca9ed92d33b283cf5eec69"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0f8a0a4a13149848fa357bb1",
+        "surface:db8ced7ad01a1590bc9d43a6",
+        "surface:399de8466d45e3beace1b2d9",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The aggregate control inventory stays bounded because several Chainlink CCIP bridge-meta deployments of BOLD carry unresolved status or unreviewed supply shares: the compiled inventory holds nine CCIP route controls across eight chains and three deployments with no reviewed material-supply share (hyperliquid, hyperevm and sonic addresses 0x84533b1512a3a23f0c9668d88fdf86feffdbb11a and 0xf05a207442f14e446b0e32b12d2043bfc68cb1c9). Liquity's own risk disclosure still describes BOLD as having no cross-chain risk and treats CCIP support as prospective, and its CCIP announcement publishes no per-deployment pool ownership, rate limits, Risk Management Network configuration or per-chain supply shares. The reviewed Ethereum-native, immutable-protocol and immaterial-route facts are preserved; no safe-authority, complete-inventory or chain-share conclusion is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2337,
+      "id": "source:e9beff25fc63da06296b2a3c",
+      "value": {
+        "url": "https://docs.liquity.org/v2-documentation/risk-disclosure.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Chain Risk",
+        "excerpt": "Cross-chain: none (native to Mainnet and no cross-chain risks)",
+        "assertion": "Liquity's risk disclosure still describes BOLD as having no cross-chain risk and frames CCIP bridging as prospective, so it publishes no review of the live CCIP deployment controls, pool ownership, rate limits or chain supply shares."
+      }
+    },
+    {
+      "_order": 2338,
+      "id": "source:a3ca9ed92d33b283cf5eec69",
+      "value": {
+        "url": "https://www.liquity.org/blog/liquity-adopts-the-chainlink-standard-for-cross-chain-interoperability-for-bold",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": "2025-05-20",
+        "location": "Announcement body (published 2025-05-20)",
+        "excerpt": "BOLD, Liquity V2’s new stablecoin, will now operate seamlessly across Arbitrum, Base, Ethereum, and Optimism, and all venues where both Liquity V2’s friendly forks and Chainlink CCIP are supported.",
+        "assertion": "The issuer's CCIP announcement names chains and the Cross-Chain Token standard but publishes no per-deployment pool ownership, rate limits, Risk Management Network configuration or per-chain supply shares."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3282,
+      "id": "surface:0f8a0a4a13149848fa357bb1",
+      "value": "https://docs.liquity.org/v2-documentation/risk-disclosure.md"
+    },
+    {
+      "_order": 3283,
+      "id": "surface:db8ced7ad01a1590bc9d43a6",
+      "value": "https://www.liquity.org/blog/liquity-adopts-the-chainlink-standard-for-cross-chain-interoperability-for-bold"
+    },
+    {
+      "_order": 3284,
+      "id": "surface:399de8466d45e3beace1b2d9",
+      "value": "https://docs.liquity.org/llms.txt"
+    }
+  ]
+}

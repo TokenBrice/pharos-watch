@@ -1,3 +1,4 @@
+import type { classifyRegime } from "./prompt/regime";
 import { loadPsiSampleAverage } from "../../lib/psi-sample-projection";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { DigestInputData } from "@shared/types/digest";
@@ -6,7 +7,7 @@ import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-fre
 import { isRecord } from "@shared/lib/type-guards";
 import { round1 } from "@shared/lib/math";
 import type { StablecoinData } from "@shared/types/supply";
-import { getCirculatingRawOrNull, getPrevWeekRawOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
+import { getCirculatingRawOrNull, getUsdMarketCapBaselineOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
 import { getDisplayedPsi } from "@shared/lib/psi-view-model";
 import { WORKER_CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-aggregate-registry";
 import { CORE_STABLECOIN_AGGREGATE_UNIVERSE } from "@shared/lib/stablecoins/aggregate-universe";
@@ -14,6 +15,7 @@ import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-regist
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { getConditionBand } from "@shared/lib/psi-policy";
 import { loadStablecoinsCache } from "../../lib/stablecoins-cache";
+import { loadActiveSafetyScoreCohort } from "../../lib/safety-score-active-source";
 import { deriveCurrentPegObservationMap } from "../../lib/current-peg-observations";
 import { sha256Hex } from "../../lib/hash";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
@@ -25,10 +27,12 @@ import {
   collectMintBurnFlows,
   collectResolvedDepegs,
   collectNativeSupplyMovers,
+  computeChainSupplyRotation,
 } from "./collectors-market";
 import {
   collectDewsStress,
   collectGradeTransitions,
+  collectRedemptionBackstops,
   collectSafetyScores,
   collectYieldAnomalies,
 } from "./collectors-risk";
@@ -45,7 +49,11 @@ import type {
 import { collectorDegraded, collectorResult } from "./collectors-shared";
 import { reconcilePartialDigestLifecycleQueue, type DigestLifecycleFlag } from "./lifecycle-review";
 import { buildRecentDigestMeta, type RecentDigestMetaEntry } from "./runtime-helpers";
-import { NON_BLOCKED_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
+import {
+  NON_BLOCKED_DIGEST_SQL_FILTER,
+  NON_INTERNAL_DIGEST_SQL_FILTER,
+  NON_WEEKLY_DIGEST_SQL_FILTER,
+} from "../../lib/digest-sql-filters";
 import { buildEditorialCandidates } from "./editorial-candidates";
 import { buildStandingConditions, collectCauseContext } from "./cause-context";
 import { buildDigestIntelligence, parseStoredDigestInput } from "./digest-intelligence";
@@ -69,6 +77,7 @@ function aggregateCollectorReasons(
 }
 
 export interface DailyDigestInputBuildResult {
+  regime?: ReturnType<typeof classifyRegime>;
   inputData: DigestInputData;
   degradedReasons: string[];
   recentMeta: RecentDigestMetaEntry[];
@@ -116,44 +125,36 @@ export function buildDigestSafetyMapCapture(
 }
 
 export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigestInputBuildResult> {
-  const recentRows = await db
+  // One read serves three windows: 7-edition variety copy, 14-edition lead
+  // history and 30-edition title dedupe. Bodies load only for the first seven.
+  const historyRows = await db
     .prepare(
-      `SELECT digest_title, digest_text, digest_extended, digest_meta, input_data
+      `SELECT digest_title, digest_meta,
+              CASE WHEN rn <= 7 THEN digest_text END AS digest_text,
+              CASE WHEN rn <= 7 THEN digest_extended END AS digest_extended,
+              CASE WHEN rn <= 7 THEN input_data END AS input_data
+       FROM (SELECT ROW_NUMBER() OVER () AS rn, recent.* FROM (
+         SELECT digest_title, digest_text, digest_extended, digest_meta, input_data
        FROM daily_digest
        WHERE (${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-       ORDER BY generated_at DESC LIMIT 7`,
+         AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
+       ORDER BY generated_at DESC LIMIT 30) AS recent)
+       ORDER BY rn`,
     )
     .all<{
       digest_title: string | null;
-      digest_text: string;
+      digest_text: string | null;
       digest_extended: string | null;
       digest_meta: string | null;
       input_data: string | null;
     }>();
-  const recentMeta = buildRecentDigestMeta(recentRows.results ?? []);
-  const previousInputData = parseStoredDigestInput(recentRows.results?.[0]?.input_data ?? null);
-  // Lead-quota history is wider than the 7-edition variety window; a separate
-  // meta-only query keeps the variety semantics untouched.
-  const leadHistoryRows = await db
-    .prepare(
-      `SELECT digest_meta FROM daily_digest
-       WHERE (${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-       ORDER BY generated_at DESC LIMIT 14`,
-    )
-    .all<{ digest_meta: string | null }>();
-  // Trailing titles for the 30-edition title-dedupe window (titles only; the
-  // 7-edition variety window and 14-edition lead history stay separate).
-  const recentTitleRows = await db
-    .prepare(
-      `SELECT digest_title FROM daily_digest
-       WHERE (${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-       ORDER BY generated_at DESC LIMIT 30`,
-    )
-    .all<{ digest_title: string | null }>();
-  const recentTitles = (recentTitleRows.results ?? [])
+  const history = historyRows.results ?? [];
+  const recentMeta = buildRecentDigestMeta(history.slice(0, 7).map((row) => ({ ...row, digest_text: row.digest_text ?? "" })));
+  const previousInputData = parseStoredDigestInput(history[0]?.input_data ?? null);
+  const recentTitles = history
     .map((row) => row.digest_title)
     .filter((title): title is string => Boolean(title));
-  const recentLeadSignalIds = (leadHistoryRows.results ?? []).map((row) => {
+  const recentLeadSignalIds = history.slice(0, 14).map((row) => {
     if (!row.digest_meta) return null;
     const parsed = tryParseJson(row.digest_meta, { onFailure: () => undefined });
     return parsed && typeof parsed === "object" && typeof (parsed as { leadSignalId?: unknown }).leadSignalId === "string"
@@ -219,7 +220,8 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
   const carriedSupplyIds: string[] = [];
   for (const coin of coreAggregateStablecoinAssets) {
     const mcap = getCirculatingRawOrNull(coin);
-    const prevWeek = getPrevWeekRawOrNull(coin);
+    // Producer baselines first; legacy peg buckets only when the producer is silent.
+    const prevWeek = getUsdMarketCapBaselineOrNull(coin, "week");
     if (mcap === null) continue;
     // An outage-fallback restore keeps the clock of the publication that read
     // it; it is a carried weight, not an observation this digest run can count
@@ -268,6 +270,7 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     trackedStablecoinIds: WORKER_ACTIVE_IDS,
     coreAggregateStablecoinAssets,
     coreAggregateStablecoinIds: WORKER_CORE_AGGREGATE_ACTIVE_IDS,
+    coreSupplyCoverageComplete: coreCoinCount === WORKER_CORE_AGGREGATE_ACTIVE_IDS.size && carriedSupplyIds.length === 0,
     stablecoinAssetById,
     mcapById,
     currentPegObservationById,
@@ -305,7 +308,7 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     qualityReasons: activeDepegsResult.qualityReasons?.map((reason) => `${reason}:partial`),
   });
 
-  const [latestSample, latestDaily, avg24hRow, yesterdayRow] = await Promise.all([
+  const [latestSample, latestDaily, avg24hRow] = await Promise.all([
     db
       .prepare("SELECT score, band, components, stored_at FROM stability_index_samples ORDER BY stored_at DESC LIMIT 1")
       .first<{ score: number; band: string; components: string; stored_at: number }>(),
@@ -315,10 +318,6 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
       )
       .first<{ score: number; band: string; components: string; stored_at: number }>(),
     loadPsiSampleAverage(db, nowSec - DAY_SECONDS, nowSec),
-    db
-      .prepare("SELECT score, band FROM stability_index WHERE computed_at = ?")
-      .bind(yesterdayTs)
-      .first<{ score: number; band: string }>(),
   ]);
   const sampleAge = assessFreshnessTimestamp(nowSec, latestSample?.stored_at, 0);
   // Daily rows key the completed UTC observation day, not their publication instant.
@@ -359,6 +358,15 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
       : null;
   if (!stabilityIndex) collectorResults.push(collectorDegraded(undefined, "psi-unavailable"));
 
+  // The comparison day precedes the day being shown: when today's reading is
+  // yesterday's daily row (sample fallback), the prior is the day before it.
+  const priorDay = currentPsiSource != null && currentPsiSource === latestDaily
+    ? latestDaily.stored_at - DAY_SECONDS
+    : yesterdayTs;
+  const yesterdayRow = await db
+    .prepare("SELECT score, band FROM stability_index WHERE computed_at = ?")
+    .bind(priorDay)
+    .first<{ score: number; band: string }>();
   const yesterdayIndex = yesterdayRow ? { score: yesterdayRow.score, band: yesterdayRow.band } : null;
 
   const [blacklistActivityResult, nativeSupplyResult] = await Promise.all([
@@ -373,7 +381,9 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
   for (const d of topDepegs) mentionedSymbols.add(d.symbol);
   if (biggestSupplyChange) mentionedSymbols.add(biggestSupplyChange.symbol);
   if (supplyVelocity) for (const v of supplyVelocity) mentionedSymbols.add(v.coin);
-  const safetyScoresResult = await collectSafetyScores(ctx, mentionedSymbols);
+  // One canonical V9 cohort read serves Safety Scores and flight-to-quality.
+  const safetyCohort = await loadActiveSafetyScoreCohort(db).catch(() => undefined);
+  const safetyScoresResult = await collectSafetyScores(ctx, mentionedSymbols, safetyCohort);
   collectorResults.push(safetyScoresResult);
   const { safetyScores, safetyGrades, safetyIdentity, safetyContext } = safetyScoresResult.value;
 
@@ -391,7 +401,7 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     totalMcapAthResult,
   ] = await Promise.all([
     collectResolvedDepegs(ctx),
-    collectMintBurnFlows(ctx),
+    collectMintBurnFlows(ctx, safetyCohort),
     collectDewsStress(ctx),
     collectPsiContributors(ctx),
     collectYieldAnomalies(ctx),
@@ -413,6 +423,17 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
   collectorResults.push(historicalContextResult);
   const gradeTransitionsResult = await collectGradeTransitions(ctx, safetyGrades, safetyIdentity);
   collectorResults.push(gradeTransitionsResult);
+  // Exit context for every stressed coin: active depegs (full census), ALERT+
+  // DEWS coins and worsening band changes.
+  const stressedCoins = new Map<string, string>();
+  for (const depeg of evidence.activeDepegs ?? topDepegs) {
+    if (depeg.stablecoinId) stressedCoins.set(depeg.stablecoinId, depeg.symbol);
+  }
+  for (const coin of [...(dewsStressResult.value?.elevatedCoins ?? []), ...(dewsStressResult.value?.bandChanges ?? [])]) {
+    if (coin.stablecoinId) stressedCoins.set(coin.stablecoinId, coin.symbol);
+  }
+  const redemptionBackstopsResult = await collectRedemptionBackstops(ctx, stressedCoins, safetyGrades);
+  collectorResults.push(redemptionBackstopsResult);
 
   const degradedReasons = aggregateCollectorReasons(collectorResults, "degradedReasons");
   // Soft findings (an absent upstream publication, not a failed query) never
@@ -432,6 +453,19 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
   const totalMcapAth = totalMcapAthResult.value;
   const historicalContext = historicalContextResult.value;
   const { gradeTransitions, gradeTransitionAccounting } = gradeTransitionsResult.value;
+  const redemptionBackstops = redemptionBackstopsResult.value;
+  const chainSupplyRotation = computeChainSupplyRotation(ctx);
+  // Deterministic caveat ledger: input-level coverage notes, then collector notes.
+  const dataNotes = [
+    ...(baselineCoinCount < coreCoinCount
+      ? [`supply-7d-baseline-partial: ${baselineCoinCount} of ${coreCoinCount} observed core coins carry a prior-week baseline`]
+      : []),
+    ...(currentPsiSource != null && currentPsiSource === latestDaily
+      ? ["psi-daily-snapshot-fallback: the latest 30-minute PSI sample is missing or stale"]
+      : []),
+    ...(mintBurnFlows && !mintBurnFlows.provenance?.window ? ["mint-burn-window-unavailable: the gauge publication carries no exact flow window"] : []),
+    ...collectorResults.flatMap((result) => result.dataNotes ?? []),
+  ];
 
   const inputData: DigestInputData = {
     digestVersion: 2,
@@ -517,11 +551,15 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     yieldAnomalies,
     liquidityShifts,
     crossDayTrends,
+    ...(dataNotes.length > 0 ? { dataNotes } : {}),
+    ...(redemptionBackstops ? { redemptionBackstops } : {}),
+    ...(chainSupplyRotation ? { chainSupplyRotation } : {}),
   };
   inputData.causeContext = collectCauseContext(topDepegs, nowSec);
-  inputData.standingConditions = buildStandingConditions(topDepegs);
+  inputData.standingConditions = buildStandingConditions(evidence.activeDepegs ?? topDepegs);
   inputData.editorialCandidates = buildEditorialCandidates(inputData, previousInputData);
-  Object.assign(inputData, buildDigestIntelligence(inputData, previousInputData, evidence));
+  const { regime, ...intelligence } = buildDigestIntelligence(inputData, previousInputData, evidence);
+  Object.assign(inputData, intelligence);
 
   return {
     inputData,
@@ -531,6 +569,7 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     recentLeadSignalIds,
     lifecycleFlags,
     recentTitles,
+    regime,
     stablecoinsCacheReason: null,
     llmSignals: {
       activeDepegCount,

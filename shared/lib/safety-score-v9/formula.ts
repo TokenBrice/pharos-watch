@@ -6,6 +6,7 @@ import {
   type V9AssetPremiumPolicy,
   type V9CapSource,
   type V9Grade,
+  type V9MethodologyPolicy,
   type V9QualityPillar,
   type V9ReasonCode,
   type V9ScoringInput,
@@ -13,11 +14,11 @@ import {
   type V9UnresolvedFact,
   type V9ValidatedPolicyEnvelope,
 } from "../../types/safety-score-v9";
+import type { V9AdmittedHolderLossEvent } from "../../types/safety-score-v9-incidents";
 import type { V9EvidenceResponsibility } from "../../types/safety-score-v9-facts";
 import type { V9EvidenceCause, V9PartialEvidence, V9RatingStatus } from "../../types/safety-score-v9-causes";
 import {
   aggregateV9SmoothBoundedHeadroom,
-  type V9AggregationStrategy,
   type V9WeakestPathAggregationTrace,
   type V9PricedUnknownPillar,
 } from "./aggregation";
@@ -48,9 +49,6 @@ export function parseV9ScoringInput(rawInput: unknown): V9ScoringInput {
   validatedScoringInputs.add(input);
   return input;
 }
-
-export type { V9AggregationStrategy } from "./aggregation";
-
 
 export interface V9StructuralCap {
   kind: string;
@@ -148,6 +146,8 @@ export interface V9ScoreCoverage {
     causeGapIds: readonly string[];
   }[];
   parentStatus?: V9RatingStatus;
+  /** v10.70: per-pillar bounded ceilings for unavailable/excluded pillars priced via pricedUnknownPillars. */
+  pricedUnknownCeilings?: Partial<Record<V9QualityPillar, number>>;
   /** v10.50: bounded ceiling for an unavailable/excluded Exit priced via pricedUnknownPillars. */
   exitPricedUnknownCeiling?: number;
   /** v10.57: additive downward-only deployment ceilings for lapsed/retired bridge reviews (never adverseAttribution). */
@@ -421,12 +421,6 @@ function boundedUncertaintyForFact(
   };
 }
 
-export interface V9ReserveLossFacts {
-  exposurePct: number;
-  lossAbsorptionPct: number;
-  failureDomainKey: string;
-}
-
 export interface V9WindowedPegScoreFacts {
   pegScore: number | null;
   activeDepeg: boolean | null | undefined;
@@ -458,46 +452,6 @@ export function deriveV9WindowedPegScore(facts: V9WindowedPegScoreFacts): number
   }
   return facts.quietHistoryFloor;
 }
-
-/** Convert reserve exposure and loss absorption facts into a cap-free structural signal. */
-export function deriveV9ReserveLossSignal(
-  facts: V9ReserveLossFacts,
-  policy: V9ValidatedPolicyEnvelope,
-): V9StructuralSignal {
-  assertV9ValidatedPolicyEnvelope(policy);
-  for (const [field, value] of [
-    ["exposurePct", facts.exposurePct],
-    ["lossAbsorptionPct", facts.lossAbsorptionPct],
-  ] as const) {
-    if (!Number.isFinite(value) || value < 0 || value > 100) {
-      throw new Error(`${field} must be a finite percentage between 0 and 100`);
-    }
-  }
-  if (facts.failureDomainKey.length === 0) throw new Error("failureDomainKey is required");
-
-  const unabsorbedExposurePct = facts.exposurePct * (1 - facts.lossAbsorptionPct / 100);
-  const thresholds = policy.policy.semantic.backing.structural.severityShares;
-  const unabsorbedExposureShare = unabsorbedExposurePct / 100;
-  const severity =
-    unabsorbedExposureShare >= thresholds.critical
-      ? "critical"
-      : unabsorbedExposureShare >= thresholds.high
-        ? "high"
-        : unabsorbedExposureShare >= thresholds.moderate
-          ? "moderate"
-          : "low";
-  return {
-    kind: "unsafe-backing",
-    severity,
-    responsibility: "measured-adverse",
-    reason: `${facts.exposurePct}% reserve exposure has ${facts.lossAbsorptionPct}% loss absorption, leaving ${roundTo(unabsorbedExposurePct, 4)}% unabsorbed.`,
-    materialSharePct: roundTo(unabsorbedExposurePct, 4),
-    failureDomainKeys: [facts.failureDomainKey],
-    evidence: [],
-  };
-}
-
-
 
 function capPriority(source: V9CapSource | "structural", policy: V9ValidatedPolicyEnvelope): number {
   const priority = source === "structural" ? -1 : policy.policy.semantic.formula.capTiePriority.indexOf(source);
@@ -598,11 +552,10 @@ export function scoreV9WithControlReplaced(
   pegMultiplier: number,
   policy: V9ValidatedPolicyEnvelope,
   includedPillars: readonly V9QualityPillar[],
-  aggregationStrategy: V9AggregationStrategy = aggregateV9SmoothBoundedHeadroom,
 ): number {
   if (pillars.control === null) throw new Error("Local authority requires resolved aggregation Control");
   const formula = policy.policy.semantic.formula;
-  const aggregation = aggregationStrategy(
+  const aggregation = aggregateV9SmoothBoundedHeadroom(
     { ...pillars, control: Math.min(pillars.control, quality) },
     formula.pillarWeights, formula.compensabilityHeadroom, includedPillars,
   );
@@ -670,6 +623,42 @@ export function resolveV9LocalAuthorityRisk(
   return { ...resolved, finalScore: score, adjustments };
 }
 
+function resolveV9RealizedHolderLossEventLimit(
+  event: V9AdmittedHolderLossEvent,
+  asOfSec: number,
+  lossPolicy: V9MethodologyPolicy["semantic"]["formula"]["realizedHolderLoss"],
+): number | null {
+  const lossBps = event.realizedHolderLossPct * 100;
+  const initialLimit = lossBps >= DEPEG_SEVERITY_BPS.severe
+    ? lossPolicy.initialLimits.severe
+    : lossBps >= DEPEG_SEVERITY_BPS.offPeg
+      ? lossPolicy.initialLimits.offPeg
+      : null;
+  if (initialLimit === null) return null;
+  const ageDays = (asOfSec - Date.parse(event.occurredAt) / 1000) / 86_400;
+  if (ageDays < 0) return null;
+  return Math.min(
+    SCORE_MAX,
+    initialLimit +
+      (SCORE_MAX - initialLimit) * Math.max(0, ageDays - lossPolicy.holdDays) / lossPolicy.recoveryDays,
+  );
+}
+
+/** Resolve the raw unfloored minimum active realized holder-loss limit across admitted events at asOfSec. */
+export function resolveV9RealizedHolderLossLimit(
+  events: readonly V9AdmittedHolderLossEvent[],
+  asOfSec: number,
+  formulaPolicy: Pick<V9MethodologyPolicy["semantic"]["formula"], "realizedHolderLoss">,
+): number | null {
+  let minLimit: number | null = null;
+  for (const event of events) {
+    const limit = resolveV9RealizedHolderLossEventLimit(event, asOfSec, formulaPolicy.realizedHolderLoss);
+    if (limit === null) continue;
+    minLimit = minLimit === null ? limit : Math.min(minLimit, limit);
+  }
+  return minLimit;
+}
+
 /** Score expectation-free V9 facts under one explicit, validated policy. */
 export function scoreV9Input(
   rawInput: V9ScoringInput,
@@ -680,7 +669,6 @@ export function scoreV9Input(
   propagatedParentBoundedUncertaintyAttribution:
     readonly V9ParentBoundedUncertaintyAttribution[] = [],
   pillarReasonProvenance: readonly V9PillarReasonProvenance[] = [],
-  aggregationStrategy: V9AggregationStrategy = aggregateV9SmoothBoundedHeadroom,
   coverage?: V9ScoreCoverage,
   resolvePremium?: (ordinary: V9ScoreTrace) => V9AssetPremiumPolicy | null,
 ): V9ScoreTrace {
@@ -714,9 +702,11 @@ export function scoreV9Input(
     const unavailable = coverage?.unavailablePillars?.find((item) => item.pillar === pillar);
     const cause = unavailable?.causes.includes("C") ? "C" as const : "U" as const;
     const baseScore = unknownQuality(pillar, cause, policy.policy.semantic);
-    const score = pillar === "exit" && coverage?.exitPricedUnknownCeiling !== undefined
-      ? Math.min(baseScore, coverage.exitPricedUnknownCeiling)
-      : baseScore;
+    const score = Math.min(
+      baseScore,
+      coverage?.pricedUnknownCeilings?.[pillar] ?? Infinity,
+      pillar === "exit" ? (coverage?.exitPricedUnknownCeiling ?? Infinity) : Infinity,
+    );
     return {
       pillar, cause, score,
       causeGapIds: unavailable?.causeGapIds ?? [],
@@ -751,7 +741,6 @@ export function scoreV9Input(
   }
   // Missing peg evidence is diagnostic, not a second generic cap beside its
   // cause-bearing producer reason. This neutral multiplier does not claim par.
-  const pegUnverified = input.pegApplicable && input.pegScore === null;
   if (!pipelineGap && input.parentRequired && input.parentScore === null) {
     const witnesses = propagatedParentReasons.filter((reason) =>
       reason.cause === "C" || reason.cause === "U" || reason.cause === "D",
@@ -770,7 +759,7 @@ export function scoreV9Input(
   );
 
   const aggregationHeadroom = pipelineGap ? null : formula.compensabilityHeadroom;
-  const aggregationRaw = pipelineGap ? null : aggregationStrategy(
+  const aggregationRaw = pipelineGap ? null : aggregateV9SmoothBoundedHeadroom(
     aggregationPillars, formula.pillarWeights, formula.compensabilityHeadroom, includedPillars,
   );
   if (!pipelineGap && aggregationRaw === null) {
@@ -782,9 +771,7 @@ export function scoreV9Input(
   };
   const pegMultiplierRaw = pipelineGap ? null : input.pegApplicable
     ? input.pegScore === null
-      ? pegUnverified
-        ? 1
-        : null
+      ? 1
       : input.pegScore === 0
         ? 0
         : (input.pegScore / 100) ** formula.pegExponent
@@ -808,7 +795,7 @@ export function scoreV9Input(
       : [...compositeScopedSignals, ...lapsedBridgeDeploymentCeilings],
     deploymentAuthorities,
     (quality) => scoreV9WithControlReplaced(
-      aggregationPillars, quality, pegMultiplierRaw!, policy, includedPillars, aggregationStrategy,
+      aggregationPillars, quality, pegMultiplierRaw!, policy, includedPillars,
     ),
   );
   const preCapScoreRaw = scopedRisk?.finalScore ?? null;
@@ -851,18 +838,10 @@ export function scoreV9Input(
   }
   for (const event of input.realizedHolderLossEvents ?? []) {
     const lossBps = event.realizedHolderLossPct * 100;
-    const lossPolicy = formula.realizedHolderLoss;
-    const initialLimit = lossBps >= DEPEG_SEVERITY_BPS.severe
-      ? lossPolicy.initialLimits.severe
-      : lossBps >= DEPEG_SEVERITY_BPS.offPeg
-        ? lossPolicy.initialLimits.offPeg
-        : null;
-    if (initialLimit === null) continue;
+    if (lossBps < DEPEG_SEVERITY_BPS.offPeg) continue;
     if (input.asOfSec === undefined) throw new Error("Realized holder loss requires a scoring clock");
-    const ageDays = (input.asOfSec - Date.parse(event.occurredAt) / 1000) / 86_400;
-    if (ageDays < 0) continue;
-    const limit = Math.min(SCORE_MAX, initialLimit +
-      (SCORE_MAX - initialLimit) * Math.max(0, ageDays - lossPolicy.holdDays) / lossPolicy.recoveryDays);
+    const limit = resolveV9RealizedHolderLossEventLimit(event, input.asOfSec, formula.realizedHolderLoss);
+    if (limit === null) continue;
     capCandidates.push({
       source: "realized-holder-loss", kind: `realized-holder-loss:${event.incidentId}`,
       limit, reason: event.finding,
@@ -1061,7 +1040,7 @@ export function scoreV9InputWithScenarioCaps(
   coverage?: V9ScoreCoverage,
   propagatedParentReasons: readonly V9NRReason[] = [],
 ): V9ResearchScoreTrace {
-  const trace = scoreV9Input(rawInput, policy, propagatedParentReasons, [], [], [], [], undefined, coverage);
+  const trace = scoreV9Input(rawInput, policy, propagatedParentReasons, [], [], [], [], coverage);
   const candidates: V9ResearchScoreTrace["caps"][number][] = [
     ...trace.caps,
     ...scenarioCaps.map((cap) => ({

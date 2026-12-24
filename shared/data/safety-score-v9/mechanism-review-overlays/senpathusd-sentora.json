@@ -1,0 +1,77 @@
+{
+  "overlays": [
+    {
+      "_order": 372,
+      "assetId": "senpathusd-sentora",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-07",
+      "sources": [
+        {
+          "label": "Exact Sentora vault",
+          "url": "https://app.morpho.org/tempo/vault/0x9a044ae05e5e6290dcf56afd69548565e957a626"
+        },
+        {
+          "label": "Pinned RPC identity, accounting and controls",
+          "url": "https://rpc.tempo.xyz"
+        },
+        {
+          "label": "Morpho Vault V2 documentation",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "VaultV2 source matched to Tempo runtime apart from immutable asset",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "MorphoMarketV1AdapterV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+        },
+        {
+          "label": "Tempo TIP-20 restriction specification",
+          "url": "https://docs.tempo.xyz/protocol/tip20/spec"
+        },
+        {
+          "label": "Sentora Terms of Use, June 2026, sections 4.3 and 21.4",
+          "url": "https://sentora.com/legal/terms-of-use"
+        },
+        {
+          "label": "Morpho Vault V2 and MarketV1AdapterV2 security audits; no financial assurance",
+          "url": "https://docs.morpho.org/get-started/resources/audits/"
+        },
+        {
+          "label": "Morpho Vault V2 actual loss socialization; reviewed 2026-10-07, no guide publication date claimed",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/bad-debt/"
+        },
+        {
+          "label": "Morpho Vault V2 hard-market write-off and phantom-interest emergency procedure; reviewed 2026-10-07",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/emergency/"
+        },
+        {
+          "label": "Morpho immutable source-tree commit date 2026-10-01T16:21:56Z",
+          "url": "https://github.com/morpho-org/vault-v2/commit/c034336f82b0415f786fa15fc61fa81bf5256e31"
+        }
+      ],
+      "notes": "At tempo block 42323768, asset() was 0x20c0000000000000000000000000000000000000, share decimals 18 and underlying decimals 6; totalAssets raw 38668628815373, totalSupply raw 19338159753529440843074671, idle raw 38165213421856, sole adapter market assets raw 503415393517, with an exact zero accounting difference. The only funded market lent pathUSD against cbBTC at 77% LLTV. The adapter position had zero borrowing and zero posted collateral. convertToAssets(1e18) returned 1999602 raw pathUSD; a positive-balance holder 0x755b40dc87a1f445301d71e5313fc0f2f3781d14 simulated redeem(1e18,holder,holder) returning 1.9996020000000001 pathUSD. No transaction was broadcast. Claim, conservation and immediate position custody earn limited quality from exact source plus pinned complete accounting. No independent whole-vault signed reconciliation, legal priority or funded default backstop was established; missing legal allocation stays unavailable; scoped operational defaultRecovery is limited as reviewed below. Raw minted totalSupply excludes any not-yet-accrued fee shares as documented by VaultV2. Parent attestations and security audits are not vault financial assurance. Sentora June 2026 terms describe non-custodial vault configurations and BVI governing law. Those issuer terms and the dated VaultV2/MarketV1AdapterV2 code-security audit inventory do not establish collateral insolvency priority, funded recovery or financial assurance. receiveAssetsGate is withdrawal access; sendAssetsGate is deposit access. The Morpho audit index dates ChainSecurity and Blackthorn Vault V2 security reviews to 2025-09-15; those reports cover code security, not financial reserve-to-liability assurance. Recovery review 2026-10-07 by Sol unknown-resolver wave 2026-10-07 (MECH_2): limited defaultRecovery is established for this exact immutable receipt and its previously pinned October 2 MorphoMarketV1AdapterV2 inventory, not for ultimate borrower-collateral legal claims. Primary code tree c034336f82b0415f786fa15fc61fa81bf5256e31 is dated 2026-10-01T16:21:56Z; the existing chain/accounting observations keep their original source dates and blocks. VaultV2 accrueInterestView aggregates adapter realAssets and books the lower actual totalAssets; after recognized market losses, surviving receipt shares bear the NAV reduction proportionally without burning share balances. The exact scoped priority is equal receipt-share incidence after recognition, not equal realized outcomes through time or enforceable insolvency seniority. For an irrecoverably reverting Morpho market, the documented hard-deprecation procedure zeroes caps, submits and executes adapter burnShares after its configured timelock, then deallocates zero to synchronize accounting: written-off supply shares are lost forever, not recovered. Phantom interest before recognition can favor early exiters and leave remaining holders a larger loss; management fees can continue during losses. Emergency deallocation remains role/configuration/liquidity dependent; forceDeallocate is not bad-debt recovery and grants no guaranteed cash exit. This establishes only the existing limited operational procedure rung, not independently verified funded resources, sponsor support, legal priority, financial assurance or stressed realization value. No default occurrence or recovered amount is asserted. All other component grades and unresolved allocation/encumbrance rights are unchanged. Current refresh: Tempo block 44247051 (2026-10-15T10:43:13Z): totalAssets 36848708806636 raw pathUSD equals idle 36668441836389 plus sole adapter lender assets 180266970247 exactly; totalSupply is 18427933572000507348471599 raw. Share decimals are 18 and underlying decimals 6. The sole funded market lends pathUSD against cbBTC at 77% LLTV, with zero adapter borrowing and posted collateral. convertToAssets(1e18) now returns 1999611 raw pathUSD. This does not repeat the historical holder simulation or establish current full-size cash capacity. Mixed whole-book custody remains separate from immediate on-chain position custody. No enforceable whole-book encumbrance or creditor-priority evidence was established in the reopened protocol docs and Sentora terms.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Complete current lender inventory is visible, but exact-holder enforceable allocation/encumbrance rights and competing-creditor protections are not published in the reviewed vault documents.",
+          "sourceUrl": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

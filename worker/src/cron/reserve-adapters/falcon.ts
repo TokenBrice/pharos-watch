@@ -1,9 +1,8 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   assertFiniteNonNegativeReserveRows,
   buildBucketSlices,
@@ -280,12 +279,7 @@ export function adaptFalconTransparency(payload: FalconTransparencyResponse): Ad
   };
 }
 
-export async function fetchFalconReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchFalconReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const rawPayload = await fetchJsonAdapterInput<unknown>(
     config,
     "falcon",
@@ -300,4 +294,4 @@ export async function fetchFalconReserves(
     throw new Error(`falcon transparency payload invalid at ${safePath}: ${issue?.message}`);
   }
   return adaptFalconTransparency(parsed.data);
-}
+};

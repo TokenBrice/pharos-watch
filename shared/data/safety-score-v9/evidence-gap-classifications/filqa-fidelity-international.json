@@ -1,0 +1,1052 @@
+{
+  "entries": [
+    {
+      "_order": 815,
+      "id": "uw-filqa-fidelity-international-1e4515b2b9537070",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T10:57:42Z",
+      "reviewer": "Rev_FilqaFidelityInternational batch64 review",
+      "sourcesRefs": [
+        "source:e438a0ee5082bdff2bb64764",
+        "source:99abc509f64ad1b208d02b94"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9369e72fbbf967230a7f5f7f",
+        "surface:5f818e2c22dc63c1989c16f0",
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:9c6dce24350f8e547fed8a27",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:2c41b10e49f6fb501ebe6a31",
+        "surface:1c69a065b4a0678aca9e8409"
+      ],
+      "rationale": "The direct issuer PDFs returned 403, but issuer-authored prospectus and factsheet text were recovered through the linked retrieval mirrors. The newest retrieved factsheet is now August 31, not July 31: commercial paper 44.5%, certificates of deposit 31.3%, time deposits 17.5%, cash 6.7%. These historical whole-fund observations do not close the October reserve-composition or exact Class 1 ACC token-to-backing reconciliation gaps. The September prospectus supplies permitted investments, not a later measured portfolio; the product and distributor pages supply NAV, dealing and settlement descriptions, not current security-level holdings. Preserve the scoped C classification; neither the failed direct fetch nor the refreshed review clock establishes current backing."
+    },
+    {
+      "_order": 816,
+      "id": "uw-filqa-fidelity-international-c1afbeb3c36e16ba",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:19:16Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R36)",
+      "sourcesRefs": [
+        "source:9b0f27b91cc354d245cb4d31",
+        "source:4591a2c7a05446b06e2bce36"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab836740f11ee44a93af8329",
+        "surface:9369e72fbbf967230a7f5f7f",
+        "surface:4b029966c155a2edde01b76d",
+        "surface:2bd32ec3ae9fd4b83744e587",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:98650fa2a654cfe55b895281",
+        "surface:d58f43d5c61ecbf617f8b459"
+      ],
+      "rationale": "Full September prospectus is now recovered. Its annual token-record-maintenance confirmation, TA register, daily NAV and annual financial-statement audit are disclosed separately; none publishes a common-clock whole-supply token/register/mint-burn-to-backing reconciliation procedure and cadence. Regional fund pages, linked factsheet and Sygnum FAQ add no such procedure. Corrected chronology: first financial year ends August 2027. Preserve the locked mint sidecar's unknown reconciliation; this C describes missing financial process evidence, not an unread on-chain role."
+    },
+    {
+      "_order": 994,
+      "id": "uw-filqa-fidelity-international-b043910d68cfedab",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "control:mint-meta:filqa-fidelity-international:1795fef6793af1f5928b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:bd79a79dbeedb2d7c6690cc3",
+        "source:bb067d95811531d94ee8eda3",
+        "source:c684fe712d1d5ed6bb00b7d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:fd13a8b3735e4ae1b5cf85b8",
+        "surface:a7dcedbd6fa42902bb664e3a",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:4b189a9efd9a32f1830092d3"
+      ],
+      "rationale": "keyCustody for all nine identified FILQ-A EOAs remains undisclosed: custody technology, beneficial human/key separation and signing/approval policy are not bound to the platform-admin, four OPERATORs, two SYSTEMs or two global role managers. Investor-wallet and generic Sygnum cold-custody disclosures do not identify those controllers. Their role/address census is already known; the missing datum is offchain, not onchain-observable. Keep all typed questions; no mpc/hsm attestation is inferred."
+    },
+    {
+      "_order": 995,
+      "id": "uw-filqa-fidelity-international-b66a84ad542bb420",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "control:mint-meta:filqa-fidelity-international:47ef244251a8dba1ce8b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:bd79a79dbeedb2d7c6690cc3",
+        "source:bb067d95811531d94ee8eda3",
+        "source:c684fe712d1d5ed6bb00b7d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:fd13a8b3735e4ae1b5cf85b8",
+        "surface:a7dcedbd6fa42902bb664e3a",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:4b189a9efd9a32f1830092d3"
+      ],
+      "rationale": "keyCustody for all nine identified FILQ-A EOAs remains undisclosed: custody technology, beneficial human/key separation and signing/approval policy are not bound to the platform-admin, four OPERATORs, two SYSTEMs or two global role managers. Investor-wallet and generic Sygnum cold-custody disclosures do not identify those controllers. Their role/address census is already known; the missing datum is offchain, not onchain-observable. Keep all typed questions; no mpc/hsm attestation is inferred."
+    },
+    {
+      "_order": 996,
+      "id": "uw-filqa-fidelity-international-8cfad5cdc2cd8df1",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "control:mint-meta:filqa-fidelity-international:90eeb14e2ca9c20d3818",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:bd79a79dbeedb2d7c6690cc3",
+        "source:bb067d95811531d94ee8eda3",
+        "source:c684fe712d1d5ed6bb00b7d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:fd13a8b3735e4ae1b5cf85b8",
+        "surface:a7dcedbd6fa42902bb664e3a",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:4b189a9efd9a32f1830092d3"
+      ],
+      "rationale": "keyCustody for all nine identified FILQ-A EOAs remains undisclosed: custody technology, beneficial human/key separation and signing/approval policy are not bound to the platform-admin, four OPERATORs, two SYSTEMs or two global role managers. Investor-wallet and generic Sygnum cold-custody disclosures do not identify those controllers. Their role/address census is already known; the missing datum is offchain, not onchain-observable. Keep all typed questions; no mpc/hsm attestation is inferred."
+    },
+    {
+      "_order": 997,
+      "id": "uw-filqa-fidelity-international-d3fd653ca34339ff",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "control:mint-meta:filqa-fidelity-international:c698757322c38a0a74b8",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:bd79a79dbeedb2d7c6690cc3",
+        "source:bb067d95811531d94ee8eda3",
+        "source:c684fe712d1d5ed6bb00b7d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:fd13a8b3735e4ae1b5cf85b8",
+        "surface:a7dcedbd6fa42902bb664e3a",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:4b189a9efd9a32f1830092d3"
+      ],
+      "rationale": "keyCustody for all nine identified FILQ-A EOAs remains undisclosed: custody technology, beneficial human/key separation and signing/approval policy are not bound to the platform-admin, four OPERATORs, two SYSTEMs or two global role managers. Investor-wallet and generic Sygnum cold-custody disclosures do not identify those controllers. Their role/address census is already known; the missing datum is offchain, not onchain-observable. Keep all typed questions; no mpc/hsm attestation is inferred."
+    },
+    {
+      "_order": 998,
+      "id": "uw-filqa-fidelity-international-a08020869b3279a9",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "control:mint-meta:filqa-fidelity-international:c8edaa340508437f12e2",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:bd79a79dbeedb2d7c6690cc3",
+        "source:bb067d95811531d94ee8eda3",
+        "source:c684fe712d1d5ed6bb00b7d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:fd13a8b3735e4ae1b5cf85b8",
+        "surface:a7dcedbd6fa42902bb664e3a",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:4b189a9efd9a32f1830092d3"
+      ],
+      "rationale": "keyCustody for all nine identified FILQ-A EOAs remains undisclosed: custody technology, beneficial human/key separation and signing/approval policy are not bound to the platform-admin, four OPERATORs, two SYSTEMs or two global role managers. Investor-wallet and generic Sygnum cold-custody disclosures do not identify those controllers. Their role/address census is already known; the missing datum is offchain, not onchain-observable. Keep all typed questions; no mpc/hsm attestation is inferred."
+    },
+    {
+      "_order": 999,
+      "id": "uw-filqa-fidelity-international-9cb63ca300d4df94",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "control:mint-meta:filqa-fidelity-international:f0c05b5ad28583c3eaa4",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:bd79a79dbeedb2d7c6690cc3",
+        "source:bb067d95811531d94ee8eda3",
+        "source:c684fe712d1d5ed6bb00b7d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:fd13a8b3735e4ae1b5cf85b8",
+        "surface:a7dcedbd6fa42902bb664e3a",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:4b189a9efd9a32f1830092d3"
+      ],
+      "rationale": "keyCustody for all nine identified FILQ-A EOAs remains undisclosed: custody technology, beneficial human/key separation and signing/approval policy are not bound to the platform-admin, four OPERATORs, two SYSTEMs or two global role managers. Investor-wallet and generic Sygnum cold-custody disclosures do not identify those controllers. Their role/address census is already known; the missing datum is offchain, not onchain-observable. Keep all typed questions; no mpc/hsm attestation is inferred."
+    },
+    {
+      "_order": 1000,
+      "id": "uw-filqa-fidelity-international-01c634271f720a03",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "control:mint-meta:filqa-fidelity-international:f54356dee87ea4b84492",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:bd79a79dbeedb2d7c6690cc3",
+        "source:bb067d95811531d94ee8eda3",
+        "source:c684fe712d1d5ed6bb00b7d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:fd13a8b3735e4ae1b5cf85b8",
+        "surface:a7dcedbd6fa42902bb664e3a",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:4b189a9efd9a32f1830092d3"
+      ],
+      "rationale": "keyCustody for all nine identified FILQ-A EOAs remains undisclosed: custody technology, beneficial human/key separation and signing/approval policy are not bound to the platform-admin, four OPERATORs, two SYSTEMs or two global role managers. Investor-wallet and generic Sygnum cold-custody disclosures do not identify those controllers. Their role/address census is already known; the missing datum is offchain, not onchain-observable. Keep all typed questions; no mpc/hsm attestation is inferred."
+    },
+    {
+      "_order": 1001,
+      "id": "uw-filqa-fidelity-international-71067c419affeb52",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "control:mint-meta:filqa-fidelity-international:f893cb82b8c4fab9a9ed",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:bd79a79dbeedb2d7c6690cc3",
+        "source:bb067d95811531d94ee8eda3",
+        "source:c684fe712d1d5ed6bb00b7d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:fd13a8b3735e4ae1b5cf85b8",
+        "surface:a7dcedbd6fa42902bb664e3a",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:4b189a9efd9a32f1830092d3"
+      ],
+      "rationale": "keyCustody for all nine identified FILQ-A EOAs remains undisclosed: custody technology, beneficial human/key separation and signing/approval policy are not bound to the platform-admin, four OPERATORs, two SYSTEMs or two global role managers. Investor-wallet and generic Sygnum cold-custody disclosures do not identify those controllers. Their role/address census is already known; the missing datum is offchain, not onchain-observable. Keep all typed questions; no mpc/hsm attestation is inferred."
+    },
+    {
+      "_order": 1002,
+      "id": "uw-filqa-fidelity-international-b33cbe187700912a",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "componentKey": "control:mint-meta:filqa-fidelity-international:ff341db2ffea772be3fa",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:bd79a79dbeedb2d7c6690cc3",
+        "source:bb067d95811531d94ee8eda3",
+        "source:c684fe712d1d5ed6bb00b7d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:fd13a8b3735e4ae1b5cf85b8",
+        "surface:a7dcedbd6fa42902bb664e3a",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:4b189a9efd9a32f1830092d3"
+      ],
+      "rationale": "keyCustody for all nine identified FILQ-A EOAs remains undisclosed: custody technology, beneficial human/key separation and signing/approval policy are not bound to the platform-admin, four OPERATORs, two SYSTEMs or two global role managers. Investor-wallet and generic Sygnum cold-custody disclosures do not identify those controllers. Their role/address census is already known; the missing datum is offchain, not onchain-observable. Keep all typed questions; no mpc/hsm attestation is inferred."
+    },
+    {
+      "_order": 1496,
+      "id": "rs033-filqa-offchain-issuer-settlement-20261029",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:filqa-fidelity-international:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:05:00Z",
+      "reviewer": "RS-033 research sprint 2026-10-29 (verified issuer surfaces)",
+      "sourcesRefs": [
+        "source:a6ee2294442df44988d39d3b",
+        "source:e40bf1b8e1e267785bbc8ff3",
+        "source:af807a535db7e5837fe62787"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:2c41b10e49f6fb501ebe6a31",
+        "surface:9369e72fbbf967230a7f5f7f",
+        "surface:5f818e2c22dc63c1989c16f0",
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:9c6dce24350f8e547fed8a27"
+      ],
+      "rationale": "The offchain-issuer redemption route publishes no maximum cash-settlement interval. The September 14, 2026 prospectus defines the settlement day only by reference to itself and board discretion ('... or as otherwise determined by the Board from time to time') and describes cash settlement as normally dispatched on the settlement day, with proceeds usually received that day. Its Outside Market Hours section says the fund is not obliged to meet such requests immediately and queues them first-come, first-served. The issuer's product page repeats that settlement may not be near-instant and disclaims processing under liquidity and operational constraints. The reviewed factsheet publishes nothing on settlement timing. No T+N day count, deadline or SLA appears anywhere on the reviewed issuer corpus; 'normally' and 'usually' are not enforceable maxima, and the required maximum is unestablished."
+    },
+    {
+      "_order": 1935,
+      "id": "rs2-045-filqa-cp-obligor-concentration-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:5ed27d1292b7b48d8d322d3e",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:b53a171e47cc30b4b7119f17",
+        "source:46cd8ff91baae670d377cffd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is an issuer or obligor identity for exposure reserve:5ed27d1292b7b48d8d322d3e, the commercial-paper slice that the September 30, 2026 factsheet reports as 40.5% of total net assets across the fund's 32 positions. Observed today: the factsheet publishes only the asset-class weight and a Moody's rating-bucket distribution; the prospectus publishes per-category issuer limits (5% for money market instruments, 5% for instruments of the same body) and a weekly fund-level 10-largest-holdings commitment, but no current issuer list, no per-position shares and no mapping of positions to slices. A per-category limit does not identify who the obligors are, and a fund-level top-ten summary cannot supply the complete census the concentration factor needs for one aggregated slice. The obligor identity therefore stays undisclosed for this slice."
+    },
+    {
+      "_order": 1936,
+      "id": "rs2-045-filqa-cd-obligor-concentration-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:a6f8fbe0988575bf69092eb4",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:b53a171e47cc30b4b7119f17",
+        "source:46cd8ff91baae670d377cffd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is an issuer or obligor identity for exposure reserve:a6f8fbe0988575bf69092eb4, the certificates-of-deposit slice reported at 28.9% of total net assets. Observed today: the factsheet gives the class weight and rating buckets only, and the prospectus gives a 5% same-body diversification limit plus a weekly fund-level 10-largest-holdings commitment. Neither identifies the credit institutions that issued these certificates, nor their shares, nor a slice-level census. The published limit is a constraint on concentration, not evidence of who the current obligors are, so the required issuerOrObligorKey remains undisclosed."
+    },
+    {
+      "_order": 1937,
+      "id": "rs2-045-filqa-td-obligor-concentration-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:2a2337414ca7130808d4a322",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:b53a171e47cc30b4b7119f17",
+        "source:46cd8ff91baae670d377cffd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is an issuer or obligor identity for exposure reserve:2a2337414ca7130808d4a322, the time-deposit slice reported at 23.3% of total net assets. Observed today: the factsheet publishes the class weight and rating buckets only; the prospectus publishes a 10% limit for deposits with credit institutions, i.e. a ceiling on exposure to one bank, without naming the banks that hold the fund's deposits or their shares. A depositary is named elsewhere in the prospectus, but the depositary is not shown to be the deposit-taking obligor for every time deposit. No slice-level obligor identity or issuer census is published, so the datum stays undisclosed."
+    },
+    {
+      "_order": 1938,
+      "id": "rs2-045-filqa-cash-obligor-concentration-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:45ce5c003eb5bbca5bd0f59d",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:b53a171e47cc30b4b7119f17",
+        "source:46cd8ff91baae670d377cffd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is an issuer or obligor identity for exposure reserve:45ce5c003eb5bbca5bd0f59d, the cash slice reported at 7.4% of total net assets. Observed today: the factsheet publishes the class weight only; the prospectus names J.P. Morgan SE, Dublin Branch as depositary and custodian but publishes no statement that every cash balance sits with that entity, and it publishes a 10% limit for deposits with credit institutions without naming the institutions. Treating the depositary as the obligor for the whole cash slice would be an inference the sources do not support, so the required issuerOrObligorKey stays undisclosed."
+    },
+    {
+      "_order": 1939,
+      "id": "rs2-045-filqa-cp-liquidity-horizon-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:5ed27d1292b7b48d8d322d3e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:a1de9ea37398beb033943a25"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for exposure reserve:5ed27d1292b7b48d8d322d3e, the commercial paper slice (40.5% of total net assets across the fund's 32 positions). Observed today: the factsheet publishes a maturity-bucket profile and WAM 41 / WAL 73 days; the prospectus publishes a 30%-of-assets floor of weekly maturing assets, reverse repos terminable on no more than five working days' notice or cash withdrawable on no more than five working days' notice, and portfolio WAM <= 60 / WAL <= 120 days. Those are portfolio composition tests and averages, not a maximum interval within which this slice is converted into the cash owed to redeemers, and the fund may gate, defer or suspend redemptions. No issuer or prospectus surface states a per-slice cash-realization deadline, so liquidityHorizon stays undisclosed for this exposure."
+    },
+    {
+      "_order": 1940,
+      "id": "rs2-045-filqa-cd-liquidity-horizon-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:a6f8fbe0988575bf69092eb4",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:a1de9ea37398beb033943a25"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for exposure reserve:a6f8fbe0988575bf69092eb4, the certificates of deposit slice (28.9% of total net assets). Observed today: the factsheet publishes a maturity-bucket profile and WAM 41 / WAL 73 days; the prospectus publishes a 30%-of-assets floor of weekly maturing assets, reverse repos terminable on no more than five working days' notice or cash withdrawable on no more than five working days' notice, and portfolio WAM <= 60 / WAL <= 120 days. Those are portfolio composition tests and averages, not a maximum interval within which this slice is converted into the cash owed to redeemers, and the fund may gate, defer or suspend redemptions. No issuer or prospectus surface states a per-slice cash-realization deadline, so liquidityHorizon stays undisclosed for this exposure."
+    },
+    {
+      "_order": 1941,
+      "id": "rs2-045-filqa-td-liquidity-horizon-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:2a2337414ca7130808d4a322",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:a1de9ea37398beb033943a25"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for exposure reserve:2a2337414ca7130808d4a322, the time deposits slice (23.3% of total net assets). Observed today: the factsheet publishes a maturity-bucket profile and WAM 41 / WAL 73 days; the prospectus publishes a 30%-of-assets floor of weekly maturing assets, reverse repos terminable on no more than five working days' notice or cash withdrawable on no more than five working days' notice, and portfolio WAM <= 60 / WAL <= 120 days. Those are portfolio composition tests and averages, not a maximum interval within which this slice is converted into the cash owed to redeemers, and the fund may gate, defer or suspend redemptions. No issuer or prospectus surface states a per-slice cash-realization deadline, so liquidityHorizon stays undisclosed for this exposure."
+    },
+    {
+      "_order": 1942,
+      "id": "rs2-045-filqa-cash-liquidity-horizon-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:45ce5c003eb5bbca5bd0f59d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:a1de9ea37398beb033943a25"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for exposure reserve:45ce5c003eb5bbca5bd0f59d, the cash slice (7.4% of total net assets). Observed today: the factsheet publishes a maturity-bucket profile and WAM 41 / WAL 73 days; the prospectus publishes a 30%-of-assets floor of weekly maturing assets, reverse repos terminable on no more than five working days' notice or cash withdrawable on no more than five working days' notice, and portfolio WAM <= 60 / WAL <= 120 days. Those are portfolio composition tests and averages, not a maximum interval within which this slice is converted into the cash owed to redeemers, and the fund may gate, defer or suspend redemptions. No issuer or prospectus surface states a per-slice cash-realization deadline, so liquidityHorizon stays undisclosed for this exposure."
+    },
+    {
+      "_order": 1943,
+      "id": "rs2-045-filqa-cp-maturity-maximum-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:5ed27d1292b7b48d8d322d3e",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:a1de9ea37398beb033943a25",
+        "source:ff3feafdbe470594d102af35"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is a stated hard maximum remaining maturity for exposure reserve:5ed27d1292b7b48d8d322d3e, the commercial paper slice (40.5% of total net assets across the fund's 32 positions). Observed today: the factsheet publishes WAM 41 days and WAL 73 days and a maturity-bucket profile; the prospectus publishes portfolio weighted-average limits (WAM <= 60 days, WAL <= 120 days) and a 397-day remaining-maturity cap that applies only to row-2 money market instruments, while row 3 of the permitted-assets table permits money market instruments that do not meet rows 1-2. Weighted averages are explicitly not maximum tenor, the row-3 permission defeats a fund-wide 397-day reading, and no per-slice maximum dated maturity is published, so maturityDaysMax stays undisclosed for this exposure."
+    },
+    {
+      "_order": 1944,
+      "id": "rs2-045-filqa-cd-maturity-maximum-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:a6f8fbe0988575bf69092eb4",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:a1de9ea37398beb033943a25",
+        "source:ff3feafdbe470594d102af35"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is a stated hard maximum remaining maturity for exposure reserve:a6f8fbe0988575bf69092eb4, the certificates of deposit slice (28.9% of total net assets). Observed today: the factsheet publishes WAM 41 days and WAL 73 days and a maturity-bucket profile; the prospectus publishes portfolio weighted-average limits (WAM <= 60 days, WAL <= 120 days) and a 397-day remaining-maturity cap that applies only to row-2 money market instruments, while row 3 of the permitted-assets table permits money market instruments that do not meet rows 1-2. Weighted averages are explicitly not maximum tenor, the row-3 permission defeats a fund-wide 397-day reading, and no per-slice maximum dated maturity is published, so maturityDaysMax stays undisclosed for this exposure."
+    },
+    {
+      "_order": 1945,
+      "id": "rs2-045-filqa-td-maturity-maximum-20261030",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:2a2337414ca7130808d4a322",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:77abd0fdbf1dd719ac9011f3",
+        "source:a1de9ea37398beb033943a25",
+        "source:ff3feafdbe470594d102af35"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a079e7aad3c4c2d3b5164e84",
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:7c623a727eb5c89a6e68ecf8",
+        "surface:ab836740f11ee44a93af8329"
+      ],
+      "rationale": "The required datum is a stated hard maximum remaining maturity for exposure reserve:2a2337414ca7130808d4a322, the time deposits slice (23.3% of total net assets). Observed today: the factsheet publishes WAM 41 days and WAL 73 days and a maturity-bucket profile; the prospectus publishes portfolio weighted-average limits (WAM <= 60 days, WAL <= 120 days) and a 397-day remaining-maturity cap that applies only to row-2 money market instruments, while row 3 of the permitted-assets table permits money market instruments that do not meet rows 1-2. Weighted averages are explicitly not maximum tenor, the row-3 permission defeats a fund-wide 397-day reading, and no per-slice maximum dated maturity is published, so maturityDaysMax stays undisclosed for this exposure."
+    },
+    {
+      "_order": 2021,
+      "id": "xnd-20261106-filqa-fidelity-international-capacity",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:filqa-fidelity-international:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:57:11Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:9566e9456c497511ae7d1993",
+        "source:c8b947ea49e866b15bdbee6c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:1c69a065b4a0678aca9e8409",
+        "surface:2c41b10e49f6fb501ebe6a31",
+        "surface:f3dcbc8b83dfd72a408da445"
+      ],
+      "rationale": "The exact USD Digital Liquidity Fund SP prospectus establishes cash redemption rights for identified shareholders with complete documents and whitelisted wallets. Requests exceeding 10% may be deferred for a period not normally exceeding 20 Valuation Days; this discretionary gate is not guaranteed throughput. Facility and liquidity-provider capacity is explicitly limiting, but no executable issuer-wide amount, facility size or unconditional completed-payout maximum is published. Normal/usually settlement and as-soon-as-technically-practicable wording are not binding completion deadlines. NAV and fund size are not capacity."
+    },
+    {
+      "_order": 2124,
+      "id": "filqa-fidelity-international-offchain-issuer-exit-cost-20261123",
+      "assetId": "filqa-fidelity-international",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:filqa-fidelity-international:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-0)",
+      "sourcesRefs": [
+        "source:72b64226cfd97cc5b4cebdd4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:122f2b5ea7ca92778aa72f17",
+        "surface:2c41b10e49f6fb501ebe6a31",
+        "surface:9369e72fbbf967230a7f5f7f"
+      ],
+      "rationale": "No unconditional all-in same-notional redemption fee ceiling is published for Fidelity USD Digital Liquidity Fund SP (FILQ-A). The 14 September 2026 prospectus lists no standard Main Share Classes dealing exit fee and caps annual TER at 0.50% (an ongoing operating expense, not a redemption fee), but imposes an Outside Market Hours redemption fee of 0.02% of NAV per day 'or such other rate as the Directors determine at their discretion', authorizes discretionary Liquidity Management Tool exit fees and swing pricing with no stated cap, leaves holders responsible for variable blockchain Gas Fees, and states that Token Distributor cash-to-stablecoin conversion occurs 'at your expense and risk' without a published tariff."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 898,
+      "id": "source:e438a0ee5082bdff2bb64764",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/en/hffs.en.xx.6470869.pdf",
+        "observedAt": "2026-10-15T10:57:42Z",
+        "datumAsOf": "2026-08-31",
+        "location": "August factsheet, page 2, Asset Allocation (% TNA); issuer text recovered through r.jina.ai",
+        "excerpt": "Commercial Paper 44.5; Certificates of Deposit 31.3; Time Deposit 17.5; Cash 6.7",
+        "assertion": "The issuer now publishes August whole-fund weights, superseding the July composition. The August datum does not establish an October portfolio or current exact-class token-to-fund reconciliation."
+      }
+    },
+    {
+      "_order": 899,
+      "id": "source:99abc509f64ad1b208d02b94",
+      "value": {
+        "url": "https://www.fidelity.lu/solutions/digital-assets/filq",
+        "observedAt": "2026-10-15T10:57:42Z",
+        "datumAsOf": null,
+        "location": "View token details and underlying instruments",
+        "excerpt": "View token details",
+        "assertion": "The issuer product page links the same 6470869 factsheet endpoint, currently carrying August 31 data, and describes government and non-government money-market instruments."
+      }
+    },
+    {
+      "_order": 900,
+      "id": "source:9b0f27b91cc354d245cb4d31",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-10-05T00:07:52Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Management and Governance, The Company; recovered through r.jina.ai",
+        "excerpt": "End of first financial year 31 August 2027",
+        "assertion": "The actual first accounting year ends in 2027, not 2026. No completed first-year audited reconciliation can be inferred."
+      }
+    },
+    {
+      "_order": 901,
+      "id": "source:4591a2c7a05446b06e2bce36",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-10-05T00:07:52Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Management and Governance, Auditor",
+        "excerpt": "The auditor provides independent review of the financial statements of the Company and all funds once a year.",
+        "assertion": "An annual financial-statement engagement is disclosed, but not exact on/off-chain token-supply-to-reserve reconciliation procedure and cadence."
+      }
+    },
+    {
+      "_order": 1048,
+      "id": "source:bd79a79dbeedb2d7c6690cc3",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Investing in the Funds / Wallets and Private Keys",
+        "excerpt": "Where a Token Distributor hosts the Wallet, it is responsible for safekeeping the private key.",
+        "assertion": "Investor-wallet key duties are disclosed, not custody or signing policy of the nine FILQ-A platform-admin, OPERATOR, SYSTEM and global role-manager controller EOAs."
+      }
+    },
+    {
+      "_order": 1049,
+      "id": "source:bb067d95811531d94ee8eda3",
+      "value": {
+        "url": "https://www.sygnum.com/filq/",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "FILQ FAQs: infrastructure and controls",
+        "excerpt": "Access and ownership records are maintained by a transfer agent, and transactions are supported by smart contract-based controls.",
+        "assertion": "Permissioned token workflow is disclosed, without controller-specific MPC/HSM, organizational key ownership, human independence or approval policy."
+      }
+    },
+    {
+      "_order": 1050,
+      "id": "source:c684fe712d1d5ed6bb00b7d2",
+      "value": {
+        "url": "https://www.sygnum.com/blog/2026/06/01/why-transparency-in-cold-custody-matters/",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": "2026-06-01",
+        "location": "Sygnum Cryo",
+        "excerpt": "Hardware-secured protection is implemented through HSM-based controls within multi-layered, access-controlled physical environments, while asset movement follows multi-person approval procedures and defined access controls.",
+        "assertion": "Generic cold-custody controls cannot be bound to these token-issuance/admin keys."
+      }
+    },
+    {
+      "_order": 1891,
+      "id": "source:a6ee2294442df44988d39d3b",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-10-29T18:56:00Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Selling Shares — During Usual Market Hours / Outside Market Hours (prospectus pp. 10–11)",
+        "excerpt": "Cash: Settlement of cash will normally be dispatched on the settlement day and paid by electronic transfer to the Shareholder at its risk. The redemption proceeds will usually be received by the Shareholders on the settlement day. During Outside Market Hours, the fund does not have the ability to sell investments and if investor requests exceed the liquidity capacity of the fund available Outside Market Hours, the fund will not be obliged to meet such requests immediately. Instead, requests shall be queued and processed on a first-come, first-served basis, subject to the reopening of Normal Market Hours.",
+        "assertion": "Cash redemption settlement is described only as normal or usual practice, with an explicit queue and no published completion deadline or day count."
+      }
+    },
+    {
+      "_order": 1892,
+      "id": "source:e40bf1b8e1e267785bbc8ff3",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-10-29T18:57:00Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Definitions — settlement day",
+        "excerpt": "settlement day In respect of a fund, the relevant business day for settlement of redemptions and/or subscriptions having regard to the redemption cut-off time and subscription cut-off time where relevant or as otherwise determined by the Board from time to time",
+        "assertion": "The only settlement-window definition is self-referential and reserves board discretion, so no maximum interval is published."
+      }
+    },
+    {
+      "_order": 1893,
+      "id": "source:af807a535db7e5837fe62787",
+      "value": {
+        "url": "https://www.fidelity.lu/solutions/digital-assets/filq",
+        "observedAt": "2026-10-29T18:59:00Z",
+        "datumAsOf": null,
+        "location": "Hero footnotes 1–2 and '24/7 dealing and liquidity Risks'",
+        "excerpt": "Settlement may not be near-instant under certain conditions. Please refer to the Prospectus for more details. ... orders may not always be processed immediately and may be subject to liquidity and operational constraints, including scheduled maintenance periods.",
+        "assertion": "The issuer's product page disclaims near-instant settlement and publishes no numeric settlement window."
+      }
+    },
+    {
+      "_order": 2650,
+      "id": "source:77abd0fdbf1dd719ac9011f3",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/en/hffs.en.xx.6470869.pdf",
+        "observedAt": "2026-10-30T10:59:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "USD Digital Liquidity Fund SP factsheet, 30 Sep 2026 — Fund Details, Asset Allocation (% TNA), Credit Rating, Maturity Profile, Measures",
+        "excerpt": "Asset Allocation (% TNA): Commercial Paper 40.5; Certificates of Deposit 28.9; Time Deposit 23.3; Cash 7.4. Total No. of Positions 32. Measures: Weighted Average Maturity (days) 41; Weighted Average Life (days) 73.",
+        "assertion": "The issuer publishes asset-class weights, a Moody's rating-bucket distribution, a maturity-bucket profile and WAM/WAL averages. The factsheet contains no position-level holdings, no issuer names, no per-issuer shares and no maximum instrument tenor."
+      }
+    },
+    {
+      "_order": 2651,
+      "id": "source:b53a171e47cc30b4b7119f17",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-10-30T11:01:00Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Prospectus — General Investment Powers and Restrictions, 'Diversification requirements' table",
+        "excerpt": "A. Money market instruments 5% ... B. Money market instruments, securitisations and ABCPs issued by the same body 5% ... E. Deposits with credit institutions. 10%",
+        "assertion": "Issuer-diversification limits are published per asset category, but the fund publishes no list of the issuers whose instruments it actually holds, so no per-slice obligor identity or per-issuer share can be read from the prospectus."
+      }
+    },
+    {
+      "_order": 2652,
+      "id": "source:46cd8ff91baae670d377cffd",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-10-30T11:01:00Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Prospectus — Notices, Publications and Other Information",
+        "excerpt": "For each fund, the daily NAV, calculated to two decimal points, along with weekly data on the net yield, maturity breakdown, credit profile, weighted average maturity (WAM), weighted average life (WAL), 10 largest holdings, and its assets",
+        "assertion": "The fund's disclosure commitment is a weekly fund-level top-ten holdings summary plus aggregate yield/maturity/credit data; it does not publish a complete issuer census or map positions to the reserve slices."
+      }
+    },
+    {
+      "_order": 2653,
+      "id": "source:a1de9ea37398beb033943a25",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-10-30T11:01:00Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Prospectus, 14 September 2026 — USD Digital Liquidity Fund SP, Investment Objective and Policy",
+        "excerpt": "At least 30% of the fund's assets will comprise weekly maturing assets, reverse repurchase agreements terminable on no more than five working days' notice, or cash withdrawable on no more than five working days' notice. ... The fund will maintain a weighted average maturity of no more than 60 days and a weighted average life of no more than 120 days.",
+        "assertion": "The only published duration and liquidity constraints are portfolio-level weighted averages and a 30% weekly-maturing-asset composition floor. Neither is a per-slice maximum maturity, nor a deadline within which one slice is converted to cash."
+      }
+    },
+    {
+      "_order": 2654,
+      "id": "source:ff3feafdbe470594d102af35",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-10-30T11:01:00Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Prospectus — General Investment Powers and Restrictions, 'Permitted assets, techniques and transactions', rows 2 and 3",
+        "excerpt": "2. Money market instruments that do not meet the requirements in row 1 — Must have a remaining or effective maturity or reset date of 397 days or less ... 3. Transferable securities and money market instruments that do not meet the requirements in rows 1 and 2 — Permitted as to money market instruments.",
+        "assertion": "The 397-day cap belongs to row 2 only. Row 3 permits money market instruments that fail rows 1-2, so the prospectus states no fund-wide maximum remaining maturity for the fund's commercial paper, certificates of deposit or deposits."
+      }
+    },
+    {
+      "_order": 2933,
+      "id": "source:9566e9456c497511ae7d1993",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-11-06T20:57:11Z",
+        "datumAsOf": "2026-09-14",
+        "location": "p. 10 Selling Shares; pp. 33 and 40 peak requests; p. 48 facilities",
+        "excerpt": "capacity provided by any credit facility",
+        "assertion": "The fund pays redemption proceeds to identified shareholders in base-currency cash, subject to complete investor documentation and wallet whitelisting. Credit facilities and liquidity providers constrain volume, with no published facility amount; >10% requests may be deferred and a normal 20-Valuation-Day period is not a maximum."
+      }
+    },
+    {
+      "_order": 2934,
+      "id": "source:c8b947ea49e866b15bdbee6c",
+      "value": {
+        "url": "https://www.sygnum.com/filq/",
+        "observedAt": "2026-11-06T20:57:11Z",
+        "datumAsOf": null,
+        "location": "FILQ FAQs: subscriptions and redemptions",
+        "excerpt": "transactions may be queued or subject to fees depending on conditions.",
+        "assertion": "The authorized token distributor confirms redemption after onboarding, typically near-instant market-hours settlement and conditional liquidity-facility support outside hours; no numerical facility size or binding completion guarantee is given."
+      }
+    },
+    {
+      "_order": 3027,
+      "id": "source:72b64226cfd97cc5b4cebdd4",
+      "value": {
+        "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf",
+        "observedAt": "2026-11-23T23:19:00Z",
+        "datumAsOf": "2026-09-14",
+        "location": "Fidelity International Strategies Funds SPC Prospectus (14 September 2026, via r.jina.ai mirror), USD Digital Liquidity Fund SP — Outside Market Hours, Main Share Classes, and Additional Costs",
+        "excerpt": "The redemption fee will be based on the number of days outside Normal Market Hours at a rate of 0.02% of NAV per day (i.e. if an investor requests to sell their shares Outside Market Hours on Friday it will be subject to a redemption fee of 0.06% of NAV, and if the following Monday is a US bank holiday it will be subject to a redemption fee of 0.08%) or such other rate as the Directors determine at their discretion in the best interests of Shareholder that are not selling their shares. ... In addition to the Maximum TER, Shareholders may also be subject to Gas Fees ... The imposition of exit fees and swing pricing may result in additional costs to redeeming or subscribing Shareholders.",
+        "assertion": "While standard Main Share Classes dealing exit fees are listed as dash (none) and Maximum TER is 0.50% annually, the prospectus permits discretionary Director-set Outside Market Hours redemption fees (baseline 0.02%/day), discretionary LMT exit fees and swing pricing without a numeric ceiling, variable blockchain Gas Fees, and investor-borne Token Distributor stablecoin conversion costs."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2278,
+      "id": "surface:9369e72fbbf967230a7f5f7f",
+      "value": "https://www.fidelity.lu/solutions/digital-assets/filq"
+    },
+    {
+      "_order": 2279,
+      "id": "surface:5f818e2c22dc63c1989c16f0",
+      "value": "https://r.jina.ai/https://www.fidelity.lu/solutions/digital-assets/filq"
+    },
+    {
+      "_order": 2280,
+      "id": "surface:a079e7aad3c4c2d3b5164e84",
+      "value": "https://www.fidelityinternational.com/legal/documents/en/hffs.en.xx.6470869.pdf"
+    },
+    {
+      "_order": 2281,
+      "id": "surface:9c6dce24350f8e547fed8a27",
+      "value": "https://r.jina.ai/https://www.fidelityinternational.com/legal/documents/en/hffs.en.xx.6470869.pdf"
+    },
+    {
+      "_order": 2282,
+      "id": "surface:122f2b5ea7ca92778aa72f17",
+      "value": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf"
+    },
+    {
+      "_order": 2283,
+      "id": "surface:2c41b10e49f6fb501ebe6a31",
+      "value": "https://r.jina.ai/https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf"
+    },
+    {
+      "_order": 2284,
+      "id": "surface:1c69a065b4a0678aca9e8409",
+      "value": "https://www.sygnum.com/filq/"
+    },
+    {
+      "_order": 2285,
+      "id": "surface:ab836740f11ee44a93af8329",
+      "value": "https://www.fidelityinternational.com/filq"
+    },
+    {
+      "_order": 2286,
+      "id": "surface:4b029966c155a2edde01b76d",
+      "value": "https://www.fidelity.com.sg/investment/digital-assets/filq"
+    },
+    {
+      "_order": 2287,
+      "id": "surface:2bd32ec3ae9fd4b83744e587",
+      "value": "https://professionals.fidelity.co.uk/solutions/digital-assets/filq"
+    },
+    {
+      "_order": 2288,
+      "id": "surface:98650fa2a654cfe55b895281",
+      "value": "https://etherscan.io/address/0x54a4fc78431f9201824643e99bec891bb7462a1d#code"
+    },
+    {
+      "_order": 2289,
+      "id": "surface:d58f43d5c61ecbf617f8b459",
+      "value": "https://www.cima.ky/search-entities-cima"
+    },
+    {
+      "_order": 2566,
+      "id": "surface:fd13a8b3735e4ae1b5cf85b8",
+      "value": "https://www.sygnum.com/help/"
+    },
+    {
+      "_order": 2567,
+      "id": "surface:a7dcedbd6fa42902bb664e3a",
+      "value": "https://www.sygnum.com/blog/2026/06/01/why-transparency-in-cold-custody-matters/"
+    },
+    {
+      "_order": 2568,
+      "id": "surface:4b189a9efd9a32f1830092d3",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x11b2af61c6433e898f8a24138fc58318ce543aff"
+    },
+    {
+      "_order": 3460,
+      "id": "surface:7c623a727eb5c89a6e68ecf8",
+      "value": "https://www.fidelity.com.hk/en/investment/digital-assets/filq"
+    },
+    {
+      "_order": 3615,
+      "id": "surface:f3dcbc8b83dfd72a408da445",
+      "value": "https://r.jina.ai/https://www.sygnum.com/filq/"
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "entries": [
+    {
+      "_order": 610,
+      "id": "uw-usdglo-glo-65296acb5c86fb1d",
+      "assetId": "usdglo-glo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1d3bac80a4ef26f791160da2",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R50)",
+      "sourcesRefs": [
+        "source:a6376de9f979c1631302e225"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4aa4c6da03c2cab035540485",
+        "surface:fd119bae1e95f30ecf588148",
+        "surface:54c1842162c1bafeed8a7412",
+        "surface:c2ac73bfa98fcef916399267",
+        "surface:5f627cc1dbef8d7e04814774",
+        "surface:6cb6a98244f45b476fe374d2"
+      ],
+      "rationale": "Exact cash/cash-equivalents and government-backed-debt per-slice liquidity horizons, and the maximum maturity of the USDGLO government-backed-debt slice, are not disclosed. Generic short-duration/T-bill examples are not a binding all-holdings maximum; fiat ACH/wire availability is not the reserve slice realization bound. Cash maturity remains structurally inapplicable, not C."
+    },
+    {
+      "_order": 611,
+      "id": "uw-usdglo-glo-e247f946ec82a7de",
+      "assetId": "usdglo-glo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:798131dca5b608fdbb229f7b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R50)",
+      "sourcesRefs": [
+        "source:a6376de9f979c1631302e225"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4aa4c6da03c2cab035540485",
+        "surface:fd119bae1e95f30ecf588148",
+        "surface:54c1842162c1bafeed8a7412",
+        "surface:c2ac73bfa98fcef916399267",
+        "surface:5f627cc1dbef8d7e04814774",
+        "surface:6cb6a98244f45b476fe374d2"
+      ],
+      "rationale": "Exact cash/cash-equivalents and government-backed-debt per-slice liquidity horizons, and the maximum maturity of the USDGLO government-backed-debt slice, are not disclosed. Generic short-duration/T-bill examples are not a binding all-holdings maximum; fiat ACH/wire availability is not the reserve slice realization bound. Cash maturity remains structurally inapplicable, not C."
+    },
+    {
+      "_order": 612,
+      "id": "uw-usdglo-glo-9d8d8e0eb49c1a2f",
+      "assetId": "usdglo-glo",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:798131dca5b608fdbb229f7b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R50)",
+      "sourcesRefs": [
+        "source:a6376de9f979c1631302e225"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4aa4c6da03c2cab035540485",
+        "surface:fd119bae1e95f30ecf588148",
+        "surface:54c1842162c1bafeed8a7412",
+        "surface:c2ac73bfa98fcef916399267",
+        "surface:5f627cc1dbef8d7e04814774",
+        "surface:6cb6a98244f45b476fe374d2"
+      ],
+      "rationale": "Exact cash/cash-equivalents and government-backed-debt per-slice liquidity horizons, and the maximum maturity of the USDGLO government-backed-debt slice, are not disclosed. Generic short-duration/T-bill examples are not a binding all-holdings maximum; fiat ACH/wire availability is not the reserve slice realization bound. Cash maturity remains structurally inapplicable, not C."
+    },
+    {
+      "_order": 1280,
+      "id": "campaign-lane47-usdglo-current-composition",
+      "assetId": "usdglo-glo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "reviewedAt": "2026-10-09T10:36:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane47Babelfish)",
+      "sourcesRefs": [
+        "source:9de6b8c2b049dc9a4cd180d1",
+        "source:ee19c83681859256e28a7d12"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:adffb27727d9abd5df3794e3",
+        "surface:4aa4c6da03c2cab035540485"
+      ],
+      "rationale": "The issuer transparency archive and latest linked report were opened. They publish an August 31, 2026 management-only composition, but no newer dated full-composition disclosure. Preserve the existing August 31 composition and September 11 signature date; neither the access time nor generic claims of monthly independent attestations renews that composition. This C concerns the missing current composition at the October 9 review, not absence of all historical reserve reports or denial of the two disclosed categories."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 647,
+      "id": "source:a6376de9f979c1631302e225",
+      "value": {
+        "url": "https://brale.xyz/assets/reports/USDGLO-Glo-Dollar-Reserve-Attestation-Report-08-2026.pdf",
+        "observedAt": "2026-10-03T22:54:28Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Public issuer disclosure",
+        "excerpt": "Cash and cash equivalents \n$1,039,730 \nUS government backed debt \n$73,461",
+        "assertion": "Report supplies class amounts but no all-position liquid-realization bound or maximum term for the debt class."
+      }
+    },
+    {
+      "_order": 1416,
+      "id": "source:9de6b8c2b049dc9a4cd180d1",
+      "value": {
+        "url": "https://brale.xyz/stablecoins/USDGLO",
+        "observedAt": "2026-10-09T10:36:33Z",
+        "datumAsOf": null,
+        "location": "Transparency archive, 2026 reports",
+        "excerpt": "Aug",
+        "assertion": "The opened issuer archive ends with August 2026; it supplies no newer source-dated whole-book composition."
+      }
+    },
+    {
+      "_order": 1417,
+      "id": "source:ee19c83681859256e28a7d12",
+      "value": {
+        "url": "https://brale.xyz/assets/reports/USDGLO-Glo-Dollar-Reserve-Attestation-Report-08-2026.pdf",
+        "observedAt": "2026-10-09T10:36:33Z",
+        "datumAsOf": "2026-08-31",
+        "location": "USDGLO Reserve Report and Criteria & Notes",
+        "excerpt": "Cash and cash equivalents $1,039,730; US government backed debt $73,461; Fair Value of Reserve Assets $1,113,191.",
+        "assertion": "The dated August 31 composition is historical; its management assertion is signed September 11 and supplies no independent accountant opinion."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1746,
+      "id": "surface:4aa4c6da03c2cab035540485",
+      "value": "https://brale.xyz/assets/reports/USDGLO-Glo-Dollar-Reserve-Attestation-Report-08-2026.pdf"
+    },
+    {
+      "_order": 1750,
+      "id": "surface:5f627cc1dbef8d7e04814774",
+      "value": "https://brale.xyz"
+    },
+    {
+      "_order": 1751,
+      "id": "surface:6cb6a98244f45b476fe374d2",
+      "value": "https://www.glodollar.org"
+    },
+    {
+      "_order": 2746,
+      "id": "surface:adffb27727d9abd5df3794e3",
+      "value": "https://brale.xyz/stablecoins/USDGLO"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "overlays": [
+    {
+      "_order": 106,
+      "assetId": "dusd-dtrinity",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "dTRINITY binding terms, effective 2026-06-24",
+          "url": "https://docs.dtrinity.org/informational/terms-of-use"
+        },
+        {
+          "label": "dTRINITY dUSD mechanics, reserve assets, and deployment table",
+          "url": "https://docs.dtrinity.org/protocol-components/dusd"
+        },
+        {
+          "label": "dTRINITY chain-isolated architecture",
+          "url": "https://docs.dtrinity.org/key-concepts/network-support"
+        },
+        {
+          "label": "dTRINITY security address registry",
+          "url": "https://docs.dtrinity.org/security/addresses"
+        },
+        {
+          "label": "Ethereum collateral vault",
+          "url": "https://etherscan.io/address/0x84c58066a4408454b7380f168c95F571419253f4"
+        },
+        {
+          "label": "Fraxtal collateral vault",
+          "url": "https://fraxscan.com/address/0x624E12dE7a97B8cFc1AD1F050a1c9263b1f4FeBC"
+        },
+        {
+          "label": "Katana collateral vault",
+          "url": "https://katanascan.com/address/0xA5f9F6238406B1301D0ED09555a2893dc1A26A49"
+        },
+        {
+          "label": "CollateralHolderVault source with role-gated exchange and withdrawal controls",
+          "url": "https://github.com/dtrinity/ethereum-solidity-contracts/blob/main/contracts/dstable/CollateralHolderVault.sol"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-08. The binding terms provide affirmative adverse legal evidence: token ownership creates no redemption right or legal/beneficial interest in protocol assets, no associated person is a fiduciary, trustee, or custodian, and nobody owes recovery or compensation. That supports weak claim and segregation despite the documented smart-contract mint/redemption path. The prior unavailable custody disposition is corrected to limited: current issuer docs publish each chain's collateral vault, AMO manager, and deployed-reserve vault; the address registry identifies multisig thresholds and a 24-hour timelock for core governance; explorer/source and prior fixed-block listCollateral()/totalValue() reads externally anchor those contracts. Continuity remains materially incomplete because assets can be moved by role-gated strategies, legal segregation and insolvency treatment are denied or absent, and no alternate-provider recovery covenant exists. Assurance remains unavailable: docs and onchain vault accounting do not publish a dated aggregate reserve-to-liability reconciliation across all deployments, and AMO accounting receipts prevent idle balances from representing the complete reserve.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The dUSD page, address registry, and verified contracts expose eligible assets and vault accounting but no dated independent attestation or complete weighted assets-and-liabilities reconciliation across chain-isolated collateral vaults and AMO positions.",
+          "sourceUrl": "https://docs.dtrinity.org/protocol-components/dusd"
+        }
+      }
+    }
+  ]
+}

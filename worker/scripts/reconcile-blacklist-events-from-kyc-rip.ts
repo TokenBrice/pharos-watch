@@ -2,6 +2,9 @@ import { pathToFileURL } from "node:url";
 import { createPublicClient, http, toHex } from "viem";
 import { mainnet } from "viem/chains";
 import { runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
+import { buildBlacklistEventInsert } from "../src/cron/blacklist/persistence";
+import { BLACKLIST_DERIVED_GENERATION_ROTATION_SQL, getBlacklistDerivedCacheKeys } from "../src/lib/blacklist-cache-keys";
+import { createBackfillDatabase } from "./lib/backfill-d1";
 import { parseEvmLogsWithCoverage } from "../src/cron/blacklist/evm-source";
 import type { BlacklistRow } from "../src/lib/blacklist/shared";
 import {
@@ -10,6 +13,7 @@ import {
 } from "../src/lib/blacklist-contracts";
 import {
   fetchKycRipRows,
+  kycRipSummaryPrefix,
   formatKycRipCliUsage,
   parseKycRipCliArgs,
   type KycRipCliOptions,
@@ -18,7 +22,6 @@ import {
 } from "./lib/kyc-rip";
 import {
   createRemoteD1Client,
-  sqlString,
   type RemoteD1Client,
 } from "./lib/remote-d1";
 
@@ -143,10 +146,19 @@ function formatRpcErrorForLog(error: unknown): string {
   return redactUrlSecrets(String(error));
 }
 
-function buildInsertStatement(row: BlacklistRow): string {
-  return `INSERT OR IGNORE INTO blacklist_events
-    (id, stablecoin, chain_id, chain_name, event_type, address, amount_native, amount_usd_at_event, amount_source, amount_status, tx_hash, block_number, timestamp, methodology_version, contract_address, config_key, event_signature, event_topic0, amount_attempt_count, amount_last_attempted_at, amount_last_error_class, amount_last_provider, explorer_tx_url, explorer_address_url)
-    VALUES (${sqlString(row.id)}, ${sqlString(row.stablecoin)}, ${sqlString(row.chain_id)}, ${sqlString(row.chain_name)}, ${sqlString(row.event_type)}, ${sqlString(row.address)}, ${row.amount_native == null ? "NULL" : row.amount_native}, ${row.amount_usd_at_event == null ? "NULL" : row.amount_usd_at_event}, ${sqlString(row.amount_source)}, ${sqlString(row.amount_status)}, ${sqlString(row.tx_hash)}, ${row.block_number}, ${row.timestamp}, ${sqlString(row.methodology_version)}, ${sqlString(row.contract_address)}, ${sqlString(row.config_key)}, ${sqlString(row.event_signature)}, ${sqlString(row.event_topic0)}, ${row.amount_attempt_count}, ${row.amount_last_attempted_at == null ? "NULL" : row.amount_last_attempted_at}, ${sqlString(row.amount_last_error_class)}, ${sqlString(row.amount_last_provider)}, ${sqlString(row.explorer_tx_url)}, ${sqlString(row.explorer_address_url)});`;
+async function insertEvents(d1: RemoteD1Client, rows: BlacklistRow[]): Promise<BlacklistRow[]> {
+  if (rows.length === 0) return [];
+  const db = createBackfillDatabase(d1, { atomicImports: true });
+  const writes = rows.map((row) => {
+    const { sql, bindings } = buildBlacklistEventInsert(row);
+    return db.prepare(sql).bind(...bindings);
+  });
+  const receipts = await db.batch([
+    ...writes,
+    db.prepare("DELETE FROM cache WHERE key IN (SELECT value FROM json_each(?))").bind(JSON.stringify(getBlacklistDerivedCacheKeys())),
+    db.prepare(BLACKLIST_DERIVED_GENERATION_ROTATION_SQL),
+  ]);
+  return rows.filter((_, index) => receipts[index]!.meta.changes === 1);
 }
 
 function buildSummary(
@@ -155,20 +167,15 @@ function buildSummary(
   stats: KycRipValidationStats,
   candidates: KycRipEventRow[],
   insertedRows: BlacklistRow[],
+  attempted = 0,
 ): Record<string, unknown> {
   return {
-    mode: options.apply ? "apply" : "dry-run",
-    remote: options.remote,
-    database: options.database,
-    providerUrl,
-    timeoutMs: options.timeoutMs,
-    minRows: options.minRows,
-    fetchedRows: stats.fetchedRows,
-    acceptedRows: stats.acceptedRows,
+    ...kycRipSummaryPrefix(options, providerUrl, stats),
     skippedUnsupportedRows: stats.skippedUnsupportedRows,
     malformedRows: stats.malformedRows,
     malformedExamples: stats.malformedExamples,
     candidates: candidates.length,
+    attempted,
     inserted: insertedRows.length,
     dryRunD1Skipped: options.apply ? undefined : true,
     byStablecoin: insertedRows.reduce<Record<string, number>>((acc, row) => {
@@ -200,11 +207,14 @@ export async function runEventReconciliation(
   const existing = loadExistingEthereumBlacklistSet(d1);
   const candidates = rows.filter((row) => {
     const config = getEthereumConfig(row.asset);
-    return !existing.has(buildEventKey(row.asset, config.chain.chainId, config.contractAddress, row.tx_hash, row.address));
+    const key = buildEventKey(row.asset, config.chain.chainId, config.contractAddress, row.tx_hash, row.address);
+    if (existing.has(key)) return false;
+    existing.add(key);
+    return true;
   });
   const rpcUrl = process.env.ETHEREUM_RPC_URL ?? "https://ethereum-rpc.publicnode.com";
   const client = dependencies.client ?? createPublicClient({ chain: mainnet, transport: http(rpcUrl) });
-  const insertedRows: BlacklistRow[] = [];
+  const plannedRows: BlacklistRow[] = [];
 
   for (const candidate of candidates) {
     const config = getEthereumConfig(candidate.asset);
@@ -216,7 +226,7 @@ export async function runEventReconciliation(
         candidate.tx_hash.toLowerCase() as `0x${string}`,
       );
       if (row) {
-        insertedRows.push(row);
+        plannedRows.push(row);
       }
     } catch (error) {
       dependencies.log?.(
@@ -225,13 +235,9 @@ export async function runEventReconciliation(
     }
   }
 
-  const summary = buildSummary(options, providerUrl, stats, candidates, insertedRows);
+  const insertedRows = await insertEvents(d1, plannedRows);
+  const summary = buildSummary(options, providerUrl, stats, candidates, insertedRows, plannedRows.length);
   dependencies.log?.(JSON.stringify(summary, null, 2));
-
-  if (insertedRows.length > 0) {
-    d1.executeStatements(insertedRows.map(buildInsertStatement), "blacklist-kyc-rip-events");
-  }
-
   return summary;
 }
 

@@ -62,6 +62,7 @@ export type Infrastructure = (typeof INFRASTRUCTURE_VALUES)[number];
 export const VARIANT_KIND_VALUES = [
   "pure-wrapper",
   "savings-passthrough",
+  "senior-tranche",
   "strategy-vault",
   "risk-absorption",
   "bond-maturity",

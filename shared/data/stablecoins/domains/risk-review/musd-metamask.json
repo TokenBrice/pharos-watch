@@ -37,7 +37,7 @@
       "disposition": "not-applicable",
       "reviewedAt": "2026-10-29",
       "reviewer": "Sprint RS-096 oracle-profile review 2026-10-29",
-      "rationale": "mUSD has no collateralized borrower market, variable-NAV share class or price-dependent mint gate. The audited lifecycle is an equivalent-amount M-to-mUSD wrap and mUSD-to-M unwrap through the SwapFacility, and the issuer's binding terms redeem Bridge Stablecoins for one U.S. dollar. Minter collateral thresholds govern parent M issuance capacity only; they enter no holder conversion price. Linea and Monad mUSD are Portal bridge representations of the same non-pricing wrapper and are assessed under Bridge Risk.",
+      "rationale": "mUSD has no collateralized borrower market, variable-NAV share class or price-dependent mint gate. The audited lifecycle is an equivalent-amount M-to-mUSD wrap and mUSD-to-M unwrap through the SwapFacility, and the issuer's binding terms redeem Bridge Stablecoins for one U.S. dollar. Minter collateral thresholds govern parent M issuance capacity only; they enter no holder conversion price. Linea, Monad and BSC mUSD are Portal bridge representations of the same non-pricing wrapper and are assessed under Bridge Risk.",
       "sources": [
         {
           "label": "Consensys Diligence MetaMask USD audit, system overview and actors (no pricing role)",
@@ -98,7 +98,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "MetaMask USD has one canonical native issuance route on Ethereum, where M0 M is created by the immutable MinterGateway and MUSD wraps hub-native M through the Ethereum SwapFacility. Linea and Monad MUSD are bridge representations: M0 Portal v2 burns and mints spoke M, then the local SwapFacility wraps it. Their token and SwapFacility proxy-admin paths, Portal roles and UUPS upgrades, Hyperlane adapter peers, mailbox default ISM validation trees, pauses, and the absence of a token-specific Portal rate limit are assessed here as Bridge Risk and are excluded from Mint Authority posture. October 1 pinned reads supersede the historical two-validator default ISMs with aggregation and routing trees; their Ethereum-origin multisig branches use six of nine validators.",
+    "summary": "MetaMask USD has one canonical native issuance route on Ethereum, where M0 M is created by the immutable MinterGateway and MUSD wraps hub-native M through the Ethereum SwapFacility. Linea, Monad and BSC MUSD are bridge representations: M0 Portal v2 burns and mints spoke M, then the local SwapFacility wraps it. Their token and SwapFacility proxy-admin paths, Portal roles and UUPS upgrades, Hyperlane adapter peers, mailbox default ISM validation trees, pauses, and the absence of a token-specific Portal rate limit are assessed here as Bridge Risk and are excluded from Mint Authority posture. October 1 pinned reads on Linea and Monad supersede the historical two-validator default ISMs with aggregation and routing trees; their Ethereum-origin multisig branches use six of nine validators.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint/bridge boundary migration; Pharos V9 Phase 3 curation lane cur-4",
     "confidence": "verified",
@@ -166,7 +166,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Linea block 32198405 on 2026-10-01, mUSD mToken(), spoke M portal(), the hub-domain default adapter and adapter mailbox retain their recorded addresses. The adapter uses the mailbox default ISM, now 0xd9c340f695f4970db784a66e05e48df3c49fc4e2. Its Ethereum-origin routing tree includes six-of-nine validator multisigs, superseding the historical two-validator ISM. Local M remains the M0 Portal burn-mint representation and mUSD wraps that spoke M; complete validation-tree semantics and key custody remain unresolved.",
+        "reviewNote": "At Linea block 32198405 on 2026-10-01, mUSD mToken(), spoke M portal(), the hub-domain default adapter and adapter mailbox retain their recorded addresses. The adapter uses the mailbox default ISM (0xbdcd96bfe9e7f9b7e41ebef0d90cd991aa8b439e at Linea block 32964366). Its Ethereum-origin routing tree includes six-of-nine validator multisigs, superseding the historical two-validator ISM. Local M remains the M0 Portal burn-mint representation and mUSD wraps that spoke M; complete validation-tree semantics and key custody remain unresolved.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-01",
         "observedBlock": 32198405,
@@ -178,9 +178,11 @@
           "contract:linea:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
           "contract:linea:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
           "contract:linea:0x02d16bc51af6bfd153d67ca61754cf912e82c4d9",
-          "contract:linea:0xd9c340f695f4970db784a66e05e48df3c49fc4e2",
+          "contract:linea:0xbdcd96bfe9e7f9b7e41ebef0d90cd991aa8b439e",
           "safe:linea:0x48670b46380fe1645f0e3e821a25162db2589d19",
+          "safe:linea:0xcfb72f136102559008e960aa33b94b2da94f3f88",
           "eoa:linea:0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+          "eoa:linea:0x60cc386c85717cb51c2827a75e14826883df5da4",
           "validator:linea:0x29d783efb698f9a2d3045ef4314af1f5674f52c5",
           "validator:linea:0x36a669703ad0e11a0382b098574903d2084be22c",
           "validator:linea:0x4f977a59fdc2d9e39f6d780a84d5b4add1495a36",
@@ -223,7 +225,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Monad block 109541590 on 2026-10-01, mUSD mToken(), spoke M portal(), the hub-domain default adapter and adapter mailbox retain their recorded addresses. The adapter uses the mailbox default ISM, now 0x2a3ec2f98ca5840061567fe38428bac697281fe1. Its Ethereum-origin routing tree includes six-of-nine validator multisigs, superseding the historical two-validator ISM. Local M remains the M0 Portal burn-mint representation and mUSD wraps that spoke M; complete validation-tree semantics and key custody remain unresolved.",
+        "reviewNote": "At Monad block 109541590 on 2026-10-01, mUSD mToken(), spoke M portal(), the hub-domain default adapter and adapter mailbox retain their recorded addresses. The adapter uses the mailbox default ISM (0x9aa3765b422d72a5784c79eae494fd9afe35b042 at Monad block 133113891). Its Ethereum-origin routing tree includes six-of-nine validator multisigs, superseding the historical two-validator ISM. Local M remains the M0 Portal burn-mint representation and mUSD wraps that spoke M; complete validation-tree semantics and key custody remain unresolved.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-01",
         "observedBlock": 109541590,
@@ -235,9 +237,11 @@
           "contract:monad:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
           "contract:monad:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
           "contract:monad:0x3a464f746d23ab22155710f44db16dca53e0775e",
-          "contract:monad:0x2a3ec2f98ca5840061567fe38428bac697281fe1",
+          "contract:monad:0x9aa3765b422d72a5784c79eae494fd9afe35b042",
           "safe:monad:0x48670b46380fe1645f0e3e821a25162db2589d19",
+          "safe:monad:0xcfb72f136102559008e960aa33b94b2da94f3f88",
           "eoa:monad:0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+          "eoa:monad:0x60cc386c85717cb51c2827a75e14826883df5da4",
           "validator:monad:0x29d783efb698f9a2d3045ef4314af1f5674f52c5",
           "validator:monad:0x36a669703ad0e11a0382b098574903d2084be22c",
           "validator:monad:0x4f977a59fdc2d9e39f6d780a84d5b4add1495a36",
@@ -260,6 +264,54 @@
           {
             "label": "Monad public JSON-RPC",
             "url": "https://rpc.monad.xyz"
+          },
+          {
+            "label": "M0 mUSD repository",
+            "url": "https://github.com/m0-platform/mUSD"
+          }
+        ]
+      },
+      {
+        "id": "bsc:0xaca92e438df0b2401ff60da7e4337b687a2435da",
+        "sourceChain": "ethereum",
+        "destinationChain": "bsc",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xaca92e438df0b2401ff60da7e4337b687a2435da",
+        "protocol": "M0 Portal v2 burn-mint $M through Hyperlane, wrapped into the local MUSD extension",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At BSC block 140912981 on 2026-12-22, MUSD totalSupply() was 46,187.043502 and mToken() returned spoke M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, whose portal() is 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Portal's default adapter for Ethereum is 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, which sets no ISM of its own, so the Mailbox 0x2971b9aec44be4eb673df1b88cdb57b96eefe8a4 default ISM applies. Local M is the M0 Portal burn-mint representation and MUSD wraps that spoke M through SwapFacility 0xb6807116b3b1b321a390594e31ecd6e0076f6278. The validator tree behind the default ISM was not decoded.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140912981,
+        "controllerChain": "bsc",
+        "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "failureDomainKeys": [
+          "protocol:m0-portal-v2",
+          "contract:bsc:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "contract:bsc:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:bsc:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
+          "contract:bsc:0x2971b9aec44be4eb673df1b88cdb57b96eefe8a4",
+          "safe:bsc:0x48670b46380fe1645f0e3e821a25162db2589d19",
+          "safe:bsc:0xcfb72f136102559008e960aa33b94b2da94f3f88",
+          "eoa:bsc:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "sources": [
+          {
+            "label": "M0 Portal v2 source",
+            "url": "https://github.com/m0-platform/m-portal-v2"
+          },
+          {
+            "label": "Hyperlane bridge source",
+            "url": "https://github.com/hyperlane-xyz/hyperlane-monorepo/tree/main/solidity/contracts"
+          },
+          {
+            "label": "BSC public JSON-RPC",
+            "url": "https://bsc-dataseed.binance.org"
           },
           {
             "label": "M0 mUSD repository",
@@ -379,14 +431,16 @@
           "bridge-mint",
           "bridge-burn",
           "upgrade",
-          "admin"
+          "admin",
+          "pause"
         ],
         "controllerChain": "linea",
         "controllerAddress": "0xb6807116b3b1b321a390594e31ecd6e0076f6278",
         "failureDomainKeys": [
           "contract:linea:0xb6807116b3b1b321a390594e31ecd6e0076f6278",
           "contract:linea:0x0f38d8a5583f9316084e9c40737244870c565924",
-          "timelock:linea:0xa7bdf17af97d06d674d03086e90a18c2d90732b6"
+          "timelock:linea:0xa7bdf17af97d06d674d03086e90a18c2d90732b6",
+          "eoa:linea:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
         ],
         "authorityType": "contract",
         "routeChecks": {
@@ -409,7 +463,7 @@
             "url": "https://linea-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Linea block 31369840, the SwapFacility representation route used implementation 0x9e0fdb26954bc8998158c0c921c8254bd6dfe5ec and ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924. Its three-day timelock owner path can replace the wrapper logic, but the resulting capability remains bridge-representation issuance against spoke M rather than a new native MUSD liability source."
+        "evidence": "At Linea block 31369840, the SwapFacility representation route used implementation 0x9e0fdb26954bc8998158c0c921c8254bd6dfe5ec and ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924. Its three-day timelock owner path can replace the wrapper logic, but the resulting capability remains bridge-representation issuance against spoke M rather than a new native MUSD liability source. Re-read 2026-12-22 at Linea block 32965044: since block 32267931 (2026-10-08) SwapFacility uses verified implementation 0x6c196b31a311ecff00f0baba247c70f02cf7eaeb, which adds pause and asset swap-in paths. The externally owned account 0xf2f1acbe0ba726fee8d75f3e32900526874740bb can pause wrapping and unwrapping without a delay. The 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 holds DEFAULT_ADMIN_ROLE and can change extension, swapper and router settings without a delay. Upgrades still pass the three-day timelock 0xa7bdf17af97d06d674d03086e90a18c2d90732b6 (proposer 3-of-5 Safe 0xb7a9b5f301ef3bad36c2b4964e82931dd7fb989c)."
       },
       {
         "id": "musd-monad-swapfacility-route",
@@ -421,21 +475,24 @@
           "bridge-mint",
           "bridge-burn",
           "upgrade",
-          "admin"
+          "admin",
+          "pause"
         ],
         "controllerChain": "monad",
         "controllerAddress": "0xb6807116b3b1b321a390594e31ecd6e0076f6278",
         "failureDomainKeys": [
           "contract:monad:0xb6807116b3b1b321a390594e31ecd6e0076f6278",
           "contract:monad:0x0f38d8a5583f9316084e9c40737244870c565924",
-          "timelock:monad:0xcacc556744a9c8de12a627d570156aaa156edf4b"
+          "timelock:monad:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:monad:0xcfb72f136102559008e960aa33b94b2da94f3f88",
+          "eoa:monad:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
         ],
         "authorityType": "contract",
         "routeChecks": {
           "lockboxOrEscrow": "The Monad SwapFacility wraps approved M0 extensions 1:1 against spoke M; it does not create base M supply.",
           "onchainAmountBounds": "Representation extension minting is bounded by available spoke-M-backed wrapper flow and the M0 Portal burn/mint accounting path.",
           "caps": "SwapFacility cap follows M supply and can be changed through the M0 governance/admin path rather than an immutable local MUSD cap.",
-          "pausersAdminsUpgraders": "At Monad block 109541590, SwapFacility remains a TransparentUpgradeableProxy with ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924. Its owner is now TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The former direct Safe owner is historical; current proposer and executor membership was not established."
+          "pausersAdminsUpgraders": "At Monad block 109541590, SwapFacility remains a TransparentUpgradeableProxy with ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924. Its owner is now TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The former direct Safe owner is historical. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
         },
         "capDescription": "SwapFacility routes approved M0 extensions 1:1 against spoke M; it can mint representation balances through wrap flows but does not create base M supply.",
         "canRaiseCap": true,
@@ -451,7 +508,7 @@
             "url": "https://rpc.monad.xyz"
           }
         ],
-        "evidence": "Historical block 87714833 recorded ProxyAdmin owner Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 directly, with no timelock. At Monad block 109541590 on 2026-10-01, the EIP-1967 admin remains ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924, whose owner() now returns TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The former Safe does not hold the tested proposer or executor roles on this timelock; its complete current role membership remains unknown. The wrapper remains a bridge-representation path against spoke M."
+        "evidence": "Historical block 87714833 recorded ProxyAdmin owner Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 directly, with no timelock. At Monad block 109541590 on 2026-10-01, the EIP-1967 admin remains ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924, whose owner() now returns TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The former Safe does not hold the tested proposer or executor roles on this timelock; its complete current role membership remains unknown. The wrapper remains a bridge-representation path against spoke M. Re-read 2026-12-22 at Monad block 133128121: the proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address. The externally owned account 0xf2f1acbe0ba726fee8d75f3e32900526874740bb can pause wrapping and unwrapping without a delay. The 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 holds DEFAULT_ADMIN_ROLE and can change extension, swapper and router settings without a delay."
       },
       {
         "id": "musd-linea-portal-adapter-admin",
@@ -476,17 +533,18 @@
         "signerCount": 5,
         "safe": {
           "owners": [
-            "0x02490f751d7d69115d2466239391faad0a00b650",
+            "0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
             "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
-            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f",
-            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
-            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687"
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-08-16",
-          "source": "safe-api"
+          "observedAt": "2026-12-22",
+          "observedBlock": 32964366,
+          "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
@@ -530,17 +588,18 @@
         "signerCount": 5,
         "safe": {
           "owners": [
-            "0x02490f751d7d69115d2466239391faad0a00b650",
+            "0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
             "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
-            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f",
-            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
-            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687"
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-08-16",
-          "source": "safe-api"
+          "observedAt": "2026-12-22",
+          "observedBlock": 133113891,
+          "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
@@ -563,15 +622,12 @@
       },
       {
         "id": "musd-linea-portal-adapter-operator-pauser",
-        "label": "Linea M0 Portal and Hyperlane adapter operator/pauser",
+        "label": "Linea M0 Portal pauser EOA",
         "routeRefs": [
           "linea:0xaca92e438df0b2401ff60da7e4337b687a2435da"
         ],
         "capabilities": [
-          "bridge-mint",
-          "bridge-burn",
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "linea",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -583,13 +639,13 @@
         "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "trustedPeerOrRemote": "OPERATOR_ROLE on Portal and adapter is held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; it controls the default adapter/path and peer-related route configuration for hub chain ID 1.",
+          "trustedPeerOrRemote": "OPERATOR_ROLE on the Portal and adapter is held by the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88, which controls adapters, peers and paths.",
           "rateLimits": "No token-specific Portal rate limit was evidenced; the route is bounded by Hyperlane message approval, peer/adapter configuration, and M burn/mint accounting.",
-          "pausersAdminsUpgraders": "PAUSER_ROLE on Portal and OPERATOR_ROLE on Portal/adapter are held by this address. Portal sendPaused() and receivePaused() were false. The address is an EOA on Linea with no deployed code, and its organizational signer policy was not established."
+          "pausersAdminsUpgraders": "PAUSER_ROLE on the Portal is held by this address, an account with no code. Its signer policy was not established. It also holds PAUSER_ROLE on the SwapFacility. Portal sendPaused() and receivePaused() were false."
         },
-        "capDescription": "No token-specific local MUSD cap was evidenced on Portal v2; the bridge route relies on cross-chain approval and supply-conserving M burn/mint accounting.",
-        "observedAt": "2026-08-16",
-        "observedBlock": 31736976,
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native MUSD issuer.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965006,
         "sources": [
           {
             "label": "M0 Portal v2 source",
@@ -600,19 +656,74 @@
             "url": "https://linea-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Linea block 31736976, Portal and adapter OPERATOR_ROLE plus Portal PAUSER_ROLE resolved to 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; the Portal default adapter for internal chain 1 was 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, and sendPaused()/receivePaused() were false."
+        "evidence": "At Linea block 31736976, Portal and adapter OPERATOR_ROLE plus Portal PAUSER_ROLE resolved to 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; the Portal default adapter for internal chain 1 was 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, and sendPaused()/receivePaused() were false. Re-read 2026-12-22 at linea block 32965006: OPERATOR_ROLE is held by the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and no longer by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, which keeps PAUSER_ROLE."
       },
       {
-        "id": "musd-monad-portal-adapter-operator-pauser",
-        "label": "Monad M0 Portal and Hyperlane adapter operator/pauser",
+        "id": "musd-linea-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
         "routeRefs": [
-          "monad:0xaca92e438df0b2401ff60da7e4337b687a2435da"
+          "linea:0xaca92e438df0b2401ff60da7e4337b687a2435da"
         ],
         "capabilities": [
           "bridge-mint",
           "bridge-burn",
-          "pause",
           "peer-config"
+        ],
+        "controllerChain": "linea",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "contract:linea:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:linea:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
+          "safe:linea:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 32965044
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965044,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Linea public JSON-RPC",
+            "url": "https://rpc.linea.build"
+          }
+        ],
+        "evidence": "At Linea block 32965044 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard."
+      },
+      {
+        "id": "musd-monad-portal-adapter-operator-pauser",
+        "label": "Monad M0 Portal pauser EOA",
+        "routeRefs": [
+          "monad:0xaca92e438df0b2401ff60da7e4337b687a2435da"
+        ],
+        "capabilities": [
+          "pause"
         ],
         "controllerChain": "monad",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -624,13 +735,13 @@
         "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "trustedPeerOrRemote": "OPERATOR_ROLE on Portal and adapter is held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; it controls the default adapter/path and peer-related route configuration for hub chain ID 1.",
+          "trustedPeerOrRemote": "OPERATOR_ROLE on the Portal and adapter is held by the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88, which controls adapters, peers and paths.",
           "rateLimits": "No token-specific Portal rate limit was evidenced; the route is bounded by Hyperlane message approval, peer/adapter configuration, and M burn/mint accounting.",
-          "pausersAdminsUpgraders": "PAUSER_ROLE on Portal and OPERATOR_ROLE on Portal/adapter are held by this address. Portal sendPaused() and receivePaused() were false. The address is an EIP-7702 delegated account on Monad rather than a timelocked Safe, and its organizational signer policy was not established."
+          "pausersAdminsUpgraders": "PAUSER_ROLE on the Portal is held by this address, an account with no code. Its signer policy was not established. It also holds PAUSER_ROLE on the SwapFacility. Portal sendPaused() and receivePaused() were false."
         },
-        "capDescription": "No token-specific local MUSD cap was evidenced on Portal v2; the bridge route relies on cross-chain approval and supply-conserving M burn/mint accounting.",
-        "observedAt": "2026-08-16",
-        "observedBlock": 96594242,
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native MUSD issuer.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133127022,
         "sources": [
           {
             "label": "M0 Portal v2 source",
@@ -641,7 +752,65 @@
             "url": "https://rpc.monad.xyz"
           }
         ],
-        "evidence": "At Monad block 96594242, Portal and adapter OPERATOR_ROLE plus Portal PAUSER_ROLE resolved to 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; the Portal default adapter for internal chain 1 was 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, and sendPaused()/receivePaused() were false."
+        "evidence": "At Monad block 96594242, Portal and adapter OPERATOR_ROLE plus Portal PAUSER_ROLE resolved to 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; the Portal default adapter for internal chain 1 was 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, and sendPaused()/receivePaused() were false. Re-read 2026-12-22 at monad block 133127022: OPERATOR_ROLE is held by the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and no longer by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, which keeps PAUSER_ROLE."
+      },
+      {
+        "id": "musd-monad-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "monad:0xaca92e438df0b2401ff60da7e4337b687a2435da"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "contract:monad:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:monad:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
+          "safe:monad:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 133128121
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133128121,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Monad public JSON-RPC",
+            "url": "https://rpc.monad.xyz"
+          }
+        ],
+        "evidence": "At Monad block 133128121 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard."
       },
       {
         "id": "musd-linea-hyperlane-default-ism",
@@ -650,15 +819,17 @@
           "linea:0xaca92e438df0b2401ff60da7e4337b687a2435da"
         ],
         "capabilities": [
-          "validator"
+          "validator",
+          "pause"
         ],
         "controllerChain": "linea",
-        "controllerAddress": "0xd9c340f695f4970db784a66e05e48df3c49fc4e2",
+        "controllerAddress": "0xbdcd96bfe9e7f9b7e41ebef0d90cd991aa8b439e",
         "failureDomainKeys": [
           "contract:linea:0x02d16bc51af6bfd153d67ca61754cf912e82c4d9",
-          "contract:linea:0xd9c340f695f4970db784a66e05e48df3c49fc4e2",
-          "contract:linea:0x0cedb173a71139d0ff5ec08eadaf3eb5d6932aaf",
-          "contract:linea:0x729a93c47ef1115960cf0af49b5e696437eaea03",
+          "contract:linea:0xbdcd96bfe9e7f9b7e41ebef0d90cd991aa8b439e",
+          "contract:linea:0x9692ba3f6eefc6baa2e18e703db3b007b1da738d",
+          "contract:linea:0x09864e8e0caa6419043fa578c2f72b55cc5f2c66",
+          "eoa:linea:0x60cc386c85717cb51c2827a75e14826883df5da4",
           "contract:linea:0x08929d30e9396f234892a499f4de4d6101cef123",
           "contract:linea:0x280ff4f9a3be8042f1b2fd080c29c74bffa0f92f",
           "contract:linea:0xd4ee1b93afcf916da21b7977c3bde6bf21ccd285",
@@ -675,12 +846,12 @@
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "trustedPeerOrRemote": "At Linea block 32198405, adapter interchainSecurityModule() is zero, selecting mailbox 0x02d16bc51af6bfd153d67ca61754cf912e82c4d9 default ISM 0xd9c340f695f4970db784a66e05e48df3c49fc4e2. This aggregation requires both a module-type-6 branch and routing ISM 0x729a93c47ef1115960cf0af49b5e696437eaea03.",
-          "attestorQuorum": "For Ethereum origin domain 1, routing selects aggregation 0x08929d30e9396f234892a499f4de4d6101cef123, requiring one of two multisig branches. Both decoded branches require six of nine validators. The outer module-type-6 branch reports paused() = false; its complete validation semantics and validator key custody remain unverified.",
+          "trustedPeerOrRemote": "The adapter sets no ISM of its own, so the Mailbox 0x02d16bc51af6bfd153d67ca61754cf912e82c4d9 default ISM applies. At Linea block 32965052, Mailbox defaultIsm() is aggregation 0xbdcd96bfe9e7f9b7e41ebef0d90cd991aa8b439e (2 of 2): routing ISM 0x09864e8e0caa6419043fa578c2f72b55cc5f2c66 and PausableIsm 0x9692ba3f6eefc6baa2e18e703db3b007b1da738d. At Linea block 32968448 the owner of Mailbox 0x02d16bc51af6bfd153d67ca61754cf912e82c4d9 is 0x999bd2da1f24aece8c558e54350fb06ef8cefe5c, the interchain account of the 6-of-10 Ethereum Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7, reached through InterchainAccountRouter 0xbfc8dcef3efabc064f5afff4ac875a82d2dc9e55. That Safe can replace the Mailbox default ISM with no timelock.",
+          "attestorQuorum": "For Ethereum origin the routing ISM selects 1-of-2 aggregation 0x08929d30e9396f234892a499f4de4d6101cef123 over two multisigs, each requiring six of the same nine validators. The PausableIsm was unpaused and is owned by the externally owned account 0x60cc386c85717cb51c2827a75e14826883df5da4, which can halt inbound messages but cannot approve them. Validator key custody remains unverified.",
           "rateLimits": "The external validator quorum is the reviewed route approval control; no token-specific Portal rate limit was evidenced."
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 32198405,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965052,
         "sources": [
           {
             "label": "Hyperlane static multisig ISM source",
@@ -691,7 +862,7 @@
             "url": "https://linea-rpc.publicnode.com"
           }
         ],
-        "evidence": "Historical default ISM 0x29c3d1759e2995550aa84d102ca928ec9e505db8 had two validators. At Linea block 32198405 on 2026-10-01, mailbox defaultIsm() instead returns 0xd9c340f695f4970db784a66e05e48df3c49fc4e2, and adapter interchainSecurityModule() is zero. modulesAndThreshold() decodes a two-of-two outer aggregation with module-type-6 0x0cedb173a71139d0ff5ec08eadaf3eb5d6932aaf and routing module 0x729a93c47ef1115960cf0af49b5e696437eaea03. The Ethereum-origin route selects one-of-two aggregation 0x08929d30e9396f234892a499f4de4d6101cef123 over merkle-root and message-ID multisigs 0x280ff4f9a3be8042f1b2fd080c29c74bffa0f92f and 0xd4ee1b93afcf916da21b7977c3bde6bf21ccd285. Each validatorsAndThreshold() read returns nine validators and threshold six. Old validator keys remain historical evidence, not the current validation tree."
+        "evidence": "Historical default ISM 0x29c3d1759e2995550aa84d102ca928ec9e505db8 had two validators. At Linea block 32198405 on 2026-10-01, mailbox defaultIsm() instead returns 0xd9c340f695f4970db784a66e05e48df3c49fc4e2, and adapter interchainSecurityModule() is zero. modulesAndThreshold() decodes a two-of-two outer aggregation with module-type-6 0x0cedb173a71139d0ff5ec08eadaf3eb5d6932aaf and routing module 0x729a93c47ef1115960cf0af49b5e696437eaea03. The Ethereum-origin route selects one-of-two aggregation 0x08929d30e9396f234892a499f4de4d6101cef123 over merkle-root and message-ID multisigs 0x280ff4f9a3be8042f1b2fd080c29c74bffa0f92f and 0xd4ee1b93afcf916da21b7977c3bde6bf21ccd285. Each validatorsAndThreshold() read returns nine validators and threshold six. Old validator keys remain historical evidence, not the current validation tree. Re-read 2026-12-22: At Linea block 32965052, Mailbox defaultIsm() is aggregation 0xbdcd96bfe9e7f9b7e41ebef0d90cd991aa8b439e (2 of 2): routing ISM 0x09864e8e0caa6419043fa578c2f72b55cc5f2c66 and PausableIsm 0x9692ba3f6eefc6baa2e18e703db3b007b1da738d. For Ethereum origin the routing ISM selects 1-of-2 aggregation 0x08929d30e9396f234892a499f4de4d6101cef123 over multisigs 0x280ff4f9a3be8042f1b2fd080c29c74bffa0f92f and 0xd4ee1b93afcf916da21b7977c3bde6bf21ccd285, each requiring six of the same nine validators. The PausableIsm was unpaused and is owned by the externally owned account 0x60cc386c85717cb51c2827a75e14826883df5da4, which can halt inbound messages but cannot approve them. Hyperlane rotates the default ISM."
       },
       {
         "id": "musd-monad-hyperlane-default-ism",
@@ -700,15 +871,17 @@
           "monad:0xaca92e438df0b2401ff60da7e4337b687a2435da"
         ],
         "capabilities": [
-          "validator"
+          "validator",
+          "pause"
         ],
         "controllerChain": "monad",
-        "controllerAddress": "0x2a3ec2f98ca5840061567fe38428bac697281fe1",
+        "controllerAddress": "0x9aa3765b422d72a5784c79eae494fd9afe35b042",
         "failureDomainKeys": [
           "contract:monad:0x3a464f746d23ab22155710f44db16dca53e0775e",
-          "contract:monad:0x2a3ec2f98ca5840061567fe38428bac697281fe1",
-          "contract:monad:0x2e3049c52fa232ebff6ab0c1e2a4e48fcb629a1b",
-          "contract:monad:0x512a1ee58a5f0335ade0198646935b95cf142457",
+          "contract:monad:0x9aa3765b422d72a5784c79eae494fd9afe35b042",
+          "contract:monad:0xebd54f97594471da440339d42728733048bf93af",
+          "contract:monad:0xbb2719c78c0fefb8c48b33dd7fcbbac23e105c3c",
+          "eoa:monad:0x60cc386c85717cb51c2827a75e14826883df5da4",
           "contract:monad:0xf1c25e03c9783793d4bc50f8f8710de8136edb87",
           "contract:monad:0x355714589856158336f18b1eea6364c9f51ec3ea",
           "contract:monad:0xd8dedc491db97e489cb8ebdc59ea9fcc1ab61410",
@@ -725,12 +898,12 @@
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "trustedPeerOrRemote": "At Monad block 109541590, adapter interchainSecurityModule() is zero, selecting mailbox 0x3a464f746d23ab22155710f44db16dca53e0775e default ISM 0x2a3ec2f98ca5840061567fe38428bac697281fe1. This aggregation requires both a module-type-6 branch and routing ISM 0x512a1ee58a5f0335ade0198646935b95cf142457.",
-          "attestorQuorum": "For Ethereum origin domain 1, routing selects aggregation 0xf1c25e03c9783793d4bc50f8f8710de8136edb87, requiring one of two multisig branches. Both decoded branches require six of nine validators. The outer module-type-6 branch reports paused() = false; its complete validation semantics and validator key custody remain unverified.",
+          "trustedPeerOrRemote": "The adapter sets no ISM of its own, so the Mailbox 0x3a464f746d23ab22155710f44db16dca53e0775e default ISM applies. At Monad block 133128293, Mailbox defaultIsm() is aggregation 0x9aa3765b422d72a5784c79eae494fd9afe35b042 (2 of 2): routing ISM 0xbb2719c78c0fefb8c48b33dd7fcbbac23e105c3c and PausableIsm 0xebd54f97594471da440339d42728733048bf93af. At Monad block 133253605 the owner of Mailbox 0x3a464f746d23ab22155710f44db16dca53e0775e is 0x9126696d9c3c44dc1273352ce171e359b1802560, the interchain account of the 6-of-10 Ethereum Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7, reached through InterchainAccountRouter 0x8452363d5c78bf95538614441dc8b465e03a89ca. That Safe can replace the Mailbox default ISM with no timelock.",
+          "attestorQuorum": "For Ethereum origin the routing ISM selects 1-of-2 aggregation 0xf1c25e03c9783793d4bc50f8f8710de8136edb87 over two multisigs, each requiring six of the same nine validators. The PausableIsm was unpaused and is owned by the externally owned account 0x60cc386c85717cb51c2827a75e14826883df5da4, which can halt inbound messages but cannot approve them. Validator key custody remains unverified.",
           "rateLimits": "The external validator quorum is the reviewed route approval control; no token-specific Portal rate limit was evidenced."
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 109541590,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133128293,
         "sources": [
           {
             "label": "Hyperlane static multisig ISM source",
@@ -741,7 +914,202 @@
             "url": "https://rpc.monad.xyz"
           }
         ],
-        "evidence": "Historical default ISM 0x0e1f8b3b48f9c429f9349848fc711cdb455be269 had two validators. At Monad block 109541590 on 2026-10-01, mailbox defaultIsm() instead returns 0x2a3ec2f98ca5840061567fe38428bac697281fe1, and adapter interchainSecurityModule() is zero. modulesAndThreshold() decodes a two-of-two outer aggregation with module-type-6 0x2e3049c52fa232ebff6ab0c1e2a4e48fcb629a1b and routing module 0x512a1ee58a5f0335ade0198646935b95cf142457. The Ethereum-origin route selects one-of-two aggregation 0xf1c25e03c9783793d4bc50f8f8710de8136edb87 over merkle-root and message-ID multisigs 0x355714589856158336f18b1eea6364c9f51ec3ea and 0xd8dedc491db97e489cb8ebdc59ea9fcc1ab61410. Each validatorsAndThreshold() read returns nine validators and threshold six. Old validator keys remain historical evidence, not the current validation tree."
+        "evidence": "Historical default ISM 0x0e1f8b3b48f9c429f9349848fc711cdb455be269 had two validators. At Monad block 109541590 on 2026-10-01, mailbox defaultIsm() instead returns 0x2a3ec2f98ca5840061567fe38428bac697281fe1, and adapter interchainSecurityModule() is zero. modulesAndThreshold() decodes a two-of-two outer aggregation with module-type-6 0x2e3049c52fa232ebff6ab0c1e2a4e48fcb629a1b and routing module 0x512a1ee58a5f0335ade0198646935b95cf142457. The Ethereum-origin route selects one-of-two aggregation 0xf1c25e03c9783793d4bc50f8f8710de8136edb87 over merkle-root and message-ID multisigs 0x355714589856158336f18b1eea6364c9f51ec3ea and 0xd8dedc491db97e489cb8ebdc59ea9fcc1ab61410. Each validatorsAndThreshold() read returns nine validators and threshold six. Old validator keys remain historical evidence, not the current validation tree. Re-read 2026-12-22: At Monad block 133128293, Mailbox defaultIsm() is aggregation 0x9aa3765b422d72a5784c79eae494fd9afe35b042 (2 of 2): routing ISM 0xbb2719c78c0fefb8c48b33dd7fcbbac23e105c3c and PausableIsm 0xebd54f97594471da440339d42728733048bf93af. For Ethereum origin the routing ISM selects 1-of-2 aggregation 0xf1c25e03c9783793d4bc50f8f8710de8136edb87 over multisigs 0x355714589856158336f18b1eea6364c9f51ec3ea and 0xd8dedc491db97e489cb8ebdc59ea9fcc1ab61410, each requiring six of the same nine validators. The PausableIsm was unpaused and is owned by the externally owned account 0x60cc386c85717cb51c2827a75e14826883df5da4, which can halt inbound messages but cannot approve them. Hyperlane rotates the default ISM."
+      },
+      {
+        "id": "musd-bsc-token-upgrade-timelock",
+        "label": "BSC MUSD representation token upgrade timelock",
+        "routeRefs": [
+          "bsc:0xaca92e438df0b2401ff60da7e4337b687a2435da"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x7701f4fa4592f59a6cd0e3ac1c182b3c3173c280",
+        "failureDomainKeys": [
+          "contract:bsc:0xaca92e438df0b2401ff60da7e4337b687a2435da",
+          "contract:bsc:0x685e7f8c9414bfa716b254b349153e2317929ac9",
+          "timelock:bsc:0x7701f4fa4592f59a6cd0e3ac1c182b3c3173c280",
+          "safe:bsc:0x5916ec446793e8740645e57a63dc7bc5910c7724"
+        ],
+        "authorityType": "timelock",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x296111114c8cf1793e3871ad18fd993042e4914c",
+            "0x3c0893ff9e0761b6150d76df22445ee7a23cac0d",
+            "0x7ca0621b89ec667ed9fe28347d5d5eb096f0086c",
+            "0xa1acbb3641a0036a6389e2d5c28043074dfec839",
+            "0xe221e9444b08d9b31b12e323de5486b850b53f9e"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 140912981
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140912981,
+        "sources": [
+          {
+            "label": "MetaMask USD token audit",
+            "url": "https://diligence.consensys.io/audits/2025/08/metamask-usd-token/"
+          },
+          {
+            "label": "BSC public JSON-RPC",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140912981 on 2026-12-22, the MUSD proxy used implementation 0x23d8162e084aa33d8ef6fcc0ab33f4028a53ee79 and ProxyAdmin 0x685e7f8c9414bfa716b254b349153e2317929ac9, whose owner() returned TimelockController 0x7701f4fa4592f59a6cd0e3ac1c182b3c3173c280 with getMinDelay() = 259200 seconds. The proposer is the 3-of-5 Safe 0x5916ec446793e8740645e57a63dc7bc5910c7724, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "musd-bsc-portal-adapter-admin",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "bsc:0xaca92e438df0b2401ff60da7e4337b687a2435da"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "contract:bsc:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:bsc:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
+          "safe:bsc:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 140912981
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140912981,
+        "sources": [
+          {
+            "label": "M0 Portal v2 source",
+            "url": "https://github.com/m0-platform/m-portal-v2"
+          },
+          {
+            "label": "BSC public JSON-RPC",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140912981 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "musd-bsc-portal-pauser",
+        "label": "BSC M0 Portal pauser EOA",
+        "routeRefs": [
+          "bsc:0xaca92e438df0b2401ff60da7e4337b687a2435da"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "contract:bsc:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:bsc:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native MUSD issuer.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140912981,
+        "sources": [
+          {
+            "label": "M0 Portal v2 source",
+            "url": "https://github.com/m0-platform/m-portal-v2"
+          },
+          {
+            "label": "BSC public JSON-RPC",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140912981 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "musd-bsc-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "bsc:0xaca92e438df0b2401ff60da7e4337b687a2435da"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "contract:bsc:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:bsc:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
+          "safe:bsc:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 140912981
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140912981,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "BSC public JSON-RPC",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140912981 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard."
       }
     ]
   }

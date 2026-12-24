@@ -1,7 +1,14 @@
 import { concat, keccak256, pad, parseAbi, parseAbiItem, toHex, type Address, type Hex } from "viem";
 import proposerCheckpoint from "../../data/failure-scenarios/cusd-timelock-proposers.json";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch } from "./context";
+import {
+  memoizeRead,
+  readScenarioStoredAddress,
+  requireScenarioChain,
+  requireScenarioStorageWord,
+  scenarioDocumentWatch,
+  ScenarioReadUnavailableError,
+} from "./context";
 
 const implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const safeGuardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
@@ -66,27 +73,12 @@ function verdict(
     : { verdict: "changed" as const, observed, recorded, reason };
 }
 
-class ScenarioReadUnavailableError extends Error {
-  name = "ScenarioReadUnavailableError";
-}
-
-function storageWord(raw: Hex | undefined, address: Address, slot: Hex): Hex {
-  if (!raw || !/^0x[0-9a-fA-F]{64}$/.test(raw)) {
-    throw new ScenarioReadUnavailableError(`Storage word unavailable at ${address} slot ${slot}: expected 32-byte hex`);
-  }
-  return raw;
-}
-
 async function storageAddress(
   context: ScenarioCheckContext, address: Address, slot: Hex,
 ): Promise<Address> {
   const chain = requireScenarioChain(context, 1);
-  return memoizeRead(context, `eth:${address}:${slot}`, async () => {
-    const raw = storageWord(
-      await chain.client.getStorageAt({ address, slot, blockNumber: chain.blockNumber }), address, slot,
-    );
-    return `0x${raw.slice(-40)}` as Address;
-  });
+  return memoizeRead(context, `eth:${address}:${slot}`, () =>
+    readScenarioStoredAddress(context, 1, address, slot, chain.blockNumber));
 }
 
 async function safeState(context: ScenarioCheckContext) {
@@ -101,10 +93,8 @@ async function safeState(context: ScenarioCheckContext) {
       // its head is storage[keccak256(pad(sentinel) . pad(slot 1))], equal to the
       // sentinel itself when no module is enabled.
       const headSlot = keccak256(concat([pad(sentinel, { size: 32 }), pad("0x1", { size: 32 })]));
-      const raw = await chain.client.getStorageAt({
-        address: devSafe, slot: headSlot, blockNumber: chain.blockNumber,
-      });
-      return BigInt(storageWord(raw, devSafe, headSlot));
+      const raw = await requireScenarioStorageWord(context, 1, devSafe, headSlot, chain.blockNumber);
+      return BigInt(raw);
     }),
     storageAddress(context, devSafe, safeGuardSlot),
   ]);
@@ -198,6 +188,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Developer Safe accepts three owner approvals",
     async run(context) {
       const threshold = Number(await safeThreshold(context, devSafe));
+      if (threshold < 1) return { verdict: "unavailable", reason: "Developer Safe reported an invalid zero threshold" };
       return verdict(threshold <= 3, { threshold }, { threshold: 3 },
         "A threshold above three stops the stipulated three-owner quorum from authorizing Safe calls.");
     },

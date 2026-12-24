@@ -1,0 +1,109 @@
+{
+  "overlays": [
+    {
+      "_order": 390,
+      "assetId": "susdc-spark-v1",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Spark Savings documentation distinguishes Legacy V1 from V2",
+          "url": "https://docs.spark.finance/products/spark-savings"
+        },
+        {
+          "label": "Official Spark Ethereum deployment registry",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Ethereum.sol"
+        },
+        {
+          "label": "Verified exact vault deployment and source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe"
+        },
+        {
+          "label": "Verified Legacy UsdcVault implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf943cb8d5f06f2bbf352878ebef3ec5c537a20ba"
+        },
+        {
+          "label": "Credential-free RPC endpoint; pinned read in review notes",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Fresh exact sUSDS custody / supply equality pin",
+          "url": "https://etherscan.io/block/26110183"
+        },
+        {
+          "label": "Audited native L1/L2 holder claim and conversion",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/audits/20250124-chainsecurity-audit.pdf"
+        },
+        {
+          "label": "Official Arbitrum deployment registry",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Arbitrum.sol"
+        },
+        {
+          "label": "Legacy L2 vault source",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol"
+        },
+        {
+          "label": "Pinned arbitrum block 515036950, 2026-10-15T10:49:28.000Z",
+          "url": "https://arb-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Official Base deployment registry",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Base.sol"
+        },
+        {
+          "label": "Legacy L2 vault source",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol"
+        },
+        {
+          "label": "Pinned base block 52636002, 2026-10-15T10:49:11.000Z",
+          "url": "https://base-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Official Optimism deployment registry",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Optimism.sol"
+        },
+        {
+          "label": "Legacy L2 vault source",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol"
+        },
+        {
+          "label": "Pinned optimism block 158231275, 2026-10-15T10:48:47.000Z",
+          "url": "https://opt-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Official Unichain deployment registry",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Unichain.sol"
+        },
+        {
+          "label": "Legacy L2 vault source",
+          "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol"
+        },
+        {
+          "label": "Pinned unichain block 61312998, 2026-10-15T10:49:17.000Z",
+          "url": "https://api-unichain-mainnet.n.dwellir.com"
+        }
+      ],
+      "notes": "Ethereum block 26197387, hash 0x530cc1059f89d04e8a499a738ba8a4983a6a5695ffe0fa29d5bd25934b8dd702, timestamp 2026-10-15T10:42:35.000Z. Current Ethereum implementation is unchanged; totalSupply and held sUSDS both equal 155237059484932859039348902 base units, valued by sUSDS.convertToAssets at 172761186696788084715061523 USDS base units. Ethereum idle USDC=1004961, USDS rounding dust=2714469481841862, DAI=0. Four additional official native L2 vaults were omitted from the earlier Ethereum-only inventory. arbitrum block 515036950 (2026-10-15T10:49:28.000Z, hash 0x041d8ded9ee1fc965cc161453fed3beb01a5c79040985df7bac6bf31fc875784): shares=held sUSDS=278494693806596696784599870, native totalAssets=309933062700000 USDC base units, idle USDC=0. base block 52636002 (2026-10-15T10:49:11.000Z, hash 0xc41e0ed5e8085c521c443f4d18237486aadcfc36ff0c62ce7170e92c8efdde74): shares=held sUSDS=5251833395583209887344640, native totalAssets=5844695832835 USDC base units, idle USDC=37709641. optimism block 158231275 (2026-10-15T10:48:47.000Z, hash 0x372869d98921784f0c187300ed7901b0cc996f4d947af5872861c3633712a1c2): shares=held sUSDS=2318865334721541442866212, native totalAssets=2580634447671 USDC base units, idle USDC=0. unichain block 61312998 (2026-10-15T10:49:17.000Z, hash 0xe3bfef6819cf5bca778b83073f3700d88acea657465b744e480b3a8111c861b2): shares=held sUSDS=113661440420086363040341, native totalAssets=126492312655 USDC base units, idle USDC=0. Gross five-chain local book value is 491246110.707265554196903385 USDC/USDS-accounting units. L2 held-receipt NAV uses that chain's own PSM3 conversion, not a fabricated global rate; native totalAssets excludes residual idle tokens. No sUSDC escrow deduction applies to these independent receipts. Ethereum sUSDS maxRedeem(vault) equals the full held balance and a same-pin eth_call redeeming it returned 172761186696788084715061523 USDS base units; no transaction was broadcast. The L2 reserve realization horizon remains unknown: exit transfers the local bridged receipt, not native Ethereum USDS or cash. Accounting par and inventory coverage do not establish market liquidation prices, priority or independent assurance. Native code/accounting observations do not establish independent legal assurance, complete competing-creditor priority or enforceable encumbrance. Existing limited component judgments and unavailable encumbrance classification are retained; no score target is inferred.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed code and current accounting inventory do not establish enforceable allocation, all competing creditor claims or independently reconciled encumbrance and insolvency priority.",
+          "sourceUrl": "https://docs.spark.finance/products/spark-savings"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

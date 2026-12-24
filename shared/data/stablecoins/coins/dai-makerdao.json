@@ -11,7 +11,7 @@
     "rwa": true
   },
   "collateral": "Shared Sky/Maker balance sheet with USDS: measured canonical USDC in the LitePSM, Spark lending, Grove RWA, Obex and Osero allocator strategies, Core crypto vaults, Staking Engine, and legacy RWA. Group-debt shares drift with allocation changes; DAI and USDS do not hold separate copies of the same USDC stock.",
-  "pegMechanism": "Overcollateralized CDP vaults (auto-liquidated if ratio drops below minimum); LitePSM enabling 1:1 USDC↔DAI swaps; SKY (formerly MKR) acts as backstop (minted and sold to cover bad debt)",
+  "pegMechanism": "Overcollateralized CDP vaults (auto-liquidated if ratio drops below minimum); LitePSM enabling 1:1 USDC↔DAI swaps; bad debt is netted against any protocol surplus, and debt auctions are disabled, so minting SKY to cover a shortfall requires a governance action",
   "mechanismArchetype": "cdp",
   "llamaId": "5",
   "detailProvider": "defillama",
@@ -162,6 +162,11 @@
     {
       "chain": "starknet",
       "address": "0x05574eb6b8789a91466f902c380d978e472db68170ff82a5b650b95a58ddf4ad",
+      "decimals": 18
+    },
+    {
+      "chain": "starknet",
+      "address": "0x00da114221cb83fa859dbdb4c44beeaa0bb37c7537ad5ae66fe5e0efd20e6eb3",
       "decimals": 18
     },
     {

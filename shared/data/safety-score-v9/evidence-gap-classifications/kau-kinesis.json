@@ -1,0 +1,231 @@
+{
+  "entries": [
+    {
+      "_order": 98,
+      "id": "uw-kau-kinesis-981bdda91fe9acb5",
+      "assetId": "kau-kinesis",
+      "scope": {
+        "componentKey": "economic-control:bridge",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:bridge",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:eb435d88a67c268e2e277e6d",
+        "source:2c390de77ed4676fb5bc7452"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c89381b6f74889408b8b36e1",
+        "surface:5a190232750dcb364cd3e189",
+        "surface:1ae5ae0b5d99ecb28fea73a8",
+        "surface:35563c0bd243dc84b4122f71",
+        "surface:00859b70efb2f8b8bb176b25",
+        "surface:426345446fce6c99d62ab0ac"
+      ],
+      "rationale": "For the exact Ethereum kau-kinesis representation, issuer terms and whitepaper disclose custody backing and two-step redemption but no complete native-side locking/conservation verification or backend mint reconciliation necessary to establish a nonopaque bridge tier. Public ERC20F mint is role-gated, not reserve-gated. A disclosed reserve-wallet address does not establish this invariant; physical audits explicitly exclude wrapper verification."
+    },
+    {
+      "_order": 99,
+      "id": "uw-kau-kinesis-62983771898ccf48",
+      "assetId": "kau-kinesis",
+      "scope": {
+        "componentKey": "economic-control:bridge",
+        "exposureId": null,
+        "factorKey": "tier",
+        "pillar": "control",
+        "requiredDatum": "tier",
+        "routeKey": "bridge-meta:kau-kinesis:b4b937c5cec9401b893d"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:eb435d88a67c268e2e277e6d",
+        "source:2c390de77ed4676fb5bc7452"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c89381b6f74889408b8b36e1",
+        "surface:5a190232750dcb364cd3e189",
+        "surface:1ae5ae0b5d99ecb28fea73a8",
+        "surface:35563c0bd243dc84b4122f71",
+        "surface:00859b70efb2f8b8bb176b25",
+        "surface:426345446fce6c99d62ab0ac"
+      ],
+      "rationale": "For the exact Ethereum kau-kinesis representation, issuer terms and whitepaper disclose custody backing and two-step redemption but no complete native-side locking/conservation verification or backend mint reconciliation necessary to establish a nonopaque bridge tier. Public ERC20F mint is role-gated, not reserve-gated. A disclosed reserve-wallet address does not establish this invariant; physical audits explicitly exclude wrapper verification."
+    },
+    {
+      "_order": 100,
+      "assetId": "kau-kinesis",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:23:23Z",
+      "reviewer": "SprintRS091 research sprint 2026-10-29 (RS-091)",
+      "id": "uw-kau-kinesis-fa2a6c3a0dd11c47",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:physical-to-usd:kau-kinesis",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "sourcesRefs": [
+        "source:e3709c3b53b412ccf1a0d858",
+        "source:d24c5c0becce04e8ececfbc1",
+        "source:98e2cb3358091517163d983e",
+        "source:ac0e51e822a05871e4617d54",
+        "source:56e926c29b6d52960db752ce"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c89381b6f74889408b8b36e1",
+        "surface:5a190232750dcb364cd3e189",
+        "surface:1ae5ae0b5d99ecb28fea73a8",
+        "surface:87db29b2f9281fca8bd01655",
+        "surface:9f803a546d1b7d83f64d81cc",
+        "surface:00859b70efb2f8b8bb176b25",
+        "surface:53cd9d9318b53df40c3ed7b2",
+        "surface:e33f3771213c708f423e164e",
+        "surface:e87115bf8e72f3ac02c09515"
+      ],
+      "rationale": "Re-read the issuer corpus on 2026-10-29. Physical delivery from ERC-20 KAU is a mandatory two-step path: redeeming to Kinesis-native KAU under KMS Labs terms, then Kinesis Cayman's physical redemption process. KMS Labs disclaims any redemption timeframe, and the only published timing anywhere on the issuer corpus is a 1-2 working-day acknowledgement that operations will make contact; the published redemption minimum (100 g) and fee (0.45% + $100 + delivery costs) price the service without bounding completion. Compliance onboarding and case-by-case delivery scheduling remain unpromised, so no end-to-end settlement maximum is published for this route."
+    },
+    {
+      "_order": 101,
+      "assetId": "kau-kinesis",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:23:23Z",
+      "reviewer": "SprintRS091 research sprint 2026-10-29 (RS-091)",
+      "id": "uw-kau-kinesis-5043fff0fbaf7ba0",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:kau-kinesis:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "sourcesRefs": [
+        "source:e3709c3b53b412ccf1a0d858",
+        "source:56e926c29b6d52960db752ce",
+        "source:98e2cb3358091517163d983e",
+        "source:ac0e51e822a05871e4617d54"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c89381b6f74889408b8b36e1",
+        "surface:5a190232750dcb364cd3e189",
+        "surface:1ae5ae0b5d99ecb28fea73a8",
+        "surface:87db29b2f9281fca8bd01655",
+        "surface:00859b70efb2f8b8bb176b25",
+        "surface:53cd9d9318b53df40c3ed7b2",
+        "surface:e87115bf8e72f3ac02c09515",
+        "surface:e33f3771213c708f423e164e"
+      ],
+      "rationale": "Re-read the issuer corpus on 2026-10-29. The offchain-issuer redemption path runs ERC-20 KAU to Kinesis-native KAU under KMS Labs terms, subject to compliance onboarding, and only then through Kinesis Cayman's redemption process. Neither issuer publishes a processing, funding or payout window; KMS Labs expressly disclaims any timeframe and states redemption availability is discretionary. The Kinesis fee schedule and withdrawal guidance publish prices, minimums and interface steps, not settlement deadlines, so the composed issuer settlement horizon remains unpublished."
+    },
+    {
+      "_order": 1224,
+      "id": "lane33-kau-kinesis-v9g-0dd01ce467ba28e8",
+      "assetId": "kau-kinesis",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:physical-to-usd:kau-kinesis",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:47:54Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane33Hyperithm)",
+      "sourcesRefs": [
+        "source:8dad82fde4224467707d6cb9",
+        "source:11841834ee65d3b8d45b0298",
+        "source:ce2136e2a47f49e922709799"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5a190232750dcb364cd3e189",
+        "surface:e33f3771213c708f423e164e",
+        "surface:53cd9d9318b53df40c3ed7b2"
+      ],
+      "rationale": "The exact Ethereum KMS Labs token redeems only into native Kinesis tokens; physical bullion redemption is a second issuer leg. The reviewed KMS terms and Kinesis redemption guide do not disclose an executable same-notional USD realization price for the physical-to-usd route. Known metal quantities and indicative spot prices cannot substitute for a sale execution quote including delivery, conversion and counterparty terms. Existing native/representation distinctions and physical delivery terms are retained. The exact captured rejection is physical-deliveryUsdPerLot-cross-border-unpriced; the current fee page explicitly leaves country-dependent delivery pricing variable. This is a researched missing valuation input, not a measured zero-capacity fact or a claim that the modeller needs an issuer-guaranteed buyback."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2218,
+      "id": "source:e3709c3b53b412ccf1a0d858",
+      "value": {
+        "url": "https://kmslabs.money/kms-labs-tcs/",
+        "observedAt": "2026-10-29T18:50:00Z",
+        "datumAsOf": null,
+        "location": "Section 5 Redemption Rights and Procedures",
+        "excerpt": "KMS Labs may offer direct redemption for the Tokens under such terms and conditions or policy that it, in its sole discretion, determines ... KMS Labs makes no representation or warranty that there will be direct redemption mechanisms available at all times or that any redemption will be processed within any particular timeframe.",
+        "assertion": "The binding issuer terms make direct ERC-20 redemption discretionary and disclaim any redemption timeframe, so no settlement bound exists at the token-issuer layer."
+      }
+    },
+    {
+      "_order": 2219,
+      "id": "source:d24c5c0becce04e8ececfbc1",
+      "value": {
+        "url": "https://kmslabs.money/kms-labs-tcs/",
+        "observedAt": "2026-10-29T18:50:00Z",
+        "datumAsOf": null,
+        "location": "Section 12 Fees and Charges",
+        "excerpt": "Holders acknowledge that any redemption of the Tokens for physical gold cannot occur directly, but a holder must first redeem the Tokens to Kinesis Tokens (accepting any Terms and Conditions then applying to those tokens) and then follow Kinesis Cayman's redemption process then in force relating to the Kinesis Tokens.",
+        "assertion": "Physical delivery is a mandatory two-step path through a second issuer whose process governs; KMS Labs publishes no completion bound for the composed route."
+      }
+    },
+    {
+      "_order": 2220,
+      "id": "source:56e926c29b6d52960db752ce",
+      "value": {
+        "url": "https://kmslabs.money/",
+        "observedAt": "2026-10-29T18:55:00Z",
+        "datumAsOf": null,
+        "location": "KAU on Ethereum / footnote on redemption",
+        "excerpt": "Redemption of ERC-20 tokens for Kinesis KAU/KAG is subject to KMS Labs' terms and conditions and compliance onboarding, following which physical redemption may be made via Kinesis Cayman on terms and conditions.",
+        "assertion": "The issuer describes an onboarding gate and a second-issuer redemption path, and publishes no processing or delivery window."
+      }
+    },
+    {
+      "_order": 2221,
+      "id": "source:98e2cb3358091517163d983e",
+      "value": {
+        "url": "https://support.kinesis.money/hc/en-gb/articles/12439302237085-How-to-redeem-physical-gold-and-silver",
+        "observedAt": "2026-10-29T18:56:00Z",
+        "datumAsOf": null,
+        "location": "Physical bullion redemption request, Step 4 note",
+        "excerpt": "Your request will be sent to the Kinesis operations team, who will contact you with the next steps within 1-2 working days.",
+        "assertion": "The only published timing is a 1-2 working-day acknowledgement of the request; delivery, funding and completion dates stay unpublished and case-by-case."
+      }
+    },
+    {
+      "_order": 2222,
+      "id": "source:ac0e51e822a05871e4617d54",
+      "value": {
+        "url": "https://kinesis.money/trust-security/",
+        "observedAt": "2026-10-29T18:57:00Z",
+        "datumAsOf": null,
+        "location": "FAQ: Can I redeem my gold and silver?",
+        "excerpt": "Kinesis enables users to redeem as little as 100 grams of gold or 200 ounces of silver, with a fee of 0.45% + $100 USD + delivery costs.",
+        "assertion": "The issuer publishes the physical-redemption minimum and fee but still no completion window; the fee belongs to the route-config owner, not to a settlement classification."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3221,
+      "id": "surface:e87115bf8e72f3ac02c09515",
+      "value": "https://support.kinesis.money/hc/en-gb/articles/12430426257565-How-to-withdraw-funds-from-the-Kinesis-platform"
+    }
+  ]
+}

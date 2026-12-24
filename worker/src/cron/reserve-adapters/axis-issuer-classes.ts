@@ -1,12 +1,10 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   fetchJsonWithRetry,
   htmlLayoutChangedError,
@@ -305,12 +303,7 @@ export function adaptAxisIssuerClasses(payload: unknown, nowSec: number, maxAcco
   };
 }
 
-export async function fetchAxisIssuerClassesReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchAxisIssuerClassesReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, KEY);
   if (
     coin.id !== "usdx-axis" ||
@@ -323,4 +316,4 @@ export async function fetchAxisIssuerClassesReserves(
   const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
   const maxAccountingLagSec = Math.min(config.scoring?.maxSourceAgeSec ?? Infinity, DASHBOARD_SOURCE_MAX_AGE_SEC);
   return adaptAxisIssuerClasses(payload, nowSec, maxAccountingLagSec);
-}
+};

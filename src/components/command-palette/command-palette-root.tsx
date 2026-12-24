@@ -82,7 +82,7 @@ const EMPTY_STATE_CHIPS: { label: string; href: string }[] = [
 
 const TOP_VERB_CHIPS: ReadonlyArray<{ label: string; prefill: string; title: string }> = [
   { label: "compare", prefill: "compare ", title: "Compare stablecoins side by side (e.g. compare USDC USDT)" },
-  { label: "portfolio", prefill: "portfolio ", title: "Open stablecoins in Portfolio (e.g. portfolio USDC USDS)" },
+  { label: "portfolio", prefill: "portfolio ", title: "Open stablecoins in Portfolio (e.g. portfolio USDC usds-sky)" },
   { label: "reserves", prefill: "reserves ", title: "Jump to a coin's reserves section (e.g. reserves USDC)" },
   { label: "depeg", prefill: "depeg ", title: "Jump to a coin's depeg history (e.g. depeg USDC)" },
 ];
@@ -252,6 +252,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       selected_rank: index,
     });
     item.onSelect();
+    if (item.kind === "verb-hint") inputRef.current?.focus();
   };
 
   // Debounced zero-results signal, mirroring `trackSearch`: fires once the
@@ -290,6 +291,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   }, [selectedIndex]);
 
   function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
     const activeEl = document.activeElement;
     const isNonOptionButtonFocused =
       (activeEl instanceof HTMLButtonElement && activeEl.getAttribute("role") !== "option")

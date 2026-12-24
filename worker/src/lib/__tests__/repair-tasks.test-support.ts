@@ -80,10 +80,7 @@ WHERE task_id = ? AND kind = ?
 
 const SET_TASK_STATE_SQL = sql(
   "UPDATE worker_repair_tasks SET state = ?, next_attempt_at = ?, locked_by = NULL, locked_until = NULL,",
-  "last_error = ?, updated_at = ? WHERE task_id = ? AND kind = ? AND ( (",
-  "state = 'claimed' AND locked_by = ? AND locked_until >= ? ) OR (",
-  "state = 'deferred' AND locked_by IS NULL AND locked_until IS NULL AND next_attempt_at IS NULL",
-  "AND last_attempt_at = ? AND updated_at = ? ) )",
+  "last_error = ?, updated_at = ? WHERE task_id = ? AND kind = ? AND state = 'claimed' AND locked_by = ? AND locked_until > ?",
 );
 
 
@@ -167,12 +164,6 @@ const REPAIR_TASK_RUNNER_TABLES: MockTableConfig[] = [
   { match: LIST_DUE_SQL, rows: [], allowUnused: true },
   { match: CLAIM_TASK_SQL, rows: [], runMeta: { changes: 1 }, allowUnused: true },
   { match: SET_TASK_STATE_SQL, rows: [], runMeta: { changes: 1 }, allowUnused: true },
-  {
-    match: "SELECT state FROM worker_repair_tasks WHERE task_id = ? AND kind = ?",
-    rows: [],
-    first: { state: "closed" },
-    allowUnused: true,
-  },
 ];
 
 export function mockRepairD1(

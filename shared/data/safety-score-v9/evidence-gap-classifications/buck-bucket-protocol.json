@@ -1,0 +1,326 @@
+{
+  "entries": [
+    {
+      "_order": 1433,
+      "id": "campaign-L69ReUSD-buck-current-composition",
+      "assetId": "buck-bucket-protocol",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "reviewedAt": "2026-10-10T23:34:20Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L69ReUSD)",
+      "sourcesRefs": [
+        "source:43f24ba82a8696bfb7a39c6f",
+        "source:78c55729beed9679ac5d0678"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:5c5b72df8d293b3e173eb6a4",
+        "surface:24de45467708297d41f558f9",
+        "surface:751b73221ab948f4b362c467",
+        "surface:28270f0da5a45792644d6c56"
+      ],
+      "rationale": "The accessible current issuer corpus does not publish a complete priced portfolio for the exact legacy BUCK liability. Existing sidecar inventory is dated 2026-07-27, with 100% unresolved group-level exposure including heterogeneous CDP assets, unallocated stablecoin balances and LP face values with unestablished circular BUCK content. Neither current V2 USDB disclosures nor later raw object counts supplies the missing current valued constituents. No stale weights, zero mint ceilings or migration terms are used as a new solvency composition."
+    },
+    {
+      "_order": 1434,
+      "id": "campaign-L69ReUSD-buck-oracle-tier",
+      "assetId": "buck-bucket-protocol",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "reviewedAt": "2026-10-10T23:34:20Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L69ReUSD)",
+      "sourcesRefs": [
+        "source:8cb7c6376c1c72e8d15f71db",
+        "source:7aa8193274fc4823e8f625ba"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:5c5b72df8d293b3e173eb6a4",
+        "surface:751b73221ab948f4b362c467",
+        "surface:24de45467708297d41f558f9",
+        "surface:d5d0bb71d17e1849665de35e",
+        "surface:6b73c3660429935009bd29ec"
+      ],
+      "rationale": "Existing independently pinned branch identities, stored timestamps, thresholds and MCR facts are preserved. The retrieved current issuer sources do not disclose the authenticated deployed V1 code and complete current branch/upstream binding needed to establish an aggregate oracle quality tier. Interface abort bodies and V2 Oracle addresses are not deployed V1 execution evidence. No favorable tier or refresh of historical branch dates is authored."
+    },
+    {
+      "_order": 1576,
+      "id": "rs004-buck-control-authority",
+      "assetId": "buck-bucket-protocol",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:buck-bucket-protocol:aa9b8802ce11469843df",
+        "factorKey": "authority",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "authority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:50:00Z",
+      "reviewer": "Sprint RS-004 issuer-surface review (buck-bucket-protocol)",
+      "rationale": "The required authority datum is the identity/model and threshold of the control that owns the Bucket AdminCaps and the policy-0, version-27 UpgradeCap package. Reviewed checkpoint-pinned reads at Sui checkpoint 336266194 establish only that both AdminCaps and the UpgradeCap are AddressOwner-attributed to 0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4 and that the shared BucketProtocol object retains the BUCK TreasuryCap; address ownership proves neither a single-key account nor a multi-party quorum. The issuer's complete documentation index and its address, CDP-mechanism, migration and audit pages publish no controlling entity, key type, signer set, threshold, execution delay or key custody for that address. No published signing policy exists to resolve the authority factor, so the control stays bounded at the reviewed on-chain ownership facts instead of an inferred EOA or quorum.",
+      "sourcesRefs": [
+        "source:57b69b830055eee0674184c9",
+        "source:dee3eb4d29b5c25e7aa95b91",
+        "source:b3dc5e8b894d0d491b7f0369",
+        "source:19431025293f22dbe8c73354"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5c5b72df8d293b3e173eb6a4",
+        "surface:751b73221ab948f4b362c467",
+        "surface:24de45467708297d41f558f9",
+        "surface:9c428c8594b2ac8c5ff132ea",
+        "surface:138c9e86cc1a1fe311ac5798"
+      ]
+    },
+    {
+      "_order": 1577,
+      "id": "rs004-buck-deployment-controls",
+      "assetId": "buck-bucket-protocol",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:50:00Z",
+      "reviewer": "Sprint RS-004 issuer-surface review (buck-bucket-protocol)",
+      "rationale": "The aggregate control inventory remains bounded only because the independently identified AdminCap/UpgradeCap controller has no published authority or approval semantics. Reviewed checkpoint-pinned reads establish TreasuryCap containment in the shared protocol object, a cap-limited direct mint, a cap-raise path and an unbounded mint-logic upgrade path; the issuer's documentation publishes the CDP mint-cap mechanism and the legacy migration phases but no authority roster, cap-raise approval record, incident or economic-loss scope, or material-supply-share disclosure for the legacy V1 system. Known facts are retained and no key topology, quorum, cap-change process or materiality is inferred.",
+      "sourcesRefs": [
+        "source:57b69b830055eee0674184c9",
+        "source:dee3eb4d29b5c25e7aa95b91",
+        "source:b3dc5e8b894d0d491b7f0369",
+        "source:19431025293f22dbe8c73354"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5c5b72df8d293b3e173eb6a4",
+        "surface:751b73221ab948f4b362c467",
+        "surface:24de45467708297d41f558f9",
+        "surface:9c428c8594b2ac8c5ff132ea",
+        "surface:138c9e86cc1a1fe311ac5798"
+      ]
+    },
+    {
+      "_order": 2123,
+      "id": "buck-bucket-protocol-exit-cost-20261123",
+      "assetId": "buck-bucket-protocol",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:buck-bucket-protocol:psm-swap",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:e729a18f15a97d65a86a1104",
+        "source:a38ed007b96c7947dbf5973b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:24de45467708297d41f558f9",
+        "surface:fea1d3a01c969e22e70672d8",
+        "surface:3c1569b42018cdf2b2fb7168",
+        "surface:751b73221ab948f4b362c467",
+        "surface:5c5b72df8d293b3e173eb6a4"
+      ],
+      "rationale": "No current legacy BUCK direct PSM fee schedule or complete BUCK-to-stablecoin all-in exit cost bound is published in Bucket Protocol's documentation. The entire V2 documentation index (docs.bucketprotocol.io/llms.txt, technical-resources.md, usdb-peg.md, what-is-usdb.md) documents only V2 USDB contracts and the 0.30% USDB PSM OUT tariff, while bucket-upgrade-and-migration.md documents only fee-free 1:1 BUCK-to-USDB migration (SUI gas excluded) without publishing a direct legacy BUCK PSM tariff or all-in multi-hop cost bound."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1671,
+      "id": "source:43f24ba82a8696bfb7a39c6f",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md",
+        "observedAt": "2026-10-10T23:34:20Z",
+        "datumAsOf": null,
+        "location": "Migration phases; Old positions to New positions; Migrate CDP",
+        "excerpt": "Phase 2: Legacy exit-only, BUCK minting disabled. BUCK to USDB: 1:1 via Migrate, no fee (gas only). Your debt unit changes from BUCK to USDB.",
+        "assertion": "The primary source distinguishes V1 BUCK liabilities from V2 USDB and documents migration, but provides no current complete composition, valuation date or constituent-level realizable value for the residual V1 collateral and LP positions. V2 reserves cannot be substituted for BUCK-owned reserves."
+      }
+    },
+    {
+      "_order": 1672,
+      "id": "source:78c55729beed9679ac5d0678",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/developer-and-security/technical-resources.md",
+        "observedAt": "2026-10-10T23:34:20Z",
+        "datumAsOf": null,
+        "location": "Bucket SDK; Contract Addresses",
+        "excerpt": "Mainnet Interface links the v2 SDK configuration; listed modules include USDB, Oracle, CDP, PSM, Flash loan/mint and Savings Pool.",
+        "assertion": "The current technical inventory concerns USDB V2; it does not supply a complete, current BUCK V1 collateral statement or authenticated LP-underlying valuation. Historical object balances alone cannot establish current full-composition weights."
+      }
+    },
+    {
+      "_order": 1673,
+      "id": "source:8cb7c6376c1c72e8d15f71db",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/developer-and-security/technical-resources.md",
+        "observedAt": "2026-10-10T23:34:20Z",
+        "datumAsOf": null,
+        "location": "Bucket SDK and Mainnet Interface / Oracle",
+        "excerpt": "The Bucket SDK links the v2 branch; Oracle: 0xf2ab9aa60c5e879675351a1a89f47131de9dea7cc927327dd0e7282e295c7f5e.",
+        "assertion": "The current issuer publishes a V2 oracle package rather than an authenticated current implementation and branch-binding census for legacy BUCK V1. That newer package cannot establish V1 oracle quality."
+      }
+    },
+    {
+      "_order": 1674,
+      "id": "source:7aa8193274fc4823e8f625ba",
+      "value": {
+        "url": "https://github.com/Bucket-Protocol/bucket-interface/blob/main/bucket-protocol/sources/bucket.move",
+        "observedAt": "2026-10-10T23:34:20Z",
+        "datumAsOf": null,
+        "location": "Legacy bucket module: get_bucket_tcr, is_liquidatable, handle_borrow and handle_redeem",
+        "excerpt": "get_bucket_tcr and is_liquidatable accept bucket_oracle::BucketOracle and clock::Clock; their exposed function bodies are abort 0.",
+        "assertion": "The issuer's accessible legacy interface identifies a BucketOracle dependency but omits executable valuation and liquidation implementations. It cannot prove source freshness enforcement, upstream completeness or deployed oracle independence."
+      }
+    },
+    {
+      "_order": 2273,
+      "id": "source:57b69b830055eee0674184c9",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/developer-and-security/technical-resources.md",
+        "observedAt": "2026-10-29T18:45:00Z",
+        "datumAsOf": null,
+        "location": "Contract Addresses / Mainnet Interface",
+        "excerpt": "Framework 0x665188033384920a5bb5dcfb2ef21f54b4568d08b431718b97e02e5c184b92cc; USDB 0xe14726c336e81b32328e92afc37345d159f5b550b09fa92bd43640cfdd0a0cfd; Oracle 0xf2ab9aa60c5e879675351a1a89f47131de9dea7cc927327dd0e7282e295c7f5e; CDP 0x9f835c21d21f8ce519fec17d679cd38243ef2643ad879e7048ba77374be4036e; PSM 0xc2ae6693383e4a81285136effc8190c7baaf0e75aafa36d1c69cd2170cfc3803.",
+        "assertion": "The issuer's address index publishes package and module identifiers only; it names no AdminCap, UpgradeCap, controlling entity, key type, approver set, delay or threshold."
+      }
+    },
+    {
+      "_order": 2274,
+      "id": "source:dee3eb4d29b5c25e7aa95b91",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md",
+        "observedAt": "2026-10-29T18:45:00Z",
+        "datumAsOf": null,
+        "location": "Migration phases; Old positions -> New positions",
+        "excerpt": "Phase 2 - Legacy exit-only: Legacy position becomes exit-only (no new Borrow, no new positions), BUCK minting disabled. BUCK -> USDB: 1:1 via Migrate, No fee (gas only).",
+        "assertion": "The migration disclosure stops at phase-level minting disablement and holder conversion; it does not state who controls the legacy AdminCaps or UpgradeCap, the key topology, or any multi-party approval requirement."
+      }
+    },
+    {
+      "_order": 2275,
+      "id": "source:b3dc5e8b894d0d491b7f0369",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/mechanism/how-cdp-work.md",
+        "observedAt": "2026-10-29T18:45:00Z",
+        "datumAsOf": null,
+        "location": "Mint caps",
+        "excerpt": "Mint caps exist per collateral to help manage market depth during liquidations and reduce slippage risk in extreme conditions.",
+        "assertion": "The issuer documents mint caps as a mechanism but publishes no authority roster, cap-raise approval process, or signer custody for the caps observed on-chain."
+      }
+    },
+    {
+      "_order": 2276,
+      "id": "source:19431025293f22dbe8c73354",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/llms.txt",
+        "observedAt": "2026-10-29T18:45:00Z",
+        "datumAsOf": null,
+        "location": "Complete documentation index (19 pages)",
+        "excerpt": "The index lists introduction, mechanism, user-guide, token, developer-and-security and resources pages; no governance, administrator-key, multisig, timelock or custody page exists.",
+        "assertion": "The issuer's published documentation set contains no governance or signing-policy disclosure to search beyond the mechanism, migration, audit and address pages reviewed here."
+      }
+    },
+    {
+      "_order": 3025,
+      "id": "source:e729a18f15a97d65a86a1104",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "Old positions -> New positions & Costs & requirements",
+        "excerpt": "| BUCK | USDB | 1:1 via Migrate | No fee (gas only) | ... Protocol migration fee: None (all flows above are fee-free from the protocol). Network fee: You need some $SUI for gas.",
+        "assertion": "Bucket's migration guide documents only fee-free 1:1 BUCK-to-USDB migration (excluding SUI gas) and publishes no direct legacy BUCK-to-stablecoin PSM fee schedule."
+      }
+    },
+    {
+      "_order": 3026,
+      "id": "source:a38ed007b96c7947dbf5973b",
+      "value": {
+        "url": "https://docs.bucketprotocol.io/mechanism/usdb-peg.md",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "Peg Stability Module (PSM) — Supported assets and fees",
+        "excerpt": "PSM OUT (USDB -> stablecoin) | USDC, suiUSDT | 0.30%",
+        "assertion": "The published 0.30% PSM OUT fee applies specifically to V2 USDB -> USDC/suiUSDT, not to legacy BUCK."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2876,
+      "id": "surface:5c5b72df8d293b3e173eb6a4",
+      "value": "https://docs.bucketprotocol.io/llms.txt"
+    },
+    {
+      "_order": 2877,
+      "id": "surface:24de45467708297d41f558f9",
+      "value": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md"
+    },
+    {
+      "_order": 2878,
+      "id": "surface:751b73221ab948f4b362c467",
+      "value": "https://docs.bucketprotocol.io/developer-and-security/technical-resources.md"
+    },
+    {
+      "_order": 2879,
+      "id": "surface:28270f0da5a45792644d6c56",
+      "value": "https://github.com/Bucket-Protocol/bucket-interface/tree/5215a1e65107406b71acdae78dc7cfb96ba45789"
+    },
+    {
+      "_order": 2880,
+      "id": "surface:d5d0bb71d17e1849665de35e",
+      "value": "https://github.com/Bucket-Protocol/bucket-interface/tree/main/bucket-protocol"
+    },
+    {
+      "_order": 2881,
+      "id": "surface:6b73c3660429935009bd29ec",
+      "value": "https://github.com/Bucket-Protocol/bucket-interface/blob/main/bucket-protocol/sources/bucket.move"
+    },
+    {
+      "_order": 3246,
+      "id": "surface:9c428c8594b2ac8c5ff132ea",
+      "value": "https://docs.bucketprotocol.io/mechanism/how-cdp-work.md"
+    },
+    {
+      "_order": 3247,
+      "id": "surface:138c9e86cc1a1fe311ac5798",
+      "value": "https://docs.bucketprotocol.io/developer-and-security/smart-contract-audit.md"
+    },
+    {
+      "_order": 3690,
+      "id": "surface:fea1d3a01c969e22e70672d8",
+      "value": "https://docs.bucketprotocol.io/mechanism/usdb-peg.md"
+    },
+    {
+      "_order": 3691,
+      "id": "surface:3c1569b42018cdf2b2fb7168",
+      "value": "https://docs.bucketprotocol.io/introduction/what-is-usdb.md"
+    }
+  ]
+}

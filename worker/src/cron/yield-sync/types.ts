@@ -30,6 +30,10 @@ export interface ResolvedYield {
   apyReward: number | null;
   sourcePool: string | null;
   sourceTvlUsd: number | null;
+  /** The vault's own TVL read failed, so `sourceTvlUsd` is the pinned pool's and supports no change against the vault's earlier size. */
+  sourceTvlFromPool?: true;
+  /** 30-day return the provider measured itself; wins over any figure derived from this row's history. */
+  providerApy30d?: number;
   dataSource: "onchain" | "defillama" | "defillama-auto" | "price-derived" | "rate-derived" | "protocol-api";
   exchangeRate: number | null;
   sourceKey: string;

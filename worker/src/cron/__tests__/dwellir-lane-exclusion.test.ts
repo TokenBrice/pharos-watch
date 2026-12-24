@@ -11,7 +11,6 @@ import {
   getChainRpc,
   registryRpcEndpoints,
   logScanRpcEndpoints,
-  supplementalRpcEndpoints,
   type ChainRpcConfig,
 } from "../../lib/chain-registry";
 import { createBudget } from "../../lib/evm-logs";
@@ -142,18 +141,18 @@ describe("blacklist log scan", () => {
     expect(logScans.length).toBeGreaterThan(1);
     expect(logScans.every(({ body }) => {
       const range = JSON.parse(body!).params[0] as { fromBlock: string; toBlock: string };
-      return Number(range.toBlock) - Number(range.fromBlock) + 1 <= 5_000;
+      return Number(range.toBlock) - Number(range.fromBlock) + 1 <= 10_000;
     })).toBe(true);
     expect([...new Set(hostsOf(fetchMock))]).toEqual([
       new URL(bsc.endpoints.find(endpoint => endpoint.operator === "dwellir")!.url).host,
     ]);
-    expect(scanWindowOf(logScans[0]!)).toBe(BSC_FROM_BLOCK + 5_000 - 1);
+    expect(scanWindowOf(logScans[0]!)).toBe(BSC_FROM_BLOCK + 10_000 - 1);
   });
 
   it("keeps the fallback window for a public primary without admission", async () => {
     const chainRpcs = buildChainRpcs(undefined, "drpc-test");
     const bsc = getChainRpc(chainRpcs, "bsc")!;
-    expect(supplementalRpcEndpoints(bsc)).toHaveLength(0);
+    expect((bsc?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? [])).toHaveLength(0);
 
     const fetchMock = mockFetch([{
       match: () => true,

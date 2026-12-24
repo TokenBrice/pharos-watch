@@ -1,3 +1,6 @@
+import { unixNowSec } from "@shared/lib/time-constants";
+import { queryRows } from "./p4-route-response.test-support";
+import { registerCachedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 /**
  * Contract tests for cache-backed public handlers.
@@ -6,6 +9,7 @@ import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { z } from "zod";
 import { mockD1 } from "@shared/test-utils/mock-d1";
+import { UsdsStatusResponseSchema } from "@shared/types/stability";
 import type { StablecoinChartPoint } from "@shared/types/supply";
 import {
   handleStablecoins,
@@ -46,24 +50,22 @@ afterEach(() => {
 });
 
 describe("cache-passthrough: handleStablecoins", () => {
-  it("returns 503 when cache is empty", async () => {
-    const emptyDb = mockD1([{ match: "FROM cache WHERE key", rows: [] }]);
-    const res = await handleStablecoins(emptyDb);
-    expect(res.status).toBe(503);
+  registerCachedEndpointContract({
+    name: "stablecoins",
+    invoke: handleStablecoins,
+    miss: { body: { error: "Data not yet available" }, cacheControl: null },
+    failedRead: { status: 500, body: { error: "Internal Server Error" }, cacheControl: null },
   });
 
   it.each([false, true])("bounds the remaining runway for response-ready=%s", async (responseReady) => {
-    const assessedAt = Math.floor(Date.now() / 1000);
+    const assessedAt = unixNowSec();
     const updatedAt = assessedAt - 4_790;
     const payload = { peggedAssets: [] };
-    const db = responseReady ? mockD1([{
-      match: "cache",
-      rows: [
+    const db = responseReady ? mockD1([queryRows("cache", [
         { key: "stablecoins", value: "{malformed", updated_at: updatedAt },
         { key: getResponseReadyCacheKey("stablecoins"), updated_at: updatedAt,
           value: encodeResponseReadyCacheValue(JSON.stringify(payload), RESPONSE_READY_CACHE_SCHEMA_IDS.stablecoins) },
-      ],
-    }]) : makeCacheDb("stablecoins", payload, updatedAt);
+      ])]) : makeCacheDb("stablecoins", payload, updatedAt);
     const res = await handleStablecoins(db);
     const body = await readJsonResponse(res, 200) as {
       _meta: { assessedAt: number; freshBudgetSec: number; degradedBudgetSec: number; ageSeconds: number; status: string };
@@ -79,7 +81,7 @@ describe("cache-passthrough: handleStablecoins", () => {
   });
 
   it("returns 200 with stale metadata when cache exceeds 12x maxAge", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const staleUpdatedAt = nowSec - 8000;
     const db = makeCacheDb("stablecoins", { peggedAssets: [] }, staleUpdatedAt);
     const res = await handleStablecoins(db);
@@ -96,7 +98,7 @@ describe("cache-passthrough: handleStablecoins", () => {
   });
 
   it("returns 503 when cached stablecoins JSON fails schema validation", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const db = makeCacheDb("stablecoins", { peggedAssets: "not-an-array" }, nowSec);
     const res = await handleStablecoins(db);
 
@@ -104,7 +106,7 @@ describe("cache-passthrough: handleStablecoins", () => {
   });
 
   it.each(["canonical", "companion", "legacy-companion"])("preserves partition provenance and unavailable/observed-zero chain values via %s", async (path) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const row = {
       id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD", pegMechanism: "fiat-backed",
       price: 1, priceSource: "defillama", circulating: { peggedUSD: 150 },
@@ -121,9 +123,7 @@ describe("cache-passthrough: handleStablecoins", () => {
     const payload = { peggedAssets: [row, { ...row, id: "buidl-blackrock" }, { ...row, id: "214" }] };
     const stamped = { peggedAssets: payload.peggedAssets.map((a, i) => ({ ...a, listingClass: (["core-stablecoin", "tokenized-fund", null] as const)[i] })) };
     const legacyPayload = { peggedAssets: [{ ...row, chainCirculating: { Tron: { current: 0 } } }] };
-    const db = path === "canonical" ? makeCacheDb("stablecoins", payload, nowSec) : mockD1([{
-      match: "cache",
-      rows: [
+    const db = path === "canonical" ? makeCacheDb("stablecoins", payload, nowSec) : mockD1([queryRows("cache", [
         { key: "stablecoins", value: JSON.stringify(payload), updated_at: nowSec },
         {
           key: getResponseReadyCacheKey("stablecoins"),
@@ -133,8 +133,7 @@ describe("cache-passthrough: handleStablecoins", () => {
           ),
           updated_at: nowSec,
         },
-      ],
-    }]);
+      ])]);
     const res = await handleStablecoins(db);
 
     const body = (await readJsonResponse(res, 200)) as { peggedAssets: Array<{ chainCirculating: unknown; chainPartition: unknown; listingClass: string | null }> };
@@ -148,15 +147,12 @@ describe("cache-passthrough: handleStablecoins", () => {
   });
 
   it("ignores untrusted response-ready stablecoins rows and validates the canonical cache", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const db = mockD1([
-      {
-        match: "cache",
-        rows: [
-          { key: "stablecoins", value: JSON.stringify({ peggedAssets: "not-an-array" }), updated_at: nowSec },
-          { key: getResponseReadyCacheKey("stablecoins"), value: JSON.stringify({ peggedAssets: [] }), updated_at: nowSec },
-        ],
-      },
+      queryRows("cache", [
+        { key: "stablecoins", value: JSON.stringify({ peggedAssets: "not-an-array" }), updated_at: nowSec },
+        { key: getResponseReadyCacheKey("stablecoins"), value: JSON.stringify({ peggedAssets: [] }), updated_at: nowSec },
+      ]),
     ]);
 
     const res = await handleStablecoins(db);
@@ -165,7 +161,7 @@ describe("cache-passthrough: handleStablecoins", () => {
   });
 
   it("falls back to canonical stablecoins cache when response-ready lookup fails", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const db = mockD1([
       {
         match: "cache",
@@ -191,18 +187,15 @@ describe("cache-passthrough: handleStablecoins", () => {
   });
 
   it("ignores stale response-ready stablecoins body and keeps canonical schema validation", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const responseReadyValue = encodeResponseReadyCacheValue(
       JSON.stringify({ peggedAssets: [] }), RESPONSE_READY_CACHE_SCHEMA_IDS.stablecoins,
     );
     const db = mockD1([
-      {
-        match: "cache",
-        rows: [
-          { key: "stablecoins", value: JSON.stringify({ peggedAssets: "not-an-array" }), updated_at: nowSec },
-          { key: getResponseReadyCacheKey("stablecoins"), value: responseReadyValue, updated_at: nowSec - 1 },
-        ],
-      },
+      queryRows("cache", [
+        { key: "stablecoins", value: JSON.stringify({ peggedAssets: "not-an-array" }), updated_at: nowSec },
+        { key: getResponseReadyCacheKey("stablecoins"), value: responseReadyValue, updated_at: nowSec - 1 },
+      ]),
     ]);
 
     const res = await handleStablecoins(db);
@@ -212,14 +205,15 @@ describe("cache-passthrough: handleStablecoins", () => {
 });
 
 describe("cache-passthrough: handleStablecoinCharts", () => {
-  it("returns 503 when cache is empty", async () => {
-    const emptyDb = mockD1([{ match: "FROM cache WHERE key", rows: [] }]);
-    const res = await handleStablecoinCharts(emptyDb);
-    expect(res.status).toBe(503);
+  registerCachedEndpointContract({
+    name: "stablecoin charts",
+    invoke: handleStablecoinCharts,
+    miss: { body: { error: "Data not yet available" }, cacheControl: null },
+    failedRead: { status: 500, body: { error: "Internal Server Error" }, cacheControl: null },
   });
 
   it("serves unavailable historical bucket gaps without converting them to zero", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const points = [
       { date: nowSec - 3 * 86400, totalCirculatingUSD: { peggedEUR: 6_000_000, peggedJPY: 1_000_000 } },
       { date: nowSec - 2 * 86400, totalCirculatingUSD: { peggedEUR: null, peggedJPY: null } },
@@ -232,7 +226,7 @@ describe("cache-passthrough: handleStablecoinCharts", () => {
   });
 
   it("marks legacy provider history and does not append a mixed-universe live point", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const db = mockD1([
       {
         match: "cache",
@@ -302,8 +296,20 @@ describe("cache-passthrough: handleStablecoinCharts", () => {
 });
 
 describe("cache-passthrough: handleUsdsStatus", () => {
+  registerCachedEndpointContract({
+    name: "usds status",
+    invoke: handleUsdsStatus,
+    miss: { body: { error: "Data not yet available" }, cacheControl: null },
+    failedRead: { status: 500, body: { error: "Internal Server Error" }, cacheControl: null },
+    served: {
+      db: () => makeCacheDb("usds-status", makeUsdsStatus(), unixNowSec() - 42),
+      headers: { "Cache-Control": "public, s-maxage=300, max-age=60", "X-Data-Age": "42", "X-Data-Freshness": "fresh" },
+      schema: UsdsStatusResponseSchema,
+    },
+  });
+
   it("returns 200 with concrete _meta on cache hit", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const db = makeCacheDb("usds-status", makeUsdsStatus(), nowSec - 42);
     const res = await handleUsdsStatus(db);
     const body = (await readJsonResponse(res, 200)) as {
@@ -356,7 +362,7 @@ describe("cache-handlers: public cache wire schemas", () => {
         .replaceAll("#/components/schemas/SharedComponents/$defs/", "#/$defs/")
         .replaceAll("#/components/schemas/", "#/$defs/"),
     ));
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const cases = [
       { name: "StablecoinListResponse", key: "stablecoins", handler: handleStablecoins, payload: { peggedAssets: [] } },
       { name: "UsdsStatusResponse", key: "usds-status", handler: handleUsdsStatus,
@@ -364,7 +370,7 @@ describe("cache-handlers: public cache wire schemas", () => {
     ];
     for (const testCase of cases) {
       const validate = z.fromJSONSchema({ $ref: `#/$defs/${testCase.name}`, $defs: definitions });
-      const db = mockD1([{ match: "cache", rows: [{ key: testCase.key, value: JSON.stringify(testCase.payload), updated_at: now }] }]);
+      const db = mockD1([queryRows("cache", [{ key: testCase.key, value: JSON.stringify(testCase.payload), updated_at: now }])]);
       const response = await testCase.handler(db);
       expect(response.status, testCase.name).toBe(200);
       const body = z.record(z.string(), z.unknown()).parse(await response.json());
@@ -373,11 +379,11 @@ describe("cache-handlers: public cache wire schemas", () => {
     }
     // A matching trusted companion bypasses canonical body parsing, but serves
     // the same freshness envelope and public wire schema.
-    const companionDb = mockD1([{ match: "cache", rows: [
+    const companionDb = mockD1([queryRows("cache", [
       { key: "stablecoins", value: "{malformed", updated_at: now },
       { key: getResponseReadyCacheKey("stablecoins"), updated_at: now,
         value: encodeResponseReadyCacheValue(JSON.stringify({ peggedAssets: [] }), RESPONSE_READY_CACHE_SCHEMA_IDS.stablecoins) },
-    ] }]);
+    ])]);
     const response = await handleStablecoins(companionDb);
     expect(response.status).toBe(200);
     const validate = z.fromJSONSchema({ $ref: "#/$defs/StablecoinListResponse", $defs: definitions });

@@ -1,0 +1,121 @@
+{
+  "overlays": [
+    {
+      "_order": 427,
+      "assetId": "gpyusdse-galaxy",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        {
+          "label": "Sourcify verified immutable VaultV2 source on StableChain (chain 988, 0x8c3250f028a2c8d29319eb3ee3214b90462394ba)",
+          "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+        },
+        {
+          "label": "Sourcify verified MorphoMarketV1AdapterV2 source on StableChain (chain 988, 0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6)",
+          "url": "https://sourcify.dev/server/v2/contract/988/0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6?fields=all"
+        },
+        {
+          "label": "Sourcify verified Morpho Blue core source on StableChain (chain 988, 0xa40103088a899514e3fe474cd3cc5bf811b1102e)",
+          "url": "https://sourcify.dev/server/v2/contract/988/0xa40103088a899514e3fe474cd3cc5bf811b1102e?fields=all"
+        },
+        {
+          "label": "Galaxy Curation LLC Terms of Use: non-custodial curator role, no fiduciary duty, no loss backstop, and liability cap",
+          "url": "https://docs.curation.galaxy.com/legal/terms-of-use"
+        },
+        {
+          "label": "Morpho Vault V2 documentation: adapters, caps, loss recognition, and non-custodial exits",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "StableChain public RPC: pinned reads at block 49622543 (2026-12-07T01:36:48Z, hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313)",
+          "url": "https://rpc.stable.xyz"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:37:30Z against Sourcify-verified StableChain VaultV2 (0x8c3250f028a2c8d29319eb3ee3214b90462394ba), MorphoMarketV1AdapterV2 (0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6), and Morpho Blue (0xa40103088a899514e3fe474cd3cc5bf811b1102e), Galaxy Curation LLC Terms of Use, Morpho Vault V2 documentation, and pinned StableChain RPC reads at block 49622543 (hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313, 2026-12-07T01:36:48Z). At block 49622543, asset() is native Stable PYUSD (0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f), totalSupply() is 88,093,995.209369466252125989 gPYUSDse, totalAssets() is 88,318,659.065650 PYUSD, convertToAssets(1e18) is 1.002550 PYUSD, performanceFee and managementFee are 0, idle PYUSD is 2,079,062.918327 PYUSD (2.354%), adaptersLength() is 1, and sole adapter realAssets() is 86,239,596.147323 PYUSD (97.646%), reconciling idle + realAssets = totalAssets() to the exact atomic unit. The sole Morpho Blue market 0x37ffcad57010980d3f5a3af6013b0aca69d6803564817807294c733ae27d91ff (LayerZero OFT weETH collateral at 86% LLTV) holds 86,234,406.960287 PYUSD supply and 77,457,197.843734 PYUSD borrow (89.82% utilization) with expectedSupplyAssets = 86,239,596.147323 PYUSD and zero adapter borrowShares or posted collateral. Total native Stable PYUSD supply at the same block is only 15,702,159.985568 PYUSD, so vault claims ($88.32M) equal 5.62x total native chain PYUSD supply due to looped borrowing and redepositing. liquidityAdapter is unset (0x0), limiting ordinary withdraw()/redeem() to the 2.354% idle PYUSD buffer unless allocators deallocate or callers invoke forceDeallocate (0% penalty) against unborrowed market liquidity. Owner (0x42d510edeb9257f8d920d5b9f5109d95cb22419d) and curator (0xa13094eced689b7419baba12851374424c1486f1) are codeless EOAs; all four gates are zero with share-transfer, withdrawal-recipient, and adapter-registry setters permanently abdicated. holderClaim is limited: immutable ERC-4626 code and Galaxy terms establish an operational residual PYUSD lending claim, not direct rights to Paxos reserves or legal segregation. liabilityConservation is limited: complete same-block accounting reconciles share liabilities, idle PYUSD, and sole-market lender claims atomically, without independent financial assurance; looped supply dynamics remain a stressed realization risk rather than an accounting mismatch. positionCustody is limited: immediate on-chain vault, adapter, and Morpho Blue positions are itemized, while Galaxy Curation LLC disclaims custody and fiduciary roles, EOA key custody is undisclosed, and upstream Paxos and bridged-weETH custody continuity remain unestablished. encumbranceAndAllocation is unavailable: contract code and Galaxy terms do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority across looped lending and bridged-collateral layers. defaultRecovery is unavailable: VaultV2 bad-debt recognition, unset liquidityAdapter, and zero-penalty forceDeallocate do not establish enforceable default priority, funded loss recovery, or stressed full-book realization under 89.82% utilization and 5.62x looped claims over native PYUSD supply, and Galaxy Curation LLC terms expressly disclaim any loss backstop. Upstream Paxos PYUSD reserve and freeze risk remains serial.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Same-block idle and sole-market lending positions are pinned, but Galaxy Curation LLC Terms of Use and VaultV2 code do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority across the looped PYUSD lending and LayerZero OFT weETH collateral layers.",
+          "sourceUrl": "https://docs.curation.galaxy.com/legal/terms-of-use",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Same-block idle and sole-market lending positions are pinned, but Galaxy Curation LLC Terms of Use and VaultV2 code do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority across the looped PYUSD lending and LayerZero OFT weETH collateral layers.",
+            "sources": [
+              {
+                "label": "Galaxy Curation LLC Terms of Use: non-custodial curator role, no fiduciary duty, no loss backstop, and liability cap",
+                "url": "https://docs.curation.galaxy.com/legal/terms-of-use"
+              },
+              {
+                "label": "Sourcify verified immutable VaultV2 source on StableChain (chain 988, 0x8c3250f028a2c8d29319eb3ee3214b90462394ba)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+              },
+              {
+                "label": "Sourcify verified MorphoMarketV1AdapterV2 source on StableChain (chain 988, 0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6?fields=all"
+              },
+              {
+                "label": "Sourcify verified Morpho Blue core source on StableChain (chain 988, 0xa40103088a899514e3fe474cd3cc5bf811b1102e)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xa40103088a899514e3fe474cd3cc5bf811b1102e?fields=all"
+              },
+              {
+                "label": "Morpho Vault V2 documentation: adapters, caps, loss recognition, and non-custodial exits",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              },
+              {
+                "label": "StableChain public RPC: pinned reads at block 49622543 (2026-12-07T01:36:48Z, hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313)",
+                "url": "https://rpc.stable.xyz"
+              }
+            ]
+          }
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Morpho VaultV2 code defines pro-rata bad-debt reduction of NAV and zero-penalty forceDeallocate while liquidityAdapter remains unset (limiting ordinary exits to 2.354% idle PYUSD) and total vault claims ($88.32M) equal 5.62x total native Stable PYUSD supply ($15.70M) at 89.82% market utilization. Neither code nor Galaxy Curation LLC Terms of Use establishes enforceable legal default priority, funded loss recovery, or stressed full-book realization.",
+          "sourceUrl": "https://docs.curation.galaxy.com/legal/terms-of-use",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Morpho VaultV2 code defines pro-rata bad-debt reduction of NAV and zero-penalty forceDeallocate while liquidityAdapter remains unset (limiting ordinary exits to 2.354% idle PYUSD) and total vault claims ($88.32M) equal 5.62x total native Stable PYUSD supply ($15.70M) at 89.82% market utilization. Neither code nor Galaxy Curation LLC Terms of Use establishes enforceable legal default priority, funded loss recovery, or stressed full-book realization.",
+            "sources": [
+              {
+                "label": "Galaxy Curation LLC Terms of Use: non-custodial curator role, no fiduciary duty, no loss backstop, and liability cap",
+                "url": "https://docs.curation.galaxy.com/legal/terms-of-use"
+              },
+              {
+                "label": "Sourcify verified immutable VaultV2 source on StableChain (chain 988, 0x8c3250f028a2c8d29319eb3ee3214b90462394ba)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+              },
+              {
+                "label": "Sourcify verified MorphoMarketV1AdapterV2 source on StableChain (chain 988, 0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6?fields=all"
+              },
+              {
+                "label": "Sourcify verified Morpho Blue core source on StableChain (chain 988, 0xa40103088a899514e3fe474cd3cc5bf811b1102e)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xa40103088a899514e3fe474cd3cc5bf811b1102e?fields=all"
+              },
+              {
+                "label": "Morpho Vault V2 documentation: adapters, caps, loss recognition, and non-custodial exits",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              },
+              {
+                "label": "StableChain public RPC: pinned reads at block 49622543 (2026-12-07T01:36:48Z, hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313)",
+                "url": "https://rpc.stable.xyz"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,562 @@
+{
+  "entries": [
+    {
+      "_order": 232,
+      "id": "uw-xagm-matrixdock-b9f9012d8de66b21",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:physical-to-usd:xagm-matrixdock"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R64)",
+      "sourcesRefs": [
+        "source:65024a258f066e4497d1dea3",
+        "source:2bbe44d43cf3586b68f5696c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cadc6c71e50dd7f3713f9484",
+        "surface:842bb31093cf2238fbcca368",
+        "surface:261a6b9ca84eb1736cb9edc9",
+        "surface:9d7b38ac27481f816b03919f",
+        "surface:bc54ce07ec91c32ca037e6ec",
+        "surface:5fa22342f39100183f7b6330"
+      ],
+      "rationale": "No end-to-end maximum is disclosed for the physical-delivery or composed physical-to-USD route. T+3 is only the executed-order-to-stablecoin leg; out-of-slippage requests may be cancelled/requoted, and physical pickup/release time must be arranged. It is not a whole-route SLA."
+    },
+    {
+      "_order": 233,
+      "id": "rs082-xagm-matrixdock-offchain-issuer-settlement-20261029",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:xagm-matrixdock:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:55Z",
+      "reviewer": "RS-082 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:36adcacf0efa4ba1c4b353ad",
+        "source:d75e216d09ea88777ece7454",
+        "source:0a3cd6269c5853b325bc710c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5fa22342f39100183f7b6330",
+        "surface:261a6b9ca84eb1736cb9edc9",
+        "surface:842bb31093cf2238fbcca368",
+        "surface:cadc6c71e50dd7f3713f9484"
+      ],
+      "rationale": "The direct issuer stablecoin-redemption route is only partly time-bounded. Matrixdock publishes a T+3 payout window that starts after order execution, but the preceding quote-acceptance-to-execution leg has no maximum: orders are described as executed immediately within the published trading window, and an out-of-slippage order is cancelled to await a new quote or refund with no deadline. The FAQ restates the route without any completion window. No end-to-end completed-payout maximum, SLA or business-day calendar is published for this route, so the settlement datum stays a researched issuer nondisclosure. Replaces uw-xagm-matrixdock-e0c224347a0c1ecd, whose cited excerpt described physical silver delivery rather than this route."
+    },
+    {
+      "_order": 234,
+      "id": "uw-xagm-matrixdock-0432b296a881a366",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a1ccefc38affeb9df80b395d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R64)",
+      "sourcesRefs": [
+        "source:7f581ec9a8123fd6354f95a9",
+        "source:848ea06f2080a46c811ab222"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cadc6c71e50dd7f3713f9484",
+        "surface:842bb31093cf2238fbcca368",
+        "surface:261a6b9ca84eb1736cb9edc9",
+        "surface:9d7b38ac27481f816b03919f",
+        "surface:bc54ce07ec91c32ca037e6ec",
+        "surface:5fa22342f39100183f7b6330"
+      ],
+      "rationale": "Physical gold/silver category and custody are disclosed, but no maximum time for liquidating the entire scoped reserve position is stated. T+3 after execution concerns an individual issuer cash-out, not whole-book sale availability or physical delivery. No bucket is inferred from bullion transferability."
+    },
+    {
+      "_order": 1239,
+      "id": "campaign-lane38-xagm-matrixdock-current-assurance",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "reviewedAt": "2026-10-09T10:44:31Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane38Matrixdock)",
+      "sourcesRefs": [
+        "source:352159746193e3143ab60f72",
+        "source:b1f3ebc9722d1a3a1206115c"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:8760e68ccb4e320a3b9a5546",
+        "surface:cdbeba83b714254bf3dcd9bd",
+        "surface:5fa22342f39100183f7b6330",
+        "surface:a15c02c1d323b054cb1131ac"
+      ],
+      "rationale": "The accessible primary audit index and July-cycle announcement were reviewed, not merely an expiry flag. The latest indexed independent certificate remains July 17, 2026 for June 30 inventory and is assets-only. No newer independent inventory cutoff or dated assets-to-token-liabilities assurance is disclosed in those reviewed surfaces. Preserve the report dates and stale status; this scoped C classification does not reinstate known assurance or scoring credit."
+    },
+    {
+      "_order": 1241,
+      "id": "campaign-lane38-xagm-matrixdock-mint-reconciliation",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "reconciliation",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reconciliation"
+      },
+      "reviewedAt": "2026-10-09T10:44:31Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane38Matrixdock)",
+      "sourcesRefs": [
+        "source:352159746193e3143ab60f72",
+        "source:6023bd8c3897b60878972c31",
+        "source:86e541fccd17bae802768e4a"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:111d8672486e4767516c3cdb",
+        "surface:c992266397736a5263f2b0c7",
+        "surface:a15c02c1d323b054cb1131ac",
+        "surface:8760e68ccb4e320a3b9a5546",
+        "surface:5fa22342f39100183f7b6330"
+      ],
+      "rationale": "Historical native controls and their pins are unchanged. The prior reconciliation credit was attributed solely to the July physical-bullion audit. That certificate does not review native issuance, token liabilities or prudential issuer supervision; the current primary design documents do not publish an independently supported reconciliation mandate/process. Remove the unsupported positive label, leave unknown, and classify this exact missing issuance datum as researched non-disclosure. This is not an assertion that controls or reconciliation do not exist privately."
+    },
+    {
+      "_order": 1242,
+      "id": "campaign-lane38-xagm-matrixdock-mint-supervision",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "supervision",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "supervision"
+      },
+      "reviewedAt": "2026-10-09T10:44:31Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane38Matrixdock)",
+      "sourcesRefs": [
+        "source:352159746193e3143ab60f72",
+        "source:6023bd8c3897b60878972c31",
+        "source:86e541fccd17bae802768e4a"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:111d8672486e4767516c3cdb",
+        "surface:c992266397736a5263f2b0c7",
+        "surface:a15c02c1d323b054cb1131ac",
+        "surface:8760e68ccb4e320a3b9a5546",
+        "surface:5fa22342f39100183f7b6330"
+      ],
+      "rationale": "Historical native controls and their pins are unchanged. The prior supervision credit was attributed solely to the July physical-bullion audit. That certificate does not review native issuance, token liabilities or prudential issuer supervision; the current primary design documents do not publish an independently supported supervision mandate/process. Remove the unsupported positive label, leave unknown, and classify this exact missing issuance datum as researched non-disclosure. This is not an assertion that controls or reconciliation do not exist privately."
+    },
+    {
+      "_order": 1311,
+      "id": "campaign-w2l07-xagm-physical-usd-output",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:physical-to-usd:xagm-matrixdock",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:54:20Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L07Ondo)",
+      "sourcesRefs": [
+        "source:630df1fffa18c0c8c8083c38",
+        "source:22a276185214e067981ee32c",
+        "source:025c61e81dc899b2648ccf99"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bde0d81ebf2678be9dda2532",
+        "surface:261a6b9ca84eb1736cb9edc9",
+        "surface:842bb31093cf2238fbcca368"
+      ],
+      "rationale": "Exact captured physical-to-usd:xagm-matrixdock route is the modeled-metal-sale branch, requestedNotionalUsd 1000000, physical-final-settlement-missing. Primary terms disclose physical delivery and separately conditional partner stablecoin sales, not a final same-notional physical-to-USD realization. No spot price, current ozPerToken, bar inventory or 0.50% issuer fee fills that missing output. Classify this researched disclosure limitation C; do not re-label an unsuccessful fetch or unrelated stablecoin branch as a quantified physical output."
+    },
+    {
+      "_order": 1861,
+      "id": "rs2-024-xagm-matrixdock-ethereum-bridge-authority-20261030",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:xagm-matrixdock:d7305a62bc3842db521a",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:xagm-matrixdock:d7305a62bc3842db521a"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:40a8a4364d23471ff978375e",
+        "source:859532fb1a61cbd159ff800a",
+        "source:009ddeffd8dbf168e50f6bd2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6c53269f72554e2d8772ae74",
+        "surface:d0e593fb0c35b93ce86b332b",
+        "surface:e89b9ac5a2d5d9c7eb183a3f",
+        "surface:287bd1ac8b96bb1c13aa0188"
+      ],
+      "rationale": "The XAGm Ethereum bridge control is the cross-chain messenger path bound to MTokenMain 0x123ffe0a3c62878dcbee2742227dc8990058d9e1. Matrixdock's XAGm contract-address page lists only that MTokenMain and the Sui coin type, with no messenger contract, no cross-chain administrator, and no owner policy, time-lock duration, cap or claim-impairment scope; even the XAUm page that does name a messenger and CCIP/LayerZero publishes no delay value or signer roster. The issuer therefore does not disclose this control's authority or economic semantics; no inference of hidden powers or of safety is made."
+    },
+    {
+      "_order": 1862,
+      "id": "rs2-024-xagm-matrixdock-ethereum-bridge-incident-20261030",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:xagm-matrixdock:d7305a62bc3842db521a",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:40a8a4364d23471ff978375e",
+        "source:859532fb1a61cbd159ff800a",
+        "source:009ddeffd8dbf168e50f6bd2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6c53269f72554e2d8772ae74",
+        "surface:d0e593fb0c35b93ce86b332b",
+        "surface:e89b9ac5a2d5d9c7eb183a3f",
+        "surface:287bd1ac8b96bb1c13aa0188"
+      ],
+      "rationale": "No reviewed Matrixdock surface publishes an incident register, status history or remediation record for the XAGm cross-chain path. The documentation set supplies contract tables and network-discontinuation announcements, and the transparency page exposes an empty documents table; the exact control's incident state remains undisclosed and is not asserted to be none or active."
+    },
+    {
+      "_order": 1863,
+      "id": "rs2-024-xagm-matrixdock-deployment-controls-20261030",
+      "assetId": "xagm-matrixdock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:40a8a4364d23471ff978375e",
+        "source:859532fb1a61cbd159ff800a",
+        "source:009ddeffd8dbf168e50f6bd2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6c53269f72554e2d8772ae74",
+        "surface:d0e593fb0c35b93ce86b332b",
+        "surface:e89b9ac5a2d5d9c7eb183a3f",
+        "surface:287bd1ac8b96bb1c13aa0188"
+      ],
+      "rationale": "Matrixdock publishes XAGm deployment addresses and a Sui coin type, plus network-discontinuation notices. It publishes no control inventory, reconciliation mandate, incident state, cap, economic-loss scope or materiality for the XAGm deployments, and the XAGm contract page omits the messenger that on-chain review establishes. The aggregate inventory stays bounded by undocumented authority and approval semantics; historical audit-only assurance remains as recorded and is not reinstated here."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 272,
+      "id": "source:65024a258f066e4497d1dea3",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming.md",
+        "observedAt": "2026-10-03T22:53:35Z",
+        "datumAsOf": null,
+        "location": "Official documentation",
+        "excerpt": "Customer picks up or receives the gold via secured delivery.",
+        "assertion": "Physical delivery procedure names pickup/delivery but specifies no final completion maximum."
+      }
+    },
+    {
+      "_order": 273,
+      "id": "source:2bbe44d43cf3586b68f5696c",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming.md",
+        "observedAt": "2026-10-03T22:53:35Z",
+        "datumAsOf": null,
+        "location": "Official documentation",
+        "excerpt": "The stablecoins will be sent within T+3.",
+        "assertion": "This is after execution; it does not bound pre-execution or physical-release-to-USD legs."
+      }
+    },
+    {
+      "_order": 274,
+      "id": "source:7f581ec9a8123fd6354f95a9",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/faq.md",
+        "observedAt": "2026-10-03T22:53:35Z",
+        "datumAsOf": null,
+        "location": "Official documentation",
+        "excerpt": "Available bars to be redeemed will be provided upon request and subject to inventory availability.",
+        "assertion": "Inventory-dependent redemption does not establish a maximum liquidation horizon for the entire physical reserve slice."
+      }
+    },
+    {
+      "_order": 275,
+      "id": "source:848ea06f2080a46c811ab222",
+      "value": {
+        "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FTRQNUC7Hw1k5EyWrxUrR%2FMatrixdock%20Silver%20XAGm%20Whitepaper.pdf?alt=media&token=cad709b6-47f1-427d-ad14-443fa5cd76e1",
+        "observedAt": "2026-10-03T22:53:35Z",
+        "datumAsOf": "2026-03-17",
+        "location": "Whitepaper redemption execution",
+        "excerpt": "When redeeming into a physical LBMA silver bar, a request has to be made to the Matrixdock Silver operator to seek confirmation on the time, location of collection and other relevant details.",
+        "assertion": "Terms disclose delivery/market conditions, not a whole-slice realizability maximum."
+      }
+    },
+    {
+      "_order": 1351,
+      "id": "source:352159746193e3143ab60f72",
+      "value": {
+        "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2Frlo39Pv6A1ZIVdLEROOh%2FMatrixdock%20Silver%20Bureau%20Veritas%20Audit%20Jul%202026.pdf?alt=media",
+        "observedAt": "2026-10-09T10:44:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Certificate SGMSG-26-00478, pages 1, 3 and 9",
+        "excerpt": "We hereby certify that the above inspection is based on our finding/observation at the time and place indicated above only and does not refer to any matters.",
+        "assertion": "The July 17 report audits the June 30 Parcel Ownership List and physical bars only; it does not reconcile multi-chain token liabilities or provide a later inventory cutoff."
+      }
+    },
+    {
+      "_order": 1354,
+      "id": "source:6023bd8c3897b60878972c31",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/smart-contract/por-and-mint-budget.md",
+        "observedAt": "2026-10-09T10:44:31Z",
+        "datumAsOf": null,
+        "location": "Global Mint Budget / Local Mint Budget",
+        "excerpt": "After subtracting the sum of totalSupply on all chains from the total permissible token amount calculated by totalReserves divided by the prevailing ozPerToken value, the resulting difference is called the Global Mint Budget, which is the total amount of new XAGm that can be further minted on chain.",
+        "assertion": "A standing budget/accounting design is not a dated issuance-ledger reconciliation or independent supervisory mandate."
+      }
+    },
+    {
+      "_order": 1355,
+      "id": "source:86e541fccd17bae802768e4a",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/token-design.md",
+        "observedAt": "2026-10-09T10:44:31Z",
+        "datumAsOf": null,
+        "location": "OzPerToken and reconcileSupply design",
+        "excerpt": "The value of ozPerToken starts at 1.000000000 at launch and it is reduced daily at 00:00 UTC through on-chain calculations via a set AnnualFeeRate.",
+        "assertion": "Fee-weight accounting and fee-token minting are not independent issuance supervision or an independently supported recurring native-mint reconciliation."
+      }
+    },
+    {
+      "_order": 1470,
+      "id": "source:630df1fffa18c0c8c8083c38",
+      "value": {
+        "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FTRQNUC7Hw1k5EyWrxUrR%2FMatrixdock%20Silver%20XAGm%20Whitepaper.pdf?alt=media",
+        "observedAt": "2026-10-09T11:54:20Z",
+        "datumAsOf": "2026-03-17",
+        "location": "Whitepaper dated March 17, 2026, pages 11–13: redemption process and risk disclosures",
+        "excerpt": "Redemption pricing depends on metal resource partners and may differ from spot; no guarantee of liquidity, pricing or timing. Physical delivery requires separate arrangements.",
+        "assertion": "The governing public description does not establish a final realizable USD sale price and end-to-end settlement for the physical redemption branch at the requested $1 million notional."
+      }
+    },
+    {
+      "_order": 1471,
+      "id": "source:22a276185214e067981ee32c",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming.md",
+        "observedAt": "2026-10-09T11:54:20Z",
+        "datumAsOf": null,
+        "location": "Redeeming XAGm for stablecoins; physical redemption",
+        "excerpt": "Stablecoin orders require an accepted quote and slippage limit; settlement within T+3 follows execution. Physical redemption has a 2,100 XAGm minimum and pickup or delivery arrangements.",
+        "assertion": "A conditional stablecoin-sale branch is not a final-USD certificate for the physical-to-USD modeled route. Physical metal quantities cannot be equated to cash output."
+      }
+    },
+    {
+      "_order": 1472,
+      "id": "source:025c61e81dc899b2648ccf99",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/faq.md",
+        "observedAt": "2026-10-09T11:54:20Z",
+        "datumAsOf": null,
+        "location": "Redemption and fees",
+        "excerpt": "Supported stablecoins are USDC and USDT; physical bar redemption is subject to inventory availability; redemption fee is 0.50%.",
+        "assertion": "A stated issuer fee and supported payment assets do not disclose an executable physical-sale quote, all-in sale costs or a final cash settlement bound."
+      }
+    },
+    {
+      "_order": 2286,
+      "id": "source:36adcacf0efa4ba1c4b353ad",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming.md",
+        "observedAt": "2026-10-29T19:26:55Z",
+        "datumAsOf": null,
+        "location": "Redemption Process, step 12",
+        "excerpt": "After order execution, Matrixdock will provide you with the final transaction price and the corresponding stablecoin amount. The stablecoins will be sent within T+3.",
+        "assertion": "The issuer publishes a T+3 payout window measured from order execution only; the quote-acceptance and execution leg carries no printed maximum."
+      }
+    },
+    {
+      "_order": 2287,
+      "id": "source:d75e216d09ea88777ece7454",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming.md",
+        "observedAt": "2026-10-29T19:26:55Z",
+        "datumAsOf": null,
+        "location": "Redemption Process, steps 8-11",
+        "excerpt": "If the trading price is within your set maximum slippage, the order will be executed immediately. If the price is outside your set maximum slippage during the trading hours, your order will be canceled. Matrixdock will contact you to provide a new quote or initiate a refund.",
+        "assertion": "Execution is described as immediate during the published trading window, and a cancelled order waits for a replacement quote or refund with no stated deadline, so no end-to-end completed-payout maximum is disclosed."
+      }
+    },
+    {
+      "_order": 2288,
+      "id": "source:0a3cd6269c5853b325bc710c",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/faq.md",
+        "observedAt": "2026-10-29T19:26:55Z",
+        "datumAsOf": null,
+        "location": "Which assets can XAGm be redeemed into? - Redeeming into Stablecoins",
+        "excerpt": "You are able to redeem XAGm directly with Matrixdock into supported stablecoins such as USDC and USDT. Matrixdock will perform the sale of physical bars and transfer the stablecoins to your wallet.",
+        "assertion": "The FAQ restates the direct stablecoin redemption route without any completion window, SLA or deadline."
+      }
+    },
+    {
+      "_order": 2538,
+      "id": "source:40a8a4364d23471ff978375e",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/smart-contract/contract-address.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Contract Address / Ethereum and SUI tables",
+        "excerpt": "MTokenMain 0x123ffe0a3C62878dcbee2742227dc8990058d9E1 ... OTW 0x64bddec0f898ccaa022b8a6e0a5f75d80f53177b87a9795dd15aefe9ac12ee6c::xagm::XAGM",
+        "assertion": "XAGm's published contract table lists only the Ethereum MTokenMain and the Sui coin type. It identifies no messenger contract, cross-chain administrator, owner policy, time-lock duration, cap or claim-impairment scope for the XAGm cross-chain path."
+      }
+    },
+    {
+      "_order": 2539,
+      "id": "source:859532fb1a61cbd159ff800a",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/announcements/discontinuation-of-xaum-support-on-polygon-hashkey-chain-and-tron.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Announcements / Discontinuation of XAUm Support on Polygon, HashKey Chain, and Tron",
+        "excerpt": "As of August 7, 2026, the XAUm deployments on the following three networks have been discontinued: Polygon, HashKey Chain, Tron ... the official cross-chain channels between these three networks and all other networks have been closed.",
+        "assertion": "The announcements surface publishes network discontinuations and contract guidance. It publishes no cross-chain control roster, incident register or status history for the remaining bridge deployments."
+      }
+    },
+    {
+      "_order": 2540,
+      "id": "source:009ddeffd8dbf168e50f6bd2",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/smart-contract/contract-address",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Contract Address / Contract Description",
+        "excerpt": "Messenger Contract The adaptor contract that connects XAUm to cross-chain protocols. Users call this contract when sending tokens and mint budgets to remote chains. Currently, this contract uses Chainlink's CCIP and LayerZero.",
+        "assertion": "XAUm's documentation names its messenger adaptor and CCIP/LayerZero and states that privileged operations are time-locked, but publishes no delay value, signer roster, quorum, cap or economic-loss scope for the messenger or its owner."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 680,
+      "id": "surface:cadc6c71e50dd7f3713f9484",
+      "value": "https://www.matrixdock.com/xagm"
+    },
+    {
+      "_order": 681,
+      "id": "surface:842bb31093cf2238fbcca368",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/faq.md"
+    },
+    {
+      "_order": 682,
+      "id": "surface:261a6b9ca84eb1736cb9edc9",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming.md"
+    },
+    {
+      "_order": 683,
+      "id": "surface:9d7b38ac27481f816b03919f",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/physical-silver-vault-audit.md"
+    },
+    {
+      "_order": 684,
+      "id": "surface:bc54ce07ec91c32ca037e6ec",
+      "value": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FTRQNUC7Hw1k5EyWrxUrR%2FMatrixdock%20Silver%20XAGm%20Whitepaper.pdf?alt=media&token=cad709b6-47f1-427d-ad14-443fa5cd76e1"
+    },
+    {
+      "_order": 2719,
+      "id": "surface:8760e68ccb4e320a3b9a5546",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/physical-silver-vault-audit"
+    },
+    {
+      "_order": 2721,
+      "id": "surface:a15c02c1d323b054cb1131ac",
+      "value": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2Frlo39Pv6A1ZIVdLEROOh%2FMatrixdock%20Silver%20Bureau%20Veritas%20Audit%20Jul%202026.pdf?alt=media"
+    },
+    {
+      "_order": 2724,
+      "id": "surface:111d8672486e4767516c3cdb",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/smart-contract/por-and-mint-budget.md"
+    },
+    {
+      "_order": 2725,
+      "id": "surface:c992266397736a5263f2b0c7",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/token-design.md"
+    },
+    {
+      "_order": 2785,
+      "id": "surface:bde0d81ebf2678be9dda2532",
+      "value": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FTRQNUC7Hw1k5EyWrxUrR%2FMatrixdock%20Silver%20XAGm%20Whitepaper.pdf?alt=media"
+    },
+    {
+      "_order": 3398,
+      "id": "surface:6c53269f72554e2d8772ae74",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/smart-contract/contract-address"
+    },
+    {
+      "_order": 3399,
+      "id": "surface:d0e593fb0c35b93ce86b332b",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/smart-contract/contract-address.md"
+    },
+    {
+      "_order": 3400,
+      "id": "surface:e89b9ac5a2d5d9c7eb183a3f",
+      "value": "https://www.matrixdock.com/transparency/underlying-assets?type=xaum&language=en"
+    },
+    {
+      "_order": 3401,
+      "id": "surface:287bd1ac8b96bb1c13aa0188",
+      "value": "https://www.matrixdock.com/transparency/underlying-assets?type=xagm&language=en"
+    }
+  ]
+}

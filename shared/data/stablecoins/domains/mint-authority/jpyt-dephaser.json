@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "JPYT is a non-upgradeable OpenZeppelin AccessControlEnumerable ERC-20 with mint() gated on MINTER_ROLE and no supply cap. On each chain MINTER_ROLE is held by exactly one contract, the DePhaser DepositManager, itself an ERC-1967/UUPS proxy that mints JPYT against USDT (Optimism) or USDC (Base) deposits routed into Aave. DEFAULT_ADMIN_ROLE is the role admin of MINTER_ROLE and is held by a single EOA per chain, so that EOA can grant MINTER_ROLE to any address (including itself) in one transaction and then mint without bound. Each DepositManager proxy is separately upgradeable by its own DEFAULT_ADMIN EOA, which can self-grant UPGRADER_ROLE and replace the mint implementation.",
+    "summary": "JPYT is a non-upgradeable OpenZeppelin AccessControlEnumerable ERC-20 with mint() gated on MINTER_ROLE and no supply cap. On each chain MINTER_ROLE is held by exactly one contract, the DePhaser DepositManager, itself an ERC-1967/UUPS proxy that mints JPYT against USDT (Optimism) or USDC (Base) deposits routed into Aave. DEFAULT_ADMIN_ROLE is the role admin of MINTER_ROLE and is held by a single EOA per chain, so that EOA can grant MINTER_ROLE to any address (including itself) in one transaction and then mint without bound. Each DepositManager proxy is separately upgradeable by its own DEFAULT_ADMIN EOA, which can self-grant UPGRADER_ROLE and replace the mint implementation. A separate operator EOA on each chain holds OPERATOR_ROLE on the DepositManager and can replace the price feeds that size each mint (USDT/USD and JPY/USD on Optimism, USDC/USD on Base) with no allowlist, price bound or delay. On Base the DepositManager admin EOA holds the same role.",
     "controls": [
       {
         "chain": "optimism",
@@ -148,7 +148,91 @@
             "url": "https://base.blockscout.com/address/0xc47da4cb96ce65a96844a01bfae509f9d5454534?tab=contract"
           }
         ],
-        "evidence": "At Base block 48,621,794: UPGRADER_ROLE has never been granted on the Base DepositManager (0x0eab9d…), and DEFAULT_ADMIN_ROLE is currently held by EOA 0x5642c7c728b10c0ddb258783e242833871b5352b (granted at block 45,594,302; the earlier holder 0xc584ac10… was revoked at block 45,594,338, hasRole confirms only 0x5642… is current). getRoleAdmin(UPGRADER_ROLE)=DEFAULT_ADMIN_ROLE, so this EOA can self-grant UPGRADER_ROLE and replace implementation 0xf3b4eaaa9660143712fa3b3ebf5f460e3e8ea2cb. Upgrade-only: it holds no role on the JPYT token itself."
+        "evidence": "At Base block 48,621,794: UPGRADER_ROLE has never been granted on the Base DepositManager (0x0eab9d…), and DEFAULT_ADMIN_ROLE is currently held by EOA 0x5642c7c728b10c0ddb258783e242833871b5352b (granted at block 45,594,302; the earlier holder 0xc584ac10… was revoked at block 45,594,338, hasRole confirms only 0x5642… is current). getRoleAdmin(UPGRADER_ROLE)=DEFAULT_ADMIN_ROLE, so this EOA can self-grant UPGRADER_ROLE and replace implementation 0xf3b4eaaa9660143712fa3b3ebf5f460e3e8ea2cb. Upgrade-only: it holds no role on the JPYT token itself. Since Base block 50,863,020 (2026-09-04) this EOA also holds OPERATOR_ROLE on the DepositManager, so it can replace the USDC/USD feed that sizes each mint directly, without an upgrade."
+      },
+      {
+        "chain": "optimism",
+        "address": "0x3ee25fb2cf8e8c1fce1f7ed2672c95d6af85d208",
+        "deploymentRefs": [
+          "optimism:0xc47da4cb96ce65a96844a01bfae509f9d5454534"
+        ],
+        "label": "JPYT DepositManager operator, Optimism",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds OPERATOR_ROLE on the DepositManager: can replace the USDT/USD and JPY/USD feeds that size each mint, with no bound on the price they report.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 161208011,
+        "sources": [
+          {
+            "label": "JPYT DepositManager (Optimism)",
+            "url": "https://optimistic.etherscan.io/address/0x77c1e40f5e7bb19c34d81f986fb13fe655f23cd9"
+          },
+          {
+            "label": "UsdtDepositManager verified implementation (Optimism)",
+            "url": "https://optimism.blockscout.com/address/0xb46aaeeb63aa3c41728f348e06d8c4db7c5ee9f5?tab=contract"
+          }
+        ],
+        "evidence": "At Optimism block 161,208,011, hasRole(OPERATOR_ROLE) on DepositManager 0x77c1e40f5e7bb19c34d81f986fb13fe655f23cd9 returns true for this address and eth_getCode is empty, so it is a single key with no multisig or timelock. Verified source lets this role replace the USDT/USD and JPY/USD feeds through setPriceFeed, rejecting only a zero address or zero decimals, with no allowlist, price bound or delay. Each deposit mints JPYT at the rate those two feeds report. Redemptions pay out at the pool-average rate, so the mint rate also affects the collateral behind existing JPYT. The role can also set the deposit fee (up to 1%) and the withdrawal cooldown (1 to 100 blocks) and withdraw collected fees and the Aave yield surplus. DEFAULT_ADMIN_ROLE on the DepositManager (0x32d55717901ac132049de8a3e82db03b255091e0) administers the role."
+      },
+      {
+        "chain": "base",
+        "address": "0x2bcb2b4fb8110f2960403f0d9011a6e1d2d6b218",
+        "deploymentRefs": [
+          "base:0xc47da4cb96ce65a96844a01bfae509f9d5454534"
+        ],
+        "label": "JPYT DepositManager operator, Base",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds OPERATOR_ROLE on the DepositManager: can replace the USDC/USD feed that sizes each mint, with no bound on the price it reports.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 74122176,
+        "sources": [
+          {
+            "label": "JPYT DepositManager (Base)",
+            "url": "https://basescan.org/address/0x0eab9d66adb8527cd7c0e7e7c1782580431ec276"
+          },
+          {
+            "label": "UsdcDepositManager verified implementation (Base)",
+            "url": "https://base.blockscout.com/address/0xf3b4eaaa9660143712fa3b3ebf5f460e3e8ea2cb?tab=contract"
+          }
+        ],
+        "evidence": "At Base block 74,122,176, hasRole(OPERATOR_ROLE) on DepositManager 0x0eab9d66adb8527cd7c0e7e7c1782580431ec276 returns true for this address and eth_getCode is empty, so it is a single key with no multisig or timelock. Verified source lets this role replace the USDC/USD feed through setPriceFeed, rejecting only a zero address or zero decimals, with no allowlist, price bound or delay. Each deposit mints JPYT at the rate given by that feed and Pyth USD/JPY. Redemptions pay out at the pool-average rate, so the mint rate also affects the collateral behind existing JPYT. The role can also set the deposit fee (up to 1%) and the withdrawal cooldown (1 to 100 blocks) and withdraw collected fees and the Aave yield surplus. DEFAULT_ADMIN_ROLE on the DepositManager (0x5642c7c728b10c0ddb258783e242833871b5352b) administers the role."
+      },
+      {
+        "chain": "base",
+        "address": "0x5642c7c728b10c0ddb258783e242833871b5352b",
+        "deploymentRefs": [
+          "base:0xc47da4cb96ce65a96844a01bfae509f9d5454534"
+        ],
+        "label": "JPYT DepositManager admin acting as operator, Base",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The Base DepositManager admin also holds OPERATOR_ROLE: can replace the USDC/USD feed that sizes each mint, with no bound on the price it reports.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 74125660,
+        "sources": [
+          {
+            "label": "JPYT DepositManager (Base)",
+            "url": "https://basescan.org/address/0x0eab9d66adb8527cd7c0e7e7c1782580431ec276"
+          },
+          {
+            "label": "UsdcDepositManager verified implementation (Base)",
+            "url": "https://base.blockscout.com/address/0xf3b4eaaa9660143712fa3b3ebf5f460e3e8ea2cb?tab=contract"
+          }
+        ],
+        "evidence": "At Base block 74,125,660, hasRole(OPERATOR_ROLE) on DepositManager 0x0eab9d66adb8527cd7c0e7e7c1782580431ec276 returns true for this address, which is also its DEFAULT_ADMIN_ROLE holder. The role was granted at Base block 50,863,020 (2026-09-04). It carries the same feed, fee and cooldown powers as the other Base operator, with no multisig or timelock."
       }
     ],
     "upgradeability": {

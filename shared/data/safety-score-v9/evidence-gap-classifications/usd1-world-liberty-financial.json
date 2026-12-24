@@ -1,0 +1,467 @@
+{
+  "entries": [
+    {
+      "_order": 429,
+      "id": "rs-081-usd1-exit-cost-20261029",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:usd1-world-liberty-financial:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:49Z",
+      "reviewer": "SprintRS081 research sprint 2026-10-29 (RS-081)",
+      "sourcesRefs": [
+        "source:22ac212a64a89f44582458bc",
+        "source:b3e3e48ae99ccd6317fb9f94",
+        "source:561d4b6a64f42dd0bd97b4e3",
+        "source:43c5a2549d3e8eecb134c80f",
+        "source:29011daf5bee772431632551"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:283ad168d670f52182a98b6c",
+        "surface:fe3468f39c21a738a87e7eab",
+        "surface:b5533a2498369d07c83d3576"
+      ],
+      "rationale": "USD1 redemption with the issuer is a 1:1 exchange for an eligible BitGo Accountholder, but no fee is ever stated: the USD1 Terms defer exchange fees to an unpublished Stablecoin Services Agreement and to transaction-time disclosure, reserve unilateral modification, and the WLFI FAQ quotes no cost. The same-notional redemption cost remains issuer nondisclosure rather than an unpublished-value gap in Pharos."
+    },
+    {
+      "_order": 430,
+      "id": "rs-081-usd1-exit-settlement-20261029",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:usd1-world-liberty-financial:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:49Z",
+      "reviewer": "SprintRS081 research sprint 2026-10-29 (RS-081)",
+      "sourcesRefs": [
+        "source:22ac212a64a89f44582458bc",
+        "source:b3e3e48ae99ccd6317fb9f94",
+        "source:561d4b6a64f42dd0bd97b4e3",
+        "source:43c5a2549d3e8eecb134c80f",
+        "source:29011daf5bee772431632551"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:283ad168d670f52182a98b6c",
+        "surface:fe3468f39c21a738a87e7eab",
+        "surface:b5533a2498369d07c83d3576"
+      ],
+      "rationale": "The USD1 Terms place redemption 'timing' inside an unpublished Stablecoin Services Agreement, and the issuer risk disclosures say redemption 'may be deferred or suspended in certain circumstances' when liquidity is stressed. No settlement deadline, business-day window, queue rule or SLA is published on the BitGo terms or the World Liberty documentation site."
+    },
+    {
+      "_order": 431,
+      "id": "uw-usd1-world-liberty-financial-3220f679b27f2e5c",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:02bda6eab15198db613db733",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:04Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R05)",
+      "sourcesRefs": [
+        "source:24098d83f6097c26e86f08ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f8469daae29b38979c99f6d8",
+        "surface:6e22f30a991522689f322293",
+        "surface:4daa8a8570788a398fe4a0b3",
+        "surface:b5533a2498369d07c83d3576",
+        "surface:47139feedb02a58b9ceca822"
+      ],
+      "rationale": "The exact maturityDaysMax of the admitted 100% other-class aggregate Treasury/MMF/cash slice is not disclosed. Note B limits cash-equivalent investments to three months from purchase, but separately includes perpetual government fund shares (CUSIP 31607A703). A cash-only bound, fund WAM or underlying security limit does not bound every claim in this live aggregate; no fabricated zero/90-day maturity or dated-to-live split."
+    },
+    {
+      "_order": 1371,
+      "id": "campaign-l25-usd1-redemption-capacity-nondisclosure",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:usd1-world-liberty-financial:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "reviewedAt": "2026-10-10T23:34:31Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L25USDai)",
+      "sourcesRefs": [
+        "source:09ccbab18238588be25755b3",
+        "source:1f9698ab89316cf2369cb6a1",
+        "source:585118c6dad0fd1f7086efa5"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:a114110c2233421e68ed8625",
+        "surface:4daa8a8570788a398fe4a0b3",
+        "surface:c232a838a62e57f3ff8d5bcd"
+      ],
+      "rationale": "The retrieved USD1-specific Additional Terms, binding BitGo redemption terms and World Liberty interface terms do not disclose a fixed same-notional executable redemption capacity, current queue depth, daily limit, or committed liquidity amount for the institutional offchain-issuer route. Discretionary transaction limits and liquidity-related deferral remain explicit. Neither aggregate reserves nor a modeled capacity curve establishes a source-guaranteed executable capacity; the datum remains null with researched non-disclosure, not a new A/B exclusion."
+    },
+    {
+      "_order": 1848,
+      "id": "rs2-023-usd1-3592-ea9f1b38",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "componentKey": "control:bridge-meta:usd1-world-liberty-financial:35926888478f84727780",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "control:bridge-meta:usd1-world-liberty-financial:35926888478f84727780",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:a7786a62eb2265c1e4d058c7",
+        "source:9f12f2c45ead747edb9b2dbd",
+        "source:35f1910923799231c4ba3942",
+        "source:cf7e4b85adf71f19244a1615"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:525d72547cc078baba91a08e",
+        "surface:f0abba01b4ed9160b9974477",
+        "surface:d6df7e555619ab81ac816504",
+        "surface:c655ac163b95c014b5feb37d",
+        "surface:0d5c126f50300b1d59164626",
+        "surface:dd789b4b3807abfa4e7c3172",
+        "surface:db38cd31e9de929f52458a1c"
+      ],
+      "rationale": "The Ethereum USD1 lane compiles as one merged bridge-meta control (bridge-meta:usd1-world-liberty-financial:35926888478f84727780, deployment ethereum:0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d) over the authored CCIP current and legacy pools. WLFI and BitGo publish issuance, reserve-attestation and freeze policy only: BitGo issues and mints USD1 and WLFI states it does not control minting approvals; cross-chain movement is described as 'powered by Chainlink CCIP' with a token-address table and explorer links. No CCIP pool/onRamp administrator, DVN or executor configuration, lane peer mapping, rate limit, cap value, economic-loss scope or deployment-scoped incident disposition is published, and the complete documentation index carries no control, administrator, audit or status page. This records issuer non-disclosure only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound for this lane, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1849,
+      "id": "rs2-023-usd1-816c-11747e2c",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "componentKey": "control:bridge-meta:usd1-world-liberty-financial:816ca1644332a537b8d5",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "control:bridge-meta:usd1-world-liberty-financial:816ca1644332a537b8d5",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:a7786a62eb2265c1e4d058c7",
+        "source:9f12f2c45ead747edb9b2dbd",
+        "source:35f1910923799231c4ba3942",
+        "source:cf7e4b85adf71f19244a1615"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:525d72547cc078baba91a08e",
+        "surface:f0abba01b4ed9160b9974477",
+        "surface:d6df7e555619ab81ac816504",
+        "surface:c655ac163b95c014b5feb37d",
+        "surface:0d5c126f50300b1d59164626",
+        "surface:dd789b4b3807abfa4e7c3172",
+        "surface:db38cd31e9de929f52458a1c"
+      ],
+      "rationale": "The BNB Chain USD1 lane compiles as the merged bridge-meta control bridge-meta:usd1-world-liberty-financial:816ca1644332a537b8d5 (deployment bsc:0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d) over the authored usd1-bnb-ccip-current-pool. The issuer surfaces name Chainlink CCIP as the transport and list the BEP20 token address only; nothing is published about the pool administrator, DVN/executor set, peer mapping, rate limit, cap semantics, raiseable-cap authority, economic-loss scope or any deployment-scoped incident disposition for this lane, and BSC appears in no control or status page. This records issuer non-disclosure only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound for this lane, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1850,
+      "id": "rs2-023-usd1-inv-bf16ea8d",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "componentKey": "deployment-controls",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "deployment-controls",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:a7786a62eb2265c1e4d058c7",
+        "source:9f12f2c45ead747edb9b2dbd",
+        "source:35f1910923799231c4ba3942",
+        "source:092ed88dd90ad950a8258dff",
+        "source:cf7e4b85adf71f19244a1615"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:525d72547cc078baba91a08e",
+        "surface:f0abba01b4ed9160b9974477",
+        "surface:d6df7e555619ab81ac816504",
+        "surface:c655ac163b95c014b5feb37d",
+        "surface:0d5c126f50300b1d59164626",
+        "surface:dd789b4b3807abfa4e7c3172",
+        "surface:db38cd31e9de929f52458a1c"
+      ],
+      "rationale": "The USD1 control inventory is not admitted as known because the issuer publishes no control inventory at all for its eleven documented deployments: the docs describe BitGo issuance and Chainlink CCIP transport, list token addresses, and disclose freeze/block rights in the risk disclosures, but publish no administrator or role-holder identities, no reconciliation or mint-accounting semantics, no cap values, no economic-loss scope and no deployment-scoped incident register. The compiled deployment-controls component therefore remains bounded-unknown rather than resolved. This records issuer non-disclosure only: it asserts no incident-free finding, no complete-control claim and no economic-loss bound, and leaves the inventory gap open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 486,
+      "id": "source:24098d83f6097c26e86f08ff",
+      "value": {
+        "url": "https://landing.bitgo.com/rs/552-OGK-141/images/USD1_Reserve_Attestation_Report_August_2026.pdf?version=0",
+        "observedAt": "2026-10-03T23:00:54Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Note B, Government Money Market funds, page 6",
+        "excerpt": "Government Money Market funds, at net asset value, hold investments in cash, cash equivalents, and short-term debt securities.",
+        "assertion": "No scalar maximum maturity of the entire live-adapter cash/Treasury/fund-share envelope is stated."
+      }
+    },
+    {
+      "_order": 1561,
+      "id": "source:09ccbab18238588be25755b3",
+      "value": {
+        "url": "https://www.bitgo.com/legal/bitgo-additional-terms",
+        "observedAt": "2026-10-10T23:34:31Z",
+        "datumAsOf": "2026-03-25",
+        "location": "Fiat Referenced Coins / USD1",
+        "excerpt": "Issuer: BitGo Bank & Trust, N.A.",
+        "assertion": "The Additional Terms identify USD1 as the Fiat Referenced Coin issued by BitGo Bank & Trust, N.A.; no numeric redemption capacity or transaction limit is stated."
+      }
+    },
+    {
+      "_order": 1562,
+      "id": "source:1f9698ab89316cf2369cb6a1",
+      "value": {
+        "url": "https://www.bitgo.com/legal/bitgo-coin-minting-services-terms/",
+        "observedAt": "2026-10-10T23:34:31Z",
+        "datumAsOf": "2026-03-25",
+        "location": "II.4(B) Redeeming; II.6 Minting Services Fees; III.7(I) Fiat reserve liquidity risks",
+        "excerpt": "BitGo reserves the right to impose transaction limits, in its sole discretion",
+        "assertion": "Public terms make redemption conditional on a compliant request and permit discretionary transaction limits and liquidity-related deferral or suspension, without publishing an executable dollar amount for a fixed notional and horizon."
+      }
+    },
+    {
+      "_order": 1563,
+      "id": "source:585118c6dad0fd1f7086efa5",
+      "value": {
+        "url": "https://docs.worldlibertyfinancial.com/legal/terms-of-service.md",
+        "observedAt": "2026-10-10T23:34:31Z",
+        "datumAsOf": "2026-10-01",
+        "location": "2.2 Services Provided by Third-Party Providers",
+        "excerpt": "The issuance, redemption purchase or sale of USD1 is provided by BitGo",
+        "assertion": "The issuer interface terms delegate USD1 issuance and redemption to BitGo and do not supply a separate numeric capacity commitment."
+      }
+    },
+    {
+      "_order": 2117,
+      "id": "source:22ac212a64a89f44582458bc",
+      "value": {
+        "url": "https://www.bitgo.com/usd1-terms",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": "2026-01-08",
+        "location": "Section 2.F.i (Fees and Payments — Exchange Fees)",
+        "excerpt": "Exchange Fees. BitGo will assess any exchange fees in a manner consistent with the Stablecoin Services Terms and will disclose such fees to Accountholders at the time of the transaction.",
+        "assertion": "The redemption fee is deferred to a separate Stablecoin Services Agreement and disclosed only at transaction time; no amount, percentage, formula, tier or waiver is published."
+      }
+    },
+    {
+      "_order": 2118,
+      "id": "source:b3e3e48ae99ccd6317fb9f94",
+      "value": {
+        "url": "https://www.bitgo.com/usd1-terms",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": "2026-01-08",
+        "location": "Section 2.E (Redeeming USD1)",
+        "excerpt": "Details regarding eligibility, timing, and other conditions related to submitting redemption requests to BitGo appear in the Stablecoin Services Agreement.",
+        "assertion": "Redemption timing and settlement conditions are not in the USD1 Terms; they are deferred to an agreement the issuer does not publish."
+      }
+    },
+    {
+      "_order": 2119,
+      "id": "source:561d4b6a64f42dd0bd97b4e3",
+      "value": {
+        "url": "https://www.bitgo.com/usd1-terms",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": "2026-01-08",
+        "location": "Section 2.F.iii (Modification) and Section 2.C.iv",
+        "excerpt": "We reserve the right to modify our fee structure at any time. Any such changes will be effective upon posting on our website ... BitGo reserves the right to impose transaction limits, in compliance with applicable law and/or BitGo's compliance policies",
+        "assertion": "The fee structure is unilaterally modifiable and unpublished, and transaction limits may be imposed, so no current fee value can be derived from the terms."
+      }
+    },
+    {
+      "_order": 2120,
+      "id": "source:43c5a2549d3e8eecb134c80f",
+      "value": {
+        "url": "https://docs.worldlibertyfinancial.com/resources/faq",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": null,
+        "location": "USD1 — 'Can I convert my USD1 into fiat currency?'",
+        "excerpt": "Eligible customers of BitGo may redeem USD1 for an equivalent amount of USD directly from BitGo. Other holders of USD1 may be able to exchange USD1 via the various exchanges, platforms, and regulated custodians that have agreed to support the exchange of USD1 for USD, subject to their terms and eligibility requirements.",
+        "assertion": "The issuer FAQ describes 1:1 redemption for eligible BitGo customers and publishes no fee, minimum or settlement window for that route."
+      }
+    },
+    {
+      "_order": 2121,
+      "id": "source:29011daf5bee772431632551",
+      "value": {
+        "url": "https://docs.worldlibertyfinancial.com/usd1-token/usd1-risk-disclosures",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": "2026-03-03",
+        "location": "Risk disclosure 'Reserves may be subject to liquidity risks'",
+        "excerpt": "A rapid spike in USD1 redemption requests may outpace liquidity, leading to delays, forced asset sales, or a run on USD1. As a consequence, it is possible that the redemption of USD1 may be deferred or suspended in certain circumstances.",
+        "assertion": "The issuer states redemption may be deferred or suspended and publishes no committed settlement interval or deadline."
+      }
+    },
+    {
+      "_order": 2524,
+      "id": "source:092ed88dd90ad950a8258dff",
+      "value": {
+        "url": "https://docs.worldlibertyfinancial.com/usd1-token/usd1-risk-disclosures.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "We reserve the right to block and freeze USD1 addresses",
+        "excerpt": "BitGo reserves the right to deny access to certain USD1 addresses and, if such addresses are USD1 custodied addresses, freeze associated USD1 (temporarily or permanently) ... BitGo or WLFI Parties reserve the right to block the transfer of USD1 to and from any address on chain.",
+        "assertion": "Discloses freeze/block and operational-risk posture but no deployment-scoped incident register, no incident history and no chain-level control semantics; the page is a legal risk disclosure, not a control inventory."
+      }
+    },
+    {
+      "_order": 2525,
+      "id": "source:cf7e4b85adf71f19244a1615",
+      "value": {
+        "url": "https://docs.worldlibertyfinancial.com/llms.txt",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Public Docs index",
+        "excerpt": "- [What is USD1?] ... - [Minting] ... - [Contract Addresses] ... - [USD1 Risk Disclosures] ... - [Bridge](https://docs.worldlibertyfinancial.com/wlfi-tools/bridge.md)",
+        "assertion": "The complete published documentation index carries no bridge-control, administrator, role-holder, audit-report, status or incident page for USD1, so no issuer surface exists for the unresolved lane control identity."
+      }
+    },
+    {
+      "_order": 2526,
+      "id": "source:9f12f2c45ead747edb9b2dbd",
+      "value": {
+        "url": "https://docs.worldlibertyfinancial.com/usd1-token/contract-addresses.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Cross-chain transfers; Official contract addresses",
+        "excerpt": "USD1 supports cross-chain transfers via Chainlink CCIP (Cross-Chain Interoperability Protocol), enabling secure and seamless movement of tokens between supported networks.",
+        "assertion": "Discloses CCIP as the cross-chain transport and a table of eleven token deployments with explorer links only: no CCIP pool/onRamp or router administrator, DVN/executor set, lane peer mapping, rate limit, cap semantics or incident register."
+      }
+    },
+    {
+      "_order": 2527,
+      "id": "source:a7786a62eb2265c1e4d058c7",
+      "value": {
+        "url": "https://docs.worldlibertyfinancial.com/usd1-token/minting.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Minting",
+        "excerpt": "USD1 minting and issuance are managed by BitGo, not World Liberty Financial ... Access to minting is subject to BitGo's terms, policies, and regulatory requirements ... World Liberty Financial does not control approval decisions, availability, or minting conditions.",
+        "assertion": "Names BitGo as the sole issuer/minter under onboarding gates; publishes no minter or role-holder address, no pool/bridge administrator, no per-route cap value, no economic-loss scope and no deployment-scoped incident disposition for any USD1 deployment."
+      }
+    },
+    {
+      "_order": 2528,
+      "id": "source:35f1910923799231c4ba3942",
+      "value": {
+        "url": "https://worldlibertyfinancial.com/bridge",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Bridge",
+        "excerpt": "Easily transfer your USD1 or WLFI tokens between networks ... Easily bridge USD1 and WLFI between Ethereum, BNB Chain, Solana, and other supported networks. Fast, secure, and powered by Chainlink CCIP.",
+        "assertion": "The issuer-operated bridge front end names CCIP transport and shows transfer/activity UI only; it discloses no control inventory, authority, cap, economic-loss scope or incident history for the Ethereum or BNB Chain lanes."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1259,
+      "id": "surface:b5533a2498369d07c83d3576",
+      "value": "https://docs.worldlibertyfinancial.com/usd1-token/usd1-risk-disclosures"
+    },
+    {
+      "_order": 1260,
+      "id": "surface:f8469daae29b38979c99f6d8",
+      "value": "https://landing.bitgo.com/rs/552-OGK-141/images/USD1_Reserve_Attestation_Report_August_2026.pdf?version=0"
+    },
+    {
+      "_order": 1261,
+      "id": "surface:6e22f30a991522689f322293",
+      "value": "https://www.bitgo.com/usd1/attestations/"
+    },
+    {
+      "_order": 1262,
+      "id": "surface:47139feedb02a58b9ceca822",
+      "value": "https://institutional.fidelity.com/app/tabbed/literature/FIIS_FL_REGDOCS_CASH_DPL3.html?navId=325&productLine=3&tab=literature"
+    },
+    {
+      "_order": 2826,
+      "id": "surface:a114110c2233421e68ed8625",
+      "value": "https://www.bitgo.com/legal/bitgo-additional-terms"
+    },
+    {
+      "_order": 2827,
+      "id": "surface:c232a838a62e57f3ff8d5bcd",
+      "value": "https://docs.worldlibertyfinancial.com/legal/terms-of-service.md"
+    },
+    {
+      "_order": 3193,
+      "id": "surface:283ad168d670f52182a98b6c",
+      "value": "https://www.bitgo.com/usd1-terms"
+    },
+    {
+      "_order": 3194,
+      "id": "surface:fe3468f39c21a738a87e7eab",
+      "value": "https://docs.worldlibertyfinancial.com/resources/faq"
+    },
+    {
+      "_order": 3388,
+      "id": "surface:525d72547cc078baba91a08e",
+      "value": "https://docs.worldlibertyfinancial.com/llms.txt"
+    },
+    {
+      "_order": 3389,
+      "id": "surface:f0abba01b4ed9160b9974477",
+      "value": "https://docs.worldlibertyfinancial.com/usd1-token/what-is-usd1.md"
+    },
+    {
+      "_order": 3390,
+      "id": "surface:d6df7e555619ab81ac816504",
+      "value": "https://docs.worldlibertyfinancial.com/usd1-token/minting.md"
+    },
+    {
+      "_order": 3391,
+      "id": "surface:c655ac163b95c014b5feb37d",
+      "value": "https://docs.worldlibertyfinancial.com/usd1-token/contract-addresses.md"
+    },
+    {
+      "_order": 3392,
+      "id": "surface:0d5c126f50300b1d59164626",
+      "value": "https://docs.worldlibertyfinancial.com/usd1-token/usd1-risk-disclosures.md"
+    },
+    {
+      "_order": 3393,
+      "id": "surface:dd789b4b3807abfa4e7c3172",
+      "value": "https://worldlibertyfinancial.com/usd1"
+    },
+    {
+      "_order": 3394,
+      "id": "surface:db38cd31e9de929f52458a1c",
+      "value": "https://worldlibertyfinancial.com/bridge"
+    }
+  ]
+}

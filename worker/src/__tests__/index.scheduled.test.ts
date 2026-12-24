@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import {
   CRON_TRIGGER_SCHEDULES,
 } from "@shared/lib/cron-jobs";
-import { getScheduledWorkerRoleForExpression } from "@shared/lib/scheduled-runner-registry";
+import { SCHEDULED_SLOT_PLANS_BY_SCHEDULE } from "@shared/lib/scheduled-runner-registry";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import type * as V9SlotWindow from "../lib/v9-slot-window";
@@ -507,6 +507,7 @@ describe("worker.scheduled", () => {
       throw new Error("scheduled smoke attempted a live fetch");
     });
     const db = mockD1([
+      { match: "key GLOB 'daily-digest:twitter-sent:*'", rows: [] },
       { match: "FROM cron_runs", rows: [] },
       { match: "FROM cron_slot_executions", rows: [] },
       { match: "FROM stability_index WHERE computed_at", rows: [{ present: 1 }], first: { present: 1 } },
@@ -542,7 +543,7 @@ describe("worker.scheduled", () => {
 
       for (const [index, [, cron]] of schedules.entries()) {
         const { ctx, waits } = makeExecutionContext();
-        const owner = getScheduledWorkerRoleForExpression(cron);
+        const owner = SCHEDULED_SLOT_PLANS_BY_SCHEDULE[cron]!.worker;
         const entry = owner === "public" ? worker : heavyWorker;
         await entry.scheduled(
           {

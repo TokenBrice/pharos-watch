@@ -20,20 +20,23 @@ import { handleDailyDigest } from "../daily-digest";
 it("forwards history/cursors through the lazy route and traverses tied timestamps at a stable insertion horizon", async () => {
   const { sqlite, db } = createLatestSchemaSqlite();
   try {
+    const now = Math.floor(Date.now() / 1000);
     const insert = sqlite.prepare("INSERT INTO daily_digest (digest_text, generated_at, input_data, digest_meta) VALUES (?, ?, '{}', ?)");
     for (let edition = 1; edition <= 400; edition++) {
-      insert.run(`Daily ${edition}`, 1_700_000_000 + Math.floor((edition - 1) / 2), null);
+      insert.run(`Daily ${edition}`, now - (199 - Math.floor((edition - 1) / 2)) * 86_400 - 300, null);
     }
-    insert.run("Hidden", 1_699_999_999, '{"internal":true,"type":"weekly"}');
+    insert.run("Hidden", now - 500 * 86_400, '{"internal":true,"type":"weekly"}');
     const route = PUBLIC_STATIC_ROUTES.find((entry) => entry.endpoint.key === "digest-archive")!;
     const load = async (cursor: string | null) => {
-      const url = new URL(`https://api.example.com/api/digest-archive?${cursor ? `cursor=${cursor}&` : ""}history=all`);
+      const url = digestArchiveUrl(`?${cursor ? `cursor=${cursor}&` : ""}history=all`);
       expect(createEdgeCacheContext(new Request(url), url).cacheKey.url).toBe(url.toString());
       const response = await route.handler({
         url, db, request: new Request(url), trustedAdmin: false,
         execCtx: makeExecutionContext().ctx,
       });
       expect(response.status).toBe(200);
+      expect(response.headers.get("X-Data-Freshness")).toBe("fresh");
+      expect(response.headers.get("Cache-Control")).not.toBe("no-store");
       return DigestArchiveResponseSchema.parse(await response.json());
     };
     const first = await load(null);
@@ -41,8 +44,8 @@ it("forwards history/cursors through the lazy route and traverses tied timestamp
     expect(first.pagination).toMatchObject({ total: 401, scanned: 365 });
     expect(first.pagination?.nextCursor).toEqual(expect.any(String));
     // Neither a newer publication nor a later backdated insert belongs to this run.
-    insert.run("Concurrent newest", 1_800_000_000, null);
-    insert.run("Concurrent backdated", 1_700_000_000, null);
+    insert.run("Concurrent newest", now + 3_600, null);
+    insert.run("Concurrent backdated", now - 400 * 86_400, null);
     const second = await load(first.pagination!.nextCursor);
     expect(second.pagination).toEqual({
       horizon: first.pagination!.horizon, total: 401, scanned: 401, nextCursor: null,
@@ -56,7 +59,7 @@ it("forwards history/cursors through the lazy route and traverses tied timestamp
     );
     // A deletion inside the captured history must not look like a complete page.
     sqlite.prepare("DELETE FROM daily_digest WHERE digest_text = 'Daily 1'").run();
-    const continuation = new URL("https://api.example.com/api/digest-archive?history=all");
+    const continuation = digestArchiveUrl("?history=all");
     continuation.searchParams.set("cursor", first.pagination!.nextCursor!);
     const interrupted = await handleDigestArchive(db, continuation);
     expect(interrupted.status).toBe(409);
@@ -94,7 +97,7 @@ it("projects the weekly observation window only from a valid dated pair", async 
 it.each(["?cursor=1.2.3.4.5", "?history=all&cursor=bad", "?history=all&cursor=1.1.1.1.1", "?history=partial"])(
   "rejects invalid archive traversal parameters %s",
   async (query) => {
-    const response = await handleDigestArchive(mockD1([]), new URL(`https://api.example.com/api/digest-archive${query}`));
+    const response = await handleDigestArchive(mockD1([]), digestArchiveUrl(query));
     expect(response.status).toBe(400);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   },
@@ -193,7 +196,7 @@ it.each([false, true])("matches raw-input archive output and diagnostics with bo
     const db = createSqliteD1(sqlite, {
       onAll: (sql) => { projectedRows = sqlite.prepare(sql).all(); },
     });
-    const url = new URL(`https://api.example.com/api/digest-archive${completeHistory ? "?history=all" : ""}`);
+    const url = digestArchiveUrl(`${completeHistory ? "?history=all" : ""}`);
     const projectedResponse = await handleDigestArchive(db, url);
     const projected = await projectedResponse.json() as {
       digests: Array<{ digestTitle: string; riskSignal: Record<string, unknown> | null }>;
@@ -237,6 +240,10 @@ it.each([false, true])("matches raw-input archive output and diagnostics with bo
   }
 });
 
+function digestArchiveUrl(query = "") {
+  return new URL(`https://api.example.com/api/digest-archive${query}`);
+}
+
 describe("handleDigestArchive", () => {
   it("returns 200 with empty digests when no data", async () => {
     const db = mockD1([{ match: "FROM daily_digest", rows: [] }]);
@@ -244,7 +251,7 @@ describe("handleDigestArchive", () => {
     const body = (await readJsonResponse(res, 200)) as { digests: unknown[] };
     expect(body.digests).toEqual([]);
     expect(body).not.toHaveProperty("pagination");
-    const history = await handleDigestArchive(db, new URL("https://api.example.com/api/digest-archive?history=all"));
+    const history = await handleDigestArchive(db, digestArchiveUrl("?history=all"));
     expect(await history.json()).toMatchObject({
       digests: [], pagination: { horizon: 0, total: 0, scanned: 0, nextCursor: null },
     });
@@ -400,7 +407,7 @@ describe("handleDigestArchive", () => {
         // this value, so an unguarded read would abort the whole statement.
         insert.run("Unreadable metadata", "Unreadable metadata", 1_760_086_400, "{}", "{bad");
         insert.run("Weekly edition", "Weekly edition", 1_760_172_800, "{}", '{"type":"weekly"}');
-        const url = new URL(`https://api.example.com/api/digest-archive${completeHistory ? "?history=all" : ""}`);
+        const url = digestArchiveUrl(`${completeHistory ? "?history=all" : ""}`);
         const body = DigestArchiveResponseSchema.parse(await readJsonResponse(await handleDigestArchive(db, url), 200));
         const byTitle = new Map(body.digests.map((digest) => [digest.digestTitle, digest]));
         // Readable editions survive regardless of the unparseable row.

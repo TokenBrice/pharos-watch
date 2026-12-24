@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { CronStatus } from "@shared/types/status/cron";
@@ -107,7 +108,7 @@ describe("TelegramBotStats", () => {
   it("renders missing evidence as Unknown while preserving measured zeroes", () => {
     const { container } = renderWorkbench({ bot: null, cron: dispatchCron({}) });
 
-    expect(screen.getByText("Telegram telemetry is Unknown.")).toBeTruthy();
+    expectText("Telegram telemetry is Unknown.");
     expect(screen.getAllByText("Unknown").length).toBeGreaterThan(10);
     expect(container.textContent).not.toContain("—");
 
@@ -117,7 +118,7 @@ describe("TelegramBotStats", () => {
     const failureMetric = document.querySelector('[data-metric-id="permanent-failures"]');
     expect(pendingMetric?.textContent).toContain("0");
     expect(failureMetric?.textContent).toContain("0");
-    expect(screen.getByText("Not rate limited")).toBeTruthy();
+    expectText("Not rate limited");
   });
 
   it("surfaces policy-based backlog attention without applying a client count threshold", () => {
@@ -139,10 +140,10 @@ describe("TelegramBotStats", () => {
       },
     });
 
-    expect(screen.getByText("Shared policy needs attention")).toBeTruthy();
+    expectText("Shared policy needs attention");
     expect(screen.getAllByText(/15-minute policy threshold/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/30-minute policy threshold/)).toBeTruthy();
-    expect(screen.getByText(/watchdog threshold remains backend-owned/i)).toBeTruthy();
+    expectText(/30-minute policy threshold/);
+    expectText(/watchdog threshold remains backend-owned/i);
     expect(screen.getByRole("link", { name: /Backlog expiration runbook/i }).getAttribute("href")).toContain(
       "telegram-delivery.md#backlog-and-expiration",
     );
@@ -166,14 +167,14 @@ describe("TelegramBotStats", () => {
     });
     expect(section.textContent).toContain("evidence stale, quality partial");
     expect(section.textContent).toContain("not recipient delivery or read");
-    expect(screen.queryByText("Per-alert delivery")).toBeNull();
-    expect(screen.queryByText("Fresh attempted / sent")).toBeNull();
-    expect(screen.getByText("4 / 3")).toBeTruthy();
+    expectNoText("Per-alert delivery");
+    expectNoText("Fresh attempted / sent");
+    expectText("4 / 3");
   });
 
   it("keeps unavailable row-backed delivery outcomes unavailable", () => {
     renderWorkbench({ cron: dispatchCron(makeDispatchMetadata({ perAlertType: { dews: { sent: 0 } } })) });
-    expect(screen.getByText("Row-backed delivery outcomes are unavailable.")).toBeTruthy();
+    expectText("Row-backed delivery outcomes are unavailable.");
     const section = screen.getByRole("region", { name: "Authoritative target outcomes" });
     expect(section.querySelector("dl")).toBeNull();
   });
@@ -225,9 +226,9 @@ describe("TelegramBotStats", () => {
       },
     });
 
-    expect(screen.getByText("Telegram telemetry is partial.")).toBeTruthy();
-    expect(screen.getByText(/Unavailable fields: pendingDeliveryBacklog/)).toBeTruthy();
-    expect(screen.getByText(/no such table with_a_long_unbroken_name/)).toBeTruthy();
+    expectText("Telegram telemetry is partial.");
+    expectText(/Unavailable fields: pendingDeliveryBacklog/);
+    expectText(/no such table with_a_long_unbroken_name/);
     const lifecycle = screen.getByText("Lifecycle and secondary telemetry");
     expect(lifecycle.closest("details")).toBeTruthy();
   });
@@ -246,8 +247,8 @@ describe("TelegramBotStats", () => {
       },
     });
 
-    expect(screen.queryByText("No saved coin subscriptions.")).toBeNull();
-    expect(screen.getByText("Coin subscription coverage is Unknown.")).toBeTruthy();
+    expectNoText("No saved coin subscriptions.");
+    expectText("Coin subscription coverage is Unknown.");
   });
 
   it("names the explicit-follow denominator and the chat count behind saved follows", () => {
@@ -257,8 +258,8 @@ describe("TelegramBotStats", () => {
     expect(
       screen.getByText("Average explicit follows / chat with explicit follows").parentElement?.textContent,
     ).toContain("2");
-    expect(screen.queryByText("Average follows / chat")).toBeNull();
-    expect(screen.queryByText("Saved coin follows")).toBeNull();
+    expectNoText("Average follows / chat");
+    expectNoText("Saved coin follows");
   });
 
   it("renders every live alert family and omits the retired launch family", () => {
@@ -271,8 +272,8 @@ describe("TelegramBotStats", () => {
       const label = TELEGRAM_ALERT_FAMILY_SHORT_LABELS[type];
       expect(screen.getByText(label).parentElement?.textContent).toContain(String(alertTypeChats[type]));
     }
-    expect(screen.getByText("Freeze")).toBeTruthy();
-    expect(screen.queryByText("Launch")).toBeNull();
+    expectText("Freeze");
+    expectNoText("Launch");
   });
 
   it("keeps measured coin rankings visible alongside an unrelated partial field", () => {
@@ -288,7 +289,7 @@ describe("TelegramBotStats", () => {
       },
     });
 
-    expect(screen.getByText("LONG")).toBeTruthy();
-    expect(screen.queryByText("Coin subscription coverage is Unknown.")).toBeNull();
+    expectText("LONG");
+    expectNoText("Coin subscription coverage is Unknown.");
   });
 });

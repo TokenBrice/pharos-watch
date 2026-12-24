@@ -5,7 +5,7 @@
     "authorityPosture": "concentrated-admin",
     "confidence": "verified",
     "inheritedFrom": "usd0-usual",
-    "summary": "bUSD0's only reviewed native issuance is the Ethereum bond-leg wrapper: depositing 1 USD0 creates 1 bUSD0 plus 1 rt-bUSD0 against locked USD0 and does not create base USD0 supply. The Arbitrum deployment is a reviewed LayerZero burn/mint representation and is excluded from Mint Authority. Ethereum wrapper mint-critical logic is replaceable through ProxyAdmin owned by an 8-of-15 legacy Safe; the exact external bond contract invoking the wrapper mint operation remains unidentified.",
+    "summary": "bUSD0's only reviewed native issuance is the Ethereum bond-leg wrapper: depositing 1 USD0 creates 1 bUSD0 plus 1 rt-bUSD0 against locked USD0 and does not create base USD0 supply. The Arbitrum deployment is a reviewed LayerZero burn/mint representation and is excluded from Mint Authority. Ethereum wrapper mint-critical logic is replaceable through ProxyAdmin owned by an 8-of-15 legacy Safe. Minting is permissionless: anyone can deposit USD0 into the bUSD0 proxy itself (mint(uint256) or mint(uint256,address,address)) while it is unpaused and before June 11, 2028, and receive bUSD0 and rt-bUSD0 1:1; no role-gated minter exists.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -56,7 +56,7 @@
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "unknown",
-        "capDescription": "bUSD0 is minted/burned by the Usual bond contract against locked USD0 (1 USD0 in -> 1 bUSD0 + 1 rt-bUSD0 out, redeemable at maturity); this bond accounting cannot create or destroy base USD0 supply.",
+        "capDescription": "bUSD0 is minted and burned by its own proxy against locked USD0 (1 USD0 in -> 1 bUSD0 + 1 rt-bUSD0 out, redeemable at maturity); this bond accounting cannot create or destroy base USD0 supply.",
         "failureDomainKeys": [
           "contract:ethereum:0x35d8949372d46b7a3d5a56006ae77b215fc69bc0",
           "contract:ethereum:0x65a7042460932a8e7b6aa9c765c2bae5f4535c22",
@@ -74,7 +74,7 @@
             "url": "https://etherscan.io/address/0x35d8949372d46b7a3d5a56006ae77b215fc69bc0"
           }
         ],
-        "evidence": "At Ethereum block 25771035, the bUSD0 proxy 0x35d8949372d46b7a3d5a56006ae77b215fc69bc0 resolved to implementation 0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b and ProxyAdmin 0x65a7042460932a8e7b6aa9c765c2bae5f4535c22; current name and symbol are Bond USD0 and bUSD0. An older Ethereum block 25295204 observation recorded mint(address,uint256) reverting and 526,811,371 USD0 locked. The exact external bond contract that invokes the wrapper mint operation was not identified, so no arbitrary caller is inferred. Proxy replacement authority is recorded separately below and in upgradeability."
+        "evidence": "At Ethereum block 25771035, the bUSD0 proxy 0x35d8949372d46b7a3d5a56006ae77b215fc69bc0 resolved to implementation 0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b and ProxyAdmin 0x65a7042460932a8e7b6aa9c765c2bae5f4535c22; current name and symbol are Bond USD0 and bUSD0. An older Ethereum block 25295204 observation recorded 526,811,371 USD0 locked. Minting is permissionless: anyone can deposit USD0 into the bUSD0 proxy itself (mint(uint256) or mint(uint256,address,address)) while it is unpaused and before June 11, 2028, and receive bUSD0 and rt-bUSD0 1:1; no role-gated minter exists. Proxy replacement authority is recorded separately below and in upgradeability."
       },
       {
         "label": "Inherited USD0 (Usual) issuer mint path",
@@ -121,11 +121,68 @@
             "url": "https://etherscan.io/address/0xaada24358620d4638a2ee8788244c6f4b197ca16"
           }
         ],
-        "evidence": "At Ethereum block 25771035, the bUSD0 EIP-1967 admin was ProxyAdmin 0x65a7042460932a8e7b6aa9c765c2bae5f4535c22 and ProxyAdmin.owner() was legacy Safe 0xaada24358620d4638a2ee8788244c6f4b197ca16, observed as 8-of-15. This Safe can replace the wrapper implementation and thereby change mint-critical bond accounting; Safe module/guard state and the exact external bond caller remain unverified in this pass."
+        "evidence": "At Ethereum block 25771035, the bUSD0 EIP-1967 admin was ProxyAdmin 0x65a7042460932a8e7b6aa9c765c2bae5f4535c22 and ProxyAdmin.owner() was legacy Safe 0xaada24358620d4638a2ee8788244c6f4b197ca16, observed as 8-of-15. This Safe can replace the wrapper implementation and thereby change mint-critical bond accounting; Safe module/guard state remains unverified in this pass."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7",
+        "deploymentRefs": [
+          "ethereum:0x35d8949372d46b7a3d5a56006ae77b215fc69bc0"
+        ],
+        "label": "Usual registry admin Safe (bUSD0 emergency withdrawal)",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "capDescription": "Can move all USD0 locked behind bUSD0 to an address it chooses, which also pauses the token. The call itself mints no bUSD0.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691913,
+        "sources": [
+          {
+            "label": "Verified Usd0PP implementation",
+            "url": "https://etherscan.io/address/0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b#code"
+          },
+          {
+            "label": "USD0 RegistryAccess",
+            "url": "https://etherscan.io/address/0x0d374775e962c3608b8f0a4b8b10567df739bb56"
+          },
+          {
+            "label": "Usual registry admin Safe",
+            "url": "https://etherscan.io/address/0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7"
+          }
+        ],
+        "evidence": "At Ethereum block 26691913, RegistryAccess 0x0d374775e962c3608b8f0a4b8b10567df739bb56 returned Safe 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7 as defaultAdmin(), and the Safe was 8-of-15 with no modules and no guard. The verified bUSD0 implementation lets that role call emergencyWithdraw(address), which sends the full USD0 balance to the given address and pauses the token. The same role can unpause.",
+        "threshold": 8,
+        "signerCount": 15,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x118d6dcf55a0dfbc3d1052fbd41a483f8a6a68b3",
+            "0x1f7f8786d8699cc4d722aeaed5797a6d8a6815d5",
+            "0x23f3967415290fbf7ec6768f562128cdbd351bee",
+            "0x2881eddf8635e6dde17d971ff05f934b67aa9ad1",
+            "0x3b9eaf01facee23846cea722a92e853bee064d69",
+            "0x533c0b7959eb6f042e19ca40700a7af22f69e2d8",
+            "0x6bc737ad5213ea26a3a1bb73431598af2167cdbd",
+            "0x72e581d9ac8e98e7732d6e656636db0c61702fc0",
+            "0x75a10a47f4fbd2e1255c35be123e30b38abc2798",
+            "0x8d08338c592cf18c586c43d6b567cb938614f6b8",
+            "0x91c5da0cefc781545b6b9ad0438d1a944b6ddc52",
+            "0xd0f657d3cebb51ceea20dfb3af6213fa1cecd5a7",
+            "0xda1a7e2d400f09292f22d02343e9bf8445eaa71c",
+            "0xebc9b8f11da82cc17ffec763de7eb1daa735bb3c",
+            "0xfe45baf0f18c207152a807c1b05926583cfe2e4b"
+          ],
+          "threshold": 8,
+          "enabledModules": [],
+          "observedBlock": 26691913,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        }
       }
     ],
     "review": {
-      "evidence": "bUSD0 (variantOf usd0-usual, variantKind bond-maturity) has one reviewed native issuance route on Ethereum. The product flow is 1 USD0 locked -> 1 bUSD0 + 1 rt-bUSD0 and does not create base USD0 supply. At Ethereum block 25771035, the wrapper proxy resolved to implementation 0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b with ProxyAdmin 0x65a7042460932a8e7b6aa9c765c2bae5f4535c22; its owner Safe 0xaada24358620d4638a2ee8788244c6f4b197ca16 was observed as 8-of-15 and can replace mint-critical logic. The Arbitrum deployment is a LayerZero burn/mint representation whose adapter-only mint authority is reviewed under Bridge Risk, not here. The exact external Ethereum bond caller remains unresolved.",
+      "evidence": "bUSD0 (variantOf usd0-usual, variantKind bond-maturity) has one reviewed native issuance route on Ethereum. The product flow is 1 USD0 locked -> 1 bUSD0 + 1 rt-bUSD0 and does not create base USD0 supply. At Ethereum block 25771035, the wrapper proxy resolved to implementation 0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b with ProxyAdmin 0x65a7042460932a8e7b6aa9c765c2bae5f4535c22; its owner Safe 0xaada24358620d4638a2ee8788244c6f4b197ca16 was observed as 8-of-15 and can replace mint-critical logic. The Arbitrum deployment is a LayerZero burn/mint representation whose adapter-only mint authority is reviewed under Bridge Risk, not here. Minting is permissionless: anyone can deposit USD0 into the bUSD0 proxy itself (mint(uint256) or mint(uint256,address,address)) while it is unpaused and before June 11, 2028, and receive bUSD0 and rt-bUSD0 1:1; no role-gated minter exists.",
       "reviewer": "Codex busd0-usual mint/bridge boundary review",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable",

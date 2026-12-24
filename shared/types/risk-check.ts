@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { ApiMetaEnvelopeSchema } from "@pharos/contracts/api-meta";
+import { DepegDirectionSchema } from "./peg";
 import { RedemptionCapacitySemanticsSchema } from "./redemption";
+import { V9RatingStatusSchema } from "./safety-score-v9-causes";
+import { StressSignalAgeClassificationSchema } from "./stress";
 
 const RiskCheckUnresolvedInputSchema = z.object({
   input: z.string(),
@@ -18,7 +21,7 @@ const RiskCheckSafetyPillarsSchema = z.object({
 const RiskCheckActiveDepegSchema = z.object({
   eventId: z.number().int(),
   startedAt: z.number().int(),
-  direction: z.enum(["above", "below"]),
+  direction: z.enum(DepegDirectionSchema.options),
   peakDeviationBps: z.number(),
 });
 
@@ -35,7 +38,7 @@ const RiskCheckAssetSchema = z.object({
     yieldBearing: z.boolean(),
   }),
   safety: z.object({
-    ratingStatus: z.enum(["rated", "not-rated", "pipeline-gap"]).nullable(),
+    ratingStatus: z.enum(V9RatingStatusSchema.options).nullable(),
     score: z.number().nullable(),
     grade: z.string().nullable(),
     pillars: RiskCheckSafetyPillarsSchema.nullable(),
@@ -48,7 +51,7 @@ const RiskCheckAssetSchema = z.object({
     score: z.number().nullable(),
     band: z.string().nullable(),
     computedAt: z.number().int().nullable(),
-    ageClassification: z.enum(["fresh", "lagging", "stale", "retainedLastValid"]).nullable(),
+    ageClassification: z.enum(StressSignalAgeClassificationSchema.options).nullable(),
     unavailableReason: z.string().nullable(),
   }),
   peg: z.object({

@@ -4,12 +4,12 @@ import fraxMetaSource from "@shared/data/stablecoins/coins/frax-frax.json";
 import fraxReserveSource from "@shared/data/stablecoins/domains/reserves/frax-frax.json";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { createNativeSafetyScoreV9CohortInput, FULL_REGISTRY_CLOCK_SEC } from "./fixtures/safety-score-v9-full-registry-input";
 import { buildSafetyScoreV9Candidate, type SafetyScoreV9CandidatePipelineResult } from "../safety-score-v9/candidate";
 import {
-  compileSafetyScoreV9FactSetFromFixedInput,
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
   computeSafetyScoreV9ReserveExposureKey,
-  materializeSafetyScoreV9FactSetExtension,
+  materializeSafetyScoreV9FactSetExtension
 } from "../safety-score-v9/fact-set";
 import {
   buildReviewedReserveClassifications,
@@ -36,7 +36,7 @@ import { createAssetBuildContext } from "../safety-score-v9/fact-set-context";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { buildWrapperLocalFacts } from "../safety-score-v9/fact-set-wrapper";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
-import { alphaMeta, metaMap, rebuildFixed, type FixedInput } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, alphaMeta, metaMap, rebuildFixed, runV9ChunkedCandidateInMemory, type FixedInput } from "./safety-score-v9-fact-set.test-support";
 import { eligibleReserveMeta } from "./safety-score-v9-reserve-admission.test-support";
 import { SafetyScoreV9WrapperLocalReviewSchema } from "@shared/types/safety-score-v9-wrapper-local-review";
 import wrapperLocalReviews from "@shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json";
@@ -75,7 +75,7 @@ const compileIsolated = (fixed: FixedInput, ext: SafetyScoreV9FactSetExtensionV2
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixed, materializeSafetyScoreV9FactSetExtension(fixed, ext));
 
 const evaluateFixed = (fixed: FixedInput, ext: SafetyScoreV9FactSetExtensionV2) =>
-  evaluateV9FactSet(compileSafetyScoreV9FactSetFromFixedInput(fixed, ext), V9_CANDIDATE_POLICY_V1);
+  evaluateV9FactSet(compileSafetyScoreV9FactSet(fixed, ext), V9_CANDIDATE_POLICY_V1);
 
 describe("Safety Score v9 exact base fact-set adapter — dependencies, roles and quarantine", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   it.each([28_799, 28_800, 28_801, 32_000])(
@@ -99,7 +99,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       expect(profiled.sources.liveReserves.observedAtSec).toBe(39_900);
       expect(prepareDependency(metaById.get("alpha")!, fixed.liveReserveMap.alpha, new Set(fixed.activeAssetIds), fixed.clockSec, fixed).dependency)
         .toEqual(byAssetId(profiled.assets, "alpha").dependencies);
-      const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, profiled);
+      const compiled = compileSafetyScoreV9FactSet(fixed, profiled);
       const alpha = byAssetId(compiled.assets, "alpha"), beta = byAssetId(compiled.assets, "beta");
       const stale = alphaAgeSec > 28_800;
       const alphaEvidence = alpha.evidence.find((ref) => ref.evidenceId === "alpha:effective-dependencies")!;
@@ -144,7 +144,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       liveReserveProvenanceMap: { beta: { source: "beta-reserve-api", fetchedAt: 9_900 } },
     });
     const profiled = buildSafetyScoreV9BaselineExtension(fixed, { metaById: fiatCashMetadata() });
-    const alpha = byAssetId(compileSafetyScoreV9FactSetFromFixedInput(fixed, profiled).assets, "alpha");
+    const alpha = byAssetId(compileSafetyScoreV9FactSet(fixed, profiled).assets, "alpha");
     expect(alpha.dependencies).toMatchObject({
       status: { observationState: "missing", gapIds: ["alpha:gap:effective-dependencies"] },
       edges: [{ upstreamAssetId: "beta", weight: 0.5, evidenceRefIds: [] }],
@@ -161,7 +161,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
     profiled.assets[0]!.routeReviews = [];
     profiled.assets[0]!.retainedRoutes = [];
 
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, profiled);
+    const compiled = compileSafetyScoreV9FactSet(fixed, profiled);
     expect(compiled.assets[0]!.mechanismExitFacts).toEqual([
       expect.objectContaining({ factKey: "protocol-redemption", disposition: "supported", quality: "adequate" }),
     ]);
@@ -176,7 +176,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
   it("defaults retained v2 route reviews without modeled confidence to low", () => {
     const retained = structuredClone(extension());
     delete (retained.assets[0]!.routeReviews[0] as unknown as Record<string, unknown>).modelConfidence;
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(exactFixedInput(), retained);
+    const compiled = compileSafetyScoreV9FactSet(exactFixedInput(), retained);
     expect(compiled.assets[0]!.exitRoutes[0]).toMatchObject({ modelConfidence: "low" });
   });
 
@@ -188,7 +188,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
         beta: [extensionRoleEdge("gamma", "exit-dependency")],
       });
       for (const asset of profiled.assets) for (const review of asset.routeReviews) review.settlementSlaSec = 300;
-      const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, profiled);
+      const compiled = compileSafetyScoreV9FactSet(fixed, profiled);
       const alphaEdge = byAssetId(compiled.assets, "alpha").dependencies.edges[0]!;
       expect(alphaEdge).toMatchObject({ edgeKey: "exit-dependency:mechanism:beta", economicRole: "exit-dependency", pathKind: "local-component" });
       expect(alphaEdge.evidenceRefIds).not.toHaveLength(0);
@@ -311,7 +311,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       })],
       ["beta", fiatCashMeta("beta")],
     ]);
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById })).assets[0]!;
+    const compiled = compileSafetyScoreV9FactSet(fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById })).assets[0]!;
     expect(compiled.dependencies.edges).toMatchObject([{
       upstreamAssetId: "beta", economicRole, dependencyType: type, weight, pathKind, edgeKey: `${economicRole}:${type}:beta`,
     }]);
@@ -346,7 +346,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       controlReview: null, economicControlReview: null, accessReview: null,
       routeReviews: [{ lane: "dex", routeId: "dex:primary", coverageClass: "exact-complete" }],
     });
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline);
+    const compiled = compileSafetyScoreV9FactSet(fixed, baseline);
     expect(compiled.assets[0]!.gaps.map((g) => g.reasonCode)).toEqual(expect.arrayContaining(["missing-access-review"]));
     expect(evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!.trace.finalGrade).not.toBe("NR");
   });
@@ -392,7 +392,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       });
       expect(access?.freeze.status.observationState).toBe("bounded-unknown");
 
-      const compiled = compileSafetyScoreV9FactSetFromFixedInput(threeAssetInput(), buildExtension(entries));
+      const compiled = compileSafetyScoreV9FactSet(threeAssetInput(), buildExtension(entries));
       const freezeGaps = byAssetId(compiled.assets, "alpha").gaps.filter((g) => g.gapId.includes(":gap:access:freeze"));
       expect(freezeGaps).toContainEqual(expect.objectContaining({
         reasonCode: "inherited-access-exposure", responsibility: "measured-adverse",
@@ -435,7 +435,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
 
     it("classifies the untracked-upstream gap as measured exposure, not a missing review", () => {
       const entries: [string, unknown][] = [["alpha", holderMeta([{ name: "USDC", pct: 90 }])]];
-      const alpha = byAssetId(compileSafetyScoreV9FactSetFromFixedInput(threeAssetInput(), buildExtension(entries)).assets, "alpha");
+      const alpha = byAssetId(compileSafetyScoreV9FactSet(threeAssetInput(), buildExtension(entries)).assets, "alpha");
       const freezeGaps = alpha.gaps.filter((g) => g.gapId.includes(":gap:access:freeze"));
       expect(freezeGaps).toContainEqual(expect.objectContaining({
         reasonCode: "inherited-access-exposure", responsibility: "measured-adverse",
@@ -469,7 +469,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
   it("keeps unaffected assets unchanged when one asset is quarantined", () => {
     const fixed = exactTwoAssetFixedInput();
     const baseline = buildSafetyScoreV9BaselineExtension(fixed, { metaById: fiatCashMetadata() });
-    const clean = compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline);
+    const clean = compileSafetyScoreV9FactSet(fixed, baseline);
     const isolated = structuredClone(baseline);
     const alpha = byAssetId(isolated.assets, "alpha");
     expect(alpha.reserveClassifications[0]).toBeDefined();
@@ -526,7 +526,7 @@ function wrapperFixture(variantKind: "strategy-vault" | "risk-absorption" | "sav
 
 function immutableRootFixture() {
   const fixture = wrapperFixture("strategy-vault");
-  const asset = structuredClone(byAssetId(compileSafetyScoreV9FactSetFromFixedInput(fixture.fixed, fixture.extension).assets, "alpha"));
+  const asset = structuredClone(byAssetId(compileSafetyScoreV9FactSet(fixture.fixed, fixture.extension).assets, "alpha"));
   const address = "0x1111111111111111111111111111111111111111";
   fixture.wrapper.allocationScopeIdentityReview = {
     assetId: "alpha", registeredDeploymentKeys: [`ethereum:${address}`],
@@ -587,6 +587,20 @@ function publishedLocalFixture(kind: "published-accounting" | "published-emergen
 }
 
 describe("non-pure source-bound wrapper local facts", () => {
+  it("marks non-variant serial-wrapper fallback as formDisposition unresearched with a causal gap", () => {
+    const f = wrapperFixture("strategy-vault"); delete f.wrapper.variantKind;
+    const a = byAssetId(compileSafetyScoreV9FactSet(f.fixed, f.extension).assets, "alpha");
+    expect(a.wrapperLocalFacts).toMatchObject({
+      applicability: "wrapper", form: "strategy-vault", formDisposition: "unresearched",
+      formStatus: { gapIds: ["alpha:gap:wrapper-form"] },
+      formSignals: expect.arrayContaining(["wrapper-form:strategy-vault", "wrapper-form-source:serial-wrapper-dependency-fallback"]),
+    });
+    expect(a.gaps).toContainEqual(expect.objectContaining({
+      gapId: "alpha:gap:wrapper-form", reasonCode: "unreviewed-dependency-relationships", ownerDomain: "dependency",
+      path: { kind: "local-component", componentKey: "wrapper-form" },
+    }));
+  });
+
   it("rejects unsourced terms, impossible bounds, and unpinned mutable-root claims", () => {
     const review = publishedLocalFixture("published-withdrawal-terms").wrapper.wrapperLocalReviews![0]!;
     if (review.kind !== "published-withdrawal-terms") throw new Error("Expected terms");
@@ -610,7 +624,7 @@ describe("wrapper-local loss absorption and custody scope", () => {
     fixture.wrapper.parentBackingInheritance = projected.parentBackingInheritance;
     fixture.wrapper.researchEvidence = projected.researchEvidence;
     fixture.wrapper.componentEvidence = projected.componentEvidence;
-    const factSet = compileSafetyScoreV9FactSetFromFixedInput(fixture.fixed, fixture.extension);
+    const factSet = compileSafetyScoreV9FactSet(fixture.fixed, fixture.extension);
     const asset = byAssetId(factSet.assets, "alpha");
     if (asset.wrapperLocalFacts.applicability !== "wrapper") throw new Error("Expected wrapper facts");
     const withholding = asset.wrapperLocalFacts.parentBackingInheritance!;
@@ -650,7 +664,7 @@ describe("Safety Score V9 wrapper fact dispositions", () => {
       review.assuranceAndReconciliation.quality = "weak";
     }
     byAssetId(ext.assets, "beta").parentBackingInheritance = ParentBackingInheritanceSchema.parse(lorenzoMeta.parentBackingInheritance);
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, ext);
+    const compiled = compileSafetyScoreV9FactSet(fixed, ext);
     const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1);
     const strategy = byAssetId(evaluated.assets, "beta"), wrapper = byAssetId(evaluated.assets, "susd1plus-lorenzo"), parent = byAssetId(evaluated.assets, "alpha");
     expect(wrapper.backing.contributions).toContainEqual(expect.objectContaining({ componentKey: "reserve:inherited-backing:alpha" }));
@@ -681,7 +695,7 @@ describe("Safety Score V9 wrapper fact dispositions", () => {
       alpha.variantKind = null;
       alpha.dependencies!.source = "curated-reserve";
       alpha.dependencies!.baseSource = "curated-reserve";
-      const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, ext);
+      const compiled = compileSafetyScoreV9FactSet(fixed, ext);
       const facts = byAssetId(compiled.assets, "alpha");
       expect(facts.wrapperLocalFacts.applicability).not.toBe("wrapper");
       expect(facts.reserveExposures).toHaveLength(1);
@@ -875,5 +889,13 @@ describe("Safety Score v9 extension admission quarantine", { timeout: V9_EVALUAT
     expect(() => candidateFor(anonymous)).toThrow(/no canonical assetId/);
 
     expect(() => candidateFor({ ...reviewedExtension(), routeFreshness: { dexMaxAgeSec: -1 } })).toThrow(/routeFreshness/);
+  });
+
+  it("matches monolithic cards across chunk boundaries on a multi-hop wrapper chain", async () => {
+    const fixed = normalizeSafetyScoreV9CompilerInput(createNativeSafetyScoreV9CohortInput(["dai-makerdao", "xdai-gnosis", "sdai-gnosis", "bread-bread-coop"], FULL_REGISTRY_CLOCK_SEC + 960));
+    const mono = buildSafetyScoreV9Candidate({ fixedInput: fixed, publishedAtSec: fixed.clockSec });
+    const { chunkCount, assembled } = await runV9ChunkedCandidateInMemory(fixed, 1);
+    expect(chunkCount).toBe(4);
+    expect(assembled?.candidate.cards).toEqual(mono.candidate.cards);
   });
 });

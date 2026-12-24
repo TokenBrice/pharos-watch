@@ -76,11 +76,11 @@
   "launchPhase": "launched",
   "launchDate": "2026-09-30",
   "announcedDate": "2026-09-30",
-  "launchPhaseDetail": "AllUnity announced public availability on six chains on September 30, 2026. Positive issuance was verified on Tempo; Pharos has no admitted price or aggregate supply lane.",
+  "launchPhaseDetail": "AllUnity announced public availability on six chains on September 30, 2026. Pinned reads on December 20, 2026 confirmed dust-scale positive issuance of 0.50 USDAU on Tempo and zero supply across Ethereum, Base, Polygon, Solana, and Arc; Pharos has no admitted price or aggregate supply lane.",
   "listingStatusReview": {
-    "changedAt": "2026-11-16",
-    "reason": "Public issuance verified on Tempo; no admitted price lane or whole-asset supply lane. Six native deployments require an admitted aggregate supply source before active tracking.",
-    "reviewBy": "2027-01-15",
+    "changedAt": "2026-12-20",
+    "reason": "No admitted price lane or whole-asset supply lane. Re-checked 2026-12-20: Tempo holds 0.50 USDAU while Ethereum, Base, Polygon, Solana, and Arc remain at zero. Six native deployments require an admitted aggregate supply source before active tracking.",
+    "reviewBy": "2027-02-18",
     "source": {
       "label": "AllUnity USDAU public launch",
       "url": "https://allunity.com/news/allunity-launches-usdau-a-fully-reserved-micar-compliant-us-dollar-stablecoin-and-introduces-instant-fx-capabilities"

@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { ReserveBoundedFactSchema, type ReserveBoundedFact } from "@shared/types/reserve-bounded-facts";
 import { makeV9FixedInput, makeV9TwoAssetFixedInput } from "../../test-helpers/v9-fixed-input";
 import { buildSafetyScoreV9BaselineExtension, type V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 import { evaluateV9ReserveExposures } from "@shared/lib/safety-score-v9/backing";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { V9_CANDIDATE_RESERVE_BOUND_POLICY } from "@shared/lib/safety-score-v9/reserve-bound-policy";
@@ -16,6 +15,7 @@ import { V9FactSetCoreV3Schema } from "@shared/types/safety-score-v9-facts";
 import { compileV9FactSetV3, safeParseV9AssetFactsV3 } from "@shared/lib/safety-score-v9/compile";
 import { computeV9FactSetDigest, computeValidatedV9FactSetDigest, parseCompiledV9FactSetV3 } from "@shared/lib/safety-score-v9/facts";
 import { findV9ReserveBoundFactorStatusIssues, resolveV9ReserveFactorBounds } from "@shared/lib/safety-score-v9/reserve-bound-facts";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 
 // The selection tests below run at fixed historical clocks against the OUSD and
 // STAC authored rows. Freeze those two rows so routine renewals of the live
@@ -49,7 +49,7 @@ function compileFactorBounds(bounds: readonly ReserveBoundedFact[]) {
     reserves: [{ sourceKey: "fixture:reserve", name: "Fixture reserve", pct: 100, risk: "medium", assetClass: "other", issuerOrObligor: "Fixture obligor", liquidityHorizon: "unknown" }],
   });
   const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById });
-  const { v9FactSetDigest: _digest, ...core } = compileSafetyScoreV9FactSetFromFixedInput(fixed, {
+  const { v9FactSetDigest: _digest, ...core } = compileSafetyScoreV9FactSet(fixed, {
     ...extension,
     assets: extension.assets.map(row => row.assetId === "alpha" ? { ...row, reserveBoundFacts: [...bounds] } : row),
   });
@@ -85,7 +85,7 @@ function compile(fact?: ReserveBoundedFact) {
     ...baseline,
     assets: baseline.assets.map((row) => row.assetId === "alpha" ? { ...row, reserveBoundFacts: [fact] } : row),
   } : baseline;
-  return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets.find((row) => row.assetId === "alpha")!;
+  return compileSafetyScoreV9FactSet(fixed, extension).assets.find((row) => row.assetId === "alpha")!;
 }
 describe("reserve bound compiler admission", () => {
   it("keeps dependency-light bound policy identical to the validated candidate", () => {
@@ -115,7 +115,7 @@ describe("reserve bound compiler admission", () => {
     const meta = { ...ACTIVE_META_BY_ID.get(assetId)!, mintAuthority: undefined, blacklistabilityReview: undefined };
     const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([[assetId, meta]]) });
     extension.sources.liveReserves.maxAgeSec = liveMaxAgeSec;
-    const facts = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
+    const facts = compileSafetyScoreV9FactSet(fixed, extension);
     const asset = facts.assets.find((row) => row.assetId === assetId)!;
     expect(asset.gaps.some((gap) => gap.path.kind === "local-component" && gap.path.componentKey === "asset-compilation")).toBe(false);
     expect(asset.reserveExposures.map((row) => row.weight)).toEqual([1]);
@@ -209,7 +209,7 @@ describe("reserve bound compiler admission", () => {
       const extension = buildSafetyScoreV9BaselineExtension(fixed, {
         metaById: new Map([[assetId, { id: assetId, mechanismArchetype: meta.mechanismArchetype }]]),
       });
-      return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets.find(row => row.assetId === assetId)!;
+      return compileSafetyScoreV9FactSet(fixed, extension).assets.find(row => row.assetId === assetId)!;
     }
     const cases = [
       ["usdg-paxos", 3, 1, usdg],
@@ -256,7 +256,7 @@ describe("reserve bound compiler admission", () => {
   it("isolates equal-generation contradictory bounds to the affected asset", () => {
     const fixed = makeV9TwoAssetFixedInput({ clockSec: clock });
     const baselineExtension = buildSafetyScoreV9BaselineExtension(fixed, { metaById });
-    const baseline = compileSafetyScoreV9FactSetFromFixedInput(fixed, baselineExtension);
+    const baseline = compileSafetyScoreV9FactSet(fixed, baselineExtension);
     const extension = {
       ...baselineExtension,
       assets: baselineExtension.assets.map((row) => row.assetId === "alpha" ? {
@@ -264,7 +264,7 @@ describe("reserve bound compiler admission", () => {
         reserveBoundFacts: [research(), research({ factKey: "conflicting", allocations: [{ assetClass: "bank-deposit", minShare: 0, maxShare: 1, maximumTerm: null }] })],
       } : row),
     };
-    const facts = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
+    const facts = compileSafetyScoreV9FactSet(fixed, extension);
     const alpha = facts.assets.find((row) => row.assetId === "alpha")!;
     expect(alpha.reserveStatus.observationState).not.toBe("known");
     expect(alpha.gaps).toContainEqual(expect.objectContaining({ responsibility: "producer-failed", path: { kind: "local-component", componentKey: "asset-compilation" } }));

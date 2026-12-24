@@ -7,7 +7,7 @@ import {
   pinnedBlockPlan,
   readObservationBlockHeader,
   uint256Observation,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import { MENTO_FPMM_MAX_FEE_BPS } from "@shared/lib/redemption-backstop-configs/shared";
 import type { LiveReserveInput } from "@shared/types/live-reserves";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";

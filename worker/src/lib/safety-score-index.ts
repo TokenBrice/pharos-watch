@@ -3,10 +3,15 @@ import { ScorecardPillarRatingsSchema, type ScorecardPillarRatings } from "@shar
 import { V9PublicationHealthSchema, type V9PublicationHealth, type SafetyGradesResponse } from "@shared/types/report-cards-v9";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
 import { safetyScorePublicationIdentitiesMatch } from "@shared/lib/safety-score-publication";
+import {
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+} from "@shared/lib/safety-score-v9-publication-limits";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { throwIfAborted } from "./abort";
 import { SAFETY_SCORE_V9_CACHE_KEYS, resolveSafetyScoreV9EffectivePublicationHealth } from "./safety-score-v9/publication-health";
 import { publicationIdentityFromStorageEnvelope } from "./safety-score-v9/publication-codec";
+import { PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES } from "./safety-score-v9/publication-dictionary";
 
 export interface SafetyScoreGradeSnapshot {
   lifecycle: "active";
@@ -55,7 +60,21 @@ export async function loadActiveSafetyScoreIndex(
     const row = await db.prepare(`SELECT
       i.value AS score_index, i.updated_at AS index_updated_at,
       h.value AS health, h.updated_at AS health_updated_at,
-      json_extract(p.value, '$.identity') AS publication_identity,
+      CASE WHEN json_valid(p.value)
+        AND json_type(p.value, '$.storageSchemaVersion') = 'integer'
+        AND json_extract(p.value, '$.storageSchemaVersion') = 2
+        AND json_extract(p.value, '$.kind') = 'safety-score-v9-publication'
+        AND json_extract(p.value, '$.encoding') = 'gzip-json-dictionary-base64-v1'
+        AND json_type(p.value, '$.packedBytes') = 'integer'
+        AND json_extract(p.value, '$.packedBytes') > 0
+        AND json_extract(p.value, '$.packedBytes') <= ?
+        AND json_type(p.value, '$.uncompressedBytes') = 'integer'
+        AND json_extract(p.value, '$.uncompressedBytes') > 0
+        AND json_extract(p.value, '$.uncompressedBytes') <= ?
+        AND json_type(p.value, '$.compressedBytes') = 'integer'
+        AND json_extract(p.value, '$.compressedBytes') > 0
+        AND json_extract(p.value, '$.compressedBytes') <= ?
+        THEN json_extract(p.value, '$.identity') END AS publication_identity,
       json_extract(p.value, '$.identity.resultDigest') AS result_digest,
       p.updated_at AS publication_updated_at,
       CASE WHEN json_valid(og.value) THEN CASE WHEN
@@ -68,6 +87,9 @@ export async function loadActiveSafetyScoreIndex(
       LEFT JOIN cache h ON h.key = ?
       LEFT JOIN cache og ON og.key = ? AND og.updated_at = p.updated_at
       WHERE p.key = ?`).bind(
+      PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
+      SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+      SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
       pillarExtractPath,
       SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex,
       SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth,

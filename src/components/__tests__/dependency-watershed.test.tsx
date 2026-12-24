@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DependencyWatershed, downstreamHeadline } from "@/components/dependency-watershed/dependency-watershed";
@@ -39,7 +40,7 @@ describe("DependencyWatershed", () => {
     ]);
     expect(hubs.map(hub => hub.getAttribute("tabindex"))).toEqual(["0", "-1"]);
     expect(container.querySelector("svg > g[aria-hidden='true']")).toBeTruthy();
-    expect(screen.queryByText("network")).toBeNull();
+    expectNoText("network");
   });
 
   it("moves focus with arrows, pins a hub in place, and traces exposure only on request", () => {
@@ -49,14 +50,14 @@ describe("DependencyWatershed", () => {
     aaa!.focus();
     fireEvent.keyDown(aaa!, { key: "ArrowRight" });
     expect(document.activeElement).toBe(bbb);
-    expect(screen.getByText(/Downstream of BBB: \$250\.00 of mapped dependent supply across 2 coins/)).toBeTruthy();
+    expectText(/Downstream of BBB: \$250\.00 of mapped dependent supply across 2 coins/);
     fireEvent.keyDown(bbb!, { key: "ArrowLeft" });
     expect(document.activeElement).toBe(aaa);
     fireEvent.keyDown(aaa!, { key: "Enter" });
     expect(onAddRoot).not.toHaveBeenCalled();
     expect(aaa!.getAttribute("aria-pressed")).toBe("true");
     fireEvent.blur(aaa!);
-    expect(screen.getByText(/^Downstream of AAA: /)).toBeTruthy();
+    expectText(/^Downstream of AAA: /);
     const profileLink = screen.getByRole("link", { name: "Open profile →" });
     expect(profileLink.getAttribute("href")).toBe("/stablecoin/aaa");
     fireEvent.click(screen.getByRole("button", { name: "Trace exposure →" }));
@@ -70,7 +71,7 @@ describe("DependencyWatershed", () => {
     expect([...container.querySelectorAll("text")].some(text => /^\d+ folded lea(f|ves) ·/.test(text.textContent ?? ""))).toBe(true);
     const [, bbb] = within(screen.getByRole("group", { name: /Dependency watershed/ })).getAllByRole("button");
     fireEvent.focus(bbb!);
-    expect(screen.getByText("Direct $250.00 · 2 dependents")).toBeTruthy();
+    expectText("Direct $250.00 · 2 dependents");
   });
 
   it("keeps folded-dependent chips informational and names mixed supply clocks", () => {
@@ -82,24 +83,32 @@ describe("DependencyWatershed", () => {
     expect(chip.closest("[aria-hidden='true']")).toBeTruthy();
     fireEvent.click(chip);
     expect(onAddRoot).not.toHaveBeenCalled();
-    expect(screen.getByText(/mixed supply clocks/)).toBeTruthy();
+    expectText(/mixed supply clocks/);
   });
 
   it("falls back to the network view with a named cycle notice", () => {
     const cyclic: ReportCardsV9DependencyEdge[] = [...edges, { from: "ccc", to: "aaa", kind: "serial", materiality: "serial", weight: null, upstreamScore: 80 }];
     render(<DependencyWatershed publication={publication(cyclic)} overlay={null} result={null} labelOf={labelOf} onAddRoot={vi.fn()} fallback={<p>network</p>} />);
     expect(screen.getByRole("status").textContent).toMatch(/Layered view unavailable: the published graph contains a dependency cycle \(AAA → BBB → CCC → AAA\)/);
-    expect(screen.getByText("network")).toBeTruthy();
+    expectText("network");
   });
 
   it("exposes the same hub and link facts in the table, with unknown never shown as zero", () => {
-    render(<DependencyWatershed publication={publication(edges)} overlay={null} result={null} labelOf={labelOf} onAddRoot={vi.fn()} fallback={null} />);
+    const labeledEdges: ReportCardsV9DependencyEdge[] = [
+      ...edges,
+      { from: "aaa", to: "ccc", kind: "serial", materiality: "serial", weight: null, upstreamScore: 80, wrapperForm: "senior-tranche" },
+      { from: "aaa", to: "eee", kind: "serial", materiality: "serial", weight: null, upstreamScore: 80, wrapperForm: "bond-maturity" },
+    ];
+    render(<DependencyWatershed publication={publication(labeledEdges)} overlay={null} result={null} labelOf={labelOf} onAddRoot={vi.fn()} fallback={null} />);
     const links = screen.getByRole("table", { name: "Published dependency links with mapped USD" });
     const rows = within(links).getAllByRole("row").slice(1).map(row => row.textContent);
     expect(rows).toContain("AAABBBCollateral—50.00%$300.00");
     expect(rows).toContain("AAADDDWrapper—Full claimUnknown");
-    expect(screen.getByRole("table", { name: /Upstream hubs/ })).toBeTruthy();
-    expect(screen.getByText(/Unknown USD \(1 link\)/)).toBeTruthy();
+    expect(rows).toContain("BBBCCCWrapperStrategy vaultFull claim$200.00");
+    expect(rows).toContain("AAACCCWrapperSenior trancheFull claim$200.00");
+    expect(rows).toContain("AAAEEEWrapperMaturity bondFull claim$50.00");
+    expectRole("table", { name: /Upstream hubs/ });
+    expectText(/Unknown USD \(1 link\)/);
   });
 
   it("states the beam as a relationship, not an outcome", () => {
@@ -109,7 +118,7 @@ describe("DependencyWatershed", () => {
       indirect: { knownUsd: 0, excludedSupplyUnknownIds: [], unknownShareEdgeCount: 0, complete: true, hasKnownUsd: true, overlapUsd: 0, overlapUpperBoundUsd: 0, integrityFlag: false },
       reached: 1, bandCounts: { material: 1, minor: 0, trace: 0, unknown: 0 } };
     render(<DependencyWatershed publication={pub} overlay={{ roots: ["aaa"], rows: new Map([["bbb", { minHop: 1 }]]) }} result={result} labelOf={labelOf} onAddRoot={vi.fn()} fallback={null} />);
-    expect(screen.getByText("Downstream of AAA: $300.00 of mapped dependent supply across 1 coin")).toBeTruthy();
+    expectText("Downstream of AAA: $300.00 of mapped dependent supply across 1 coin");
     const detail = screen.getByText(/^direct \$300\.00/);
     expect(detail.textContent).toContain("indirect $0.00");
     expect(detail.textContent).toContain("Layer overlap upper bound $0.00");
@@ -121,7 +130,7 @@ describe("DependencyWatershed", () => {
         ...result, indirect: { ...result.indirect, overlapUpperBoundUsd: null, overlapUnavailableReason: reason },
       }).detail).toContain(`Overlap bound unavailable (${label})`);
     }
-    expect(screen.getByText("Linked coins; not a loss forecast")).toBeTruthy();
+    expectText("Linked coins; not a loss forecast");
     expect(within(screen.getByRole("group", { name: /Dependency watershed/ })).getAllByRole("button")[0]!.getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -156,11 +165,11 @@ describe("DependencyMapBasinList", () => {
     const { container } = render(<DependencyMapBasinList model={model} publication={pub} labelOf={labelOf} onExposure={onExposure} />);
     expect(container.firstElementChild?.className).toContain("md:hidden");
     fireEvent.click(screen.getByRole("button", { name: /^AAA/ }));
-    expect(screen.getByText(/^Hop 1/)).toBeTruthy();
-    expect(screen.getByText(/^Hop 2/)).toBeTruthy();
+    expectText(/^Hop 1/);
+    expectText(/^Hop 2/);
     expect(screen.getAllByText("n/a").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Show what depends on BBB" }));
-    expect(screen.getByRole("navigation", { name: "Basin trail" })).toBeTruthy();
+    expectRole("navigation", { name: "Basin trail" });
     fireEvent.click(screen.getByRole("button", { name: "Use BBB as exposure root" }));
     expect(onExposure).toHaveBeenCalledWith("bbb");
   });
@@ -173,7 +182,7 @@ describe("DependencyMapBasinList", () => {
     const row = screen.getByRole("button", { name: /^AAA/ });
     expect(row.textContent).toContain("n/a");
     fireEvent.click(row);
-    expect(screen.getByText(/1 supplies unavailable/)).toBeTruthy();
+    expectText(/1 supplies unavailable/);
     const link = screen.getByRole("link", { name: "Open coin AAA" });
     expect(link.getAttribute("href")).toBe("/stablecoin/aaa");
     fireEvent.click(link);

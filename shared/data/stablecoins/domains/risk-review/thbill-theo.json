@@ -38,7 +38,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "thBILL is Ethereum-native through a two-day-administered UUPS vault and reaches Arbitrum, Base, HyperEVM, and Stable through LayerZero OFT V2 at 0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a. The owner/delegate address is shared, but its Safe quorum is chain-local: Ethereum 4-of-6, Arbitrum and Stable 3-of-5, Base and HyperEVM 3-of-4.",
+    "summary": "thBILL is Ethereum-native through a two-day-administered UUPS vault and reaches Arbitrum, Base, HyperEVM, Stable and Monad through LayerZero OFT V2 at 0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a. The Ethereum lockbox also keeps peers set for BNB Chain, Mantle and Plasma, whose OFTs do not set a peer back. The owner address is shared, but its Safe quorum is chain-local: Ethereum 4-of-6, Arbitrum and Stable 3-of-5, Base, HyperEVM and Monad 3-of-4.",
     "reviewedAt": "2026-10-02",
     "reviewer": "Sol NR wave 2026-10-02 (NrThbill)",
     "confidence": "verified",

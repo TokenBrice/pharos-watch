@@ -45,11 +45,9 @@ function hardFindings(
 export function scanTwitterDigestWrapper(params: {
   rendered: string;
   title: string;
-  editionNumber: number | null;
   mapHook: string | null;
 }): DigestWrapperEditorialFinding[] {
-  const editionTag = params.editionNumber ? ` (#${params.editionNumber})` : "";
-  const titlePrefixLength = params.title ? params.title.length + editionTag.length + 2 : 0;
+  const titlePrefixLength = params.title ? params.title.length + 2 : 0;
   const mapSuffixLength = params.mapHook ? params.mapHook.length + 2 : 0;
   let wrapperOnly = maskRange(params.rendered, 0, params.title.length);
   wrapperOnly = maskRange(

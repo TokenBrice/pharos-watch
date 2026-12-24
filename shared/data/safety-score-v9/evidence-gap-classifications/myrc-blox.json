@@ -1,0 +1,200 @@
+{
+  "entries": [
+    {
+      "_order": 530,
+      "id": "uw-myrc-blox-a39480f870f6993a",
+      "assetId": "myrc-blox",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:159bb5cd984bd7b0423ab087",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R37)",
+      "sourcesRefs": [
+        "source:44e964397f2bd17fbc2593e3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a4708677a295053e4d86c2e9",
+        "surface:a1eaf3cc1e133d8507b792f2",
+        "surface:97a053b8744534810e147423",
+        "surface:1086e3a2ad16e5796420755c",
+        "surface:d51fd7a58c69ba8a718ca61e",
+        "surface:4ac6382b86d1b585a367a301",
+        "surface:f005dbf3f07395b0c9f2068a",
+        "surface:7de09633e5aa25432e480fcd",
+        "surface:66695278fb4279d92c572684",
+        "surface:1d4665a871ad531bdb22373a"
+      ],
+      "rationale": "For MYRC’s exact Halogen liquid-fund reserve slice, maturityDaysMax is not disclosed. The full governing memorandum permits sukuk, deposits and other collective schemes and caps average duration at one year, not maximum maturity or fund-unit claim term. The actual factsheet and MYRC reserve attestation disclose allocation/value without a maximum. No 365-day maximum is inferred from a portfolio average."
+    },
+    {
+      "_order": 531,
+      "id": "uw-myrc-blox-03f8d22252c47847",
+      "assetId": "myrc-blox",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:myrc-blox:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R37)",
+      "sourcesRefs": [
+        "source:b92320e37160b31b03e6936f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a4708677a295053e4d86c2e9",
+        "surface:a1eaf3cc1e133d8507b792f2",
+        "surface:97a053b8744534810e147423",
+        "surface:1086e3a2ad16e5796420755c",
+        "surface:d51fd7a58c69ba8a718ca61e",
+        "surface:4ac6382b86d1b585a367a301"
+      ],
+      "rationale": "The exact MYRC offchain-issuer route has no end-to-end maximum settlement SLA. User docs say next working day and API docs say usually T+1, with requests after 5 PM/weekends processed next working day. Governing Clause 12.5 expressly disclaims any particular processing time and lists banking/third-party delays. A usual target or working-day convention cannot support settlementDaysMax."
+    },
+    {
+      "_order": 1332,
+      "id": "w4-W4C02Bilira-myrc-blox-maturity",
+      "assetId": "myrc-blox",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:a414272589aad903b1e0e6fd",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T14:34:26Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C02Bilira)",
+      "sourcesRefs": [
+        "source:9db3c2dfda3b5af164a84732",
+        "source:168901a2f35212eb4d81161a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:66695278fb4279d92c572684",
+        "surface:060031ef6213affaf95dff62",
+        "surface:7de09633e5aa25432e480fcd"
+      ],
+      "rationale": "Primary governing memorandum and PHS are recovered from the official fund API. Their one-year constraint is an average investment duration, not a maximum tenor, and the reviewed fund-unit terms do not explicitly establish finite maturity or open-ended applicability. Preserve null maturity pending exact governing-unit evidence."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 584,
+      "id": "source:44e964397f2bd17fbc2593e3",
+      "value": {
+        "url": "https://media.halogen.my/fund/hsmlf/info-memorandum.pdf",
+        "observedAt": "2026-10-03T22:56:45Z",
+        "datumAsOf": "2025-08-25",
+        "location": "Chapter 4.2 Investment Policy and Strategy, page 16",
+        "excerpt": "The Fund’s average investment duration shall not be more than one (1) year.",
+        "assertion": "Average duration is not maximum instrument maturity; fund units have no fixed termination date or contractual maximum."
+      }
+    },
+    {
+      "_order": 585,
+      "id": "source:b92320e37160b31b03e6936f",
+      "value": {
+        "url": "https://www.blox.my/policies/user-agreement",
+        "observedAt": "2026-10-03T22:56:45Z",
+        "datumAsOf": "2025-04-01",
+        "location": "Clause 12.5 processing and banking delays",
+        "excerpt": "the Company makes no representations or warranties regarding the amount of time needed to complete processing",
+        "assertion": "The agreement expressly disclaims a bounded processing time; T+1 user guidance is a usual target, not a maximum."
+      }
+    },
+    {
+      "_order": 1495,
+      "id": "source:9db3c2dfda3b5af164a84732",
+      "value": {
+        "url": "https://media.halogen.my/fund/hsmlf/info-memorandum.pdf",
+        "observedAt": "2026-10-09T14:34:26Z",
+        "datumAsOf": "2025-08-25",
+        "location": "Replacement Information Memorandum chapter 4.2 and chapters 3 / 11.3",
+        "excerpt": "The Fund’s average investment duration shall not be more than one (1) year. The Fund may be terminated should a Special Resolution be passed at a Unit Holders’ meeting to terminate the Fund.",
+        "assertion": "The disclosed average duration is not a whole-holding or fund-unit maximum. Daily unit subscriptions/redemptions and discretionary termination do not state an explicit fixed maturity or an explicit open-ended-unit classification."
+      }
+    },
+    {
+      "_order": 1496,
+      "id": "source:168901a2f35212eb4d81161a",
+      "value": {
+        "url": "https://media.halogen.my/fund/hsmlf/product-highlight-sheet.pdf",
+        "observedAt": "2026-10-09T14:34:26Z",
+        "datumAsOf": "2025-08-25",
+        "location": "Product Highlights Sheet pages 2 and 7",
+        "excerpt": "The Fund’s average investment duration shall not be more than one (1) year. To exit from this investment, redemption requests can be made on any Business Day.",
+        "assertion": "Redemption availability is not contractual maturity. No 365-day maturity cap or not-applicable credit can be inferred."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1535,
+      "id": "surface:a4708677a295053e4d86c2e9",
+      "value": "https://www.blox.my/myrc"
+    },
+    {
+      "_order": 1536,
+      "id": "surface:a1eaf3cc1e133d8507b792f2",
+      "value": "https://www.blox.my/myrc/transparency"
+    },
+    {
+      "_order": 1537,
+      "id": "surface:97a053b8744534810e147423",
+      "value": "https://www.blox.my/policies/product-term-sheet"
+    },
+    {
+      "_order": 1538,
+      "id": "surface:1086e3a2ad16e5796420755c",
+      "value": "https://www.blox.my/policies/user-agreement"
+    },
+    {
+      "_order": 1539,
+      "id": "surface:d51fd7a58c69ba8a718ca61e",
+      "value": "https://docs.blox.my/user/burn-myrc"
+    },
+    {
+      "_order": 1540,
+      "id": "surface:4ac6382b86d1b585a367a301",
+      "value": "https://docs.blox.my/api/wallet-api/overview"
+    },
+    {
+      "_order": 1541,
+      "id": "surface:f005dbf3f07395b0c9f2068a",
+      "value": "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-08-August.pdf"
+    },
+    {
+      "_order": 1542,
+      "id": "surface:7de09633e5aa25432e480fcd",
+      "value": "https://www.halogen.my/fund/halogen-shariah-myr-liquid-fund"
+    },
+    {
+      "_order": 1543,
+      "id": "surface:66695278fb4279d92c572684",
+      "value": "https://media.halogen.my/fund/hsmlf/info-memorandum.pdf"
+    },
+    {
+      "_order": 1544,
+      "id": "surface:1d4665a871ad531bdb22373a",
+      "value": "https://media.halogen.my/fund/hsmlf/fact-sheet-august-2026.pdf"
+    },
+    {
+      "_order": 2794,
+      "id": "surface:060031ef6213affaf95dff62",
+      "value": "https://media.halogen.my/fund/hsmlf/product-highlight-sheet.pdf"
+    }
+  ]
+}

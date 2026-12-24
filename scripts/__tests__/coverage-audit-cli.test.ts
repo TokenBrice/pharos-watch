@@ -45,6 +45,7 @@ describe("coverage audit CLI helpers", () => {
       }],
     });
     expect(parse(["--limit", "1", "--json"])).toEqual({ format: "json", reportPath: null, limit: 1 });
+    expect(() => parse(["--limit", "--json"])).toThrow("--limit requires a value");
     expect(() => parse(["--limit"])).toThrow("--limit requires a value");
     expect(() => parse(["--wat"])).toThrow("Unknown argument: --wat");
 

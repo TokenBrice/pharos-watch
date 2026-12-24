@@ -6,7 +6,7 @@ import { API_PATHS, type StatusPageAction } from "@shared/lib/api-endpoints";
 import { AdminActionButton } from "@/components/status/admin-action-button";
 import { AdminActionExecutionProvider, useAdminActionExecutions } from "@/components/status/admin-action-execution-provider";
 import type { ActionReadinessCheck } from "@/lib/status/admin-ops-insights";
-import { mockFetch, type MockFetchSpy } from "@shared/test-utils/mock-fetch";
+import { jsonResponse, mockFetch, type MockFetchSpy } from "@shared/test-utils/mock-fetch";
 
 const ASSET_SCOPE: StatusPageAction["scope"] = {
   type: "asset-or-batch", assetIdentifier: "stablecoin-id", assetLabel: "Stablecoin ID",
@@ -30,8 +30,6 @@ const renderActions = (actions: StatusPageAction[], createIdempotencyKey: () => 
 const btn = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const clickBtn = (name: string | RegExp) => fireEvent.click(btn(name));
 const openAndConfirm = (label = "Repair Blacklist Gaps") => { clickBtn(label); clickBtn("Confirm"); };
-const jsonResp = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 const requestIdempotencyKey = (callIndex: number): string | null =>
   new Headers(fetchMock.mock.calls[callIndex]?.[1]?.headers).get("Idempotency-Key");
 
@@ -56,7 +54,7 @@ function installDeferredFetch() {
   installFetch([{ match: "/api/admin/", respond: () => new Promise<Response>((r) => { resolveFetch = r; }) }]);
   return async (body: unknown = { ok: true }) => {
     await waitFor(() => { if (typeof resolveFetch !== "function") throw new Error("fetch responder not installed"); });
-    resolveFetch(jsonResp(body));
+    resolveFetch(jsonResponse(body));
   };
 }
 
@@ -163,6 +161,24 @@ describe("AdminActionButton", () => {
     expect(btn("Confirm").disabled).toBe(true);
     clickBtn("Confirm");
     expect(fetchMock).not.toHaveBeenCalled();
+    // V06-B02: unmounting the opening trigger blocks its dialog even when a sibling catalog control stays mounted
+    view.rerender(
+      <AdminActionExecutionProvider>
+        <AdminActionButton key="rec" action={action} buttonLabel="Recommended repair" readinessChecks={ready} />
+        <AdminActionButton key="cat" action={action} buttonLabel="Catalog repair" readinessChecks={ready} />
+      </AdminActionExecutionProvider>,
+    );
+    clickBtn("Cancel");
+    clickBtn("Recommended repair");
+    fireEvent.click(screen.getByLabelText(/I acknowledge this live action affects/i));
+    expect(btn("Confirm").disabled).toBe(false);
+    view.rerender(
+      <AdminActionExecutionProvider>
+        <AdminActionButton key="cat" action={action} buttonLabel="Catalog repair" readinessChecks={ready} />
+      </AdminActionExecutionProvider>,
+    );
+    expect(await screen.findByText("Live execution blocked")).toBeTruthy();
+    expect(btn("Confirm").disabled).toBe(true);
     view.unmount();
 
     renderActions([makeAction({ acceptsStablecoinFilter: true, scope: ASSET_SCOPE, risk: "high", dryRun: { supported: true, default: true, liveSupported: true, queryParam: "dry-run" } })]);
@@ -184,20 +200,24 @@ describe("AdminActionButton", () => {
 
   it("retries timed-out execution with original key and creates new key only for new execution", async () => {
     fetchMock
-      .mockResolvedValueOnce(jsonResp({ error: "upstream_timeout" }, 504))
-      .mockResolvedValueOnce(jsonResp({ ok: true }, 200, { "Idempotency-Key": "first-intent-key", "X-Idempotent-Replay": "true" }));
+      .mockResolvedValueOnce(jsonResponse({ error: "upstream_timeout" }, 504))
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }, 200, { "Idempotency-Key": "first-intent-key", "X-Idempotent-Replay": "true" }));
     const keys = ["first-intent-key", "second-intent-key"];
     const { unmount } = renderActions([makeAction()], () => keys.shift() ?? "unexpected-key");
     openAndConfirm();
     await screen.findByText("Outcome unknown");
+    expect(screen.getByText(/HTTP 504/)).toBeTruthy();
+    clickBtn("Retry same execution");
+    await waitFor(() => expect(screen.queryByText(/HTTP 504/)).toBeNull());
     clickBtn("Retry same execution");
     await screen.findByText("Succeeded");
-    expect([requestIdempotencyKey(0), requestIdempotencyKey(1)]).toEqual(["first-intent-key", "first-intent-key"]);
+    expect([requestIdempotencyKey(0), requestIdempotencyKey(1), requestIdempotencyKey(2)]).toEqual(["first-intent-key", "first-intent-key", "first-intent-key"]);
     expect(screen.getByText("Idempotent replay: yes")).toBeTruthy();
     unmount();
 
     installFetch();
-    fetchMock.mockResolvedValueOnce(jsonResp({ error: "invalid_scope" }, 400)).mockResolvedValueOnce(jsonResp({ ok: true }));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: "invalid_scope" }, 400)).mockResolvedValueOnce(jsonResponse({ ok: true }));
     const keys2 = ["first-intent-key", "second-intent-key"];
     renderActions([makeAction()], () => keys2.shift() ?? "unexpected-key");
     openAndConfirm();

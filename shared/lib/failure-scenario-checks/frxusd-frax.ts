@@ -1,7 +1,17 @@
 import { encodeFunctionData, keccak256, parseAbi } from "viem";
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch } from "./context";
+import {
+  compareEvidence,
+  isExecutionRevert as isStandardExecutionRevert,
+  memoizeRead,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
+  requireScenarioChain,
+  scenarioDocumentWatch,
+  simulateScenarioCall,
+} from "./context";
 
 const IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" as Hex;
 const ADMIN_SLOT = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103" as Hex;
@@ -195,93 +205,46 @@ const ABI = parseAbi([
   "function balances(uint256) view returns (uint256)",
 ]);
 
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string) {
-  return {
-    verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" as const : "changed" as const,
-    observed,
-    recorded,
-    reason,
-  };
-}
-
 function isExecutionRevert(error: unknown): boolean {
+  if (isStandardExecutionRevert(error)) return true;
   let current: unknown = error;
   const visited = new Set<unknown>();
   while (current && typeof current === "object" && !visited.has(current)) {
     visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; shortMessage?: string; cause?: unknown };
-    if (
-      entry.name === "ExecutionRevertedError" ||
-      entry.code === 3 ||
-      /execution reverted/i.test(entry.details ?? "") ||
-      /reverted/i.test(entry.shortMessage ?? "")
-    ) {
-      return true;
-    }
+    const entry = current as { shortMessage?: string; cause?: unknown };
+    if (/reverted/i.test(entry.shortMessage ?? "")) return true;
     current = entry.cause;
   }
   return false;
 }
 
-function storageWord(raw: Hex | undefined, chainId: number, address: Address, slot: Hex): Hex {
-  if (!raw || !/^0x[0-9a-fA-F]{64}$/.test(raw)) {
-    throw new Error(`Storage word unavailable on chain ${chainId} at ${address} slot ${slot}`);
-  }
-  return raw;
-}
-
 async function slotAddress(context: ScenarioCheckContext, chainId: number, address: Address, slot: Hex): Promise<Address> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  return memoizeRead(context, `frxusd:${chainId}:${blockNumber}:slot:${address}:${slot}`, async () => {
-    const raw = storageWord(
-      await client.getStorageAt({ address, slot, blockNumber }),
-      chainId,
-      address,
-      slot,
-    );
-    return `0x${raw.slice(-40).toLowerCase()}` as Address;
-  });
+  const { blockNumber } = requireScenarioChain(context, chainId);
+  return memoizeRead(context, `frxusd:${chainId}:${blockNumber}:slot:${address}:${slot}`, () =>
+    readScenarioStoredAddress(context, chainId, address, slot, blockNumber));
 }
 
 async function codeHash(context: ScenarioCheckContext, chainId: number, address: Address): Promise<Hex> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  return memoizeRead(context, `frxusd:${chainId}:${blockNumber}:codehash:${address}`, async () => {
-    const code = await client.getBytecode({ address, blockNumber });
-    if (!code || code === "0x" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]+$/.test(code)) {
-      throw new Error(`Contract bytecode unavailable on chain ${chainId} at ${address}`);
-    }
-    return keccak256(code);
-  });
+  const { blockNumber } = requireScenarioChain(context, chainId);
+  return memoizeRead(context, `frxusd:${chainId}:${blockNumber}:codehash:${address}`, () =>
+    readScenarioCodeHash(context, chainId, address, blockNumber, keccak256));
 }
 
 async function codeBytes(context: ScenarioCheckContext, chainId: number, address: Address): Promise<number> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  return memoizeRead(context, `frxusd:${chainId}:${blockNumber}:codebytes:${address}`, async () => {
-    // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-    const code = await client.getBytecode({ address, blockNumber });
-    if (code === undefined || code === "0x") return 0;
-    if (typeof code !== "string" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]+$/.test(code)) {
-      throw new Error(`Malformed or missing bytecode on chain ${chainId} at ${address}`);
-    }
-    return (code.length - 2) / 2;
-  });
+  const { blockNumber } = requireScenarioChain(context, chainId);
+  return memoizeRead(context, `frxusd:${chainId}:${blockNumber}:codebytes:${address}`, () =>
+    readScenarioCodeBytes(context, chainId, address, blockNumber));
 }
 
-async function simulateCall(
+function simulateCall(
   context: ScenarioCheckContext,
   chainId: number,
   account: Address,
   to: Address,
   data: Hex,
 ): Promise<"call succeeded" | "execution reverted"> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  try {
-    await client.call({ account, to, data, blockNumber });
-    return "call succeeded";
-  } catch (error) {
-    if (!isExecutionRevert(error)) throw error;
-    return "execution reverted";
-  }
+  const { blockNumber } = requireScenarioChain(context, chainId);
+  return simulateScenarioCall(context, chainId, account, to, data, blockNumber, isExecutionRevert);
 }
 
 async function readSafe(context: ScenarioCheckContext, chainId: number, address: Address) {
@@ -294,6 +257,7 @@ async function readSafe(context: ScenarioCheckContext, chainId: number, address:
       slotAddress(context, chainId, address, SAFE_GUARD_SLOT),
       slotAddress(context, chainId, address, SAFE_MODULE_GUARD_SLOT),
     ]);
+    if (threshold < 1n) throw new Error(`Safe ${address} on chain ${chainId} reported invalid zero threshold`);
     return {
       threshold: Number(threshold),
       owners: [...owners].map((entry) => entry.toLowerCase()).sort(),
@@ -669,7 +633,7 @@ const checks: readonly ScenarioCheck[] = [
         oracleOwnerCodeBytes: 0,
         activeMinters: [...PINNED_ACTIVE_MINTERS].sort(),
       };
-      return compare(observed, recorded, "Any pointer, bytecode, oracle-owner or minter-roster change requires re-reading the affected contract and re-pinning the scenario.");
+      return compareEvidence(observed, recorded, "Any pointer, bytecode, oracle-owner or minter-roster change requires re-reading the affected contract and re-pinning the scenario.");
     },
   },
   {
@@ -694,7 +658,7 @@ const checks: readonly ScenarioCheck[] = [
         freezerActive: true,
         freezerSafe: { threshold: 1, owners: FREEZER_SAFE_OWNERS, modules: [], guard: ZERO_ADDRESS, moduleGuard: ZERO_ADDRESS },
       };
-      return compare(observed, recorded, "Tracks signer rotations, threshold edits, Safe modules/guards or external freezer changes.");
+      return compareEvidence(observed, recorded, "Tracks signer rotations, threshold edits, Safe modules/guards or external freezer changes.");
     },
   },
   {
@@ -741,7 +705,7 @@ const checks: readonly ScenarioCheck[] = [
           fraxtalPeer: spoke.fraxtalPeer,
         };
       }
-      return compare(observed, recorded, "Tracks peripheral EVM OFT upgradeability, 3-of-6 chain-local Safe configuration and Fraxtal lockbox peering.");
+      return compareEvidence(observed, recorded, "Tracks peripheral EVM OFT upgradeability, 3-of-6 chain-local Safe configuration and Fraxtal lockbox peering.");
     },
   },
   {
@@ -754,7 +718,7 @@ const checks: readonly ScenarioCheck[] = [
       const recorded = context.record.keyFigures.find((entry) => entry.label === "Ethereum native frxUSD supply")?.value;
       if (!recorded) return { verdict: "unavailable", reason: "Recorded Ethereum supply figure is missing" };
       const observed = `${(Number(core.totalSupply / 10n ** 12n) / 1e12).toFixed(1)}M frxUSD`;
-      return compare(observed, recorded, "Ethereum native frxUSD supply moves with custodian mints, redemptions and bridge flows.");
+      return compareEvidence(observed, recorded, "Ethereum native frxUSD supply moves with custodian mints, redemptions and bridge flows.");
     },
   },
   {
@@ -768,7 +732,7 @@ const checks: readonly ScenarioCheck[] = [
       if (!recorded) return { verdict: "unavailable", reason: "Recorded timelock delay figure is missing" };
       const hours = core.timelockDelay / 3600;
       const observed = Number.isInteger(hours) ? `${hours} hours` : `${hours.toFixed(1)} hours`;
-      return compare(observed, recorded);
+      return compareEvidence(observed, recorded);
     },
   },
   {
@@ -782,7 +746,7 @@ const checks: readonly ScenarioCheck[] = [
       if (!recorded) return { verdict: "unavailable", reason: "Recorded permissionless custodian balance figure is missing" };
       const totalUsd = Number(balances.usdc + balances.usdb + balances.ausd) / 1e6;
       const observed = totalUsd >= 1_000_000 ? `$${(totalUsd / 1e6).toFixed(1)}M` : `$${totalUsd.toFixed(2)}`;
-      return compare(observed, recorded, "On-chain USDC, USDB and AUSD balances in the three permissionless stablecoin custodian vaults.");
+      return compareEvidence(observed, recorded, "On-chain USDC, USDB and AUSD balances in the three permissionless stablecoin custodian vaults.");
     },
   },
   {
@@ -802,7 +766,7 @@ const checks: readonly ScenarioCheck[] = [
       // USTB has 6 decimals; SuperstateOracle returns USD price with 6 decimals.
       const ustbUsd = (Number(balances.ustb) / 1e6) * (Number(core.ustbOraclePrice) / 1e6);
       const observed = `$${((buidlUsd + wtgxxUsd + ustbUsd) / 1e6).toFixed(1)}M`;
-      return compare(observed, recorded, "Combined on-chain BUIDL ($1), WTGXX ($1) and USTB (SuperstateOracle NAV/S) held inside Ethereum custodian contracts.");
+      return compareEvidence(observed, recorded, "Combined on-chain BUIDL ($1), WTGXX ($1) and USTB (SuperstateOracle NAV/S) held inside Ethereum custodian contracts.");
     },
   },
   {
@@ -815,7 +779,7 @@ const checks: readonly ScenarioCheck[] = [
       const recorded = context.record.keyFigures.find((entry) => entry.label === "Off-contract WTGXX in BitGo Trust address")?.value;
       if (!recorded) return { verdict: "unavailable", reason: "Recorded BitGo WTGXX figure is missing" };
       const observed = `${(Number(balances.bitgoWtgxx / 10n ** 12n) / 1e12).toFixed(1)}M WTGXX`;
-      return compare(observed, recorded, "WTGXX held outside the on-chain redemption contract in Frax Inc's BitGo Trust Account address.");
+      return compareEvidence(observed, recorded, "WTGXX held outside the on-chain redemption contract in Frax Inc's BitGo Trust Account address.");
     },
   },
   {
@@ -844,7 +808,7 @@ const checks: readonly ScenarioCheck[] = [
         client.readContract({ address: CURVE_USDT_POOL, abi: ABI, functionName: "balances", args: [1n], blockNumber }),
       ]);
       const totalMillions = (Number(crvUsdBal / 10n ** 12n) + Number(usdtBal)) / 1e12;
-      return compare(`${totalMillions.toFixed(1)}M`, recorded, "Pool balances move routinely; excludes internal Frax pairs (sfrxUSD/frxUSD and FRAX/frxUSD).");
+      return compareEvidence(`${totalMillions.toFixed(1)}M`, recorded, "Pool balances move routinely; excludes internal Frax pairs (sfrxUSD/frxUSD and FRAX/frxUSD).");
     },
   },
   {
@@ -858,7 +822,7 @@ const checks: readonly ScenarioCheck[] = [
         simulateCall(context, 1, core.owner, CUSTODIANS.buidl.proxy, encodeFunctionData({ abi: ABI, functionName: "recoverERC20", args: [CUSTODIANS.buidl.asset, 1n] })),
         simulateCall(context, 1, core.owner, CUSTODIANS.ustb.proxy, encodeFunctionData({ abi: ABI, functionName: "recoverERC20", args: [CUSTODIANS.ustb.asset, 1n] })),
       ]);
-      return compare(
+      return compareEvidence(
         { wtgxxSweep, buidlSweep, ustbSweep },
         { wtgxxSweep: "execution reverted", buidlSweep: "execution reverted", ustbSweep: "execution reverted" },
         "Confirms whether underlying RWA token allowlists still prevent the owner Safe from sweeping custodian reserves directly via recoverERC20.",

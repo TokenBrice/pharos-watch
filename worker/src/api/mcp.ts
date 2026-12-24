@@ -6,7 +6,7 @@ import { RESOLVE_MAX_CONTRACTS, RISK_CHECK_MAX_ASSETS } from "@shared/lib/api-en
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { createEdgeCacheContext, readEdgeCache, writeEdgeCache } from "../handlers/http/edge-cache";
-import { checkApiKeyEndpointEntitlement, formatRequiredKeyPlansLabel, isApiKeyEntitledToPlans, markMcpPlanDeniedResponse } from "../handlers/http/gates";
+import { checkApiKeyEndpointEntitlement, formatRequiredKeyPlansLabel, markMcpPlanDeniedResponse } from "../handlers/http/gates";
 import type { AuthenticatedApiKey } from "../lib/api-key-core";
 import { readRequestTextBounded } from "../lib/api-json-body";
 import { finalizeProducerClockResponse, jsonResponse, scopeResponseEtag } from "../lib/api-response";
@@ -417,9 +417,7 @@ function isMcpToolEntitled(
   if (trustedAdmin) return true;
   const restPath = resolveMcpToolRestPath(toolName);
   if (!restPath) return false;
-  const access = getMcpToolAccess(restPath);
-  if (access.kind === "plans") return isApiKeyEntitledToPlans(apiKey, access.plans);
-  return access.kind === "keyless" || apiKey != null;
+  return checkMcpRestPathAccess(apiKey, restPath, trustedAdmin) == null;
 }
 
 async function filterSafetyGradesResponse(restResponse: Response, stablecoinId: string): Promise<Response> {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   degraded,
@@ -74,8 +74,6 @@ import { PipelineSection } from "../pipeline-section";
 import { ReliabilitySection } from "../reliability-section";
 
 describe("ActionsSection cron evidence", () => {
-  afterEach(cleanup);
-
   it.each([null, 0])("renders unavailable separately from observed zero (%s)", (count) => {
     const data = makeHealthyStatusResponse();
     data.summary.cronErrors = count;
@@ -113,10 +111,7 @@ describe("PipelineSection", () => {
     window.history.replaceState({}, "", "/admin/pipeline/?view=quality");
   });
 
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
+  afterEach(() => { vi.clearAllMocks(); });
 
   it("surfaces loader failures for inactive modes with human and raw labels", () => {
     const base = makeHealthyStatusResponse();
@@ -180,10 +175,7 @@ describe("ReliabilitySection", () => {
     window.history.replaceState({}, "", "/admin/reliability/?view=impact");
   });
 
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
+  afterEach(() => { vi.clearAllMocks(); });
 
   it("surfaces an inactive dependency loader failure in the workspace summary", () => {
     const baseProps = props();

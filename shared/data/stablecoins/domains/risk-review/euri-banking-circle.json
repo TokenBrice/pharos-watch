@@ -27,7 +27,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "EURI is reviewed as an issuer-native multichain token: supply is issued or redeemed by the issuer/operator on supported chains rather than through a separately identified third-party bridge token. Missing evidence for a public bridge lockbox keeps confidence below verified. 2026-07-20 cohort dc-1 pass: Ethereum and BSC rows both confirmed issuer-native EURI deployments (matches the verified mint-authority review: same EOA owner and same proxy-admin on both chains).",
+    "summary": "EURI is reviewed as an issuer-native multichain token: supply is issued or redeemed by the issuer/operator on supported chains rather than through a separately identified third-party bridge token. Both chains are minted natively under the same token owner and proxy admin, so no bridge lockbox is involved. 2026-07-20 cohort dc-1 pass: Ethereum and BSC rows both confirmed issuer-native EURI deployments (matches the verified mint-authority review: same EOA owner and same proxy-admin on both chains).",
     "reviewedAt": "2026-07-20",
     "reviewer": "Kimi P2 control cohort dc-1 (lead usdt-tether)",
     "confidence": "verified",

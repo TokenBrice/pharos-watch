@@ -1,0 +1,432 @@
+{
+  "entries": [
+    {
+      "_order": 168,
+      "id": "uw-kpkusdcprime-kpk-ff355f530929f147",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:baa7927c55129c1f708912c5",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:46:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R16)",
+      "sourcesRefs": [
+        "source:76a2ad0c1ca8127f878eadce",
+        "source:9f57fb3258d655bf2783d36c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:33cdfc2fde81645c49de0e9e",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:66df234a4de951a38828cd3a",
+        "surface:2b776132200e1e8e56c5e8f4",
+        "surface:9b0081aa225543d42cff41e7",
+        "surface:005da273867df12ed2ab22fd",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:b552a15164a36becb0d2a0bf",
+        "surface:a1594735b827084e1a27010c",
+        "surface:26bb6c3b7a370ccad4b73c7a"
+      ],
+      "rationale": "The exact whole USDC Morpho lending-position liquidityHorizon is undisclosed. Beyond wave 1 liquidity targets, the issuer documents an actual partial deallocation where remaining withdrawals followed borrower repayment; normal withdrawal uses one liquidity-adapter market and forceDeallocate still requires available market liquidity. The reviewed contracts, legal disclaimer, exact product pages, risk/governance docs and reports disclose no maximum time for the entire slice to become realizable. No immediate horizon is inferred from targets."
+    },
+    {
+      "_order": 842,
+      "id": "uw-kpkusdcprime-kpk-985b378d8138b1c0",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcprime-kpk:24331f596e6740ef6dbd",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:8a5b17fcd56c0ab72be7aff2",
+        "source:1aa54380a7f3a9dfd7a62081",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:66df234a4de951a38828cd3a",
+        "surface:2b776132200e1e8e56c5e8f4",
+        "surface:9b0081aa225543d42cff41e7",
+        "surface:005da273867df12ed2ab22fd",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:33cdfc2fde81645c49de0e9e",
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:b552a15164a36becb0d2a0bf",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:a1594735b827084e1a27010c",
+        "surface:26bb6c3b7a370ccad4b73c7a"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "_order": 843,
+      "id": "uw-kpkusdcprime-kpk-5a07e17e100c7dc3",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcprime-kpk:5c24ae0d92003a4b2ade",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:8a5b17fcd56c0ab72be7aff2",
+        "source:1aa54380a7f3a9dfd7a62081",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:66df234a4de951a38828cd3a",
+        "surface:2b776132200e1e8e56c5e8f4",
+        "surface:9b0081aa225543d42cff41e7",
+        "surface:005da273867df12ed2ab22fd",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:33cdfc2fde81645c49de0e9e",
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:b552a15164a36becb0d2a0bf",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:a1594735b827084e1a27010c",
+        "surface:26bb6c3b7a370ccad4b73c7a"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "_order": 844,
+      "id": "uw-kpkusdcprime-kpk-6ec27b3facbd2976",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcprime-kpk:649994baf2e468d6620f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:8a5b17fcd56c0ab72be7aff2",
+        "source:1aa54380a7f3a9dfd7a62081",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:66df234a4de951a38828cd3a",
+        "surface:2b776132200e1e8e56c5e8f4",
+        "surface:9b0081aa225543d42cff41e7",
+        "surface:005da273867df12ed2ab22fd",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:33cdfc2fde81645c49de0e9e",
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:b552a15164a36becb0d2a0bf",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:a1594735b827084e1a27010c",
+        "surface:26bb6c3b7a370ccad4b73c7a"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "_order": 845,
+      "id": "uw-kpkusdcprime-kpk-fe52c63a720292f7",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcprime-kpk:bdbe200d7a58feec6700",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:8a5b17fcd56c0ab72be7aff2",
+        "source:1aa54380a7f3a9dfd7a62081",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:66df234a4de951a38828cd3a",
+        "surface:2b776132200e1e8e56c5e8f4",
+        "surface:9b0081aa225543d42cff41e7",
+        "surface:005da273867df12ed2ab22fd",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:33cdfc2fde81645c49de0e9e",
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:b552a15164a36becb0d2a0bf",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:a1594735b827084e1a27010c",
+        "surface:26bb6c3b7a370ccad4b73c7a"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "_order": 846,
+      "id": "uw-kpkusdcprime-kpk-a1cf11147e1cc02e",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "componentKey": "control:mint-meta:kpkusdcprime-kpk:c7e4a54684495b41d32c",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T19:07:28Z",
+      "reviewer": "Control, KPK questionnaire follow-up 2026-10-15",
+      "sourcesRefs": [
+        "source:8a5b17fcd56c0ab72be7aff2",
+        "source:1aa54380a7f3a9dfd7a62081",
+        "source:8db01e37887365a5cd719293"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:66df234a4de951a38828cd3a",
+        "surface:2b776132200e1e8e56c5e8f4",
+        "surface:9b0081aa225543d42cff41e7",
+        "surface:005da273867df12ed2ab22fd",
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:33cdfc2fde81645c49de0e9e",
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:46092c517dcb38ae7ce72418",
+        "surface:b552a15164a36becb0d2a0bf",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:a1594735b827084e1a27010c",
+        "surface:26bb6c3b7a370ccad4b73c7a"
+      ],
+      "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "_order": 1966,
+      "id": "rs2-049-kpkusdcprime-shutdown-agent-control-20261030",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcprime-kpk:b23cecea50ceb38e57f4",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:kpkusdcprime-kpk:b23cecea50ceb38e57f4"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4ec03a5992aa10f8454270ff",
+        "source:3ab99fa60310bf4c9f090457",
+        "source:ecbd0fd9785c46af06c3f590",
+        "source:c2626c22e3fa9f5e31df90ab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:32344f93dcfd49f7f144f272"
+      ],
+      "rationale": "KPK publishes the agent model and each class's intent envelope: one EOA per vault per agent type, keys generated and held in a dedicated signer vault with no human access, and 'a Shutdown Agent can only set market caps to zero'; the vault page names the Curator/allocator Safe (2/5) with an agent Permissions Layer. It publishes no per-vault Zodiac Roles Modifier allow-list values (targets, selectors, parameter bounds), no Safe delegate/guard/fallback or reconfiguration terms, no pending-change/reactivation inventory, and no address-bound custody attestation; the issuer's offered per-address §A attestations have not been received. The pinned Ethereum read at block 26305000 re-establishes only that 0xc9efbf80… remains a codeless account and the Safe thresholds are unchanged. This records documentary omission; the 2026-10-29 execution-scope question keeps the residual open."
+    },
+    {
+      "_order": 1967,
+      "id": "rs2-049-kpkusdcprime-rebalancer-agent-control-20261030",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcprime-kpk:c4416ea9be56b07d751d",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:kpkusdcprime-kpk:c4416ea9be56b07d751d"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4ec03a5992aa10f8454270ff",
+        "source:3ab99fa60310bf4c9f090457",
+        "source:ecbd0fd9785c46af06c3f590",
+        "source:c2626c22e3fa9f5e31df90ab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:32344f93dcfd49f7f144f272"
+      ],
+      "rationale": "KPK states the rebalancing agent 'has only the permission to call the reallocate function on the vault contract' and that agent keys sit in a dedicated signer vault with no human access; the 2026-10-29 review independently established wildcard call-only root allocate/deallocate for this role with legacy reallocate revoked and zero legacy target clearance. KPK publishes no deployed allow-list values (targets, selectors, parameter bounds), no Safe delegate/guard/fallback or reconfiguration terms, no pending-change/reactivation inventory and no address-bound custody attestation; the offered §A attestations have not been received. The pinned Ethereum read at block 26305000 re-establishes only that 0xb11fabcf… remains a codeless account. No closure or custody claim is made."
+    },
+    {
+      "_order": 1968,
+      "id": "rs2-049-kpkusdcprime-monitoring-agent-control-20261030",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcprime-kpk:d50b7f32c496c462c8a5",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:kpkusdcprime-kpk:d50b7f32c496c462c8a5"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4ec03a5992aa10f8454270ff",
+        "source:3ab99fa60310bf4c9f090457",
+        "source:ecbd0fd9785c46af06c3f590",
+        "source:c2626c22e3fa9f5e31df90ab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:32344f93dcfd49f7f144f272"
+      ],
+      "rationale": "KPK publishes the monitoring agent's intent (set forceDeallocateFee to 0.5% on abnormal forceDeallocate activity, then trigger a rebalance); the 2026-10-29 review independently established that its submit(bytes) is call-only and conditioned to setForceDeallocatePenalty on its own adapter at or below 2%, with legacy target clearance zero. KPK publishes no deployed allow-list values, no Safe delegate/guard/fallback or reconfiguration terms, no pending-change/reactivation inventory and no address-bound custody attestation; the offered §A attestations have not been received. The pinned Ethereum read at block 26305000 re-establishes only that 0x3e1c3f4b… remains a codeless account. No closure or custody claim is made."
+    },
+    {
+      "_order": 1969,
+      "id": "rs2-049-kpkusdcprime-deployment-controls-20261030",
+      "assetId": "kpkusdcprime-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4ec03a5992aa10f8454270ff",
+        "source:3ab99fa60310bf4c9f090457",
+        "source:ecbd0fd9785c46af06c3f590",
+        "source:c2626c22e3fa9f5e31df90ab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:481ae1bbc30e5080aa677467",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:4757391abd2f3a43c2802b69",
+        "surface:32344f93dcfd49f7f144f272"
+      ],
+      "rationale": "The aggregate control inventory remains bounded only because the three identified automation controllers' complete execution closure and address-bound custody are unpublished. KPK publishes the controller model (Curator Safe 2/5, Security Council 5/8 as vault owner, per-vault Zodiac Roles Modifier with target/function/parameter checks, agent keys in a dedicated signer vault) and the class envelopes of the rebalance, exit and monitoring agents, but no deployed allow-list values, Safe delegate/guard/fallback or reconfiguration terms, pending-change inventory or signed per-address attestation. Pinned Ethereum reads at block 26305000 confirm unchanged Safe versions/thresholds and codeless agent accounts. Existing known facts (immutable vault core, no native share mint beyond configured fee shares, the June 21 forceDeallocate incident) are preserved; no closure, incident-absence or custody conclusion is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 953,
+      "id": "source:8a5b17fcd56c0ab72be7aff2",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/infrastructure/signer-architecture.md",
+        "observedAt": "2026-10-03T23:13:55Z",
+        "datumAsOf": null,
+        "location": "Manual signers and Per-vault Curator Safe",
+        "excerpt": "Beyond automation, the remaining signers on Curator Safes are **KPK team members**.",
+        "assertion": "Publishes team membership, hardware-wallet/hash inspection practices and shared signer set, but not an address-to-person roster or evidence of independent human/key control for the exact manual EOAs and Safe signers."
+      }
+    },
+    {
+      "_order": 954,
+      "id": "source:1aa54380a7f3a9dfd7a62081",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/vaults/morpho.md",
+        "observedAt": "2026-10-03T23:13:55Z",
+        "datumAsOf": null,
+        "location": "Governance and control / Key settings and roles",
+        "excerpt": "**Owner and sentinel:** Security Council Safe (5/8)",
+        "assertion": "Names the exact Security Council, curator quorum and Deployer 1/2/3 addresses, but no independently controlled human signer roster or per-address key custody attestation."
+      }
+    },
+    {
+      "_order": 2678,
+      "id": "source:4ec03a5992aa10f8454270ff",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/infrastructure/signer-architecture.md",
+        "observedAt": "2026-10-30T10:46:00Z",
+        "datumAsOf": null,
+        "location": "Per-vault Curator Safe; Onchain permission enforcement; Automation addresses are vault-specific",
+        "excerpt": "No human key access. Private keys are generated and held in a dedicated ETH signer vault. No team member can sign manually from these addresses. ... Each Curator Safe carries a distinct Zodiac Roles Modifier configuration ... No role configuration is shared across vaults. ... Extending what an agent may do requires updating its role, a transaction signed by the vault's Curator Safe (2/5).",
+        "assertion": "KPK publishes the controller model (Curator Safe 2/5, Security Council 5/8, per-vault Zodiac Roles Modifier, agent EOAs whose keys sit in a dedicated signer vault with no human access) but publishes no per-vault role allow-list values, address-bound custody attestation, or Safe delegate/guard/fallback and recovery policy."
+      }
+    },
+    {
+      "_order": 2679,
+      "id": "source:3ab99fa60310bf4c9f090457",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/infrastructure/automation.md",
+        "observedAt": "2026-10-30T10:47:00Z",
+        "datumAsOf": null,
+        "location": "Process; Policies; Agents table; Rebalance/Monitoring agent sections",
+        "excerpt": "It has only the permission to call the reallocate function on the vault contract. ... a Shutdown Agent can only set market caps to zero. ... Every transaction an agent builds is checked against that allow-list onchain before the Safe will act on it, and reverts if it falls outside.",
+        "assertion": "KPK publishes the intent-level permission envelope of each agent class, not the exact deployed target/selector/parameter allow-list of these agent addresses, nor a signed per-address attestation of the residual execution and custody facts."
+      }
+    },
+    {
+      "_order": 2680,
+      "id": "source:ecbd0fd9785c46af06c3f590",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/vaults/morpho/ethereum/usdc-prime.md",
+        "observedAt": "2026-10-30T10:48:00Z",
+        "datumAsOf": null,
+        "location": "Governance and controls",
+        "excerpt": "The Curator and allocator Safe (2/5), with a Permissions Layer for agents, is 0xf8182E5827c06a47A985eC565A3bcd56437a97bE.",
+        "assertion": "For this exact vault the issuer names one Curator/allocator Safe (2/5) with an agent Permissions Layer; it publishes no allocation allow-list, owner/agent binding table or custody attestation."
+      }
+    },
+    {
+      "_order": 2681,
+      "id": "source:c2626c22e3fa9f5e31df90ab",
+      "value": {
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-30T11:02:27Z",
+        "datumAsOf": "2026-10-30T10:33:35Z",
+        "location": "Ethereum block 26305000, hash 0x6ad6101c88724d91f023af32cd83d4cc3c05a33c94c34f3627f762d6cae4d0c5, timestamp 2026-10-30T10:33:35Z",
+        "excerpt": "eth_getCode(0x8b884f80…)=Safe proxy runtime, VERSION()=1.4.1, getThreshold()=5; eth_getCode(0xf8182e58…)=Safe proxy runtime, VERSION()=1.4.1, getThreshold()=2; eth_getCode of 0x331d9c76…/0xaf150c6d…/0xf0cf1e3e…/0xb11fabcf…/0xc9efbf80…/0x3e1c3f4b… = 0x.",
+        "assertion": "At this pin the owner Safe remains Safe 1.4.1/threshold 5 and the curator/allocator Safe Safe 1.4.1/threshold 2, matching the issuer-model page, and all six allocator/agent addresses remain codeless accounts. The read establishes runtime identity and thresholds only; it does not establish the Roles Modifier allow-list, Safe guard/fallback/delegate configuration, pending-change/reactivation paths or signer custody."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

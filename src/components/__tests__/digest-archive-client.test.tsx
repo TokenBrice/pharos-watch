@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DigestArchiveClient } from "@/components/digest/digest-archive-client";
@@ -8,17 +9,16 @@ import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";
 import type { DailyDigestResponse, DigestContentEntry } from "@shared/types/digest";
 
-const { useDailyDigestMock, useDigestArchiveMock, useUrlFiltersMock, bannerMode } = vi.hoisted(() => ({
-  useDailyDigestMock: vi.fn(() => ({ data: undefined as Partial<DailyDigestResponse> | undefined, isLoading: true, error: null as Error | null })),
+const { useDigestArchiveMock, useDigestSnapshotMock, useUrlFiltersMock, bannerMode } = vi.hoisted(() => ({
   useDigestArchiveMock: vi.fn(),
+  useDigestSnapshotMock: vi.fn((): { data?: unknown; isLoading: boolean } => ({ isLoading: false })),
   useUrlFiltersMock: vi.fn(),
   bannerMode: { real: false },
 }));
 
 vi.mock("@/hooks/api-hooks", () => ({
   useDigestArchive: useDigestArchiveMock,
-  useDailyDigest: useDailyDigestMock,
-  useDigestSnapshot: () => ({ isLoading: false }),
+  useDigestSnapshot: useDigestSnapshotMock,
 }));
 
 vi.mock("@/hooks/use-url-filters", async (importOriginal) => ({
@@ -44,20 +44,13 @@ vi.mock("@/lib/digest", () => ({
   digestMonthKey: (ts: number) => new Date(ts * 1000).toISOString().slice(0, 7),
   formatDigestMonthLabel: (key: string) => key,
   buildDigestTriggerRecord: () => ({
-    total: 0,
-    hit: 0,
-    missed: 0,
-    expired: 0,
-    pending: 0,
-    unavailable: 0,
-    hitRate: null,
-    buckets: [],
-    unclassifiedCount: 0,
+    total: 0, hit: 0, missed: 0, expired: 0, pending: 0, unavailable: 0, resolved: 0,
+    hitRate: null, buckets: [], unclassifiedCount: 0,
   }),
   EDITORIAL_BODY_STYLE: {},
   EDITORIAL_META_STYLE: {},
   formatDigestTriggerRate: () => "—",
-  parseDigestParagraph: (paragraph: string) => ({ bodyText: paragraph }),
+  parseDigestParagraph: (paragraph: string) => ({ headerText: null, bodyText: paragraph }),
   splitDigestParagraphs: (text: string | null) => text ? [text] : [],
   getDigestBodyParagraphs: ({ digest }: { digest: string }) => [digest],
 }));
@@ -88,14 +81,26 @@ const leadEdition: DigestContentEntry = {
 };
 
 const liveRiskContent: Pick<DailyDigestResponse, "riskSignal" | "riskTape" | "nextTriggers"> = {
-  riskSignal: { kind: "depeg", symbol: "PMUSD", bps: -5284, mcapUsd: null, severity: "critical" },
+  riskSignal: { kind: "depeg", stablecoinId: "pmusd-raac", symbol: "PMUSD", bps: -5284, mcapUsd: null, severity: "critical" },
   riskTape: [{ id: "depegs", label: "Depegs", value: "1 active", tone: "critical" }],
   nextTriggers: [{ id: "pmusd", label: "PMUSD recovery", metric: "depeg-bps", comparator: "lte", thresholdLabel: "100 bps",
     rationale: "Watch the peg", detail: "PMUSD returns within 100 bps." }],
 };
 
+function mockArchive(overrides: Record<string, unknown> = {}, searchParams = new URLSearchParams()) {
+  useDigestArchiveMock.mockReturnValue({
+    data: undefined, isLoading: true, dataUpdatedAt: 0, error: null, refetch: vi.fn(), meta: null,
+    ...overrides,
+  });
+  useUrlFiltersMock.mockReturnValue({
+    searchParams, setParam: vi.fn(), replaceParams: vi.fn(),
+  });
+}
+
 afterEach(() => {
-  useDailyDigestMock.mockReturnValue({ data: undefined, isLoading: true, error: null });
+  window.history.replaceState(null, "", "/");
+  bannerMode.real = false;
+  vi.useRealTimers();
 });
 
 describe("DigestArchiveClient build-time lead", () => {
@@ -105,185 +110,141 @@ describe("DigestArchiveClient build-time lead", () => {
     ["2026-08-29", "2026-08-28", "Published August 31, 2026"],
     ["2026-08-25", "2026-09-01", "Published August 31, 2026"],
   ])("uses only ordered observed weekly bounds (%s to %s)", (weekStart, weekEnd, expected) => {
-    useDigestArchiveMock.mockReturnValue({
+    mockArchive({
       data: { digests: [{
         ...digest(leadEdition.generatedAt, "Recap"), digestType: "weekly",
         digestExtended: "Actual editions were read.", weekStart, weekEnd,
       }] },
-      isLoading: false, dataUpdatedAt: 0, error: null, refetch: vi.fn(), meta: null,
-    });
-    useUrlFiltersMock.mockReturnValue({
-      searchParams: new URLSearchParams(), setParam: vi.fn(), replaceParams: vi.fn(),
+      isLoading: false,
     });
     render(<DigestArchiveClient />);
-    expect(screen.getByText(expected)).toBeTruthy();
+    expectText(expected);
   });
 
-  function mockArchive(overrides: Record<string, unknown> = {}) {
-    useDigestArchiveMock.mockReturnValue({
-      data: undefined, isLoading: true, dataUpdatedAt: 0, error: null, refetch: vi.fn(), meta: null,
-      ...overrides,
-    });
-    useUrlFiltersMock.mockReturnValue({
-      searchParams: new URLSearchParams(), setParam: vi.fn(), replaceParams: vi.fn(),
-    });
-  }
-
-  it("opens the exact corrected edition on load and restores it with history", () => {
+  it("opens the exact corrected edition with coin links on load and restores it with history", () => {
     const date = "2026-03-01";
     const corrected = DIGEST_BY_DATE.get(date)!;
     const correction = DIGEST_CORRECTIONS.get(date)!;
     const entry = { ...digest(corrected.generatedAt, corrected.title), digestText: corrected.text, digestExtended: corrected.extended };
     mockArchive({ data: { digests: [{ ...entry, digestType: "weekly", digestTitle: "Same-day recap" }, entry] }, isLoading: false });
+    useDigestSnapshotMock.mockReturnValue({
+      isLoading: false,
+      data: { depegEvents: [{ stablecoinId: "kau-kinesis", symbol: "KAU" }] },
+    });
     const open = (hash: string, event: string) => act(() => {
       window.history.replaceState(null, "", `/digest/${hash}`);
       window.dispatchEvent(new Event(event));
     });
     open(`#date=${date}`, "hashchange");
-    const view = render(<DigestArchiveClient corrections={{ [date]: correction }} />);
-    expect(screen.getByRole("article", { name: corrected.title }).textContent).toContain(corrected.text);
+    render(<DigestArchiveClient corrections={{ [date]: correction }} />);
+    const article = screen.getByRole("article", { name: corrected.title });
+    expect(article.textContent).toContain("KAU printed two depegs within hours of each other");
+    expect(article.textContent).not.toContain(corrected.text);
+    expect(article.querySelector('a[href^="/stablecoin/kau-"]')).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "Editorial correction" }).textContent).toContain(correction.text);
-    expect(screen.getByText("The data behind this digest")).toBeTruthy();
+    expectText("The data behind this digest");
     open("#date=2026-01-01", "hashchange");
-    expect(screen.getByText("This edition is unavailable in the digest archive.")).toBeTruthy();
+    expectText("This edition is unavailable in the digest archive.");
     open(`#date=${date}`, "popstate");
-    expect(screen.getByRole("article", { name: corrected.title })).toBeTruthy();
-    view.unmount();
-    window.history.replaceState(null, "", "/");
+    expectRole("article", { name: corrected.title });
   });
 
   it("renders the dated seed during loading and after a failed initial refresh", () => {
     mockArchive();
     const view = render(<DigestArchiveClient initialLead={leadEdition} />);
-    expect(screen.getByRole("heading", { name: "Build-time lead" })).toBeTruthy();
-    expect(screen.getByText("August 31, 2026")).toBeTruthy();
-    expect(screen.queryByText("Today's Lead")).toBeNull();
+    expectRole("heading", { name: "Build-time lead" });
+    expectText("August 31, 2026");
     expect(screen.getByRole("link", { name: /Continue reading/ }).getAttribute("href")).toBe("/digest#date=2026-08-31");
 
-    useDailyDigestMock.mockReturnValue({ data: undefined, isLoading: false, error: new Error("Offline") });
     mockArchive({ isLoading: false, error: new Error("Offline") });
     view.rerender(<DigestArchiveClient initialLead={leadEdition} />);
-    expect(screen.getByRole("heading", { name: "Build-time lead" })).toBeTruthy();
-    expect(screen.getByText("Query error notice")).toBeTruthy();
-    expect(screen.queryByText(/Critical depeg:/)).toBeNull();
-    expect(screen.queryByText("Depegs")).toBeNull();
-    expect(screen.queryByText("Next:")).toBeNull();
+    expectRole("heading", { name: "Build-time lead" });
+    expectText("Query error notice");
+    expectNoText(/Critical depeg:/);
   });
 
-  it.each(["daily", "archive"])("enriches the same slug in place from %s with risk content below the lead paragraph", (source) => {
+  it("enriches exact-match lead in place and replaces atomically on same-day rerun", () => {
     mockArchive();
     const view = render(<DigestArchiveClient initialLead={leadEdition} />);
     const paragraph = screen.getByText("Captured edition text");
 
-    if (source === "daily") {
-      useDailyDigestMock.mockReturnValue({ data: {
-        digest: "Live summary", digestTitle: "Live title", digestExtended: "Live extended",
-        generatedAt: leadEdition.generatedAt + 60, ...liveRiskContent,
-      }, isLoading: false, error: null });
-    } else {
-      mockArchive({ data: { digests: [{ ...digest(leadEdition.generatedAt + 60, "Live title"), ...liveRiskContent }] }, isLoading: false });
-    }
+    mockArchive({ data: { digests: [{ ...digest(leadEdition.generatedAt, "Live title"), ...liveRiskContent }] }, isLoading: false });
     view.rerender(<DigestArchiveClient initialLead={leadEdition} />);
-
-    expect(screen.getByRole("heading", { name: "Build-time lead" })).toBeTruthy();
+    expectRole("heading", { name: "Build-time lead" });
     expect(screen.getByText("Captured edition text")).toBe(paragraph);
-    for (const risk of [screen.getByText(/Critical depeg: PMUSD/), screen.getByText("Depegs"), screen.getByText("Next:")]) {
-      expect(paragraph.compareDocumentPosition(risk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
-    expect(screen.getByText("PMUSD returns within 100 bps.")).toBeTruthy();
-    expect(screen.getByText("August 31, 2026")).toBeTruthy();
+    const pill = screen.getByText(/Critical depeg: PMUSD -5,284 bps/);
+    expect(paragraph.compareDocumentPosition(pill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pill.closest("a")?.getAttribute("href")).toMatch(/^\/stablecoin\/pmusd-raac\/?$/);
+
+    // Same-day rerun (newer generatedAt) replaces title & copy atomically.
+    mockArchive({ data: { digests: [{ ...digest(leadEdition.generatedAt + 60, "Rerun title"), digestText: "Rerun copy", ...liveRiskContent }] }, isLoading: false });
+    view.rerender(<DigestArchiveClient initialLead={leadEdition} />);
+    expectRole("heading", { name: "Rerun title" });
+    expectText("Rerun copy");
   });
 
-  it("leaves every live edition in the archive when the seed is missing", () => {
+  it("shows the live lead when the seed is missing", () => {
     mockArchive({ data: { digests: [digest(leadEdition.generatedAt, "Live edition")] }, isLoading: false });
     render(<DigestArchiveClient />);
-    expect(screen.getByRole("link", { name: /Live edition/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Continue reading/ })).toBeNull();
+    expectRole("heading", { name: "Live edition" });
+    expectRole("link", { name: /Continue reading/ });
   });
 
-  it.each(["daily", "archive"])("replaces an older seed from %s with a newer live edition, including its date and risk content", (source) => {
+  it("replaces an older seed with a newer live edition and orders archive above trigger record", () => {
     const olderLead = { ...leadEdition, date: "2026-08-30", generatedAt: leadEdition.generatedAt - 86400 };
     mockArchive({ data: { digests: [digest(olderLead.generatedAt, "Seed archive row")] }, isLoading: false });
     const view = render(<DigestArchiveClient initialLead={olderLead} />);
     const newerAt = leadEdition.generatedAt;
-    if (source === "daily") {
-      useDailyDigestMock.mockReturnValue({ data: {
-        digest: "Newer live text", digestTitle: "Newer live edition", generatedAt: newerAt, ...liveRiskContent,
-      }, isLoading: false, error: null });
-    } else {
-      useDailyDigestMock.mockReturnValue({ data: {
-        digest: "Older daily text", digestTitle: "Older daily edition", generatedAt: olderLead.generatedAt,
-      }, isLoading: false, error: null });
-    }
     mockArchive({ data: { digests: [
-      { ...digest(newerAt, "Newer live edition"), ...(source === "archive" ? liveRiskContent : {}) },
-      { ...digest(olderLead.generatedAt, "Same-day weekly"), digestType: "weekly" },
+      { ...digest(newerAt, "Newer live edition"), ...liveRiskContent },
+      { ...digest(olderLead.generatedAt, "Same-day weekly"), digestType: "weekly", digestExtended: "Weekly body." },
       digest(olderLead.generatedAt, "Seed archive row"),
     ] }, isLoading: false });
     view.rerender(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-09-01", generatedAt: newerAt, title: "Newer seed" }} />);
-    expect(screen.getByRole("heading", { name: "Newer live edition" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Build-time lead" })).toBeNull();
+    expectRole("heading", { name: "Newer live edition" });
     expect(screen.getByRole("link", { name: /Continue reading/ }).getAttribute("href")).toBe("/digest#date=2026-08-31");
-    expect(screen.getByRole("link", { name: /Seed archive row/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Newer live edition/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /Same-day weekly/ })).toBeTruthy();
-    expect(screen.getByText("August 31, 2026")).toBeTruthy();
-    expect(screen.getByText(/Critical depeg: PMUSD/)).toBeTruthy();
-    expect(screen.getByText("Depegs")).toBeTruthy();
-    expect(screen.getByText("Next:")).toBeTruthy();
-    expect(screen.queryByText("Today's Lead")).toBeNull();
+    expectRole("link", { name: /Seed archive row/ });
+    expectNoRole("link", { name: /Newer live edition/ });
+    expectRole("link", { name: /Same-day weekly/ });
+    expectText(/Critical depeg: PMUSD -5,284 bps/);
+    const archiveSection = screen.getByRole("region", { name: "Digest archive list" });
+    const triggerHeading = screen.getByText("Trigger record");
+    expect(archiveSection.compareDocumentPosition(triggerHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
-describe("DigestArchiveClient UTC dates", () => {
-  it("renders the same UTC day in the archive label and digest slug", () => {
-    const latest = Date.parse("2026-08-31T00:30:00Z") / 1000;
-    const archived = Date.parse("2026-08-30T00:30:00Z") / 1000;
-    useDigestArchiveMock.mockReturnValue({
-      data: { digests: [digest(latest, "Latest digest"), digest(archived, "Archived digest")] },
-      isLoading: false,
-      dataUpdatedAt: 0,
-      error: null,
-      refetch: vi.fn(),
-      meta: null,
-    });
-    useUrlFiltersMock.mockReturnValue({
-      searchParams: new URLSearchParams(),
-      setParam: vi.fn(),
-      replaceParams: vi.fn(),
-    });
-
-    render(<DigestArchiveClient />);
-
-    const link = screen.getByRole("link", { name: /Archived digest/i });
-    expect(link.getAttribute("href")).toBe("/digest#date=2026-08-30");
-    expect(link.textContent).toContain("AUG 30");
-  });
-});
-
-describe("DigestArchiveClient month default", () => {
-  it("defaults to the newest month that still has archive rows after the lead is removed", () => {
+describe("DigestArchiveClient archive filtering, UTC dates, risk badges & coverage", () => {
+  it("renders UTC dates, defaults to newest non-lead month, and auto-selects All months for search/weekly", () => {
     const leadAt = Date.parse("2026-11-01T00:30:00Z") / 1000;
-    const archivedAt = Date.parse("2026-10-31T00:30:00Z") / 1000;
-    useDigestArchiveMock.mockReturnValue({
-      data: { digests: [digest(leadAt, "Lead edition"), digest(archivedAt, "Archived edition")] },
-      isLoading: false, dataUpdatedAt: 0, error: null, refetch: vi.fn(), meta: null,
-    });
-    useUrlFiltersMock.mockReturnValue({
-      searchParams: new URLSearchParams(), setParam: vi.fn(), replaceParams: vi.fn(),
-    });
+    const octAt = Date.parse("2026-10-31T00:30:00Z") / 1000;
+    const sepWeekly = Date.parse("2026-09-28T08:00:00Z") / 1000;
+    const digests = [
+      digest(leadAt, "Lead edition"),
+      digest(octAt, "October daily"),
+      { ...digest(sepWeekly, "September recap"), digestType: "weekly" as const },
+    ];
+    mockArchive({ data: { digests }, isLoading: false });
+    const view = render(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-11-01", generatedAt: leadAt, title: "Lead edition" }} />);
+    expectText("Showing 1 archive entry.");
+    const octLink = screen.getByRole("link", { name: /October daily/i });
+    expect(octLink.getAttribute("href")).toBe("/digest#date=2026-10-31");
+    expect(octLink.textContent).toContain("OCT 31");
 
-    render(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-11-01", generatedAt: leadAt, title: "Lead edition" }} />);
+    // Search auto-selects All months and includes the lead edition in explicit search results.
+    mockArchive({ data: { digests }, isLoading: false }, new URLSearchParams("q=edition"));
+    view.rerender(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-11-01", generatedAt: leadAt, title: "Lead edition" }} />);
+    expect((screen.getByLabelText("Filter by month") as HTMLSelectElement).value).toBe("all");
+    expectRole("link", { name: /Lead edition/ });
 
-    expect(screen.getByText("Showing 1 archive entry.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Archived edition/ }).getAttribute("href")).toBe("/digest#date=2026-10-31");
-    expect(screen.queryByText("No digests match these filters.")).toBeNull();
+    // Weekly filter auto-selects All months across months.
+    mockArchive({ data: { digests }, isLoading: false }, new URLSearchParams("view=weekly"));
+    view.rerender(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-11-01", generatedAt: leadAt, title: "Lead edition" }} />);
+    expect((screen.getByLabelText("Filter by month") as HTMLSelectElement).value).toBe("all");
+    expectRole("link", { name: /September recap/ });
   });
-});
 
-describe("DigestArchiveClient risk-signal badges", () => {
   it("renders below-peg risk signals with a negative bps sign", () => {
-    useDigestArchiveMock.mockReturnValue({
+    mockArchive({
       data: {
         digests: [
           digest(Date.parse("2026-08-31T00:30:00Z") / 1000, "Latest digest"),
@@ -294,63 +255,36 @@ describe("DigestArchiveClient risk-signal badges", () => {
         ],
       },
       isLoading: false,
-      dataUpdatedAt: 0,
-      error: null,
-      refetch: vi.fn(),
-      meta: null,
     });
-    useUrlFiltersMock.mockReturnValue({
-      searchParams: new URLSearchParams(),
-      setParam: vi.fn(),
-      replaceParams: vi.fn(),
-    });
-
     render(<DigestArchiveClient />);
-
     expect(screen.getAllByText("PMUSD -5284 bps").length).toBeGreaterThan(0);
-    expect(screen.queryByText("PMUSD +5284 bps")).toBeNull();
+    expectNoText("PMUSD +5284 bps");
   });
-});
 
-describe("DigestArchiveClient supply coverage", () => {
   it.each([
-    [0, { complete: false, observedCount: 0, unavailableCount: 2 }, "Mcap unavailable", null],
-    [100e9, { complete: false, observedCount: 1, unavailableCount: 1 }, "Known mcap subtotal", "1/2 coins observed"],
-    [100e9, { complete: false, observedCount: 1, unavailableCount: 1, carriedCount: 1 }, "Known mcap subtotal", "1/3 coins observed"],
-    [100e9, undefined, "Known mcap subtotal", "coverage unproven"],
-    [0, { complete: true, observedCount: 2, unavailableCount: 0 }, "Total mcap: $0", "2/2 coins observed"],
-  ])("keeps supply evidence qualified in archive links", (totalMcapUsd, supplyCoverage, label, qualifier) => {
-    useDigestArchiveMock.mockReturnValue({
+    [0, { complete: false, observedCount: 0, unavailableCount: 2 }, "Mcap unavailable", false],
+    [100e9, { complete: false, observedCount: 1, unavailableCount: 1 }, "$100B*", true],
+    [100e9, undefined, "$100B*", true],
+    [0, { complete: true, observedCount: 2, unavailableCount: 0 }, "$0", false],
+  ])("qualifies supply concisely with a single table-level coverage note", (totalMcapUsd, supplyCoverage, label, expectsNote) => {
+    mockArchive({
       data: { digests: [
         digest(Date.parse("2026-08-31T00:30:00Z") / 1000, "Latest digest"),
         { ...digest(Date.parse("2026-08-30T00:30:00Z") / 1000, "Supply evidence"), totalMcapUsd, supplyCoverage },
       ] },
-      isLoading: false, dataUpdatedAt: 0, error: null, refetch: vi.fn(), meta: null,
-    });
-    useUrlFiltersMock.mockReturnValue({
-      searchParams: new URLSearchParams(), setParam: vi.fn(), replaceParams: vi.fn(),
+      isLoading: false,
     });
     render(<DigestArchiveClient />);
     const link = screen.getByRole("link", { name: /Supply evidence/i });
     expect(link.textContent).toContain(label);
-    if (qualifier) expect(link.textContent).toContain(qualifier);
+    expect(link.textContent).not.toContain("Known mcap subtotal");
     if (supplyCoverage?.observedCount === 0) expect(link.textContent).not.toContain("$0");
-    if (!supplyCoverage?.complete) expect(link.textContent).not.toContain("Total mcap:");
+    if (expectsNote) expectText(/Known mcap subtotal where full-universe/);
+    else expectNoText(/Known mcap subtotal where full-universe/);
   });
 });
 
 describe("DigestArchiveClient retention and health", () => {
-  afterEach(() => {
-    bannerMode.real = false;
-    vi.useRealTimers();
-  });
-
-  function mockFilters() {
-    useUrlFiltersMock.mockReturnValue({
-      searchParams: new URLSearchParams(), setParam: vi.fn(), replaceParams: vi.fn(),
-    });
-  }
-
   it("ages an empty generation through a failed refetch, crosses its public budget, then recovers", () => {
     bannerMode.real = true;
     vi.useFakeTimers();
@@ -358,65 +292,44 @@ describe("DigestArchiveClient retention and health", () => {
     vi.setSystemTime(t0);
     const sourceAt = Math.floor(t0 / 1000) - 3600;
     const meta = { updatedAt: sourceAt, ageSeconds: 3600, status: "fresh" as const };
-    mockFilters();
-    useDigestArchiveMock.mockReturnValue({
-      data: { digests: [] }, isLoading: false, dataUpdatedAt: t0, error: null, refetch: vi.fn(), meta,
-    });
+    mockArchive({ data: { digests: [] }, isLoading: false, dataUpdatedAt: t0, meta });
     const view = render(<DigestArchiveClient />);
-    // Let the shared hydration gate (two animation frames) settle so the boundary clock runs.
     act(() => { vi.advanceTimersByTime(50); });
-    expect(screen.getByText("No digests yet. Check back tomorrow.")).toBeTruthy();
-    expect(screen.queryByText("Showing an older snapshot")).toBeNull();
+    expectText("No digests yet. Check back tomorrow.");
+    expectNoText("Showing an older snapshot");
 
-    // Failed refetch: receipt stays, producer clock stays, no fabricated editions.
-    useDigestArchiveMock.mockReturnValue({
-      data: { digests: [] }, isLoading: false, dataUpdatedAt: t0, error: new Error("Offline"), refetch: vi.fn(), meta,
-    });
+    mockArchive({ data: { digests: [] }, isLoading: false, dataUpdatedAt: t0, error: new Error("Offline"), meta });
     view.rerender(<DigestArchiveClient />);
-    expect(screen.getByText("No digests yet. Check back tomorrow.")).toBeTruthy();
-    expect(screen.queryByText("Query error notice")).toBeNull();
-    expect(screen.queryByText("Showing an older snapshot")).toBeNull();
+    expectText("No digests yet. Check back tomorrow.");
+    expectNoText("Query error notice");
 
     act(() => {
       vi.advanceTimersByTime(FRESHNESS_RATIOS.DEGRADED * API_FRESHNESS_MAX_AGE_SEC.digestArchive * 1000);
     });
-    expect(screen.getByText("Showing an older snapshot")).toBeTruthy();
-    expect(screen.getByText("No digests yet. Check back tomorrow.")).toBeTruthy();
-    expect(screen.queryByText("Today's Lead")).toBeNull();
+    expectText("Showing an older snapshot");
 
     const recoveredAt = Date.now();
-    useDigestArchiveMock.mockReturnValue({
-      data: { digests: [] }, isLoading: false, dataUpdatedAt: recoveredAt, error: null, refetch: vi.fn(),
+    mockArchive({
+      data: { digests: [] }, isLoading: false, dataUpdatedAt: recoveredAt,
       meta: { updatedAt: Math.floor(recoveredAt / 1000), ageSeconds: 0, status: "fresh" as const },
     });
     view.rerender(<DigestArchiveClient />);
     act(() => { vi.advanceTimersByTime(1); });
-    expect(screen.queryByText("Showing an older snapshot")).toBeNull();
-    expect(screen.getByText("No digests yet. Check back tomorrow.")).toBeTruthy();
+    expectNoText("Showing an older snapshot");
   });
 
-  it("keeps retained edition links through a failed refetch", () => {
-    mockFilters();
+  it("keeps retained edition links through a failed refetch and shows error only when nothing retained", () => {
     const digests = [
       digest(Date.parse("2026-08-31T00:30:00Z") / 1000, "Latest digest"),
       digest(Date.parse("2026-08-30T00:30:00Z") / 1000, "Archived digest"),
     ];
-    useDigestArchiveMock.mockReturnValue({
-      data: { digests }, isLoading: false, dataUpdatedAt: 1, error: new Error("Offline"), refetch: vi.fn(), meta: null,
-    });
-    render(<DigestArchiveClient initialLead={leadEdition} />);
-    expect(screen.getByText("August 31, 2026")).toBeTruthy();
+    mockArchive({ data: { digests }, isLoading: false, dataUpdatedAt: 1, error: new Error("Offline") });
+    const view = render(<DigestArchiveClient initialLead={leadEdition} />);
     expect(screen.getByRole("link", { name: /Archived digest/i }).getAttribute("href")).toBe("/digest#date=2026-08-30");
-    expect(screen.queryByText("Query error notice")).toBeNull();
-  });
+    expectNoText("Query error notice");
 
-  it("shows the error notice only when the initial read fails with nothing retained", () => {
-    mockFilters();
-    useDigestArchiveMock.mockReturnValue({
-      data: undefined, isLoading: false, dataUpdatedAt: 0, error: new Error("Offline"), refetch: vi.fn(), meta: null,
-    });
-    render(<DigestArchiveClient />);
-    expect(screen.getByText("Query error notice")).toBeTruthy();
-    expect(screen.queryByText("No digests yet. Check back tomorrow.")).toBeNull();
+    mockArchive({ data: undefined, isLoading: false, error: new Error("Offline") });
+    view.rerender(<DigestArchiveClient />);
+    expectText("Query error notice");
   });
 });

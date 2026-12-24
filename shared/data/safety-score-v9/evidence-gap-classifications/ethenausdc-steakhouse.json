@@ -1,0 +1,129 @@
+{
+  "entries": [
+    {
+      "_order": 3,
+      "id": "erc4626-deployed-liquidity-ethenausdc-steakhouse",
+      "assetId": "ethenausdc-steakhouse",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:5f5b54c58df1939e13a80c1b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T12:56:15Z",
+      "reviewer": "IntEvidenceGaps, retained primary-evidence deployed-liquidity review",
+      "sourcesRefs": [
+        "source:dda71e95c984dfeb5e60826b",
+        "source:986b3c8d7d1a696407dba706",
+        "source:e47b5247cc17db95e12fb7ea"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:b8ac8922178b7aa1e43307bc",
+        "surface:8ab73a6af318441ef0d1483f",
+        "surface:e7dc2cb422c546314be78db1",
+        "surface:903f8947d83354eb2ad03a2f",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:b1e87746c2a42f2d2ebf60cf",
+        "surface:c9128c7785379ca0ec429b76",
+        "surface:00b9fbf84c96952ea9ce1b38"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire deployed Morpho lender-claim slice of Ethena x Steakhouse USDC. The retained exact-asset reserve review and numbered-block market census identify that slice but publish no full-position repayment deadline. Morpho terms make lender withdrawal conditional on market liquidity, and the reviewed vault-unwind instructions require incremental removal as liquidity returns without a fixed completion maximum. This classification binds only to the final deployed sourceKey erc4626-single-asset:base:0xbeeff0be997cca5b1c13a7433c2004637975739e:deployed; separately identified idle underlying is outside its scope. Current market balances, executable withdrawal capacity and transaction speed do not establish a whole-slice timing guarantee or measured exhaustion. The review uses retained primary evidence and preserves every source's original observation clock; it does not claim a new on-chain read."
+    },
+    {
+      "_order": 953,
+      "id": "uw-ethenausdc-steakhouse-486c7810de6b5aea",
+      "assetId": "ethenausdc-steakhouse",
+      "scope": {
+        "componentKey": "control:mint-meta:ethenausdc-steakhouse:2e100b2f6f32ce6348f7",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:33d20c8ac4e35d656429edf6",
+        "source:b6f776399867e6a90c206feb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:b219a0e4056fe7821f716ed7",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:379a74e2aacfe2ab7ef4b711",
+        "surface:9693fc1524d47306a4cc3dcf",
+        "surface:f50ca542720fcaf98b2631f0",
+        "surface:00b9fbf84c96952ea9ce1b38",
+        "surface:903f8947d83354eb2ad03a2f",
+        "surface:63dd773baf899460567a377e"
+      ],
+      "rationale": "Exact-controller key custody, human signer independence and approval/recovery policy are not disclosed for the listed Safe/EOA roles. Generic five-person owner approval and high-security multisig descriptions do not bind the identified V2 controllers or their keys. MPC discussed for third-party Midas/Fasanara issuance is not these vault controls. Keep typed custody questions; do not infer humans or custody from onchain labels. This C covers private operational safeguards, not observable owner/threshold/module data."
+    },
+    {
+      "_order": 954,
+      "id": "uw-ethenausdc-steakhouse-1f2c36182f6bd4ad",
+      "assetId": "ethenausdc-steakhouse",
+      "scope": {
+        "componentKey": "control:mint-meta:ethenausdc-steakhouse:19eaf935a6d75e215b00",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:33d20c8ac4e35d656429edf6",
+        "source:b6f776399867e6a90c206feb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:b219a0e4056fe7821f716ed7",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:379a74e2aacfe2ab7ef4b711",
+        "surface:9693fc1524d47306a4cc3dcf",
+        "surface:f50ca542720fcaf98b2631f0",
+        "surface:00b9fbf84c96952ea9ce1b38",
+        "surface:903f8947d83354eb2ad03a2f",
+        "surface:63dd773baf899460567a377e"
+      ],
+      "rationale": "Exact-controller key custody, human signer independence and approval/recovery policy are not disclosed for the listed Safe/EOA roles. Generic five-person owner approval and high-security multisig descriptions do not bind the identified V2 controllers or their keys. MPC discussed for third-party Midas/Fasanara issuance is not these vault controls. Keep typed custody questions; do not infer humans or custody from onchain labels. This C covers private operational safeguards, not observable owner/threshold/module data."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 6,
+      "id": "source:e47b5247cc17db95e12fb7ea",
+      "value": {
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-15T10:49:21Z",
+        "datumAsOf": "2026-10-15T10:39:07Z",
+        "location": "base block 52635700, hash 0x575c2e96d5013319df33994db190f388c2bdc65841a234652bc2c6ac8dc96aff; retained exact-vault market observation agents/2026-10-15-batch64-review/ethenausdc-steakhouse-market.json",
+        "excerpt": "{\"requestedBlock\":\"52635700\",\"block\":{\"number\":\"52635700\",\"hash\":\"0x575c2e96d5013319df33994db190f388c2bdc65841a234652bc2c6ac8dc96aff\",\"timestamp\":\"2026-10-15T10:39:07.000Z\"}}",
+        "assertion": "The retained exact-deployment market census identifies the deployed Morpho lender claims at this pin. Current position accounting does not establish a contractual whole-slice repayment or cash-realization maximum; this source is not a new on-chain observation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 15,
+      "id": "surface:e7dc2cb422c546314be78db1",
+      "value": "https://app.morpho.org/base/vault/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+    }
+  ]
+}

@@ -10,10 +10,8 @@ import {
   MiniAppRequestError,
 } from "./error-messages";
 import {
-  isMiniAppVersionMismatch,
-  postMiniAppBulkWatchlistPreview,
   postMiniAppSnapshot,
-  refreshMiniAppBundleOnce,
+  refreshForVersionMismatch,
   type TelegramMiniAppClientSnapshot,
 } from "./mini-app-api";
 import { canUseTelegramPopup, type TelegramWebAppSdk } from "./telegram-sdk";
@@ -24,8 +22,6 @@ import type {
   TelegramAlertType,
   TelegramDepegStepBps,
   TelegramDewsBand,
-  TelegramMiniAppBulkWatchlistOperation,
-  TelegramMiniAppBulkWatchlistResponse,
   TelegramMiniAppOperation,
   TelegramMiniAppState,
   TelegramSafetyMode,
@@ -37,8 +33,11 @@ const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
 /** Grace period during which a removal or bulk edit can be undone from the snackbar. */
 const UNDO_WINDOW_MS = 8_000;
 
-type SignedReadOperation = Extract<TelegramMiniAppBulkWatchlistOperation, { kind: "preview-bulk-watchlist" }>;
-type BulkSourceImpact = TelegramMiniAppBulkWatchlistResponse["result"]["sourceImpact"];
+type MutationIntent = TelegramMiniAppOperation | Pick<
+  Extract<TelegramMiniAppOperation, { kind: "apply-bulk-watchlist" }>,
+  "kind" | "addStablecoinIds" | "removeStablecoinIds"
+>;
+type BulkResult = NonNullable<TelegramMiniAppClientSnapshot["bulkResult"]>;
 type SetCoinOperation = Extract<TelegramMiniAppOperation, { kind: "set-coin" }>;
 type FollowPresetOperation = Extract<TelegramMiniAppOperation, { kind: "follow-preset" }>;
 type CoinPatch = SetCoinOperation["patch"];
@@ -112,6 +111,31 @@ function canCoalesce(
  * - Turning a family off then back on preserves the cleared `null` tuning so an
  *   in-flight tuning write is never left silently active.
  */
+type TunedFamilyKey = "dews" | "depeg" | "safety";
+type TuningFieldKey = "dewsMinBand" | "depegStepBps" | "safetyMode";
+
+function applyTunedFamily<F extends TunedFamilyKey, T extends TuningFieldKey>(
+  next: NormalizedCoinTarget,
+  patch: CoinPatch,
+  family: F,
+  tuningKey: T,
+): void {
+  const flag = patch.alertTypes?.[family];
+  const tuningValue = patch[tuningKey];
+  if (flag === false) {
+    next.alertTypes[family] = false;
+    next.explicitFlags[family] = true;
+    (next as Record<TuningFieldKey, unknown>)[tuningKey] = null;
+  } else if (tuningValue !== undefined) {
+    next.alertTypes[family] = true;
+    if (flag === true) next.explicitFlags[family] = true;
+    (next as Record<TuningFieldKey, unknown>)[tuningKey] = tuningValue;
+  } else if (flag === true) {
+    next.alertTypes[family] = true;
+    next.explicitFlags[family] = true;
+  }
+}
+
 function mergeCoinTarget(base: NormalizedCoinTarget | null, operation: SetCoinOperation): NormalizedCoinTarget {
   const next: NormalizedCoinTarget = base
     ? {
@@ -131,51 +155,9 @@ function mergeCoinTarget(base: NormalizedCoinTarget | null, operation: SetCoinOp
       };
 
   const patch = operation.patch;
-
-  // DEWS
-  const dewsFlag = patch.alertTypes?.dews;
-  if (dewsFlag === false) {
-    next.alertTypes.dews = false;
-    next.explicitFlags.dews = true;
-    next.dewsMinBand = null;
-  } else if (patch.dewsMinBand !== undefined) {
-    next.alertTypes.dews = true;
-    if (dewsFlag === true) next.explicitFlags.dews = true;
-    next.dewsMinBand = patch.dewsMinBand;
-  } else if (dewsFlag === true) {
-    next.alertTypes.dews = true;
-    next.explicitFlags.dews = true;
-  }
-
-  // Depeg
-  const depegFlag = patch.alertTypes?.depeg;
-  if (depegFlag === false) {
-    next.alertTypes.depeg = false;
-    next.explicitFlags.depeg = true;
-    next.depegStepBps = null;
-  } else if (patch.depegStepBps !== undefined) {
-    next.alertTypes.depeg = true;
-    if (depegFlag === true) next.explicitFlags.depeg = true;
-    next.depegStepBps = patch.depegStepBps;
-  } else if (depegFlag === true) {
-    next.alertTypes.depeg = true;
-    next.explicitFlags.depeg = true;
-  }
-
-  // Safety
-  const safetyFlag = patch.alertTypes?.safety;
-  if (safetyFlag === false) {
-    next.alertTypes.safety = false;
-    next.explicitFlags.safety = true;
-    next.safetyMode = null;
-  } else if (patch.safetyMode !== undefined) {
-    next.alertTypes.safety = true;
-    if (safetyFlag === true) next.explicitFlags.safety = true;
-    next.safetyMode = patch.safetyMode;
-  } else if (safetyFlag === true) {
-    next.alertTypes.safety = true;
-    next.explicitFlags.safety = true;
-  }
+  applyTunedFamily(next, patch, "dews", "dewsMinBand");
+  applyTunedFamily(next, patch, "depeg", "depegStepBps");
+  applyTunedFamily(next, patch, "safety", "safetyMode");
 
   // Plain families (normalize top-level aliases into alertTypes).
   for (const plainType of ["reserve", "freeze", "launch"] as const) {
@@ -407,23 +389,15 @@ function countCoins(count: number): string {
   return `${count} ${count === 1 ? "coin" : "coins"}`;
 }
 
-interface AppliedBulkSummary {
-  added: number;
-  removed: number;
-  sourceImpact?: BulkSourceImpact;
-}
-
 interface DispatchMutationOptions {
-  appliedBulk?: AppliedBulkSummary;
   successMessage?: string;
-  undo?: UndoOperation;
   /** Derive undo from the server response snapshot (used by `remove-coin`). */
   useResponseUndo?: boolean;
 }
 
 function formatRemovalSourceImpact(
   state: TelegramMiniAppState | null,
-  sourceImpact: BulkSourceImpact | undefined,
+  sourceImpact: BulkResult["sourceImpact"] | undefined,
 ): string {
   if (!sourceImpact || sourceImpact.length === 0) return "";
   const stillCovered = sourceImpact.filter(
@@ -446,9 +420,9 @@ function formatRemovalSourceImpact(
 
 /** User-facing confirmation for a saved change; also the stale-auth "Not saved" intent. */
 function mutationSuccessAnnouncement(
-  operation: TelegramMiniAppOperation,
+  operation: MutationIntent,
   state: TelegramMiniAppState | null,
-  appliedBulk?: AppliedBulkSummary,
+  appliedBulk?: BulkResult,
 ): string {
   switch (operation.kind) {
     case "preview-bulk-watchlist":
@@ -456,8 +430,8 @@ function mutationSuccessAnnouncement(
     case "apply-bulk-watchlist": {
       // The server may classify part of the selection as already matching; report
       // the actual applied adds/removes and any remaining inherited coverage.
-      const added = appliedBulk?.added ?? operation.addStablecoinIds.length;
-      const removed = appliedBulk?.removed ?? operation.removeStablecoinIds.length;
+      const added = appliedBulk?.adds.length ?? operation.addStablecoinIds.length;
+      const removed = appliedBulk?.removes.length ?? operation.removeStablecoinIds.length;
       const impactSuffix = formatRemovalSourceImpact(state, appliedBulk?.sourceImpact);
       if (removed === 0) return `Added ${countCoins(added)}.`;
       if (added === 0) return `Removed ${countCoins(removed)}.${impactSuffix}`;
@@ -518,7 +492,7 @@ function mutationSuccessAnnouncement(
   }
 }
 
-function staleAuthIntent(operation: TelegramMiniAppOperation, state: TelegramMiniAppState | null): string {
+function staleAuthIntent(operation: MutationIntent, state: TelegramMiniAppState | null): string {
   if (operation.kind === "forget-me") return "Data deletion was not run.";
   return `Not saved: ${mutationSuccessAnnouncement(operation, state)}`;
 }
@@ -560,8 +534,6 @@ export interface UseMiniAppMutationsArgs {
   authExpired: boolean;
   /** False while session state is refreshing, stale, or otherwise read-only. */
   mutationsAllowed: boolean;
-  /** Signed private-session reads remain available through Telegram's 24h window. */
-  signedReadsAllowed: boolean;
   /** Invalid launch or expired signed read. No further signed request can succeed. */
   onSessionAuthExpired: (error: MiniAppRequestError) => void;
   /** Trigger a read-only session refresh (used after `409 stale-bulk-preview` drift, never replays writes). */
@@ -623,8 +595,6 @@ export interface UseMiniAppMutationsResult {
   mutate: (operation: TelegramMiniAppOperation) => void;
   /** Imperative dispatch returning the confirmed server snapshot on success. */
   performMutation: (operation: TelegramMiniAppOperation) => Promise<TelegramMiniAppClientSnapshot | null>;
-  /** Signed read-only bulk preview request. Does not consume edit burst capacity. */
-  performBulkWatchlistPreview: (operation: Extract<TelegramMiniAppBulkWatchlistOperation, { kind: "preview-bulk-watchlist" }>) => Promise<TelegramMiniAppBulkWatchlistResponse | null>;
   /** Preview then confirm a multi-coin add/remove; arms an undo in the snackbar. Resolves true on success. */
   applyBulkWatchlist: (addStablecoinIds: string[], removeStablecoinIds: string[]) => Promise<boolean>;
   /** Confirm-then-remove (or reset to preset/global) one coin; arms an undo in the snackbar. Resolves true on success. */
@@ -654,21 +624,26 @@ export interface UseMiniAppMutationsResult {
  * with coalescing for `set-coin` (same coin) and `follow-preset` (same preset),
  * strict R2 server-confirmed UI truth, epoch invalidation, undo, and error resilience.
  */
+function resolveWaiters(waiters: readonly MutationWaiter[], value: TelegramMiniAppClientSnapshot | null): void {
+  for (const resolve of waiters) resolve(value);
+}
+
+function resolveLaneWaiters(lane: LaneState, value: TelegramMiniAppClientSnapshot | null): void {
+  if (lane.phase === "idle") return;
+  resolveWaiters(lane.waiters, value);
+  if (lane.phase === "inflight+queued") {
+    resolveWaiters(lane.queuedWaiters, value);
+  }
+}
+
 export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMutationsResult {
   const {
     initData,
     state,
     stateRevision,
     webApp,
-    onSnapshotReplaced,
-    onForgotten,
     authExpired,
     mutationsAllowed,
-    signedReadsAllowed,
-    onSessionAuthExpired,
-    onRefreshSession,
-    onUpdateRequired,
-    onWriteDispatched,
   } = args;
 
   const showConfirm = webApp?.showConfirm;
@@ -690,48 +665,26 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
   const staleAuthIdRef = useRef(0);
   const hasRequestedWriteAccessRef = useRef(false);
   const hasMutatedThisSessionRef = useRef(false);
-  const hasProbedHomeScreenRef = useRef(false);
   const mutationLimitWasActiveRef = useRef(false);
   const terminalRef = useRef(false);
+  const mountedRef = useRef(true);
   const launchEpochRef = useRef(0);
   const laneRef = useRef<LaneState>({ phase: "idle" });
 
   // Live refs so the async coalescing drain loop always checks fresh shell state.
-  const initDataRef = useRef(initData);
+  const argsRef = useRef(args);
   const stateRef = useRef(state);
-  const stateRevisionRef = useRef(stateRevision ?? null);
   const prevStateRevisionRef = useRef(stateRevision ?? null);
-  const webAppRef = useRef(webApp);
-  const authExpiredRef = useRef(authExpired);
-  const mutationsAllowedRef = useRef(mutationsAllowed);
-  const signedReadsAllowedRef = useRef(signedReadsAllowed);
   const staleAuthRef = useRef(staleAuth);
   const mutationRetryAfterSecRef = useRef(mutationRetryAfterSec);
-  const onSnapshotReplacedRef = useRef(onSnapshotReplaced);
-  const onForgottenRef = useRef(onForgotten);
-  const onSessionAuthExpiredRef = useRef(onSessionAuthExpired);
-  const onRefreshSessionRef = useRef(onRefreshSession);
-  const onUpdateRequiredRef = useRef(onUpdateRequired);
-  const onWriteDispatchedRef = useRef(onWriteDispatched);
   const lastInitDataRef = useRef(initData);
   const lastViewerUserIdRef = useRef<string | null>(state?.viewer.userId ?? null);
 
   useIsomorphicLayoutEffect(() => {
-    initDataRef.current = initData;
+    argsRef.current = args;
     stateRef.current = state;
-    stateRevisionRef.current = stateRevision ?? null;
-    webAppRef.current = webApp;
-    authExpiredRef.current = authExpired;
-    mutationsAllowedRef.current = mutationsAllowed;
-    signedReadsAllowedRef.current = signedReadsAllowed;
     staleAuthRef.current = staleAuth;
     mutationRetryAfterSecRef.current = mutationRetryAfterSec;
-    onSnapshotReplacedRef.current = onSnapshotReplaced;
-    onForgottenRef.current = onForgotten;
-    onSessionAuthExpiredRef.current = onSessionAuthExpired;
-    onRefreshSessionRef.current = onRefreshSession;
-    onUpdateRequiredRef.current = onUpdateRequired;
-    onWriteDispatchedRef.current = onWriteDispatched;
   });
 
   const clearUndo = useCallback(() => {
@@ -785,7 +738,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     webApp?.HapticFeedback?.notificationOccurred?.("error");
   }, [showNotice, webApp]);
 
-  const recordStaleAuthIntent = useCallback((operation: TelegramMiniAppOperation) => {
+  const recordStaleAuthIntent = useCallback((operation: MutationIntent) => {
     staleAuthIdRef.current += 1;
     const next: MiniAppStaleAuthState = {
       id: staleAuthIdRef.current,
@@ -813,20 +766,21 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     for (const resolve of droppedWaiters) resolve(null);
   }, [recordStaleAuthIntent]);
 
+  const settleLaneIdle = useCallback(() => {
+    laneRef.current = { phase: "idle" };
+    setIsMutating(false);
+    setPendingOperation(null);
+    setQueuedOperation(null);
+  }, []);
+
   const invalidateLaunchEpoch = useCallback(() => {
     launchEpochRef.current += 1;
     const lane = laneRef.current;
-    laneRef.current = { phase: "idle" };
     if (lane.phase !== "idle") {
-      setIsMutating(false);
-      setPendingOperation(null);
-      setQueuedOperation(null);
-      for (const resolve of lane.waiters) resolve(null);
-      if (lane.phase === "inflight+queued") {
-        for (const resolve of lane.queuedWaiters) resolve(null);
-      }
+      settleLaneIdle();
+      resolveLaneWaiters(lane, null);
     }
-  }, []);
+  }, [settleLaneIdle]);
 
   // Invalidate in-flight & queued mutations when launch initData or viewer account changes.
   useEffect(() => {
@@ -922,6 +876,43 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
 
   const readLane = (): LaneState => laneRef.current;
 
+  const handleRequestFailure = useCallback((
+    err: unknown,
+    operation: TelegramMiniAppOperation,
+  ): boolean => {
+    if (refreshForVersionMismatch(err, () => {
+      terminalRef.current = true;
+      setUpdateRequired(true);
+      argsRef.current.onUpdateRequired?.();
+    })) {
+      return false;
+    }
+
+    let shouldAutoRefresh = false;
+    if (err instanceof MiniAppRequestError && err.status === 429 && err.code === "rate-limited") {
+      const retryAfterSec = err.retryAfterSec ?? 1;
+      setMutationRetryAfterSec((current) => Math.max(current, retryAfterSec));
+      setAnnouncement(`Pharos edit limit reached. Settings are disabled for ${retryAfterSec} ${retryAfterSec === 1 ? "second" : "seconds"}.`);
+    } else if (err instanceof MiniAppRequestError && err.status === 401) {
+      if (err.code === "stale-auth") {
+        recordStaleAuthIntent(operation);
+      } else {
+        terminalRef.current = true;
+        clearUndo();
+        argsRef.current.onSessionAuthExpired(err);
+      }
+    } else if (err instanceof MiniAppRequestError && err.code === "stale-bulk-preview") {
+      showNotice("error", miniAppErrorMessage(err, "mutation"));
+      shouldAutoRefresh = true;
+    } else {
+      showNotice("error", miniAppErrorMessage(err, "mutation"), {
+        refreshAction: isAmbiguousMiniAppWriteError(err),
+      });
+    }
+    argsRef.current.webApp?.HapticFeedback?.notificationOccurred?.("error");
+    return shouldAutoRefresh;
+  }, [clearUndo, recordStaleAuthIntent, showNotice]);
+
   const runMutationLane = useCallback(async (
     epoch: number,
     capturedInitData: string,
@@ -960,25 +951,22 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
           launchEpochRef.current += 1;
           const completedWaiters = currentLane.waiters;
           const droppedWaiters = currentLane.phase === "inflight+queued" ? currentLane.queuedWaiters : [];
-          laneRef.current = { phase: "idle" };
-          setIsMutating(false);
-          setPendingOperation(null);
-          setQueuedOperation(null);
+          settleLaneIdle();
           dismissNotice();
-          onForgottenRef.current();
+          argsRef.current.onForgotten();
           setForgottenView(true);
           setAnnouncement(mutationSuccessAnnouncement(currentOp, next.state));
-          webAppRef.current?.HapticFeedback?.notificationOccurred?.("success");
-          for (const resolve of completedWaiters) resolve(next);
-          for (const resolve of droppedWaiters) resolve(null);
+          argsRef.current.webApp?.HapticFeedback?.notificationOccurred?.("success");
+          resolveWaiters(completedWaiters, next);
+          resolveWaiters(droppedWaiters, null);
           return;
         }
 
         // Install the confirmed snapshot once immediately.
         stateRef.current = next.state;
-        onSnapshotReplacedRef.current(next);
+        argsRef.current.onSnapshotReplaced(next);
 
-        const activeWebApp = webAppRef.current;
+        const activeWebApp = argsRef.current.webApp;
         // T-57: requestWriteAccess once, after the first successful recommended-setup
         // for sender-launched users who had no subscriber row before.
         if (
@@ -996,11 +984,9 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
         if (!hasMutatedThisSessionRef.current) {
           hasMutatedThisSessionRef.current = true;
           if (
-            !hasProbedHomeScreenRef.current
-            && activeWebApp?.isVersionAtLeast?.("8.0")
+            activeWebApp?.isVersionAtLeast?.("8.0")
             && typeof activeWebApp.checkHomeScreenStatus === "function"
           ) {
-            hasProbedHomeScreenRef.current = true;
             activeWebApp.checkHomeScreenStatus((nextStatus) => {
               setHomeScreenStatus(nextStatus);
             });
@@ -1015,57 +1001,48 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
           const queuedWaiters = currentLane.queuedWaiters;
 
           if (accountChanged) {
-            laneRef.current = { phase: "idle" };
-            setIsMutating(false);
-            setPendingOperation(null);
-            setQueuedOperation(null);
+            settleLaneIdle();
             clearUndo();
-            for (const resolve of completedWaiters) resolve(next);
-            for (const resolve of queuedWaiters) resolve(null);
+            resolveWaiters(completedWaiters, next);
+            resolveWaiters(queuedWaiters, null);
             return;
           }
 
           const residual = diffQueuedTarget(queuedTarget, next.state);
           if (residual == null) {
             // Returned server snapshot already satisfies every queued target field.
-            laneRef.current = { phase: "idle" };
-            setIsMutating(false);
-            setPendingOperation(null);
-            setQueuedOperation(null);
-            showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state, currentOptions?.appliedBulk));
+            settleLaneIdle();
+            showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state));
             const haptics = activeWebApp?.HapticFeedback;
             if (currentOp.kind === "set-coin") haptics?.notificationOccurred?.("success");
             else haptics?.impactOccurred?.("light");
-            for (const resolve of completedWaiters) resolve(next);
-            for (const resolve of queuedWaiters) resolve(next);
+            resolveWaiters(completedWaiters, next);
+            resolveWaiters(queuedWaiters, next);
             return;
           }
 
           const canDispatchResidual = !terminalRef.current
             && launchEpochRef.current === epoch
-            && initDataRef.current === capturedInitData
-            && !authExpiredRef.current
+            && argsRef.current.initData === capturedInitData
+            && !argsRef.current.authExpired
             && staleAuthRef.current == null
-            && mutationsAllowedRef.current
+            && argsRef.current.mutationsAllowed
             && next.state.viewer.canMutate === true
             && mutationRetryAfterSecRef.current === 0;
 
           if (!canDispatchResidual) {
-            laneRef.current = { phase: "idle" };
-            setIsMutating(false);
-            setPendingOperation(null);
-            setQueuedOperation(null);
+            settleLaneIdle();
             if (
-              authExpiredRef.current
+              argsRef.current.authExpired
               || staleAuthRef.current != null
               || next.state.viewer.mutationBlockReason === "stale-auth"
             ) {
               recordStaleAuthIntent(residual);
             } else {
-              showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state, currentOptions?.appliedBulk));
+              showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state));
             }
-            for (const resolve of completedWaiters) resolve(next);
-            for (const resolve of queuedWaiters) resolve(null);
+            resolveWaiters(completedWaiters, next);
+            resolveWaiters(queuedWaiters, null);
             return;
           }
 
@@ -1077,32 +1054,20 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
             waiters: queuedWaiters,
           };
           currentOptions = undefined;
-          onWriteDispatchedRef.current?.();
+          argsRef.current.onWriteDispatched?.();
           setPendingOperation(residual);
           setQueuedOperation(null);
-          for (const resolve of completedWaiters) resolve(next);
+          resolveWaiters(completedWaiters, next);
           continue;
         }
 
         // Lane drained cleanly with no queued patch.
-        laneRef.current = { phase: "idle" };
-        setIsMutating(false);
-        setPendingOperation(null);
-        setQueuedOperation(null);
-        const undoOp = currentOptions?.undo
-          ?? (currentOptions?.useResponseUndo && next.undo
-            ? { kind: "undo-bulk-watchlist" as const, ...next.undo }
-            : undefined);
-        const appliedBulkSummary: AppliedBulkSummary | undefined = currentOptions?.appliedBulk
-          ?? (next.bulkResult
-            ? {
-                added: next.bulkResult.adds.length,
-                removed: next.bulkResult.removes.length,
-                sourceImpact: next.bulkResult.sourceImpact,
-              }
-            : undefined);
+        settleLaneIdle();
+        const undoOp = currentOptions?.useResponseUndo && next.undo
+          ? { kind: "undo-bulk-watchlist" as const, ...next.undo }
+          : undefined;
         const noticeText = currentOptions?.successMessage
-          ?? mutationSuccessAnnouncement(currentOp, preState ?? next.state, appliedBulkSummary);
+          ?? mutationSuccessAnnouncement(currentOp, preState ?? next.state, next.bulkResult);
         showNotice("success", noticeText, {
           undo: undoOp,
           undoRevision: undoOp ? next.stateRevision : undefined,
@@ -1112,91 +1077,49 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
           currentOp.kind === "recommended-setup"
           || currentOp.kind === "set-coin"
           || currentOp.kind === "remove-coin"
-          || currentOp.kind === "confirm-bulk-watchlist"
           || currentOp.kind === "apply-bulk-watchlist"
         ) {
           haptics?.notificationOccurred?.("success");
         } else {
           haptics?.impactOccurred?.("light");
         }
-        for (const resolve of completedWaiters) resolve(next);
+        resolveWaiters(completedWaiters, next);
         return;
       } catch (err) {
         if (terminalRef.current || launchEpochRef.current !== epoch) {
           return;
         }
         const currentLane = laneRef.current;
-        const allWaiters: MutationWaiter[] = currentLane.phase === "idle"
-          ? []
-          : currentLane.phase === "inflight+queued"
-            ? [...currentLane.waiters, ...currentLane.queuedWaiters]
-            : [...currentLane.waiters];
 
         // Discard any queued patch immediately on ANY error (zero auto-replay).
-        laneRef.current = { phase: "idle" };
-        setIsMutating(false);
-        setPendingOperation(null);
-        setQueuedOperation(null);
+        settleLaneIdle();
 
-        let shouldAutoRefresh = false;
-        if (isMiniAppVersionMismatch(err)) {
-          const reloaded = refreshMiniAppBundleOnce({
-            contractVersion: err.serverContractVersion,
-            catalogVersion: err.serverCatalogVersion,
-          });
-          if (!reloaded) {
-            terminalRef.current = true;
-            setUpdateRequired(true);
-            onUpdateRequiredRef.current?.();
-          }
-          for (const resolve of allWaiters) resolve(null);
-          return;
-        }
-
-        if (err instanceof MiniAppRequestError && err.status === 429 && err.code === "rate-limited") {
-          const retryAfterSec = err.retryAfterSec ?? 1;
-          setMutationRetryAfterSec((current) => Math.max(current, retryAfterSec));
-          setAnnouncement(`Pharos edit limit reached. Settings are disabled for ${retryAfterSec} ${retryAfterSec === 1 ? "second" : "seconds"}.`);
-        } else if (err instanceof MiniAppRequestError && err.status === 401) {
-          if (err.code === "stale-auth") {
-            recordStaleAuthIntent(currentOp);
-          } else {
-            terminalRef.current = true;
-            clearUndo();
-            onSessionAuthExpiredRef.current(err);
-          }
-        } else if (err instanceof MiniAppRequestError && err.code === "stale-bulk-preview") {
-          showNotice("error", miniAppErrorMessage(err, "mutation"));
-          shouldAutoRefresh = true;
-        } else {
-          showNotice("error", miniAppErrorMessage(err, "mutation"), {
-            refreshAction: isAmbiguousMiniAppWriteError(err),
-          });
-        }
-        webAppRef.current?.HapticFeedback?.notificationOccurred?.("error");
-        for (const resolve of allWaiters) resolve(null);
+        const shouldAutoRefresh = handleRequestFailure(err, currentOp);
+        resolveLaneWaiters(currentLane, null);
         if (shouldAutoRefresh) {
-          onRefreshSessionRef.current?.();
+          argsRef.current.onRefreshSession?.();
         }
         return;
       }
     }
-  }, [clearUndo, dismissNotice, recordStaleAuthIntent, showNotice]);
+  }, [clearUndo, dismissNotice, handleRequestFailure, recordStaleAuthIntent, settleLaneIdle, showNotice]);
+
+  const launchBlocksEdit = useCallback((intent: MutationIntent) => {
+    if (terminalRef.current || !mountedRef.current) return true;
+    if (!argsRef.current.authExpired && !staleAuthRef.current) return false;
+    recordStaleAuthIntent(intent);
+    argsRef.current.webApp?.HapticFeedback?.notificationOccurred?.("warning");
+    return true;
+  }, [recordStaleAuthIntent]);
 
   const dispatchMutation = useCallback((
     operation: TelegramMiniAppOperation,
     options?: DispatchMutationOptions,
   ): Promise<TelegramMiniAppClientSnapshot | null> => {
-    if (terminalRef.current) return Promise.resolve(null);
-    if (authExpiredRef.current || staleAuthRef.current) {
-      // Resending frozen initData is guaranteed to fail; keep visible intent in the snackbar.
-      recordStaleAuthIntent(operation);
-      webAppRef.current?.HapticFeedback?.notificationOccurred?.("warning");
-      return Promise.resolve(null);
-    }
+    if (launchBlocksEdit(operation)) return Promise.resolve(null);
     if (
-      !initDataRef.current
-      || !mutationsAllowedRef.current
+      !argsRef.current.initData
+      || !argsRef.current.mutationsAllowed
       || stateRef.current?.viewer.canMutate !== true
       || mutationRetryAfterSecRef.current > 0
     ) {
@@ -1240,13 +1163,13 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
       operation,
       waiters: [waiter.resolve],
     };
-    onWriteDispatchedRef.current?.();
+    argsRef.current.onWriteDispatched?.();
     setIsMutating(true);
     setPendingOperation(operation);
     setQueuedOperation(null);
-    void runMutationLane(epoch, initDataRef.current, options);
+    void runMutationLane(epoch, argsRef.current.initData, options);
     return waiter.promise;
-  }, [recordStaleAuthIntent, runMutationLane, showNotice]);
+  }, [launchBlocksEdit, runMutationLane, showNotice]);
 
   const performMutation = useCallback(
     (operation: TelegramMiniAppOperation): Promise<TelegramMiniAppClientSnapshot | null> =>
@@ -1258,145 +1181,46 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     void dispatchMutation(operation);
   }, [dispatchMutation]);
 
-  const performSignedRead = useCallback(async <T>(
-    operation: SignedReadOperation,
-    request: () => Promise<T>,
-  ): Promise<T | null> => {
-    if (
-      terminalRef.current
-      || laneRef.current.phase !== "idle"
-      || !initDataRef.current
-      || !signedReadsAllowedRef.current
-      || stateRef.current?.viewer.chatId == null
-    ) {
-      return null;
-    }
-    const epoch = launchEpochRef.current;
-    laneRef.current = { phase: "inflight", epoch, operation, waiters: [] };
-    setIsMutating(true);
-    setPendingOperation(operation);
-    setQueuedOperation(null);
-    let shouldAutoRefresh = false;
-    try {
-      const response = await request();
-      if (terminalRef.current || launchEpochRef.current !== epoch) return null;
-      return response;
-    } catch (err) {
-      if (terminalRef.current || launchEpochRef.current !== epoch) return null;
-      if (isMiniAppVersionMismatch(err)) {
-        const reloaded = refreshMiniAppBundleOnce({
-          contractVersion: err.serverContractVersion,
-          catalogVersion: err.serverCatalogVersion,
-        });
-        if (!reloaded) {
-          terminalRef.current = true;
-          setUpdateRequired(true);
-          onUpdateRequiredRef.current?.();
-        }
-        return null;
-      }
-      if (err instanceof MiniAppRequestError && err.status === 429 && err.code === "rate-limited") {
-        const retryAfterSec = err.retryAfterSec ?? 1;
-        setMutationRetryAfterSec((current) => Math.max(current, retryAfterSec));
-        setAnnouncement(`Pharos edit limit reached. Settings are disabled for ${retryAfterSec} ${retryAfterSec === 1 ? "second" : "seconds"}.`);
-      } else if (err instanceof MiniAppRequestError && err.status === 401) {
-        if (err.code !== "stale-auth") terminalRef.current = true;
-        setStaleAuth((current) => {
-          if (current) return current;
-          staleAuthIdRef.current += 1;
-          const next = { id: staleAuthIdRef.current, intent: null };
-          staleAuthRef.current = next;
-          return next;
-        });
-        onSessionAuthExpiredRef.current(err);
-      } else if (err instanceof MiniAppRequestError && err.code === "stale-bulk-preview") {
-        showNotice("error", miniAppErrorMessage(err, "mutation"));
-        shouldAutoRefresh = true;
-      } else {
-        showNotice("error", miniAppErrorMessage(err, "mutation"), {
-          refreshAction: isAmbiguousMiniAppWriteError(err),
-        });
-      }
-      webAppRef.current?.HapticFeedback?.notificationOccurred?.("error");
-      return null;
-    } finally {
-      const finishedLane = readLane();
-      if (finishedLane.phase !== "idle" && finishedLane.epoch === epoch) {
-        laneRef.current = { phase: "idle" };
-        setIsMutating(false);
-        setPendingOperation(null);
-        setQueuedOperation(null);
-      }
-      if (shouldAutoRefresh) {
-        onRefreshSessionRef.current?.();
-      }
-    }
-  }, [showNotice]);
-
-  const performBulkWatchlistPreview = useCallback(async (
-    operation: Extract<TelegramMiniAppBulkWatchlistOperation, { kind: "preview-bulk-watchlist" }>,
-  ): Promise<TelegramMiniAppBulkWatchlistResponse | null> => performSignedRead(
-    operation,
-    () => postMiniAppBulkWatchlistPreview(MUTATE_ENDPOINT, { initData: initDataRef.current, operation }),
-  ), [performSignedRead]);
-
   const applyBulkWatchlist = useCallback(async (addStablecoinIds: string[], removeStablecoinIds: string[]): Promise<boolean> => {
-    const selection = { addStablecoinIds, removeStablecoinIds };
-    if (authExpiredRef.current || staleAuthRef.current) {
-      // Same visible-intent path as performMutation; never send an expired request.
-      recordStaleAuthIntent({ kind: "preview-bulk-watchlist", ...selection });
-      webAppRef.current?.HapticFeedback?.notificationOccurred?.("warning");
+    const proof = stateRef.current?.directStateProof;
+    if (proof == null) {
+      launchBlocksEdit({ kind: "apply-bulk-watchlist", addStablecoinIds, removeStablecoinIds });
       return false;
     }
-    const proof = stateRef.current?.directStateProof ?? null;
-    if (proof != null) {
-      // Contract v10 single-RTT proof-bearing apply: no separate preview round-trip.
-      const next = await dispatchMutation(
-        {
-          kind: "apply-bulk-watchlist",
-          ...selection,
-          expectedPreferenceGeneration: proof.preferenceGeneration,
-          expectedDirectFingerprint: proof.directFingerprint,
-        },
-        { useResponseUndo: true },
-      );
-      return next != null;
-    }
-    // Legacy rolling-deploy fallback when the session came from a pre-v10 Worker without directStateProof.
-    const response = await performBulkWatchlistPreview({ kind: "preview-bulk-watchlist", ...selection });
-    if (response?.result.kind !== "bulk-watchlist-preview") return false;
-    const preview = response.result;
-    const appliedSummary: AppliedBulkSummary = {
-      added: preview.adds.length,
-      removed: preview.removes.length,
-      sourceImpact: preview.sourceImpact,
-    };
     const next = await dispatchMutation(
       {
-        kind: "confirm-bulk-watchlist",
-        ...selection,
-        expectedPreferenceGeneration: preview.expectedPreferenceGeneration,
-        previewFingerprint: preview.previewFingerprint,
+        kind: "apply-bulk-watchlist",
+        addStablecoinIds,
+        removeStablecoinIds,
+        expectedPreferenceGeneration: proof.preferenceGeneration,
+        expectedDirectFingerprint: proof.directFingerprint,
       },
-      {
-        appliedBulk: appliedSummary,
-        undo: { kind: "undo-bulk-watchlist", ...preview.undo },
-      },
+      { useResponseUndo: true },
     );
     return next != null;
-  }, [dispatchMutation, performBulkWatchlistPreview, recordStaleAuthIntent]);
+  }, [dispatchMutation, launchBlocksEdit]);
+
+  const isDialogStillValid = (originEpoch: number) =>
+    mountedRef.current && !terminalRef.current && launchEpochRef.current === originEpoch;
 
   const remove = useCallback((coin: SubscribedCoin, coveredBySource?: string | null) => new Promise<boolean>((resolve) => {
-    const fire = () => void (async () => {
-      const message = coveredBySource
-        ? `${coin.symbol} reset to ${coveredBySource} settings.`
-        : `${coin.symbol} removed.`;
-      const next = await dispatchMutation(
-        { kind: "remove-coin", stablecoinId: coin.stablecoinId },
-        { successMessage: message, useResponseUndo: true },
-      );
-      resolve(next != null);
-    })();
+    const originEpoch = launchEpochRef.current;
+    const fire = () => {
+      if (!isDialogStillValid(originEpoch)) {
+        resolve(false);
+        return;
+      }
+      void (async () => {
+        const message = coveredBySource
+          ? `${coin.symbol} reset to ${coveredBySource} settings.`
+          : `${coin.symbol} removed.`;
+        const next = await dispatchMutation(
+          { kind: "remove-coin", stablecoinId: coin.stablecoinId },
+          { successMessage: message, useResponseUndo: true },
+        );
+        resolve(next != null);
+      })();
+    };
     const confirmMessage = coveredBySource
       ? `${coin.symbol} goes back to ${coveredBySource} alerts. Your changes for ${coin.symbol} are removed.`
       : `Remove ${coin.symbol} from your coins?`;
@@ -1407,10 +1231,11 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     const captured = undoOperationRef.current;
     // Never queue Undo behind a generation-advancing write; retain its expiry while busy.
     if (!captured || laneRef.current.phase !== "idle") return;
+    const currentRevision = argsRef.current.stateRevision ?? null;
     if (
       undoRevisionRef.current != null
-      && stateRevisionRef.current != null
-      && stateRevisionRef.current !== undoRevisionRef.current
+      && currentRevision != null
+      && currentRevision !== undoRevisionRef.current
     ) {
       clearUndo();
       return;
@@ -1420,8 +1245,13 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
   }, [clearUndo, dispatchMutation]);
 
   const unfollowPreset = useCallback((preset: FollowedPreset) => new Promise<boolean>((resolve) => {
+    const originEpoch = launchEpochRef.current;
     // Group membership is dynamic, so always confirm when the bridge exposes a native sheet (T-48).
     confirmThenFire(showConfirm, `Unfollow ${presetCopyLabel(preset.id, preset.label)}? Coins you added yourself stay as they are.`, () => {
+      if (!isDialogStillValid(originEpoch)) {
+        resolve(false);
+        return;
+      }
       void dispatchMutation({ kind: "unfollow-preset", presetId: preset.id }).then((next) => resolve(next != null));
     }, () => resolve(false));
   }), [dispatchMutation, showConfirm]);
@@ -1431,9 +1261,11 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
   }, [dispatchMutation]);
 
   const unsubscribeAll = useCallback(() => {
+    const originEpoch = launchEpochRef.current;
     // R3 fix: clear any pending undo before unsubscribing-all so the snackbar cannot
     // re-add a coin to a now-empty subscriber row.
     const fire = () => {
+      if (!isDialogStillValid(originEpoch)) return;
       clearUndo();
       void dispatchMutation({ kind: "unsubscribe-all" });
     };
@@ -1441,9 +1273,13 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
   }, [clearUndo, dispatchMutation, showConfirm]);
 
   const forgetMe = useCallback(() => {
+    const originEpoch = launchEpochRef.current;
     // Destructive, irreversible op: keep the confirmed state visible until
     // the server accepts deletion, then switch to the terminal view.
-    const fire = () => void dispatchMutation({ kind: "forget-me" });
+    const fire = () => {
+      if (!isDialogStillValid(originEpoch)) return;
+      void dispatchMutation({ kind: "forget-me" });
+    };
     if (canUseTelegramPopup(webApp)) {
       webApp!.showPopup!(
         {
@@ -1461,6 +1297,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
       return;
     }
     confirmThenFire(showConfirm, "Delete all your Pharos alert data? This cannot be undone.", () => {
+      if (!isDialogStillValid(originEpoch)) return;
       confirmThenFire(showConfirm, "Are you absolutely sure? Your alerts and settings will be deleted.", fire);
     });
   }, [dispatchMutation, showConfirm, webApp]);
@@ -1473,18 +1310,17 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     });
   }, [webApp]);
 
-  // Unmount cleanup: invalidate launch epoch, discard queued work, and clear the undo timer.
-  useEffect(() => () => {
-    launchEpochRef.current += 1;
-    const lane = laneRef.current;
-    laneRef.current = { phase: "idle" };
-    if (lane.phase !== "idle") {
-      for (const resolve of lane.waiters) resolve(null);
-      if (lane.phase === "inflight+queued") {
-        for (const resolve of lane.queuedWaiters) resolve(null);
-      }
-    }
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+  // Unmount cleanup: mark unmounted, invalidate launch epoch, discard queued work, and clear the undo timer.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      launchEpochRef.current += 1;
+      const lane = laneRef.current;
+      laneRef.current = { phase: "idle" };
+      resolveLaneWaiters(lane, null);
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
   }, []);
 
   return {
@@ -1502,7 +1338,6 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     getIntendedPresetValue,
     mutate,
     performMutation,
-    performBulkWatchlistPreview,
     applyBulkWatchlist,
     remove,
     undo,

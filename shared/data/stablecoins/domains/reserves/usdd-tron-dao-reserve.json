@@ -19,7 +19,7 @@
     },
     {
       "sourceKey": "usdd-data-platform:smart-allocator",
-      "name": "Smart Allocator (stablecoin DeFi via Aave/JustLend)",
+      "name": "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
       "pct": 37.925800838,
       "risk": "medium",
       "assetClass": "protocol-position",
@@ -147,7 +147,7 @@
       },
       {
         "reserveIndex": 1,
-        "reserveName": "Smart Allocator (stablecoin DeFi via Aave/JustLend)",
+        "reserveName": "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
         "pct": 37.925800838,
         "disposition": "basket-needs-split",
         "rationale": "Blocked on scope and checkpoint reconciliation. The global allocator API accessed 2026-09-30 names positive USDS, USDT, USDT0 and USDC claims, but separates debt by origin chain rather than attributing asset positions to that debt. No same-checkpoint Tron asset envelope or token/receipt contract identities are disclosed; zero routes are not candidates for edges.",
@@ -165,7 +165,7 @@
   "custodyProfile": {
     "providers": [
       {
-        "name": "TRON DAO Reserve / USDD protocol contracts (self-custodied; no third-party custodian)",
+        "name": "TRON DAO Reserve / USDD protocol contracts and Smart Allocator wallets (self-custodied; no third-party custodian)",
         "role": "other",
         "sharePct": 100,
         "jurisdiction": "Dominica"
@@ -203,6 +203,6 @@
         "url": "https://docs.usdd.io/developers/deployment-addresses"
       }
     ],
-    "uncertainty": "No third-party custodian exists: reserves sit in USDD protocol contracts (CDP vaults, PSM-USDT vault TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ, and Smart Allocator vaults) whose governance resolves to single-key accounts documented in the mint-authority review. Smart Allocator documentation states the USDD team selects platforms and deploys 'USDD's cash reserve' under team monitoring, so reserve redeployment is discretionary and ongoing; its 2026-08-10 live feed itemizes USDS, USDT, USDT0, and USDC positions across Spark, Aave, JustLend, Morpho, and Venus, but reported debt and deployed holdings do not reconcile exactly at every observation. No trust, SPV, segregation vehicle, or holder claim appears in the Terms of Use or reviewed documentation, so no bankruptcy-remoteness structure is documented. Precedent for unilateral reserve control: roughly 12,000 BTC were removed from collateral in August 2024 without prior DAO approval (existing coin notice). TRX is the subject of the open Clifford et al. v. Tron Foundation et al. class action (SDNY 1:20-cv-2804)."
+    "uncertainty": "No third-party custodian exists. CDP collateral and PSM stablecoins (including PSM-USDT vault TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ) sit in USDD protocol contracts whose governance resolves to single-key accounts documented in the mint-authority review. Smart Allocator assets sit outside those contracts in issuer-operated wallets: at Ethereum block 26688560 (2026-12-22) most were held by 0xD00e0079B8CAB524F3fa20EA879a7736E512a5Fc, an externally owned account with no contract code (sUSDS, Spark Savings USDT, Aave USDC and Aave USDT), and a smaller Aave USDT position by the 3-of-5 Safe 0x7a33e07FAF9EFDd97E538C31D4b655c0D993Bc2F. Smart Allocator documentation states the USDD team selects platforms and deploys 'USDD's cash reserve' under team monitoring, so reserve redeployment is discretionary and ongoing; its 2026-08-10 live feed itemizes USDS, USDT, USDT0, and USDC positions across Spark, Aave, JustLend, Morpho, and Venus, but reported debt and deployed holdings do not reconcile exactly at every observation. No trust, SPV, segregation vehicle, or holder claim appears in the Terms of Use or reviewed documentation, so no bankruptcy-remoteness structure is documented. Precedent for unilateral reserve control: roughly 12,000 BTC were removed from collateral in August 2024 without prior DAO approval (existing coin notice). TRX is the subject of the open Clifford et al. v. Tron Foundation et al. class action (SDNY 1:20-cv-2804)."
   }
 }

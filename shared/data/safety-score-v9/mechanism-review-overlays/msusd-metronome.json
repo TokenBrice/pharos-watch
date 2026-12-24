@@ -1,0 +1,75 @@
+{
+  "overlays": [
+    {
+      "_order": 113,
+      "assetId": "msusd-metronome",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Metronome official contracts",
+          "url": "https://docs.metronome.io/metronome-synth/contracts"
+        },
+        {
+          "label": "Pinned Metronome Pool implementation",
+          "url": "https://github.com/autonomoussoftware/metronome-synth-public/blob/3f6a1016c7980ac603be397a7c3d73644e62dbe7/contracts/Pool.sol"
+        },
+        {
+          "label": "Pinned Metronome DebtToken implementation",
+          "url": "https://github.com/autonomoussoftware/metronome-synth-public/blob/3f6a1016c7980ac603be397a7c3d73644e62dbe7/contracts/DebtToken.sol"
+        },
+        {
+          "label": "Pinned Metronome Pauseable implementation",
+          "url": "https://github.com/autonomoussoftware/metronome-synth-public/blob/3f6a1016c7980ac603be397a7c3d73644e62dbe7/contracts/utils/Pauseable.sol"
+        },
+        {
+          "label": "Metronome liquidation documentation",
+          "url": "https://docs.metronome.io/metronome-synth/risks/liquidation"
+        }
+      ],
+      "notes": "The exhaustive branch review covers all four registered Metronome msUSD pools (Ethereum, Optimism, Base and Hemi; the Plasma registry lists no pool). Each Pool account is cross-margin across every registered synthetic DebtToken, so no honest msUSD-only system collateralization ratio exists. Liquidation is funded by external callers supplying the selected debt token, is capped at 50% of that debt per call, and has no protocol-funded stability pool or insurance backstop, so liquidationCapacityRatio is also structurally not applicable. Collateral factors, issue limits, and immediate external-caller liquidation are explicit, but shared cross-synth collateral creates limited branch isolation. Collateral-exhausted debt remains without an unconditional recapitalization path. Shutdown disables issue, repay, deposit, withdraw, liquidate, and swap, and msUSD holders have no direct collateral redemption; backstop, shutdown/bad-debt, and structural-redemption components therefore fail.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "Metronome Pool accounts are cross-margin across every registered synthetic DebtToken, so no msUSD-only system collateralization ratio exists.",
+          "sourceUrl": "https://github.com/autonomoussoftware/metronome-synth-public/blob/3f6a1016c7980ac603be397a7c3d73644e62dbe7/contracts/Pool.sol"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Metronome liquidations are funded by external callers supplying msUSD rather than by an msUSD-dedicated pool committed to debt offset.",
+          "sourceUrl": "https://github.com/autonomoussoftware/metronome-synth-public/blob/3f6a1016c7980ac603be397a7c3d73644e62dbe7/contracts/Pool.sol"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "failed"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "failed"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "failed"
+        }
+      }
+    }
+  ]
+}

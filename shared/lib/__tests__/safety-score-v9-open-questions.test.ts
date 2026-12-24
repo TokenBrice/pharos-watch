@@ -6,8 +6,6 @@ import type { V9FactGapV3 } from "../../types/safety-score-v9-facts";
 import { createV9FactGapV3 } from "../safety-score-v9/reasons";
 import {
   V9_RESERVE_RESIDUAL_QUESTION_IDENTITY,
-  classifyV9OpenQuestion,
-  countV9OpenEvidence,
   createV9OpenEvidenceCounter,
   projectV9CardOpenEvidence,
   questionKeyForGap,
@@ -141,41 +139,18 @@ describe("question identity", () => {
   });
 });
 
-describe("classifyV9OpenQuestion", () => {
-  const gapA = gap({ gapId: "a:gap:one", causeScope: scope() });
-  const documentationOnly: V9DocumentationGapClassifier = (value) =>
-    value.gapId === "a:gap:one" ? "no-scoring-path" : null;
-
-  it("counts documentation only when every obligation is documentation-classed", () => {
-    const documented = { gap: gapA, reasonCode: "unresolved-control-identity" as const, cause: "U" as const, responsibility: "unresearched" as const };
-    expect(classifyV9OpenQuestion([documented], documentationOnly)).toBe("documentation");
-    // Documentation wins over an issuer cause that is itself documentation.
-    expect(classifyV9OpenQuestion([{ ...documented, cause: "C" }], documentationOnly)).toBe("documentation");
-  });
-
-  it("moves a partly documented question to issuer, never to documentation", () => {
-    const undocumented: V9OpenQuestionFact & { gap: null; reasonCode: "unresolved-control-identity"; cause: "C"; responsibility: "issuer-undisclosed" } = {
-      code: "unresolved-control-identity", critical: false, responsibility: "issuer-undisclosed", cause: "C",
-      sourceGapId: null, gap: null, reasonCode: "unresolved-control-identity",
-    };
-    const documented = { gap: gapA, reasonCode: "unresolved-control-identity" as const, cause: "U" as const, responsibility: "unresearched" as const };
-    expect(classifyV9OpenQuestion([documented, undocumented as never], documentationOnly)).toBe("issuer");
-    expect(classifyV9OpenQuestion([undocumented as never], documentationOnly)).toBe("issuer");
-    expect(classifyV9OpenQuestion([{ ...undocumented, cause: "U" } as never], documentationOnly)).toBe("open");
-    expect(classifyV9OpenQuestion([], documentationOnly)).toBe("open");
-  });
-});
-
 function count(input: {
   assets: readonly V9OpenEvidenceAsset[];
   evaluated: readonly V9OpenEvidenceEvaluatedAsset[];
   isDocumentationGap?: V9DocumentationGapClassifier;
 }) {
-  const block = countV9OpenEvidence({ isDocumentationGap: NEVER_DOCUMENTATION, ...input });
+  const counter = createV9OpenEvidenceCounter(input.assets, input.isDocumentationGap ?? NEVER_DOCUMENTATION);
+  for (const row of input.evaluated) counter.add(row);
+  const block = counter.finish();
   return { block, parsed: V9OpenEvidenceSchema.parse(block) };
 }
 
-describe("countV9OpenEvidence", () => {
+describe("createV9OpenEvidenceCounter", () => {
   it("partitions the questions and reconciles the same obligations as the card summaries", () => {
     const openGap = gap({ gapId: "alpha:gap:economic-control:mint", causeScope: scope() });
     const issuerGap = gap({ gapId: "beta:gap:reserve-composition", causeScope: scope({ pillar: "backing", componentKey: "reserve-composition", requiredDatum: "reserve-composition" }), cause: "C" });
@@ -373,10 +348,9 @@ describe("countV9OpenEvidence", () => {
       card("alpha", [fact({ code: "unresolved-control-identity", sourceGapId: one.gapId })]),
       card("beta", [fact({ code: "unresolved-control-identity", sourceGapId: two.gapId, responsibility: "issuer-undisclosed", cause: "C" })]),
     ];
-    const batch = countV9OpenEvidence({ assets, evaluated, isDocumentationGap: NEVER_DOCUMENTATION });
     const counter = createV9OpenEvidenceCounter(assets, NEVER_DOCUMENTATION);
     for (const row of evaluated) counter.add(row);
-    expect(counter.finish()).toEqual(batch);
+    const batch = counter.finish();
     expect(V9OpenEvidenceSchema.parse(batch)).toEqual(batch);
     expect(batch.documentation).toEqual({ questions: 0, datums: 0, facts: 0, reasons: [] });
   });
@@ -407,7 +381,7 @@ describe("countV9OpenEvidence", () => {
 });
 
 describe("projectV9CardOpenEvidence", () => {
-  it("reconciles per-card rows and question trails with countV9OpenEvidence, including mixed-documentation codes", () => {
+  it("reconciles per-card rows and question trails with createV9OpenEvidenceCounter, including mixed-documentation codes", () => {
     const parentGap = gap({
       gapId: "parent:gap:economic-control:oracle",
       causeScope: scope({ componentKey: "economic-control:oracle", requiredDatum: "economic-control:oracle" }),
@@ -444,7 +418,7 @@ describe("projectV9CardOpenEvidence", () => {
       isDocumentationGap,
     };
 
-    const block = countV9OpenEvidence(input);
+    const block = count(input).block;
     const projected = projectV9CardOpenEvidence(input);
 
     for (const row of block.byCard) {

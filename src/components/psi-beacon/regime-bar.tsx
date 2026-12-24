@@ -1,5 +1,7 @@
 "use client";
 
+import { sentenceCaseBand } from "./band-label";
+
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -73,10 +75,6 @@ function closeRegimePanel() {
   const toggle = Array.from(document.querySelectorAll<HTMLElement>(`[aria-controls="${REGIME_PANEL_ID}"]`))
     .find((element) => element.offsetParent !== null);
   toggle?.focus();
-}
-
-function sentenceCaseBand(band: string): string {
-  return band.charAt(0) + band.slice(1).toLowerCase();
 }
 
 function formatComponent(value: number | null | undefined, signed = false): string {

@@ -73,28 +73,29 @@
           "ethereum:0xe346c29b5b60ef870b9724c57ccfbbc631e47dee"
         ],
         "threshold": 3,
-        "signerCount": 5,
+        "signerCount": 6,
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "version": "1.4.1",
           "owners": [
-            "0x9f1868a2893ea5b6a139c0e15860c683bb486b41",
-            "0x56c2cfdcf0693a446c7c076179b78f97912851b1",
             "0x19adcd0a19dc61dd7219734fafec770564cecb70",
+            "0x2616977409b354c67c4623259801715ba03deaf6",
+            "0x38cfe4a510ea46a24c45c4783e4fb66580e489fd",
             "0x53cb02e296d374bc20805c3076ae53b6681f8ec8",
-            "0x38cfe4a510ea46a24c45c4783e4fb66580e489fd"
+            "0x56c2cfdcf0693a446c7c076179b78f97912851b1",
+            "0x9f1868a2893ea5b6a139c0e15860c683bb486b41"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedAt": "2026-11-15",
-          "observedBlock": 26423424,
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688430,
           "source": "onchain"
         },
-        "observedAt": "2026-11-15",
-        "observedBlock": 26423424,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Verified canonical wiTRY wrapper and inherited ERC4626 source",
@@ -109,7 +110,51 @@
             "url": "https://etherscan.io/block/26423424"
           }
         ],
-        "evidence": "Pinned wrapper owner() is StakediTryAdmin 0x15bf1ac31c5b8c0e0960d656de02ba5593b19c47; that contract owner() is this Safe. Its verified source exposes explicit role, cooldown, fast-redeem-fee, rescue and restricted-share redistribution methods; it has no arbitrary-call or unbacked-share mint method. The Safe is three-of-five with the same five signer addresses as the parent Safe; modules are empty and guard slot zero at the pin. This records distinct wrapper-local capabilities, while native iTRY issuance remains in the parent profile."
+        "evidence": "Pinned wrapper owner() is StakediTryAdmin 0x15bf1ac31c5b8c0e0960d656de02ba5593b19c47; that contract owner() is this Safe. Its verified source exposes explicit role, cooldown, fast-redeem-fee, rescue and restricted-share redistribution methods; it has no arbitrary-call or unbacked-share mint method. The Safe is three-of-six with the same six signer addresses as the parent Safe; modules are empty and guard slot zero at the pin. This records distinct wrapper-local capabilities, while native iTRY issuance remains in the parent profile."
+      },
+      {
+        "label": "wiTRY composer-role Safe",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "chain": "ethereum",
+        "address": "0xa86d1ecf88ca824cfb1fd9cd86618a2df1ffb003",
+        "deploymentRefs": [
+          "ethereum:0xe346c29b5b60ef870b9724c57ccfbbc631e47dee"
+        ],
+        "threshold": 2,
+        "signerCount": 5,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x19adcd0a19dc61dd7219734fafec770564cecb70",
+            "0x38cfe4a510ea46a24c45c4783e4fb66580e489fd",
+            "0x53cb02e296d374bc20805c3076ae53b6681f8ec8",
+            "0x56c2cfdcf0693a446c7c076179b78f97912851b1",
+            "0x9f1868a2893ea5b6a139c0e15860c683bb486b41"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-23",
+          "observedBlock": 26691864,
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691864,
+        "evidence": "At Ethereum block 26691864 this 2-of-5 Safe held COMPOSER_ROLE on wiTRY, as the cross-chain composer contracts do. The role can claim a holder's iTRY once its cooldown has ended, and the contract pays that iTRY to the caller, which is expected to forward it. It cannot mint wiTRY without depositing iTRY.",
+        "sources": [
+          {
+            "label": "Verified canonical wiTRY wrapper source",
+            "url": "https://etherscan.io/address/0xe346c29b5b60ef870b9724c57ccfbbc631e47dee#code"
+          },
+          {
+            "label": "Composer-role Safe",
+            "url": "https://etherscan.io/address/0xa86d1ecf88ca824cfb1fd9cd86618a2df1ffb003"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "bounded",

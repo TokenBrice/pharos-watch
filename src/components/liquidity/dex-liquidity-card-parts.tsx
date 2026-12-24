@@ -108,7 +108,6 @@ function BreakdownSection({
         entries={entries}
         total={total}
         minPercent={1}
-        variant="inline"
         className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
         itemClassName="flex items-center gap-1.5"
         markerClassName="h-2.5 w-2.5"

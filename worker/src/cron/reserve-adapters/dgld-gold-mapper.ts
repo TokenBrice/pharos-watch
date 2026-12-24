@@ -1,10 +1,9 @@
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   fetchJsonWithRetry,
   parseTimestampLikeToUnixSeconds,
@@ -206,12 +205,7 @@ export function adaptDgldGoldMapperState(
   };
 }
 
-export async function fetchDgldGoldMapperReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchDgldGoldMapperReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
   const baseUrl = input.url.replace(/\/+$/, "");
@@ -245,7 +239,7 @@ export async function fetchDgldGoldMapperReserves(
   }
 
   return adaptDgldGoldMapperState({ networks: networks.networks, bars: bars.bars }, params, ctx?.nowSec);
-}
+};
 
 /**
  * Parse the issuer's decimal-string field. Rejects non-finite, negative, or

@@ -1,4 +1,3 @@
-import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { z } from "zod";
 import { decodeAbiParameters, encodeAbiParameters, keccak256, parseAbiParameters, toFunctionSelector, toHex } from "viem/utils";
 import { CHAIN_META } from "@shared/types/chain-identity";
@@ -13,6 +12,7 @@ import { fetchEvmBlockHeader, fetchEvmRpcBatch, type EvmBlockHeader, type EvmRpc
 import { fetchJsonWithRetry } from "../fetch-retry";
 import type { SupplyAttributionAttemptDiagnostic } from "@shared/types/safety-score-v9-supply-attribution";
 import { emitSupplyAttributionDiagnostic, type SupplyAttributionPhase } from "./supply-attribution-diagnostics";
+import { assertNoEvmPinReorg, authenticateEvmFinalizedPin, canonicalPinnedReadKey } from "./pending-observer-primitives";
 
 // Discovery window width is independent of provider eth_getLogs limits: Scan
 // returns identifiers, never an exhaustive quantity. Dense windows subdivide;
@@ -100,13 +100,7 @@ export async function observeLayerZeroOftPending(input: {
     if (cp.pathways.reduce((sum, lane) => sum + lane.messages.length, 0) > MAX_MESSAGES) fail("checkpoint-capacity");
     const savedCursors = cp.pathways.map(lane => lane.sent.nextBlock);
     const pinnedReads = new Map<string, unknown>();
-    const pinnedKey = (chain: string, method: string, params: unknown[]) => {
-      const block = params[1];
-      return (method === "eth_call" || method === "eth_getCode") &&
-        block !== null && typeof block === "object" && "blockHash" in block &&
-        "requireCanonical" in block && block.requireCanonical === true
-        ? `${chain}:${stableJsonStringifyV1({ method, params })}` : null;
-    };
+    const pinnedKey = canonicalPinnedReadKey;
     const rpc = async (chain: string, method: string, params: unknown[]) => {
       throwIfAborted(input.signal);
       const key = pinnedKey(chain, method, params);
@@ -129,10 +123,15 @@ export async function observeLayerZeroOftPending(input: {
     const saveCheckpoint = async () => {
       // Refresh mutates every lane, so every delivery decision in the serialized
       // checkpoint must bind the destination pin before ANY durable prefix write.
-      for (let index = 0; index < source.sides.length; index++) {
-        const pin = input.headers[index]!, rechecked = await fetchEvmBlockHeader(source.sides[index]!.chainId, pin.number, { ...options, observedHeadBlock: pinOptions.get(source.sides[index]!.chainId)?.observedHeadBlock });
-        if (!rechecked || rechecked.hash !== pin.hash || rechecked.timestamp !== pin.timestamp) fail("pin-reorg");
-      }
+      await assertNoEvmPinReorg(
+        source.sides.map((side, index) => ({
+          chainId: side.chainId,
+          pin: input.headers[index]!,
+          observedHeadBlock: pinOptions.get(side.chainId)?.observedHeadBlock,
+        })),
+        options,
+        fail,
+      );
       for (let index = 0; index < cp.pathways.length; index++) {
         const pin = input.headers[source.pathways[index]!.destinationIndex]!;
         cp.pathways[index]!.destinationAnchor = pin.number; cp.pathways[index]!.destinationAnchorHash = pin.hash;
@@ -183,18 +182,18 @@ export async function observeLayerZeroOftPending(input: {
     for (let index = 0; index < source.sides.length; index++) {
       const side = source.sides[index]!, pin = input.headers[index]!;
       if (CHAIN_META[side.chainId]?.type !== "evm") fail("unsupported-chain");
-      const finalized = await fetchEvmBlockHeader(side.chainId, "finalized", { ...options, minBlockNumber: pin.number, observedHeadBlock: pinOptions.get(side.chainId)?.observedHeadBlock });
-      const pinned = await fetchEvmBlockHeader(side.chainId, pin.number, { ...options, observedHeadBlock: finalized?.number });
-      context = { chainId: side.chainId, phase: "pin-authentication", method: "eth_getBlockByNumber", pinObservedAtSec: pin.timestamp, finalizedLagBlocks: finalized ? Math.max(0, pin.number - finalized.number) : null, operands: { pinNumber: pin.number, finalizedNumber: finalized?.number ?? null, finalizedObservedAtSec: finalized?.timestamp ?? null } };
-      emit({});
-      if (!finalized || finalized.number < pin.number || pin.number < side.deploymentBlock ||
-        !pinned || pinned.hash !== pin.hash || pinned.timestamp !== pin.timestamp) fail("pin-not-finalized");
-      pinOptions.set(side.chainId, { ...options, observedHeadBlock: finalized.number,
-        recentStatePin: {
-          chainId: side.chainId, header: pin, finalized, observedAtSec: input.clockSec,
-          maxAgeSec: input.pinMaxAgeSec ?? V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.observationMaxAgeSec,
-        },
+      const { rpcOptions } = await authenticateEvmFinalizedPin({
+        chainId: side.chainId,
+        pin,
+        clockSec: input.clockSec,
+        pinMaxAgeSec: input.pinMaxAgeSec,
+        minBlockNumber: side.deploymentBlock,
+        options,
+        observedHeadBlock: pinOptions.get(side.chainId)?.observedHeadBlock,
+        onDiagnostic: (detail) => { context = detail; emit({}); },
+        fail,
       });
+      pinOptions.set(side.chainId, rpcOptions);
       // Transport exact current-pin authentication in bounded batches, retaining
       // the validations below and never caching unavailable or cross-attempt state.
       const block = { blockHash: pin.hash, requireCanonical: true };

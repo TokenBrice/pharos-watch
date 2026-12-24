@@ -1,0 +1,353 @@
+{
+  "entries": [
+    {
+      "_order": 336,
+      "id": "uw-mxnb-juno-8282dc93762088c0",
+      "assetId": "mxnb-juno",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:64d5656d90a5280d6c1a3e19",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R11)",
+      "sourcesRefs": [
+        "source:79a37dcee24a67c75674327b",
+        "source:966bee9224f2e070dd8becd0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c28ee99f9585f1b2b43fbafd",
+        "surface:380d213b5abb3699a623209b",
+        "surface:eed376cdc7753cb1c2ef6218",
+        "surface:68a76acd3e95f1c1e56b78a5",
+        "surface:6d5cacd6e0a00cbb57e9530e",
+        "surface:ae8ed66b779f86b3eab66eef",
+        "surface:bfb497ed2bad3ee12da12f4d",
+        "surface:202aac0f74321dc3f04f3ed7",
+        "surface:231137aff849352fb2bd4b4a",
+        "surface:8006d6d0a61d02df88cbb3ea"
+      ],
+      "rationale": "The missing data are maximum maturity and a realization horizon for the entire captured bank-reserve slice. The current report aggregates reserves without per-account instruments, contractual withdrawal terms or tenor bounds. Whitepaper and legal DIR allow cash plus government instruments; DIR's 60%/40% policy and its annex's 70%/30% variant constrain only a fraction to 30 days and leave the remainder's maximum unstated. A same-business-day customer redemption target and immediately available cash descriptions do not bound every holding in this aggregate slice."
+    },
+    {
+      "_order": 337,
+      "id": "uw-mxnb-juno-dd2e277d14224aeb",
+      "assetId": "mxnb-juno",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:64d5656d90a5280d6c1a3e19",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R11)",
+      "sourcesRefs": [
+        "source:79a37dcee24a67c75674327b",
+        "source:966bee9224f2e070dd8becd0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c28ee99f9585f1b2b43fbafd",
+        "surface:380d213b5abb3699a623209b",
+        "surface:eed376cdc7753cb1c2ef6218",
+        "surface:68a76acd3e95f1c1e56b78a5",
+        "surface:6d5cacd6e0a00cbb57e9530e",
+        "surface:ae8ed66b779f86b3eab66eef",
+        "surface:bfb497ed2bad3ee12da12f4d",
+        "surface:202aac0f74321dc3f04f3ed7",
+        "surface:231137aff849352fb2bd4b4a",
+        "surface:8006d6d0a61d02df88cbb3ea"
+      ],
+      "rationale": "The missing data are maximum maturity and a realization horizon for the entire captured bank-reserve slice. The current report aggregates reserves without per-account instruments, contractual withdrawal terms or tenor bounds. Whitepaper and legal DIR allow cash plus government instruments; DIR's 60%/40% policy and its annex's 70%/30% variant constrain only a fraction to 30 days and leave the remainder's maximum unstated. A same-business-day customer redemption target and immediately available cash descriptions do not bound every holding in this aggregate slice."
+    },
+    {
+      "_order": 338,
+      "id": "uw-mxnb-juno-8c9e44d9654ad99b",
+      "assetId": "mxnb-juno",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:mxnb-juno:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-23T08:59:17Z",
+      "reviewer": "Pharos redemption route review 2026-12-23",
+      "rationale": "The modeled route is Juno's 1:1 redemption of MXNB for Mexican pesos. The issuer's May 2026 disclosure charges no fee for ordinary redemption, but says minimal interbank or receiving-bank charges may apply and are communicated to users in advance. No public source gives their amount, so the all-in cost stays unresolved.",
+      "sourcesRefs": [
+        "source:9cd439d61cd0e1592b49ec67"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dc9b7f4ab79d1b63ced7c4ba",
+        "surface:68a76acd3e95f1c1e56b78a5",
+        "surface:202aac0f74321dc3f04f3ed7"
+      ]
+    },
+    {
+      "_order": 1328,
+      "assertion": "researched-nondisclosure",
+      "assetId": "mxnb-juno",
+      "cause": "C",
+      "id": "rs097-mxnb-juno-reserve-composition-20261029",
+      "rationale": "The 2026-10-14 BDO Mexico Q3 2026 valuation observed this sprint supersedes the Q2 evidence this entry previously relied on: it states the whole dated reserve book is 'Reserves on bank accounts' of MXN 52,030,245.12 against MXN 51,302,437.12 of MXNB in circulation, so the permitted asset-type allocation is disclosed as a single category with no government-security holdings. The composition inside that category is still not published: the report names no reserve banks, gives no institution weights or account-level balances, no account terms or deposit protection, expressly does not confirm the reserve accounts with the respective banks, expresses no assurance opinion and restricts the report to management use. The issuer whitepaper and FAQ say reserves are held with 'multiple banking partners' and 'various financial institutions' under a short-term government-securities mandate without publishing any allocation percentages, and the transparency page publishes only aggregate MXN reserve and MXNB circulation totals plus a quarterly-report roster. No verified institution-level reserve portfolio is published, and none is inferred from the single stated category.",
+      "reviewedAt": "2026-10-29T19:23:57Z",
+      "reviewer": "RS-097 research sprint 2026-10-29 (branch data/research-1)",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "searchedSurfacesRefs": [
+        "surface:c28ee99f9585f1b2b43fbafd",
+        "surface:361c7fcec1ab11891d2cb168",
+        "surface:68a76acd3e95f1c1e56b78a5",
+        "surface:eed376cdc7753cb1c2ef6218"
+      ],
+      "sourcesRefs": [
+        "source:b9a1c350dfce619f9e61ff14",
+        "source:9b4eede79135559ed4227408",
+        "source:1f9a8dd01426208ad7e78bcf",
+        "source:bf9bed909ed40d26a8ba9164"
+      ]
+    },
+    {
+      "_order": 1380,
+      "id": "abcs-l35mxnb-conversion-capacity",
+      "assetId": "mxnb-juno",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:mxnb-juno:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-23T08:59:17Z",
+      "reviewer": "Pharos redemption route review 2026-12-23",
+      "rationale": "The modeled route is Juno's 1:1 redemption of MXNB for Mexican pesos. The redemption guide sets a 100 MXNB minimum and refers to withdrawal limits set per account. No public source states the amount an account can redeem at the scored notional. Reserve totals do not establish it, and no numerical capacity is authored.",
+      "sourcesRefs": [
+        "source:dfc57dfcc4e4cf26bd3e9c07"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dc9b7f4ab79d1b63ced7c4ba",
+        "surface:68a76acd3e95f1c1e56b78a5",
+        "surface:202aac0f74321dc3f04f3ed7"
+      ]
+    },
+    {
+      "_order": 1381,
+      "id": "abcs-l35mxnb-conversion-settlement",
+      "assetId": "mxnb-juno",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:mxnb-juno:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-23T08:59:17Z",
+      "reviewer": "Pharos redemption route review 2026-12-23",
+      "rationale": "The modeled route is Juno's 1:1 redemption of MXNB for Mexican pesos, paid by bank transfer. The issuer's May 2026 disclosure says requests are processed the same business day, but it allows manual checks for high-volume requests and gives no deadline for bank receipt. No binding same-notional settlement time is published.",
+      "sourcesRefs": [
+        "source:40ae4ec587773bcd4fb8b731",
+        "source:dfc57dfcc4e4cf26bd3e9c07"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dc9b7f4ab79d1b63ced7c4ba",
+        "surface:68a76acd3e95f1c1e56b78a5",
+        "surface:202aac0f74321dc3f04f3ed7"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 393,
+      "id": "source:79a37dcee24a67c75674327b",
+      "value": {
+        "url": "https://buildwithjuno.com/Nvio_El%20Salvador_DIR_%2005.05.2026.pdf",
+        "observedAt": "2026-10-03T22:56:40Z",
+        "datumAsOf": "2026-05-05",
+        "location": "DIR, reserve policy pp.16 and 23",
+        "excerpt": "mientras que hasta un 40 % podrá invertirse en instrumentos con vencimiento superior a dicho plazo",
+        "assertion": "The 30-day limit is explicitly partial; the remaining permitted instruments have no published numerical maximum."
+      }
+    },
+    {
+      "_order": 394,
+      "id": "source:966bee9224f2e070dd8becd0",
+      "value": {
+        "url": "https://buildwithjuno.com/Nvio_El%20Salvador_DIR_%2005.05.2026.pdf",
+        "observedAt": "2026-10-03T22:56:40Z",
+        "datumAsOf": "2026-05-05",
+        "location": "DIR, certification annex, p.79",
+        "excerpt": "las reservas debe estar invertido en instrumentos liquidables en un plazo no mayor a 30 días, y hasta un máximo del 30% en instrumentos con plazos superiores.",
+        "assertion": "The annex also sets only a fractional liquidity policy, not an all-reserves maximum maturity or realization horizon."
+      }
+    },
+    {
+      "_order": 2253,
+      "id": "source:b9a1c350dfce619f9e61ff14",
+      "value": {
+        "assertion": "The dated whole reserve book is stated as one category (bank-account balances) at MXN 52,030,245.12; the report publishes no institution split, account-level balances or account terms.",
+        "datumAsOf": "2026-09-30",
+        "excerpt": "The total amount of the reserves included in the bank accounts is $52,030,245.12 MXN as of September 30, 2026.",
+        "location": "Annex A, management assertions, item I; report signed October 14, 2026",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "url": "https://assets-prod.mxnb.mx/commons/attestation-reports/2026/mxnb_attestation_q3_2026_en.pdf"
+      }
+    },
+    {
+      "_order": 2254,
+      "id": "source:9b4eede79135559ed4227408",
+      "value": {
+        "assertion": "The only dated composition evidence is an unconfirmed consultancy valuation with no assurance opinion, restricted to management use.",
+        "datumAsOf": "2026-09-30",
+        "excerpt": "It is necessary to clarify that, according to our procedures, we do not confirm the amount of the reserve accounts with the respective banks; therefore, we do not ensure the accuracy of the information included in the account statements.",
+        "location": "Page 4, procedures limitation paragraph",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "url": "https://assets-prod.mxnb.mx/commons/attestation-reports/2026/mxnb_attestation_q3_2026_en.pdf"
+      }
+    },
+    {
+      "_order": 2255,
+      "id": "source:1f9a8dd01426208ad7e78bcf",
+      "value": {
+        "assertion": "The investment mandate identifies eligible asset types and unnamed banking partners but publishes no category allocation, institution weight or predefined duration.",
+        "datumAsOf": null,
+        "excerpt": "Custody of reserves in Mexican pesos and cash-equivalents is held with multiple banking partners. Funds follow a strict, internally audited investment process in short-term government securities (Mexican Government bonds) at predefined durations to ensure liquidity requirements for redemptions are met.",
+        "location": "Page 7, Reserve management",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "url": "https://assets-prod.mxnb.mx/commons/whitepaper.pdf"
+      }
+    },
+    {
+      "_order": 2256,
+      "id": "source:bf9bed909ed40d26a8ba9164",
+      "value": {
+        "assertion": "The transparency page publishes aggregate MXN reserve and MXNB circulation totals as of October 26, 2026 plus a quarterly report roster; it publishes no account or institution allocation.",
+        "datumAsOf": "2026-10-26",
+        "excerpt": "We are committed to transparency. To honor that, we provide third-party assurance that our MXN reserves are larger than the total MXNB in circulation by publishing quarterly attestation reports of such reserves.",
+        "location": "Fiat and token balances; Attestation reports",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "url": "https://mxnb.mx/en-US/transparency"
+      }
+    },
+    {
+      "_order": 3289,
+      "id": "source:9cd439d61cd0e1592b49ec67",
+      "value": {
+        "url": "https://buildwithjuno.com/Nvio_El%20Salvador_DIR_%2005.05.2026.pdf",
+        "observedAt": "2026-12-23T08:59:17Z",
+        "datumAsOf": "2026-05-05",
+        "location": "DIR, p.37, Costos asociados",
+        "excerpt": "No se cobrarán comisiones ni penalizaciones por la redención ordinaria de MXNB.",
+        "assertion": "Ordinary peso redemption carries no issuer fee. The next paragraph says minimal interbank or receiving-bank charges may apply and are communicated in advance, without a public amount."
+      }
+    },
+    {
+      "_order": 3290,
+      "id": "source:dfc57dfcc4e4cf26bd3e9c07",
+      "value": {
+        "url": "https://docs.bitso.com/juno/docs/redeem-your-mxnb-tokens",
+        "observedAt": "2026-12-23T08:59:17Z",
+        "datumAsOf": "2026-12-18",
+        "location": "MXNB Redemption, requirements",
+        "excerpt": "Fiat and Crypto Withdrawal Limits: The amount must fall within the withdrawal limits set for your account.",
+        "assertion": "Redemption pays fiat MXN from a 100 MXNB minimum within limits set per account. The limits are visible only in the account settings, so no public capacity at the scored notional is stated."
+      }
+    },
+    {
+      "_order": 3291,
+      "id": "source:40ae4ec587773bcd4fb8b731",
+      "value": {
+        "url": "https://buildwithjuno.com/Nvio_El%20Salvador_DIR_%2005.05.2026.pdf",
+        "observedAt": "2026-12-23T08:59:17Z",
+        "datumAsOf": "2026-05-05",
+        "location": "DIR, p.37, Plazos",
+        "excerpt": "Las solicitudes de redención se procesarán el mismo día hábil",
+        "assertion": "The issuer states same-business-day processing of the request. It gives no deadline for bank receipt and allows manual checks for high-volume requests."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 972,
+      "id": "surface:c28ee99f9585f1b2b43fbafd",
+      "value": "https://mxnb.mx/en-US/transparency"
+    },
+    {
+      "_order": 973,
+      "id": "surface:380d213b5abb3699a623209b",
+      "value": "https://mxnb.mx/en-US/learn"
+    },
+    {
+      "_order": 974,
+      "id": "surface:eed376cdc7753cb1c2ef6218",
+      "value": "https://mxnb.mx/en-US/faq"
+    },
+    {
+      "_order": 975,
+      "id": "surface:68a76acd3e95f1c1e56b78a5",
+      "value": "https://assets-prod.mxnb.mx/commons/whitepaper.pdf"
+    },
+    {
+      "_order": 976,
+      "id": "surface:6d5cacd6e0a00cbb57e9530e",
+      "value": "https://assets-prod.mxnb.mx/commons/attestation-reports/2026/mxnb_attestation_q2_2026_en.pdf"
+    },
+    {
+      "_order": 977,
+      "id": "surface:ae8ed66b779f86b3eab66eef",
+      "value": "https://buildwithjuno.com/en-US"
+    },
+    {
+      "_order": 978,
+      "id": "surface:bfb497ed2bad3ee12da12f4d",
+      "value": "https://buildwithjuno.com/legal/DIR"
+    },
+    {
+      "_order": 979,
+      "id": "surface:202aac0f74321dc3f04f3ed7",
+      "value": "https://buildwithjuno.com/Nvio_El%20Salvador_DIR_%2005.05.2026.pdf"
+    },
+    {
+      "_order": 980,
+      "id": "surface:231137aff849352fb2bd4b4a",
+      "value": "https://docs.bitso.com/juno/llms.txt"
+    },
+    {
+      "_order": 981,
+      "id": "surface:8006d6d0a61d02df88cbb3ea",
+      "value": "https://docs.bitso.com/juno/docs/redeem-your-mxnb-tokens.md"
+    },
+    {
+      "_order": 3233,
+      "id": "surface:361c7fcec1ab11891d2cb168",
+      "value": "https://assets-prod.mxnb.mx/commons/attestation-reports/2026/mxnb_attestation_q3_2026_en.pdf"
+    },
+    {
+      "_order": 3899,
+      "id": "surface:dc9b7f4ab79d1b63ced7c4ba",
+      "value": "https://docs.bitso.com/juno/docs/redeem-your-mxnb-tokens"
+    }
+  ]
+}

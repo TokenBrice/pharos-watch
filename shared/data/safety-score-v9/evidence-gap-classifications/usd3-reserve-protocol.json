@@ -1,0 +1,216 @@
+{
+  "entries": [
+    {
+      "_order": 1522,
+      "id": "rs-055-usd3-oracle-profile-20261029",
+      "assetId": "usd3-reserve-protocol",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:00Z",
+      "reviewer": "SprintRS055 research sprint 2026-10-29 (RS-055)",
+      "sourcesRefs": [
+        "source:2235cc2ecc17a230bad2e279",
+        "source:318fc3fff3e116efe16e3fef",
+        "source:8da97c525e4d0027e2750a5a",
+        "source:af15fe7b2b7fb3887a871473",
+        "source:1d7804159ace7b0c7baa3651",
+        "source:061f56eae473ecef45224fbd",
+        "source:a6c803eee001d4e5831ae53b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:320609826de39d5ef564700f",
+        "surface:55703e65d0cd3744c62644a0",
+        "surface:51e94afe04e2ba9cd5f2d164",
+        "surface:affdc0fdf272181b4a8f8ac6",
+        "surface:c1b5854fca65f67b9d713262",
+        "surface:6889a5de3027cd83f45d93f8",
+        "surface:9d52ce836d2f44d7d82c00ea",
+        "surface:735a8cf820a70099e3f8793f",
+        "surface:9f92153d82282cc15f733b59"
+      ],
+      "rationale": "The complete current oracle profile for USD3 is not published. The issuer's Yield DTF documentation establishes that protocol trades clear against oracle-derived expected prices with an explicit oracle-error allowance, that oracle manipulation is a defended deploy-time parameter, and that each asset's pricing enters the protocol through a governance-registered Asset Registry entry for which the plugin standard requires non-manipulable oracles. None of the issuer pages read on 2026-10-29 names USD3's registered collateral plugins, the price feed or aggregator behind each of its four wrappers (Savings USDS, Static Aave Ethereum USDC, wrapped Compound USDCv3, Steakhouse USDC V1 shares), any heartbeat or deviation bound, an oracle-error or default-threshold configuration, a fallback or backup-collateral sequence, or a manipulability review for the deployed path; the transparency API publishes basket weights and one price with no price-source field. Asserting a tier or branch model from the published categories would be inference rather than disclosure, so the whole-asset oracle profile stays issuer-undisclosed. The deployment-level answer is an on-chain Asset Registry enumeration, not a document."
+    },
+    {
+      "_order": 1774,
+      "id": "rs2014-usd3-base-bridge-incident-state-20261030",
+      "assetId": "usd3-reserve-protocol",
+      "scope": {
+        "componentKey": "control:bridge-meta:usd3-reserve-protocol:35c9cb9b8fba71014f3b",
+        "exposureId": "base:0xefb97aaf77993922ac4be4da8fbc9a2425322677",
+        "factorKey": "incidentState",
+        "pillar": "control",
+        "requiredDatum": "incidentState",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:ff5ab4be2621eb7161641d17",
+        "source:770eb491798941fd85cdbbcb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d13d5e006cd4d74791e158ad",
+        "surface:320609826de39d5ef564700f",
+        "surface:664ce6f46eb315486c5e3ed5"
+      ],
+      "rationale": "Required deployment-scoped incident state for the USD3 Base representation control (Base 0xefb97aaf77993922ac4be4da8fbc9a2425322677, canonical OP Stack lock-mint route per the retained 2026-08-16 pinned sidecar review). Reserve's published documentation index enumerates the project's pages - introduction, RSR, index and yield DTFs with their roles, security, optimistic-governance and deployment pages, risks and FAQ - and none publishes a bridge-administration, upgrade-authority or incident-register statement for the Base representation, nor any remediation disposition. No deployment-scoped incident state is published, so the factor stays issuer-undisclosed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1975,
+      "id": "source:2235cc2ecc17a230bad2e279",
+      "value": {
+        "url": "https://docs.reserve.org/core-components/yield-dtfs/protocol-operations.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Auctions - Dutch auctions - Phase 3",
+        "excerpt": "The asset declines from its expected price to its worst possible price, accounting for oracle errors and the max trade slippage parameter.",
+        "assertion": "The issuer states that DTF trading clears against oracle-derived expected prices with an oracle-error allowance, but publishes no feed identity, provider, heartbeat or deviation bound, fallback sequence or per-collateral oracle configuration for USD3."
+      }
+    },
+    {
+      "_order": 1976,
+      "id": "source:318fc3fff3e116efe16e3fef",
+      "value": {
+        "url": "https://docs.reserve.org/core-components/yield-dtfs/protocol-operations.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Asset management - Asset Registry registration",
+        "excerpt": "register: Adds the asset to the Asset Registry, including all the required details the protocol needs to handle that asset.",
+        "assertion": "Per-asset handling details, including pricing, are governance-registered on-chain; the issuer publishes the registration mechanism but not USD3's registry entries or their oracle parameters."
+      }
+    },
+    {
+      "_order": 1977,
+      "id": "source:8da97c525e4d0027e2750a5a",
+      "value": {
+        "url": "https://docs.reserve.org/core-components/yield-dtfs/deployment-guide/advanced-parameters.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Backing Manager parameters - Warmup period",
+        "excerpt": "This parameter is useful to defend against short-term oracle manipulation attacks and in cases where asset prices may be experiencing larger fluctuations.",
+        "assertion": "Oracle manipulation is treated as a deploy-time parameter concern; the issuer publishes neither USD3's configured value nor the price sources that parameter protects."
+      }
+    },
+    {
+      "_order": 1978,
+      "id": "source:af15fe7b2b7fb3887a871473",
+      "value": {
+        "url": "https://docs.reserve.org/core-components/yield-dtfs/deployment-guide/advanced-parameters.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Backing Manager parameters - Max trade slippage (%)",
+        "excerpt": "The maximum trade slippage is a percentage value that describes the maximum deviation from oracle prices that any trade that the protocol performs can clear at. Oracle prices have ranges of their own; the maximum trade slippage permits additional price movement beyond the worst-case oracle price.",
+        "assertion": "The documentation establishes that oracle prices carry a worst-case range, but publishes no inventory of the price sources behind USD3's four collateral wrappers."
+      }
+    },
+    {
+      "_order": 1979,
+      "id": "source:1d7804159ace7b0c7baa3651",
+      "value": {
+        "url": "https://docs.reserve.org/core-components/index-dtfs/pricing.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Pricing - NAV",
+        "excerpt": "The price of a DTF is based on a NAV (Net Asset Value) calculation.",
+        "assertion": "DTF valuation is defined as NAV over basket spot prices; the pricing page names no price source, aggregator or fallback for any basket member."
+      }
+    },
+    {
+      "_order": 1980,
+      "id": "source:061f56eae473ecef45224fbd",
+      "value": {
+        "url": "https://raw.githubusercontent.com/reserve-protocol/protocol/master/docs/collateral.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Important Properties for Collateral Plugins - Oracles must not be plausibly manipulable",
+        "excerpt": "It must not be possible to manipulate the oracles a collateral relies on, cheaply. In particular (though not limited to): it should not be possible to manipulate price within the block.",
+        "assertion": "The collateral-plugin standard states the oracle-safety requirement every registered asset must satisfy, and publishes no deployed feed, fallback oracle or parameter set for USD3's basket."
+      }
+    },
+    {
+      "_order": 1981,
+      "id": "source:a6c803eee001d4e5831ae53b",
+      "value": {
+        "url": "https://api.reserve.org/discover/dtfs",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "DTF discovery API - USD3 record",
+        "excerpt": "\"name\":\"Web 3 Dollar\",\"symbol\":\"USD3\",\"price\":1.1218549175568249,\"marketCap\":1672633.6488559549",
+        "assertion": "The issuer's transparency record exposes basket weights and a single price with no oracle, feed, provider or price-source field."
+      }
+    },
+    {
+      "_order": 2459,
+      "id": "source:ff5ab4be2621eb7161641d17",
+      "value": {
+        "url": "https://docs.reserve.org/llms.txt",
+        "observedAt": "2026-10-30T10:58:30Z",
+        "datumAsOf": null,
+        "location": "Reserve Docs index (complete published page list)",
+        "excerpt": "What is the Reserve project? ... Long-term goal ... RSR ... Index DTFs (overview, pricing, minting & redeeming, roles, fees, rebalancing, security & permissions, security, optimistic governance) ... Yield DTFs (overview, minting & redeeming, protocol operations, security, deployment) ... Risks ... FAQ",
+        "assertion": "The published index enumerates the documentation and contains no page on bridge administration, contract upgrade authority, or incident response for any Reserve deployment."
+      }
+    },
+    {
+      "_order": 2460,
+      "id": "source:770eb491798941fd85cdbbcb",
+      "value": {
+        "url": "https://docs.reserve.org/",
+        "observedAt": "2026-10-30T10:56:20Z",
+        "datumAsOf": null,
+        "location": "What is the Reserve project? (introduction)",
+        "excerpt": "The Reserve project is guided by the belief that everyone should own their share of the world’s wealth. Its platform lets anyone hold and transfer an entire portfolio of tokenized assets as a single unit ...",
+        "assertion": "The project introduction is a product-level narrative; it discloses no operational control, upgrade-authority or incident/remediation statement applicable to the USD3 Base representation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3084,
+      "id": "surface:c1b5854fca65f67b9d713262",
+      "value": "https://docs.reserve.org/core-components/yield-dtfs/security.md"
+    },
+    {
+      "_order": 3085,
+      "id": "surface:6889a5de3027cd83f45d93f8",
+      "value": "https://docs.reserve.org/core-components/yield-dtfs/deployment-guide/advanced-parameters.md"
+    },
+    {
+      "_order": 3086,
+      "id": "surface:9d52ce836d2f44d7d82c00ea",
+      "value": "https://docs.reserve.org/core-components/index-dtfs/pricing.md"
+    },
+    {
+      "_order": 3087,
+      "id": "surface:735a8cf820a70099e3f8793f",
+      "value": "https://api.reserve.org/discover/dtfs"
+    },
+    {
+      "_order": 3088,
+      "id": "surface:9f92153d82282cc15f733b59",
+      "value": "https://raw.githubusercontent.com/reserve-protocol/protocol/master/docs/collateral.md"
+    },
+    {
+      "_order": 3355,
+      "id": "surface:d13d5e006cd4d74791e158ad",
+      "value": "https://docs.reserve.org/"
+    },
+    {
+      "_order": 3356,
+      "id": "surface:664ce6f46eb315486c5e3ed5",
+      "value": "https://docs.reserve.org/introduction/readme.md"
+    }
+  ]
+}

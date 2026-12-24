@@ -70,8 +70,8 @@
       "url": "https://x.com/FigureMarkets"
     },
     {
-      "label": "Docs",
-      "url": "https://docs.provenance.io/learn/the-ylds-stablecoin"
+      "label": "Prospectus",
+      "url": "https://cdn.figure.com/docs/markets/fcc-prospectus.pdf"
     }
   ],
   "jurisdiction": {
@@ -89,6 +89,11 @@
       "chain": "stellar",
       "address": "YLDS-GAC7MOPTQLQUM3KC24AW4GHS3RLF72LPEZO54AH7EZ6TSMGRB5SOAVH3",
       "decimals": 7
+    },
+    {
+      "chain": "tempo",
+      "address": "0x20c0000000000000000000003337951a5a9d94b2",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",

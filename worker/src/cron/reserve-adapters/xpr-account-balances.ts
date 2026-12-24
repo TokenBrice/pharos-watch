@@ -3,10 +3,10 @@ import {
   parseLiveReserveAdapterParams,
   type LiveReserveAdapterParamsByKey,
 } from "@shared/lib/live-reserve-adapters";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { rethrowIfAborted } from "../../lib/abort";
 import {
+  requireRecord,
   buildUnknownExposureWarning,
   computeUnknownExposurePct,
   isHttpJsonInput,
@@ -16,7 +16,7 @@ import {
   slicesFromValues,
 } from "./helpers";
 import { fetchJsonPostWithRetry } from "./request";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 
 const ADAPTER_KEY = "xpr-account-balances";
 const CHAIN_API_PATH = "/v1/chain";
@@ -69,13 +69,6 @@ interface XprReadBatch {
 
 function endpoint(baseUrl: string, action: string): string {
   return `${baseUrl.replace(/\/+$/, "")}${CHAIN_API_PATH}/${action}`;
-}
-
-function requireRecord(value: unknown, label: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`${ADAPTER_KEY}: ${label} is not an object`);
-  }
-  return value as Record<string, unknown>;
 }
 
 function requireString(value: unknown, label: string): string {
@@ -153,7 +146,7 @@ async function readBatch(
     headBlockTime: requireString(infoPayload.head_block_time, "head_block_time"),
   };
 
-  const stats = requireRecord(statsPayload[params.supplySymbol], `currency stats for ${params.supplySymbol}`);
+  const stats = requireRecord(statsPayload[params.supplySymbol], `${ADAPTER_KEY}: currency stats for ${params.supplySymbol} is not an object`);
   const supply = parseAssetAmount(stats.supply, `${params.supplySymbol} supply`);
   if (supply.symbol !== params.supplySymbol) {
     throw new Error(
@@ -267,12 +260,7 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
  * in order and the last error is rethrown when every one fails, so a single
  * unhealthy RPC cannot silently truncate the read.
  */
-export async function fetchXprAccountBalancesReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchXprAccountBalancesReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
 
@@ -292,4 +280,4 @@ export async function fetchXprAccountBalancesReserves(
   }
 
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
-}
+};

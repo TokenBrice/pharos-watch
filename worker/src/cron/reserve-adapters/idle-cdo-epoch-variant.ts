@@ -1,17 +1,16 @@
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
-import type { AdapterContext, AdapterResult } from "./types";
-import { normalizeEvmAddress, resolveCoinContractAddress } from "./evm";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import { normalizeEvmAddress, resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import {
   abiObservation,
   executeEvmObservationPlan,
   uint256Observation,
   type AnyEvmObservationField,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import {
   decimalNumberFromBigInt,
   fetchOnchainMulticall3,
@@ -71,16 +70,12 @@ const SEVEN_DAYS_SEC = 7 * 24 * 60 * 60;
 /** Tolerated drift between `getContractValue()` and `lastNAVAA + lastNAVBB` before degrading. */
 const NAV_RECONCILIATION_TOLERANCE = 0.001;
 
-type IdleCdoParams = ReturnType<typeof readParams>;
+type IdleCdoParams = ReturnType<typeof parseLiveReserveAdapterParams<typeof ADAPTER_KEY>>;
 
 function requireAddress(value: string | null | undefined, label: string): `0x${string}` {
   const normalized = normalizeEvmAddress(value);
   if (!normalized) throw new Error(`${ADAPTER_KEY}: ${label} is not a valid EVM address`);
   return normalized;
-}
-
-function readParams(config: LiveReservesConfig) {
-  return parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
 }
 
 export interface IdleCdoEpochVariantSnapshot {
@@ -297,14 +292,9 @@ async function executeObservationPlan<const Fields extends readonly AnyEvmObserv
   });
 }
 
-export async function fetchIdleCdoEpochVariantReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchIdleCdoEpochVariantReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
-  const params = readParams(config);
+  const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const trancheAddress = resolveCoinContractAddress(coin, input.chain);
   if (!trancheAddress) {
     throw new Error(`${ADAPTER_KEY}: no ${input.chain} contract configured for ${coin.id}`);
@@ -315,6 +305,8 @@ export async function fetchIdleCdoEpochVariantReserves(
 
   // One multicall3 round: the whole vault state plus the unlent ERC-20 balance
   // arrive in a single fetch, keeping the cron's shared 6-connection budget.
+  const cdoField = <const Label extends string>(label: Label, functionName: typeof IDLE_CDO_ABI[number]["name"]) =>
+    abiObservation({ label, contract: cdoAddress, abi: IDLE_CDO_ABI, functionName });
   const observed = await executeObservationPlan([
     abiObservation({
       label: "underlying",
@@ -326,51 +318,16 @@ export async function fetchIdleCdoEpochVariantReserves(
           ? null
           : `IdleCDO token() is ${String(value)}, expected ${expectedUnderlying}`,
     }),
-    abiObservation({
-      label: "aaTranche",
-      contract: cdoAddress,
-      abi: IDLE_CDO_ABI,
-      functionName: "AATranche",
-    }),
-    abiObservation({
-      label: "bbTranche",
-      contract: cdoAddress,
-      abi: IDLE_CDO_ABI,
-      functionName: "BBTranche",
-    }),
-    abiObservation({
-      label: "contractValue",
-      contract: cdoAddress,
-      abi: IDLE_CDO_ABI,
-      functionName: "getContractValue",
-    }),
-    abiObservation({ label: "navAa", contract: cdoAddress, abi: IDLE_CDO_ABI, functionName: "lastNAVAA" }),
-    abiObservation({ label: "navBb", contract: cdoAddress, abi: IDLE_CDO_ABI, functionName: "lastNAVBB" }),
-    abiObservation({
-      label: "unclaimedFees",
-      contract: cdoAddress,
-      abi: IDLE_CDO_ABI,
-      functionName: "unclaimedFees",
-    }),
-    abiObservation({
-      label: "epochDuration",
-      contract: cdoAddress,
-      abi: IDLE_CDO_ABI,
-      functionName: "epochDuration",
-    }),
-    abiObservation({
-      label: "epochEndDate",
-      contract: cdoAddress,
-      abi: IDLE_CDO_ABI,
-      functionName: "epochEndDate",
-    }),
-    abiObservation({ label: "defaulted", contract: cdoAddress, abi: IDLE_CDO_ABI, functionName: "defaulted" }),
-    abiObservation({
-      label: "epochRunning",
-      contract: cdoAddress,
-      abi: IDLE_CDO_ABI,
-      functionName: "isEpochRunning",
-    }),
+    cdoField("aaTranche", "AATranche"),
+    cdoField("bbTranche", "BBTranche"),
+    cdoField("contractValue", "getContractValue"),
+    cdoField("navAa", "lastNAVAA"),
+    cdoField("navBb", "lastNAVBB"),
+    cdoField("unclaimedFees", "unclaimedFees"),
+    cdoField("epochDuration", "epochDuration"),
+    cdoField("epochEndDate", "epochEndDate"),
+    cdoField("defaulted", "defaulted"),
+    cdoField("epochRunning", "isEpochRunning"),
     abiObservation({
       label: "trancheSupply",
       contract: normalizedTranche,
@@ -420,4 +377,4 @@ export async function fetchIdleCdoEpochVariantReserves(
     defaulted: observed.values.defaulted as boolean,
     epochRunning: observed.values.epochRunning as boolean,
   }, params);
-}
+};

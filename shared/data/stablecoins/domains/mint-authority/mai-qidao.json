@@ -240,17 +240,17 @@
         "deploymentRefs": [
           "optimism:0xdfa46478f9e5ea86d57387849598dbfb2e964b02"
         ],
-        "label": "QiDao admin Safe (Optimism MAI owner, 2/4)",
+        "label": "QiDao admin Safe (Optimism MAI owner, 2/5)",
         "role": "minter-admin",
         "authorityType": "safe",
         "directMintAbility": "direct",
         "threshold": 2,
-        "signerCount": 4,
+        "signerCount": 5,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "present",
         "capDescription": "The Optimism MAI owner Safe can authorize or revoke native mint paths and change owner-gated issuance parameters; current vault inventory and new-issuance status are not independently established.",
-        "observedAt": "2026-08-16",
-        "observedBlock": 155662088,
+        "observedAt": "2026-12-22",
+        "observedBlock": 161193878,
         "sources": [
           {
             "label": "Optimism MAI token",
@@ -261,21 +261,22 @@
             "url": "https://optimism-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Optimism block 155662088, owner() on the MAI deployment returned 0xb1a8d1d6dc07ca0e1e78a0004aa0bb034fa73d60, a 2-of-4 Safe. getOwners() returned four signers and getModulesPaginated() returned enabled modules 0x7433a4844fc7339a7458792e30136c6782f09e46 and 0xc6dbceb5789635bd7e894e7f7401e7e7766e08fb; getGuard() reverted on this Safe implementation. This is the chain-local native issuer owner, not a bridge controller; current vault activity remains unresolved.",
+        "evidence": "At Optimism block 155662088, owner() on the MAI deployment returned 0xb1a8d1d6dc07ca0e1e78a0004aa0bb034fa73d60, a 2-of-4 Safe. getOwners() returned four signers and getModulesPaginated() returned enabled modules 0x7433a4844fc7339a7458792e30136c6782f09e46 and 0xc6dbceb5789635bd7e894e7f7401e7e7766e08fb; getGuard() reverted on this Safe implementation. This is the chain-local native issuer owner, not a bridge controller; current vault activity remains unresolved. At block 161193878 on 2026-12-22 the Safe was 2-of-5: signer 0x985a29e88e75394dbdae41a269409f701ccf6a43 had been added, and the same two modules were enabled.",
         "safe": {
           "owners": [
             "0x22cfae74ed0b44eecd9b0cba30d74b47ee13dbff",
             "0xbfef4bf4cb89b414e1fb2357b2b763e240890059",
             "0x86fe8d6d4c8a007353617587988552b6921514cb",
-            "0xa475af18a0d5f3de67a498d91dab86f6eccbf843"
+            "0xa475af18a0d5f3de67a498d91dab86f6eccbf843",
+            "0x985a29e88e75394dbdae41a269409f701ccf6a43"
           ],
           "threshold": 2,
           "enabledModules": [
             "0x7433a4844fc7339a7458792e30136c6782f09e46",
             "0xc6dbceb5789635bd7e894e7f7401e7e7766e08fb"
           ],
-          "observedBlock": 155662088,
-          "observedAt": "2026-08-16",
+          "observedBlock": 161193878,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         }
       },
@@ -337,7 +338,7 @@
         "threshold": 2,
         "signerCount": 4,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Avalanche MAI owner Safe can authorize or revoke native mint paths and change owner-gated issuance parameters; current vault inventory and new-issuance status are not independently established.",
         "observedAt": "2026-08-16",
         "observedBlock": 92982965,
@@ -347,7 +348,7 @@
             "url": "https://snowtrace.io/address/0x5c49b268c9841aff1cc3b0a418ff5c3442ee3f3b"
           }
         ],
-        "evidence": "At Avalanche block 92982965, owner() on the MAI deployment returned 0x3cf6a36876bdecadeab420aff93171439abf9ca2, a 2-of-4 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity or Safe module/guard state.",
+        "evidence": "At Avalanche block 92982965, owner() on the MAI deployment returned 0x3cf6a36876bdecadeab420aff93171439abf9ca2, a 2-of-4 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity. At Avalanche block 103872725 (2026-12-23), the Safe returned no enabled modules and a zero guard slot.",
         "safe": {
           "threshold": 2,
           "observedAt": "2026-08-16",
@@ -367,7 +368,7 @@
         "threshold": 2,
         "signerCount": 3,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Fantom MAI owner Safe is a native issuance authority, but current new-issuance status is unresolved and the deployment is affected by dead-oracle legacy markets.",
         "observedAt": "2026-07-20",
         "observedBlock": 122578793,
@@ -377,7 +378,7 @@
             "url": "https://ftmscan.com/address/0xfb98b335551a418cd0737375a2ea0ded62ea213b"
           }
         ],
-        "evidence": "At the latest successful Fantom observation, block 122578793, owner() on the MAI deployment returned 0x679016b3f8e98673f85c6f72567f22b58aa15a54, a 2-of-3 Safe. The current provider read was unavailable; this is the chain-local native issuer owner, not a bridge controller, and current Safe module/guard state is not established.",
+        "evidence": "At the latest successful Fantom observation, block 122578793, owner() on the MAI deployment returned 0x679016b3f8e98673f85c6f72567f22b58aa15a54, a 2-of-3 Safe. The current provider read was unavailable; this is the chain-local native issuer owner, not a bridge controller. At Fantom block 124493166 (2026-12-23), the Safe returned no enabled modules and a zero guard slot.",
         "safe": {
           "threshold": 2,
           "observedAt": "2026-07-20",
@@ -397,7 +398,7 @@
         "threshold": 4,
         "signerCount": 6,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Gnosis MAI owner Safe can authorize or revoke native mint paths and change owner-gated issuance parameters; current vault inventory and new-issuance status are not independently established.",
         "observedAt": "2026-08-16",
         "observedBlock": 47762426,
@@ -407,7 +408,7 @@
             "url": "https://gnosisscan.io/address/0x3f56e0c36d275367b8c502090edf38289b3dea0d"
           }
         ],
-        "evidence": "At Gnosis block 47762426, owner() on the MAI deployment returned 0x4f5af8bc14812fe5e4c7253ebf5335481e3a9e80, a 4-of-6 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity or Safe module/guard state.",
+        "evidence": "At Gnosis block 47762426, owner() on the MAI deployment returned 0x4f5af8bc14812fe5e4c7253ebf5335481e3a9e80, a 4-of-6 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity. At Gnosis block 49933689 (2026-12-23), the Safe returned no enabled modules and a zero guard slot.",
         "safe": {
           "threshold": 4,
           "observedAt": "2026-08-16",
@@ -427,7 +428,7 @@
         "threshold": 4,
         "signerCount": 6,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Metis MAI owner Safe can authorize or revoke native mint paths and change owner-gated issuance parameters; current vault inventory and new-issuance status are not independently established.",
         "observedAt": "2026-08-16",
         "observedBlock": 23043283,
@@ -437,7 +438,7 @@
             "url": "https://andromeda-explorer.metis.io/address/0xdfa46478f9e5ea86d57387849598dbfb2e964b02"
           }
         ],
-        "evidence": "At Metis block 23043283, owner() on the MAI deployment returned 0xc9d3750d3ccb25835799087a34bf9ed9cad854d8, a 4-of-6 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity or Safe module/guard state.",
+        "evidence": "At Metis block 23043283, owner() on the MAI deployment returned 0xc9d3750d3ccb25835799087a34bf9ed9cad854d8, a 4-of-6 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity. At Metis block 23575807 (2026-12-23), the Safe returned no enabled modules and a zero guard slot.",
         "safe": {
           "threshold": 4,
           "observedAt": "2026-08-16",
@@ -457,7 +458,7 @@
         "threshold": 4,
         "signerCount": 6,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Moonbeam MAI owner Safe is a native issuance authority, but current new-issuance status is unresolved and the deployment has dead-oracle legacy markets.",
         "observedAt": "2026-07-20",
         "observedBlock": 16514101,
@@ -467,7 +468,7 @@
             "url": "https://moonscan.io/address/0xdfa46478f9e5ea86d57387849598dbfb2e964b02"
           }
         ],
-        "evidence": "At the latest successful Moonbeam observation, block 16514101, owner() on the MAI deployment returned 0x75c7b52899b435ea81e118b429481b0ecbc0104d, a 4-of-6 Safe. The current provider read was unavailable; this is the chain-local native issuer owner, not a bridge controller, and current Safe module/guard state is not established.",
+        "evidence": "At the latest successful Moonbeam observation, block 16514101, owner() on the MAI deployment returned 0x75c7b52899b435ea81e118b429481b0ecbc0104d, a 4-of-6 Safe. The current provider read was unavailable; this is the chain-local native issuer owner, not a bridge controller. At Moonbeam block 16796696, read on 2026-12-23, the Safe returned no enabled modules and a zero guard slot.",
         "safe": {
           "threshold": 4,
           "observedAt": "2026-07-20",
@@ -487,7 +488,7 @@
         "threshold": 4,
         "signerCount": 6,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Kava MAI owner Safe can authorize or revoke native mint paths and change owner-gated issuance parameters; current vault inventory and new-issuance status are not independently established.",
         "observedAt": "2026-08-16",
         "observedBlock": 22136771,
@@ -497,7 +498,7 @@
             "url": "https://kavascan.com/address/0xb84df10966a5d7e1ab46d9276f55d57bd336afc7"
           }
         ],
-        "evidence": "At Kava block 22136771, owner() on the MAI deployment returned 0xe43d58b8e376650440ff8b249226b1d8c95c3a83, a 4-of-6 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity or Safe module/guard state.",
+        "evidence": "At Kava block 22136771, owner() on the MAI deployment returned 0xe43d58b8e376650440ff8b249226b1d8c95c3a83, a 4-of-6 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity. At Kava block 24075983 (2026-12-23), the Safe returned no enabled modules and a zero guard slot.",
         "safe": {
           "threshold": 4,
           "observedAt": "2026-08-16",
@@ -518,7 +519,7 @@
         "signerCount": 4,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "unknown",
-        "capDescription": "The Polygon zkEVM MAI owner Safe is a native issuance authority; the latest available provider observation is stale, so current vault inventory and new-issuance status are unresolved.",
+        "capDescription": "The Polygon zkEVM MAI owner Safe held native issuance authority there until Polygon shut the network down on July 3, 2026. No new blocks are produced, so nothing can be minted on it. The mint and cap fields record the last state observed before the shutdown.",
         "observedAt": "2026-07-03",
         "observedBlock": 33391890,
         "sources": [
@@ -547,21 +548,38 @@
         "threshold": 2,
         "signerCount": 4,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "present",
         "capDescription": "The BSC MAI owner Safe can authorize or revoke native mint paths and change owner-gated issuance parameters; current vault inventory and new-issuance status are not independently established.",
-        "observedAt": "2026-08-16",
-        "observedBlock": 116360515,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140927048,
         "sources": [
           {
             "label": "BSC MAI token",
             "url": "https://bscscan.com/address/0x3f56e0c36d275367b8c502090edf38289b3dea0d"
+          },
+          {
+            "label": "Thena task module verified source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x48d368369109d5958046d69ac6d34d8b81eb455f"
           }
         ],
-        "evidence": "At BSC block 116360515, owner() on the MAI deployment returned 0xff34fdcf12174293a518e585807c9b60decf5843, a 2-of-4 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity or Safe module/guard state.",
+        "evidence": "At BSC block 116360515, owner() on the MAI deployment returned 0xff34fdcf12174293a518e585807c9b60decf5843, a 2-of-4 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity. At block 140927048 the Safe was still 2-of-4 with a zero guard. Three immutable Thena task modules are enabled; their code issues only reward-claim, lock-extension, vote and transfer-to-revenue-manager calls and does not reach MAI minting.",
         "safe": {
+          "owners": [
+            "0x22cfae74ed0b44eecd9b0cba30d74b47ee13dbff",
+            "0x86fe8d6d4c8a007353617587988552b6921514cb",
+            "0xa475af18a0d5f3de67a498d91dab86f6eccbf843",
+            "0xbfef4bf4cb89b414e1fb2357b2b763e240890059"
+          ],
           "threshold": 2,
-          "observedAt": "2026-08-16",
-          "source": "manual"
+          "enabledModules": [
+            "0x48d368369109d5958046d69ac6d34d8b81eb455f",
+            "0x2f3e6ac848e3ba59658bc0e01094297441031930",
+            "0x4fc1af0eb2058cee4486cfd45ceec8ed8e2daf6a"
+          ],
+          "guard": null,
+          "observedBlock": 140927048,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
         }
       },
       {
@@ -577,7 +595,7 @@
         "threshold": 2,
         "signerCount": 4,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Linea MAI owner Safe can authorize or revoke native mint paths and change owner-gated issuance parameters; current vault inventory and new-issuance status are not independently established.",
         "observedAt": "2026-08-16",
         "observedBlock": 31737844,
@@ -587,7 +605,7 @@
             "url": "https://lineascan.build/address/0xf3b001d64c656e30a62fbaaca003b1336b4ce12a"
           }
         ],
-        "evidence": "At Linea block 31737844, owner() on the MAI deployment returned 0xf1da2623e31be26d8faea038c3046d142341cf20, a 2-of-4 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity or Safe module/guard state.",
+        "evidence": "At Linea block 31737844, owner() on the MAI deployment returned 0xf1da2623e31be26d8faea038c3046d142341cf20, a 2-of-4 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity. At Linea block 32968390 (2026-12-23), the Safe returned no enabled modules and a zero guard slot.",
         "safe": {
           "threshold": 2,
           "observedAt": "2026-08-16",
@@ -628,7 +646,7 @@
     "reconciliation": "not-applicable",
     "supervision": "none",
     "review": {
-      "evidence": "MAI has 15 authored chain-local deployments, of which 14 remain non-Fraxtal native issuance surfaces and Fraxtal is sunset. Current owner reads on 2026-08-16 returned the reviewed issuer Safe domains: Polygon 3/5 at block 92145284, Ethereum 4/6 at block 25770921, Arbitrum 2/4 at block 495296480, Optimism 2/4 at block 155662088, Base 4/6 at block 50066803, Avalanche 2/4 at block 92982965, Gnosis 4/6 at block 47762426, Metis 4/6 at block 23043283, Kava 4/6 at block 22136771, BSC 2/4 at block 116360515, and Linea 2/4 at block 31737844. Fantom and Moonbeam current provider reads were unavailable, so their latest successful 2026-07-20 observations remain 2/3 at block 122578793 and 4/6 at block 16514101; Polygon zkEVM's latest available response is stale at block 33391890 from 2026-07-03 and reports 2/4. These are chain-local native issuer owners, not bridge controllers; fixed-block Safe reads establish two enabled Optimism modules and no Base modules with a zero guard, while module/guard state remains unresolved for the remaining newly covered long-tail chains. QiDao's official chain-risk documentation describes independent per-chain native minting, and the official erc20Stablecoin source enforces debt-ceiling and collateral-ratio checks in borrowToken(). masterMinter()/MINTER_ROLE both revert on the primary sampled chains, owner-only mint pattern. 2026-07-20 cur-8 extension (Polygon block 90573828): the vault/minter surface was resolved from on-chain reads. MAI token debtCeiling() = 206,000,000e18 under token-owner Safe 0x3feacf90 against a totalSupply() of 305,129,005.936e18, so the binding limits are the per-vault ceilings; collateral vaults are separate cap-limited contracts (camWMATIC and WETH sampled) whose owner() chain terminates in Gnosis Safe 0x1d8a6b7941ef1349c1b5e378783cd56b001ecfbc (v1.3.0, 3-of-4, no modules, zero guard), directly or via administration contract 0x257ff75bef85ca0c1517168ef27efc69e5c7016f. No mint entry point can raise its own ceiling, so cap raising is a separate multisig control. Three of the vault-admin signers also sign the Polygon token-owner Safe. Economic-posture fields remain partially-bounded-admin/unbounded: overlapping QiDao Safes can raise vault ceilings or replace authorized mint paths, while issuance remains on-chain collateral-gated with no named supervisor or attestor. Polygon and Base are currently described by QiDao as fully live; legacy nonzero-supply deployments are not assumed to accept new issuance; Fraxtal owner is renounced and total supply is zero.",
+      "evidence": "MAI has 15 authored chain-local deployments, of which 14 remain non-Fraxtal native issuance surfaces and Fraxtal is sunset. Current owner reads on 2026-08-16 returned the reviewed issuer Safe domains: Polygon 3/5 at block 92145284, Ethereum 4/6 at block 25770921, Arbitrum 2/4 at block 495296480, Optimism 2/4 at block 155662088, Base 4/6 at block 50066803, Avalanche 2/4 at block 92982965, Gnosis 4/6 at block 47762426, Metis 4/6 at block 23043283, Kava 4/6 at block 22136771, BSC 2/4 at block 116360515, and Linea 2/4 at block 31737844. Fantom and Moonbeam current provider reads were unavailable, so their latest successful 2026-07-20 observations remain 2/3 at block 122578793 and 4/6 at block 16514101; Polygon zkEVM's latest available response is stale at block 33391890 from 2026-07-03 and reports 2/4. These are chain-local native issuer owners, not bridge controllers; fixed-block Safe reads establish two enabled Optimism modules and no Base modules with a zero guard, while reads on 2026-12-23 found no modules and a zero guard on Avalanche, Fantom, Gnosis, Metis, Moonbeam, Kava and Linea, and module/guard state remains unresolved on Polygon zkEVM. QiDao's official chain-risk documentation describes independent per-chain native minting, and the official erc20Stablecoin source enforces debt-ceiling and collateral-ratio checks in borrowToken(). masterMinter()/MINTER_ROLE both revert on the primary sampled chains, owner-only mint pattern. 2026-07-20 cur-8 extension (Polygon block 90573828): the vault/minter surface was resolved from on-chain reads. MAI token debtCeiling() = 206,000,000e18 under token-owner Safe 0x3feacf90 against a totalSupply() of 305,129,005.936e18, so the binding limits are the per-vault ceilings; collateral vaults are separate cap-limited contracts (camWMATIC and WETH sampled) whose owner() chain terminates in Gnosis Safe 0x1d8a6b7941ef1349c1b5e378783cd56b001ecfbc (v1.3.0, 3-of-4, no modules, zero guard), directly or via administration contract 0x257ff75bef85ca0c1517168ef27efc69e5c7016f. No mint entry point can raise its own ceiling, so cap raising is a separate multisig control. Three of the vault-admin signers also sign the Polygon token-owner Safe. Economic-posture fields remain partially-bounded-admin/unbounded: overlapping QiDao Safes can raise vault ceilings or replace authorized mint paths, while issuance remains on-chain collateral-gated with no named supervisor or attestor. Polygon and Base are currently described by QiDao as fully live; legacy nonzero-supply deployments are not assumed to accept new issuance; Fraxtal owner is renounced and total supply is zero.",
       "reviewer": "Mint/bridge boundary migration; verified mai-qidao finding 2026-08-16",
       "reviewedAt": "2026-08-16",
       "sources": [

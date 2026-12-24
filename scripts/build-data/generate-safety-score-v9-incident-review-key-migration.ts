@@ -23,7 +23,7 @@
  * - `reviewId` is never rewritten: evidence source ids embed it, so keeping it
  *   holds evidence identity stable while the scope bytes change.
  */
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizeDeploymentId } from "../../shared/types/deployment-id";
@@ -36,9 +36,10 @@ import {
   type V9NegativeIncidentReviewScope,
   type V9ProviderIncidentReviewScope,
 } from "../../shared/types/safety-score-v9-incidents";
+import { compileRegistry, loadShards, V9_ROOT, type Shard } from "./build-safety-score-v9-sharded-registries";
+import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { parseStrictCliArgs } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const INCIDENT_REVIEWS_PATH = "shared/data/safety-score-v9/incident-reviews-v1.json";
@@ -680,39 +681,62 @@ export function applyIncidentReviewMigration(reviewsValue: unknown, artifact: In
 
 export function runCli(argv = process.argv.slice(2)): void {
   const { values } = parseStrictCliArgs(argv, {
+    conflicts: [["check", "apply"], ["assert-equivalent", "apply"]],
     options: {
       check: { type: "boolean" },
+      json: { type: "boolean" },
       "assert-equivalent": { type: "boolean" },
       apply: { type: "boolean" },
     },
   });
+  if (writeCliHelpIfRequested(values,
+    "Usage: node --import tsx scripts/build-data/generate-safety-score-v9-incident-review-key-migration.ts [--json] [--check [--assert-equivalent] | --assert-equivalent | --apply]\n" +
+    "By default, generate the migration artifact. --assert-equivalent validates legacy keys without writing.",
+  )) return;
   const reviewsValue = readJson(resolve(ROOT, INCIDENT_REVIEWS_PATH));
   let artifact = buildIncidentReviewKeyMigration(ROOT, reviewsValue);
   if (values["assert-equivalent"] === true || values.check === true || values.apply === true) {
     assertMigrationPreservesLegacyKeys(ROOT, artifact);
-    process.stdout.write(
+    if (!values.json) process.stdout.write(
       `Incident review migration preserves every applied legacy key (${artifact.counts.authoredApplied} authored, ` +
         `${artifact.counts.legacyBlocked} mint held, ${artifact.counts.retired} retired, ` +
         `${artifact.counts.collisions} collisions)\n`,
     );
   }
-  if (values.apply === true) {
-    const next = applyIncidentReviewMigration(reviewsValue, artifact);
-    writeFileSync(resolve(ROOT, INCIDENT_REVIEWS_PATH), `${JSON.stringify(next, null, 2)}\n`);
-    artifact = buildIncidentReviewKeyMigration(ROOT, next);
-    writeFileSync(resolve(ROOT, INCIDENT_REVIEW_KEY_MIGRATION_PATH), `${JSON.stringify(artifact)}\n`);
-    process.stdout.write("Applied Safety Score incident review key migration\n");
+  if (values["assert-equivalent"] === true && !values.check) {
+    if (values.json) console.log(JSON.stringify({ equivalent: true, counts: artifact.counts }));
+    return;
   }
+  if (values.apply === true) {
+    const shards = loadShards("incident-reviews");
+    if (JSON.stringify(compileRegistry("incident-reviews", shards)) !== JSON.stringify(reviewsValue)) {
+      throw new Error("Rebuild incident reviews from current shards before applying the key migration");
+    }
+    const writes = new Map<string, string>();
+    for (const [asset, shard] of shards) {
+      const next = applyIncidentReviewMigration(shard, artifact) as Shard;
+      if (JSON.stringify(next) === JSON.stringify(shard)) continue;
+      shards.set(asset, next);
+      writes.set(resolve(V9_ROOT, "incident-reviews", asset + ".json"), JSON.stringify(next, null, 2) + "\n");
+    }
+    const next = compileRegistry("incident-reviews", shards);
+    artifact = buildIncidentReviewKeyMigration(ROOT, next);
+    assertMigrationPreservesLegacyKeys(ROOT, artifact);
+    for (const [path, contents] of writes) atomicWriteFileSync(path, contents);
+    atomicWriteFileSync(resolve(ROOT, INCIDENT_REVIEWS_PATH), JSON.stringify(next, null, 2) + "\n");
+    if (!values.json) process.stdout.write("Applied Safety Score incident review key migration\n");
+  }
+  const report = (message: string) => values.json ? JSON.stringify({ message, counts: artifact.counts }) : message;
   syncGeneratedArtifacts({
     artifacts: [{
       path: resolve(ROOT, INCIDENT_REVIEW_KEY_MIGRATION_PATH),
       contents: `${JSON.stringify(artifact)}\n`,
     }],
     check: values.check === true,
-    staleMessage: "Safety Score incident review key migration is stale.",
-    currentMessage: "Safety Score incident review key migration is current",
-    writtenMessage: "Generated Safety Score incident review key migration",
+    staleMessage: report("Safety Score incident review key migration is stale."),
+    currentMessage: report("Safety Score incident review key migration is current"),
+    writtenMessage: report("Generated Safety Score incident review key migration"),
   });
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) runCli();
+runDirectCli(import.meta.url, runCli);

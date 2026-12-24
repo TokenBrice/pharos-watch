@@ -4,7 +4,7 @@
     "mintPath": "amo-or-custodian-hybrid",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USD0 issuance runs through Usual's RWA/custody-backed DaoCollateral contract, which holds USD0_MINT on RegistryAccess; separate 8-of-15 Safes control role grants and the transparent-proxy upgrade path.",
+    "summary": "USD0_MINT on RegistryAccess is held by Usual's DaoCollateral contract (collateral swaps), a 6-of-11 Safe that can mint directly, and the upgradeable RevenueDistributionModule; the token caps every mint at the oracle value of registered collateral in the treasury. Separate 8-of-15 Safes control role grants and the transparent-proxy upgrade path on Ethereum.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -13,17 +13,20 @@
       "proxyAddresses": [
         "0x73A15FeD60Bf67631dC6cd7Bc5B6e8da8190aCF5",
         "0xde6e1F680C4816446C8D515989E2358636A38b04",
-        "0x0d374775e962c3608b8f0a4b8b10567df739bb56"
+        "0x0d374775e962c3608b8f0a4b8b10567df739bb56",
+        "0x6ec631c19372d5a9345ec4aeed93ba9eb0a45f77"
       ],
       "implementationAddresses": [
         "0xAe12F6F805842e6Dafe71a6d2b41B28BA5fC821e",
         "0x0eEc861D49f15F585D6Bb4301FC4f89BCe22AF4e",
-        "0x7D355D14b8dE1210ac69EbE3aEbCc5e002cDf63B"
+        "0x7D355D14b8dE1210ac69EbE3aEbCc5e002cDf63B",
+        "0x45864fedf7a9b4795a06ac1c8979025c52a75375"
       ],
       "adminAddresses": [
         "0xc15091d3478296fd522b2807a9541578910dcc41",
         "0xc6b60cbcec7d9f98fdcdef6b9a611a955d7fefd4",
-        "0x77c5d652423dab9b271c47d3d69bf56819327af7"
+        "0x77c5d652423dab9b271c47d3d69bf56819327af7",
+        "0x3fa60c0555eb8259230d706c09ca698e4e1c2c5a"
       ],
       "canChangeMintLogic": true,
       "controlRef": "Usual ProxyAdmin owner (upgrade Safe)",
@@ -45,6 +48,10 @@
         {
           "label": "Ethereum PublicNode RPC",
           "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "RevenueDistributionModule implementation",
+          "url": "https://etherscan.io/address/0x45864fedf7a9b4795a06ac1c8979025c52a75375"
         }
       ]
     },
@@ -78,6 +85,86 @@
       },
       {
         "chain": "ethereum",
+        "address": "0x81ad394c0fa87e99ca46e1aca093bee020f203f4",
+        "deploymentRefs": [
+          "ethereum:0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5"
+        ],
+        "label": "Usual USD0_MINT Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": true,
+        "threshold": 6,
+        "signerCount": 11,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Can mint USD0 directly, bounded only by the token's check that supply stays within the oracle value of registered collateral in the treasury. As OPERATOR_ADMIN it can also change the RevenueDistributionModule's mint caps.",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x118d6dcf55a0dfbc3d1052fbd41a483f8a6a68b3",
+            "0x1ad6427bb9023128eb1a5ea2425ce76e16b14c64",
+            "0x4ee1bb0a1bf6e95e6fa0d8fba262048db1a35654",
+            "0x54d8f483c3275c10edc9d0d47122c74acff320dd",
+            "0x80c8f7fd6416aae6a666b903f82bf4f8e97b35f4",
+            "0xbb1ac2f5916fa346820bac5df11a72c805cf6dcb",
+            "0xd0f657d3cebb51ceea20dfb3af6213fa1cecd5a7",
+            "0xdfb9c5ec2289e9c15454d8cf1a8dfb2fc1211f1c",
+            "0xe1283ec932b395847c702cfadbe48139b70a3f9a",
+            "0xecfbc878f60017b642bb3c21533654a49a9d4b6f",
+            "0xfe45baf0f18c207152a807c1b05926583cfe2e4b"
+          ],
+          "threshold": 6,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 26689452,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689452,
+        "sources": [
+          {
+            "label": "RegistryAccess proxy on Blockscout",
+            "url": "https://eth.blockscout.com/address/0x0d374775e962c3608b8f0a4b8b10567df739bb56?tab=contract"
+          },
+          {
+            "label": "USD0 token verified implementation",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xae12f6f805842e6dafe71a6d2b41b28ba5fc821e"
+          }
+        ],
+        "evidence": "At Ethereum block 26689452, RegistryAccess.hasRole(keccak256('USD0_MINT'), 0x81ad394c…) returned true; the role was granted at block 21716660 (2025-01-27) and never revoked. The Safe returned threshold 6, eleven owners, no modules and a zero guard, with no timelock in front of it. The token's mint reverts above the oracle value of registered collateral."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x6ec631c19372d5a9345ec4aeed93ba9eb0a45f77",
+        "deploymentRefs": [
+          "ethereum:0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5"
+        ],
+        "label": "Usual RevenueDistributionModule",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Mints at most 100,000 USD0 per daily accruing distribution. The OPERATOR_ADMIN Safe 0x81ad394c0fa87e99ca46e1aca093bee020f203f4 can raise that cap, and the 8-of-15 upgrade Safe 0xaada24358620d4638a2ee8788244c6f4b197ca16 can replace the implementation.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689452,
+        "sources": [
+          {
+            "label": "RegistryAccess proxy on Blockscout",
+            "url": "https://eth.blockscout.com/address/0x0d374775e962c3608b8f0a4b8b10567df739bb56?tab=contract"
+          },
+          {
+            "label": "RevenueDistributionModule implementation",
+            "url": "https://etherscan.io/address/0x45864fedf7a9b4795a06ac1c8979025c52a75375"
+          }
+        ],
+        "evidence": "At Ethereum block 26689452, RegistryAccess.hasRole(keccak256('USD0_MINT'), 0x6ec631c1…) returned true; the role was granted at block 23711175 (2025-11-02) and never revoked. The transparent proxy resolved to implementation 0x45864fedf7a9b4795a06ac1c8979025c52a75375 and ProxyAdmin 0x3fa60c0555eb8259230d706c09ca698e4e1c2c5a, and the daily accruing cap read 100,000 USD0."
+      },
+      {
+        "chain": "ethereum",
         "address": "0x6e9d65eC80D69b1f508560Bc7aeA5003db1f7FB7",
         "deploymentRefs": [
           "ethereum:0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5"
@@ -106,15 +193,16 @@
             "0x91c5Da0CEFc781545B6B9Ad0438D1a944B6DdC52",
             "0x1F7F8786D8699CC4d722AEaEd5797a6d8a6815d5",
             "0xd0F657D3CEBB51ceEa20DFb3aF6213fa1cecd5A7",
-            "0xEb6927E3599D1Ee873b348efc99e81B36179CDAf"
+            "0x2881eddf8635e6dde17d971ff05f934b67aa9ad1"
           ],
           "threshold": 8,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xf48f2B2d2a534e402487b3ee7C18c33Aec0Fe5e4",
           "masterCopy": "0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552",
-          "observedBlock": 25530270,
-          "source": "safe-api"
+          "observedBlock": 26688686,
+          "source": "onchain",
+          "observedAt": "2026-12-22"
         },
         "sources": [
           {
@@ -122,7 +210,7 @@
             "url": "https://api.safe.global/tx-service/eth/api/v1/safes/0x6e9d65eC80D69b1f508560Bc7aeA5003db1f7FB7"
           }
         ],
-        "evidence": "At Ethereum block 25530270, RegistryAccess.hasRole(DEFAULT_ADMIN_ROLE, 0x6e9d65eC)=true. Safe API returned an 8-of-15 threshold, no enabled modules, zero guard, and the standard fallback handler."
+        "evidence": "At Ethereum block 25530270, RegistryAccess.hasRole(DEFAULT_ADMIN_ROLE, 0x6e9d65eC)=true. Safe API returned an 8-of-15 threshold, no enabled modules, zero guard, and the standard fallback handler. Re-read 2026-12-22 at Ethereum block 26688686: threshold, signer count, modules, guard, singleton and fallback handler are unchanged, and owner 0xeb6927e3599d1ee873b348efc99e81b36179cdaf has been replaced by 0x2881eddf8635e6dde17d971ff05f934b67aa9ad1."
       },
       {
         "chain": "ethereum",
@@ -218,7 +306,7 @@
           "url": "https://tech.usual.money/smart-contracts/token-contracts/usd0.md"
         }
       ],
-      "evidence": "At Ethereum block 25530270, DaoCollateral held keccak256('USD0_MINT') while the prior SwapperEngine address did not and its current verified implementation exposed no mint function. USD0, DaoCollateral, and RegistryAccess are transparent proxies with distinct ProxyAdmins owned by the 8-of-15 0xaaDa24 Safe. RegistryAccess DEFAULT_ADMIN remains the separate 8-of-15 0x6e9d65 Safe. Contract-based issuance requires no off-chain mint reconciliation; no mint-authority incident is recorded in the reviewed sources. Economic-posture fields reviewed 2026-08-15: separate Usual Safes can grant mint roles or replace mint logic without an independent timelock, while branch balances identify collateral but do not establish whole-supply reconciliation across all tracked chains and no regulator or independent USD0 attestor is evidenced. Wave 2 external review 2026-08-15: Usual's current analytics documentation explicitly exposes on-chain collateral and USD0 supply and mint activity across Ethereum, Arbitrum, Base, and BNB Chain for real-time public verification, so every current token mint is visible in whole-supply collateral reconciliation. The current technical deployment inventory additionally lists TAC, while the cited analytics comparison still describes only four chains; it supplies no conserved complete deployment/escrow/pending-liability join. The current reserve producer independently flags self-referential-reserve, publishing the U0R and eUSD0-4 claims as very-high-risk self-referential slices and withholding the collateralization ratio, rather than admitting a complete economic reserve book. Preserve original review start, historical block pins, supervision none and all control facts.",
+      "evidence": "At Ethereum block 25530270, DaoCollateral held keccak256('USD0_MINT') while the prior SwapperEngine address did not and its current verified implementation exposed no mint function. USD0, DaoCollateral, and RegistryAccess are transparent proxies with distinct ProxyAdmins owned by the 8-of-15 0xaaDa24 Safe. RegistryAccess DEFAULT_ADMIN remains the separate 8-of-15 0x6e9d65 Safe. Contract-based issuance requires no off-chain mint reconciliation; no mint-authority incident is recorded in the reviewed sources. Economic-posture fields reviewed 2026-08-15: separate Usual Safes can grant mint roles or replace mint logic without an independent timelock, while branch balances identify collateral but do not establish whole-supply reconciliation across all tracked chains and no regulator or independent USD0 attestor is evidenced. Wave 2 external review 2026-08-15: Usual's current analytics documentation explicitly exposes on-chain collateral and USD0 supply and mint activity across Ethereum, Arbitrum, Base, and BNB Chain for real-time public verification, so every current token mint is visible in whole-supply collateral reconciliation. The current technical deployment inventory additionally lists TAC, while the cited analytics comparison still describes only four chains; it supplies no conserved complete deployment/escrow/pending-liability join. The current reserve producer independently flags self-referential-reserve, publishing the U0R and eUSD0-4 claims as very-high-risk self-referential slices and withholding the collateralization ratio, rather than admitting a complete economic reserve book. Preserve original review start, historical block pins, supervision none and all control facts. Correction 2026-12-22 (block 26689452): the RoleGranted census shows USD0_MINT is also held by 6-of-11 Safe 0x81ad394c0fa87e99ca46e1aca093bee020f203f4 (since 2025-01-27) and RevenueDistributionModule 0x6ec631c19372d5a9345ec4aeed93ba9eb0a45f77 (since 2025-11-02), so issuance is not exclusively collateral-swap contract issuance.",
       "reviewer": "Codex V9 control curation / SOL-IV calibration; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15"
     }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockD1, mockD1Strict, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1, mockD1Strict, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 
@@ -36,6 +36,7 @@ vi.mock("../../lib/circuit-breaker", () => ({
 
 vi.mock("../../lib/twitter", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/twitter")>()),
+  postDigestLinkReply: vi.fn(),
   postDigestTweet: vi.fn(async () => ({ tweetId: "weekly-tweet", mediaAttached: true })),
 }));
 
@@ -115,7 +116,8 @@ const VALID_WEEKLY_EXTENDED = [
 
 const existingGeneratedAt = Math.floor(Date.UTC(2026, 2, 30, 12, 0, 0) / 1000);
 const delivered = { telegramDelivered: true, telegramDeliveryStatus: "ok" };
-const weeklySelect = "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta";
+const weeklyCount = { match: "SELECT COUNT(*) as cnt FROM daily_digest", rows: [{ cnt: 7 }] };
+const weeklySelect = "SELECT generated_at, digest_text, digest_title, digest_extended, digest_meta";
 
 function storedWeek(meta: Record<string, unknown> = {}, digest_title = "Weekly Calm", digest_text = "A stored weekly digest.") {
   const first = {
@@ -257,39 +259,25 @@ function makeTables(overrides: Partial<{
   styleGateModes: { daily: "shadow" | "enforce"; weekly: "shadow" | "enforce" };
 }> = {}): MockTableConfig[] {
   return [
+    weeklyCount,
     { match: "pharos:weekly-blacklist-coverage", rows: [] },
     { match: "FROM blacklist_events", rows: [] },
-    ...(["daily", "weekly"] as const).map((kind): MockTableConfig => ({
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      matchBinds: [DIGEST_STYLE_GATE_MODE_CACHE_KEYS[kind]],
-      rows: [],
-      first: overrides.styleGateModes
-        ? { value: overrides.styleGateModes[kind], updated_at: Math.floor(Date.now() / 1000) }
-        : null,
-    })),
+    ...(["daily", "weekly"] as const).map((kind): MockTableConfig => matchFirst("SELECT value, updated_at FROM cache WHERE key = ?", overrides.styleGateModes
+      ? { value: overrides.styleGateModes[kind], updated_at: Math.floor(Date.now() / 1000) }
+      : null, { matchBinds: [DIGEST_STYLE_GATE_MODE_CACHE_KEYS[kind]] })),
     {
       match: weeklySelect,
       rows: [],
       first: overrides.existingWeekly ?? null,
     },
-    {
-      match: "SELECT digest_title, digest_text, digest_meta",
-      rows: overrides.recentWeeklyRows ?? [],
-    },
+    matchRows("SELECT digest_title, digest_text, digest_meta", overrides.recentWeeklyRows ?? []),
     {
       match: "digest_meta, input_data",
       rows: [],
       first: null,
     },
-    {
-      match: "WITH latest_daily AS",
-      rows: overrides.dailyRows ?? buildDailyRows(),
-    },
-    {
-      match: "INSERT INTO daily_digest",
-      rows: [],
-      runMeta: { changes: 1 },
-    },
+    matchRows("WITH latest_daily AS", overrides.dailyRows ?? buildDailyRows()),
+    matchRows("INSERT INTO daily_digest", [], { runMeta: { changes: 1 } }),
   ];
 }
 
@@ -625,9 +613,10 @@ describe("generateWeeklyRecap", () => {
       scheduledAtSec: mondaySlotSec,
     });
     const insert = digestInsert(db);
-    const currentStart = mondaySlotSec - 7 * 86_400;
+    const midnight = Date.parse("2026-03-30T00:00:00Z") / 1000;
+    const currentStart = midnight - 7 * 86_400;
     expect(db.getHistory().filter(({ sql }) => sql.includes("FROM blacklist_events")).map(({ binds }) => binds)).toEqual([
-      [currentStart, mondaySlotSec], [currentStart - 7 * 86_400, currentStart],
+      [currentStart, midnight], [currentStart - 7 * 86_400, currentStart],
     ]);
     expect(JSON.parse(String(insert?.binds[3])).gradeTransitionPeriods).toEqual({
       current: { start: Date.parse("2026-03-23T00:00:00Z") / 1000, end: Date.parse("2026-03-30T00:00:00Z") / 1000 },
@@ -824,7 +813,7 @@ describe("generateWeeklyRecap", () => {
     const result = await runWeeklyRecap(db);
 
     expect(result.status).toBe("degraded");
-    expect(result.metadata).toContain("telegram: failed:");
+    expect(result.metadata).toContain("telegram: queued: pending");
     expect(JSON.parse(String(result.metadata))).toMatchObject({
       reason: "channel-not-delivered",
       channels: { telegram: { disposition: "retryable" } },
@@ -899,17 +888,11 @@ describe("generateWeeklyRecap", () => {
     expect(resolveDigestSafetyMap).not.toHaveBeenCalled();
   });
 
-  it("refuses a legacy weekly Telegram resend when the outbox evidence is missing", async () => {
-    const db = mockD1([
-      storedCopy({ telegramDelivered: false }),
-      { match: "SELECT state FROM telegram_digest_outbox", rows: [], first: null },
-    ]);
-    const result = await runWeeklyRecap(db);
-    expect(result.status).toBe("degraded");
-    expect(JSON.parse(String(result.metadata)).channels.telegram).toEqual({
-      status: "outbox-execution_unknown", disposition: "terminal-unsent",
-    });
-    expectNoTelegramEdition();
+  it("recovers weekly Telegram when no outbox was written", async () => {
+    const result = await runWeeklyRecap(mockD1([weeklyCount, storedCopy({ telegramDelivered: false }), { match: "SELECT state FROM telegram_digest_outbox", rows: [] }]));
+    expect(result.status).toBeUndefined();
+    expect(enqueueTelegramDigestEdition).toHaveBeenCalledOnce();
+    expect(fetchWithRetry).not.toHaveBeenCalled();
   });
 
   it("repairs non-JSON weekly output with a corrective retry", async () => {
@@ -1000,6 +983,8 @@ describe("generateWeeklyRecap", () => {
       for (const row of buildDailyRows()) {
         insert.run(row.generated_at, row.digest_title, row.digest_text, row.input_data, null);
       }
+      // A newer hidden daily row must not displace the public edition before ranking.
+      insert.run(buildDailyRows()[0].generated_at + 1, "Hidden daily", "placeholder", "{}", JSON.stringify({ internal: true }));
       // The documented operational sentinel artifact: a hidden weekly row on
       // the scheduled edition day.
       insert.run(

@@ -2,7 +2,7 @@
   "id": "fxsave-f-x-protocol",
   "name": "f(x) USD Saving",
   "symbol": "fxSAVE",
-  "oneLiner": "fxSAVE is the yield-bearing vault receipt over f(x) Protocol's fxUSD savings strategy, inheriting fxUSD's WBTC and wstETH CDP collateral risk.",
+  "oneLiner": "fxSAVE is the yield-bearing receipt over f(x) Protocol's Stability Pool, a changing mix of USDC and fxUSD that inherits fxUSD's WBTC and wstETH CDP risk.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -12,7 +12,7 @@
   "variantOf": "fxusd-f-x-protocol",
   "variantKind": "strategy-vault",
   "pegReferenceId": "fxusd-f-x-protocol",
-  "collateral": "ERC-4626 vault receipt over the f(x) Protocol V2 Stability Pool (fxSP / FxUSDBasePool), whose direct underlying is fxUSD plus a USDC reserve leg; auto-compounds wstETH/WBTC and Aave yield into more fxUSD and USDC. Backing inherits fxUSD's WBTC and wstETH CDP collateral base plus the USDC leg and strategy/oracle execution risk",
+  "collateral": "ERC-4626 vault receipt over the f(x) Protocol V2 Stability Pool (fxSP / FxUSDBasePool), which holds a variable mix of fxUSD and USDC (part of the USDC is supplied to Aave) and can be mostly either one; auto-compounds wstETH/WBTC and Aave yield into more fxUSD and USDC. Backing is the pool's USDC plus fxUSD, which inherits fxUSD's WBTC and wstETH CDP collateral base, plus strategy/oracle execution risk",
   "pegMechanism": "fxSAVE is an auto-compounding ERC-4626 vault over the f(x) Protocol V2 Stability Pool (fxSP); holders redeem shares for fxSP and exit the pool to a fxUSD+USDC mix, then inherit fxUSD's CDP redemption and liquidation mechanics (Stability Pool arbitrages the USDC/fxUSD Curve pool to defend the peg)",
   "mechanismArchetype": "cdp",
   "detailProvider": "coingecko",

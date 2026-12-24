@@ -1,0 +1,1429 @@
+{
+  "entries": [
+    {
+      "_order": 212,
+      "id": "uw-usg-tangent-91596f2f7822e39b",
+      "assetId": "usg-tangent",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R48)",
+      "sourcesRefs": [
+        "source:7948ead918f3fb0884125857"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d413323d4548829ccb3d10ee",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:73f76afa0cd694b1bd05b7e8",
+        "surface:ee18d7def2b035bbe3364d34",
+        "surface:aab155de37597f4321aa94f0",
+        "surface:3b3f6427e2b8a685dea22e55",
+        "surface:da2e0bbdcd388b762ff48a0d"
+      ],
+      "rationale": "No published whole-supply reconciliation procedure/cadence covering all authorized mint paths and economic backing was located. Onchain balances, collateral/debt dashboards and code-security audits do not establish that exact datum. Existing explicit reconciliation unknown remains unchanged."
+    },
+    {
+      "_order": 1248,
+      "id": "campaign-lane40-usg-tangent-reserve-residual",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-residual",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:1fa7490a6aec18db3f57a75c",
+        "requiredDatum": "reserveClassification"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane40Tangent)",
+      "sourcesRefs": [
+        "source:c97113e71ff15cd353978a6f",
+        "source:4af482a7bc86952f5f554c03"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:ee18d7def2b035bbe3364d34"
+      ],
+      "rationale": "The issuer publishes productive-collateral families and market identities without a current whole-residual underlying allocation/obligor classification. The existing October 5 same-block census and measured 93.87897076170099% remainder are preserved; no percentages, current holdings or whole-book assurance are refreshed. Resolving the residual positively requires complete position/receipt and underlying-pool look-through at one reconciled pin."
+    },
+    {
+      "_order": 1249,
+      "id": "campaign-lane40-usg-tangent-frxusd-liquidity",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:87336cfc61e430be3c9b2acf",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane40Tangent)",
+      "sourcesRefs": [
+        "source:ae4e68aafdc4c4e546bc6744",
+        "source:e31d6cf901fa7dcf67de0acf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:01343f2f2969ed3c41bf8471"
+      ],
+      "rationale": "No binding whole-slice fiat-USD realization horizon is disclosed for frxUSD held through productive Curve LP borrower collateral. Liquidation eligibility depends on loan health and execution economics; frxUSD token redeemability alone does not establish immediate liquidity of this collateral claim."
+    },
+    {
+      "_order": 1681,
+      "id": "rs2-007-usg-tangent-mseth-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e967ef5c2b8e56b341bd776f",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 11.32% msETH exposure the reviewed 2026-10-20 census attributes to the msETH token held through Tangent-supported Curve LP borrower collateral. The issuer publishes no collateral redemption (USG cannot be redeemed for its collateral), and liquidation is triggered only when a loan health factor falls below 1; the issuer commits its bot to process eligible liquidations and the DAO to sell bad-debt collateral by any means possible, but no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. The issuer's published market table covers only twelve stablecoin-pair markets and states no exit terms for msETH collateral markets. The slice is not a direct msETH claim, so the token's own transfer or market liquidity does not bound the protocol's collateral sale. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1682,
+      "id": "rs2-007-usg-tangent-weth-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:292273c5d23aa6281630823b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 0.94% Ethereum WETH exposure the reviewed 2026-10-20 census attributes to WETH held through Tangent-supported Curve LP borrower collateral. USG has no collateral redemption; liquidation begins only when a loan health factor falls below 1, and while the issuer commits its bot to process eligible liquidations and the DAO to sell bad-debt collateral by any means possible, it publishes no maximum interval, auction duration or USD settlement deadline for the collateral sale. The published market table covers only twelve stablecoin-pair markets and states no exit terms for WETH collateral markets. Deep WETH spot liquidity and the token's own transferability are not the required datum and do not bound the protocol's realization of the borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1683,
+      "id": "rs2-007-usg-tangent-usdc-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:230ac3db9c9394bf993cede7",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 16.60% Circle USDC exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented PYUSD/USDC, RLUSD/USDC, BOLD/USDC, eUSD/USDC and fxUSD/USDC markets. USG has no collateral redemption; liquidation is triggered only when a loan health factor falls below 1, and the issuer publishes no maximum interval, auction duration or USD settlement deadline for selling the LP collateral, committing only that its bot processes eligible liquidations and that the DAO will try to sell bad-debt collateral by any means possible. The slice is not a direct USDC claim, so USDC issuance or redemption terms do not bound this collateral position. No immediate or same-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1684,
+      "id": "rs2-007-usg-tangent-fxusd-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:142eebb3bd552a6c146a8cbb",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 11.30% f(x) Protocol fxUSD exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented fxUSD/USDC and reUSD/fxUSD markets. USG cannot be redeemed for its collateral, and liquidation only becomes possible when a loan health factor falls below 1; the issuer publishes no maximum interval, auction duration or USD settlement deadline for selling the LP collateral, and bad-debt disposal is described only as an attempt by any means possible. The slice is not a direct fxUSD claim, so fxUSD issuance or redemption terms do not bound this collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1685,
+      "id": "rs2-007-usg-tangent-reusd-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:36917bdbd555243097c366f2",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 14.39% Resupply reUSD exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented reUSD/scrvUSD and reUSD/fxUSD markets. The issuer states USG has no collateral redemption, and liquidation is triggered only when a loan health factor falls below 1; while its bot is committed to process eligible liquidations, no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. reUSD is itself a yield-bearing protocol token whose own redemption mechanics govern the token holder and not this borrower-collateral claim. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1686,
+      "id": "rs2-007-usg-tangent-ousd-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:6b0330cddda28135ebb2e22c",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 0.78% Origin OUSD exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented frxUSD/OUSD market. USG has no collateral redemption; liquidation is possible only after a loan health factor falls below 1, and no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. OUSD's own issuance or redemption terms govern the token holder and do not establish a realization bound for this borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1687,
+      "id": "rs2-007-usg-tangent-scrvusd-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:ba4da489057a21f2b4564118",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 2.17% Curve scrvUSD exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented frxUSD/scrvUSD and reUSD/scrvUSD markets. The issuer publishes no collateral redemption for USG, and liquidation is triggered only by a loan health factor below 1; no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. scrvUSD is itself a Curve vault share whose own redemption mechanics govern vault holders and do not establish a realization bound for this borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1688,
+      "id": "rs2-007-usg-tangent-usdt-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:1ccfaeee26a86700f659e763",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 4.07% Tether USDT exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented crvUSD/USDT market. USG cannot be redeemed for its collateral, liquidation begins only when a loan health factor falls below 1, and no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. The slice is not a direct USDT claim, so USDT issuance or redemption terms do not bound this borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1689,
+      "id": "rs2-007-usg-tangent-crvusd-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:adc7c73602bffff2fd1f8126",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 2.83% Curve crvUSD exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented crvUSD/USDT market. The issuer states USG has no collateral redemption, and liquidation is triggered only by a loan health factor below 1; no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral, and bad debt is addressed only by attempting collateral sales by any means possible. The slice is not a direct crvUSD claim, so crvUSD issuance or redemption terms do not bound this borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1690,
+      "id": "rs2-007-usg-tangent-sdola-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d7454314956daa13ea073ef0",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 7.93% Inverse Finance sDOLA exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented frxUSD/sDOLA market. USG has no collateral redemption; liquidation requires a loan health factor below 1, and no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. sDOLA is itself a savings vault token whose own withdrawal terms govern vault holders and do not establish a realization bound for this borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1691,
+      "id": "rs2-007-usg-tangent-bold-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:70892a36e7dfcca0558769d4",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 5.09% Liquity BOLD exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented BOLD/USDC market. The issuer publishes no collateral redemption for USG, and liquidation is possible only after a loan health factor falls below 1; no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. The slice is not a direct BOLD claim, so BOLD issuance or redemption terms do not bound this borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1692,
+      "id": "rs2-007-usg-tangent-susds-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:405d0ef84e5974fa2fb7079d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 4.67% Sky sUSDS exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented frxUSD/sUSDS market. USG has no collateral redemption; liquidation requires a loan health factor below 1, and no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. sUSDS is itself a savings wrapper whose own redemption terms govern token holders and do not establish a realization bound for this borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1693,
+      "id": "rs2-007-usg-tangent-rlusd-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e77fac812bcd3db328b4a98d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 3.34% Ripple RLUSD exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented RLUSD/USDC market. USG cannot be redeemed for its collateral, and liquidation is triggered only by a loan health factor below 1; no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. The slice is not a direct RLUSD claim, so RLUSD issuance or redemption terms do not bound this borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1694,
+      "id": "rs2-007-usg-tangent-pyusd-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:a33b6f13650846a63b33317b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 1.76% PayPal USD exposure the reviewed 2026-10-20 census attributes to Tangent-supported Curve LP borrower collateral in the documented PYUSD/USDC market. USG has no collateral redemption; liquidation begins only when a loan health factor falls below 1, and no page publishes a maximum interval, auction duration or USD settlement deadline for selling the LP collateral. The slice is not a direct PYUSD claim, so PYUSD issuance or redemption terms do not bound this borrower-collateral position. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1695,
+      "id": "rs2-007-usg-tangent-cbbtc-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:7a2d7c5745c59bb7d6cfa89d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 1.31% Coinbase cbBTC exposure the reviewed 2026-10-20 census attributes to cbBTC held through Tangent-supported Curve LP borrower collateral. USG has no collateral redemption, liquidation is triggered only by a loan health factor below 1, and the issuer publishes no maximum interval, auction duration or USD settlement deadline for the collateral sale; its published market table covers only twelve stablecoin-pair markets and states no exit terms for cbBTC markets. The slice is not a direct cbBTC claim, and the wrapped token's own redemption terms do not bound the protocol's borrower-collateral realization. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1696,
+      "id": "rs2-007-usg-tangent-wbtc-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:90b67109fed9904d91f9c967",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 3.48% Wrapped BTC exposure the reviewed 2026-10-20 census attributes to WBTC held through Tangent-supported Curve LP borrower collateral. USG cannot be redeemed for its collateral, liquidation requires a loan health factor below 1, and no page publishes a maximum interval, auction duration or USD settlement deadline for the collateral sale; the published market table covers only twelve stablecoin-pair markets and states no exit terms for WBTC markets. The slice is not a direct WBTC claim, and the wrapped token's own redemption path does not bound the protocol's borrower-collateral realization. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 1697,
+      "id": "rs2-007-usg-tangent-cvx-liquidity-20261030",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:06a25aff99ce84be158eb19d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "Sprint RS2-007 reserve-slice review 2026-10-30 (usg-tangent)",
+      "sourcesRefs": [
+        "source:d38f9b1971ef794cb0200436",
+        "source:4f67f352794eda18ddda7045",
+        "source:72f725dbeb690d36159d3bca",
+        "source:c0c2301fabb03ac65d6b751e",
+        "source:b2d2a6aa8b71e28df0ec19c1",
+        "source:321b03d7175d1658f377787c",
+        "source:bb892887b9717580f01d59e3",
+        "source:45db7ab3ef9c5334a88971af",
+        "source:33a81930a9c71609fcbb260f",
+        "source:c4cc8f09f600dfcf44c5384f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:4b2a422995c91ae5cc6b1ddd",
+        "surface:a2d1f18be79ca65d96b9384e",
+        "surface:48769d88ecc6c10d1a01febb",
+        "surface:0bca4e610cd9431c6ed98f99",
+        "surface:d93409a2c0f37d0f093f8df0",
+        "surface:84634e7c63a9e2e3e1f8eaab",
+        "surface:17dbc15e44e379de499802b4",
+        "surface:c9d549833dcfd2f4234c6bb1",
+        "surface:ca8855bb57807a73a23d88b3",
+        "surface:d8812393602a3c50855fc33e",
+        "surface:5808b5018e268ebcf81ca6c5",
+        "surface:d417d2963f6b04861d334a13",
+        "surface:f5441779051d5525faf50c0f",
+        "surface:01ce445a7fcfbb162f24c0c5",
+        "surface:1dfba30bec0daa4ff1535b24",
+        "surface:0aadcb98ea91ebeb459a8293",
+        "surface:24173707bfe5a071b0f9b8ce"
+      ],
+      "rationale": "The required datum is a whole-slice liquidityHorizon for the 0.108% Convex CVX exposure the reviewed 2026-10-20 census attributes to the CVX/ETH market registered at the pin; the issuer's published market table lists only twelve stablecoin-pair markets and therefore states no exit or liquidation terms for this crypto-collateral market. USG has no collateral redemption, liquidation is triggered only by a loan health factor below 1, and the issuer publishes no maximum interval, auction duration or USD settlement deadline for the collateral sale, including for bad debt. CVX spot liquidity and the pool's withdrawable LP claim do not bound the protocol's borrower-collateral realization. No immediate, one-day or seven-day tier is inferred; liquidityHorizon stays unknown."
+    },
+    {
+      "_order": 2222,
+      "id": "night-20261124-usg-tangent-eusd-liquidity",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:2550b1dcc3f7bf4842efec4a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:c60c867c7cc6a00ce5d46d9d",
+        "source:0e541de96fa55a3775a0fa06",
+        "source:2106295d27e3f87a0cc51d44"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:0ed1fe0374d66008d03cdc8b",
+        "surface:da2e0bbdcd388b762ff48a0d",
+        "surface:4be4e20a9a82a4f2903c17ce",
+        "surface:2d800da9736d47e9cf2c8062",
+        "surface:01343f2f2969ed3c41bf8471",
+        "surface:7acc4018f3c6bfb300aef622"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for the eUSD exposure through productive Curve LP collateral slice added in the 2026-11-22 21-market collateral census. Consistent with the 18 existing rs2-007-usg-tangent-*-liquidity-20261030 and campaign-lane40-usg-tangent-frxusd-liquidity classifications, Tangent's official HEC/LEC market, LTV, health/liquidation, and peg-stability documentation describes borrower Curve LP collateral and health-factor liquidation mechanics but publishes no guaranteed whole-position realization deadline for any constituent collateral slice."
+    },
+    {
+      "_order": 2223,
+      "id": "night-20261124-usg-tangent-crv-liquidity",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:266f673c1c453a761804f0cb",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:c60c867c7cc6a00ce5d46d9d",
+        "source:0e541de96fa55a3775a0fa06",
+        "source:2106295d27e3f87a0cc51d44"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:0ed1fe0374d66008d03cdc8b",
+        "surface:da2e0bbdcd388b762ff48a0d",
+        "surface:4be4e20a9a82a4f2903c17ce",
+        "surface:2d800da9736d47e9cf2c8062",
+        "surface:01343f2f2969ed3c41bf8471",
+        "surface:7acc4018f3c6bfb300aef622"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for the CRV exposure through productive Curve LP collateral slice added in the 2026-11-22 21-market collateral census. Consistent with the 18 existing rs2-007-usg-tangent-*-liquidity-20261030 and campaign-lane40-usg-tangent-frxusd-liquidity classifications, Tangent's official HEC/LEC market, LTV, health/liquidation, and peg-stability documentation describes borrower Curve LP collateral and health-factor liquidation mechanics but publishes no guaranteed whole-position realization deadline for any constituent collateral slice."
+    },
+    {
+      "_order": 2224,
+      "id": "night-20261124-usg-tangent-oeth-liquidity",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:9420a71be7fdfca363a49131",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:c60c867c7cc6a00ce5d46d9d",
+        "source:0e541de96fa55a3775a0fa06",
+        "source:2106295d27e3f87a0cc51d44"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:0ed1fe0374d66008d03cdc8b",
+        "surface:da2e0bbdcd388b762ff48a0d",
+        "surface:4be4e20a9a82a4f2903c17ce",
+        "surface:2d800da9736d47e9cf2c8062",
+        "surface:01343f2f2969ed3c41bf8471",
+        "surface:7acc4018f3c6bfb300aef622"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for the OETH exposure through productive Curve LP collateral slice added in the 2026-11-22 21-market collateral census. Consistent with the 18 existing rs2-007-usg-tangent-*-liquidity-20261030 and campaign-lane40-usg-tangent-frxusd-liquidity classifications, Tangent's official HEC/LEC market, LTV, health/liquidation, and peg-stability documentation describes borrower Curve LP collateral and health-factor liquidation mechanics but publishes no guaranteed whole-position realization deadline for any constituent collateral slice."
+    },
+    {
+      "_order": 2225,
+      "id": "night-20261124-usg-tangent-dusd-liquidity",
+      "assetId": "usg-tangent",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:eaa526ba0276fa17f3df3180",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:c60c867c7cc6a00ce5d46d9d",
+        "source:0e541de96fa55a3775a0fa06",
+        "source:2106295d27e3f87a0cc51d44"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce5de2fbd12f6d1c9beed044",
+        "surface:0ed1fe0374d66008d03cdc8b",
+        "surface:da2e0bbdcd388b762ff48a0d",
+        "surface:4be4e20a9a82a4f2903c17ce",
+        "surface:2d800da9736d47e9cf2c8062",
+        "surface:01343f2f2969ed3c41bf8471",
+        "surface:7acc4018f3c6bfb300aef622"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for the DUSD exposure through productive Curve LP collateral slice added in the 2026-11-22 21-market collateral census. Consistent with the 18 existing rs2-007-usg-tangent-*-liquidity-20261030 and campaign-lane40-usg-tangent-frxusd-liquidity classifications, Tangent's official HEC/LEC market, LTV, health/liquidation, and peg-stability documentation describes borrower Curve LP collateral and health-factor liquidation mechanics but publishes no guaranteed whole-position realization deadline for any constituent collateral slice."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 243,
+      "id": "source:7948ead918f3fb0884125857",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/Markets/hec_markets.md",
+        "observedAt": "2026-10-03T22:57:06Z",
+        "datumAsOf": null,
+        "location": "Mint/backing mechanism documentation",
+        "excerpt": "On these markets, it is possible to borrow interest-free in exchange for a portion of the collateral's rewards, while `USG` is above a predefined *price threshold*.",
+        "assertion": "Discloses mint/backing mechanics, not a whole-supply liability-to-backing reconciliation procedure and cadence."
+      }
+    },
+    {
+      "_order": 1368,
+      "id": "source:c97113e71ff15cd353978a6f",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/overview_usg",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": null,
+        "location": "Overview / Markets",
+        "excerpt": "USG is an over-collateralized USD-denominated stablecoin that can be minted against a variety of productive collateral, such as Curve Finance LP tokens or Pendle PTs.",
+        "assertion": "Allowed collateral families do not establish the measured residual's complete current underlying issuer/obligor allocation."
+      }
+    },
+    {
+      "_order": 1369,
+      "id": "source:4af482a7bc86952f5f554c03",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/faq/contracts.md",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": null,
+        "location": "Markets / Core contracts",
+        "excerpt": "Markets include PYUSD/USDC, RLUSD/USDC, frxUSD/sUSDS, BOLD/USDC, frxUSD/sDOLA, crvUSD/USDT, frxUSD/scrvUSD, eUSD/USDC, reUSD/scrvUSD, frxUSD/OUSD, reUSD/fxUSD and fxUSD/USDC.",
+        "assertion": "Named market addresses are available, but the registry does not publish an exhaustive, same-block underlying allocation or reserveClassification of the entire measured 93.87897076170099% residual."
+      }
+    },
+    {
+      "_order": 1370,
+      "id": "source:ae4e68aafdc4c4e546bc6744",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/overview_usg",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": null,
+        "location": "Stability",
+        "excerpt": "USG doesn't use redemptions and thus, can't be redeemed for its collateral.",
+        "assertion": "Underlying frxUSD liquidity cannot be substituted for whole-slice USG borrower-collateral realization."
+      }
+    },
+    {
+      "_order": 1371,
+      "id": "source:e31d6cf901fa7dcf67de0acf",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/health.md",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": null,
+        "location": "Liquidation bots / Bad debt",
+        "excerpt": "In a high gas environment, liquidations might not be profitable due to gas costs, even if the collateral's value is greater than the debt.",
+        "assertion": "Liquidation incentives and bots are disclosed without an enforceable maximum to stressed realization of every productive Curve LP leg."
+      }
+    },
+    {
+      "_order": 2368,
+      "id": "source:d38f9b1971ef794cb0200436",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/overview_usg",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Stability",
+        "excerpt": "USG doesn't use redemptions and thus, can't be redeemed for its collateral.",
+        "assertion": "The issuer states USG has no collateral redemption path, so reserve realization depends on borrower repayment or liquidation rather than on a redemption schedule."
+      }
+    },
+    {
+      "_order": 2369,
+      "id": "source:4f67f352794eda18ddda7045",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/peg-stability",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "General concepts",
+        "excerpt": "Unlike many stablecoins, USG can't be redeemed for its collateral nor is backed by RWAs, and thus, does not rely on redemptions to keep its peg to the US dollar.",
+        "assertion": "The peg mechanism is incentive- and Peg-Keeper-based with no redemption window; the page publishes no time bound for converting collateral to USD."
+      }
+    },
+    {
+      "_order": 2370,
+      "id": "source:72f725dbeb690d36159d3bca",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/health",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Liquidation",
+        "excerpt": "When it happens, anyone can repay the borrower's debt (denominated in USG), in exchange for the position's collateral.",
+        "assertion": "Liquidation is permissionless and triggered by the health factor crossing below 1; the page publishes no maximum interval from eligibility to collateral sale."
+      }
+    },
+    {
+      "_order": 2371,
+      "id": "source:c0c2301fabb03ac65d6b751e",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/health",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Liquidation bots",
+        "excerpt": "Therefore, Tangent runs its own liquidation bot to ensure that liquidations always proceed, even if they aren't profitable.",
+        "assertion": "The issuer commits its bot to process eligible liquidations, but publishes no elapsed-time bound for selling the seized collateral and converting it to USD."
+      }
+    },
+    {
+      "_order": 2372,
+      "id": "source:b2d2a6aa8b71e28df0ec19c1",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/health",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Bad debt",
+        "excerpt": "The DAO will, by any means possible, try to sell the collateral to repay as much bad debt as possible.",
+        "assertion": "Bad-debt collateral disposal has no published maximum interval; the DAO commits only to attempt sale by any means possible."
+      }
+    },
+    {
+      "_order": 2373,
+      "id": "source:321b03d7175d1658f377787c",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/loan-to-value&liquidation",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Liquidation threshold",
+        "excerpt": "If the LTV of a loan becomes superior or equal to the LT, the position can be liquidated.",
+        "assertion": "Eligibility is a ratio threshold rather than a schedule; no realization horizon for the collateral is published."
+      }
+    },
+    {
+      "_order": 2374,
+      "id": "source:bb892887b9717580f01d59e3",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/oracle",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Pessimistic oracle for Curve stableswap LP tokens",
+        "excerpt": "Once the lowest asset in the pool is determined, its price is multiplied by the virtual_price of the pool to compute the price of the LP token.",
+        "assertion": "LP collateral is valued at the issuer's pessimistic pool mark; the page publishes no sale deadline or elapsed-time horizon."
+      }
+    },
+    {
+      "_order": 2375,
+      "id": "source:45db7ab3ef9c5334a88971af",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/faq/contracts",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Markets",
+        "excerpt": "PYUSD/USDC | 0x4742a56668FBacbc11087f516C4b01ebc48F716f",
+        "assertion": "The issuer's published market list has twelve stablecoin-pair rows and publishes no liquidation service level, collateral-sale deadline or realization horizon for any market."
+      }
+    },
+    {
+      "_order": 2376,
+      "id": "source:33a81930a9c71609fcbb260f",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/Markets/hec_markets",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "General concepts",
+        "excerpt": "borrowers can mint USG against productive collateral that produces liquid rewards, such as Curve Finance LP tokens",
+        "assertion": "HEC market collateral is Curve LP tokens; the page publishes no exit terms, withdrawal limits or realization interval for that collateral."
+      }
+    },
+    {
+      "_order": 2377,
+      "id": "source:c4cc8f09f600dfcf44c5384f",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/Markets/lec_markets",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "General concepts",
+        "excerpt": "borrowers can mint USG against productive collateral that produces low or zero liquid rewards, such as Curve Finance LP tokens or Pendle PTs",
+        "assertion": "LEC market collateral includes Curve LP tokens; the page publishes no exit terms, withdrawal limits or realization interval for that collateral."
+      }
+    },
+    {
+      "_order": 3161,
+      "id": "source:c60c867c7cc6a00ce5d46d9d",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/Markets/hec_markets",
+        "observedAt": "2026-11-24T01:47:52Z",
+        "datumAsOf": null,
+        "location": "General concepts",
+        "excerpt": "borrowers can mint `USG` against productive collateral that produces *liquid rewards*, such as [Curve Finance](https://www.curve.finance/dex/ethereum/pools/) LP tokens.",
+        "assertion": "HEC market documentation describes Curve LP collateral and reward-deduction mechanics but publishes no collateral exit terms, withdrawal limits, or maximum whole-position realization horizon."
+      }
+    },
+    {
+      "_order": 3162,
+      "id": "source:0e541de96fa55a3775a0fa06",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/Markets/lec_markets",
+        "observedAt": "2026-11-24T01:47:52Z",
+        "datumAsOf": null,
+        "location": "General concepts",
+        "excerpt": "borrowers can mint `USG` against productive collateral that produces low or zero *liquid rewards*, such as [Curve Finance](https://www.curve.finance/dex/ethereum/pools/) LP tokens or [Pendle](https://www.pendle.finance/) PTs.",
+        "assertion": "LEC market documentation describes Curve LP collateral and interest mechanics but publishes no maximum realization horizon for any constituent LP slice."
+      }
+    },
+    {
+      "_order": 3163,
+      "id": "source:2106295d27e3f87a0cc51d44",
+      "value": {
+        "url": "https://docs.tangent.finance/docs/usg/health",
+        "observedAt": "2026-11-24T01:47:52Z",
+        "datumAsOf": null,
+        "location": "Health factor",
+        "excerpt": "Whenever the *health factor* of a loan drops below 1, the loan can be liquidated. While the *health factor* stays above 1, the position can't be liquidated.",
+        "assertion": "Tangent's liquidation documentation establishes health-factor triggers without publishing a whole-position realization time bound for Curve LP collateral slices."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 614,
+      "id": "surface:d413323d4548829ccb3d10ee",
+      "value": "https://www.tangent.finance/"
+    },
+    {
+      "_order": 615,
+      "id": "surface:a2d1f18be79ca65d96b9384e",
+      "value": "https://docs.tangent.finance/docs/usg/overview_usg"
+    },
+    {
+      "_order": 616,
+      "id": "surface:73f76afa0cd694b1bd05b7e8",
+      "value": "https://docs.tangent.finance/docs/faq/audits.md"
+    },
+    {
+      "_order": 617,
+      "id": "surface:ee18d7def2b035bbe3364d34",
+      "value": "https://docs.tangent.finance/docs/faq/contracts.md"
+    },
+    {
+      "_order": 618,
+      "id": "surface:aab155de37597f4321aa94f0",
+      "value": "https://docs.tangent.finance/docs/usg/financial_flows.md"
+    },
+    {
+      "_order": 619,
+      "id": "surface:3b3f6427e2b8a685dea22e55",
+      "value": "https://docs.tangent.finance/docs/faq/history.md"
+    },
+    {
+      "_order": 620,
+      "id": "surface:da2e0bbdcd388b762ff48a0d",
+      "value": "https://docs.tangent.finance/docs/usg/Markets/hec_markets.md"
+    },
+    {
+      "_order": 2730,
+      "id": "surface:01343f2f2969ed3c41bf8471",
+      "value": "https://docs.tangent.finance/docs/usg/health.md"
+    },
+    {
+      "_order": 3301,
+      "id": "surface:ce5de2fbd12f6d1c9beed044",
+      "value": "https://docs.tangent.finance/llms.txt"
+    },
+    {
+      "_order": 3302,
+      "id": "surface:4b2a422995c91ae5cc6b1ddd",
+      "value": "https://docs.tangent.finance/docs/overview"
+    },
+    {
+      "_order": 3303,
+      "id": "surface:48769d88ecc6c10d1a01febb",
+      "value": "https://docs.tangent.finance/docs/usg/Markets/hec_markets"
+    },
+    {
+      "_order": 3304,
+      "id": "surface:0bca4e610cd9431c6ed98f99",
+      "value": "https://docs.tangent.finance/docs/usg/Markets/lec_markets"
+    },
+    {
+      "_order": 3305,
+      "id": "surface:d93409a2c0f37d0f093f8df0",
+      "value": "https://docs.tangent.finance/docs/usg/Markets/fir_markets"
+    },
+    {
+      "_order": 3306,
+      "id": "surface:84634e7c63a9e2e3e1f8eaab",
+      "value": "https://docs.tangent.finance/docs/usg/Rewards&interest_rate/rewards_deduction_model"
+    },
+    {
+      "_order": 3307,
+      "id": "surface:17dbc15e44e379de499802b4",
+      "value": "https://docs.tangent.finance/docs/usg/peg-stability"
+    },
+    {
+      "_order": 3308,
+      "id": "surface:c9d549833dcfd2f4234c6bb1",
+      "value": "https://docs.tangent.finance/docs/usg/loan-to-value&liquidation"
+    },
+    {
+      "_order": 3309,
+      "id": "surface:ca8855bb57807a73a23d88b3",
+      "value": "https://docs.tangent.finance/docs/usg/health"
+    },
+    {
+      "_order": 3310,
+      "id": "surface:d8812393602a3c50855fc33e",
+      "value": "https://docs.tangent.finance/docs/usg/oracle"
+    },
+    {
+      "_order": 3311,
+      "id": "surface:5808b5018e268ebcf81ca6c5",
+      "value": "https://docs.tangent.finance/docs/usg/wts"
+    },
+    {
+      "_order": 3312,
+      "id": "surface:d417d2963f6b04861d334a13",
+      "value": "https://docs.tangent.finance/docs/usg/peg_keepers"
+    },
+    {
+      "_order": 3313,
+      "id": "surface:f5441779051d5525faf50c0f",
+      "value": "https://docs.tangent.finance/docs/usg/susg"
+    },
+    {
+      "_order": 3314,
+      "id": "surface:01ce445a7fcfbb162f24c0c5",
+      "value": "https://docs.tangent.finance/docs/usg/financial_flows"
+    },
+    {
+      "_order": 3315,
+      "id": "surface:1dfba30bec0daa4ff1535b24",
+      "value": "https://docs.tangent.finance/docs/dao/governance"
+    },
+    {
+      "_order": 3316,
+      "id": "surface:0aadcb98ea91ebeb459a8293",
+      "value": "https://docs.tangent.finance/docs/faq/contracts"
+    },
+    {
+      "_order": 3317,
+      "id": "surface:24173707bfe5a071b0f9b8ce",
+      "value": "https://docs.tangent.finance/docs/faq/audits"
+    },
+    {
+      "_order": 3781,
+      "id": "surface:0ed1fe0374d66008d03cdc8b",
+      "value": "https://docs.tangent.finance/docs/usg/overview_usg.md"
+    },
+    {
+      "_order": 3782,
+      "id": "surface:4be4e20a9a82a4f2903c17ce",
+      "value": "https://docs.tangent.finance/docs/usg/Markets/lec_markets.md"
+    },
+    {
+      "_order": 3783,
+      "id": "surface:2d800da9736d47e9cf2c8062",
+      "value": "https://docs.tangent.finance/docs/usg/loan-to-value&liquidation.md"
+    },
+    {
+      "_order": 3784,
+      "id": "surface:7acc4018f3c6bfb300aef622",
+      "value": "https://docs.tangent.finance/docs/usg/peg-stability.md"
+    }
+  ]
+}

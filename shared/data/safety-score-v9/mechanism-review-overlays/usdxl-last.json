@@ -1,0 +1,78 @@
+{
+  "overlays": [
+    {
+      "_order": 170,
+      "assetId": "usdxl-last",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "HypurrFi USDXL documentation (CDP borrow and USDT0 mint paths; direct redemptions not enabled)",
+          "url": "https://docs.hypurrfi.com/products/usdxl"
+        },
+        {
+          "label": "Verified HypurrFi Pool 0xceCcE0EB9DD2Ef7996e01e25DD70e461F918A14b (Aave V3 fork: liquidationCall, reserve configuration)",
+          "url": "https://www.hyperevmscan.io/address/0xceCcE0EB9DD2Ef7996e01e25DD70e461F918A14b?tab=contract"
+        },
+        {
+          "label": "Verified HyFiOracle 0x9BE2ac1ff80950DCeb816842834930887249d9A8 (getAssetPrice reads)",
+          "url": "https://www.hyperevmscan.io/address/0x9BE2ac1ff80950DCeb816842834930887249d9A8?tab=contract"
+        },
+        {
+          "label": "Pinned official USDXL core repository (token, flash minter, GSM, fixed-price strategy)",
+          "url": "https://github.com/lastdotnet/usdxl-core/tree/d733c4b388b21b0f210cca2e3a85403b9351cdf2"
+        },
+        {
+          "label": "Pinned HypurrFi pooled-market reader (reserve enumeration method)",
+          "url": "https://github.com/lastdotnet/hypurrfi-data-cli/blob/715bc2557b140f277ccaff00d6138721fa29ed85/src/fetchers/pooled.ts"
+        },
+        {
+          "label": "HyperEVM RPC used for the journaled eth_call reads at block 40944159",
+          "url": "https://rpc.hyperliquid.xyz/evm"
+        }
+      ],
+      "notes": "Measured on-chain 2026-07-20 at pinned HyperEVM block 40944159 via eth_call (evidence: agents/tmp/mech3-parts/evidence/cdp-b.json). Pool.getReservesList() returned 19 reserves; per reserve, getReserveData gave the configuration bitmap (LTV bits 0-15) and the aToken/variableDebtToken pair, and each aToken totalSupply() was valued at HyFiOracle.getAssetPrice(). Collateral-eligible (LTV>0) supplies totaled 10,020,875.41 USD (10,126,165.91 USD including collateral-disabled USDXL, USDe, and feUSD supplies) against 2,902,469.67 USD of pool-wide variable debt, a pooled collateralization ratio of 3.452534 (3.488810 including disabled assets). USDXL variable debt in the pool was 108,924.2466 at an oracle price of 1.00; USDXL totalSupply was 160,758.035524. Because the Aave V3 fork mutualizes collateral across all borrow assets, USDXL debt cannot be separately collateral-attributed; the reported ratio is the whole-pool measure and includes 2.19M USD of WHYPE-denominated debt alongside the USDXL slice. Per-reserve parameters measured: LTV 20-68% with liquidation thresholds 40-83% and 8-12% bonuses, plus documented eMode overrides (90/95/3 HYPE-correlated, 90/93/3 USD-correlated), supporting adequate collateralization parameters. Liquidation is the standard permissionless Aave V3 liquidationCall, immediate below health factor 1 with a 50% close factor (100% at or below 0.95) and a 50% protocol share of the bonus: adequate liquidation mechanics executed by externally funded liquidators, so no USDXL-dedicated pool is contractually committed to debt-offset liquidation and the liquidation capacity metric is not applicable. The reviewed deployed fork contains no Stability Pool, auction, insurance, or automatic deficit backstop, and the USDT0 PSM (the only reserve-backed swap path) reported 59,253.88 USDT0 available at the pinned block: weak backstop. All 16 collateral reserves share one pooled market, so losses in any reserve socialize across the same debt pool with no isolation: weak branchIsolation. Pool roles can freeze or pause reserves and most reserves were measured frozen in the announced wind-down (markets targeted to close 2026-07-15), but the deployed Pool lacks V3.3 deficit APIs and has no automatic residual-debt elimination: limited shutdownAndBadDebt. HypurrFi's own documentation states direct redemptions are not currently enabled, and the permissionless GSM buyAsset exit was open (canSwap true) but capped at 59,253.88 USDT0: weak structural redemption. NOT established: per-position collateral attribution to the USDXL debt slice; the size and custody of the claimed protocol-owned USDT0/USDXL liquidity reserve; and any post-wind-down settlement or migration plan for residual debt.",
+      "metrics": {
+        "collateralizationRatio": 3.452534,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "USDXL debt is liquidated through the pooled Aave V3 liquidationCall executed by externally funded liquidators; no USDXL-dedicated pool is contractually committed to debt-offset liquidation.",
+          "sourceUrl": "https://www.hyperevmscan.io/address/0xceCcE0EB9DD2Ef7996e01e25DD70e461F918A14b?tab=contract"
+        }
+      },
+      "analogousMetrics": {
+        "collateralEnabledValueUsd": 10020875.41,
+        "allReserveAtokenValueUsd": 10126165.91,
+        "poolTotalVariableDebtUsd": 2902469.67,
+        "usdxlPoolVariableDebt": 108924.2466,
+        "usdt0PsmInventory": 59253.878305
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "weak"
+        },
+        "branchIsolation": {
+          "quality": "weak"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

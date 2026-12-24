@@ -88,6 +88,7 @@ export interface SignalResult {
   burnVolume24hUsd?: number;
   mintVolume24hUsd?: number;
   burnToMintRatio?: number;
+  burnToMintRatioUnavailableReason?: "zero-mint-volume";
   net24hUsd?: number;
   /** Partial-coin evidence never describes the full coin's net. */
   flowScope?: "isolated-canonical-leg" | "partial-admitted-chains" | "all-admitted-chains";

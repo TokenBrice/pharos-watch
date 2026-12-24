@@ -17,6 +17,8 @@ export {
   USD_FRESH_STREAK_CACHE_KEY,
 } from "../../lib/yield-benchmark-monitor-read";
 
+export const LEGACY_USD_RISK_FREE_RATE_CACHE_KEY = "risk_free_rate";
+
 const GBP_RETAINED_FALLBACK_MODE = "gbp-sonia-compounded-index-failed-retained";
 const GBP_RETAINED_FALLBACK_EVENT_THRESHOLD = 2;
 

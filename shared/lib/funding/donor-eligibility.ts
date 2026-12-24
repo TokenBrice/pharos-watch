@@ -248,6 +248,7 @@ export const DONOR_KEY_QUALIFYING_STABLECOINS: readonly DonorKeyQualifyingStable
     stablecoinId: "xusd-straitsx",
     contracts: {
       ethereum: "0xc08e7e23c235073c6807c2efe7021304cb7c2815",
+      polygon: "0x5c3552f94a322c4e8d4d4c627a3badf8257d1499",
     },
   },
   {
@@ -506,25 +507,6 @@ export function classifyDonorKeyDonation(
       ? "grade-outside-band"
       : "grade-unavailable";
   return { status, stablecoin, grade };
-}
-
-/**
- * Sums receipt-date USD for stablecoins graded in the A/B bands at claim time, excluding
- * `pool` and `revenue` rows: pool senders are payout contracts (for example Giveth)
- * and can never sign a claim, and revenue is not a donation. Founder rows count so
- * the owner can test the live flow.
- */
-export function sumEligibleDonationsByAddress(
-  donations: readonly Donation[],
-  gradesById: ReadonlyMap<string, ReportCardGrade>,
-): Map<string, number> {
-  const totals = new Map<string, number>();
-  for (const row of donations) {
-    if (classifyDonorKeyDonation(row, gradesById).status !== "counted") continue;
-    const address = row.from_address.toLowerCase();
-    totals.set(address, (totals.get(address) ?? 0) + row.usd_at_receipt);
-  }
-  return totals;
 }
 
 export interface DonorKeyEligibilitySummary<T extends EligibilityDonation = Donation> {

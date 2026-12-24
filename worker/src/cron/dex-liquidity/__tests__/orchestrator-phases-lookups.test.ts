@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { StablecoinsCacheLoadResult } from "../../../lib/stablecoins-cache";
 import type { StablecoinData } from "@shared/types/supply";
 
 const loadStablecoinsCache = vi.hoisted(() => vi.fn());
@@ -183,122 +184,28 @@ describe("loadTrackedStablecoinMaps", () => {
     expect(stablecoinPriceProvenanceById.size).toBe(0);
   });
 
-  it("admits a fresh guarded protocol-redeem NAV price for a navToken", async () => {
-    loadStablecoinsCache.mockResolvedValue({
-      kind: "ok",
-      updatedAt: NOW_SEC,
-      payload: {
-        peggedAssets: [
-          makeAsset({
-            id: "susn-noon",
-            price: 1.2241,
-            priceSource: "protocol-redeem",
-            priceConfidence: "high",
-            agreeSources: ["protocol-redeem"],
-          }),
-        ],
-      },
+  it.each([
+    ["admits a fresh guarded protocol-redeem NAV price for a navToken", "susn-noon", 1.2241, "fresh", -60],
+    ["rejects the cached-rate NAV degradation lane for a navToken", "susn-noon", 1.2241, "cached", -60],
+    ["rejects a stale guarded NAV price for a navToken", "susn-noon", 1.2241, "stale", -1_801],
+    ["rejects a future-dated guarded NAV price for a navToken", "susn-noon", 1.2241, "future", 3_600],
+    ["does not admit a protocol-redeem price for a non-navToken", "usdc-circle", 1.0001, "non-nav", -60],
+  ] as const)("%s", async (_title, id, price, scenario, clockOffset) => {
+    const source = scenario === "cached" ? "protocol-redeem-cached-rate" : "protocol-redeem";
+    const asset = makeAsset({
+      id, price, priceSource: source, priceConfidence: scenario === "cached" ? "low" : "high",
+      agreeSources: [source], priceUpdatedAt: NOW_SEC + clockOffset, priceObservedAt: NOW_SEC + clockOffset,
     });
-
-    const { stablecoinPriceById, stablecoinMcapById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-
-    expect(stablecoinPriceById.get("susn-noon")).toBe(1.2241);
-    expect(stablecoinMcapById).toEqual(new Map([["susn-noon", 1_000_000]]));
-  });
-
-  it("rejects the cached-rate NAV degradation lane for a navToken", async () => {
-    loadStablecoinsCache.mockResolvedValue({
-      kind: "ok",
-      updatedAt: NOW_SEC,
-      payload: {
-        peggedAssets: [
-          makeAsset({
-            id: "susn-noon",
-            price: 1.2241,
-            priceSource: "protocol-redeem-cached-rate",
-            priceConfidence: "low",
-            agreeSources: ["protocol-redeem-cached-rate"],
-          }),
-        ],
-      },
-    });
-
-    const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-
-    expect(stablecoinPriceById.has("susn-noon")).toBe(false);
-  });
-
-  it("rejects a stale guarded NAV price for a navToken", async () => {
-    loadStablecoinsCache.mockResolvedValue({
-      kind: "ok",
-      updatedAt: NOW_SEC,
-      payload: {
-        peggedAssets: [
-          makeAsset({
-            id: "susn-noon",
-            price: 1.2241,
-            priceSource: "protocol-redeem",
-            priceConfidence: "high",
-            agreeSources: ["protocol-redeem"],
-            priceObservedAt: NOW_SEC - 1_801,
-            priceUpdatedAt: NOW_SEC - 1_801,
-          }),
-        ],
-      },
-    });
-
-    const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-
-    expect(stablecoinPriceById.has("susn-noon")).toBe(false);
-  });
-
-  it("rejects a future-dated guarded NAV price for a navToken", async () => {
-    loadStablecoinsCache.mockResolvedValue({
-      kind: "ok",
-      updatedAt: NOW_SEC,
-      payload: {
-        peggedAssets: [
-          makeAsset({
-            id: "susn-noon",
-            price: 1.2241,
-            priceSource: "protocol-redeem",
-            priceConfidence: "high",
-            agreeSources: ["protocol-redeem"],
-            // Provider clock an hour ahead of the DEX stage clock: a negative
-            // age is not freshness for this lane or its provenance fence.
-            priceObservedAt: NOW_SEC + 3_600,
-            priceUpdatedAt: NOW_SEC + 3_600,
-          }),
-        ],
-      },
-    });
-
-    const { stablecoinPriceById, stablecoinPriceProvenanceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-
-    expect(stablecoinPriceProvenanceById.has("susn-noon")).toBe(false);
-    expect(stablecoinPriceById.has("susn-noon")).toBe(false);
-  });
-
-  it("does not admit a protocol-redeem price for a non-navToken", async () => {
-    loadStablecoinsCache.mockResolvedValue({
-      kind: "ok",
-      updatedAt: NOW_SEC,
-      payload: {
-        peggedAssets: [
-          makeAsset({
-            id: "usdc-circle",
-            price: 1.0001,
-            priceSource: "protocol-redeem",
-            priceConfidence: "high",
-            agreeSources: ["protocol-redeem"],
-          }),
-        ],
-      },
-    });
-
-    const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-
-    expect(stablecoinPriceById.has("usdc-circle")).toBe(false);
+    loadStablecoinsCache.mockResolvedValue({ kind: "ok", updatedAt: NOW_SEC, payload: { peggedAssets: [asset] } });
+    const { stablecoinPriceById, stablecoinMcapById, stablecoinPriceProvenanceById } =
+      await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
+    if (scenario === "fresh") {
+      expect(stablecoinPriceById.get(id)).toBe(price);
+      expect(stablecoinMcapById).toEqual(new Map([[id, 1_000_000]]));
+    } else {
+      expect(stablecoinPriceById.has(id)).toBe(false);
+    }
+    if (scenario === "future") expect(stablecoinPriceProvenanceById.has(id)).toBe(false);
   });
 
   it("omits nonpositive circulating amounts without dropping trusted prices", async () => {
@@ -325,7 +232,7 @@ describe("loadTrackedStablecoinMaps", () => {
   });
 
   it("returns empty price, provenance and market-cap maps when the cache is unavailable", async () => {
-    loadStablecoinsCache.mockResolvedValue({ kind: "missing" });
+    loadStablecoinsCache.mockResolvedValue({ kind: "error", reason: "missing-cache", updatedAt: null } satisfies StablecoinsCacheLoadResult);
     expect(await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC)).toEqual({
       stablecoinPriceById: new Map(), primaryPriceById: new Map(),
       stablecoinMcapById: new Map(), stablecoinPriceProvenanceById: new Map(),

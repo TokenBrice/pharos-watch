@@ -4,7 +4,6 @@ import {
   collateralRedeemBase,
   documentedBoundSupplyFull,
   documentedVariableFee,
-  undisclosedReviewedFee,
   fixedFee,
   LIQUITY_STYLE_REDEMPTION_FEE,
   MENTO_FPMM_MAX_FEE_BPS,
@@ -61,21 +60,22 @@ function defineReviewedCollateralConfig(reviewedAt: string, overrides: Partial<R
 const xgldRedemptionConfig = defineCollateralConfig({
   reviewedAt: "2026-10-09",
   capacityModel: { kind: "unquantified" },
-  accessModel: "whitelisted-onchain",
-  holderEligibility: "whitelisted-primary",
+  accessModel: "permissionless-onchain",
+  holderEligibility: "any-holder",
   settlementModel: "queued",
   executionModel: "rules-based-nav",
   outputAssetType: "stable-single",
   outputAssets: ["xaut-tether"],
-  costModel: fixedFee(10, "Published native BNB XAUt redemption fee is 0.1%; gas and any bridge costs are separate"),
+  costModel: fixedFee(0, "XGLDRedeemer deducts no fee on chain; Unitas docs state 0.1%, which the verified contract does not charge. Gas and any bridge costs are separate"),
   docs: [
     sourceRef("Unitas XGLD native redemption", "https://docs.unitas.so/overview/xgld.md", ["route", "capacity", "access", "fees", "settlement"]),
+    sourceRef("Verified XGLDRedeemer source on BNB Chain", "https://sourcify.dev/server/v2/contract/56/0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C?fields=sources,abi", ["route", "access", "fees"]),
     sourceRef("Unitas XGLD Base-to-BNB redemption prerequisite", "https://docs.unitas.so/guides/how-to-bridge-xgld.md", ["route", "access"]),
     sourceRef("Unitas XGLD primary and secondary access guide", "https://docs.unitas.so/guides/how-to-buy-xgld.md", ["route", "access"]),
   ],
   notes: [
-    "Whitelisted native BNB holders redeem to XAUt 0x21cAef8A43163Eea865baeE23b9C2E327696A3bf, not physical gold or USD. The seven-day cooldown is not an end-to-end completion SLA. Base holders must bridge to BNB. No measured funded capacity, static buffer or full-supply bound is inferred.",
-    "Primary-access whitelisting does not imply restrictions on local XGLD holder transfers. The issuer's purchase guide separately identifies LI.FI/EIP-7702 and PancakeSwap secondary access; those interfaces establish neither an exact-capable DEX model nor same-notional exit capacity. The issuer guides still name only BNB and Base; independently reviewed Ethereum and Mantle representations are not asserted to have direct native redemption.",
+    "Any native BNB holder can redeem to XAUt 0x21cAef8A43163Eea865baeE23b9C2E327696A3bf through XGLDRedeemer 0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C, not physical gold or USD. The seven-day delay is admin-settable up to 30 days and is not an end-to-end completion SLA; claims need enough XAUt in the redeemer. Base holders must bridge to BNB. No measured funded capacity, static buffer or full-supply bound is inferred.",
+    "Whitelisting of direct minting does not imply restrictions on local XGLD holder transfers. The issuer's purchase guide separately identifies LI.FI/EIP-7702 and PancakeSwap secondary access; those interfaces establish neither an exact-capable DEX model nor same-notional exit capacity. The issuer guides still name only BNB and Base; independently reviewed Ethereum and Mantle representations are not asserted to have direct native redemption.",
   ],
 });
 const mentoFpmmImplementation = sourceRef(
@@ -133,32 +133,24 @@ const mentoBrokerPoolRedeemConfig: RedemptionBackstopConfig = defineLiveCollater
   outputAssetType: "stable-single",
   outputAssets: ["cusd-celo"],
   costModel: documentedVariableFee(
-    "Mento broker pool spread, set on-chain per pool (PoolConfig.spread, currently 5 bps on USDm stable pools per MGP-13); live telemetry supplies the current bps",
+    "Mento broker pool spread, set on-chain per exchange (PoolConfig.spread); live telemetry supplies the current bps",
     "formula",
   ),
   docs: [
-    sourceRef("Mento CDP docs", "https://docs.mento.org/mento-v3/dive-deeper/cdp", [
-      "route",
-      "capacity",
-      "access",
-      "settlement",
-      "fees",
-    ]),
-    sourceRef("Mento CDP smart-contract docs", "https://docs.mento.org/mento-v3/build/smart-contracts/cdps", [
-      "route",
-      "capacity",
-      "access",
-      "settlement",
-      "fees",
-    ]),
+    sourceRef(
+      "Mento Broker contract (pinned)",
+      "https://github.com/mento-protocol/mento-core/blob/07ecf3df5650a33ea6957f1ad2966e02c5082253/contracts/swap/Broker.sol",
+      ["route", "access", "settlement"],
+    ),
+    sourceRef("MGP-18: Mento V2 deprecation", "https://forum.celo.org/t/mgp-18-mento-v2-deprecation/13740", ["route", "access"]),
     sourceRef("Mento V3 addresses", "https://docs.mento.org/mento-v3/build/deployments/addresses", ["route", "access"]),
     sourceRef("Mento reserve dashboard", "https://reserve.mento.org/", ["capacity"]),
     MENTO_BIPOOLMANAGER_DOC,
     MENTO_V3_DOC,
   ],
   notes: [
-    "Mento V3 docs describe FX stables as USDm-collateralized Liquity v2-style CDP debt, with normal redemptions following the CDP branch mechanics.",
-    "FX market-hours gating can temporarily block normal redemptions and close-trove operations; current docs list Friday 21:00 UTC through Sunday 23:00 UTC plus specified holidays.",
+    "These FX stables are reserve-backed, not CDP debt: redemption is a Mento V2 Broker/BiPoolManager swap into USDm at the oracle rate minus the pool spread, subject to trading limits and circuit breakers.",
+    "FX market-hours gating blocks Broker swaps from Friday 21:00 UTC through Sunday 23:00 UTC, on 25 December and 1 January, and from 22:00 UTC on 24 and 31 December.",
     "Live reserve sync now enumerates the coin's Mento Broker/BiPoolManager pool (getExchangeIds/getPoolExchange) each run and reports the current counter-asset bucket depth and pool spread as direct redemption capacity and fee, replacing the prior documented-bound/eventual-only model.",
     "Output declared 2026-07-19: the coin's Broker/BiPoolManager pool pairs the FX stable against USDm (verified on-chain: every FX exchange settles in the USDm token, the rebranded cUSD), so the redemption pays USDm (tracked cusd-celo); declaration was previously blocked on cusd-celo being untracked.",
   ],
@@ -201,7 +193,7 @@ const MENTO_ROUTE_CONFIGS = defineConfigFamily(
         MENTO_V3_DOC,
       ],
       notes: [
-        "Mento V3 documents EURm as Reserve-backed, while the current Celo FPMM direct holder route swaps EURm into USDm (tracked as cusd-celo) at the oracle rate minus fees.",
+        "Mento V3 documents EURm as Reserve-backed. The route measured here is the Celo EURm/USDm FPMM, which swaps EURm into USDm (tracked as cusd-celo) at the oracle rate minus fees during FX market hours. A second Celo FPMM pays axlEUROC (Axelar-bridged EURC) and is rebalanced by the reserve; its capacity is not counted here.",
         "The EURm/USDm FPMM requires a current quote for immediate capacity. Scheduled closures can retain a delayed inventory bound subject to trading limits and the independent breaker check.",
       ],
     },
@@ -251,9 +243,17 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       sourceFilePath: SOURCE_FILE_PATH,
     },
   ),
-  ...defineBatch(["chfm-mento"], mentoFpmmPoolRedeemConfig, {
-    sourceFilePath: SOURCE_FILE_PATH,
-  }),
+  ...defineBatch(
+    ["chfm-mento"],
+    {
+      ...mentoFpmmPoolRedeemConfig,
+      notes: [
+        ...(mentoFpmmPoolRedeemConfig.notes ?? []),
+        "CHFm can also be redeemed for USDm directly through the Mento CDP CollateralRegistry, at a 0.5% base fee that rises with the share of supply redeemed (read 2026-12-23), and a USDm/CHFm pool trades on Monad. Neither is counted: the scored route is the cheaper Celo FPMM.",
+      ],
+    },
+    { sourceFilePath: SOURCE_FILE_PATH },
+  ),
   ...defineBatch(
     ["audm-mento", "brlm-mento", "cadm-mento", "copm-mento", "ghsm-mento", "kesm-mento", "zarm-mento"],
     mentoBrokerPoolRedeemConfig,
@@ -368,7 +368,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         docs: [sourceRefFull("Mezo MUSD redemption guide", "https://mezo.org/docs/developers/musd/musd-redemptions")],
       },
       reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-      costModel: fixedFee(75, "75 bps standard; 0 bps when redeeming against your own debt"),
+      costModel: fixedFee(75, "75 bps of the BTC drawn, paid by the redeemer"),
       docs: [
         sourceRefRouteCapacityFees("Mezo MUSD overview", "https://mezo.org/docs/users/musd/"),
         sourceRef("Mezo MUSD redemption guide", "https://mezo.org/docs/developers/musd/musd-redemptions", [
@@ -384,7 +384,10 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
     }),
     "nect-beraborrow": defineLiveCollateralConfig({
       reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-      costModel: documentedVariableFee(LIQUITY_STYLE_REDEMPTION_FEE, "formula"),
+      costModel: documentedVariableFee(
+        "Decaying baseRate plus a floor set per branch: 50 bps on most branches, 200 bps on the WETH, uniBTC, beraETH and original Kodiak Island branches, and 30 to 100 bps on a few others. Sunsetting branches charge no fee.",
+        "formula",
+      ),
       docs: [
         sourceRefRouteCapacityFees(
           "Beraborrow NECT peg docs",
@@ -393,6 +396,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "Fresh live reserve metadata reads Beraborrow's Liquity v2-style ActivePool branch debt as the current direct redemption-capacity bound; if that on-chain snapshot is unavailable, the route is left unrated instead of using a full-supply fallback",
+        "The capacity read covers only the 13 configured branches, about 4% of NECT debt on 2026-12-23. The two permissioned positions, about 61% of debt, charge a 100% fee and cannot be redeemed. The largest unlisted redeemable branch is eNECT-uniBTC.",
       ],
     }),
     "fxusd-f-x-protocol": defineLiveCollateralConfig({
@@ -405,6 +409,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "Tracked metadata describes direct oracle-priced collateral redemption when fxUSD trades below peg; current model scores that primary onchain redemption rail rather than Curve secondary liquidity",
+        "PoolManager.redeem works only while fxUSD's oracle price (Curve average price times Chainlink USDC/USD) is below a protocol-set limit, $0.998 on 2026-12-22; at or near par the route is closed. Minimum 100 fxUSD.",
       ],
     }),
     "usdaf-asymmetry": defineLiveCollateralConfig({
@@ -415,7 +420,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
     }),
     "usdq-quill": defineLiveCollateralConfig({
       reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-      outputAssets: ["asset:weth", "asset:wsteth", "asset:weeth", "asset:scr"],
+      outputAssets: ["asset:weth", "asset:wsteth", "asset:weeth"],
       outputAssetType: "mixed-collateral",
       costModel: documentedVariableFee(LIQUITY_STYLE_REDEMPTION_FEE, "formula"),
     }),
@@ -438,29 +443,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       notes: [
         "Modeled as a Liquity V2-style collateral redemption route on Flare; lowest-rate troves are redeemed first when CDP trades below peg.",
         "Output-only correction reviewed 2026-10-20 at Flare block 72587009 (2026-10-20T22:23:33Z; hash 0x5dbc01dcb1ef538f77ddf676f7d368e6d25c1b3725d5ef649a6dafc55f301af5; observed 2026-10-20T22:23:35.904Z): CollateralRegistry 0x9474206bc035d03d142264fd9913d1d51246d3ac retains verified implementation 0x9cbb9b5376f2ecf281ff66bba8fe2d70f48138f4. totalCollaterals() is 4 and getToken(0..3) returns the exact FXRP, WFLR, stXRP and sFLR collateral tokens. The original route review start is retained. Gross branch debt and collateral are diagnostics, not proof of eligible-Trove same-notional execution: the redemption loop filters redeemable branches, truncates requests to unbacked debt when nonzero, and is iteration-limited.",
-      ],
-    }),
-    "ausdt-tether-alloy": defineReviewedCollateralConfig("2026-04-20", {
-      accessModel: "whitelisted-onchain",
-      outputAssetType: "bluechip-collateral",
-      costModel: fixedFee(
-        25,
-        "Alloy CMPVault MINT_OPENING_RETURN_FEE() returns 0xfa, which is 25 bps on the contract's 1e5 fee scale; docs identify this parameter as the return fee",
-      ),
-      docs: [
-        sourceRefRouteCapacity("Alloy vault docs", "https://docs.alloy.tether.to/alloy-by-tether/alloy-by-tether-vaults"),
-        sourceRef(
-          "Alloy aUSDT mint docs",
-          "https://docs.alloy.tether.to/alloy-by-tether/alloy-by-tether-vaults/ausdmnt",
-          ["route", "fees"],
-        ),
-        sourceRef("Alloy Ethereum deployments", "https://dev.alloy.tether.to/deployments/ethereum-mainnet", [
-          "capacity",
-        ]),
-      ],
-      notes: [
-        "A holder needs Alloy verification and usable CMP collateral access to exercise the onchain return path; route scoring reflects whitelisted collateral redemption rather than public fiat redemption",
-        "Live reserve sync reads the current XAUT vault balance and aUSDT total supply, but current redemption capacity is still modeled as documented eventual system redeemability until Alloy exposes per-account/current redeemable-capacity telemetry",
+        "Pause control read 2026-12-23 at Flare block 77479491: a branch can be paused by its TroveManager owner (the 2-of-6 Safe 0xdedda08961216adb9ca09b88986d110127b24270 for FXRP and WFLR, EOA 0xfc75f3c7dba8decd0f5c923fe577bf2ff111bce4 for stXRP and sFLR) or, on FXRP and WFLR, by pauser EOA 0xd96cd8a2e83cb1617266627f3c2f9ed14690bab0. A registry redemption reverts as a whole when any part of it is allocated to a paused branch. No branch was paused at that block.",
       ],
     }),
     "ussd-sonic-labs": defineLiveCollateralConfig({
@@ -488,14 +471,20 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       notes: [
         "Sonic's public page describes a broader upstream supported-USD-asset set, but the deployed direct holder route is the USSD BrandedCustodian. At Sonic block 77432523 its custodianTkn() returned Sonic frxUSD (0x80Eede496655FB9047dd39d9f418d5483ED600df).",
         "Fresh reserve telemetry reads the BrandedCustodian's totalAssets() (its frxUSD balance) as the live executable exit bound; when the read is unavailable the route is left unrated instead of assuming full-supply immediacy.",
-        "Re-read 2026-08-12 at Sonic block 77432523: totalAssets() and frxUSD.balanceOf(custodian) both returned 2,081,316.47, confirming the escrow read measures the asset the redemption pays out; redeemFee() was still 0 and paused() reverts, so the verified source exposes no pause surface.",
+        "Re-read 2026-08-12 at Sonic block 77432523: totalAssets() and frxUSD.balanceOf(custodian) both returned 2,081,316.47, confirming the escrow read measures the asset the redemption pays out; redeemFee() was still 0. The custodian has no pause function, but the USSD token admin Safe can pause transfers or freeze an account, which blocks the burn that redemption requires.",
       ],
     }),
     "reusd-resupply": defineLiveCollateralConfig({
       reviewedAt: REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT,
       outputAssetType: "mixed-collateral",
       outputAssets: ["asset:crvusd", "asset:frxusd"],
-      costModel: fixedFee(100, "Communal redemption model with 1% fee establishing a price floor"),
+      costModel: {
+        ...documentedVariableFee(
+          "Communal redemption at a 1% base fee, plus up to a further 1% when a single redemption exceeds 20% of a pair's debt or a pair is redeemed disproportionately, plus any crvUSD/frxUSD premium above $1. Fees are set by governance.",
+          "formula",
+        ),
+        feeBpsMin: 99,
+      },
       docs: [
         sourceRefRouteCapacityFees("Resupply stability mechanics", "https://docs.resupply.fi/resupply-protocol/stability-mechanics"),
         sourceRefRouteCapacity(
@@ -556,7 +545,8 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         ),
       ],
       notes: [
-        "Output declared 2026-07-19: Parallel V3 docs state stablecoins can be burnt at oracle value for any asset in the backing (or redeemed pro-rata across it), and the implementation page lists the current per-chain backing set — frxUSD, sfrxUSD, USDe, sUSDe (Ethereum); USDS, sUSDS (Base); USDe, sUSDe (HyperEVM); USDC and the ygamiUSDC Silo Vault (Avalanche). The declared set is the full documented backing including the untracked ygamiUSDC vault token; the set is DAO-mutable.",
+        "Output declared 2026-07-19: Parallel V3 docs state stablecoins can be burnt at oracle value for any asset in the backing (or redeemed pro-rata across it), and the implementation page lists the current per-chain backing set — frxUSD, sfrxUSD, USDe, sUSDe (Ethereum); USDS, sUSDS, USDC (Base); USDe, sUSDe (HyperEVM); USDC and the ygamiUSDC Silo Vault (Avalanche). The declared set is the full documented backing including the untracked ygamiUSDC vault token; the set is DAO-mutable.",
+        "Redemption is per chain: each Parallelizer can redeem only up to the USDp it issued, and only Ethereum, Base, HyperEVM and Avalanche have one. On December 23, 2026 about 94% of redeemable issuance was on HyperEVM and only about 1,421 USDp on Ethereum, where about 54,000 USDp circulate, so most holders elsewhere must bridge first.",
       ],
     }),
     "hyusd-hylo": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
@@ -566,12 +556,15 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         routeId: "redemption:hyusd-hylo:collateral-redeem",
         channel: "Hylo exchange collateral redemption",
         suspendedAt: "2026-12-11",
-        reviewedAt: "2026-12-12",
+        reviewedAt: "2026-12-22",
         reviewer: "Pharos Hylo incident review",
-        reason: "Hylo activated its emergency pause after the hyloSOL pricing exploit. The protocol pause remained set at finalized Solana slot 480695318. Secondary trading is separate.",
+        reason: "Hylo activated its emergency pause on December 11, 2026 after the hyloSOL pricing exploit. The protocol pause was lifted on December 15 and the collateral pools were open by December 21. When checked on December 22 (finalized Solana slot 484777889), no pool could quote a hyUSD redemption: all five volatile pools were above the 150% collateral ratio at which redemption stops, and the USDC pool was empty. Secondary trading is separate.",
         sources: [{
           url: "https://x.com/hylo_so/status/2131576253475946896",
           quote: "At 22:29 UTC, Hylo’s emergency pause mechanism was activated.",
+        }, {
+          url: "https://x.com/hylo_so/status/2133279388745572723",
+          quote: "Minting and redemptions have resumed for both markets",
         }],
       },
       outputAssetType: "mixed-collateral",
@@ -597,26 +590,6 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "Terms observed 2026-10-09T10:33:04Z by Sol curation campaign 2026-10-09 (Lane37Reservoir): V2 docs describe SOL-LST, cbBTC, HYPE and USDC pools. hyUSD USDC redemptions convert one for one less the configured fee, while volatile-pool redemption fees rise with collateral ratio and a redemption that would leave CR above the curve upper bound is not quoted.",
         "USDC redemption availability requires enough USDC and the Pyth USDC/USD price within its configured par tolerance, at most $0.001. The documentation's current 0.2% fee is mutable, so no static fee ceiling, current capacity, guaranteed settlement horizon or whole-liability coverage is authored.",
         "The official directory still labels the exchange V1 and xBTC TBD. Keep outputAssets unset until a complete identity-bound production route/output census is admitted. Documentation establishes fee mechanics, not current executable capacity; CodeExitDexProducer owns exact same-notional runtime evidence.",
-      ],
-    }),
-    "fusd-freedom-dollar": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
-      outputAssets: ["asset:zano"],
-      executionModel: "rules-based-nav",
-      outputAssetType: "bluechip-collateral",
-      costModel: undisclosedReviewedFee(
-        "Freedom Dollar materials describe protocol conversion between fUSD and ZANO at the target dollar value; public materials reviewed do not publish one fixed redemption fee",
-      ),
-      docs: [
-        sourceRefRouteCapacityAccess("Freedom Dollar overview", "https://www.freedomdollar.com/en"),
-        sourceRef("Freedom Dollar mechanics", "https://www.freedomdollar.com/how-it-works", [
-          "route",
-          "capacity",
-          "fees",
-          "settlement",
-        ]),
-      ],
-      notes: [
-        "Freedom Dollar is modeled as decentralized protocol conversion into ZANO reserve value rather than issuer fiat redemption.",
       ],
     }),
     "satusd-river": defineLiveCollateralConfig({
@@ -709,6 +682,20 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
     }),
     "usbd-bima": defineReviewedCollateralConfig("2026-10-09", {
+      capacityModel: { kind: "unquantified" },
+      routeStatus: "suspended",
+      routeSuspension: {
+        routeId: "redemption:usbd-bima:collateral-redeem",
+        channel: "Bima TroveManager collateral redemption",
+        suspendedAt: "2026-12-22",
+        reviewedAt: "2026-12-22",
+        reviewer: "Pharos Bima redemption review",
+        reason: "Collateral redemption cannot execute on any chain with vault debt. The Ethereum vaults are empty. On Hemi and GOAT the total collateral ratio check that redeemCollateral requires reverts because Bima's price feed is frozen, and the Hemi esBTC branch sets its redemption fee at 100%. This is an on-chain observation as of the date shown, not an issuer announcement or an inferred onset. Peg Stability Modules are separate.",
+        sources: [{
+          url: "https://etherscan.io/address/0x8Ed4f24F71fFbfBA5109be1eD13c83b7cC657938#code",
+          quote: "Cannot redeem when TCR < MCR",
+        }],
+      },
       outputAssets: ["asset:btc"],
       outputAssetType: "mixed-collateral",
       costModel: documentedVariableFee(
@@ -740,7 +727,8 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "The published mainnet implementation permits branch-specific redemptionFeeFloor, maxRedemptionFee and minuteDecayFactor parameters. redeemCollateral updates baseRate using this redemption's drawn collateral and starting debt supply before calculating the fee, so getRedemptionRateWithDecay alone is not a same-notional execution quote.",
-        "Docs also describe a PSM against USDC, USDP, and GUSD, but the primary modeled exit is direct redemption into BTC-derivative vault collateral",
+        "BimaPSM contracts on Ethereum swap USBD against USDC, USDT, USDe and PYUSD, but their redeem-side balances totalled only a few hundred dollars on 2026-12-22. This route models only direct redemption into BTC-wrapper vault collateral.",
+        "As of 2026-12-22 no collateral redemption can execute: all three Ethereum TroveManagers hold zero collateral and zero debt, and Hemi BorrowerOperations.getTCR(), which redeemCollateral calls first, reverts with PriceFeed__FeedFrozenError. The Hemi esBTC branch, which holds almost all remaining collateral, also has redemptionFeeFloor = maxRedemptionFee = 100%, and the source rejects a fee equal to the collateral drawn. Capacity is unquantified, not a measured zero.",
       ],
     }),
     "deuro-deuro": defineLiveCollateralConfig({
@@ -776,14 +764,14 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         ),
         sourceRef(
           "Verified EURC StablecoinBridge deployment",
-          "https://eth.blockscout.com/address/0xB4fF7412f08C22d7381885e8BdA9EE9825092fd1?tab=contract",
+          "https://eth.blockscout.com/address/0xdcc4835b34b4c05eb28b8defac4d03d00842c2df?tab=contract",
           ["route", "capacity", "fees", "settlement"],
         ),
       ],
       notes: [
         "The modeled holder exit is the permissionless StablecoinBridge burn rail, not position collateral: each bridge burns dEURO and atomically transfers its configured Euro stablecoin after decimal conversion.",
-        "Live reserve sync identity-gates all nine registry bridges against their exact underlying token, underlying decimals, the tracked dEURO contract, and dEURO isMinter(bridge), then sums idle underlying inventory. Any failed read or identity mismatch withholds the entire redemption telemetry block; there is no supply-ratio or fixed-USD fallback.",
-        "Verified at Ethereum block 25737329: EURT 0; EURS 0.51; VEUR 0; EURC 456,236.347273; EURR 0; EUROP 0; EURI 0.121078948117731513; EURE 56.444074572681000575; EURA 0.013878229134009314. All eur() and dEURO() identities, token decimals, and isMinter checks passed; total idle inventory was 456,293.436304749932741402 EUR.",
+        "Live reserve sync identity-gates the nine bridges in the live basket (the documented registry, with the replacement EURC bridge 0xdcc4835b34b4c05eb28b8defac4d03d00842c2df in place of the emptied 0xB4fF7412f08C22d7381885e8BdA9EE9825092fd1) against their exact underlying token, underlying decimals, the tracked dEURO contract, and dEURO isMinter(bridge), then sums idle underlying inventory. Any failed read or identity mismatch withholds the entire redemption telemetry block; there is no supply-ratio or fixed-USD fallback.",
+        "Verified at Ethereum block 25737329: EURT 0; EURS 0.51; VEUR 0; EURC 456,236.347273; EURR 0; EUROP 0; EURI 0.121078948117731513; EURE 56.444074572681000575; EURA 0.013878229134009314. All eur() and dEURO() identities, token decimals, and isMinter checks passed; total idle inventory was 456,293.436304749932741402 EUR. This reading omits the replacement EURC bridge 0xdcc4835b34b4c05eb28b8defac4d03d00842c2df, which held a further 27,694.045373 EURC at the same block.",
         "Capacity is stored in USD as required by reserve-sync metadata. The adapter derives EUR/USD from the same dEURO price payload as price.usd / price.eur, avoiding a false 1 EUR = 1 USD assumption; the live review reference was 1.150811321981997 USD/EUR ($525,107.65 capacity).",
         "The basket remains unresolved under the July 2026 completeness rule. EURS, EURC, EURR, EUROP, and EURI map to exact tracked deployments; EURT, VEUR, EURA, and the legacy Ethereum EURE token at 0x3231...273f do not, so publishing only the five tracked members would falsely resolve the nine-member route.",
         "Blockscout verified six bridge deployments as StablecoinBridge with the fee-free burn path; Sourcify exact runtime/creation matches verified the three deployments absent from Blockscout source (EURR, EUROP, EURA).",
@@ -812,7 +800,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         ),
       ],
       notes: [
-        "On-chain redemption redeems 1 CJPY for 1 JPY worth of ETH from the riskiest pledge, providing a permissionless hard floor",
+        "On-chain redemption pays 1 JPY worth of ETH per CJPY, but only from pledges below the 130% minimum collateral ratio, lowest first; when no pledge is below it, nothing is redeemable",
       ],
     }),
     "uusd-youves": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
@@ -886,28 +874,6 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       },
       docs: [sourceRef("Hive HBD", "https://hive.io/hbd/", ["route", "capacity", "fees", "settlement"])],
     }),
-    "djed-coti": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
-      outputAssets: ["asset:ada"],
-      outputAssetType: "mixed-collateral",
-      executionModel: "rules-based-nav",
-      costModel: documentedVariableFee(
-        "The official Cardano DJED mainnet app publishes a stablecoin-selling multiplier of 197/200 and separate operator-fee parameters: ratio 1/400, minimum 5.15 ADA and maximum 25 ADA (public API reviewed 2026-10-09). Buy/sell prices include the base fee. An unauthenticated 100,000-DJED burn quote returned 414,457.628544 ADA before a 25 ADA operator fee, and approximately 414,432.628544 ADA after that fee. These are current quote/model observations, not a timeless all-in bps fee or a guarantee of execution. Request/network charges, minimum-ADA return semantics, independent ADA valuation and same-notional production readback remain separate; never model the complete route as fixedFee(150).",
-        "formula",
-      ),
-      docs: [
-        sourceRefFull("Djed app", "https://app.djed.xyz/"),
-        sourceRefFull(
-          "Djed mainnet announcement",
-          "https://cotinetwork.medium.com/djed-is-now-available-on-mainnet-9a2ac66daea4",
-        ),
-        sourceRef("DJED mainnet burn quotation (reviewed 2026-10-09)", "https://djed.xyz/djed", ["route", "fees"]),
-        sourceRef("DJED mainnet public fee parameters (reviewed 2026-10-09)", "https://api.djed.xyz/stable-coin-params", ["fees"]),
-        sourceRef("DJED mainnet same-notional selling-price API", "https://api.djed.xyz/user/stablecoin/stablecoin-selling-price", ["fees"]),
-      ],
-      notes: [
-        "Modeled as Cardano protocol collateral redemption into ADA reserves, with SHEN reserve-ratio constraints rather than issuer fiat redemption.",
-      ],
-    }),
     "zsd-zephyr-protocol": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
       outputAssets: ["asset:zeph"],
       executionModel: "rules-based-nav",
@@ -933,14 +899,15 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "Zephyr implements a Djed-inspired native reserve where users can mint or redeem ZSD against ZEPH base-coin collateral, with oracle and reserve-ratio rules governing execution",
-        "Modeled as protocol collateral redemption into ZEPH rather than issuer fiat redemption; Pharos does not currently have native Zephyr-chain reserve telemetry, so capacity remains source-reviewed documented-bound",
+        "Modeled as protocol collateral redemption into ZEPH rather than issuer fiat redemption; reserve and supply readings come from Zephyr's own self-reported scanner, so capacity remains source-reviewed documented-bound",
         "Fee bound declared 2026-08-12: the pinned source computes `conversion_fee = exchange_128 / 1000` in the REDEEM_STABLE branch, a fixed 10 bps deduction enforced by consensus rather than a governance-settable parameter. The branch is gated on `hf_version >= HF_VERSION_V5` (5) and Zephyr mainnet has run hard fork 11 since block 536000 (June 2025), so 10 bps is the fee in force today; the pre-HF5 200 bps path is unreachable. This mirrors the ZYS bound shipped in v4.33 from the same consensus source.",
+        "The conversion rate is the less favorable of the spot rate and the 720-block (about 24-hour) moving average, so redemption can return less than $1 of ZEPH while ZEPH is falling.",
         "The fee bound is separate from the reserve-ratio haircut: below full collateralization the protocol keeps redemption enabled but pays out at reserve divided by circulating ZSD, which the capacity model rather than the cost model represents.",
       ],
     }),
     "usdn-smardex": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
       outputAssets: ["asset:wsteth"],
-      settlementModel: "days",
+      settlementModel: "same-day",
       executionModel: "rules-based-nav",
       outputAssetType: "bluechip-collateral",
       costModel: fixedFee(
@@ -1012,81 +979,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "supply-full is the eventual system bound, not a guaranteed hot buffer: same-block capacity depends on current open Troves and their collateral.",
         "Capacity scope reviewed 2026-10-07: entire-system debt and TCR/MCR establish liabilities and a system gate, not immediately redeemable net debt. Below-MCR troves, gas compensation, minimum-net-debt constraints and partial-redemption termination prevent using system debt as executable capacity. The configured HBAR route remains supply-full/documented-bound eventual-only until an exact eligible-trove or request observer exists.",
         "Fee ceiling reviewed 2026-10-07: the registry identifies HCHF token 0.0.6070123 and source version 30f7253f635f6015267b0fcdb5554d259b76e5db; _calcRedemptionRate caps the dynamic protocol charge at 100%. This adverse ceiling does not claim a current fee or include Hedera network costs.",
-      ],
-    }),
-    "euro3-3a-dao": defineCollateralConfig({
-      outputAssetType: "mixed-collateral",
-      outputAssets: [
-        "asset:wmatic",
-        "asset:usdc.e",
-        "asset:weth",
-        "asset:wbtc",
-        "asset:wsteth",
-        "asset:dai",
-        "asset:meusdc",
-        "asset:meusdt",
-        "asset:meweth",
-        "asset:mewsteth",
-        "asset:mewbtc",
-      ],
-      capacityModel: {
-        kind: "supply-ratio",
-        ratio: 0.40290081,
-        confidence: "heuristic",
-        basis: "full-system-eventual",
-      },
-      costModel: documentedVariableFee(
-        "Polygon Vault.calcRedeem charges floor(oracle-valued collateral * redemptionRate / 1e18), with the factory setter capped at 1%. Linea first adds floor(oracle-valued collateral * redemptionKickback / 1e18), then charges floor(that increased amount * redemptionRate / 1e18); its factory redemptionRate is capped at 10%, but VaultExtraSettings.setRedemptionKickback has no numerical cap. The complete caller payment is debtRepaid plus feeCollected. A historical zero redemptionRate is neither a complete Linea cost observation nor a permanent route-wide fee ceiling; exact vault, collateral, current parameters, valuation and gas require same-notional producer observation",
-        "formula",
-      ),
-      reviewedAt: "2026-08-13",
-      docs: [
-        sourceRef("3A DAO redemptions", "https://docs.3adao.org/3a-protocol/protocol-documentation/lending/redemptions", [
-          "route",
-          "access",
-          "fees",
-        ]),
-        sourceRef(
-          "3A DAO collateral interaction reference",
-          "https://docs.3adao.org/3a-protocol/technical-documentation/smart-contracts/interacting-with-contracts/adding-and-removing-collateral",
-          ["route", "settlement"],
-        ),
-        sourceRef("3A DAO EURO3 price stability", "https://docs.3adao.org/3a-protocol/protocol-documentation/euro3-coin/euro3-price-stability", [
-          "route",
-        ]),
-        sourceRef(
-          "Polygon contract registry",
-          "https://docs.3adao.org/3a-protocol/technical-documentation/smart-contracts/polygon-mainnet-contracts",
-          ["route", "access"],
-        ),
-        sourceRef(
-          "Linea contract registry",
-          "https://docs.3adao.org/3a-protocol/technical-documentation/smart-contracts/linea-mainnet-contracts",
-          ["route", "access"],
-        ),
-        sourceRef("Polygon EURO3 token RPC", "https://polygon-rpc.com", ["capacity"]),
-        sourceRef("Linea EURO3 token and factory RPC", "https://rpc.linea.build", ["capacity"]),
-        sourceRef(
-          "Polygon factory and vault verified redemption source",
-          "https://sourcify.dev/server/v2/contract/137/0x4760847023fa0833221ae76e01db1e483a5d20e0?fields=sources,abi",
-          ["route", "fees", "access"],
-        ),
-        sourceRef(
-          "Linea factory and vault verified redemption source",
-          "https://sourcify.dev/server/v2/contract/59144/0x65c6fd9b3a2a892096881e28f07c732ed128893e?fields=sources",
-          ["route", "fees", "access"],
-        ),
-        sourceRef(
-          "Linea VaultExtraSettings verified uncapped redemption kickback setter",
-          "https://sourcify.dev/server/v2/contract/59144/0xaaac30148e8cfe185d7f04291e95209891db1426?fields=sources",
-          ["route", "fees"],
-        ),
-      ],
-      notes: [
-        "EURO3 holders can deposit EURO3 into another user's eligible vault and receive its collateral less the redemption fee; the route is gated by the vault health-factor condition rather than being a generic issuer buyback.",
-        "The 0.40290081 capacity ratio is the reviewed Polygon snapshot of eligible vault debt against total EURO3 debt, so it is a heuristic current-debt share and an eventual-system bound rather than a fixed liquidity guarantee.",
-        "Fee formula source review 2026-10-10T23:35:34Z by Sol curation campaign 2026-10-11 (L63ScrvUSD): Polygon's 1% redemptionRate cap and Linea's 10% redemptionRate cap do not establish one combined-route ceiling. Linea's separate uncapped redemptionKickback increases the oracle-valued principal before the redemption fee is applied. No current parameter, executable quote, all-in cost or fee-free route is inferred from the earlier zero redemptionRate observations.",
-        "The reviewed deployments are Polygon and Linea; Base was not present in the official registries checked and is intentionally not implied by this config.",
+        "Reviewed 2026-12-23: because open allowances to HLiquity's contracts can be swept, a safe redemption by an ordinary account needs the approval and the redemption in one atomic batch. Hedera plans to stop supporting contract calls inside batches in March 2027, so re-review this route before then.",
       ],
     }),
     "jpydf-deltaforesight": defineReviewedCollateralConfig("2026-11-27", {
@@ -1140,7 +1033,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       capacityModel: { kind: "unquantified" },
       routeStatus: "unknown",
       outputAssetType: "mixed-collateral",
-      outputAssets: ["asset:bnb", "asset:slisbnb"],
+      outputAssets: ["asset:slisbnb"],
       costModel: fixedFee(
         50,
         "Sigma Money PoolManager.getRedeemFeeRatio() reads 5,000,000 on a 1e9 scale (50 bps / 0.5%), matching published Risk Parameters; gas and SY-clisBNB unwrapping to slisBNB are separate.",
@@ -1155,8 +1048,8 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         sourceRef("Sigma Money Fee Structure", "https://docs.sigma.money/sigma-money-mechanism/fee-structure", ["fees"]),
       ],
       notes: [
-        "Modeled 2026-11-27 as Sigma Money's PoolManager.redeem(pool, debts, minColls) rail on BSC, which burns caller bnbUSD and pays WBNB (0xbb4cdb...) from the WBNB long pool or SY-clisBNB (0x8b9856..., unwrappable to slisBNB) from the SY-clisBNB long pool at the oracle max/anchor price minus a 50 bps fee, capped at 20% of each tick per call (maxRedeemRatioPerTick = 200,000,000 / 1e9).",
-        "Redemption is conditionally gated by PoolConfiguration.isRedeemAllowed() (below-peg threshold 0.998, which read false at BSC block 136026125 when Curve price was 1.0002). At BSC block 139719167 (2026-12-16T17:12:23Z) both pools' priceOracle() pointed to replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, whose getPrice(), getLiquidatePrice() and getRedeemPrice() returned the Chainlink BNB/USD value 419.25794386; the original BNBPriceOracle contracts still revert expired because Binance Oracle BNB/USD has not updated since 2026-10-14T07:46:07Z, but the pools no longer read them. The replacement oracle's source is not verified on Sourcify, and executable same-notional telemetry has not been observed, so route status remains unknown and capacity unquantified.",
+        "Sigma Money PoolManager.redeem(pool, debts, minColls) on BSC burns caller bnbUSD (minimum 100 bnbUSD) and pays pool collateral at the oracle redeem price minus a 50 bps fee, capped at 20% of each tick per call (maxRedeemRatioPerTick = 200,000,000 / 1e9). A pool whose debt is at least its collateral value rejects redemption: the under-collateralized WBNB long pool (0x31c464cfe506d44ceaa86c05cdbb94b5c94f70fb) reverts ErrorPoolUnderCollateral. Only SY-clisBNB (0x8b98563d66b74e5a644bff78fc72c86bba847a29, unwrappable to slisBNB) from the SY-clisBNB long pool (0xe8a16f808412c4341f692b49c81d64c374187b7d, 4,356.29 bnbUSD of debt at BSC block 140904630, 2026-12-22) can be paid out, and only while the below-peg gate described in the next note is open.",
+        "Redemption is conditionally gated by PoolConfiguration.isRedeemAllowed() (below-peg threshold 0.998, which read false at BSC block 136026125 when Curve price was 1.0002). At BSC block 139719167 (2026-12-16T17:12:23Z) both pools' priceOracle() pointed to replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, whose getPrice(), getLiquidatePrice() and getRedeemPrice() returned the Chainlink BNB/USD value 419.25794386; the original BNBPriceOracle contracts still revert expired because Binance Oracle BNB/USD has not updated since 2026-10-14T07:46:07Z, but the pools no longer read them. The replacement oracle reads the same Chainlink BNB/USD feed for both of its price inputs, and executable same-notional telemetry has not been observed, so route status remains unknown and capacity unquantified.",
       ],
     }),
   }),

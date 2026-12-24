@@ -7,16 +7,23 @@ export type StaticGuardId =
   | "g4-json-parse-assertions"
   | "inline-escape-comments";
 
-export type GuardBaselineMap = Record<string, Record<string, number>>;
+export interface GuardBaselineEntry {
+  count: number;
+  reason: string;
+  kind?: string;
+  fingerprints?: string[];
+}
 
-export interface StaticGuardBaselineDocument {
-  schemaVersion: 1;
-  guards: Record<StaticGuardId, GuardBaselineMap>;
+export type GuardBaselineMap<T = number | GuardBaselineEntry> = Record<string, Record<string, T>>;
+
+export interface StaticGuardBaselineDocument<T = number | GuardBaselineEntry> {
+  schemaVersion: 1 | 2 | 3;
+  guards: Record<StaticGuardId, GuardBaselineMap<T>>;
 }
 
 /** A base revision may predate a guard; the ratchet skips sections it lacks. */
 export interface RatchetBaselineDocument {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2 | 3;
   guards: Partial<Record<StaticGuardId, GuardBaselineMap>>;
 }
 
@@ -30,6 +37,9 @@ export interface StaleBaselineViolation {
 export const STATIC_GUARD_BASELINE_PATH: string;
 export const STATIC_GUARD_IDS: readonly StaticGuardId[];
 
+export function siteFingerprint(rule: string, snippet: string): string;
+export function guardSiteFingerprint(site: { rule: string; text: string; snippet?: string }): string;
+export function failOpenSiteFingerprint(rule: string, lines: readonly string[], index: number): string;
 export function normalizeBaselineFilePath(filePath: string): string;
 export function getStaticGuardBaselineDigest(cwd?: string): string;
 export function hasStaticGuardBaselineEntry(filePath: string, cwd?: string): boolean;
@@ -41,7 +51,11 @@ export function validateStaticGuardBaselineDocument(
 ): RatchetBaselineDocument;
 export function loadStaticGuardBaselines(
   cwd?: string,
-  options?: { required?: boolean },
+  options?: { required?: boolean; rich?: false },
+): StaticGuardBaselineDocument<number>;
+export function loadStaticGuardBaselines(
+  cwd: string | undefined,
+  options: { required?: boolean; rich: true },
 ): StaticGuardBaselineDocument;
 export function getFileBaselineRules(
   guardId: StaticGuardId,
@@ -56,6 +70,7 @@ export function applyGuardBaselineToViolations<T extends { file: string; line: n
     cwd?: string;
     baseline?: GuardBaselineMap;
     coveredRoots?: readonly string[];
+    coveredRules?: readonly string[];
     checkStale?: boolean;
     required?: boolean;
   },

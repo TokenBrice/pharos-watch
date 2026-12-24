@@ -1,0 +1,296 @@
+{
+  "entries": [
+    {
+      "_order": 774,
+      "id": "uw-usdb-blast-a341c86e1ac1a806",
+      "assetId": "usdb-blast",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:c935695f82311df07869bad5",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:21:48Z",
+      "reviewer": "RS-012 research sprint 2026-10-29 (reserve liquidity renewal, pinned block 26300000)",
+      "sourcesRefs": [
+        "source:889aa08173c6c971b4694c63",
+        "source:7392d562cf57a89f5438096e",
+        "source:a7477d197ba1fd186f4da9d4",
+        "source:ee01e5a1db21a7a302f3a8d3",
+        "source:b9d898ce01a522e4915188d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1feeffcf155ccd38017bd421",
+        "surface:7e8bd3d8ddb252a24bc39943",
+        "surface:bcefc326a2916898d03639ab",
+        "surface:d529f38682dfef66ebdbc93d",
+        "surface:e073703c21765f588087b0e6",
+        "surface:44958d5837c03e2e3ba391c9",
+        "surface:b0600824ed680e08a0e8019b"
+      ],
+      "rationale": "No maximum liquidityHorizon is published for the whole DSR/DAI yield-manager position behind USDB. The current operator surfaces publish only holder bridge timing: a staged contract-holder withdrawal (prove, 1-day challenge, USD-queue processing up to 1 day after finalizing, recipient claim), a generic approximate seven-day transfer estimate, and a wind-down notice saying withdrawals take about 1 day. None is a reserve-position liquidation or realization maximum, and no reserve unwinding schedule or deadline accompanies the wind-down. At Ethereum block 26300000 (2026-10-29T17:49:23Z) the manager proxy points to a newer implementation (0xf0420dde455814950c79717207df9e07ce0bf725, VERSION 1.0.0) owned by the 3-of-5 Safe 0x4f72ee94b8ba3be7f886565d3583a7f636c58b05, superseding the implementation and owner recorded in the 2026-10-03 entry; provider enumeration reverts under the prior ABI, so provider inventory is unavailable rather than absent and the earlier admin-gated-unstake characterisation is not asserted for this code. Neither immediate nor seven-days is justified."
+    },
+    {
+      "_order": 1474,
+      "id": "rs-012-usdb-blast-exit-cost-20261029",
+      "assetId": "usdb-blast",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:usdb-blast:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:06Z",
+      "reviewer": "RS-012 research sprint 2026-10-29 (exit-route settlement+cost)",
+      "sourcesRefs": [
+        "source:fc393dc2c0a0f68736d617f5",
+        "source:0c46619a08e907c86fc57c32"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:44958d5837c03e2e3ba391c9",
+        "surface:1feeffcf155ccd38017bd421",
+        "surface:bcefc326a2916898d03639ab",
+        "surface:45d8bd0def09c7b88feda28f",
+        "surface:6247a1ab153278636cb61781",
+        "surface:707203351981aec5af75e0bf",
+        "surface:4eca68bc8e7b52025e29492d",
+        "surface:cec8789ca34714c8ba327024",
+        "surface:40c3b3fe6b814d9339b4da3d",
+        "surface:b0600824ed680e08a0e8019b"
+      ],
+      "rationale": "No fee, spread, or all-in cost term is published for USDB-to-DAI redemption. The contract-holder guide discloses only that the payout is computed from the USD withdrawal queue checkpoint's share price and can be slightly less than the amount withdrawn only if the underlying yield had an uncovered loss; a scan of the whole 89-page Blast documentation corpus finds fee references only to gas and sequencer fees, gas claim rates and governance compensation, with no withdrawal or redemption fee schedule, amount, formula, or explicit zero-fee commitment. A relative loss pass-through with no bound is not a same-notional cost datum."
+    },
+    {
+      "_order": 1475,
+      "id": "rs-012-usdb-blast-exit-settlement-20261029",
+      "assetId": "usdb-blast",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:usdb-blast:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:06Z",
+      "reviewer": "RS-012 research sprint 2026-10-29 (exit-route settlement+cost)",
+      "sourcesRefs": [
+        "source:f272853b6454e92af2915bb0",
+        "source:18c824859015d4d952b6376c",
+        "source:3a7c9fec0a77e2b3661ebc6b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:44958d5837c03e2e3ba391c9",
+        "surface:1feeffcf155ccd38017bd421",
+        "surface:bcefc326a2916898d03639ab",
+        "surface:45d8bd0def09c7b88feda28f",
+        "surface:6247a1ab153278636cb61781",
+        "surface:707203351981aec5af75e0bf",
+        "surface:4eca68bc8e7b52025e29492d",
+        "surface:cec8789ca34714c8ba327024",
+        "surface:40c3b3fe6b814d9339b4da3d",
+        "surface:b0600824ed680e08a0e8019b"
+      ],
+      "rationale": "No enforceable same-notional settlement maximum is published for the canonical USDB-to-DAI bridge route. The contract-holder guide publishes only staged waits: ready-to-prove up to ~1 hour, a 1-day challenge period, then USD withdrawal-queue processing up to 1 day after finalizing, ending in a claim the recipient must submit itself. The bridge FAQ still states approximately 7 days for Blast-to-Ethereum transfers, and the current wind-down notice says withdrawals take about 1 day. These statements are approximate, mutually inconsistent, and none is a contractual or unconditional elapsed maximum, deadline, or completion SLA; the reviewed route config (2026-10-11) records the same finding and deliberately authors no numeric settlement bound. Approximate operational waits are not a calendar-second settlement SLA."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1778,
+      "id": "source:fc393dc2c0a0f68736d617f5",
+      "value": {
+        "url": "https://docs.blast.io/withdrawals/usdb-from-contracts",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Withdraw Your USDB — claim step note",
+        "excerpt": "The amount paid out is calculated from the queue checkpoint's share price. It can be slightly less than the amount withdrawn only if the underlying yield had an uncovered loss.",
+        "assertion": "The guide discloses a checkpoint-share-price payout with an uncovered-yield-loss pass-through, but publishes no redemption fee, spread, fixed deduction, or all-in cost bound."
+      }
+    },
+    {
+      "_order": 1779,
+      "id": "source:0c46619a08e907c86fc57c32",
+      "value": {
+        "url": "https://docs.blast.io/llms-full.txt",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Whole-corpus scan of the 89-page Blast documentation set for fee/withdrawal-fee/redemption-fee terms",
+        "excerpt": "Existing L2s like Optimism and Arbitrum keep sequencer fees for themselves. Blast redirects sequencer fees to the dapps that induced them",
+        "assertion": "Every fee reference in the published documentation corpus concerns gas/sequencer fees, gas claim rates, or governance compensation; no USDB-to-DAI withdrawal or redemption fee schedule, amount, formula, or explicit zero-fee commitment appears anywhere in the corpus."
+      }
+    },
+    {
+      "_order": 1780,
+      "id": "source:f272853b6454e92af2915bb0",
+      "value": {
+        "url": "https://docs.blast.io/withdrawals/usdb-from-contracts",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "How It Works — USD withdrawal queue and claim",
+        "excerpt": "Once Blast has processed the USD withdrawal queue, up to 1 day after finalizing, your recipient claims the DAI.",
+        "assertion": "The route-specific guide publishes staged waits (ready-to-prove up to ~1 hour, a 1-day challenge period, then USD withdrawal-queue processing up to 1 day after finalizing) ending in a recipient-submitted claimWithdrawal; it states no unconditional elapsed maximum, deadline, or completion SLA for the whole USDB-to-DAI redemption."
+      }
+    },
+    {
+      "_order": 1781,
+      "id": "source:18c824859015d4d952b6376c",
+      "value": {
+        "url": "https://docs.blast.io/building/bridges/faq",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "FAQ — 'How long does it take to transfer from Blast to Ethereum mainnet?'",
+        "excerpt": "Transferring from Blast to Ethereum takes approximately 7 days. This is a security feature designed to help secure Blast.",
+        "assertion": "The only end-to-end figure on the bridge FAQ is approximate and roughly seven days, contradicting the staged guidance; an approximate figure is not an enforceable settlement maximum."
+      }
+    },
+    {
+      "_order": 1782,
+      "id": "source:3a7c9fec0a77e2b3661ebc6b",
+      "value": {
+        "url": "https://blast.io/en/bridge",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Wind-down bridge notice",
+        "excerpt": "Please bridge your assets back to Ethereum as soon as possible. Withdrawals take about 1 day.",
+        "assertion": "The issuer's current bridge notice gives an approximate elapsed estimate during wind-down and publishes no enforceable deadline, priority ordering, or completion guarantee."
+      }
+    },
+    {
+      "_order": 1783,
+      "id": "source:889aa08173c6c971b4694c63",
+      "value": {
+        "url": "https://docs.blast.io/withdrawals/usdb-from-contracts",
+        "observedAt": "2026-10-29T19:20:48Z",
+        "datumAsOf": null,
+        "location": "How It Works — USD withdrawal queue and claim",
+        "excerpt": "Once Blast has processed the USD withdrawal queue, up to 1 day after finalizing, your recipient claims the DAI.",
+        "assertion": "The withdrawal path is a staged holder claim (prove, 1-day challenge, USD-queue processing up to 1 day, recipient claim); it publishes no maximum interval for realizing the whole USDYieldManager reserve position."
+      }
+    },
+    {
+      "_order": 1784,
+      "id": "source:7392d562cf57a89f5438096e",
+      "value": {
+        "url": "https://docs.blast.io/building/bridges/mainnet",
+        "observedAt": "2026-10-29T19:20:48Z",
+        "datumAsOf": null,
+        "location": "How to withdraw from Blast",
+        "excerpt": "Withdrawals take approximately 7 days to complete.",
+        "assertion": "A generic approximate withdrawal estimate is not a reserve-position liquidation or realization maximum."
+      }
+    },
+    {
+      "_order": 1785,
+      "id": "source:a7477d197ba1fd186f4da9d4",
+      "value": {
+        "url": "https://blast.io/en/bridge",
+        "observedAt": "2026-10-29T19:20:48Z",
+        "datumAsOf": null,
+        "location": "Wind-down bridge notice",
+        "excerpt": "Please bridge your assets back to Ethereum as soon as possible. Withdrawals take about 1 day.",
+        "assertion": "The wind-down notice gives an approximate holder withdrawal estimate only; no reserve unwinding schedule, deadline, or realization maximum is published."
+      }
+    },
+    {
+      "_order": 1786,
+      "id": "source:ee01e5a1db21a7a302f3a8d3",
+      "value": {
+        "url": "https://docs.blast.io/about-blast",
+        "observedAt": "2026-10-29T19:20:48Z",
+        "datumAsOf": null,
+        "location": "T-Bill Yield",
+        "excerpt": "USDB can be redeemed for DAI when bridging back to Ethereum.",
+        "assertion": "Discloses the DAI backing and redemption route, not an unconditional whole-position reserve realization horizon."
+      }
+    },
+    {
+      "_order": 1787,
+      "id": "source:b9d898ce01a522e4915188d8",
+      "value": {
+        "url": "https://eth.blockscout.com/address/0xa230285d5683C74935aD14c446e137c8c8828438",
+        "observedAt": "2026-10-29T19:20:48Z",
+        "datumAsOf": "2026-10-29T17:49:23Z",
+        "location": "Pinned reads at Ethereum block 26300000: EIP-1967 implementation slot, owner(), TOKEN(), totalValue(), availableBalance(), getProviderCount()",
+        "excerpt": "0x000000000000000000000000f0420dde455814950c79717207df9e07ce0bf725",
+        "assertion": "At block 26300000 the USDYieldManager proxy points to implementation 0xf0420dde455814950c79717207df9e07ce0bf725 (VERSION 1.0.0), not the previously reviewed 0xeCDdf748A60E23609c07AF6CA3856744B139B911; owner() is the 3-of-5 Safe 0x4f72ee94b8ba3be7f886565d3583a7f636c58b05, TOKEN() is DAI, totalValue() is 8,943,356.93 DAI, availableBalance() is 0, and getProviderCount()/getProvider(uint256) revert because the provider-enumeration ABI changed. Provider inventory is therefore unavailable at the pin, not absent, and no current implementation-level realization deadline was established."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2147,
+      "id": "surface:b0600824ed680e08a0e8019b",
+      "value": "https://blast.io/en/bridge"
+    },
+    {
+      "_order": 2149,
+      "id": "surface:4eca68bc8e7b52025e29492d",
+      "value": "https://metalayerlabs.mintlify.app/about-blast.md"
+    },
+    {
+      "_order": 2950,
+      "id": "surface:44958d5837c03e2e3ba391c9",
+      "value": "https://docs.blast.io/llms-full.txt"
+    },
+    {
+      "_order": 2951,
+      "id": "surface:1feeffcf155ccd38017bd421",
+      "value": "https://docs.blast.io/withdrawals/usdb-from-contracts"
+    },
+    {
+      "_order": 2952,
+      "id": "surface:bcefc326a2916898d03639ab",
+      "value": "https://docs.blast.io/building/bridges/faq"
+    },
+    {
+      "_order": 2953,
+      "id": "surface:45d8bd0def09c7b88feda28f",
+      "value": "https://metalayerlabs.mintlify.app/withdrawals/withdraw-to-ethereum.md"
+    },
+    {
+      "_order": 2954,
+      "id": "surface:6247a1ab153278636cb61781",
+      "value": "https://metalayerlabs.mintlify.app/building/bridges/mainnet.md"
+    },
+    {
+      "_order": 2955,
+      "id": "surface:707203351981aec5af75e0bf",
+      "value": "https://metalayerlabs.mintlify.app/building/contracts.md"
+    },
+    {
+      "_order": 2956,
+      "id": "surface:cec8789ca34714c8ba327024",
+      "value": "https://metalayerlabs.mintlify.app/using-blast.md"
+    },
+    {
+      "_order": 2957,
+      "id": "surface:40c3b3fe6b814d9339b4da3d",
+      "value": "https://metalayerlabs.mintlify.site/llms.txt"
+    },
+    {
+      "_order": 2958,
+      "id": "surface:7e8bd3d8ddb252a24bc39943",
+      "value": "https://docs.blast.io/building/bridges/mainnet"
+    },
+    {
+      "_order": 2959,
+      "id": "surface:d529f38682dfef66ebdbc93d",
+      "value": "https://docs.blast.io/about-blast"
+    },
+    {
+      "_order": 2960,
+      "id": "surface:e073703c21765f588087b0e6",
+      "value": "https://docs.blast.io/building/contracts"
+    }
+  ]
+}

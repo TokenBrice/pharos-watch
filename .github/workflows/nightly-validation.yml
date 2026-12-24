@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly-validation
+  group: nightly-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,6 +28,9 @@ jobs:
           bootstrap-history: "true"
           node-modules-cache: "true"
           static-cache: "true"
+      - name: Run Python maintenance tests
+        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+        run: python3 -m unittest discover -s scripts/maintenance/__tests__ -p 'test_*.py'
       - run: npm run lint
         id: lint
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
@@ -43,7 +46,7 @@ jobs:
           path: |
             .cache/eslint
             *.tsbuildinfo
-            worker/*.tsbuildinfo
+            .cache/tsbuildinfo/
           key: ${{ steps.workspace.outputs.static-cache-key }}
       - run: npm run lint:typed
         id: lint-typed
@@ -289,9 +292,19 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         with:
           node-modules-cache: "true"
+      - name: Verify isolated public runtime
+        id: public-runtime
+        env:
+          WORKER_SMOKE_ISOLATED: "true"
+          WORKER_SMOKE_MODE: runtime
+        run: npm run validate:worker-smoke
+      - name: Verify isolated Heavy neutral admission
+        if: ${{ !cancelled() && steps.public-runtime.outcome != 'skipped' }}
+        run: npm run validate:worker-heavy-runtime-smoke
       # Shuffled in one shared module cache: the PR tier runs these files
       # non-isolated in a fixed order, so only this run explores other orders.
       - name: Run the classified worker-shared files shared and shuffled
+        if: ${{ !cancelled() && steps.public-runtime.outcome != 'skipped' }}
         run: npm test -- --project worker-shared --sequence.shuffle --sequence.seed=${{ github.run_id }}
 
   worker-shared-isolated:
@@ -448,86 +461,28 @@ jobs:
     name: Nightly red issue
     needs: [full-static, full-tests, safety-map-render, v9-resource, v9-monotonicity, lighthouse, web-vitals, test-timings, test-plan-parity, worker-shared-stability, worker-shared-isolated]
     if: ${{ always() && github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: nightly-validation-red-publication
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       issues: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      FULL_STATIC_RESULT: ${{ needs.full-static.result }}
-      FULL_TESTS_RESULT: ${{ needs.full-tests.result }}
-      SAFETY_MAP_RENDER_RESULT: ${{ needs.safety-map-render.result }}
-      V9_RESOURCE_RESULT: ${{ needs.v9-resource.result }}
-      V9_MONOTONICITY_RESULT: ${{ needs.v9-monotonicity.result }}
-      LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
-      WEB_VITALS_RESULT: ${{ needs.web-vitals.result }}
-      TEST_TIMINGS_RESULT: ${{ needs.test-timings.result }}
-      TEST_PLAN_PARITY_RESULT: ${{ needs.test-plan-parity.result }}
-      WORKER_SHARED_STABILITY_RESULT: ${{ needs.worker-shared-stability.result }}
-      WORKER_SHARED_ISOLATED_RESULT: ${{ needs.worker-shared-isolated.result }}
     steps:
-      - name: Upsert the nightly-red issue
-        # One owned issue tracks the nightly state: failed leaves are listed
-        # while it is red, and a green run closes it with the run link.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Reconcile nightly validation issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
-          set -u
-          failed=()
-          cancelled=false
-          for entry in \
-            "full-static:${FULL_STATIC_RESULT}" \
-            "full-tests:${FULL_TESTS_RESULT}" \
-            "safety-map-render:${SAFETY_MAP_RENDER_RESULT}" \
-            "v9-resource:${V9_RESOURCE_RESULT}" \
-            "v9-monotonicity:${V9_MONOTONICITY_RESULT}" \
-            "lighthouse:${LIGHTHOUSE_RESULT}" \
-            "web-vitals:${WEB_VITALS_RESULT}" \
-            "test-timings:${TEST_TIMINGS_RESULT}" \
-            "test-plan-parity:${TEST_PLAN_PARITY_RESULT}" \
-            "worker-shared-stability:${WORKER_SHARED_STABILITY_RESULT}" \
-            "worker-shared-isolated:${WORKER_SHARED_ISOLATED_RESULT}"; do
-            job="${entry%:*}"
-            result="${entry##*:}"
-            case "${result}" in
-              # Skipped lanes (e.g. web-vitals without a GA4 property) are green.
-              success|skipped) ;;
-              # A cancelled run is incomplete evidence: neither open nor close.
-              cancelled) cancelled=true ;;
-              *) failed+=("${job} (${result})") ;;
-            esac
-          done
-          if [[ "${cancelled}" == "true" ]]; then
-            echo "Nightly run was cancelled; leaving the ci:nightly-red issue unchanged."
-            exit 0
-          fi
-          gh label create "ci:nightly-red" --color B60205 \
-            --description "Nightly validation is failing" --force >/dev/null 2>&1 || true
-          open_issues="$(gh issue list --label ci:nightly-red --state open --limit 20 \
-            --json number,title --jq '.[] | select(.title == "Nightly validation is red") | .number')"
-          body_file="${RUNNER_TEMP}/nightly-red.md"
-          if (( ${#failed[@]} > 0 )); then
-            {
-              echo "Nightly validation failed."
-              echo
-              echo "Failed jobs:"
-              for job in "${failed[@]}"; do echo "- ${job}"; done
-              echo
-              echo "Run: ${RUN_URL}"
-            } > "${body_file}"
-            if [[ -n "${open_issues}" ]]; then
-              while IFS= read -r issue_number; do
-                gh issue comment "${issue_number}" --body-file "${body_file}"
-              done <<< "${open_issues}"
-            else
-              gh issue create --title "Nightly validation is red" --label ci:nightly-red --body-file "${body_file}"
-            fi
-          else
-            # Close only when every needed leaf is success or skipped; a
-            # cancelled run returned above without touching the issue.
-            while IFS= read -r issue_number; do
-              [[ -n "${issue_number}" ]] || continue
-              gh issue close "${issue_number}" --comment "Nightly validation is green again: ${RUN_URL}"
-            done <<< "${open_issues}"
-          fi
+          printf '%s' "$NEEDS_JSON" > "$RUNNER_TEMP/needs.json"
+          node scripts/ci/upsert-red-issue.ts --lane nightly --execute --run-url "$RUN_URL" --summary-file "$RUNNER_TEMP/needs.json"

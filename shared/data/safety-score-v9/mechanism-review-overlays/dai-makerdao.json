@@ -1,0 +1,114 @@
+{
+  "overlays": [
+    {
+      "_order": 139,
+      "assetId": "dai-makerdao",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Sky collateral liquidation documentation (Dog/Clipper Dutch auctions, instant settlement, flash lending of collateral, keeper tip/chip incentives, per-ilk and global Hole, four-stage circuit breaker)",
+          "url": "https://developers.skyeco.com/protocol/vaults/collateral-liquidation/"
+        },
+        {
+          "label": "Sky Vow documentation (surplus buffer, debt queue, debt auctions (disabled on chain), surplus auctions)",
+          "url": "https://developers.skyeco.com/protocol/core/vow/"
+        },
+        {
+          "label": "Sky Spot documentation (per-ilk liquidation ratio mat, OSM-delayed price pokes into the Vat)",
+          "url": "https://developers.skyeco.com/protocol/core/spot/"
+        },
+        {
+          "label": "Sky LitePSM documentation (no-slippage DAI/USDS swaps against USDC, fees not activated)",
+          "url": "https://developers.skyeco.com/protocol/liquidity/litepsm/"
+        },
+        {
+          "label": "Block Analitica info-sky API /groups/overall/ (measured system collateral, debt, and collateral ratio, backend of the official Sky Ecosystem dashboard)",
+          "url": "https://info-sky.blockanalitica.com/groups/overall/"
+        },
+        {
+          "label": "Block Analitica info-sky API /buffer/ (measured aggregate capital buffer and Sky surplus on 2026-07-20)",
+          "url": "https://info-sky.blockanalitica.com/buffer/"
+        },
+        {
+          "label": "Block Analitica info-sky API /backstop/ (measured aggregate backstop capital on 2026-07-20)",
+          "url": "https://info-sky.blockanalitica.com/backstop/"
+        },
+        {
+          "label": "Sky Chainlog active deployment registry (MCD_LITE_PSM_USDC_A and POCKET addresses)",
+          "url": "https://chainlog.sky.money/api/mainnet/active.json"
+        },
+        {
+          "label": "MCD_VAT verified contract read page",
+          "url": "https://etherscan.io/address/0x35D1b3F3D7966A1DFe207aa4514C12a259A0492B#readContract"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the Vat.debt, DAI.totalSupply, and LitePSM-pocket USDC balanceOf reads at blocks 25572072 and 25572214",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Sky archived End documentation (emergency shutdown, marked deprecated)",
+          "url": "https://developers.skyeco.com/archive/shutdown/shutdown/"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. System collateralization measured from the Block Analitica info-sky API (the backend of the official Sky Ecosystem dashboard at info.skyeco.com) on 2026-07-20: aggregate collateral 12,560,035,249.79 USD against aggregate debt 10,620,302,354.05 USD gives collateralizationRatio 1.182644 for the shared Sky core engine that issues both DAI and USDS. Cross-checked on-chain: at Ethereum block 25572072 Vat.debt() returned 12,052,377,988.53 (total DAI-denominated credit including accrued stability fees and Vow-held surplus, expected to exceed circulating supply) and DAI.totalSupply() returned 4,635,986,652.43; the USDS+DAI supply total is consistent with the API debt figure. Per-ilk collateralization parameters (Spot liquidation ratio mat, Vat debt ceilings, per-ilk Dog hole and a dedicated Clipper per ilk) are documented and governance-mutable through the Pause delay, supporting adequate collateralizationParameters and adequate branchIsolation in the parametric sense: risk admission is bounded per ilk by debt ceilings while bad debt mutualizes in one Vow by design. Liquidation 2.0 runs documented Dutch auctions with instant settlement and flash lending of collateral, so auctions are externally capitalized with no DAI-dedicated pool contractually committed to debt offset; liquidationCapacityRatio is therefore not applicable, and the documented mechanics plus keeper incentives and the four-stage circuit breaker support adequate liquidationMechanics. The backstop waterfall is collateral-auction proceeds, then any Vow surplus; flop debt auctions are disabled on chain (Vow.sump set to the maximum value since May 2025), so any further recapitalization requires a governance action. Backstop is limited: at Ethereum block 26691856 (2026-12-23) the Vow held 745,180,562 DAI against 792,668,211 DAI of unbacked debt, a net deficit of 47,487,649 DAI. Measured 2026-07-20 via info-sky /buffer/ and /backstop/: aggregate_backstop_capital 63,321,008.16 USD and aggregate_capital_buffer -9,659,749.97 USD (sky_surplus -93,197,048.58 USD offset by spark/grove/obex proxy balances of 39.3M/22.0M/22.2M USD). Sky's own archived documentation marks the End emergency-shutdown module deprecated and no unconditional recapitalization guarantee exists, so shutdownAndBadDebt is limited. DAI holders have no redemption claim on vault collateral, but the LitePSM documents permissionless no-slippage 1:1 DAI-to-USDC conversion with fees currently not activated, and the LitePSM USDC pocket held a measured 4,348,870,949.91 USDC at block 25572214 (about 94% of DAI supply), supporting adequate structuralRedemption as a deep, measured conversion facility rather than a collateral claim. NOT established: the per-ilk composition of the 12.56B USD collateral figure was not independently recomputed (Spark, Grove, Obex, and RWA allocations trust the dashboard's accounting), keeper liquidity depth under stress was not measured, and shutdown settlement terms remain unverified because End is deprecated.",
+      "metrics": {
+        "collateralizationRatio": 1.182644,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Sky liquidations are Dutch auctions settled by external keepers with documented flash lending of collateral; no DAI-dedicated pool is contractually committed to debt offset. The measured capital buffer and backstop capital are loss-absorption capital evidenced in the backstop component, not committed liquidation capacity.",
+          "sourceUrl": "https://developers.skyeco.com/protocol/vaults/collateral-liquidation/"
+        }
+      },
+      "analogousMetrics": {
+        "systemCollateralUsd": 12560035249.79,
+        "systemDebtUsd": 10620302354.05,
+        "aggregateBackstopCapitalUsd": 63321008.16,
+        "aggregateCapitalBufferUsd": -9659749.97,
+        "litePsmPocketUsdc": 4348870949.91
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-23T08:19:23Z",
+            "reviewer": "Pharos DAI mechanism component review 2026-12-23",
+            "rationale": "At Ethereum block 26691856 (2026-12-23) the Vow held 745,180,562 DAI against 792,668,211 DAI of unbacked debt, a net deficit of 47,487,649 DAI, so no surplus buffer stands behind the vaults. Vow.sump was set to the maximum value, so debt auctions cannot run and any recapitalization requires a governance action. Graded limited, matching usds-sky, which shares the same Vow.",
+            "sources": [
+              {
+                "label": "MCD_VAT verified contract: Vat.dai and Vat.sin of the Vow, pinned reads at Ethereum block 26691856",
+                "url": "https://etherscan.io/address/0x35D1b3F3D7966A1DFe207aa4514C12a259A0492B#readContract"
+              },
+              {
+                "label": "Sky Vow documentation (surplus buffer, debt queue, debt auctions (disabled on chain), surplus auctions)",
+                "url": "https://developers.skyeco.com/protocol/core/vow/"
+              }
+            ]
+          }
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "overlays": [
+    {
+      "_order": 404,
+      "assetId": "xgld-unitas",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-03",
+      "sources": [
+        {
+          "label": "XGLD primary mechanism",
+          "url": "https://docs.unitas.so/overview/xgld.md"
+        },
+        {
+          "label": "Verified XGLDToken source (equal BNB and Base runtime)",
+          "url": "https://basescan.org/address/0xea953ea6634d55dac6697c436b1e81a679db5882#code"
+        },
+        {
+          "label": "BNB XGLD deployment",
+          "url": "https://bscscan.com/address/0xe60106a5cab7e7c64830919d36ab20caaf50ac91"
+        },
+        {
+          "label": "XGLD Accountable gross venue/supply observations",
+          "url": "https://api-accountable.unitas.so/v1/dashboard?type=xgld"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "applicability": "unavailable",
+          "rationale": "Primary strategy docs do not publish a complete net position NAV and token-liability reconciliation including borrowed USDT, funding costs and residual obligations.",
+          "sourceUrl": "https://docs.unitas.so/overview/xgld.md"
+        },
+        "positionCustody": {
+          "applicability": "unavailable",
+          "rationale": "Accountable discloses Binance-dominant gross execution venue plus BNB assets. Immediate legal custodian, complete Fund Vault addresses, net provider allocation and continuity safeguards remain unpublished; OES venue mirroring is not direct Binance custody.",
+          "sourceUrl": "https://docs.unitas.so/overview/xgld.md"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "No complete current XAUt/USDT strategy inventory, debt LTV, encumbrance rights, reuse or creditor-priority allocation is published.",
+          "sourceUrl": "https://docs.unitas.so/overview/xgld.md"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Open 7-day happy-path XAUt redemption does not document exact stressed loss allocation, default priority or funded recovery resources.",
+          "sourceUrl": "https://docs.unitas.so/overview/xgld.md"
+        }
+      },
+      "notes": "Exact-token operational claim is bound to issuer deployments and fresh October 15 XGLD/6-decimal observations on all four registered chains, supporting the existing limited holderClaim only. Gross dashboard reserve ratios cannot establish zero borrowed debt or full net NAV. Parent XAUt reserve assurance cannot replace position-specific conservation, custody, encumbrance and recovery facts. The Accountable observation timestamped 2026-10-15T10:31:32.186Z attributes approximately 97.44% of $12386709.43 gross venue reserves to Binance; this supersedes the historical 95.1% location observation, not a legal-custodian or net-backing allocation. Borrowed USDT is not shown to be fully netted and program Copper/Ceffu claims remain USDu-context. The original overlay review date, metrics and component dispositions are retained; this note does not establish new favorable solvency evidence."
+    }
+  ]
+}

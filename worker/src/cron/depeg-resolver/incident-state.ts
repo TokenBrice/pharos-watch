@@ -68,24 +68,14 @@ export async function loadPendingPromotionConfirmationTimes(
 
   const outcomeByKey = new Map<string, number>();
   for (const row of result.rows) {
-    const key = pendingPromotionKey({
-      stablecoin_id: row.stablecoin_id,
-      peg_type: row.peg_type,
-      direction: row.direction,
-      started_at: row.first_seen_at,
-    });
+    const key = pendingPromotionKey({ ...row, started_at: row.first_seen_at });
     const current = outcomeByKey.get(key);
     if (current == null || row.outcome_at > current) outcomeByKey.set(key, row.outcome_at);
   }
 
   const byEventId = new Map<number, number>();
   for (const event of candidates) {
-    const confirmationAt = outcomeByKey.get(pendingPromotionKey({
-      stablecoin_id: event.stablecoin_id,
-      peg_type: event.peg_type,
-      direction: event.direction,
-      started_at: event.started_at,
-    }));
+    const confirmationAt = outcomeByKey.get(pendingPromotionKey(event));
     if (confirmationAt != null) byEventId.set(event.id, confirmationAt);
   }
   return { byEventId, error: null };

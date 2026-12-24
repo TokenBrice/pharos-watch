@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maximumBusinessDaySettlement, walkBusinessDaySettlement, BUSINESS_CALENDAR_BOUND_POLICY } from "../business-calendars";
+import { maximumBusinessDaySettlement, BUSINESS_CALENDAR_BOUND_POLICY } from "../business-calendars";
 import { REVIEWED_BUSINESS_CALENDARS } from "../../data/business-calendars/reviewed";
 import type { ReviewedBusinessCalendar } from "../../types/business-calendars";
 import { RedemptionBusinessDayTermsSchema, type RedemptionBusinessDayTerms } from "../../types/redemption";
@@ -27,33 +27,28 @@ describe("reviewed business-day completion bounds", () => {
     expect(maximumBusinessDaySettlement({ ...terms, businessDays: 10 }, clock,
       { from: "2026-12-18", to: "2026-12-18" }, { ...reviewed, holidays: reviewed.holidays.slice(0, 2) })).toMatchObject({ completionDate: "2027-01-06" });
   });
-  it("distinguishes requests before, at, and just after cutoff", () => {
-    const before = walkBusinessDaySettlement(terms, Date.parse("2026-10-09T15:59:59Z") / 1000, clock, calendar);
-    const at = walkBusinessDaySettlement(terms, Date.parse("2026-10-09T16:00:00Z") / 1000, clock, calendar);
-    const after = walkBusinessDaySettlement(terms, Date.parse("2026-10-09T16:00:01Z") / 1000, clock, calendar);
-    expect(before).toMatchObject({ state: "known", completionDate: "2026-10-12" });
-    expect(at).toMatchObject({ state: "known", completionDate: "2026-10-13" });
-    expect(after).toMatchObject({ state: "known", completionDate: "2026-10-13" });
+  it("maximizes across both sides of the cutoff", () => {
     const maximum = maximumBusinessDaySettlement(terms, clock, { from: "2026-10-09", to: "2026-10-09" }, calendar);
-    expect(maximum).toMatchObject({ state: "known", maximumElapsedSec: 4 * 86400 + 8 * 3600 });
+    expect(maximum).toMatchObject({ state: "known", completionDate: "2026-10-13", maximumElapsedSec: 4 * 86400 + 8 * 3600 });
   });
   it("accounts for weekend/holiday adjacency and closed-day submissions", () => {
     const reviewed = { ...calendar, holidays: ["2026-10-12"] };
-    expect(walkBusinessDaySettlement(terms, Date.parse("2026-10-09T16:00:01Z") / 1000, clock, reviewed)).toMatchObject({ completionDate: "2026-10-14" });
-    expect(walkBusinessDaySettlement(terms, Date.parse("2026-10-10T00:00:00Z") / 1000, clock, reviewed)).toMatchObject({ completionDate: "2026-10-14", maximumElapsedSec: 5 * 86400 });
+    expect(maximumBusinessDaySettlement(terms, clock, { from: "2026-10-09", to: "2026-10-09" }, reviewed)).toMatchObject({ completionDate: "2026-10-14", maximumElapsedSec: 5 * 86400 + 8 * 3600 });
+    expect(maximumBusinessDaySettlement(terms, clock, { from: "2026-10-10", to: "2026-10-10" }, reviewed)).toMatchObject({ completionDate: "2026-10-14", maximumElapsedSec: 5 * 86400 });
   });
   it("fails the entire bound when any submission walk crosses reviewed coverage", () => {
     const reviewed = { ...calendar, coverage: { from: "2026-10-01", to: "2026-10-13" } };
     expect(maximumBusinessDaySettlement(terms, clock, { from: "2026-10-09", to: "2026-10-12" }, reviewed)).toEqual({ state: "unknown", reason: "coverage-exceeded" });
     expect(maximumBusinessDaySettlement(terms, clock, undefined, reviewed)).toEqual({ state: "unknown", reason: "coverage-exceeded" });
-    expect(walkBusinessDaySettlement(terms, Date.parse("2026-09-30T10:00:00Z") / 1000, clock, reviewed)).toEqual({ state: "unknown", reason: "coverage-exceeded" });
+    expect(maximumBusinessDaySettlement(terms, clock, { from: "2026-09-30", to: "2026-09-30" }, reviewed)).toEqual({ state: "unknown", reason: "coverage-exceeded" });
     // End-of-day completion on the last covered day itself is allowed.
-    expect(walkBusinessDaySettlement(terms, Date.parse("2026-10-12T10:00:00Z") / 1000, clock, reviewed)).toMatchObject({ state: "known", completionDate: "2026-10-13" });
+    expect(maximumBusinessDaySettlement(terms, clock, { from: "2026-10-09", to: "2026-10-09" }, reviewed)).toMatchObject({ state: "known", completionDate: "2026-10-13" });
   });
   it("uses jurisdiction-specific weekends rather than assuming Saturday/Sunday", () => {
-    const submitted = Date.parse("2026-10-11T12:00:00Z") / 1000;
-    expect(walkBusinessDaySettlement({ ...terms, businessDays: 0 }, submitted, clock, { ...calendar, weekendDays: [5, 6] })).toMatchObject({ completionDate: "2026-10-11" });
-    expect(walkBusinessDaySettlement({ ...terms, businessDays: 0 }, submitted, clock, calendar)).toMatchObject({ completionDate: "2026-10-12" });
+    const sunday = { from: "2026-10-11", to: "2026-10-11" };
+    // Under a Friday/Saturday weekend Sunday is open, so an after-cutoff submission completes next day.
+    expect(maximumBusinessDaySettlement({ ...terms, businessDays: 0 }, clock, sunday, { ...calendar, weekendDays: [5, 6] })).toMatchObject({ state: "known", maximumElapsedSec: 86400 + 8 * 3600 });
+    expect(maximumBusinessDaySettlement({ ...terms, businessDays: 0 }, clock, sunday, calendar)).toMatchObject({ state: "known", maximumElapsedSec: 2 * 86400 });
   });
   it("computes elapsed UTC seconds across a DST fall-back, not days times 86400", () => {
     const local = { ...terms, cutoff: { time: "16:00", timezone: "America/New_York" } };
@@ -66,7 +61,8 @@ describe("reviewed business-day completion bounds", () => {
     const local = { ...terms, businessDays: 0, cutoff: { time: "16:00", timezone: "America/New_York" } };
     const julyClock = Date.parse("2026-07-01T12:00:00Z") / 1000;
     const reviewed = { ...REVIEWED_BUSINESS_CALENDARS["us-federal-reserve"], reviewedAt: "2026-07-01" };
-    expect(walkBusinessDaySettlement(local, Date.parse("2026-07-03T14:00:00Z") / 1000, julyClock, reviewed)).toMatchObject({ completionDate: "2026-07-03" });
+    // Friday 2026-07-03 (Independence Day observed for Board staff) is a Reserve Bank business day.
+    expect(maximumBusinessDaySettlement(local, julyClock, { from: "2026-07-03", to: "2026-07-03" }, reviewed)).toMatchObject({ state: "known", maximumElapsedSec: 3 * 86400 + 8 * 3600 });
   });
   it("does not extrapolate review age, future reviews, timezone identity or unknown cutoffs", () => {
     expect(maximumBusinessDaySettlement(terms, clock + BUSINESS_CALENDAR_BOUND_POLICY.reviewedMaxAgeSec + 1, undefined, calendar)).toEqual({ state: "unknown", reason: "calendar-review-stale" });
@@ -85,8 +81,6 @@ describe("reviewed business-day completion bounds", () => {
       cutoff: { time: null, timezone: "UTC", basis: "receipt-day" },
       accessPrerequisites: ["KYC completed and input delivered before eligible receipt"],
     };
-    expect(walkBusinessDaySettlement(receipt, Date.parse("2026-10-09T23:59:59Z") / 1000, clock, calendar))
-      .toMatchObject({ state: "known", completionDate: "2026-10-12" });
     expect(maximumBusinessDaySettlement(receipt, clock, { from: "2026-10-09", to: "2026-10-09" }, calendar))
       .toMatchObject({ state: "known", maximumElapsedSec: 4 * 86400 });
     expect(maximumBusinessDaySettlement({ ...receipt, conditional: true, conditions: ["Payment may be gated"] },
@@ -97,7 +91,7 @@ describe("reviewed business-day completion bounds", () => {
   it("counts the first open day after a closed-day EURI receipt", () => {
     const receipt = Date.parse("2026-12-24T22:00:00Z") / 1_000;
     const review = getRedemptionBackstopConfig("euri-banking-circle")!.v9RouteReviewTerms!;
-    expect(walkBusinessDaySettlement(review.businessDayTerms!, receipt, receipt))
+    expect(maximumBusinessDaySettlement(review.businessDayTerms!, receipt, { from: "2026-12-24", to: "2026-12-24" }))
       .toMatchObject({ state: "known", completionDate: "2027-01-04" });
   });
   it.each([

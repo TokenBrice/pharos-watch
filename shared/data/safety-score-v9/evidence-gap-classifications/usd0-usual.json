@@ -1,0 +1,164 @@
+{
+  "entries": [
+    {
+      "_order": 1227,
+      "id": "campaign-lane34-usd0-usual-reserve-composition",
+      "assetId": "usd0-usual",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:25Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane34Usual)",
+      "sourcesRefs": [
+        "source:e4b0b678ceb9fd2f05f32191",
+        "source:e174b9ca050d8977f9bc5902",
+        "source:a0926b1a9e32d88bbc17f109"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:276f7d18d4c3259bea275d1c",
+        "surface:f9c0079a8608eadf9443a66d",
+        "surface:0397e2b2d279b6bdb6daf1d3"
+      ],
+      "rationale": "The required current economic reserve composition is not disclosed in these primary surfaces. July 14 100% USYC and June 2025 issuer weights are historical, not refreshed. Existing October token-census evidence identifies circular USD0 loan claims; gross treasury balances and eligibility alone cannot net those claims into independent backing. Producer coverage remains a separate prerequisite; this C records the unestablished economic netting/denominator, not a pipeline failure."
+    },
+    {
+      "_order": 2172,
+      "id": "night-20261123-usd0-usyc-maturity",
+      "assetId": "usd0-usual",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:cbc021566de8cb202ab4917e",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:32:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-1)",
+      "sourcesRefs": [
+        "source:1b188e04e47712de8cd6312f",
+        "source:8c986559cd07c3e2fe94b538",
+        "source:5d143c6dd65f4ecfe0376b20"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d35adf467e8ee53eea5fe48",
+        "surface:c76a12eb767cee94996862bc",
+        "surface:b10d0d1f0fc489dc14483647",
+        "surface:cf93feaabc1930f232a18ecc",
+        "surface:65a11772ffbbfb285051050c",
+        "surface:7dd079345c892ebd0715ca53"
+      ],
+      "rationale": "The required datum is the contractual maximum maturity of the Hashnote USYC fund-share claim held in USD0 treasury (evm-branch-balances:ethereum:0x136471a34f6ef19fe571effc1ca711fdb8e49f2b, reserve:cbc021566de8cb202ab4917e), not the tenor of underlying Treasury bills or reverse repos. Public Circle, Hashnote, and Usual disclosures describe USYC as redeemable shares in Hashnote International Short Duration Yield Fund Ltd. (a CIMA-registered Cayman mutual fund), but the governing PPM/Offering Memorandum is private and not publicly posted. Consistent with existing classification uw-usyc-hashnote-c61d61b73e76bed2 on usyc-hashnote, neither a finite share maturity maximum nor a public governing-instrument open-ended clause can be verified from public primary documents."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1320,
+      "id": "source:e4b0b678ceb9fd2f05f32191",
+      "value": {
+        "url": "https://docs.usual.money/resources-and-ecosystem/risk-policy",
+        "observedAt": "2026-10-09T10:32:25Z",
+        "datumAsOf": null,
+        "location": "Liquidity Risk / Current collateral composition",
+        "excerpt": "Current collateral composition (as of June 2025)",
+        "assertion": "The published allocation is explicitly historical; the page is marked draft and cannot establish October 2026 independent-backing weights."
+      }
+    },
+    {
+      "_order": 1321,
+      "id": "source:e174b9ca050d8977f9bc5902",
+      "value": {
+        "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0/uzr.md",
+        "observedAt": "2026-10-09T10:32:25Z",
+        "datumAsOf": "2026-02-16",
+        "location": "Key Facts / Loan asset and collateral",
+        "excerpt": "Loan asset | USD0; Collateral | bUSD0 (Bonded USD0); Lending side | Usual DAO is sole lender",
+        "assertion": "Identifies U0R as a USD0-denominated credit claim against bUSD0; it supplies no current circular-claim netting or independent economic-backing denominator."
+      }
+    },
+    {
+      "_order": 1322,
+      "id": "source:a0926b1a9e32d88bbc17f109",
+      "value": {
+        "url": "https://docs.usual.money/usual-products/usd0-stablecoin/usd0/flow-and-architecture",
+        "observedAt": "2026-10-09T10:32:25Z",
+        "datumAsOf": null,
+        "location": "How It Works: The RWA Aggregator",
+        "excerpt": "aggregates multiple tokenized RWA sources",
+        "assertion": "Eligible collateral and general real-time verification claims do not specify the current net economic reserve composition."
+      }
+    },
+    {
+      "_order": 3096,
+      "id": "source:1b188e04e47712de8cd6312f",
+      "value": {
+        "url": "https://www.circle.com/usyc",
+        "observedAt": "2026-11-23T23:27:30Z",
+        "datumAsOf": null,
+        "location": "Circle USYC product page FAQs",
+        "excerpt": "Each USYC token serves as a digital representation of a share of the Hashnote International Short Duration Fund Ltd. (the Fund), a Cayman Islands registered mutual fund.",
+        "assertion": "Circle public product disclosure describes USYC as a redeemable Cayman mutual fund share investing in short-term U.S. Treasury bills without publishing a governing-instrument share maturity maximum or public offering memorandum."
+      }
+    },
+    {
+      "_order": 3097,
+      "id": "source:8c986559cd07c3e2fe94b538",
+      "value": {
+        "url": "https://s206.q4cdn.com/265218871/files/doc_financials/2025/ar/CRCL_AR_2026_WO13_WKV_PR-1.pdf",
+        "observedAt": "2026-11-23T23:21:13Z",
+        "datumAsOf": "2025-12-31",
+        "location": "Circle 2025 Annual Report, Circle Tokenized Funds / Hashnote Acquisition",
+        "excerpt": "USYC is an onchain representation of shares in a traditional money market fund (Hashnote International Short Duration Yield Fund Ltd., SDYF) offered in reliance on an exemption from Securities Act registration.",
+        "assertion": "Circle annual report identifies SDYF as an exempt tokenized money market fund without publishing the fund PPM or a contractual share maturity maximum."
+      }
+    },
+    {
+      "_order": 3098,
+      "id": "source:5d143c6dd65f4ecfe0376b20",
+      "value": {
+        "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/collateral-assets/usyc-hashnote",
+        "observedAt": "2026-11-23T23:23:33Z",
+        "datumAsOf": "2026-02-16",
+        "location": "Usual USYC collateral factsheet",
+        "excerpt": "USYC is the tokenized share of the Hashnote Short Duration Yield Fund, a Cayman Islands Mutual Fund investing exclusively in reverse repurchase agreements and US Government securities.",
+        "assertion": "Usual collateral factsheet publishes no governing-instrument maximum maturity for the USYC fund-share claim."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2707,
+      "id": "surface:276f7d18d4c3259bea275d1c",
+      "value": "https://docs.usual.money/resources-and-ecosystem/risk-policy"
+    },
+    {
+      "_order": 2708,
+      "id": "surface:f9c0079a8608eadf9443a66d",
+      "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0/uzr.md"
+    },
+    {
+      "_order": 2709,
+      "id": "surface:0397e2b2d279b6bdb6daf1d3",
+      "value": "https://docs.usual.money/usual-products/usd0-stablecoin/usd0/flow-and-architecture"
+    },
+    {
+      "_order": 3738,
+      "id": "surface:b10d0d1f0fc489dc14483647",
+      "value": "https://usyc.docs.hashnote.com/"
+    },
+    {
+      "_order": 3739,
+      "id": "surface:65a11772ffbbfb285051050c",
+      "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/collateral-assets/usyc-hashnote"
+    }
+  ]
+}

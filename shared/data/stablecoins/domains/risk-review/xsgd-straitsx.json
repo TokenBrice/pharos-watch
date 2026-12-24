@@ -35,7 +35,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "XSGD has nine reviewed issuer-native issuance routes: Ethereum, Polygon, Arbitrum, Avalanche, Base, Solana, Hedera, XRPL, and Zilliqa. These are canonical native liabilities, not bridge representations. No third-party bridge, adapter, lockbox, peer, validator, or bridge-admin capability is evidenced; native issuer controls remain exclusively in Mint Authority.",
+    "summary": "XSGD has eleven issuer-native issuance routes: Ethereum, Polygon, Arbitrum, Avalanche, Base, Monad, Solana, Hedera, XRPL, Zilliqa, and X Layer. These are native liabilities. Ethereum and Monad are also linked by Chainlink CCIP burn/mint pools owned by a 3-of-7 Safe, with rate limits of 100,000 XSGD and minter allowances set by each chain's MasterMinter.",
     "reviewedAt": "2026-08-16",
     "reviewer": "OpenAI Codex mint-bridge boundary migration",
     "confidence": "verified",
@@ -61,14 +61,23 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "MasterMinter/owner Safes reviewed in the mint-authority profile; XSGD is issuer-minted natively on this chain, not via a third-party bridge.",
+        "reviewNote": "MasterMinter/owner Safes reviewed in the mint-authority profile. XSGD is issuer-minted natively on this chain; a Chainlink CCIP burn/mint pool (0xf545802e523c0caa3aaaf8449870a0aeb13b6a69) also holds a capped minter allowance for transfers from Monad.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "sources": [
           {
             "label": "StraitsX XSGD",
             "url": "https://www.straitsx.com/xsgd"
+          },
+          {
+            "label": "XSGD Chainlink CCIP burn/mint pool",
+            "url": "https://etherscan.io/address/0xf545802e523c0caa3aaaf8449870a0aeb13b6a69"
           }
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xf545802e523c0caa3aaaf8449870a0aeb13b6a69",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip"
         ]
       },
       {
@@ -152,6 +161,33 @@
           {
             "label": "StraitsX XSGD",
             "url": "https://www.straitsx.com/xsgd"
+          }
+        ]
+      },
+      {
+        "id": "monad:0x63681558c1b680e43bbcadc0ced21075854bba87",
+        "destinationChain": "monad",
+        "contractAddress": "0x63681558c1b680e43bbcadc0ced21075854bba87",
+        "protocol": "StraitsX native issuance with Chainlink CCIP",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "controllerChain": "monad",
+        "controllerAddress": "0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip"
+        ],
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native FiatToken with a 2-of-8 StraitsX minter Safe; CCIP burn/mint pool 0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc links it to Ethereum.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "sources": [
+          {
+            "label": "XSGD Monad token",
+            "url": "https://monadscan.com/address/0x63681558c1b680e43bbcadc0ced21075854bba87"
           }
         ]
       },
@@ -245,6 +281,165 @@
           {
             "label": "StraitsX bank-funded native mint guide",
             "url": "https://www.straitsx.com/blog-post/mint-xsgd-bank-blockchain-address"
+          }
+        ]
+      },
+      {
+        "id": "xlayer:0x9cac1a7f151427f790ec2569f775d65b0b6d1fee",
+        "destinationChain": "xlayer",
+        "contractAddress": "0x9cac1a7f151427f790ec2569f775d65b0b6d1fee",
+        "protocol": "StraitsX native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "masterMinter()=0xdc0dfc4ef28ac9f40f328843059cd29d486a4c7c, owner()=0x98555f05b473688ca6cfa5cbba4e2a35e26e55e6 read on X Layer block 79206592; the first supply was a FiatToken mint by issuer minter 0xcfcafbe8e14bb1837f9a7abb5574606380867953 at block 65767720. XSGD is issuer-minted natively on this chain, not via a third-party bridge.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 79206592,
+        "sources": [
+          {
+            "label": "StraitsX XSGD SCS Reserve Account Report, 30 September 2026 (X Layer contract address)",
+            "url": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6ad973a1e88fb48cf516f04d_XSGD%20SCS%20Reserve%20Account%20Report%20(30%20September%202026).pdf"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "xsgd-ethereum-ccip-pool-owner-safe",
+        "label": "XSGD Ethereum CCIP pool owner Safe",
+        "routeRefs": [
+          "ethereum:0x70e8de73ce538da2beed35d14187f6959a8eca96"
+        ],
+        "providerKey": "chainlink-ccip",
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x4544df58fb44dfec62dc8e40ea213da6c9bf6ca3",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "sources": [
+          {
+            "label": "XSGD Ethereum CCIP pool owner Safe",
+            "url": "https://etherscan.io/address/0x4544df58fb44dfec62dc8e40ea213da6c9bf6ca3"
+          },
+          {
+            "label": "XSGD Ethereum CCIP pool",
+            "url": "https://etherscan.io/address/0xf545802e523c0caa3aaaf8449870a0aeb13b6a69"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430, owner() on CCIP pool 0xf545802e523c0caa3aaaf8449870a0aeb13b6a69 returned this address, a 3-of-7 Safe v1.4.1 with no enabled modules and a zero guard. It can change the pool's lanes and rate limits with no timelock. It cannot raise the pool's minter allowance, which the Ethereum MasterMinter Safe sets."
+      },
+      {
+        "id": "xsgd-monad-ccip-pool-owner-safe",
+        "label": "XSGD Monad CCIP pool owner Safe",
+        "routeRefs": [
+          "monad:0x63681558c1b680e43bbcadc0ced21075854bba87"
+        ],
+        "providerKey": "chainlink-ccip",
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x4544df58fb44dfec62dc8e40ea213da6c9bf6ca3",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133142000,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "sources": [
+          {
+            "label": "XSGD Monad CCIP pool owner Safe",
+            "url": "https://monadscan.com/address/0x4544df58fb44dfec62dc8e40ea213da6c9bf6ca3"
+          },
+          {
+            "label": "XSGD Monad CCIP pool",
+            "url": "https://monadscan.com/address/0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc"
+          }
+        ],
+        "evidence": "At Monad block 133142000, owner() on CCIP pool 0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc returned this address, a 3-of-7 Safe v1.4.1 with no enabled modules and a zero guard. It can change the pool's lanes and rate limits with no timelock. It cannot raise the pool's minter allowance, which the Monad MasterMinter Safe sets."
+      }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "xsgd-ccip-ethereum-monad-rail",
+        "routeRefs": [
+          "ethereum:0x70e8de73ce538da2beed35d14187f6959a8eca96",
+          "monad:0x63681558c1b680e43bbcadc0ced21075854bba87"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23",
+        "reviewer": "CCIP transfer rail review 2026-12-23",
+        "rationale": "Chainlink CCIP burn/mint pools 0xf545802e523c0caa3aaaf8449870a0aeb13b6a69 on Ethereum and 0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc on Monad move XSGD between the two native deployments. Reads on 2026-12-23 (Ethereum blocks 26691883 to 26691886, Monad blocks 133252260 to 133252342) show each pool naming the other as its only remote pool, holding a capped minter allowance and applying a 100,000 XSGD rate limit in each direction. The same 3-of-7 Safe owns both pools. Chainlink's Committee Verifier network, outside the issuer, validates the messages. This records the transport tier only, not a census of the validators or an amount bound.",
+        "sources": [
+          {
+            "label": "XSGD CCIP pool on Ethereum",
+            "url": "https://etherscan.io/address/0xf545802e523c0caa3aaaf8449870a0aeb13b6a69"
+          },
+          {
+            "label": "XSGD CCIP pool on Monad",
+            "url": "https://monadscan.com/address/0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc"
+          },
+          {
+            "label": "Chainlink CCIP architecture",
+            "url": "https://docs.chain.link/ccip/concepts/architecture"
           }
         ]
       }

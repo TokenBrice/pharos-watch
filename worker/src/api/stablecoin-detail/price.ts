@@ -30,6 +30,14 @@ interface OverlayCanonicalDetailResult {
   mutated: boolean;
 }
 
+const CANONICAL_DETAIL_FIELDS = [
+  "currentPeg", "priceDerivation", "pricePublicationReason",
+  "nominalPriceReference", "currentSupplyRestored", "currentSupplyUnavailableReason",
+  "currentSupplyExcludedChains", "currentSupplyComparisonExcludedChains", "currentSupplySource",
+  "currentSupplyValuationPriceUsd", "currentCirculatingNative", "currentCirculatingPrevWeekUSD",
+  "currentCirculatingPrevMonthUSD", "supplyChangeBaselines",
+] as const;
+
 export async function overlayCanonicalDetailObject(
   db: D1Database,
   stablecoinId: string,
@@ -76,26 +84,12 @@ export async function overlayCanonicalDetailObject(
       mutated = true;
     }
     // Only the admitted publication can set canonical checkpoints and provenance.
-    if ("currentSupplyRestored" in detail || "currentSupplyUnavailableReason" in detail || "currentSupplyExcludedChains" in detail
-      || "currentSupplyComparisonExcludedChains" in detail || "currentSupplySource" in detail || "currentSupplyValuationPriceUsd" in detail
-      || "currentCirculatingPrevWeekUSD" in detail || "currentCirculatingPrevMonthUSD" in detail
-      || "currentCirculatingNative" in detail || "supplyChangeBaselines" in detail || "priceDerivation" in detail || "pricePublicationReason" in detail || "nominalPriceReference" in detail || "currentPeg" in detail) {
-      delete detail.currentPeg;
-      delete detail.priceDerivation;
-      delete detail.pricePublicationReason;
-      delete detail.nominalPriceReference;
-      delete detail.currentSupplyRestored;
-      delete detail.currentSupplyUnavailableReason;
-      delete detail.currentSupplyExcludedChains;
-      delete detail.currentSupplyComparisonExcludedChains;
-      delete detail.currentSupplySource;
-      delete detail.currentSupplyValuationPriceUsd;
-      delete detail.currentCirculatingNative;
-      delete detail.currentCirculatingPrevWeekUSD;
-      delete detail.currentCirculatingPrevMonthUSD;
-      delete detail.supplyChangeBaselines;
-      headers.delete("Content-Length");
-      mutated = true;
+    for (const field of CANONICAL_DETAIL_FIELDS) {
+      if (field in detail) {
+        delete detail[field];
+        headers.delete("Content-Length");
+        mutated = true;
+      }
     }
     if (stablecoinId === LEGACY_SOLOMON_USDV_ID) {
       delete detail.price;

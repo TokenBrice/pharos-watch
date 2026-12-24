@@ -1,3 +1,4 @@
+import { matchRows } from "@shared/test-utils/mock-d1";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
@@ -23,7 +24,7 @@ import { buildYieldSourceProvenance } from "../yield-sync/publication-decisions"
 import { loadPreviousYieldPublicationSnapshot } from "../yield-sync/publication-admission";
 import { cleanupFalseLinkedVariantSourceSwitches } from "../yield-sync/history-repair";
 import { materializeYieldHistoryDaily, pruneYieldTables } from "../yield-sync/history";
-import { classifyYieldSourceFreshness } from "../../lib/yield-ranking-helpers";
+import { getRankingStaleThresholdMs } from "../../lib/yield-ranking-helpers";
 import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { buildPreviewYieldRankingsArtifacts } from "../yield-sync/publication";
 import type { PreviousYieldPublicationSnapshot } from "../yield-sync/publication-admission";
@@ -287,17 +288,8 @@ describe("publishYieldCoordinatorResults", () => {
     return mockD1([
       { match: "abandoned-staged-generation-finalize", rows: [], throwError: options?.pruneError },
       { match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows: [], first: null },
-      {
-        match: "INSERT INTO cache (key, value, updated_at)",
-        rows: [],
-        runMeta: { changes: 1 },
-        throwError: options?.cacheWriteError,
-      },
-      {
-        match: "UPDATE yield_publication_generations",
-        rows: [],
-        throwError: options?.finalizeError,
-      },
+      matchRows("INSERT INTO cache (key, value, updated_at)", [], { runMeta: { changes: 1 }, throwError: options?.cacheWriteError }),
+      matchRows("UPDATE yield_publication_generations", [], { throwError: options?.finalizeError }),
     ]);
   }
 
@@ -1211,11 +1203,7 @@ describe("pruneYieldTables", () => {
 
   it("surfaces a missing mandatory decision column during cleanup", async () => {
     const db = mockD1([
-      {
-        match: "ranked_generations",
-        rows: [],
-        throwError: new Error("D1_ERROR: no such column: retention_reason"),
-      },
+      matchRows("ranked_generations", [], { throwError: new Error("D1_ERROR: no such column: retention_reason") }),
     ]);
 
     await expect(cleanupFalseLinkedVariantSourceSwitches(db)).rejects.toThrow(
@@ -1713,11 +1701,7 @@ describe("yield source provenance observation authority", () => {
     });
     expect(provenance.sourceObservedAt).toBe(provenanceNow - 37 * 3600);
     expect(provenance.sourceAgeSeconds).toBe(37 * 3600);
-    expect(classifyYieldSourceFreshness({
-      dataSource,
-      sourceKey: dataSource,
-      sourceAgeSeconds: provenance.sourceAgeSeconds as number,
-    })).toBe("stale");
+    expect((provenance.sourceAgeSeconds as number) * 1000 > getRankingStaleThresholdMs(dataSource, dataSource)).toBe(true);
   });
 
   it("does not synthesize a rate observation from a recent benchmark fetch", () => {

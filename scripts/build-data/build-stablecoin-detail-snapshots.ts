@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { mapWithConcurrency } from "@shared/lib/concurrency";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { assessFreshnessTimestampMs } from "@shared/lib/api-freshness-age";
@@ -42,10 +43,10 @@ import {
   resolveApiPathUrl,
   resolveGeneratorApiBase,
 } from "../lib/sync-from-api";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const DETAIL_SNAPSHOT_OUTPUT_DIR = resolve(REPO_ROOT, "src/generated/stablecoin-detail-snapshots");
+export const DETAIL_SNAPSHOT_OUTPUT_DIR = resolve(REPO_ROOT, "data/generated/stablecoin-detail-snapshots");
 // 12 KiB: frxUSD's 33-chain 90-day supply envelope (9,179 B) overflowed the
 // previous 8 KiB target, which dropped its supply lane and left the dossier in
 // its loading state in the static export. The bound stays a hard cap; every
@@ -412,23 +413,6 @@ export async function fetchOptionalDetailSnapshotLane<T>(
   }
 }
 
-async function mapWithConcurrency<T, R>(
-  values: readonly T[],
-  concurrency: number,
-  visit: (value: T) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(values.length);
-  let nextIndex = 0;
-  async function worker(): Promise<void> {
-    while (nextIndex < values.length) {
-      const index = nextIndex++;
-      results[index] = await visit(values[index]);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(concurrency, values.length) }, () => worker()));
-  return results;
-}
-
 class WeightedSemaphore {
   private available: number;
   private readonly capacity: number;
@@ -539,7 +523,7 @@ export async function generateSnapshots(
     }
     return {
       id,
-      liveSummary: detail ? projectStablecoinLiveSummary(detail.data, id, assessedAtSec) : null,
+      liveSummary: detail ? projectStablecoinLiveSummary(detail.data, id, assessedAtSec, TRACKED_META_BY_ID.get(id)?.detailProvider) : null,
       supplyHistory: history?.data ?? null,
       updatedAt: {
         ...(detail?.updatedAt != null ? { liveSummary: detail.updatedAt } : {}),
@@ -559,7 +543,7 @@ export async function generateSnapshots(
   }> = [];
   let staleCandidateCount = 0;
   if (source === "per-coin") {
-    lanes.push(...await mapWithConcurrency(liveIds, MAX_PARALLEL_COIN_REQUESTS, fetchCoin));
+    lanes.push(...await mapWithConcurrency(liveIds, MAX_PARALLEL_COIN_REQUESTS, (id) => fetchCoin(id)));
     acquisition.push(...lanes.map((lane) => ({ id: lane.id, source: "per-coin" as const, updatedAt: lane.updatedAt })));
   } else {
     // Bulk is an internal site-only transport even when ordinary per-coin reads
@@ -742,7 +726,20 @@ export function checkSnapshots(outputDir = DETAIL_SNAPSHOT_OUTPUT_DIR): Stableco
   });
 }
 
-export async function runCli(check = process.env.PHAROS_DETAIL_SNAPSHOT_CHECK === "1"): Promise<void> {
+export async function runCli(argv = process.argv.slice(2)): Promise<void> {
+  const { values } = parseStrictCliArgs(argv, {
+    options: { check: { type: "boolean" }, execute: { type: "boolean" }, json: { type: "boolean" } },
+    conflicts: [["check", "execute"]],
+  });
+  if (writeCliHelpIfRequested(values, "Usage: node --import tsx scripts/build-data/build-stablecoin-detail-snapshots.ts [--check | --execute] [--json]")) return;
+  // Pages replay forces validation even when the lifecycle command passes --execute.
+  const check = values.check || process.env.PHAROS_DETAIL_SNAPSHOT_CHECK === "1";
+  // The offline bootstrap is explicitly requested by the workspace and Pages lanes.
+  if (!check && !values.execute && process.env.PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP !== "1") {
+    console.log(values.json ? JSON.stringify({ dryRun: true, count: TRACKED_STABLECOINS.length })
+      : "Dry run. Pass --execute to acquire and write stablecoin detail snapshots.");
+    return;
+  }
   const snapshots = check ? checkSnapshots() : await generateSnapshots();
   if (!check) writeSnapshots(snapshots);
   const sizes = reportSizes(snapshots);
@@ -761,7 +758,7 @@ export async function runCli(check = process.env.PHAROS_DETAIL_SNAPSHOT_CHECK ==
   if (oversized.length > 0) {
     console.warn(`[stablecoin-detail-snapshots] ${oversized.length} snapshots exceed the ${DETAIL_SNAPSHOT_TARGET_BYTES / 1024} KiB target`);
   }
-  console.log(`[stablecoin-detail-snapshots] ${check ? "validated" : "wrote"} ${snapshots.length} snapshots`);
+  if (!values.json) console.log(`[stablecoin-detail-snapshots] ${check ? "validated" : "wrote"} ${snapshots.length} snapshots`);
 }
 
 // Importing this module from the equivalence tool must never write repo outputs.

@@ -7,7 +7,6 @@ import {
   buildSafetyScoreV9SupplyAdmission,
   safetyScoreV9RouteSupplyShare,
   V9_DEPLOYMENT_SUPPLY_SHARE_REQUIRES_REVIEWED_ESCROW,
-  buildSafetyScoreV9SupplyReview,
   type ReviewedProviderRowExclusionRow,
 } from "../safety-score-v9/extension-supply";
 import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
@@ -52,11 +51,11 @@ import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-sup
 import type { CensusShareBoundaryRows, RecordedCensusGeneration } from "./safety-score-v9-supply-observation.test-support";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { computeV9FactSetDigest } from "@shared/lib/safety-score-v9/facts";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
-import { materialityFixture } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, materialityFixture } from "./safety-score-v9-fact-set.test-support";
 import { ReviewedProviderRowExclusionSchema } from "@shared/types/safety-score-v9-supply-attribution";
 import { SafetyScoreV9ReviewedTransferFactSchema } from "@shared/types/safety-score-v9-transfer-overlays";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
+const supplyReview = (...args: Parameters<typeof buildSafetyScoreV9SupplyAdmission>) => buildSafetyScoreV9SupplyAdmission(...args).review;
 
 const CLOCK_SEC = 1_793_294_244;
 const ASSET_ID = "census-fixture";
@@ -833,7 +832,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     ]);
     expect(expired.selectedBridgeRoutes.some((row) => row.evidenceKind === "upper-bound")).toBe(false);
     // No carry-forward, no re-dating: the review is the ordinary lane's review.
-    const current = buildSafetyScoreV9SupplyReview(recordedInput(expiredClock), USDC_ASSET, profile)!;
+    const current = supplyReview(recordedInput(expiredClock), USDC_ASSET, profile)!;
     expect(expired).toEqual(current);
   });
 
@@ -857,7 +856,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     const withCensusAdmission = buildSafetyScoreV9SupplyAdmission(mkIn(recordedGeneration.chainSupplyUsdByChainId, recordedPacket), USDC_ASSET, profile);
     expect(withCensusAdmission.review!.selectedBridgeRoutes.some((r) => r.evidenceKind === "upper-bound")).toBe(false);
     expect(withCensusAdmission.censusDiagnostics).toEqual([{ deploymentRouteKey: null, code: "census-rejected:conservation-breach" }]);
-    expect(withCensusAdmission.review!).toEqual(buildSafetyScoreV9SupplyReview(mkIn(recordedGeneration.chainSupplyUsdByChainId), USDC_ASSET, profile)!);
+    expect(withCensusAdmission.review!).toEqual(supplyReview(mkIn(recordedGeneration.chainSupplyUsdByChainId), USDC_ASSET, profile)!);
   });
 
   it("rejects the usdcx-movement 100.4% conservation breach and admits no row", () => {
@@ -955,7 +954,7 @@ const evaluate = (
   mutate?: (asset: V9AssetFactsV3) => void,
 ) => {
   const fixture = materialityFixture(share);
-  const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixture.fixed, fixture.extension);
+  const compiled = compileSafetyScoreV9FactSet(fixture.fixed, fixture.extension);
   const facts = JSON.parse(JSON.stringify(compiled)) as typeof compiled;
   const mint = facts.assets[0]!.economicControlReview.mint;
   mint.status = {
@@ -1154,7 +1153,7 @@ function input() {
   } as unknown as SafetyScoreV9CompilerInput;
 }
 async function build(fixedInput = input(), risk = exclusionProfile) {
-  return buildSafetyScoreV9SupplyReview(fixedInput, "frax-frax", risk, {
+  return supplyReview(fixedInput, "frax-frax", risk, {
     providerRowExclusionReviews: authoredExclusions,
   })!;
 }
@@ -1207,7 +1206,7 @@ async function consumer({
     metaById: new Map([[meta.id, meta]]), reviewedTransferFacts: new Map([[meta.id, transfer]]),
     providerRowExclusionReviews: authoredExclusions,
   });
-  return { fixed, extension, facts: compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]! };
+  return { fixed, extension, facts: compileSafetyScoreV9FactSet(fixed, extension).assets[0]! };
 }
 
 describe("reviewed attribution-only provider-row exclusion", () => {

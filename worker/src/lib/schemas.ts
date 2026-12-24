@@ -162,6 +162,8 @@ const DexSubgraphFailuresSchema = z.array(z.object({
 })).max(32);
 
 export const DexLiquidityCronMetadataSchema = z.object({
+  /** Absent before Liquidity v7.68. */
+  methodologyVersion: z.string().optional(),
   rowsDropped: z.number().optional(),
   poolRejectionMateriality: z.object({
     candidateRejectedPoolCount: z.number().int().nonnegative().optional(),

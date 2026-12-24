@@ -1,7 +1,6 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   calculateRawPercentageSumDeviation,
   extractAnchorWindow,
@@ -39,15 +38,13 @@ const EURC_SLICES: CircleSliceConfig[] = [
 ];
 
 function extractAttrValue(html: string, attr: string): number | null {
-  // Match data-attr="value" or data-attr='value' with optional whitespace around "=".
-  // Numeric value must be a clean non-negative decimal: digits with at most one
-  // decimal section. Rejects "4.7.18" or stray dots that parseFloat would
-  // silently truncate to a wrong slice value.
-  // eslint-disable-next-line security/detect-non-literal-regexp -- attr is selected from adapter-owned config constants.
-  const re = new RegExp(`${attr}\\s*=\\s*["'](\\d+(?:\\.\\d+)?)["']`, "i");
-  const m = html.match(re);
-  if (!m) return null;
-  const val = parseFloat(m[1]);
+  const matches = [...html.matchAll(/\s+([^\s="'<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)]
+    .filter((match) => match[1].toLowerCase() === attr);
+  if (matches.length !== 1) return null;
+  const value = matches[0][2] ?? matches[0][3];
+  const parts = value.split(".");
+  if (parts.length > 2 || parts.some((part: string) => !/^\d+$/.test(part))) return null;
+  const val = Number(value);
   return Number.isFinite(val) && val >= 0 ? val : null;
 }
 
@@ -217,13 +214,8 @@ export function adaptCircleTransparency(html: string, coinType: string): Adapter
   };
 }
 
-export async function fetchCircleReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchCircleReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const html = await fetchPrimaryHtmlInput(config, "circle-transparency", signal, ctx);
   const { coinType } = parseLiveReserveAdapterParams("circle-transparency", config.params);
   return adaptCircleTransparency(html, coinType);
-}
+};

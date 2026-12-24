@@ -202,20 +202,22 @@ function mergeStablecoinSidecars(
     compareCodeUnits(a.domain, b.domain) || compareCodeUnits(a.file, b.file)
   ));
 
+  for (const domain of STABLECOIN_SOURCE_DOMAIN_VALUES) {
+    for (const field of STABLECOIN_SOURCE_DOMAIN_FIELDS[domain]) {
+      if (hasOwnField(entry.coin, field)) {
+        throw new Error(
+          `[stablecoin-assets] field "${field}" already exists in ${entry.file}; ` +
+          `move every ${domain} field completely into ${STABLECOIN_DOMAIN_SOURCE_DIR}/${domain}/${entry.id}.json`,
+        );
+      }
+    }
+  }
+
   for (const sidecar of sortedSidecars) {
     if (sidecar.id !== entry.id) {
       throw new Error(
         `[stablecoin-assets] ${sidecar.file}: sidecar id "${sidecar.id}" must match base id "${entry.id}"`,
       );
-    }
-
-    for (const field of STABLECOIN_SOURCE_DOMAIN_FIELDS[sidecar.domain]) {
-      if (hasOwnField(entry.coin, field)) {
-        throw new Error(
-          `[stablecoin-assets] ${sidecar.file}: field "${String(field)}" already exists in ${entry.file}; ` +
-          `move every ${sidecar.domain} field completely into the sidecar`,
-        );
-      }
     }
 
     for (const field of sidecar.fields) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildBlacklistEventsPath } from "../blacklist-api";
-import { BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS, BLACKLIST_STABLECOINS, BlacklistChartPointSchema, BlacklistSummaryResponseSchema } from "@shared/types/blacklist";
+import { BLACKLIST_STABLECOINS, BlacklistChartPointSchema, BlacklistSummaryResponseSchema } from "@shared/types/blacklist";
 import type { BlacklistStablecoin, BlacklistSummaryResponse } from "@shared/types/blacklist";
 
 type QuarterlyEventPoint =
@@ -111,18 +111,11 @@ describe("blacklist-api", () => {
     expect(BlacklistSummaryResponseSchema.parse(body)).toEqual(body);
   });
 
-  it("accepts cached summary payloads from before the current-freshness split and pre-pilot chart points", () => {
-    const prePilotPoint = {
-      quarter: "Q4 '25",
-      ...Object.fromEntries(BLACKLIST_STABLECOINS.filter((s) => !BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS.includes(s)).map((s) => [s, s === "USDC" ? 10 : 0])),
-      total: 10,
-    };
-    expect(BlacklistChartPointSchema.parse(prePilotPoint)).toMatchObject({ quarter: "Q4 '25", USDC: 10, USDF: 0, USDGO: 0, USD0: 0, SUSDE: 0, total: 10 });
-    const result = BlacklistSummaryResponseSchema.parse({ ...makeLegacySummaryWithoutCurrentFreshness(), chart: [prePilotPoint] });
-
+  it("accepts cached summary payloads from before the current-freshness split", () => {
+    const result = BlacklistSummaryResponseSchema.parse(makeLegacySummaryWithoutCurrentFreshness());
+    expect(BlacklistChartPointSchema.safeParse({ quarter: "Q4 '25", USDC: 10, total: 10 }).success).toBe(false);
     expect(result.stats.trackedFrozenTotal).toBe(10_000);
     expect(result.stats.perCoinFrozenTotal).toEqual(makePerCoinCounts(10_001));
-    expect(result.chart[0]).toMatchObject({ USDC: 10, USDF: 0, USDGO: 0, total: 10 });
     expect(result.freezeLedgerMeta?.currentFreshnessDistribution).toBeUndefined();
     expect(result.coverage).toBeUndefined();
   });

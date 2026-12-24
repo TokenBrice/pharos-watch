@@ -1,0 +1,184 @@
+{
+  "entries": [
+    {
+      "_order": 118,
+      "id": "rs-060-usat-cash-maturity-20261029",
+      "assetId": "usat-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:4a28c5b1649aad4b67f65051",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS060 research sprint 2026-10-29 (RS-060)",
+      "rationale": "The required datum is a maximum maturity for the cash slice. Rebound to the newest published attestation, the report as of 30 September 2026 (independent accountant's report dated 26 October 2026, replacing the 31 August 2026 report): Schedule II lists the slice as USD 17,630,250 of 'Demand deposit accounts at FDIC-insured depository institutions, held directly' with account type, regulator and geography only, and publishes no original or remaining maturity, notice period or deposit-term covenant. The same schedule does disclose remaining contractual maturity for the reverse-repurchase slice, so the absence is specific to the demand deposits rather than a missing schedule. The reserve-management policy states only that the dollars are held in cash and low-risk highly liquid investments. A demand-deposit account-type label does not establish a zero maximum term for the underlying bank accounts, whose terms are not published. Replaces uw-usat-tether-42433ebe4e780a73.",
+      "sourcesRefs": [
+        "source:afb6c55d7f4a38a3cc55bfc9",
+        "source:c56f78c387421a16a87acf44",
+        "source:3dcc906ec83582404e81607d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a60f6374c198b765cbfb1926",
+        "surface:ecb0094568ab341180b9ce9f",
+        "surface:e1283536799039984105b716",
+        "surface:4cadf2e4f119b09311bef474"
+      ]
+    },
+    {
+      "_order": 1344,
+      "id": "campaign-W4C07Tether-usat-tether-settlement",
+      "assetId": "usat-tether",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:7bfd0c7b-cf0c-4b32-9258-e8492c7f06ab:redemption:usat-tether:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "reviewedAt": "2026-10-09T14:24:11Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C07Tether)",
+      "sourcesRefs": [
+        "source:dd7d9bbe94c60570527a2f58"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:e1283536799039984105b716"
+      ],
+      "rationale": "The exact client-redemption rail provides commercially reasonable efforts, discretionary delay/restriction/refusal, and completion only when the transfer is processed and settled. No unconditional elapsed-time maximum to final USD receipt is disclosed. The existing bounded-terms-gap config remains correct; neither network confirmation nor a generic days horizon supplies this datum."
+    },
+    {
+      "_order": 2065,
+      "id": "xnd-20261106-usat-tether-capacity",
+      "assetId": "usat-tether",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usat-tether:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:43Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:dd4a6e08d5cc10bc364885a3",
+        "source:9363d99df1a442b5309a9616"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e1283536799039984105b716",
+        "surface:afb8dae9d1712ba7076c0e4e"
+      ],
+      "rationale": "The exact USAT issuer rail is Anchorage Digital Bank client redemption. Current policies and product FAQ publish conditional par redemption but no executable amount/limit, committed facility size or completion SLA. Reserve backing and 24/7 token settlement marketing are not redemption capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1524,
+      "id": "source:dd7d9bbe94c60570527a2f58",
+      "value": {
+        "url": "https://www.anchorage.com/usat-policies-disclosures",
+        "observedAt": "2026-10-09T14:24:11Z",
+        "datumAsOf": "2026-08-21",
+        "location": "USAT Issuance and Redemption Policy; statement disclaimer",
+        "excerpt": "ADB uses commercially reasonable efforts to process and settle valid issuance and redemption transactions in a timely manner, but may delay, restrict, or refuse a request when necessary.",
+        "assertion": "No final USD payout maximum is stated; the statement expressly creates no contractual rights or remedies."
+      }
+    },
+    {
+      "_order": 2004,
+      "id": "source:afb6c55d7f4a38a3cc55bfc9",
+      "value": {
+        "url": "https://learn.anchorage.com/09.30.26_USAT-Stablecoin-Attestation-Report-signed.pdf",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Schedule II, Cash, page 6",
+        "excerpt": "Demand deposit accounts at FDIC-insured depository institutions, held directly",
+        "assertion": "The current report examines reserve composition by asset type; for the USD 17,630,250 demand-deposit slice it publishes account type, regulator and geography, and no account-specific original or remaining maturity, notice period, or deposit-term covenant."
+      }
+    },
+    {
+      "_order": 2005,
+      "id": "source:c56f78c387421a16a87acf44",
+      "value": {
+        "url": "https://learn.anchorage.com/09.30.26_USAT-Stablecoin-Attestation-Report-signed.pdf",
+        "observedAt": "2026-10-29T19:09:30Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Schedule II, Reverse repurchase agreements",
+        "excerpt": "The following table summarizes the remaining contractual maturity of the agreements by counterparty at fair value.",
+        "assertion": "The same report does disclose remaining contractual maturity where a tenor exists (a single overnight repurchase maturing 10/1/2026), which confirms the omission is specific to the demand-deposit slice rather than a missing schedule."
+      }
+    },
+    {
+      "_order": 2006,
+      "id": "source:3dcc906ec83582404e81607d",
+      "value": {
+        "url": "https://www.anchorage.com/usat-policies-disclosures",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "USAT Reserve Management Policy",
+        "excerpt": "The U.S. dollars received by ADB in exchange for USAT through issuance transactions are held in the form of cash and investments in assets that are low-risk and highly liquid.",
+        "assertion": "The reserve-management policy describes liquidity qualities of the reserve only; it fixes no deposit tenor or maximum maturity for the cash slice."
+      }
+    },
+    {
+      "_order": 2830,
+      "id": "source:dd4a6e08d5cc10bc364885a3",
+      "value": {
+        "url": "https://www.anchorage.com/usat-policies-disclosures",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2026-08-21",
+        "location": "USAT Issuance and Redemption Policy",
+        "excerpt": "commercially reasonable efforts to process and settle valid issuance and redemption transactions in a timely manner",
+        "assertion": "Anchorage Digital Bank documents account-client par redemption, while retaining delay, restriction and refusal rights without publishing executable capacity or a deadline."
+      }
+    },
+    {
+      "_order": 2831,
+      "id": "source:9363d99df1a442b5309a9616",
+      "value": {
+        "url": "https://usat.io/faq/",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": null,
+        "location": "Who Issues USAT?; institutional minting/burning",
+        "excerpt": "The issuer of USA₮ is Anchorage Digital Bank, N.A.",
+        "assertion": "Current product FAQ confirms issuer identity and directs mint/burn questions to Anchorage, without a public capacity figure or completion SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 359,
+      "id": "surface:4cadf2e4f119b09311bef474",
+      "value": "https://usat.io/terms/"
+    },
+    {
+      "_order": 360,
+      "id": "surface:e1283536799039984105b716",
+      "value": "https://www.anchorage.com/usat-policies-disclosures"
+    },
+    {
+      "_order": 361,
+      "id": "surface:a60f6374c198b765cbfb1926",
+      "value": "https://www.anchorage.com/platform/usat-reserve-attestations"
+    },
+    {
+      "_order": 3107,
+      "id": "surface:ecb0094568ab341180b9ce9f",
+      "value": "https://learn.anchorage.com/09.30.26_USAT-Stablecoin-Attestation-Report-signed.pdf"
+    },
+    {
+      "_order": 3557,
+      "id": "surface:afb8dae9d1712ba7076c0e4e",
+      "value": "https://usat.io/faq/"
+    }
+  ]
+}

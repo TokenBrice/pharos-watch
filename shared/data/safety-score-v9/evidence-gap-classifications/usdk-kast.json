@@ -1,0 +1,544 @@
+{
+  "entries": [
+    {
+      "_order": 619,
+      "id": "uw-usdk-kast-f8429a4fab0c2c94",
+      "assetId": "usdk-kast",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdk-kast:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R57)",
+      "sourcesRefs": [
+        "source:62c317918841266e72ab16cc",
+        "source:9b4803aa41effc2938b7bb41"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01846247c7c41bdb81bcd45f",
+        "surface:a757a8e9d63fc67add5a1e9c",
+        "surface:c1b7f74bf4c5d4352d67853f",
+        "surface:2e44ac87fcb73d3518eeec5e",
+        "surface:1889e14fa54e499876fa6e99",
+        "surface:f4a7416226e04cb1bbac6bdc",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:515320d9173b57920721c0fe"
+      ],
+      "rationale": "For the configured KAST app/partner USDK-to-fiat redemption route, complete numeric/formula all-in cost is not public: KAST defers fees to its app and partner terms. The same missing fee schedule prevents complete wrapper withdrawalTerms admission despite known app eligibility/discretion. M0 wrap/unwrap documentation is a separate M-output route, not a USD fiat fee schedule; USDKy savings terms are not USDK terms."
+    },
+    {
+      "_order": 620,
+      "id": "uw-usdk-kast-84b96f26b33bde8f",
+      "assetId": "usdk-kast",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "withdrawalTerms",
+        "pillar": "backing",
+        "requiredDatum": "withdrawalTerms",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R57)",
+      "sourcesRefs": [
+        "source:62c317918841266e72ab16cc",
+        "source:9b4803aa41effc2938b7bb41"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01846247c7c41bdb81bcd45f",
+        "surface:a757a8e9d63fc67add5a1e9c",
+        "surface:c1b7f74bf4c5d4352d67853f",
+        "surface:2e44ac87fcb73d3518eeec5e",
+        "surface:1889e14fa54e499876fa6e99",
+        "surface:f4a7416226e04cb1bbac6bdc",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:515320d9173b57920721c0fe"
+      ],
+      "rationale": "For the configured KAST app/partner USDK-to-fiat redemption route, complete numeric/formula all-in cost is not public: KAST defers fees to its app and partner terms. The same missing fee schedule prevents complete wrapper withdrawalTerms admission despite known app eligibility/discretion. M0 wrap/unwrap documentation is a separate M-output route, not a USD fiat fee schedule; USDKy savings terms are not USDK terms."
+    },
+    {
+      "_order": 1410,
+      "id": "l52-usdk-kast-custody-escrow",
+      "assetId": "usdk-kast",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "custodyEscrow",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "custodyEscrow"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:32Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L52USDK)",
+      "sourcesRefs": [
+        "source:45228d526ab678dfd36382c5",
+        "source:95bde34c91d6b840da269e76",
+        "source:f8bf6b3c32faaa5ccca974a2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1889e14fa54e499876fa6e99",
+        "surface:f4a7416226e04cb1bbac6bdc",
+        "surface:22b7912ed135830e2d4d5d8b",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:a757a8e9d63fc67add5a1e9c",
+        "surface:c1b7f74bf4c5d4352d67853f"
+      ],
+      "rationale": "The documented local M vault and generic NoYield architecture do not prove whole-layer custody safeguards. Current reviewed primary sources do not publish an exact USDK-token-holder custody/provider/protection census for material upstream offchain M collateral. KAST app debt terms must not be applied to external token holders. Contract-source equivalence remains a separate unresolved verification prerequisite; this C classification is only for the missing whole-layer custody disclosure."
+    },
+    {
+      "_order": 1411,
+      "id": "l52-usdk-kast-reserve-asset-class",
+      "assetId": "usdk-kast",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:32Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L52USDK)",
+      "sourcesRefs": [
+        "source:7e4d8a615c0fc1b072bc9149",
+        "source:cd39373b483dc96072d29d5d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2246b79a3a69eb3e872443ac",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:1889e14fa54e499876fa6e99"
+      ],
+      "rationale": "The captured live exposure is a 100% aggregate named U.S. Treasury bills & cash (M0 eligible collateral), not the separately curated 100% M-token vault. Successfully retrieved current documentation publishes aggregate collateral and per-minter totals, but no measured full Treasury/cash split supporting one exact assetClass for this whole exposure. No class or percentages are inferred from eligibility or the word typically. Failed historical guidance URLs are not evidence for this C."
+    },
+    {
+      "_order": 1412,
+      "id": "l52-usdk-kast-reserve-liquidity",
+      "assetId": "usdk-kast",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:32Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L52USDK)",
+      "sourcesRefs": [
+        "source:8263b7bb8e31aa977fdd4f64",
+        "source:c1cce1e9cbc056b8e81b768c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:2246b79a3a69eb3e872443ac",
+        "surface:a757a8e9d63fc67add5a1e9c",
+        "surface:1889e14fa54e499876fa6e99"
+      ],
+      "rationale": "No whole-aggregate liquidation/realization horizon is disclosed in the successfully retrieved collateral, retrieval and supply surfaces. Treasury eligibility, frequent validator updates and nominal 1:1 extension conversion do not establish same-day liquidity of the entire current offchain cash/Treasury reserve. Keep the actual duration and settlement bounds unknown."
+    },
+    {
+      "_order": 1413,
+      "id": "l52-usdk-kast-reserve-obligor",
+      "assetId": "usdk-kast",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:32Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L52USDK)",
+      "sourcesRefs": [
+        "source:fbb364c0ec207233449d82c8",
+        "source:427d9c67ba3761b7372bb292"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:2246b79a3a69eb3e872443ac",
+        "surface:1889e14fa54e499876fa6e99"
+      ],
+      "rationale": "The captured mixed eligible-collateral exposure lacks a complete current obligor census. Naming U.S. Treasury as sole obligor would erase any cash-bank liability; naming M0 permissioned minters would substitute collateral providers for underlying obligors. Successfully retrieved issuer breakdown and collateral docs do not publish the whole-aggregate obligor identity/weights. No favorable concentration key is supplied."
+    },
+    {
+      "_order": 1946,
+      "id": "rs2-045-usdk-reserve-liquidity-20261030",
+      "assetId": "usdk-kast",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:c27c8699cb7be6008cc5da8e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:06:00Z",
+      "reviewer": "RS2-045 research sprint 2026-10-30 (batch 2, reserve-slices shard)",
+      "sourcesRefs": [
+        "source:940e42673a30982fe623335e",
+        "source:ac22620bb3fb324144fda767",
+        "source:ebdb1ea55418ebb6b56ede7a",
+        "source:8b207cdfee449a6ff2ee68ab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:d34187850852513127ee43ec",
+        "surface:f4a7416226e04cb1bbac6bdc",
+        "surface:a757a8e9d63fc67add5a1e9c"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for exposure reserve:c27c8699cb7be6008cc5da8e, the whole USDK claim: $M held in the USDK extension vault. Observed today: the extension layer documents atomic 1:1 wrap/unwrap against $M with no slippage and restricted unwrappers, and the Solana implementation returns $M only; M0's collateral retrieval requires explicit validator approval inside a later updateCollateral transaction and publishes no maximum approval interval; M0 publishes no fiat redemption service level for $M; and KAST's terms state that transfer times are not guaranteed. Atomic extension-to-$M conversion is therefore not used as an 'immediate' fiat inference, and no issuer or protocol surface states an interval within which this vault position becomes USD. The review binds only to the current exposure identity; the 2026-10-10 classification addressed the superseded exposure reserve:63d6ecb59fa2e77c7c5a7f18."
+    },
+    {
+      "_order": 2271,
+      "id": "r4-20261124-usdk-kast-exit-capacity",
+      "assetId": "usdk-kast",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:usdk-kast:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T10:15:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:80a15e1c2adf91d4ef32c32a",
+        "source:79df416c367a12ad0ff07653",
+        "source:29742cb440b8dfb1a3c947d9",
+        "source:ccbb5d8a7bca5678ca0a487a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01846247c7c41bdb81bcd45f",
+        "surface:a757a8e9d63fc67add5a1e9c",
+        "surface:c1b7f74bf4c5d4352d67853f",
+        "surface:2e44ac87fcb73d3518eeec5e",
+        "surface:250c3c9cf0f1ed6739b528e1",
+        "surface:2210a9b9f84ffcf28b1b1d59",
+        "surface:f62f7af559843df64dde413f",
+        "surface:c451294e16a0d42240d7917b",
+        "surface:9bf2b795c1372dff6c2ffc0c",
+        "surface:8d43adad69f437b04486d65f"
+      ],
+      "rationale": "No USDK-specific redemption terms, numeric executable capacity bound, or committed liquidity floor were found across KAST's published legal surfaces or KAST/M0 product documentation. https://docs.kast.finance/ redirects to KAST's legal index (https://www.kast.xyz/en/legal); the KAST Terms and Conditions of Service (effective 2026-07-07) never name USDK and define \"Acceptable Tokens\" as USDT and USDC only, and neither the KAST Asset Account Terms (last updated 2026-10-29), KAST USD Reserve Account Terms, nor KAST Risk Disclosure mentions USDK. The platform-wide clauses that do bear on virtual-asset movement and conversion through KAST — KAST ToS Balance Limits and Adjustments (discretionary minimum and maximum transfer/processing limits modifiable without prior notice), KAST ToS Crypto Swap Services (unilateral right to restrict or suspend Swap functionality at sole discretion), and KAST Asset Account Terms Sections 1.5 and 4.10 (governing Solana-based assets in the Asset Account, with discretionary supported-asset selection and in-app Convert min/max and frequency limits) — publish no numeric redemption capacity bound. KAST's launch release (2025-04-09), M0's KAST case study, and M0's Solana protocol docs confirm USDK is a Solana M0 extension whose m_ext/ext_swap unwrap path is permissioned (requiring whitelisted unwrappers) rather than a permissionless public on-chain exit, with no published numeric USDK redemption capacity floor."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 655,
+      "id": "source:62c317918841266e72ab16cc",
+      "value": {
+        "url": "https://www.kast.xyz/en/legal/terms-and-conditions-of-service",
+        "observedAt": "2026-10-03T22:51:12Z",
+        "datumAsOf": "2026-07-07",
+        "location": "Wallet and Card Balance / fee terms",
+        "excerpt": "Fees are listed on the Platform and may be updated, removed or new fees introduced at the Company's discretion.",
+        "assertion": "KAST publishes withdrawal rights, compliance checks and partner charges, but directs fee amounts to the platform; no public complete USDK-to-USD fee schedule is given."
+      }
+    },
+    {
+      "_order": 656,
+      "id": "source:9b4803aa41effc2938b7bb41",
+      "value": {
+        "url": "https://www.kast.xyz/en/legal/terms-and-conditions-of-service",
+        "observedAt": "2026-10-03T22:51:12Z",
+        "datumAsOf": "2026-07-07",
+        "location": "Scope of Services",
+        "excerpt": "you retain an affirmative right to redeem or withdraw the unspent balance of the resulting payment obligation at any time, subject to our standard withdrawal procedures, compliance and fraud checks, minimum limits, and applicable fees.",
+        "assertion": "App withdrawal restrictions are disclosed; USDK-specific complete fee terms remain unpublished. App debt terms are not assumed to be direct token-holder custody rights."
+      }
+    },
+    {
+      "_order": 1625,
+      "id": "source:45228d526ab678dfd36382c5",
+      "value": {
+        "url": "https://research.m0.org/research/how-kast-builds-stablecoin-products-with-m0",
+        "observedAt": "2026-10-10T23:32:32Z",
+        "datumAsOf": "2026-06-02",
+        "location": "THE BUILD",
+        "excerpt": "KAST built two stablecoins on M0's platform, both launched on Solana.",
+        "assertion": "Identifies USDK as the payment token, separate from USDKy; provides no USDK-specific full custody-layer legal protections."
+      }
+    },
+    {
+      "_order": 1626,
+      "id": "source:95bde34c91d6b840da269e76",
+      "value": {
+        "url": "https://docs.m0.org/protocol/minting-burning",
+        "observedAt": "2026-10-10T23:32:32Z",
+        "datumAsOf": null,
+        "location": "Collateral System / Offchain Backing & Onchain Representation",
+        "excerpt": "$M is backed by offchain collateral, typically real-world assets like U.S. Treasury Bills held in Special Purpose Vehicles (SPVs).",
+        "assertion": "Underlying offchain custody layers exist; this technical documentation does not identify every USDK-relevant current custodian, segregation or insolvency protection."
+      }
+    },
+    {
+      "_order": 1627,
+      "id": "source:f8bf6b3c32faaa5ccca974a2",
+      "value": {
+        "url": "https://www.kast.xyz/en/legal/terms-and-conditions-of-service",
+        "observedAt": "2026-10-10T23:32:32Z",
+        "datumAsOf": null,
+        "location": "Services / Scope of Services",
+        "excerpt": "this ledger entry represents a defined, enforceable debt claim against KAST and does not constitute an account balance, a deposit, or stored fiat monetary value.",
+        "assertion": "The enforceable claim applies after a user sells virtual assets into the KAST app. It does not establish segregation or bankruptcy-remoteness for external holders of the USDK token."
+      }
+    },
+    {
+      "_order": 1628,
+      "id": "source:7e4d8a615c0fc1b072bc9149",
+      "value": {
+        "url": "https://docs.m0.org/api-reference/protocol/recipes/network-supply",
+        "observedAt": "2026-10-10T23:32:32Z",
+        "datumAsOf": null,
+        "location": "Network Supply / Issuers and reserves",
+        "excerpt": "For detailed breakdown of reserves by issuer, you can use the following query:",
+        "assertion": "Published query returns issuer address, active status, activation timestamp, collateral, minted and burned, not current Treasury-versus-cash holdings or their allocation."
+      }
+    },
+    {
+      "_order": 1629,
+      "id": "source:cd39373b483dc96072d29d5d",
+      "value": {
+        "url": "https://docs.m0.org/protocol/minting-burning",
+        "observedAt": "2026-10-10T23:32:32Z",
+        "datumAsOf": null,
+        "location": "Collateral System",
+        "excerpt": "$M is backed by offchain collateral, typically real-world assets like U.S. Treasury Bills held in Special Purpose Vehicles (SPVs).",
+        "assertion": "Typically Treasury bills is not a complete current class allocation for the captured 100% Treasury bills and cash aggregate."
+      }
+    },
+    {
+      "_order": 1630,
+      "id": "source:8263b7bb8e31aa977fdd4f64",
+      "value": {
+        "url": "https://docs.m0.org/protocol/minting-burning",
+        "observedAt": "2026-10-10T23:32:32Z",
+        "datumAsOf": null,
+        "location": "Collateral Retrieval",
+        "excerpt": "Minters can retrieve excess collateral from their backing SPV, provided the retrieval does not compromise their ability to back their outstanding `$M` debt.",
+        "assertion": "Retrieval requires validator inclusion in a later collateral update. This mechanism supplies no hard maximum whole-portfolio realization time or same-notional USDK redemption settlement bound."
+      }
+    },
+    {
+      "_order": 1631,
+      "id": "source:c1cce1e9cbc056b8e81b768c",
+      "value": {
+        "url": "https://docs.m0.org/api-reference/protocol/recipes/network-supply",
+        "observedAt": "2026-10-10T23:32:32Z",
+        "datumAsOf": null,
+        "location": "Network Supply",
+        "excerpt": "Query the current network supply and reserves of the M0 Protocol.",
+        "assertion": "Aggregate numeric collateral and liability totals do not publish a liquidation/realization horizon for all underlying positions."
+      }
+    },
+    {
+      "_order": 1632,
+      "id": "source:fbb364c0ec207233449d82c8",
+      "value": {
+        "url": "https://docs.m0.org/protocol/minting-burning",
+        "observedAt": "2026-10-10T23:32:32Z",
+        "datumAsOf": null,
+        "location": "Offchain Backing & Onchain Representation",
+        "excerpt": "Minters are responsible for maintaining sufficient eligible collateral offchain.",
+        "assertion": "Protocol minters and their SPVs are the operational collateral providers; this does not identify every underlying bank/deposit obligor in a cash/Treasury aggregate."
+      }
+    },
+    {
+      "_order": 1633,
+      "id": "source:427d9c67ba3761b7372bb292",
+      "value": {
+        "url": "https://docs.m0.org/api-reference/protocol/recipes/network-supply",
+        "observedAt": "2026-10-10T23:32:32Z",
+        "datumAsOf": null,
+        "location": "Issuers and reserves",
+        "excerpt": "issuers: minterGateway_minters {",
+        "assertion": "The issuer query enumerates minter addresses and aggregate collateral/debt quantities, without a complete underlying issuer/bank/obligor census and allocation."
+      }
+    },
+    {
+      "_order": 2655,
+      "id": "source:940e42673a30982fe623335e",
+      "value": {
+        "url": "https://docs.m0.org/protocol/minting-burning",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Collateral Retrieval",
+        "excerpt": "For a pending retrieval to be finalized, it must be explicitly included and approved by Validators in a subsequent updateCollateral transaction.",
+        "assertion": "Collateral retrieval is validator-gated and the page publishes no maximum interval for a retrieval to be approved, so no realization bound exists for the collateral behind $M."
+      }
+    },
+    {
+      "_order": 2656,
+      "id": "source:ac22620bb3fb324144fda767",
+      "value": {
+        "url": "https://docs.m0.org/protocol/extensions",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Overview; SwapFacility Deep Dive, Architecture Overview; Economic Guarantees",
+        "excerpt": "Extensions are backed 1:1 by eligible collateral, meaning: 1 Extension Token = 1 unit of value (always redeemable) ... SwapFacility serves as the universal router for the M0 Extension ecosystem, enabling atomic conversions between any approved M0 Extensions.",
+        "assertion": "The extension layer publishes atomic 1:1 conversion between $M and approved extensions with no slippage or fees, but publishes no route or deadline for converting the resulting $M into fiat USD."
+      }
+    },
+    {
+      "_order": 2657,
+      "id": "source:ebdb1ea55418ebb6b56ede7a",
+      "value": {
+        "url": "https://docs.m0.org/protocol/solana",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "$M Extension Framework (programs/m_ext) — instructions and security model",
+        "excerpt": "**`unwrap(amount)`**: Convert extension to `$M` (requires `whitelisted_unwrapper`) ... All swaps maintain 1:1 peg",
+        "assertion": "Unwrap returns $M only and is restricted to whitelisted unwrappers; the documentation states no fiat-settlement interval, so the atomic extension conversion is not evidence of a cash-realization bound."
+      }
+    },
+    {
+      "_order": 2658,
+      "id": "source:8b207cdfee449a6ff2ee68ab",
+      "value": {
+        "url": "https://www.kast.xyz/en/legal/terms-and-conditions-of-service",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Terms and Conditions of Service — Services; Delay in Transaction",
+        "excerpt": "Transfer times are not guaranteed in any way by the Custodian, Partners and us.",
+        "assertion": "KAST's own terms disclaim any guaranteed transfer time for fiat movement, so no maximum interval for turning the USDK claim into USD can be derived from the issuer's terms."
+      }
+    },
+    {
+      "_order": 3196,
+      "id": "source:80a15e1c2adf91d4ef32c32a",
+      "value": {
+        "url": "https://www.kast.xyz/en/legal/terms-and-conditions-of-service",
+        "observedAt": "2026-11-24T08:34:22Z",
+        "datumAsOf": "2026-07-07",
+        "location": "KAST Terms and Conditions of Service (Effective Jul 7, 2026) — Wallet and Card Balance (Balance Limits and Adjustments), Crypto Swap Services, and Definitions (Acceptable Tokens)",
+        "excerpt": "Balance Limits and Adjustments: The Company or the Partners may set minimum and maximum limits on the amount of Virtual Assets that may be transferred or processed through the Platform for use in connection with the Services. These limits, as outlined on the Platform, may be modified at the Company's or Partners' discretion. ... Kast reserves the right to restrict or suspend Swap functionality for certain users, regions, or transactions at its sole discretion, including for compliance or risk management purposes.",
+        "assertion": "No USDK-specific redemption terms appear in KAST's Terms and Conditions of Service (which never name USDK and list only USDT and USDC as Acceptable Tokens); the platform-wide virtual-asset transfer and Swap clauses bearing on asset movement reserve unilateral discretionary limits and suspension rights without publishing any numeric capacity bound."
+      }
+    },
+    {
+      "_order": 3197,
+      "id": "source:79df416c367a12ad0ff07653",
+      "value": {
+        "url": "https://www.kast.xyz/en/legal/kast-asset-account-terms",
+        "observedAt": "2026-11-24T10:00:54Z",
+        "datumAsOf": "2026-10-29",
+        "location": "KAST Asset Account Terms (Last Updated 29 October 2026) — Supported Solana-based Assets and Section 4.10 Limits",
+        "excerpt": "KAST may determine from time to time which Solana-based assets may be deposited, held, withdrawn, converted or otherwise used through the Asset Account. ... 4.10 Limits. KAST may apply minimum and maximum transaction amounts, frequency limits (including a limit on the number of Convert that may be submitted within a given period) and other limits to the Convert Feature, as disclosed in the App.",
+        "assertion": "KAST's Solana Asset Account Terms do not name USDK and publish no numeric withdrawal or conversion capacity bound, leaving supported Solana asset withdrawals and Convert limits to KAST's in-app discretion."
+      }
+    },
+    {
+      "_order": 3198,
+      "id": "source:29742cb440b8dfb1a3c947d9",
+      "value": {
+        "url": "https://www.kast.xyz/en/newsroom/press-releases/kast-strengthens-its-banking-alternative-platform-with-its-own-stablecoins",
+        "observedAt": "2026-11-24T08:34:22Z",
+        "datumAsOf": "2025-04-09",
+        "location": "KAST Newsroom Press Release (Apr 9, 2025) — Launch of KAST stablecoins on Solana with M0",
+        "excerpt": "Both stablecoins will launch exclusively on the Solana blockchain in the coming months, in partnership with M^0",
+        "assertion": "KAST's stablecoin launch announcement and M0 build materials describe USDK as an M0-powered Solana payment stablecoin without publishing any numeric redemption capacity limit or funded liquidity commitment."
+      }
+    },
+    {
+      "_order": 3199,
+      "id": "source:ccbb5d8a7bca5678ca0a487a",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/solana.md",
+        "observedAt": "2026-11-24T10:00:54Z",
+        "datumAsOf": null,
+        "location": "M0 On Solana — Program Specifications: M Extension Framework (m_ext) and Swap Facility (ext_swap)",
+        "excerpt": "unwrap(amount): Convert extension to $M (requires whitelisted_unwrapper) ... Only whitelisted unwrappers can call unwrap directly",
+        "assertion": "M0's Solana protocol documentation confirms that extension unwrap back to $M via the M0 Solana framework is permissioned to whitelisted unwrappers rather than a permissionless public on-chain exit, and publishes no numeric USDK redemption capacity floor."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1772,
+      "id": "surface:01846247c7c41bdb81bcd45f",
+      "value": "https://www.kast.xyz/en/legal"
+    },
+    {
+      "_order": 1773,
+      "id": "surface:a757a8e9d63fc67add5a1e9c",
+      "value": "https://www.kast.xyz/en/legal/terms-and-conditions-of-service"
+    },
+    {
+      "_order": 1774,
+      "id": "surface:c1b7f74bf4c5d4352d67853f",
+      "value": "https://www.kast.xyz/en/legal/kast-risk-disclosure"
+    },
+    {
+      "_order": 1775,
+      "id": "surface:2e44ac87fcb73d3518eeec5e",
+      "value": "https://www.kast.xyz/en/newsroom/press-releases/kast-strengthens-its-banking-alternative-platform-with-its-own-stablecoins"
+    },
+    {
+      "_order": 1776,
+      "id": "surface:1889e14fa54e499876fa6e99",
+      "value": "https://research.m0.org/research/how-kast-builds-stablecoin-products-with-m0"
+    },
+    {
+      "_order": 1777,
+      "id": "surface:515320d9173b57920721c0fe",
+      "value": "https://github.com/m0-foundation/solana-m-extensions"
+    },
+    {
+      "_order": 2849,
+      "id": "surface:22b7912ed135830e2d4d5d8b",
+      "value": "https://docs.m0.org/build/treasury-model"
+    },
+    {
+      "_order": 3819,
+      "id": "surface:250c3c9cf0f1ed6739b528e1",
+      "value": "https://www.m0.org/blog/how-kast-builds-stablecoin-products-with-m0"
+    },
+    {
+      "_order": 3820,
+      "id": "surface:2210a9b9f84ffcf28b1b1d59",
+      "value": "https://docs.m0.org/raw/protocol/solana.md"
+    },
+    {
+      "_order": 3821,
+      "id": "surface:f62f7af559843df64dde413f",
+      "value": "https://www.kast.xyz/"
+    },
+    {
+      "_order": 3822,
+      "id": "surface:c451294e16a0d42240d7917b",
+      "value": "https://docs.kast.finance/"
+    },
+    {
+      "_order": 3823,
+      "id": "surface:9bf2b795c1372dff6c2ffc0c",
+      "value": "https://www.kast.xyz/en/legal/kast-asset-account-terms"
+    },
+    {
+      "_order": 3824,
+      "id": "surface:8d43adad69f437b04486d65f",
+      "value": "https://www.kast.xyz/en/legal/kast-usd-reserve-account"
+    }
+  ]
+}

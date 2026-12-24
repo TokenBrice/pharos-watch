@@ -1,0 +1,283 @@
+{
+  "entries": [
+    {
+      "_order": 765,
+      "id": "uw-frxusd-frax-997afa7dc2dbbbc3",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1992dea5e9223023e2bf0bb7",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R31)",
+      "sourcesRefs": [
+        "source:fc81612a0385774d73d06e2e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ecfe07bf0d692a14354e30f5",
+        "surface:76a8bd51e78c41249a727afb",
+        "surface:f9746811213f8597c9beec22",
+        "surface:31fe0f077e35add522ba0ae8",
+        "surface:89a1b23c14eb5daa4f6dcc08",
+        "surface:b58c27d0ebca048729ee8422",
+        "surface:3c039082e079a6c39aa8f5ac",
+        "surface:0ae240e2f59b1d07ed317893"
+      ],
+      "rationale": "The exact liquidityHorizon of the AUSD reserve position is not disclosed. The 48/96 business-hour aims are conditional, and the governing terms explicitly permit delay for unavailable reserves and in-kind redemption. Current Frax custodian terms establish neither Frax-specific eligibility nor an unconditional whole-position final-cash bound."
+    },
+    {
+      "_order": 766,
+      "id": "uw-frxusd-frax-8279aebd5eea50f4",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:409c3f9347236c830f07259f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R31)",
+      "sourcesRefs": [
+        "source:fc06e9c4a67b2c601da86826"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:52bf7fb0bb34e1aec5c4eb71",
+        "surface:76a8bd51e78c41249a727afb",
+        "surface:f9746811213f8597c9beec22",
+        "surface:31fe0f077e35add522ba0ae8",
+        "surface:89a1b23c14eb5daa4f6dcc08",
+        "surface:a3ff6d04edc9dc18189d8597",
+        "surface:b8bf04c7c80eeeac87ec1999"
+      ],
+      "rationale": "No exact whole-holding liquidityHorizon is published for the USDC held by the Frax redemption contract. Circle terms make redemption conditional on a good-standing Mint account and allow suspension/delay. The current reserve roster identifies the holding, but neither it nor custodian docs publishes a binding Frax-specific all-position realization deadline."
+    },
+    {
+      "_order": 767,
+      "id": "rs048-frxusd-erebor-maturity-20261029",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:7b9984ce7729a18c0e42bcfb",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:03Z",
+      "reviewer": "Research sprint RS-048 (2026-10-29)",
+      "sourcesRefs": [
+        "source:951ca3442e86188966ae90c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9746811213f8597c9beec22",
+        "surface:1388bca8c4ae00a4873dc8e7",
+        "surface:76a8bd51e78c41249a727afb",
+        "surface:89a1b23c14eb5daa4f6dcc08"
+      ],
+      "rationale": "Replaces uw-frxusd-frax-7d1b6a301a18eb3a on the issuer's 2026-10-29 balance sheet. The EREBOR_USD row identifies an FBO frxUSD Stablecoin Reserve Account at Erebor Bank, a segregated FDIC-insured account, and discloses only the USD amount of 2,003,879.45. The balance sheet carries no maturity, tenor, notice period or demand-versus-term field for any offchain reserve row, Erebor's public site renders only a marketing shell with no reserve-account terms, and the frxUSD asset and mint-redeem pages describe par issuance with no deposit tenor. maturityDaysMax therefore remains undisclosed and unknown; a USD bank balance is never inferred to be a zero-day deposit."
+    },
+    {
+      "_order": 768,
+      "id": "rs048-frxusd-ustb-maturity-20261029",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:c18fa900f9c313b2be2eb36d",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:03Z",
+      "reviewer": "Research sprint RS-048 (2026-10-29)",
+      "sourcesRefs": [
+        "source:3e37d7ad908d321abe30a861",
+        "source:be85061a41770598b59bf01e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9746811213f8597c9beec22",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:76a8bd51e78c41249a727afb",
+        "surface:89a1b23c14eb5daa4f6dcc08",
+        "surface:30904fef4c8775c613d26b00"
+      ],
+      "rationale": "Replaces uw-frxusd-frax-003ff4bd1a21435b on the issuer's 2026-10-29 balance sheet and the fund manager's 2026-10-28 USTB page. The slice is a tokenized share of the Invesco Short Duration U.S. Government Securities Fund. Superstate publishes same-day NAV subscription and redemption, a management fee of up to 0.15%, and the maturity dates of the underlying Treasury bills (latest listed 4 March 2027), but no fund-share termination date, maximum holding period or hard maximum maturity of the share itself. The Frax balance sheet prices the holding at USD 11.261947 per USTB and discloses no tenor. Converting underlying bill maturities or fund duration into a slice maturityDaysMax is prohibited, so maturityDaysMax remains unpublished and unknown, never zero."
+    },
+    {
+      "_order": 2151,
+      "id": "night-20261124-frxusd-frax-usdb-liquidity",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e402c1c9f6665a42094d9028",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:b844e1d0cf4398e20f0c2877",
+        "source:8ea0048e417078b1e5722a71"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:73d66be1a47bcc7a24f22b6a",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:fcacbed95cc278cc1ca2973b",
+        "surface:e4b1dad5da414b98b5893ce3",
+        "surface:76a8bd51e78c41249a727afb"
+      ],
+      "rationale": "No guaranteed whole-holding liquidityHorizon is published for the USDB (Bridge) slice reserve:e402c1c9f6665a42094d9028 (frax-balance-sheet:usdb; $3.70 held in Frax's Solana multisig at 2026-11-23T23:23:47Z). Mirroring uw-frxusd-frax-8279aebd5eea50f4 (USDC) and uw-frxusd-frax-997afa7dc2dbbbc3 (AUSD), Bridge Building Inc.'s Stablecoin Terms condition direct redemption on onboarded User status under Bridge User Terms, run the two-Business-Day target only after Bridge determines order compliance subject to external-control delays (Section 03), and reserve unilateral suspension rights without prior notice (Section 04); neither Bridge nor Frax discloses a Frax-specific binding final-cash realization deadline for this holding."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 827,
+      "id": "source:fc81612a0385774d73d06e2e",
+      "value": {
+        "url": "https://static.agora.finance/termsofuse.pdf",
+        "observedAt": "2026-10-03T23:49:19Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Terms of Use, Agora Bermuda, p.6, AUSD redemption",
+        "excerpt": "Agora aims to facilitate the redemption of AUSD within 48 business hours under the normal course of business or within 96 business hours under stress scenarios.",
+        "assertion": "Terms publish targets, but reserve-illiquidity delay and in-kind rights prevent a disclosed guaranteed whole-holding USD realization horizon."
+      }
+    },
+    {
+      "_order": 828,
+      "id": "source:fc06e9c4a67b2c601da86826",
+      "value": {
+        "url": "https://www.circle.com/legal/usdc-terms",
+        "observedAt": "2026-10-03T23:49:19Z",
+        "datumAsOf": "2025-12-12",
+        "location": "USDC Terms, section 13, Software protocols and operational challenges",
+        "excerpt": "You understand that the USDC Services may experience operational issues that lead to delays, including delays in redeeming USDC.",
+        "assertion": "Circle discloses eligibility and delay powers, not a Frax-specific all-position final-cash realization horizon."
+      }
+    },
+    {
+      "_order": 1948,
+      "id": "source:3e37d7ad908d321abe30a861",
+      "value": {
+        "url": "https://api.frax.finance/v2/frxusd/balance-sheet/latest/export",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Current CSV, ethereum block 26300369 snapshot 2026-10-29T19:03:47.000Z, USTB asset row",
+        "excerpt": "11.261947,1491933.791766,16802079.29037773,USTB held in frxUSD redemption contract",
+        "assertion": "The issuer's current balance sheet discloses the USTB holding quantity, price and USD value and no maturity, tenor or termination field for the fund-share reserve."
+      }
+    },
+    {
+      "_order": 1949,
+      "id": "source:951ca3442e86188966ae90c4",
+      "value": {
+        "url": "https://api.frax.finance/v2/frxusd/balance-sheet/latest/export",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Current CSV, OFCHAIN category, EREBOR_USD reserve row",
+        "excerpt": "FBO frxUSD Stablecoin Reserve Account, a segregated FDIC-insured Erebor Bank account holding reserves for frxUSD.",
+        "assertion": "The issuer's current balance sheet identifies the offchain Erebor reserve account and its USD amount only; it publishes no maturity, tenor, notice period or demand-versus-term classification for the deposit."
+      }
+    },
+    {
+      "_order": 1950,
+      "id": "source:be85061a41770598b59bf01e",
+      "value": {
+        "url": "https://superstate.com/assets/ustb",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-10-28",
+        "location": "USTB feature table and Holdings table",
+        "excerpt": "Redemption timing | Same-day. Immediate for USDC; 1pm ET cutoff for USD … U.S. Treasury Bill 03/04/2027 | $19,649,188 | 4-Mar-2027 | 3.97% | 2.70%",
+        "assertion": "Superstate publishes same-day NAV redemption, a management fee of up to 0.15% and the maturities of the fund's underlying Treasury bills, but no fund-share termination date, maximum holding period or hard maximum share maturity."
+      }
+    },
+    {
+      "_order": 3070,
+      "id": "source:b844e1d0cf4398e20f0c2877",
+      "value": {
+        "url": "https://api.frax.finance/v2/frxusd/balance-sheet/latest",
+        "observedAt": "2026-11-23T23:58:06Z",
+        "datumAsOf": "2026-11-23T23:23:47Z",
+        "location": "assets[] Solana USDB row (asOfTimestamp 2026-11-23T23:23:47.000Z)",
+        "excerpt": "chain: solana, address: FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo, tokenAddress: ENL66PGy8d8j5KNqLtCcg4uidDUac5ibt45wbjH9REzB, tokenSymbol: USDB, totalValueUsd: 3.7, description: USDB held in primary multisig account balance on Solana.",
+        "assertion": "Frax's live balance sheet identifies a $3.70 Bridge USDB holding in its Solana multisig without disclosing any Frax-specific contractual redemption SLA or realization bound."
+      }
+    },
+    {
+      "_order": 3071,
+      "id": "source:8ea0048e417078b1e5722a71",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-11-24T00:00:27Z",
+        "datumAsOf": null,
+        "location": "Sections 01, 03 (Bridge Stablecoin Redemption Rights), and 04 (Suspension of Bridge Stablecoins)",
+        "excerpt": "To purchase Bridge Stablecoins from or redeem Bridge Stablecoins with BBI or its affiliates ... you must be a User under applicable User Terms ... we will process your sale/redemption Order within two (2) Business Days following our determination that your Order complies with the applicable User Terms, unless prevented or delayed due to factors outside our reasonable control. We may immediately reject Bridge Stablecoin transactions or otherwise suspend or deny your access to, or our support for, Bridge Stablecoins, with or without prior notice.",
+        "assertion": "Bridge Stablecoin Terms condition direct redemption on onboarded User eligibility, start the 2-business-day processing target only after Bridge's compliance determination subject to external-control delays, and permit unilateral suspension without notice, establishing no unconditional Frax-specific whole-position USD realization bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2124,
+      "id": "surface:f9746811213f8597c9beec22",
+      "value": "https://api.frax.finance/v2/frxusd/balance-sheet/latest/export"
+    },
+    {
+      "_order": 2125,
+      "id": "surface:89a1b23c14eb5daa4f6dcc08",
+      "value": "https://docs.frax.com/frxusd/mint-and-redeem-overview"
+    },
+    {
+      "_order": 2126,
+      "id": "surface:b58c27d0ebca048729ee8422",
+      "value": "https://www.agora.finance/"
+    },
+    {
+      "_order": 2127,
+      "id": "surface:3c039082e079a6c39aa8f5ac",
+      "value": "https://docs.agora.finance/"
+    },
+    {
+      "_order": 2128,
+      "id": "surface:a3ff6d04edc9dc18189d8597",
+      "value": "https://www.circle.com/legal/user-agreement"
+    },
+    {
+      "_order": 2129,
+      "id": "surface:b8bf04c7c80eeeac87ec1999",
+      "value": "https://www.circle.com/legal/usdc-risk-factors"
+    },
+    {
+      "_order": 3061,
+      "id": "surface:1388bca8c4ae00a4873dc8e7",
+      "value": "https://erebor.bank/"
+    },
+    {
+      "_order": 3720,
+      "id": "surface:fcacbed95cc278cc1ca2973b",
+      "value": "https://www.bridge.xyz/news/usdb"
+    },
+    {
+      "_order": 3721,
+      "id": "surface:e4b1dad5da414b98b5893ce3",
+      "value": "https://apidocs.bridge.xyz/platform/wallets/move-money"
+    }
+  ]
+}

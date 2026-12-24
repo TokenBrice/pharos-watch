@@ -1,3 +1,4 @@
+import { loadFollowState } from "../store/follow-state";
 /**
  * Group `/settings` inline-keyboard handler.
  *
@@ -29,7 +30,7 @@ import {
 import { clearAlertSnooze } from "../store/snooze";
 import { loadPresetSubscriptions, removePresetSubscriptions } from "../store/presets";
 import { loadSubscriberByChat } from "../store/subscribers";
-import { loadSubscriptionRowsByChat, loadSubscriptionsByIds } from "../store/subscriptions";
+import { loadSubscriptionsByIds } from "../store/subscriptions";
 import {
   buildCoinKeyboard,
   buildCoinMessage,
@@ -338,11 +339,7 @@ async function renderHome(
   target: RenderTarget,
   options: SettingsRenderOptions = {},
 ): Promise<void> {
-  const [subscriber, subscriptions, presetSubscriptions] = await Promise.all([
-    loadSubscriberByChat(db, chatId),
-    loadSubscriptionRowsByChat(db, chatId),
-    loadPresetSubscriptions(db, chatId),
-  ]);
+  const [subscriber, subscriptions, presetSubscriptions] = await loadFollowState(db, chatId);
   await deliver(
     db,
     chatId,

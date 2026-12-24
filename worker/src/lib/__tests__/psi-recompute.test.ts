@@ -25,7 +25,7 @@ import {
 import { getPublishedReferenceEvidence, readAdmittedNativeEventObservation } from "../psi-reference";
 import {
   buildHistoricalDewsMap,
-  computeHistoricalDewsStressBreadth,
+  computePsiStressBreadth,
   historicalPsiInputSnapshot,
   replayHistoricalPsiForDay,
 } from "../psi-replay";
@@ -460,7 +460,8 @@ describe("psi-replay", () => {
       { stablecoin_id: "usdt-tether", snapshot_date: MAY9, circulating_usd: 100_000_000_000 },
       { stablecoin_id: "usdc-circle", snapshot_date: MAY9, circulating_usd: 64_000_000_000 },
     ]);
-    expect(computeHistoricalDewsStressBreadth(MAY9, supplyByCoin, dewsFor(MAY9, [["usdt-tether", "WARNING"], ["usdc-circle", "CALM"]])))
+    const universe = getPsiHistoricalUniverseForDay(supplyByCoin, MAY9);
+    expect(computePsiStressBreadth(dewsFor(MAY9, [["usdt-tether", "WARNING"], ["usdc-circle", "CALM"]]).get(MAY9)!, universe.mcapById, new Set()))
       .toBeCloseTo(15, 4);
   });
 

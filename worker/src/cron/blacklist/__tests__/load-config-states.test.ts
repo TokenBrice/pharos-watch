@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
-import { loadBlacklistConfigStates } from "../sync-support";
+import { loadBlacklistConfigStates } from "../../../lib/blacklist/config-states";
 import { CONTRACT_CONFIGS } from "../../../lib/blacklist-contracts";
 import { normalizeBlacklistSyncStateKey } from "../../../lib/blacklist-cache-keys";
 vi.mock("../../../lib/blacklist-contracts", () => ({
@@ -72,10 +72,7 @@ describe("loadBlacklistConfigStates", () => {
   it("joins last_block per config in-memory and defaults missing configs to 0", async () => {
     const first = ELIGIBLE[0];
     const db = mockD1([
-      {
-        match: "FROM blacklist_sync_state",
-        rows: [{ config_key: first.configKey, last_block: 4321 }],
-      },
+      matchRows("FROM blacklist_sync_state", [{ config_key: first.configKey, last_block: 4321 }]),
     ]);
 
     const { configStates, zeroCursorConfigs } = await loadBlacklistConfigStates(db);
@@ -95,13 +92,10 @@ describe("loadBlacklistConfigStates", () => {
     const target = ELIGIBLE[0]!;
 
     const db = mockD1([
-      {
-        match: "FROM blacklist_sync_state",
-        rows: [
-          { config_key: target.configKey, last_block: 999, attempt_generation: 2 },
-          { config_key: normalizeBlacklistSyncStateKey(target.configKey), last_block: 500, cursor_value: 700, attempt_generation: 8 },
-        ],
-      },
+      matchRows("FROM blacklist_sync_state", [
+        { config_key: target.configKey, last_block: 999, attempt_generation: 2 },
+        { config_key: normalizeBlacklistSyncStateKey(target.configKey), last_block: 500, cursor_value: 700, attempt_generation: 8 },
+      ]),
     ]);
 
     const { configStates } = await loadBlacklistConfigStates(db);
@@ -112,24 +106,21 @@ describe("loadBlacklistConfigStates", () => {
   it("loads typed attempt state while dual-reading legacy last_block", async () => {
     const first = ELIGIBLE[0];
     const db = mockD1([
-      {
-        match: "FROM blacklist_sync_state",
-        rows: [
-          {
-            config_key: first.configKey,
-            last_block: 4_321,
-            cursor_value: 4_300,
-            attempt_generation: 7,
-            last_attempted_at: 1_700_000_100,
-            last_succeeded_at: 1_700_000_000,
-            last_skipped_at: 1_699_000_000,
-            last_failed_at: null,
-            consecutive_skips: 0,
-            consecutive_failures: 0,
-            last_outcome: "quiet",
-          },
-        ],
-      },
+      matchRows("FROM blacklist_sync_state", [
+        {
+          config_key: first.configKey,
+          last_block: 4_321,
+          cursor_value: 4_300,
+          attempt_generation: 7,
+          last_attempted_at: 1_700_000_100,
+          last_succeeded_at: 1_700_000_000,
+          last_skipped_at: 1_699_000_000,
+          last_failed_at: null,
+          consecutive_skips: 0,
+          consecutive_failures: 0,
+          last_outcome: "quiet",
+        },
+      ]),
     ]);
 
     const { configStates } = await loadBlacklistConfigStates(db);

@@ -2,7 +2,6 @@
 
 import type { ReactNode, Ref } from "react";
 import Link from "next/link";
-import type { VirtualItem } from "@tanstack/react-virtual";
 import {
   TableBody,
   TableCaption,
@@ -38,7 +37,6 @@ const EAGER_LOGO_ROW_LIMIT = 20;
 
 interface StablecoinTableViewProps {
   isLoading: boolean;
-  isVirtualized: boolean;
   mobileSummary: boolean;
   needsHorizontalScroll: boolean;
   variant: StablecoinTableVisualVariant;
@@ -53,17 +51,13 @@ interface StablecoinTableViewProps {
   filterPanel?: ReactNode;
   displayed: readonly StablecoinData[];
   displayedRows: readonly StablecoinData[];
-  overviewPageIndex: number;
-  overviewPageCount: number;
-  overviewPageStart: number;
-  overviewPageEnd: number;
-  onPreviousOverviewPage: () => void;
-  onNextOverviewPage: () => void;
+  pageIndex: number;
+  pageCount: number;
+  pageStart: number;
+  pageEnd: number;
+  onPreviousPage: () => void;
+  onNextPage: () => void;
   sort: StablecoinTableSortProps;
-  virtualItems: readonly VirtualItem[];
-  paddingTop: number;
-  paddingBottom: number;
-  visibleColumnCount: number;
   sortedRankById: ReadonlyMap<string, number>;
   densityConfig: { rowHeight: number; iconSize: number };
   logos?: Record<string, string>;
@@ -77,7 +71,6 @@ interface StablecoinTableViewProps {
   activateCursorAtIndex: (index: number) => void;
   onNavigate: (stablecoinId: string) => void;
   onPrefetch: (stablecoinId: string) => void;
-  measureVirtualRow?: (element: HTMLTableRowElement | null) => void;
   searchQuery?: string;
   activeFilters: readonly FilterTag[];
   data: StablecoinData[] | undefined;
@@ -92,7 +85,6 @@ function StablecoinTableFrame({
   children,
   mode,
   variant,
-  isVirtualized,
   mobileSummary,
   needsHorizontalScroll,
   density,
@@ -105,7 +97,6 @@ function StablecoinTableFrame({
   children: ReactNode;
   mode: StablecoinTableFrameMode;
   variant: StablecoinTableVisualVariant;
-  isVirtualized: boolean;
   mobileSummary?: boolean;
   needsHorizontalScroll: boolean;
   density: TableDensity;
@@ -121,26 +112,20 @@ function StablecoinTableFrame({
     <TableFrame
       {...STABLECOIN_FRAME_SHARED}
       chrome="default"
-      viewportDefaults={isVirtualized ? "virtual" : undefined}
       surfaceRef={surfaceRef}
       className={mode === "ready" ? "animate-in fade-in duration-200" : undefined}
       density={density}
       striped="indexed"
       stickyHeader
-      stickyMode={isVirtualized ? "viewport" : "page"}
+      stickyMode="page"
       mobileScrollHint={isOverview && !needsHorizontalScroll ? false : STABLECOIN_FRAME_SHARED.mobileScrollHint}
       viewportRef={viewportRef}
-      viewportClassName={isVirtualized ? STABLECOIN_FRAME_SHARED.viewportClassName : undefined}
-      viewportProps={
-        isVirtualized
-          ? undefined
-          : {
-              horizontal: needsHorizontalScroll,
-              scrollShadow: needsHorizontalScroll,
-              overscrollX: needsHorizontalScroll,
-              compactBottomPadding: false,
-            }
-      }
+      viewportProps={{
+        horizontal: needsHorizontalScroll,
+        scrollShadow: needsHorizontalScroll,
+        overscrollX: needsHorizontalScroll,
+        compactBottomPadding: false,
+      }}
       tableClassName={mobileSummary ? "block [&_thead]:block [&_tbody]:block" : STABLECOIN_FRAME_SHARED.tableClassName}
       tableProps={mobileSummary ? { role: "table" } : { style: { minWidth: tableMinWidthPx } }}
       topSlot={topSlot}
@@ -153,7 +138,6 @@ function StablecoinTableFrame({
 
 function LoadingTable({
   variant,
-  isVirtualized,
   needsHorizontalScroll,
   density,
   tableMinWidthPx,
@@ -164,7 +148,6 @@ function LoadingTable({
 }: Pick<
   StablecoinTableViewProps,
   | "variant"
-  | "isVirtualized"
   | "needsHorizontalScroll"
   | "density"
   | "tableMinWidthPx"
@@ -196,7 +179,6 @@ function LoadingTable({
     <StablecoinTableFrame
       mode="loading"
       variant={variant}
-      isVirtualized={isVirtualized}
       needsHorizontalScroll={needsHorizontalScroll}
       density={density}
       tableMinWidthPx={tableMinWidthPx}
@@ -233,62 +215,38 @@ function DefaultFooter({ count }: { count: number }) {
 }
 
 function StablecoinRows(props: StablecoinTableViewProps) {
-  const renderRow = (coin: StablecoinData, index: number) => {
-    const rowIndex = props.variant === "figmaOverview"
-      ? props.overviewPageStart + index
-      : index;
-    return (
-      <StablecoinVirtualRow
-        key={coin.id}
-        coin={coin}
-        rank={props.sortedRankById.get(coin.id) ?? rowIndex + 1}
-        virtualIndex={index}
-        isStriped={rowIndex % 2 === 1}
-        densityConfig={props.densityConfig}
-        density={props.density}
-        variant={props.variant}
-        mobileSummary={props.mobileSummary}
-        isVisible={props.isVisible}
-        logos={props.logos}
-        pegScores={props.pegScores}
-        dexLiquidity={props.dexLiquidity}
-        reportCards={props.reportCards}
-        coinState={props.coinStates?.get(coin.id)?.[0] ?? null}
-        showPinnedControl={props.showPinnedControls}
-        isPinned={props.pinnedStablecoinSet.has(coin.id)}
-        onTogglePinned={props.onTogglePinnedStablecoin}
-        isCursor={index === props.activeCursorIndex}
-        onCursorMouseEnter={props.activateCursorAtIndex}
-        onNavigate={props.onNavigate}
-        onPrefetch={props.onPrefetch}
-        measureElement={props.measureVirtualRow}
-        eagerLogo={!props.isVirtualized || index < EAGER_LOGO_ROW_LIMIT}
-      />
-    );
-  };
-
   return (
     <TableBody className={props.mobileSummary && !props.displayed.length ? "[&>tr]:block [&_td]:block [&_td]:whitespace-normal" : undefined}>
-      {props.isVirtualized ? (
-        <>
-          {props.paddingTop > 0 ? (
-            <tr>
-              <td colSpan={props.visibleColumnCount} style={{ height: props.paddingTop, padding: 0 }} />
-            </tr>
-          ) : null}
-          {props.virtualItems.map((virtualRow) => {
-            const coin = props.displayedRows[virtualRow.index];
-            return coin ? renderRow(coin, virtualRow.index) : null;
-          })}
-          {props.paddingBottom > 0 ? (
-            <tr>
-              <td colSpan={props.visibleColumnCount} style={{ height: props.paddingBottom, padding: 0 }} />
-            </tr>
-          ) : null}
-        </>
-      ) : (
-        props.displayedRows.map((coin, index) => renderRow(coin, index))
-      )}
+      {props.displayedRows.map((coin, index) => {
+        const rowIndex = props.pageStart + index;
+        return (
+          <StablecoinVirtualRow
+            key={coin.id}
+            coin={coin}
+            rank={props.sortedRankById.get(coin.id) ?? rowIndex + 1}
+            virtualIndex={index}
+            isStriped={rowIndex % 2 === 1}
+            densityConfig={props.densityConfig}
+            density={props.density}
+            variant={props.variant}
+            mobileSummary={props.mobileSummary}
+            isVisible={props.isVisible}
+            logos={props.logos}
+            pegScores={props.pegScores}
+            dexLiquidity={props.dexLiquidity}
+            reportCards={props.reportCards}
+            coinState={props.coinStates?.get(coin.id)?.[0] ?? null}
+            showPinnedControl={props.showPinnedControls}
+            isPinned={props.pinnedStablecoinSet.has(coin.id)}
+            onTogglePinned={props.onTogglePinnedStablecoin}
+            isCursor={index === props.activeCursorIndex}
+            onCursorMouseEnter={props.activateCursorAtIndex}
+            onNavigate={props.onNavigate}
+            onPrefetch={props.onPrefetch}
+            eagerLogo={index < EAGER_LOGO_ROW_LIMIT}
+          />
+        );
+      })}
       {props.displayed.length === 0 ? (
         <StablecoinTableEmptyState
           searchQuery={props.searchQuery}
@@ -308,27 +266,28 @@ export function StablecoinTableView(props: StablecoinTableViewProps) {
   if (props.isLoading) return <LoadingTable {...props} />;
 
   const isOverview = props.variant === "figmaOverview";
-  const footer = isOverview ? (
-    props.displayed.length > 0 ? (
-      <TablePagination
-        page={props.overviewPageIndex}
-        totalPages={props.overviewPageCount}
-        rangeStart={props.overviewPageStart + 1}
-        rangeEnd={props.overviewPageEnd}
-        total={props.displayed.length}
-        noun="stablecoins"
-        onPrevious={props.onPreviousOverviewPage}
-        onNext={props.onNextOverviewPage}
-      />
-    ) : null
-  ) : (
-    <DefaultFooter count={props.displayed.length} />
+  const pagination = props.displayed.length > 0 && (isOverview || props.pageCount > 1) ? (
+    <TablePagination
+      page={props.pageIndex}
+      totalPages={props.pageCount}
+      rangeStart={props.pageStart + 1}
+      rangeEnd={props.pageEnd}
+      total={props.displayed.length}
+      noun="stablecoins"
+      onPrevious={props.onPreviousPage}
+      onNext={props.onNextPage}
+    />
+  ) : null;
+  const footer = isOverview ? pagination : (
+    <>
+      {pagination}
+      <DefaultFooter count={props.displayed.length} />
+    </>
   );
   const tableFrame = (
     <StablecoinTableFrame
       mode="ready"
       variant={props.variant}
-      isVirtualized={props.isVirtualized}
       mobileSummary={props.mobileSummary}
       needsHorizontalScroll={props.needsHorizontalScroll}
       density={props.density}

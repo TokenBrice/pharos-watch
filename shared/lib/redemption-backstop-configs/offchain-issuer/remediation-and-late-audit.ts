@@ -287,32 +287,6 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       ),
     ],
   },
-  "usdr-stablr": {
-    ...issuerBase,
-    ...reviewedDirectRedemptionSupplyFull,
-    settlementModel: "days",
-    routeStatus: "suspended",
-    reviewedAt: "2026-10-30",
-    routeSuspension: {
-      routeId: "redemption:usdr-stablr:offchain-issuer",
-      channel: "StablR direct issuer minting and redemption",
-      suspendedAt: "2026-08-25",
-      reason:
-        "The issuer's August 25, 2026 recovery update confirms EURR and USDR minting and redemption remained temporarily suspended following the May 2026 cybersecurity incident. This is the source-confirmed suspension-as-of date, not a claim about its original onset; no newer issuer reopening evidence was established in the 2026-10-30 review.",
-      reviewer: "Pharos",
-      reviewedAt: "2026-10-30",
-      sources: [{
-        url: "https://stablr.com/insights/notification-update-25-08-2026",
-        quote: "As a precaution, minting and redemption of EURR and USDR remain temporarily suspended.",
-      }],
-    },
-    costModel: fixedFee(0, "StablR docs state qualified businesses can onramp and offramp USDR at no additional cost"),
-    docs: [
-      sourceRef("StablR USD whitepaper v2.1", "https://stablr.com/whitepaper/StablR_EMI_Whitepaper_USDR_V2.1.pdf", ["route", "capacity", "access", "fees", "settlement"]),
-      sourceRef("StablR recovery update (rendered 25 August 2026; reviewed 2026-10-30)", "https://stablr.com/insights/notification-update-25-08-2026", ["route", "access"]),
-    ],
-    notes: ["StablR's 24-hour payment processing window starts after customer checks and sets no deadline for bank receipt."],
-  },
   "pgold-pleasing": {
     ...commodityIssuerBase,
     ...reviewedDirectRedemptionSupplyFull,
@@ -433,21 +407,21 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   "ctusd-citrea": {
     ...issuerBase,
     settlementModel: "days",
-    capacityModel: { kind: "reserve-sync-metadata" },
+    capacityModel: { kind: "unquantified" },
     costModel: fixedFee(
       0,
       "MoonPay Stablecoin Terms section 4.1: MoonPay does not currently charge fees for redeeming Stablecoins. This is the issuer fee only; bank, processor, network, and ecosystem charges may still apply",
     ),
-    reviewedAt: "2026-08-31",
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRefRouteCapacity("Citrea", "https://citrea.xyz/"),
       sourceRef("Citrea documentation", "https://docs.citrea.xyz/", ["route"]),
       sourceRef("MoonPay Stablecoin Terms sections 3.3 and 4.1 (reviewed 2026-12-18)", "https://www.moonpay.com/legal/stablecoin_terms", ["fees", "settlement"]),
     ],
     notes: [
-      "Fiat-backed via MoonPay; reserves cryptographically attested on-chain by M0 Validators before minting",
+      "Fiat-backed via MoonPay; an authorized issuer account mints and burns ctUSD through M0's IssuerGateway, and the token contract holds no reserve asset",
       "MoonPay commits to commercially reasonable efforts and schedules processing after compliance checks without a completed payout deadline.",
-      "Live reserve metadata reads the M balance held by the ctUSD extension and verifies the configured M0 SwapFacility identity. This is direct backing evidence, not fiat-USD redemption capacity; a separately documented and enrolled ctUSD-to-M execution path would require its own exact output and execution proof.",
+      "Holders have no on-chain redemption call: the IssuerGateway burns only the balance of an account with the issuer role. Eligible customers redeem through their MoonPay account under MoonPay's terms.",
     ],
   },
   "xo-exodus": {
@@ -464,7 +438,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["settlement"],
       rationale:
-        "MoonPay Stablecoin Terms retain the documented 0 bps redemption charge but refer to an unpublished redemption schedule and expose no publication/update date; the 2026-09-04 re-open found no dated end-to-end settlement SLA, so settlement remains withheld.",
+        "MoonPay Stablecoin Terms (last modified January 25, 2026) retain the documented 0 bps redemption charge but refer to an unpublished redemption schedule; no dated end-to-end settlement SLA was found, so settlement remains withheld.",
       reviewedAt: "2026-09-04",
       docs: [
         sourceRef("MoonPay Stablecoin Terms", "https://www.moonpay.com/legal/stablecoin_terms", [
@@ -498,7 +472,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       sourceRef("M0 Dashboard", "https://dashboard.m0.org/", ["capacity"]),
     ],
     notes: [
-      "Solana SPL Token-2022 wrapper around M (M0); mint/redeem gated by KAST app and licensed payment partners",
+      "Solana SPL Token-2022 wrapper around M (M0). Direct wrap and unwrap are limited to allowlisted authorities. Any holder can swap USDK 1:1 into other M0 extensions through the M0 Swap Facility (MSwapi3WhNKMUGm9YrxGhypgUEt7wYQH3ZgG32XoWzH) with no program fee, but cannot unwrap to M there. Cash redemption is mediated by the KAST app and licensed partners.",
       "The reviewed KAST terms and M0 product description give no deadline for a holder to receive M after requesting USDK redemption.",
     ],
   },
@@ -523,50 +497,6 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       "Reserve balances and upstream USDtb redemption arrangements do not establish MegaUSD's executable capacity or a 200-bps cost bound.",
     ],
   },
-  "usdkg-gold-dollar": {
-    ...issuerBase,
-    capacityModel: { kind: "unquantified" },
-    accessModel: "manual",
-    executionModel: "opaque",
-    holderEligibility: "unknown",
-    routeStatus: "suspended",
-    reviewedAt: "2026-10-09",
-    routeSuspension: {
-      routeId: "redemption:usdkg-gold-dollar:offchain-issuer",
-      channel: "Gold Dollar USDKG ordinary issuer minting and redemption",
-      suspendedAt: "2026-10-09",
-      reviewedAt: "2026-10-09",
-      reviewer: "Sol curation campaign 2026-10-09 (W3UsdkgLifecycle)",
-      reason:
-        "The current issuer notice announces termination of USDKG operations, including blockchain activities, citing Cabinet Order 639-t dated 20 August 2026. The suspension-as-of date is this review's observation date, not an inferred onset date. Only ad-hoc email exchange for fiat or USDT remains described; its capacity, fees and completed-payout duration are not established. This suspension applies to the ordinary issuer rail, not holder transfers, DEX trading or a separately evidenced recovery channel.",
-      sources: [{
-        url: "https://www.usdkg.com/",
-        quote: "In accordance with Order No. 639-t of the Cabinet of Ministers of the Kyrgyz Republic dated August 20, 2026, the USDKG project is ceasing its operations, including its activities on blockchain networks. Holders of USDKG tokens may contact us to exchange their tokens for fiat currency or USDT by email at: hello@usdkg.com",
-      }],
-    },
-    settlementModel: "days",
-    costModel: undisclosedReviewedFee(
-      "The issuer termination notice offers email-based exchange for fiat or USDT but publishes no numeric redemption fee or complete cost ceiling",
-    ),
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
-      rationale:
-        "Termination supersedes the previous ordinary issuer terms. Email-based recovery establishes no scored-notional capacity, completed-payout maximum or all-in fee bound; the days category must not become a scored 14-day settlement projection.",
-      reviewedAt: "2026-10-09",
-      docs: [
-        sourceRef("USDKG Notice of Termination of Operations", "https://www.usdkg.com/", ["route", "access", "settlement", "fees"]),
-      ],
-    },
-    docs: [
-      sourceRef("USDKG Notice of Termination of Operations", "https://www.usdkg.com/", ["route", "access", "settlement", "fees"]),
-      sourceRef("Kyrgyz Cabinet Order 639-t, 20 August 2026 (issuer-linked signed PDF)", "https://cdn.prod.website-files.com/675ee2248e357f63d8256c8d/6ac3b6bb5876bc8d7d7c2e98_%D0%9A%D0%B0%D0%B1%D0%9C%D0%B8%D0%BD%20%D0%A0%D0%B0%D1%81%D0%BF%D0%BE%D1%80%D1%8F%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%A0%D0%9A%D0%9C_%D0%BA%D1%8B%D1%80%D0%B3.pdf", ["route"]),
-    ],
-    notes: [
-      "The recovered issuer-linked Cabinet Order 639-t dated 20 August 2026 directs liquidation of OJSC EVA and OJSC Coin Nomad Exchange. The number/date are visible in the signed PDF footer; the order provides no holder payout terms.",
-      "Residual fiat or USDT exchange requires contacting hello@usdkg.com. No bounded settlement, full-supply capacity, par payout or physical-gold delivery is inferred.",
-    ],
-  },
   "usat-tether": {
     ...issuerBase,
     ...reviewedDirectRedemptionSupplyFull,
@@ -574,16 +504,17 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     v9RouteReviewTerms: {
       settlementModel: "days",
       scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["settlement", "cost"],
-      rationale: "Anchorage's USAT client policy promises only commercially reasonable processing and settlement efforts, permits delay/restriction/refusal and publishes no completed-payout duration. The covered-stablecoin schedule omits USAT, so neither a numeric fee maximum nor fee zero is established.",
-      reviewedAt: "2026-10-07",
+      missingScoringFields: ["settlement"],
+      rationale: "Anchorage's USAT client policy promises only commercially reasonable processing and settlement efforts, permits delay/restriction/refusal and publishes no completed-payout duration. The USAT Fee Schedule (effective October 9, 2026) sets a 10 bps redemption fee and no issuance fee.",
+      reviewedAt: "2026-12-23",
       docs: [
         sourceRef("Anchorage USAT client policy (updated 2026-08-21; reviewed 2026-10-07)", "https://www.anchorage.com/usat-policies-disclosures", ["route", "fees", "settlement"]),
-        sourceRef("Anchorage covered-stablecoin fee schedule: USAT not listed", "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule", ["fees"]),
+        sourceRef("Anchorage USAT Fee Schedule (effective 2026-10-09)", "https://www.anchorage.com/usat-fee-schedule-anchorage-digital", ["fees"]),
       ],
     },
-    costModel: undisclosedReviewedFee(
-      "Anchorage's USAT client policy provides 1:1 USD redemption net of disclosed fees; the current covered-stablecoin fee schedule omits USAT, so no numeric USAT issuer fee is established.",
+    costModel: fixedFee(
+      10,
+      "Anchorage's USAT Fee Schedule (effective October 9, 2026) charges no issuance fee and 10 bps of the USAT amount redeemed.",
     ),
     docs: [
       sourceRefRouteCapacity("USA₮ homepage", "https://usat.io/"),
@@ -593,9 +524,9 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       ),
       sourceRef("USA₮ website terms", "https://usat.io/terms/", ["access"]),
       sourceRef("Anchorage USAT client policy (updated 2026-08-21; reviewed 2026-10-07)", "https://www.anchorage.com/usat-policies-disclosures", ["route", "fees", "settlement"]),
-      sourceRef("Anchorage covered-stablecoin fee schedule: USAT not listed", "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule", ["fees"]),
+      sourceRef("Anchorage USAT Fee Schedule (effective 2026-10-09)", "https://www.anchorage.com/usat-fee-schedule-anchorage-digital", ["fees"]),
     ],
-    notes: ["This route is scoped to Anchorage's USAT Clients, not Tether USDt redemption terms. Commercially reasonable efforts and 1:1 value do not establish same-day completion, a guaranteed payout maximum or issuer fee zero."],
+    notes: ["This route is scoped to Anchorage's USAT Clients, not Tether USDt redemption terms. Commercially reasonable efforts and 1:1 value do not establish same-day completion or a guaranteed payout maximum. Redemption carries a 10 bps issuer fee."],
   },
   "moveusd-cfx": {
     ...issuerBase,

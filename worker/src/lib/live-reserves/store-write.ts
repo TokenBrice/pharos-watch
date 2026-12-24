@@ -9,8 +9,7 @@ import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { lenderBookAdmissionReason } from "@shared/lib/safety-score-v9/lender-book-registry";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { LenderBookObservationSchema } from "@shared/types/safety-score-v9-lender-book";
-import { chunkArray, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../collections";
-import { buildInClause, executeAtomicBatch } from "../db";
+import { executeAtomicBatch, runChunkedInFilter } from "../db";
 import { runWithOverloadRetry } from "../d1-overload-retry";
 import { throwIfAborted } from "../abort";
 import { sha256Hex } from "../hash";
@@ -37,8 +36,6 @@ import {
   buildReserveSyncFinalizeAttemptStatement,
   buildReserveSyncFinalizeSuccessStatement,
 } from "./store-statements";
-
-const LIVE_RESERVE_ARTIFACT_DELETE_CHUNK_SIZE = D1_SAFE_IN_CLAUSE_BIND_LIMIT;
 
 function reserveCompositionPayloadJson(payload: ReserveCompositionPayloadRow): string {
   return JSON.stringify(payload);
@@ -279,25 +276,6 @@ async function loadStringColumn(
   ));
 }
 
-async function deleteExactMatchesInChunks(
-  db: D1Database,
-  sqlPrefix: string,
-  values: readonly string[],
-): Promise<number> {
-  let totalDeleted = 0;
-  for (const valueChunk of chunkArray(values, LIVE_RESERVE_ARTIFACT_DELETE_CHUNK_SIZE)) {
-    const inClause = buildInClause(valueChunk);
-    const result = await runWithOverloadRetry(() =>
-      db
-        .prepare(`${sqlPrefix} IN (${inClause.sql})`)
-        .bind(...inClause.binds)
-        .run(),
-    );
-    totalDeleted += Number(result.meta?.changes ?? 0);
-  }
-  return totalDeleted;
-}
-
 export async function cleanupStaleLiveReserveArtifacts(
   db: D1Database,
   retainedCoinIds: readonly string[],
@@ -326,20 +304,33 @@ export async function cleanupStaleLiveReserveArtifacts(
   const staleCompositionIds = existingCompositionIds.filter((stablecoinId) => !retainedCoinIdSet.has(stablecoinId));
   const staleBreakerCacheKeys = existingBreakerCacheKeys.filter((cacheKey) => !activeCacheKeySet.has(cacheKey));
 
-  const syncStateDeleted = await deleteExactMatchesInChunks(
-    db,
-    "DELETE FROM reserve_sync_state WHERE stablecoin_id",
+  const runDelete = async (sql: string, binds: unknown[]): Promise<number> => {
+    const result = await runWithOverloadRetry(() => db.prepare(sql).bind(...binds).run(), 3);
+    return Number(result.meta?.changes ?? 0);
+  };
+  let syncStateDeleted = 0;
+  await runChunkedInFilter(
     staleSyncStateIds,
+    (clause) => `DELETE FROM reserve_sync_state WHERE stablecoin_id IN (${clause})`,
+    async (sql, binds) => {
+      syncStateDeleted += await runDelete(sql, binds);
+    },
   );
-  const compositionDeleted = await deleteExactMatchesInChunks(
-    db,
-    "DELETE FROM reserve_composition WHERE stablecoin_id",
+  let compositionDeleted = 0;
+  await runChunkedInFilter(
     staleCompositionIds,
+    (clause) => `DELETE FROM reserve_composition WHERE stablecoin_id IN (${clause})`,
+    async (sql, binds) => {
+      compositionDeleted += await runDelete(sql, binds);
+    },
   );
-  const breakerCacheDeleted = await deleteExactMatchesInChunks(
-    db,
-    "DELETE FROM cache WHERE key",
+  let breakerCacheDeleted = 0;
+  await runChunkedInFilter(
     staleBreakerCacheKeys,
+    (clause) => `DELETE FROM cache WHERE key IN (${clause})`,
+    async (sql, binds) => {
+      breakerCacheDeleted += await runDelete(sql, binds);
+    },
   );
 
   return {

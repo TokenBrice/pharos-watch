@@ -30,6 +30,21 @@ const usdtAddress = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const usdtKey = `ethereum:${usdtAddress}`;
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
+function unpricedUsdtAssets(): PeggedAsset[] {
+  return [makePeggedAsset({ price: 0, address: usdtAddress })];
+}
+
+function emptyDlBreakerDb() {
+  return makeEnrichPricesDb([
+    {
+      match: "SELECT value, updated_at FROM cache WHERE key = ?",
+      matchBinds: [`circuit:${CIRCUIT_SOURCE.DL_COINS}`],
+      rows: [],
+      first: null,
+    },
+  ]);
+}
+
 describe("enrichMissingPrices", () => {
   afterEach(cleanupEnrichMissingPricesTest);
   it("continues when the FX-rate cache cannot be read", async () => {
@@ -675,12 +690,7 @@ describe("enrichMissingPrices", () => {
     ["low confidence", dlQuote(1.0, "USDT", { confidence: 0.2 })],
     ["wrong symbol", dlQuote(1.0, "USDC")],
   ])("skips DefiLlama contract quotes with %s", async (_caseName, quote) => {
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        price: 0,
-        address: usdtAddress,
-      }),
-    ];
+    const assets = unpricedUsdtAssets();
 
     mockFetch([
       {
@@ -748,20 +758,8 @@ describe("enrichMissingPrices", () => {
   });
 
   it("records a defillama-coins breaker failure when DL /coins OK response is malformed", async () => {
-    const db = makeEnrichPricesDb([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [`circuit:${CIRCUIT_SOURCE.DL_COINS}`],
-        rows: [],
-        first: null,
-      },
-    ]);
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        price: 0,
-        address: usdtAddress,
-      }),
-    ];
+    const db = emptyDlBreakerDb();
+    const assets = unpricedUsdtAssets();
 
     mockFetch([
       {
@@ -791,17 +789,8 @@ describe("enrichMissingPrices", () => {
   });
 
   it("records breaker success when a malformed DL /coins row has a healthy sibling", async () => {
-    const db = makeEnrichPricesDb([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [`circuit:${CIRCUIT_SOURCE.DL_COINS}`],
-        rows: [],
-        first: null,
-      },
-    ]);
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({ price: 0, address: usdtAddress }),
-    ];
+    const db = emptyDlBreakerDb();
+    const assets = unpricedUsdtAssets();
 
     mockFetch([
       {
@@ -850,12 +839,7 @@ describe("enrichMissingPrices", () => {
       },
     ]);
 
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        price: 0,
-        address: usdtAddress,
-      }),
-    ];
+    const assets = unpricedUsdtAssets();
 
     const fetchSpy = mockFetch([], { requireMatch: true });
 
@@ -866,21 +850,9 @@ describe("enrichMissingPrices", () => {
   });
 
   it("records a defillama-coins breaker failure when DL /coins returns 500", async () => {
-    const db = makeEnrichPricesDb([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [`circuit:${CIRCUIT_SOURCE.DL_COINS}`],
-        rows: [],
-        first: null,
-      },
-    ]);
+    const db = emptyDlBreakerDb();
 
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({
-        price: 0,
-        address: usdtAddress,
-      }),
-    ];
+    const assets = unpricedUsdtAssets();
 
     const fetchSpy = mockFetch([{ match: () => true, body: "upstream error", status: 500 }]);
 

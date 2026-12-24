@@ -210,9 +210,11 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       sourceRefRouteCapacity("AUDM product", "https://www.macropod.com/product/audm"),
       sourceRef("AUDM reserves", "https://www.macropod.com/transparency/reserves", ["capacity"]),
       sourceRef("AUDM legal", "https://www.macropod.com/transparency/legal", ["route", "fees", "access"]),
+      sourceRef("AUDM redemption guide", "https://www.macropod.com/knowledge-base/how-to-redeem-audm/", ["route", "access", "settlement"]),
     ],
     notes: [
       "Macropod legal materials describe AUD bank-account redemption for approved clients; manual processing can use best efforts for next-business-day ADI instruction when instant rails are unavailable",
+      "Macropod's redemption guide sets a minimum of AUD 50 per redemption. Requests received by 4:30 PM AEST/AEDT on a business day are processed that day, and later requests on the next business day",
     ],
   },
   "audf-forte": {
@@ -372,7 +374,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       ],
     },
     costModel: documentedVariableFee(
-      "StraitsX terms require the prevailing website redemption fee plus an S$1 administrative fee and applicable network fees", "documented-variable",
+      "StraitsX charges a flat USD 40 on each USD bank withdrawal; its terms also list an S$1 administrative fee, and bank or network fees may apply", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacityFees(
@@ -380,6 +382,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "https://support.straitsx.com/support/solutions/articles/157000366324-what-is-xusd-",
       ),
       sourceRef("StraitsX purchasing and redemption terms", "https://www.straitsx.com/legal/purchasing-and-redemption", ["settlement"]),
+      sourceRef("StraitsX USD withdrawal service fee", "https://support.straitsx.com/support/solutions/articles/157000366277-usd-deposit-withdrawal-service-fee", ["fees"]),
     ],
     notes: ["StraitsX allows five business days for the USD bank transfer after processing the redemption request."],
   },
@@ -387,13 +390,13 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     ...issuerBase,
     settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
-    costModel: documentedVariableFee("No platform conversion fee; bank or network fees may apply", "documented-variable"),
+    costModel: documentedVariableFee("No platform conversion fee; StraitsX terms list an S$1 administrative fee on redemptions, and bank or network fees may apply", "documented-variable"),
     docs: [
       sourceRefRouteCapacityFees(
         "StraitsX XSGD overview",
         "https://support.straitsx.com/support/solutions/articles/157000363433-what-is-xsgd-",
       ),
-      sourceRef("StraitsX terms allow five business days for bank transfers", "https://www.straitsx.com/legal/purchasing-and-redemption", ["route", "access", "settlement"]),
+      sourceRef("StraitsX terms allow five business days for bank transfers", "https://www.straitsx.com/legal/purchasing-and-redemption", ["route", "access", "settlement", "fees"]),
     ],
   },
   "euri-banking-circle": {
@@ -430,18 +433,25 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       rationale:
-        "BitGo's terms last updated 2026-03-25 describe two-business-day processing only as a target estimate, expressly not a service-level commitment, and allow delay for bank, payment-rail, network, outage, liquidity, or legal reasons; no binding end-to-end settlement SLA, executable capacity, or public client-platform fee bound is available.",
-      reviewedAt: "2026-09-04",
+        "BitGo's terms last updated 2026-03-25 describe two-business-day processing only as a target, with no liability for delay from bank, payment-rail, network, outage, or legal reasons. BitGo's Additional Terms last updated 2026-12-18 set a standard 30 bps USD1 redemption fee from 2026-12-21, but fees may change, the fee shown in the client platform controls, and network charges are separate. No binding end-to-end settlement SLA, executable capacity, or complete fee ceiling is available.",
+      reviewedAt: "2026-12-23",
       docs: [
         sourceRef(
           "BitGo coin minting and redemption services terms (last updated 2026-03-25)",
           "https://www.bitgo.com/legal/bitgo-coin-minting-services-terms/",
           ["route", "capacity", "fees", "settlement"],
         ),
+        sourceRef("BitGo Additional Terms (USD1 redemption fee, last updated 2026-12-18)", "https://www.bitgo.com/legal/bitgo-additional-terms/", ["fees"]),
       ],
     },
-    costModel: undisclosedReviewedFee(),
-    docs: [sourceRefRouteCapacity("World Liberty Financial USD1", "https://worldlibertyfinancial.com/usd1")],
+    costModel: fixedFee(
+      30,
+      "BitGo charges a standard 30 bps USD1 redemption fee since December 21, 2026. Fees may change, and network charges are separate.",
+    ),
+    docs: [
+      sourceRefRouteCapacity("World Liberty Financial USD1", "https://worldlibertyfinancial.com/usd1"),
+      sourceRef("BitGo Additional Terms (USD1 redemption fee, last updated 2026-12-18)", "https://www.bitgo.com/legal/bitgo-additional-terms/", ["fees"]),
+    ],
   },
   "ausd-agora": {
     ...issuerBase,
@@ -485,7 +495,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     ...reviewedDirectRedemptionSupplyFull,
     reviewedAt: "2026-10-11",
     accessModel: "manual",
-    holderEligibility: "whitelisted-primary",
+    holderEligibility: "verified-customer",
     settlementModel: "days",
     capacityModel: { kind: "unquantified" },
     costModel: {
@@ -498,38 +508,25 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
-      rationale: "The current FAQ restricts the live manual-wire rail to KYB-approved institutions and states a default $10,000 daily mint/burn account limit, with higher limits requiring contact. An account limit is not guaranteed funded capacity, a whole-token redemption partition, or a final USD settlement SLA. The issuer fee is represented exactly by a capped/minimum USD component, but independent bank charges remain unbounded, so no all-in cost ceiling is asserted. Moneta's terms do not establish redemption of NBX-attributable issuance from Moneta's reserve book.",
-      reviewedAt: "2026-10-09",
+      rationale: "The current FAQ opens the direct wire rail to KYC-verified individuals in eligible US states and to KYB-approved businesses, and states a default $10,000 daily mint/burn account limit, with higher limits requiring contact. An account limit is not guaranteed funded capacity, a whole-token redemption partition, or a final USD settlement SLA. The issuer fee is represented exactly by a capped/minimum USD component, but independent bank charges remain unbounded, so no all-in cost ceiling is asserted. Moneta's terms do not establish redemption of NBX-attributable issuance from Moneta's reserve book.",
+      reviewedAt: "2026-12-22",
       docs: [
-        sourceRef("Moneta FAQ: current institutional access, account limit and capped burning formula", "https://moneta.global/resources/faq/", ["route", "access", "capacity", "fees"]),
+        sourceRef("Moneta FAQ: direct access, daily limit and capped burning fee", "https://moneta.global/resources/faq/", ["route", "access", "capacity", "fees"]),
       ],
     },
     docs: [
       sourceRefRouteCapacity("USDM litepaper", "https://moneta.global/resources/litepaper/"),
       sourceRef("USDM retail launch", "https://moneta.global/retail-launch/", ["route", "settlement"]),
-      sourceRef("Moneta FAQ: current institutional access, account limit and capped burning formula", "https://moneta.global/resources/faq/", ["route", "access", "capacity", "fees"]),
+      sourceRef("Moneta FAQ: direct access, daily limit and capped burning fee", "https://moneta.global/resources/faq/", ["route", "access", "capacity", "fees"]),
     ],
     notes: [
-      "Current FAQ review 2026-10-09: linked-bank-account redemption for KYC-verified individuals is described as coming soon; the currently available manual-wire rail is limited to KYB-approved institutions.",
+      "FAQ review 2026-12-22: Moneta mints and redeems directly by bank wire for KYC-verified individuals in eligible US states and for KYB-approved businesses.",
       "The default daily mint/burn account limit does not prove a global rail cap or guaranteed throughput. Contact-based higher limits are not funded capacity.",
       "The historical 1-3 business day processing description does not establish a binding completed-payout SLA.",
       "Re-reviewed 2026-10-09: the capped/minimum USD component represents only the issuer burning fee, not independent bank charges. The omitted feeBpsMax keeps all-in cost unresolved. Do not substitute fixedFee(10), add 10 bps again, omit the cap or treat bank charges as zero.",
       "Moneta and NBX issue the same Cardano token against separate reserve books; source terms for one issuer do not prove a complete whole-token route or interchangeable issuer access.",
-      "Access reviewed 2026-10-11T08:41:18Z by Sol curation campaign 2026-10-11 (G62USDA): the rendered current FAQ explicitly limits the live mint/redemption rail to KYB-approved institutions; linked-bank-account redemption for KYC-verified individuals is coming soon. This manual Moneta rail does not establish eligibility for NBX issuance, funded same-notional capacity, a completed-payout SLA or a complete cost bound.",
+      "Access reviewed 2026-12-22: the Moneta rail does not establish eligibility for NBX issuance, funded same-notional capacity, a completed-payout SLA or a complete cost bound.",
     ],
-  },
-  "usdh-native-markets": {
-    ...issuerBase,
-    settlementModel: "days",
-    ...reviewedDirectRedemptionSupplyFull,
-    costModel: fixedFee(0, "USDH docs state onboarded institutions can mint and redeem 1:1 with no fees"),
-    docs: [
-      sourceRefRouteCapacityFees("USDH minting and redeeming", "https://docs.usdh.com/usdh/minting"),
-      sourceRef("USDH transparency", "https://www.usdh.com/transparency", ["capacity"]),
-      sourceRef("Bridge redemption portal listing USDH", "https://redeem.bridge.xyz/", ["route"]),
-      sourceRef("Bridge Building Inc stablecoin terms, section 3", "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc", ["settlement"]),
-    ],
-    notes: ["Bridge allows two business days to process a redemption after compliance clearance and gives no deadline for final USD receipt."],
   },
   "fidd-fidelity": {
     ...issuerBase,
@@ -618,6 +615,27 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     ],
     notes: [
       "The Terms of Use Fees section states that the Company does not charge fees for minting or redeeming TrueUSD. The V9 ceiling covers issuer-charged redemption fees only; third-party bank/wire fees may be deducted before transfer and blockchain transaction costs remain holder-borne. The terms expressly do not guarantee redemption rights; a general one-business-day processing target is not a final-payment SLA.",
+      "Minimum redemption is 1,000 TUSD, stated in the TrueUSD FAQ and enforced on Ethereum by burnMin().",
+    ],
+  },
+  "u-united-stables": {
+    ...issuerBase,
+    ...reviewedDirectRedemptionSupplyFull,
+    reviewedAt: "2026-08-27",
+    holderEligibility: "whitelisted-primary",
+    settlementModel: "days",
+    outputAssetType: "stable-basket",
+    unresolvedOutputDisposition: "issuer-undisclosed",
+    costModel: documentedVariableFee(
+      "United Stables terms state that redemption fees are disclosed before the transaction and may change; the terms publish no fixed fee schedule", "undisclosed-reviewed",
+    ),
+    docs: [
+      sourceRef("United Stables", "https://www.u.tech/", ["capacity"]),
+      sourceRef("United Stables terms (last updated 2026-11-16)", "https://u.tech/resources/legal-policy/terms/", ["route", "fees", "access"]),
+    ],
+    notes: [
+      "Output re-reviewed 2026-08-27: the terms define Eligible Assets as issuer-approved assets that may include USD, certain stablecoins, and other assets designated over time. They permit United Stables to satisfy a redemption with any eligible reserve asset, including cash, at its sole discretion. The terms do not name a complete guaranteed output set, so outputAssets is intentionally unset.",
+      "Settlement re-reviewed 2026-12-22: redemption is a request the issuer processes, not a same-transaction contract payout. Where the terms publish no timeframe they promise only a reasonable period, so no payout maximum is claimed. The token contract has no redemption function for holders.",
     ],
   },
   "eurs-stasis": {
@@ -642,16 +660,22 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     reviewedAt: "2026-10-14",
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "cost", "settlement"],
+      missingScoringFields: ["capacity", "settlement", "cost"],
       rationale:
-        "The 2026-10-14 route-evidence review found the current regulated-partner claim lacks operative eligibility, complete fees, funded capacity and completed payout: the October 13 issuer page did not revalidate the historical 100-bps/full-supply terms, and the support tariff redirects to sign-in. Days is a diagnostic category only, not a completed-payout guarantee.",
-      reviewedAt: "2026-10-14",
+        "The BRZ Holder Terms v1.0, effective December 15, 2026, give onboarded Eligible Holders redemption through an Authorized Distributor, or directly with the issuer where permitted, with no issuer fee. They set no payout deadline and no funded capacity. Other Authorized Distributors may charge their own fees and network costs are separate, so the zero issuer fee is not an all-in cost ceiling. Days is a diagnostic category only, not a completed-payout guarantee.",
+      reviewedAt: "2026-12-23",
       docs: [
         sourceRef("Transfero BRZ stablecoin (reviewed 2026-10-13)", "https://transfero.com/brz-stablecoin", ["route", "access"]),
+        sourceRef(
+          "BRZ Holder Terms v1.0 (effective December 15, 2026)",
+          "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf",
+          ["route", "fees", "access"],
+        ),
       ],
     },
-    costModel: undisclosedReviewedFee(
-      "Transfero's historical materials describe a 1% redemption fee in Brazil, but the 2026-10-14 review did not revalidate that tariff as current and the support fee page redirects to sign-in",
+    costModel: fixedFee(
+      0,
+      "BRZ Holder Terms v1.0 (effective December 15, 2026) section 5.4: the issuer charges no redemption fee and Transfero SPSAV Ltda. charges none at that date. Other Authorized Distributors may charge their own disclosed fees, and network costs are separate",
     ),
     docs: [
       sourceRefRouteCapacityAccess(
@@ -664,13 +688,13 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         ["route", "access"],
       ),
       sourceRef(
-        "BRZ deposit and withdrawal fees (support tariff redirects to sign-in; reviewed 2026-10-14)",
-        "https://brz.zendesk.com/hc/pt-br/articles/1500009567522-Quais-os-limites-e-taxas-para-dep%C3%B3sito-e-retirada",
-        ["route", "fees", "access", "settlement"],
+        "BRZ Holder Terms v1.0 (effective December 15, 2026)",
+        "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf",
+        ["route", "fees", "access"],
       ),
     ],
     notes: [
-      "Fee, capacity and settlement terms reviewed 2026-10-14: the current claim lacks operative eligibility, complete fees, funded capacity and completed payout. The historical 100-bps/1%-fee and full-supply terms were not revalidated as current, so Pharos publishes no current numeric fee or capacity bound.",
+      "The BRZ Holder Terms v1.0, effective December 15, 2026, set no issuer redemption fee and require onboarding with an Authorized Distributor or, where permitted, the issuer. They give no payout deadline or funded capacity, so Pharos publishes neither.",
     ],
   },
   "ylds-figure": {
@@ -801,16 +825,5 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       "Settlement is modeled as days rather than the same-day issuer default because the terms commit only to 'commercially reasonable efforts to process redemption requests promptly' and publish no timeframe; the terms also let ADB 'refuse, suspend, or limit any redemption request in its discretion', including for liquidity management.",
       "Capacity stays documented-bound on full supply: the monthly Deloitte reserve attestations evidence backing but not immediately executable settlement liquidity, and no public API or on-chain view exposes a per-token redemption buffer.",
     ],
-  },
-  "gyen-gyen": {
-    ...issuerBase,
-    ...reviewedDirectRedemptionSupplyFull,
-    settlementModel: "days",
-    costModel: undisclosedReviewedFee("Direct 1:1 redemption through GMO Trust; public fee schedule not disclosed"),
-    docs: [
-      sourceRefRouteCapacity("GMO Trust stablecoin docs", "https://stablecoin.z.com/what-are-gyen-and-zusd/"),
-      sourceRef("GMO Trust attestation", "https://stablecoin.z.com/attestation/", ["capacity"]),
-    ],
-    notes: ["Modeled as days: the retail platform closed, mandatory redemption terms returned HTTP 403 on 2026-12-18, and no completed same-day payout SLA is established."],
   },
 };

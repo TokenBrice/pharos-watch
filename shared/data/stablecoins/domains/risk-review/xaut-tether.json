@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "XAUT is issuer-native on Ethereum, while XAUt0 locks XAUt in the Ethereum OFT adapter and mints equivalent representations across 14 destinations. At the near-synchronous 2026-07-21 inventory snapshot, the adapter held 29,714.544713 of 707,747.089000 minted XAUT (4.198469365% of minted supply). Destination supplies reconciled to 29,714.438956 XAUt0 (4.198454422% of minted supply), leaving an explicit 0.105757 XAUT timing/reconciliation residual (0.000014943% of minted supply). Those dated percentages are route-inventory diagnostics, not the V9 materiality denominator: runtime V9 uses fresh Tether authorized-minus-not-issued circulating liabilities only when the issuer values reconcile exactly to finalized total-supply and treasury-balance reads. Pharos scores the weakest durable route as external lock/mint because it depends on LayerZero/OFT lockbox infrastructure.",
+    "summary": "XAUT is issuer-native on Ethereum, while XAUt0 locks XAUt in the Ethereum OFT adapter and mints equivalent representations across 14 destinations. On the eleven EVM destinations two parties can mint: the token owner multisig, and the LayerZero OFT contract set in the token, which mints when a transfer message arrives. At the near-synchronous 2026-07-21 inventory snapshot, the adapter held 29,714.544713 of 707,747.089000 minted XAUT (4.198469365% of minted supply). Destination supplies reconciled to 29,714.438956 XAUt0 (4.198454422% of minted supply), leaving an explicit 0.105757 XAUT timing/reconciliation residual (0.000014943% of minted supply). Those dated percentages are route-inventory diagnostics, not the V9 materiality denominator: runtime V9 uses fresh Tether authorized-minus-not-issued circulating liabilities only when the issuer values reconcile exactly to finalized total-supply and treasury-balance reads. Pharos scores the weakest durable route as external lock/mint because it depends on LayerZero/OFT lockbox infrastructure.",
     "reviewedAt": "2026-07-22",
     "reviewer": "GPT SOL-BIND wave6",
     "confidence": "verified",
@@ -1011,6 +1011,73 @@
           }
         ],
         "evidence": "At pinned HyperEVM block 52072732 (2026-11-23T23:21:36Z, hash 0xa4343e37a57345d8a182dcfb7c31ec43c20e3c00043ebc25a21733b36eb2bf02), linked HyperEVM XAUt0 (0xf4d9235269a96aadafc9adae454a0618ebe37949) returned owner()=0xb64a89ad247a2d691a728bb6822a85eedd7fc541 with getThreshold()=3 and getOwners()=5. Because HyperCore spot XAUT0 balances are released 1:1 against HyperEVM XAUt0 deposited to system address 0x2000...0129, this owner Safe gates upstream supply entering HyperCore. Proves cryptographic topology only; modules, custody, signer independence and exhaustive upgrade reach remain unreviewed."
+      },
+      {
+        "id": "xaut0-ethereum-lockbox-admin",
+        "label": "XAUt0 Ethereum lockbox owner and upgrade admin",
+        "routeRefs": [
+          "arbitrum:0x40461291347e1ecbb09499f3371d3f17f10d7159",
+          "ton:EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k",
+          "hyperevm:0xf4d9235269a96aadafc9adae454a0618ebe37949",
+          "polygon:0xf1815bd50389c46847f0bda824ec8da914045d14",
+          "plasma:0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193",
+          "ink:0xf50258d3c1dd88946c567920b986a12e65b50dac",
+          "avalanche:0x2775d5105276781b4b85ba6ea6a6653beed1dd32",
+          "celo:0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff",
+          "solana:AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+          "monad:0x01bff41798a0bcf287b996046ca68b395dbc1071",
+          "bsc:0x21caef8a43163eea865baee23b9c2e327696a3bf",
+          "conflux:0xacc6efbe554397b741baadecf0120780b858f5f4",
+          "hyperliquid:0xfd61ec89811ba3cf2ae12d0ed8ef1afd",
+          "stable:0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb"
+        ],
+        "capabilities": [
+          "escrow",
+          "upgrade",
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8",
+        "failureDomainKeys": [
+          "protocol:xaut0-omnichain",
+          "protocol:layerzero",
+          "contract:ethereum:0xb9c2321bb7d0db468f570d10a424d1cc8efd696c",
+          "safe:ethereum:0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x00f6d2b4b69ce697f913da16a9d73283dc4c78f2",
+            "0x4192d72c281db0ef10464dd274ee583c33256ac5",
+            "0x488a3d37442f583c1c0a356118d1d6181b22434c",
+            "0x5f0dca105195bd58277aa4b4cabc90a791e1b982",
+            "0x7d8e979dcc6ec933c70fbe28b2b7700907d2afea"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-23",
+          "observedBlock": 26691903
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "3-of-5 Safe that owns the Ethereum lockbox and its ProxyAdmin. It can set LayerZero peers and the delegate, and upgrade the lockbox, with no on-chain delay.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691903,
+        "sources": [
+          {
+            "label": "XAUt0 Ethereum lockbox",
+            "url": "https://eth.blockscout.com/address/0xb9c2321bb7d0db468f570d10a424d1cc8efd696c?tab=contract"
+          },
+          {
+            "label": "Official USDT0 and XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/technical-documentation/deployments"
+          }
+        ],
+        "evidence": "At Ethereum block 26691903, lockbox 0xb9c2321bb7d0db468f570d10a424d1cc8efd696c held 31,505.817974 XAUT. Its owner() and the owner() of its ProxyAdmin 0xfc061c6b31a03e84c741e6a41ba07fd7094519ad both returned this Safe, which has threshold 3, five owners, no modules and a zero guard."
       }
     ]
   }

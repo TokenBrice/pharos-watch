@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "CELO",
-      "pct": 8.877217656365637,
+      "pct": 5.7707,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Celo network native asset held by Mento Reserve governance",
@@ -17,7 +17,7 @@
     },
     {
       "name": "AUSD (Agora Dollar)",
-      "pct": 29.59770590871478,
+      "pct": 50.5014,
       "risk": "low",
       "coinId": "ausd-agora",
       "depType": "collateral",
@@ -35,7 +35,7 @@
     },
     {
       "name": "sUSDS (Sky savings USDS)",
-      "pct": 28.07250486066514,
+      "pct": 0,
       "risk": "low",
       "coinId": "susds-sky",
       "depType": "collateral",
@@ -50,7 +50,7 @@
     },
     {
       "name": "USDT",
-      "pct": 12.041688784275149,
+      "pct": 7.8405,
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -74,14 +74,14 @@
       "liquidityHorizon": "immediate",
       "sourceKey": "mento:reserve:europ",
       "name": "EUROP (Schuman euro stablecoin)",
-      "pct": 6.631313575049107,
+      "pct": 7.3248,
       "risk": "low",
       "coinId": "europ-schuman",
       "depType": "collateral"
     },
     {
       "name": "EURC (Circle euro stablecoin)",
-      "pct": 4.53448535870505,
+      "pct": 4.944,
       "risk": "low",
       "coinId": "eurc-circle",
       "depType": "collateral",
@@ -96,7 +96,7 @@
     },
     {
       "name": "stETH (Lido staked ETH)",
-      "pct": 3.4744897238959167,
+      "pct": 2.627,
       "risk": "low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Lido (stETH liquid staking issuer)",
@@ -110,7 +110,7 @@
     },
     {
       "name": "USDC",
-      "pct": 2.3572132184372596,
+      "pct": 1.016,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -125,7 +125,7 @@
     },
     {
       "name": "axlEUROC (Axelar EURC)",
-      "pct": 1.2232377006378046,
+      "pct": 0.5843,
       "risk": "low",
       "coinId": "eurc-circle",
       "depType": "collateral",
@@ -149,7 +149,7 @@
     },
     {
       "name": "USDT0 (Monad)",
-      "pct": 1.4579422822016839,
+      "pct": 1.0701,
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -174,7 +174,7 @@
     },
     {
       "name": "axlUSDC (Axelar USDC)",
-      "pct": 0.5362387471942778,
+      "pct": 0.2988,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -198,7 +198,7 @@
     },
     {
       "name": "ETH",
-      "pct": 1.1959621838581749,
+      "pct": 0.886,
       "risk": "very-low",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Ethereum native ether and residual Celo WETH held by Mento Reserve governance",
@@ -212,7 +212,7 @@
     },
     {
       "name": "sfrxUSD (Staked Frax USD, Celo OFT)",
-      "pct": 0,
+      "pct": 17.1364,
       "risk": "medium",
       "coinId": "sfrxusd-frax",
       "depType": "collateral",
@@ -237,8 +237,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "Claude evidence renewal 2026-10-27 (D02 d02-l2)",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos on-chain re-read 2026-12-23",
     "confidence": "verified",
     "sources": [
       {
@@ -246,7 +246,7 @@
         "url": "https://reserve.mento.org/"
       },
       {
-        "label": "Mento reserve analytics API (live read 2026-10-27T16:16Z; collateral total_usd $16,804,814.71)",
+        "label": "Mento reserve analytics API v2 collateral.assets capture, 2026-12-23 (total $14.80M, 20 rows)",
         "url": "https://mento-analytics-api-12390052758.us-central1.run.app/api/v2/reserve"
       },
       {
@@ -274,9 +274,9 @@
         "url": "https://api-celo-mainnet-archive.n.dwellir.com"
       }
     ],
-    "rationale": "kesm-mento retains the shared Mento Reserve backing model. All positive holdings are refreshed from one issuer API capture on 2026-10-27T16:16Z (collateral total_usd $16,804,814.71, 18 positive asset rows; WETH grouped with ETH, USDC across Ethereum, Celo, Monad and Polygon, USDT across Ethereum and Celo, AUSD across Ethereum and Monad). Bridge-representation checks below date from the 2026-09-30 fixed-block reads and were not repeated; no new asset symbol appeared. Native parents keep their canonical collateral link; Celo axlUSDC and axlEUROC and Monad USDT0 carry explicit bridge annotations with registry contracts and fixed-block symbols confirmed at Celo 78860375 and Monad 109288367. Bridge verification establishes representation identity and documented issuer lineage, not independent escrow solvency. GBPm, JPYm and CHFm remain separate USDm-collateral CDPs; no underlying basket is duplicated on those coins. Supplemental 2026-11-23 pinned reads at Celo block 83575585 (hash 0x0f6b981cd723cbaaed3fbaf6ccab12df8a0ed33e1826233cf313cad5d228a62a, 2026-11-23T23:25:43Z) verified Mento Reserve Safe's Celo sfrxUSD holding (0x00000000fD8C4B8A413A06821456801295921a71: name Staked Frax USD, symbol sfrxUSD, decimals 18, balance 816,321.359743, LayerZero EndpointV2 0x1a44076050125825900e736c501f859c50fe728c, Fraxtal EID 30255 peer 0x88aa7854d3b2daa5e37e7ce73a1f39669623a361 matching Frax's canonical sfrxUSD lockbox), added as a keyed zero-percent classification row without altering the historical book or review date. Unlike mento:reserve:susds (immediate direct ERC-4626 savings redemption), sfrxUSD is classified as protocol-position with medium risk and unknown liquidityHorizon (matching the usdaf-asymmetry and usdp-parallel precedent) because sfrxusd-frax allocates across Frax's mixed Benchmark Yield Strategy with withheld parent-backing inheritance, disables direct canonical ERC-4626 withdrawals, settles queued cross-chain via Fraxtal MintRedeemer/RemoteHop, and is held here as a Celo LayerZero OFT bridge representation.",
-    "compositionBasis": "Issuer reserve API collateral.assets captured 2026-10-27T16:16Z; measured percentages grouped by native economic parent with axlUSDC, axlEUROC and USDT0 retained separately. Capture date is an observation date; the API supplies no independently verified source update clock.",
-    "compositionAsOf": "2026-10-27",
+    "rationale": "kesm-mento retains the shared Mento Reserve backing model. All positive holdings are refreshed from one issuer API capture on 2026-12-23 (collateral total_usd $14,799,740.90, 20 asset rows; AUSD is about half of the basket and Celo sfrxUSD is the second-largest holding, while sUSDS is no longer held; WETH grouped with ETH, USDC across Ethereum, Celo, Monad and Polygon, USDT across Ethereum and Celo, AUSD across Ethereum and Monad). Bridge-representation checks below date from the 2026-09-30 fixed-block reads and were not repeated; no new asset symbol appeared. Native parents keep their canonical collateral link; Celo axlUSDC and axlEUROC and Monad USDT0 carry explicit bridge annotations with registry contracts and fixed-block symbols confirmed at Celo 78860375 and Monad 109288367. Bridge verification establishes representation identity and documented issuer lineage, not independent escrow solvency. GBPm, JPYm and CHFm remain separate USDm-collateral CDPs; no underlying basket is duplicated on those coins. Supplemental 2026-11-23 pinned reads at Celo block 83575585 (hash 0x0f6b981cd723cbaaed3fbaf6ccab12df8a0ed33e1826233cf313cad5d228a62a, 2026-11-23T23:25:43Z) verified Mento Reserve Safe's Celo sfrxUSD holding (0x00000000fD8C4B8A413A06821456801295921a71: name Staked Frax USD, symbol sfrxUSD, decimals 18, balance 816,321.359743, LayerZero EndpointV2 0x1a44076050125825900e736c501f859c50fe728c, Fraxtal EID 30255 peer 0x88aa7854d3b2daa5e37e7ce73a1f39669623a361 matching Frax's canonical sfrxUSD lockbox), first added as a keyed classification row and weighted from the 2026-12-23 capture. Unlike mento:reserve:susds (immediate direct ERC-4626 savings redemption), sfrxUSD is classified as protocol-position with medium risk and unknown liquidityHorizon (matching the usdaf-asymmetry and usdp-parallel precedent) because sfrxusd-frax allocates across Frax's mixed Benchmark Yield Strategy with withheld parent-backing inheritance, disables direct canonical ERC-4626 withdrawals, settles queued cross-chain via Fraxtal MintRedeemer/RemoteHop, and is held here as a Celo LayerZero OFT bridge representation.",
+    "compositionBasis": "Issuer reserve API collateral.assets captured 2026-12-23; measured percentages grouped by native economic parent with axlUSDC, axlEUROC and USDT0 retained separately. Capture date is an observation date; the API supplies no independently verified source update clock.",
+    "compositionAsOf": "2026-12-23",
     "scope": "full-composition",
     "knownUnknownExposure": "All captured holdings have reviewed identities. Bridge custody and current escrow reconciliation are not independently assured. The live source freshness gate is unchanged.",
     "knownUnknownExposurePct": 0,
@@ -284,21 +284,21 @@
       {
         "reserveIndex": 0,
         "reserveName": "CELO",
-        "pct": 8.877217656365637,
+        "pct": 5.7707,
         "disposition": "untracked-exogenous-asset",
         "rationale": "CELO is identified exogenous cryptoasset collateral, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 6,
         "reserveName": "stETH (Lido staked ETH)",
-        "pct": 3.4744897238959167,
+        "pct": 2.627,
         "disposition": "untracked-exogenous-asset",
         "rationale": "stETH (Lido staked ETH) is identified exogenous cryptoasset collateral, not a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 11,
         "reserveName": "ETH",
-        "pct": 1.1959621838581749,
+        "pct": 0.886,
         "disposition": "untracked-exogenous-asset",
         "rationale": "ETH is identified exogenous cryptoasset collateral, not a tracked stablecoin dependency."
       }

@@ -1,3 +1,4 @@
+import { logWorkerEvent } from "./structured-log";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "./abort";
 import {
   D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, d1RetryDisposition, isD1ResourceWindowError, runWithOverloadRetry,
@@ -96,7 +97,7 @@ async function deleteGenerationBatch(
 export class RetentionGroupError extends Error {
   constructor(
     readonly failedRetentionGroup: { key: string; window?: string }[],
-    readonly cause: unknown,
+    override readonly cause: unknown,
     readonly completedResults: Record<string, CappedDeleteResult> = {},
     /** Policies not started because the run's soft deadline passed; not failures. */
     readonly deferredKeys: readonly string[] = [],
@@ -192,13 +193,18 @@ export async function deleteCappedGroup(
       throw new RetentionGroupError(failedRetentionGroup, caught);
     } finally {
       // Only acknowledged rounds are costs/counts; a failed binding can have an unknown outcome.
-      const diagnostic = JSON.stringify({
-        completed, completedRounds, batchOutcomeUnknown, status, error,
-        ...(status === "ok" ? {} : { failedRetentionGroup }),
-        durationMs: Math.max(0, Date.now() - startedAtMs),
+      logWorkerEvent({
+        scope: "lib",
+        level: status === "ok" ? "info" : "error",
+        event: "retention-group",
+        message: "Retention group finished",
+        status,
+        metadata: {
+          completed, completedRounds, batchOutcomeUnknown, error,
+          ...(status === "ok" ? {} : { failedRetentionGroup }),
+          durationMs: Math.max(0, Date.now() - startedAtMs),
+        },
       });
-      if (status === "ok") console.info("[retention-group]", diagnostic);
-      else console.error("[retention-group]", diagnostic);
     }
   }
   return results;

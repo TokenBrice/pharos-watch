@@ -2,7 +2,7 @@
   "id": "itry-brix",
   "reserves": [
     {
-      "name": "Digital Liquidity Fund tokens (Turkish money-market fund basket)",
+      "name": "Digital Liquidity Fund units (Turkish money-market fund basket)",
       "pct": 100,
       "risk": "high",
       "assetClass": "fund-share",
@@ -40,7 +40,7 @@
         "url": "https://accountable.brix.money:8443/dashboard"
       }
     ],
-    "rationale": "Brix states that iTRY is fully backed by DLF tokens representing shares of a regulated Turkish money-market-fund basket. The live Accountable dashboard observed at 2026-12-16T17:13:28Z reports TRY 98,960,137.22 of aggregate reserves against TRY 98,957,603.11 of liabilities (collateral ratio 1.000026), with fund NAV time 2026-12-16T07:30:00Z and DLF NAV check dated 2026-12-16. reserves_split identifies only the Ethereum custody location, not constituent funds. The live split measures custody locations. The curated 100% row represents the disclosed DLF backing category. Individual funds, allocations, instruments, obligors, maturity bounds and executable liquidity are unestablished. The Token Terms give legal title to reserves to the Company and deny token holders rights in those reserves.",
+    "rationale": "Brix states that iTRY is fully backed by DLF tokens representing shares of a regulated Turkish money-market-fund basket. The live Accountable dashboard observed at 2026-12-16T17:13:28Z reports TRY 98,960,137.22 of aggregate reserves against TRY 98,957,603.11 of liabilities (collateral ratio 1.000026), with fund NAV time 2026-12-16T07:30:00Z and DLF NAV check dated 2026-12-16. On 2026-12-22 reserves_split measured custody locations (almost entirely \"Regulated Investment Bank\"), not constituent funds. The onchain DLF tokens were burned on 2026-11-16 and the position is reported off chain. The curated 100% row represents the disclosed DLF backing category. Individual funds, allocations, instruments, obligors, maturity bounds and executable liquidity are unestablished. The Token Terms give legal title to reserves to the Company and deny token holders rights in those reserves.",
     "compositionBasis": "Brix fully DLF-backed iTRY disclosure, corroborated by Accountable aggregate assets and liabilities; fund constituents undisclosed",
     "compositionAsOf": "2026-12-16",
     "scope": "full-composition",
@@ -49,7 +49,7 @@
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "Digital Liquidity Fund tokens (Turkish money-market fund basket)",
+        "reserveName": "Digital Liquidity Fund units (Turkish money-market fund basket)",
         "pct": 100,
         "disposition": "basket-needs-split",
         "rationale": "The disclosed DLF backing category and aggregate Accountable proof do not expose constituent holdings or weights sufficient for tracked-asset look-through links."
@@ -87,7 +87,7 @@
         "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md"
       }
     ],
-    "uncertainty": "Issuer disclosures name Zodia as custodian for the majority of onchain collateral and the Fast Access Vault for a limited portion; regulated banking partners hold underlying fund assets. Provider shares, fund custodians, legal segregation, insolvency protection and reuse restrictions are not established. Terms state that the Company owns reserves and holders have no reserve property rights.",
+    "uncertainty": "Issuer disclosures still name Zodia as primary custodian, but the onchain DLF tokens were burned on 2026-11-16 and the Fast Access Vault is empty with a zero target. Accountable attributes almost all reserves to an unnamed regulated investment bank. Regulated banking partners hold underlying fund assets. Provider shares, fund custodians, legal segregation, insolvency protection and reuse restrictions are not established. Terms state that the Company owns reserves and holders have no reserve property rights.",
     "knownUnknownExposurePct": 100
   }
 }

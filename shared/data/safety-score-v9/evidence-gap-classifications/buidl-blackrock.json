@@ -1,0 +1,307 @@
+{
+  "entries": [
+    {
+      "_order": 737,
+      "id": "uw-buidl-blackrock-5062d9ebc54cfac1",
+      "assetId": "buidl-blackrock",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:463361ebb493d93a40ab1f30",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:53:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R10)",
+      "sourcesRefs": [
+        "source:e08f138f1321341e00b976be",
+        "source:32ff5dec7ad9fae4e4cc79a7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1c9739ca24eba01962ae465a",
+        "surface:666d07e1137670b73688eec3",
+        "surface:621dbfed669307af78e16071",
+        "surface:c148d862bb9b32995914673b"
+      ],
+      "rationale": "The exact missing datum is maturityDaysMax of BUIDL fund shares, not underlying Treasury bills. Browser recovery resolves the wave-1 unread rendered pages: official product/legal launch disclosures and SEC Form D disclose private pooled-fund interests, underlying overnight repo/3-month Treasuries and distributions, but no share-level contractual maturity maximum. The public offering surfaces do not publish that covenant; do not substitute 90 days, dividend cadence or redemption settlement."
+    },
+    {
+      "_order": 830,
+      "id": "uw-buidl-blackrock-7bcdcd34da371c2f",
+      "assetId": "buidl-blackrock",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:buidl-blackrock:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:10:25Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R25)",
+      "sourcesRefs": [
+        "source:177dd13d7fcc8c4d460ea5f1",
+        "source:80da4ff2b14558e0b8f893ae",
+        "source:87e94b513efac04a9802f5de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1c9739ca24eba01962ae465a",
+        "surface:666d07e1137670b73688eec3",
+        "surface:2f341c6f6a373bfec411d92d",
+        "surface:988432dfce05a25d2517cdeb",
+        "surface:8a13ef8e479bbc0376017a59",
+        "surface:52efaffe88a81f70ef3fd7c5",
+        "surface:f711af32e3b3f43a3135b6a4",
+        "surface:f6a9188ccdbc239c2a7480c0"
+      ],
+      "rationale": "The exact missing datum is same-notional all-in cost for direct BUIDL offchain fund redemption. Rendered offering/launch, recovered transfer-agent and broker terms, 2026 fee table, linked PDF and SEC offering surfaces disclose no applicable amount/formula. ATS 1%, Zero Hash wire/conversion fees and placement-agent compensation are separate services. Neither annual management fees nor a secondary report of zero redemption fees proves this route cost."
+    },
+    {
+      "_order": 1764,
+      "id": "rs2014-buidl-oracle-profile-20261030",
+      "assetId": "buidl-blackrock",
+      "scope": {
+        "componentKey": "economic-control:oracle",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:oracle",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:cde1154f47d07d551e532cd4",
+        "source:c80a1a97dc174c18ca3f0e4c",
+        "source:e2918fc0636074d8e30e6282"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:74baab0d1c7d52a1d216b4ba",
+        "surface:1c9739ca24eba01962ae465a",
+        "surface:f964fb92969dc809330c9cfa",
+        "surface:592c7167ec03b01a67d897ca"
+      ],
+      "rationale": "Required economic-control:oracle profile for BUIDL. The issuer-platform product surface publishes no price or NAV oracle. The BUIDL/UniswapX disclosure describes secondary pricing as an RFQ quote market among whitelisted subscribers settled atomically onchain and records BlackRock making no assurances about liquidity or pricing. Securitize's announced Chainlink NAVLink adoption is for VanEck's VBILL, not BUIDL. No observed source publishes a BUIDL feed, provider, contract address, chain, heartbeat, deviation threshold, staleness bound, read path, fallback or failure domain, so the oracle profile remains issuer-undisclosed and the separate tier factor gap cannot be established."
+    },
+    {
+      "_order": 2263,
+      "id": "r4-20261124-buidl-blackrock-exit-capacity",
+      "assetId": "buidl-blackrock",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:buidl-blackrock:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T08:45:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:2f4f9aa826861d377cc7c852",
+        "source:d9703737a14af777556ac8da",
+        "source:4383dccf07df2e8f38fb0e0f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1c9739ca24eba01962ae465a",
+        "surface:666d07e1137670b73688eec3",
+        "surface:8a13ef8e479bbc0376017a59",
+        "surface:988432dfce05a25d2517cdeb",
+        "surface:2f341c6f6a373bfec411d92d",
+        "surface:0c71428b24c67b5cd7b70600",
+        "surface:f711af32e3b3f43a3135b6a4"
+      ],
+      "rationale": "No numeric same-notional executable redemption capacity, daily liquidity cap, or funded cash floor is publicly disclosed for the direct BlackRock BUIDL offchain-issuer USD fund redemption route. The Securitize BUIDL offering page and launch release describe daily business-day USD redemptions (8:00 AM to 3:00 PM ET transfer-agent cutoff for same-day settlement) for Qualified Purchasers ($5M launch initial minimum; $100k SEC Form D/A minimum), state that \"Any discussion of liquidity is purely speculative\", and defer binding fund terms to private offering documents. Neither the SEC Form D/A filing (signed 2026-07-23) nor Securitize Markets terms discloses a committed redemption capacity bound or queue depth; fund AUM is not executable route capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 789,
+      "id": "source:e08f138f1321341e00b976be",
+      "value": {
+        "url": "https://securitize.io/blackrock/buidl",
+        "observedAt": "2026-10-03T23:53:46Z",
+        "datumAsOf": null,
+        "location": "Rendered issuer product page, Liquid Asset Mix",
+        "excerpt": "Experience the deep liquidity of USD money markets, with core investments of overnight repo and 3-month Treasuries.",
+        "assertion": "Underlying investment terms are disclosed, not a contractual maximum maturity of the fund-share claim."
+      }
+    },
+    {
+      "_order": 790,
+      "id": "source:32ff5dec7ad9fae4e4cc79a7",
+      "value": {
+        "url": "https://securitize.io/learn/press/blackrock-launches-first-tokenized-fund-buidl-on-the-ethereum-network",
+        "observedAt": "2026-10-03T23:53:46Z",
+        "datumAsOf": "2024-03-21",
+        "location": "Rendered press release, private placement terms",
+        "excerpt": "The Fund will issue shares pursuant to Rule 506(c) under the Securities Act of 1933 and Section3(c)(7) of the Investment Company Act.",
+        "assertion": "The token represents private fund shares; public launch terms do not state a finite share-level maturity."
+      }
+    },
+    {
+      "_order": 929,
+      "id": "source:177dd13d7fcc8c4d460ea5f1",
+      "value": {
+        "url": "https://securitize.io/disclosure/terms-of-service-transfer-agent",
+        "observedAt": "2026-10-05T00:08:42Z",
+        "datumAsOf": null,
+        "location": "Section 5 investment-risk disclosure; recovered via r.jina.ai",
+        "excerpt": "Please refer to the respective issuer documentation for details about potential risks, conflicts, fees, and expenses.",
+        "assertion": "Transfer-agent terms defer fund fees to issuer documents; no BUIDL direct-redemption fee or all-in bound is stated."
+      }
+    },
+    {
+      "_order": 930,
+      "id": "source:80da4ff2b14558e0b8f893ae",
+      "value": {
+        "url": "https://securitize.io/disclosure/terms-of-service-markets",
+        "observedAt": "2026-10-05T00:08:41Z",
+        "datumAsOf": null,
+        "location": "Brokerage Services Only; recovered via r.jina.ai",
+        "excerpt": "Transfer agent recording keeping services are governed by separate Terms of Service.",
+        "assertion": "The ATS commission and Zero Hash cash/conversion charges cannot be transplanted onto direct BUIDL fund redemption."
+      }
+    },
+    {
+      "_order": 931,
+      "id": "source:87e94b513efac04a9802f5de",
+      "value": {
+        "url": "https://securitize.io/blackrock/buidl",
+        "observedAt": "2026-10-04T23:40:10Z",
+        "datumAsOf": null,
+        "location": "Rendered product-page securities disclosure",
+        "excerpt": "Any offer or solicitation can be made only through official offering documents describing the risks, fees, and expenses of the applicable securities.",
+        "assertion": "Public offering surface identifies private offering documents, not an applicable numeric/formula redemption fee schedule."
+      }
+    },
+    {
+      "_order": 2446,
+      "id": "source:cde1154f47d07d551e532cd4",
+      "value": {
+        "url": "https://securitize.io/blackrock/buidl",
+        "observedAt": "2026-10-30T11:00:20Z",
+        "datumAsOf": null,
+        "location": "Introducing the BlackRock BUIDL Fund (issuer-platform product page)",
+        "excerpt": "Introducing the BlackRock BUIDL Fund. Exclusively available on Securitize.",
+        "assertion": "The issuer-platform product surface publishes no price or NAV oracle, no feed identity or address, no heartbeat, staleness bound, fallback or failure domain, and no statement of who sets or can change BUIDL pricing."
+      }
+    },
+    {
+      "_order": 2447,
+      "id": "source:c80a1a97dc174c18ca3f0e4c",
+      "value": {
+        "url": "https://blog.uniswap.org/unlocking-defi-liquidity-for-buidl",
+        "observedAt": "2026-10-30T11:02:10Z",
+        "datumAsOf": "2026-02-11",
+        "location": "Uniswap Labs and Securitize - BUIDL via UniswapX, press release and disclosure",
+        "excerpt": "Securitize Markets will facilitate trading for any BUIDL investor who elects to participate through UniswapX's RFQ framework. The automated system enables participants to identify the most competitive quote from an ecosystem of whitelisted market participants known as subscribers ... and settles the trade atomically onchain through immutable smart contracts. ... BlackRock makes no assurances about ... liquidity and pricing thereon.",
+        "assertion": "BUIDL secondary pricing is described as a whitelisted RFQ quote market settled onchain, not as an oracle: the disclosure names no price/NAV feed, provider, contract address, heartbeat or failure domain, and BlackRock expressly disclaims assurances about pricing."
+      }
+    },
+    {
+      "_order": 2448,
+      "id": "source:e2918fc0636074d8e30e6282",
+      "value": {
+        "url": "https://securitize.io/learn/blog/Securitize-and-VanEck-Bring-VBILL-to-Aave-Horizon-and-Adopt-Chainlink-NAVLink-Feeds",
+        "observedAt": "2026-10-30T11:03:10Z",
+        "datumAsOf": "2025-11-06",
+        "location": "Securitize blog announcement headline (body renders client-side)",
+        "excerpt": "Securitize and VanEck Bring VBILL to Aave Horizon and Adopt Chainlink NAVLink Feeds",
+        "assertion": "Securitize's published announcement of Chainlink NAVLink feed adoption names VanEck's VBILL; no observed Securitize surface announces a NAVLink or other oracle feed for BUIDL."
+      }
+    },
+    {
+      "_order": 3174,
+      "id": "source:2f4f9aa826861d377cc7c852",
+      "value": {
+        "url": "https://securitize.io/blackrock/buidl",
+        "observedAt": "2026-11-24T08:37:10Z",
+        "datumAsOf": null,
+        "location": "Daily USD Liquidity and Footnote (3) (rendered via r.jina.ai)",
+        "excerpt": "The ability to convert BUIDL into USD every business day settling. ... Requests for redemptions must be received in good order by the Transfer Agent between 8:00 AM and 3:00 PM ET on the applicable Redemption Date to achieve same-day settlement.",
+        "assertion": "The public BUIDL product page discloses daily business-day USD redemption cutoffs and private-placement disclaimers but publishes no numeric redemption capacity limit, daily cap, or funded cash floor."
+      }
+    },
+    {
+      "_order": 3175,
+      "id": "source:d9703737a14af777556ac8da",
+      "value": {
+        "url": "https://securitize.io/learn/press/blackrock-launches-first-tokenized-fund-buidl-on-the-ethereum-network",
+        "observedAt": "2026-11-24T08:37:30Z",
+        "datumAsOf": "2026-10-22",
+        "location": "Fund terms and Disclosures (rendered via r.jina.ai)",
+        "excerpt": "The Fund will issue shares pursuant to Rule 506(c) under the Securities Act of 1933 and Section3(c)(7) of the Investment Company Act. The Fund's initial investment minimum is $5 million. ... Any discussion of liquidity is purely speculative. ... Offers to sell, or the solicitations of offers to buy any security can only be made to qualified investors through official offering documents",
+        "assertion": "The Securitize launch notice confirms Reg D 506(c) / 3(c)(7) private-placement status, explicitly disclaims liquidity assurances, and defers binding terms to non-public offering documents without publishing a redemption capacity bound."
+      }
+    },
+    {
+      "_order": 3176,
+      "id": "source:4383dccf07df2e8f38fb0e0f",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/2013810/000201381026000002/primary_doc.xml",
+        "observedAt": "2026-11-24T08:34:10Z",
+        "datumAsOf": "2026-07-23",
+        "location": "SEC Form D/A for BlackRock USD Institutional Digital Liquidity Fund Ltd. (CIK 0002013810)",
+        "excerpt": "<minimumInvestmentAccepted>100000</minimumInvestmentAccepted> ... <totalOfferingAmount>Indefinite</totalOfferingAmount><totalAmountSold>5135523412</totalAmountSold>",
+        "assertion": "The SEC Form D/A filing reports indefinite offering size and $100,000 minimum investment but discloses no redemption capacity bound, daily cap, or liquidity buffer."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2071,
+      "id": "surface:666d07e1137670b73688eec3",
+      "value": "https://securitize.io/learn/press/blackrock-launches-first-tokenized-fund-buidl-on-the-ethereum-network"
+    },
+    {
+      "_order": 2072,
+      "id": "surface:621dbfed669307af78e16071",
+      "value": "https://securitize.io/learn/blog/buidl-the-tokenized-treasury-fund-leading-the-way"
+    },
+    {
+      "_order": 2073,
+      "id": "surface:c148d862bb9b32995914673b",
+      "value": "https://www.sec.gov/Archives/edgar/data/2013810/000201439024000001/xslFormDX01/primary_doc.xml"
+    },
+    {
+      "_order": 2336,
+      "id": "surface:f711af32e3b3f43a3135b6a4",
+      "value": "https://files.securitize.io/securize-broker-dealer-fee-schedule-2023-2024.pdf"
+    },
+    {
+      "_order": 2337,
+      "id": "surface:f6a9188ccdbc239c2a7480c0",
+      "value": "https://www.sec.gov/Archives/edgar/data/2013810/000201381026000002/xslFormDX01/primary_doc.xml"
+    },
+    {
+      "_order": 3346,
+      "id": "surface:74baab0d1c7d52a1d216b4ba",
+      "value": "https://securitize.io/"
+    },
+    {
+      "_order": 3347,
+      "id": "surface:f964fb92969dc809330c9cfa",
+      "value": "https://blog.uniswap.org/unlocking-defi-liquidity-for-buidl"
+    },
+    {
+      "_order": 3348,
+      "id": "surface:592c7167ec03b01a67d897ca",
+      "value": "https://securitize.io/learn/blog/Securitize-and-VanEck-Bring-VBILL-to-Aave-Horizon-and-Adopt-Chainlink-NAVLink-Feeds"
+    },
+    {
+      "_order": 3792,
+      "id": "surface:0c71428b24c67b5cd7b70600",
+      "value": "https://www.sec.gov/Archives/edgar/data/2013810/000201381026000002/primary_doc.xml"
+    }
+  ]
+}

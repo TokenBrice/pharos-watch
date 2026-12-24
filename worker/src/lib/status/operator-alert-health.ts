@@ -17,7 +17,31 @@ export const OPERATOR_ALERT_RECEIPT_KEYS = {
   telegramDelivery: "operator-alert:receipt:telegramDelivery:v1",
 } as const;
 
-export type OperatorAlertProducer = keyof typeof OPERATOR_ALERT_RECEIPT_KEYS;
+/**
+ * Daily-cadence operator alert receipts. Enforced whenever present with a 26h
+ * freshness ceiling so deploying before the next 03:00 UTC daily slot never
+ * trips `cron-liveness.yml` on missing-receipt bootstrap.
+ */
+const OPERATOR_ALERT_DAILY_RECEIPT_KEYS = {
+  supplyReconciliation: "operator-alert:receipt:supplyReconciliation:v1",
+} as const;
+
+export type OperatorAlertProducer =
+  | keyof typeof OPERATOR_ALERT_RECEIPT_KEYS
+  | keyof typeof OPERATOR_ALERT_DAILY_RECEIPT_KEYS;
+
+const ALL_RECEIPT_KEYS: Record<OperatorAlertProducer, string> = {
+  ...OPERATOR_ALERT_RECEIPT_KEYS,
+  ...OPERATOR_ALERT_DAILY_RECEIPT_KEYS,
+};
+
+const PRODUCER_MAX_RECEIPT_AGE_SEC: Record<OperatorAlertProducer, number> = {
+  freshness: STATUS_OPERATOR_ALERT_PENDING_MAX_SEC,
+  digest: STATUS_OPERATOR_ALERT_PENDING_MAX_SEC,
+  turnover: STATUS_OPERATOR_ALERT_PENDING_MAX_SEC,
+  telegramDelivery: STATUS_OPERATOR_ALERT_PENDING_MAX_SEC,
+  supplyReconciliation: STATUS_OPERATOR_ALERT_PENDING_MAX_SEC + 2 * 3600,
+};
 
 export interface OperatorAlertReceipt {
   version: 1;
@@ -65,7 +89,7 @@ export async function recordOperatorAlertReceipt(
   },
   signal?: AbortSignal,
 ): Promise<OperatorAlertReceipt> {
-  const key = OPERATOR_ALERT_RECEIPT_KEYS[producer];
+  const key = ALL_RECEIPT_KEYS[producer];
   const previous = parseReceipt((await getCache(db, key, signal))?.value, producer);
   const receipt: OperatorAlertReceipt = {
     version: 1,
@@ -99,7 +123,7 @@ export async function loadOperatorAlertHealth(
   now: number,
 ): Promise<OperatorAlertHealth> {
   try {
-    const rows = await getCaches(db, Object.values(OPERATOR_ALERT_RECEIPT_KEYS));
+    const rows = await getCaches(db, Object.values(ALL_RECEIPT_KEYS));
     const receipts: OperatorAlertReceipt[] = [];
     const missing: string[] = [];
     const invalid: string[] = [];
@@ -109,6 +133,13 @@ export async function loadOperatorAlertHealth(
         missing.push(producer);
         continue;
       }
+      const receipt = parseReceipt(row.value, producer);
+      if (!receipt) invalid.push(producer);
+      else receipts.push(receipt);
+    }
+    for (const [producer, key] of Object.entries(OPERATOR_ALERT_DAILY_RECEIPT_KEYS) as Array<[OperatorAlertProducer, string]>) {
+      const row = rows.get(key);
+      if (!row) continue;
       const receipt = parseReceipt(row.value, producer);
       if (!receipt) invalid.push(producer);
       else receipts.push(receipt);
@@ -124,7 +155,7 @@ export async function loadOperatorAlertHealth(
       const updatedAssessment = assessFreshnessTimestamp(now, receipt.updatedAt);
       if (updatedAssessment.reason != null) {
         skewedReceipts.push(receipt.producer);
-      } else if (updatedAssessment.ageSeconds > STATUS_OPERATOR_ALERT_PENDING_MAX_SEC) {
+      } else if (updatedAssessment.ageSeconds > PRODUCER_MAX_RECEIPT_AGE_SEC[receipt.producer]) {
         stoppedProducers.push(receipt.producer);
       }
       if (receipt.pendingSince != null && assessFreshnessTimestamp(now, receipt.pendingSince).reason != null) {

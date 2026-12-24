@@ -1,3 +1,5 @@
+import { matchRows } from "@shared/test-utils/mock-d1";
+import { runReserveSyncFixture as syncLiveReserves } from "./live-reserves.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapter-descriptors";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
@@ -164,12 +166,11 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       }
       return { slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }] };
     });
-    const { syncLiveReserves } = await import("../sync-live-reserves");
     const result = await syncLiveReserves(mockD1(), new AbortController().signal, {}, undefined, {
       runBudgetMs: 60_000, adapterTimeoutMs: 20_000, d1FinalizeTimeoutMs: 30_000, finalizationMarginMs: 5_000,
     });
     expect(targetAttempts).toBe(2);
-    expect(parseMetadata(result.metadata)).toMatchObject({ runBudgetTruncated: true, failed: 1 });
+    expect(parseMetadata(result.metadata)).toMatchObject({ runBudgetTruncated: false, failed: 1 });
   });
 
   const runCounts = { skipped: 0, deferredSkipped: 0, circuitSkipped: 0, deferredCoins: 0, attemptedCoins: 20 };
@@ -226,7 +227,6 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
         persistenceFailed: 0, circuitSkipped: 0, attemptedCoins: cohortStart,
       },
     })]);
-    const { syncLiveReserves } = await import("../sync-live-reserves");
 
     const { signal } = new AbortController();
     const result = await syncLiveReserves(
@@ -287,7 +287,6 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     mockAdapterRegistry(async () => {
       return { slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }] };
     });
-    const { syncLiveReserves } = await import("../sync-live-reserves");
     // Two-coin slices keep the producer/continuation handoff assertions at the
     // same granularity without sweeping the full configured queue. The cohort
     // sits at the tail so the final slice exhausts its frontier.
@@ -348,7 +347,6 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
 
   it.each([false, true])("packs a 93-coin suffix with the unchanged admission floor (slow tail: %s)", async (slowTail) => {
     mockFarmAdapter();
-    const { syncLiveReserves } = await import("../sync-live-reserves");
     const frontier = SYNC_ORDERED_CONFIGURED_COINS.length - 93;
     const identity = checkpointIdentity(1, "packed-suffix");
     const db = mockD1([checkpointTable({
@@ -392,7 +390,6 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
 
   it("yields the producer slice at 60% of its run budget and leaves the suffix on the frontier", async () => {
     mockFarmAdapter();
-    const { syncLiveReserves } = await import("../sync-live-reserves");
     const { identity, db } = initialCheckpoint("producer-headroom", "running");
     const budget = resolveLiveReserveSyncBudgetConfig(LIVE_RESERVE_PRODUCER_BUDGETS);
     const startedMs = nowMs;
@@ -455,7 +452,6 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
 
   it("keeps counting a genuine run-budget stop as a checkpoint truncation", async () => {
     mockFarmAdapter();
-    const { syncLiveReserves } = await import("../sync-live-reserves");
     const { identity, db } = initialCheckpoint("run-budget-stop", "running");
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -476,7 +472,6 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
 
   it("defers coin 126 even with the full 300-second wall allowance remaining", async () => {
     mockFarmAdapter();
-    const { syncLiveReserves } = await import("../sync-live-reserves");
     const { identity, db } = initialCheckpoint("cpu-capped", "recovering");
     const result = await syncLiveReserves(db, new AbortController().signal, {}, undefined,
       LIVE_RESERVE_CONTINUATION_BUDGETS, identity);
@@ -508,12 +503,8 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
         itemsDone: 0,
         currentDomainAttemptId: "crashed-authoritative-attempt",
       }),
-      {
-        match: "FROM reserve_composition c",
-        rows: [{ finalized: 1, repaired: 1 }],
-      },
+      matchRows("FROM reserve_composition c", [{ finalized: 1, repaired: 1 }]),
     ]);
-    const { syncLiveReserves } = await import("../sync-live-reserves");
 
     const result = await syncLiveReserves(
       db,
@@ -559,7 +550,6 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       return { slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }] };
     });
 
-    const { syncLiveReserves } = await import("../sync-live-reserves");
     const db = mockD1();
     const result = await syncLiveReserves(db, new AbortController().signal, {}, async (update) => {
       if (update.stage === "finalizing") nowMs += TIGHT_BUDGET.runBudgetMs + TIGHT_BUDGET.d1FinalizeTimeoutMs;

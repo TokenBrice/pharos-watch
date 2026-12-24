@@ -9,7 +9,8 @@ import {
 } from "../status/operator-alert-health";
 
 const NOW = 1_800_000_000;
-const producers = Object.keys(OPERATOR_ALERT_RECEIPT_KEYS) as OperatorAlertReceipt["producer"][];
+type RequiredProducer = keyof typeof OPERATOR_ALERT_RECEIPT_KEYS;
+const producers = Object.keys(OPERATOR_ALERT_RECEIPT_KEYS) as RequiredProducer[];
 function receipt(producer: OperatorAlertReceipt["producer"], overrides: Partial<OperatorAlertReceipt> = {}): string {
   return JSON.stringify({
     version: 1, producer, operatorConfigured: true, pendingSince: null,
@@ -71,5 +72,14 @@ describe("operator alert delivery receipt", () => {
         ? { pendingSince: null, lastDeliveredAt: NOW + 120 }
         : { pendingSince: NOW });
     }
+  });
+  it("enforces daily supplyReconciliation receipt once present with a 26h freshness ceiling", async () => {
+    const db = dbWith();
+    const put = (nowSec: number) => recordOperatorAlertReceipt(db, "supplyReconciliation", { nowSec, operatorConfigured: true, pending: false, delivered: false, reason: null });
+    await put(NOW - BUDGET - 3600);
+    await expect(db.prepare("SELECT key FROM cache WHERE key = ?").bind("operator-alert:receipt:supplyReconciliation:v1").first()).resolves.toEqual({ key: "operator-alert:receipt:supplyReconciliation:v1" });
+    await expect(loadOperatorAlertHealth(db, NOW)).resolves.toMatchObject({ status: "healthy" });
+    await put(NOW - BUDGET - 7201);
+    await expect(loadOperatorAlertHealth(db, NOW)).resolves.toMatchObject({ status: "stale", reason: "operator-alert-receipt-stale:supplyReconciliation" });
   });
 });

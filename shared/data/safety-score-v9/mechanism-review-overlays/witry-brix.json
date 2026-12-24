@@ -1,0 +1,85 @@
+{
+  "overlays": [
+    {
+      "_order": 175,
+      "assetId": "witry-brix",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Brix contracts documentation (ERC-4626 wiTRY staking vault over iTRY, NAV oracle, unstake cooldown contract, FastAccessVault instant-redemption liquidity vault)",
+          "url": "https://docs.brix.money/resources/contracts"
+        },
+        {
+          "label": "Code4rena Brix Money audit field November 26-December 3, 2025 (admin-configurable cooldown, fast-redeem fees, custodian-topped FastAccessVault buffer, three medium findings on cross-chain unstake and fast-redeem failure modes)",
+          "url": "https://code4rena.com/reports/2025-11-brix-money"
+        },
+        {
+          "label": "Accountable Brix proof-of-solvency dashboard (third-party reconciliation; observed freshness caveat)",
+          "url": "https://accountable.brix.money/"
+        },
+        {
+          "label": "wiTRY ERC-4626 vault verified contract read page (asset, convertToAssets, totalAssets, totalSupply, cooldownDuration eth_call reads)",
+          "url": "https://etherscan.io/address/0xe346c29b5b60ef870b9724c57ccfbbc631e47dee#readContract"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the eth_call reads at blocks 25572099 and 25572133",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Brix iTRY/wiTRY staking documentation (ERC-4626 staking pool over iTRY, linear reward vesting, 3-day cooldown configurable up to 90 days, LayerZero OVault crosschain staking, MultiSig reward distribution; no loss waterfall)",
+          "url": "https://docs.brix.money/itry/staking.md"
+        },
+        {
+          "label": "Brix iTRY risk disclosures (custodial insolvency or loss of access could result in partial or full loss of assets; no recapitalization guarantee)",
+          "url": "https://docs.brix.money/itry/risks.md"
+        },
+        {
+          "label": "Brix iTRY Token Terms (last updated 2026-03-25; no wiTRY-specific terms; iTRY Limited owns legal title to Token Reserves, denies holder reserve rights, and subjects redemption to insolvency/bankruptcy limits)",
+          "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md"
+        }
+      ],
+      "notes": "Brix's contracts documentation establishes wiTRY as an ERC-4626 staking vault over iTRY with an issuer-run NAV oracle publishing valuation data for supply expansion, a cooldown contract holding iTRY during unstake, and a FastAccessVault liquidity vault for instant redemption. Verified on-chain 2026-07-20 via eth_call at Ethereum block 25572099: the vault's asset() is the iTRY token 0xb492B4aFD9658093694CF9452D5C272e8230F3B0, convertToAssets(1e18) returned 1.108632187121665300 iTRY per wiTRY (matching totalAssets 338,939,480.5296085 iTRY over totalSupply 305,727,620.4559736 wiTRY), iTRY totalSupply was 417,190,335.90564764, and cooldownDuration() returned 300 seconds at block 25572133; the Code4rena audit documents the admin-configurable cooldown, fast-redeem fee deductions, and the custodian-topped FastAccessVault buffer, plus three medium findings on cross-chain unstake and fast-redeem failure modes. These support limited fund claim and seniority (the wrapper share claim is verified on-chain, but legal seniority and custody over the underlying Turkish-lira money-market funds were not established), limited NAV valuation (the mechanism is documented and the on-chain exchange rate verified, but the NAV oracle is issuer-run and the underlying fund valuation is unverified), and limited duration and liquidity (cooldown and fast-redeem paths are documented with a measured 300-second cooldown parameter, but underlying fund liquidity and duration are undisclosed and the audit documents cross-chain redemption failure modes). The 2026-11-15 tracked-parent review removes the inherited Accountable loss-recovery override: parent reserve assurance and legal fund claim belong to itry-brix. The retained July observations support only wrapper accounting, exchange-rate mechanics and local withdrawal parameters; they do not establish parent solvency or recovery. Their original review clock remains unchanged. 2026-12-07 component completion (W4A-MECH-PARTIAL): Preserves the July 20, 2026 clocks on fundClaimAndSeniority, navValuation, and durationAndLiquidity, and maintains the 2026-11-15 tracked-parent boundary separating parent itry-brix reserve assurance from wrapper wiTRY. lossRecoveryDesign is curated unavailable (calendar date 2026-12-07): Brix's staking docs, risk disclosures, and iTRY Token Terms (last updated 2026-03-25) publish no wiTRY-specific legal loss waterfall, bankruptcy priority over underlying DLF/Misyon Bank reserves, recapitalization obligation, or independent wiTRY financial audit (and the iTRY Token Terms expressly deny holders rights in Token Reserves and contain no wiTRY-specific provisions). Accountable's live dashboard reconciles parent iTRY reserves (TRY 107.94M at Misyon Bank as of 2026-12-04 NAV) to iTRY supply and displays wiTRY shares/value as wrapper accounting, which belongs to parent itry-brix rather than establishing wiTRY-local recovery or independent financial assurance; witry-brix's proofOfReserves.latestReport omits publishedAt so this curated unavailable entry does not shadow an auto-known report.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "Searched Brix's staking documentation, risk disclosures, iTRY Token Terms (last updated 2026-03-25), and Accountable proof-of-solvency dashboard on 2026-12-07. Consistent with the 2026-11-15 tracked-parent separation ruling, parent iTRY reserve reconciliation belongs to itry-brix; Brix publishes no wiTRY-specific enforceable holder loss waterfall, insolvency priority over underlying reserves, recapitalization commitment, or independent wiTRY financial assurance report.",
+          "sourceUrl": "https://docs.brix.money/itry/staking.md",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Searched Brix staking docs, risk disclosures, iTRY Token Terms, and Accountable dashboard on 2026-12-07; no wiTRY-specific enforceable loss waterfall, seniority, or independent financial assurance report is published (parent Accountable reconciliation belongs to itry-brix).",
+            "sources": [
+              {
+                "label": "Brix iTRY/wiTRY staking documentation (ERC-4626 staking pool over iTRY, linear reward vesting, 3-day cooldown configurable up to 90 days, LayerZero OVault crosschain staking, MultiSig reward distribution; no loss waterfall)",
+                "url": "https://docs.brix.money/itry/staking.md"
+              },
+              {
+                "label": "Brix iTRY risk disclosures (custodial insolvency or loss of access could result in partial or full loss of assets; no recapitalization guarantee)",
+                "url": "https://docs.brix.money/itry/risks.md"
+              },
+              {
+                "label": "Brix iTRY Token Terms (last updated 2026-03-25; no wiTRY-specific terms; iTRY Limited owns legal title to Token Reserves, denies holder reserve rights, and subjects redemption to insolvency/bankruptcy limits)",
+                "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md"
+              },
+              {
+                "label": "Accountable Brix proof-of-solvency dashboard (third-party reconciliation; observed freshness caveat)",
+                "url": "https://accountable.brix.money/"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

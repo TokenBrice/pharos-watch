@@ -1,0 +1,491 @@
+{
+  "entries": [
+    {
+      "_order": 501,
+      "id": "uw-acrdx-anemoy-apollo-3a8998c5c16956b6",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:acrdx-anemoy-apollo:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R73)",
+      "sourcesRefs": [
+        "source:8d68d3f26b5b6fd29179e745"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e1ff085c269908cec9724e97",
+        "surface:60005afdc48355c3546f1fd3",
+        "surface:74e5093b1fe0da2d306735b1",
+        "surface:d22c77c2ad5802c485ee6afc",
+        "surface:40811e8b8159f73a13534019"
+      ],
+      "rationale": "No full-notional final fiat settlement SLA for the Anemoy ACRDX issuer route is published. Standard quarterly liquidity and underlying limited repurchase offers are not a maximum completion bound. Fission immediate USDC liquidity is a different provider/route and cannot substitute for offchain issuer settlement."
+    },
+    {
+      "_order": 777,
+      "id": "uw-acrdx-anemoy-apollo-1485ddb454b91b34",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "componentKey": "economic-control:bridge",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:bridge",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T00:02:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R46)",
+      "sourcesRefs": [
+        "source:ebcae274fb17d2785fc912d5",
+        "source:beefd552244e5051b7286004"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:60005afdc48355c3546f1fd3",
+        "surface:e1ff085c269908cec9724e97",
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:625b3cb957e1cd989192693a",
+        "surface:da6012f1bdd6932acaf90fbd",
+        "surface:ab82375ac1eb1f49b6e97621",
+        "surface:b24d82fc911099dd7c3286cc"
+      ],
+      "rationale": "The complete bridge review lacks publicly disclosed Solana liability transport, cross-chain burn/release conservation and backend authorization/operator semantics. Current exact mint and its live authority were successfully read, and the latter is a System-owned nonprogram account, not an executable bridge address. Issuer announcement names Wormhole generically; official deployments name the Solana mint but bridge/API docs restrict executable share transport to EVM. This is exact missing offchain disclosure, not a failed lookup, zero-supply exemption or permission to delete Solana."
+    },
+    {
+      "_order": 1404,
+      "id": "l47-v9g-7cade46d2630866b",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:acrdx-anemoy-apollo:f9776e0c139799b77b6a",
+        "factorKey": "capAuthority",
+        "routeKey": null,
+        "exposureId": "solana:ACDR3LGFrMuDZSDRyJjncFCzo5c8xkQxhWx4im4Vmq8G",
+        "requiredDatum": "capAuthority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L47CASH)",
+      "sourcesRefs": [
+        "source:82d37b5ee570224c76db481b",
+        "source:14065e47fb53f985a128ac5a",
+        "source:f87b0192d5a077d606502caa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:e1ff085c269908cec9724e97"
+      ],
+      "rationale": "No retrieved issuer/protocol disclosure identifies an ACRDX-specific Solana mint-cap setter/raiser or enforceable issuance bound. The roster alone and Wormhole branding do not establish cap authority, and the documented EVM share bridge expressly excludes Solana. Retain the existing observed Squads signing topology without converting it into an economic bound."
+    },
+    {
+      "_order": 1405,
+      "id": "l47-v9g-2ed6a3d3c159a8c3",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:acrdx-anemoy-apollo:f9776e0c139799b77b6a",
+        "factorKey": "claimImpairment",
+        "routeKey": null,
+        "exposureId": "solana:ACDR3LGFrMuDZSDRyJjncFCzo5c8xkQxhWx4im4Vmq8G",
+        "requiredDatum": "claimImpairment"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L47CASH)",
+      "sourcesRefs": [
+        "source:82d37b5ee570224c76db481b",
+        "source:14065e47fb53f985a128ac5a",
+        "source:f87b0192d5a077d606502caa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:e1ff085c269908cec9724e97"
+      ],
+      "rationale": "No retrieved issuer/protocol disclosure establishes Solana ACRDX claim impairment or conservation with Ethereum/fund liabilities. The documented EVM burn-and-mint bridge expressly excludes Solana; the generic Wormhole announcement does not establish this deployment's backing/authorization semantics. No favorable or adverse economic loss magnitude is inferred."
+    },
+    {
+      "_order": 1406,
+      "id": "l47-v9g-75872f8c87fec9af",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:acrdx-anemoy-apollo:f9776e0c139799b77b6a",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:ACDR3LGFrMuDZSDRyJjncFCzo5c8xkQxhWx4im4Vmq8G",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L47CASH)",
+      "sourcesRefs": [
+        "source:82d37b5ee570224c76db481b",
+        "source:14065e47fb53f985a128ac5a",
+        "source:f87b0192d5a077d606502caa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:e1ff085c269908cec9724e97"
+      ],
+      "rationale": "The retrieved issuer launch page, exact official token roster and bridge guide publish no reviewed Solana ACRDX incident census or explicit deployment-scoped incident disposition. Token identity and the absence of an incident statement do not establish none, resolved or active."
+    },
+    {
+      "_order": 1407,
+      "id": "l47-v9g-6a20df39aef67583",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:acrdx-anemoy-apollo:f9776e0c139799b77b6a",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:acrdx-anemoy-apollo:f9776e0c139799b77b6a"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L47CASH)",
+      "sourcesRefs": [
+        "source:82d37b5ee570224c76db481b",
+        "source:14065e47fb53f985a128ac5a",
+        "source:f87b0192d5a077d606502caa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:e1ff085c269908cec9724e97"
+      ],
+      "rationale": "The exact Solana ACRDX token is officially listed, but the retrieved issuer/protocol surfaces disclose neither its transport/conservation authorization nor a complete deployment-control review. EVM share bridging explicitly excludes Solana. Existing observed Squads threshold and zero historical supply do not establish current economic bounds, complete execution reach or incident absence."
+    },
+    {
+      "_order": 1408,
+      "id": "l47-v9g-a3d451a1f3ced197",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L47CASH)",
+      "sourcesRefs": [
+        "source:82d37b5ee570224c76db481b",
+        "source:14065e47fb53f985a128ac5a",
+        "source:f87b0192d5a077d606502caa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:e1ff085c269908cec9724e97"
+      ],
+      "rationale": "The exact Solana ACRDX token is officially listed, but the retrieved issuer/protocol surfaces disclose neither its transport/conservation authorization nor a complete deployment-control review. EVM share bridging explicitly excludes Solana. Existing observed Squads threshold and zero historical supply do not establish current economic bounds, complete execution reach or incident absence."
+    },
+    {
+      "_order": 1543,
+      "id": "rs-080-acrdx-anemoy-apollo-oracle-profile-20261029",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:51Z",
+      "reviewer": "SprintRS080 research sprint 2026-10-29 (RS-080)",
+      "sourcesRefs": [
+        "source:8fb42fbc0f2634f8c30ca164",
+        "source:3b748d57573c2d3058d09300",
+        "source:0298f8d9a72a24913a8daac2",
+        "source:1fa0d7b41464f1cfdc4b48bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:60005afdc48355c3546f1fd3",
+        "surface:e1ff085c269908cec9724e97",
+        "surface:246e9eadec82e3b9956121da",
+        "surface:b5564282676e9f264d0decc6",
+        "surface:d22c77c2ad5802c485ee6afc"
+      ],
+      "rationale": "The gap requires the complete oracle economic-control review for ACRDX, the Anemoy feeder share to the Apollo Diversified Credit Fund. The issuer corpus establishes two partial facts: the launch announcement says the fund 'is secured by Chronicle, an institutional grade oracle network', and the platform documents a built-in NAV oracle whose primary NAV 'is set by the issuer' through hub.updateSharePrice with an optional third-party verification layer 'such as Chronicle'. Neither surface identifies which wrapper or controller publishes the ACRDX share price, the authorized submitter and any threshold, the update cadence contract, the staleness/fallback policy, or the binding valuation methodology - the platform only says the valuation 'follows the methodology established for the product', which is not published. The issuer's ACRDX mechanics commentary covers the quarterly redemption path only. A named provider and a generic NAV-publishing flow are not an admitted oracle inventory or control topology, so the datum remains researched nondisclosure rather than a curated profile; no tier, independence, supervision or incident-free fact is asserted."
+    },
+    {
+      "_order": 1987,
+      "id": "xnd-20261106-acrdx-anemoy-apollo-capacity",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:acrdx-anemoy-apollo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:1725b7ecb56e08b0808dca14",
+        "source:e16d82b197d4a96e7baf2ccc",
+        "source:db430496416c54d4d398a86c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e1ff085c269908cec9724e97",
+        "surface:2f8088857e0776e2f7c2acfe",
+        "surface:9d425356cdcaeaa251e21498",
+        "surface:9fb59c1a43664e76e272504b",
+        "surface:7d0ac2870ec8f6abd5a456db",
+        "surface:a1ee7e38b375d951da709be6"
+      ],
+      "rationale": "Anemoy identifies the exact ACRDX feeder and its factsheet discloses USDC redemptions and quarterly liquidity; Centrifuge documents manager-processed requests. The reviewed public materials publish no ACRDX-holder executable amount, quantitative limit, funded payout facility size or committed completion bound. AUM and underlying-fund repurchase cadence are not feeder-route capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 557,
+      "id": "source:8d68d3f26b5b6fd29179e745",
+      "value": {
+        "url": "https://centrifuge.io/blog/fission-centrifuge",
+        "observedAt": "2026-10-03T23:09:45Z",
+        "datumAsOf": "2026-08-25",
+        "location": "The redemption cycle",
+        "excerpt": "ACRDX goes further, providing tokenized access to the Apollo Diversified Credit Fund, with quarterly liquidity through its standard redemption path.",
+        "assertion": "Quarterly liquidity is a request/repurchase schedule, not full notional final settlement maximum."
+      }
+    },
+    {
+      "_order": 845,
+      "id": "source:ebcae274fb17d2785fc912d5",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/",
+        "observedAt": "2026-10-04T00:02:38Z",
+        "datumAsOf": null,
+        "location": "Bridging warning",
+        "excerpt": "Share tokens can only be bridged between EVM networks. Solana (`centrifugeId` 7) and Stellar (`centrifugeId` 8) cannot be used as a target network.",
+        "assertion": "Published EVM share-bridge semantics cannot establish the separately catalogued exact Solana liability's transport or conservation model."
+      }
+    },
+    {
+      "_order": 846,
+      "id": "source:beefd552244e5051b7286004",
+      "value": {
+        "url": "https://api.mainnet-beta.solana.com",
+        "observedAt": "2026-10-03T23:58:54Z",
+        "datumAsOf": "2026-10-03",
+        "location": "Finalized getMultipleAccounts, slot 453087623",
+        "excerpt": "3JiU6sJt94WcD6r7EFTUnJo6By9DJ9WJxovRGfY9oseb",
+        "assertion": "Historical slot 453087623 account state was not independently replayed. Fresh finalized slot 453101550 separately confirms a System-owned nonexecutable authority; account ownership alone does not establish signer derivation or bridge authorization."
+      }
+    },
+    {
+      "_order": 1620,
+      "id": "source:82d37b5ee570224c76db481b",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-10-10T23:34:52Z",
+        "datumAsOf": null,
+        "location": "Tokens > ACRDX; mainnet protocol deployments",
+        "excerpt": "Solana ACRDX: ACDR3LGFrMuDZSDRyJjncFCzo5c8xkQxhWx4im4Vmq8G. The protocol is currently deployed on Ethereum, Base, Arbitrum, Avalanche, Plume, Binance Smart Chain, Optimism, HyperEVM, Monad, Pharos and X Layer.",
+        "assertion": "The official roster establishes this exact Solana token identity but publishes no Solana share-token transport authorization or complete control review."
+      }
+    },
+    {
+      "_order": 1621,
+      "id": "source:14065e47fb53f985a128ac5a",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/",
+        "observedAt": "2026-10-10T23:34:52Z",
+        "datumAsOf": null,
+        "location": "Bridging > warning",
+        "excerpt": "Share tokens can only be bridged between EVM networks. Solana (centrifugeId 7) and Stellar (centrifugeId 8) cannot be used as a target network.",
+        "assertion": "The documented EVM share-bridge path explicitly does not cover the exact Solana ACRDX liability."
+      }
+    },
+    {
+      "_order": 1622,
+      "id": "source:f87b0192d5a077d606502caa",
+      "value": {
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "observedAt": "2026-10-10T23:34:52Z",
+        "datumAsOf": "2025-09-16",
+        "location": "Launch disclosure, fund infrastructure paragraph",
+        "excerpt": "The fund is secured by Chronicle, an institutional grade oracle network delivering transparent, real-time onchain data and integrates with Wormhole to ensure seamless cross-chain interoperability.",
+        "assertion": "The issuer launch disclosure names Wormhole but supplies no exact Solana control powers, authorization/conservation terms, or deployment-scoped incident review."
+      }
+    },
+    {
+      "_order": 2105,
+      "id": "source:8fb42fbc0f2634f8c30ca164",
+      "value": {
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "observedAt": "2026-10-29T19:22:51Z",
+        "datumAsOf": null,
+        "location": "Launch announcement - final section",
+        "excerpt": "The fund is secured by Chronicle, an institutional grade oracle network delivering transparent, real-time onchain data and integrates with Wormhole to ensure seamless cross-chain interoperability.",
+        "assertion": "The issuer names an oracle network but publishes no feed inventory, feed controller, authorized submitter or threshold, update cadence, or staleness/fallback policy for the ACRDX share price."
+      }
+    },
+    {
+      "_order": 2106,
+      "id": "source:3b748d57573c2d3058d09300",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/guides/publish-nav-and-oracles/",
+        "observedAt": "2026-10-29T19:22:51Z",
+        "datumAsOf": null,
+        "location": "NAV and oracles - introduction and Pushing to price oracles",
+        "excerpt": "Centrifuge has a built-in Net Asset Value oracle. This primary NAV is set by the issuer and is the protocol's onchain source of truth for a pool's value and share price. It is enough to run a pool end to end.",
+        "assertion": "The platform publishes a generic issuer-set primary NAV mechanism (hub.updateSharePrice plus per-network oracle pushes) and an optional third-party verification layer 'such as Chronicle', but no ACRDX-specific configuration, wrapper/controller identity or fallback policy."
+      }
+    },
+    {
+      "_order": 2107,
+      "id": "source:0298f8d9a72a24913a8daac2",
+      "value": {
+        "url": "https://docs.centrifuge.io/user/manager/nav/",
+        "observedAt": "2026-10-29T19:22:51Z",
+        "datumAsOf": null,
+        "location": "NAV and share prices - introduction",
+        "excerpt": "The manager publishes the valuation used to determine each share class's share price from the Assets section of the Management app. The valuation follows the methodology established for the product, while the resulting share price becomes its onchain reference price.",
+        "assertion": "The valuation methodology is described only as 'established for the product' and is not published, so the binding valuation policy and any independent valuation check remain undisclosed."
+      }
+    },
+    {
+      "_order": 2108,
+      "id": "source:1fa0d7b41464f1cfdc4b48bd",
+      "value": {
+        "url": "https://centrifuge.io/blog/fission-centrifuge",
+        "observedAt": "2026-10-29T19:22:51Z",
+        "datumAsOf": null,
+        "location": "The redemption cycle no longer sets the pace",
+        "excerpt": "ACRDX goes further, providing tokenized access to the Apollo Diversified Credit Fund, with quarterly liquidity through its standard redemption path.",
+        "assertion": "The issuer's ACRDX mechanics write-up covers the redemption schedule only and discloses nothing about valuation feeds, oracle administration, cadence or staleness handling."
+      }
+    },
+    {
+      "_order": 2696,
+      "id": "source:1725b7ecb56e08b0808dca14",
+      "value": {
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2025-09-16",
+        "location": "Fund structure",
+        "excerpt": "ACRDX will serve as a feeder fund that provides tokenized access to Apollo Diversified Credit Fund",
+        "assertion": "Identifies the Anemoy ACRDX feeder, distinct from Apollo underlying shares and Nest wrapper tokens."
+      }
+    },
+    {
+      "_order": 2697,
+      "id": "source:e16d82b197d4a96e7baf2ccc",
+      "value": {
+        "url": "https://gateway.pinata.cloud/ipfs/bafkreigpp4zkwecojcuipjnzyclrfgzaqe6tu5vedvujw6u73c3xfwbx5m",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "June 2026 factsheet, product description and Key Facts; same immutable CID as issuer-linked custom gateway",
+        "excerpt": "Investments and redemptions are processed in stablecoins.",
+        "assertion": "The exact ACRDX factsheet identifies Anemoy Capital SPC Limited, USDC subscription/redemption and quarterly liquidity, without an executable holder payout allocation or completion commitment."
+      }
+    },
+    {
+      "_order": 2698,
+      "id": "source:db430496416c54d4d398a86c",
+      "value": {
+        "url": "https://docs.centrifuge.io/user/concepts/vaults/",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "Instant vs request-based execution",
+        "excerpt": "Redemptions are processed through requests on every vault type. Only deposits can settle instantly.",
+        "assertion": "The platform documents manager-controlled outgoing liquidity through redemption requests, not instant or quantitatively funded redemption capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1466,
+      "id": "surface:e1ff085c269908cec9724e97",
+      "value": "https://www.anemoy.io/news/acrdx-launched"
+    },
+    {
+      "_order": 1467,
+      "id": "surface:60005afdc48355c3546f1fd3",
+      "value": "https://www.anemoy.io/"
+    },
+    {
+      "_order": 1468,
+      "id": "surface:74e5093b1fe0da2d306735b1",
+      "value": "https://www.apollo.com/content/dam/apolloaem/documents/fund-documents/adcf-prospectus.pdf"
+    },
+    {
+      "_order": 1469,
+      "id": "surface:d22c77c2ad5802c485ee6afc",
+      "value": "https://centrifuge.io/blog/fission-centrifuge"
+    },
+    {
+      "_order": 2162,
+      "id": "surface:625b3cb957e1cd989192693a",
+      "value": "https://docs.centrifuge.io/developer/protocol/features/token-compliance/"
+    },
+    {
+      "_order": 2163,
+      "id": "surface:da6012f1bdd6932acaf90fbd",
+      "value": "https://docs.centrifuge.io/developer/centrifuge-api/"
+    },
+    {
+      "_order": 2164,
+      "id": "surface:ab82375ac1eb1f49b6e97621",
+      "value": "https://solscan.io/token/ACDR3LGFrMuDZSDRyJjncFCzo5c8xkQxhWx4im4Vmq8G"
+    },
+    {
+      "_order": 3184,
+      "id": "surface:246e9eadec82e3b9956121da",
+      "value": "https://docs.centrifuge.io/user/manager/nav/"
+    },
+    {
+      "_order": 3185,
+      "id": "surface:b5564282676e9f264d0decc6",
+      "value": "https://docs.centrifuge.io/developer/protocol/guides/publish-nav-and-oracles/"
+    },
+    {
+      "_order": 3475,
+      "id": "surface:2f8088857e0776e2f7c2acfe",
+      "value": "https://centrifuge-files.mypinata.cloud/ipfs/bafkreigpp4zkwecojcuipjnzyclrfgzaqe6tu5vedvujw6u73c3xfwbx5m"
+    },
+    {
+      "_order": 3476,
+      "id": "surface:9fb59c1a43664e76e272504b",
+      "value": "https://docs.centrifuge.io/user/concepts/vaults/"
+    },
+    {
+      "_order": 3477,
+      "id": "surface:7d0ac2870ec8f6abd5a456db",
+      "value": "https://ipfs.io/ipfs/bafkreigpp4zkwecojcuipjnzyclrfgzaqe6tu5vedvujw6u73c3xfwbx5m"
+    },
+    {
+      "_order": 3478,
+      "id": "surface:a1ee7e38b375d951da709be6",
+      "value": "https://gateway.pinata.cloud/ipfs/bafkreigpp4zkwecojcuipjnzyclrfgzaqe6tu5vedvujw6u73c3xfwbx5m"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import {
   type BackingAndSupplyPayload,
 } from "../custody-inventory";
 import {
+  expectedSlice,
   expectValidAdapterOutput,
   expectWarningEffect,
   expectWarnings,
@@ -30,10 +31,19 @@ describe("custody inventory USDtb profile", () => {
     const result = adaptCustodyInventory("usdtb-transparency", USDTB_BACKING);
 
     expect(result.slices).toEqual([
-      { sourceKey: "usdtb-transparency:buidl", name: "BlackRock BUIDL (U.S. T-Bills, cash, repos)", pct: expect.closeTo(98.82641571461582, 8), risk: "low", coinId: "buidl-blackrock", depType: "collateral" },
-      { sourceKey: "usdtb-transparency:assets-in-motion", name: "Assets in motion (settlement float)", pct: expect.closeTo(1.1735842853252136, 8), risk: "low" },
+      expectedSlice(
+        "usdtb-transparency:buidl", "BlackRock BUIDL (U.S. T-Bills, cash, repos)",
+        expect.closeTo(98.82641571461582, 8), "low", "buidl-blackrock", "collateral",
+      ),
+      expectedSlice(
+        "usdtb-transparency:assets-in-motion", "Assets in motion (settlement float)",
+        expect.closeTo(1.1735842853252136, 8), "low",
+      ),
       // The positive 0.000458 USDC balance survives as its exact (sub-display) share.
-      { sourceKey: "usdtb-transparency:usdc", name: "USDC cash-equivalent reserves", pct: expect.closeTo(5.896598671662838e-11, 15), risk: "low", coinId: "usdc-circle", depType: "collateral" },
+      expectedSlice(
+        "usdtb-transparency:usdc", "USDC cash-equivalent reserves",
+        expect.closeTo(5.896598671662838e-11, 15), "low", "usdc-circle", "collateral",
+      ),
     ]);
     expect(result.warnings).toBeUndefined();
 
@@ -54,7 +64,10 @@ describe("custody inventory USDtb profile", () => {
       backingAssets: { BUIDL: [{ amount: 60 }], " BUIDL-I ": [{ amount: 40 }] },
     });
     expect(result.slices).toEqual([
-      { sourceKey: "usdtb-transparency:buidl", name: "BlackRock BUIDL (U.S. T-Bills, cash, repos)", pct: 100, risk: "low", coinId: "buidl-blackrock", depType: "collateral" },
+      expectedSlice(
+        "usdtb-transparency:buidl", "BlackRock BUIDL (U.S. T-Bills, cash, repos)",
+        100, "low", "buidl-blackrock", "collateral",
+      ),
     ]);
     expect(result.metadata?.totalReserveUsd).toBe(100);
     expect(result.warnings).toBeUndefined();
@@ -177,8 +190,14 @@ describe("custody inventory USDtb profile", () => {
     const result = adaptCustodyInventory("usdtb-transparency", withStringAmounts);
 
     expect(result.slices).toEqual([
-      { sourceKey: "usdtb-transparency:buidl", name: "BlackRock BUIDL (U.S. T-Bills, cash, repos)", pct: expect.closeTo(98.8264157146741, 8), risk: "low", coinId: "buidl-blackrock", depType: "collateral" },
-      { sourceKey: "usdtb-transparency:assets-in-motion", name: "Assets in motion (settlement float)", pct: expect.closeTo(1.1735842853259055, 8), risk: "low" },
+      expectedSlice(
+        "usdtb-transparency:buidl", "BlackRock BUIDL (U.S. T-Bills, cash, repos)",
+        expect.closeTo(98.8264157146741, 8), "low", "buidl-blackrock", "collateral",
+      ),
+      expectedSlice(
+        "usdtb-transparency:assets-in-motion", "Assets in motion (settlement float)",
+        expect.closeTo(1.1735842853259055, 8), "low",
+      ),
     ]);
     const totalReserveUsd = 767603510.39 + 9115451.68;
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(totalReserveUsd, 3);

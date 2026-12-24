@@ -1,0 +1,111 @@
+{
+  "overlays": [
+    {
+      "_order": 317,
+      "assetId": "usdf-falcon",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Falcon transparency API (pinned 2026-08-04T12:03:01Z journal; custody allocation, supply, insurance fund, and absent hedge/margin fields)",
+          "url": "https://api.falcon.finance/api/v1/transparency"
+        },
+        {
+          "label": "Falcon USDf peg-stability documentation",
+          "url": "https://docs.falcon.finance/mechanism/usdf-synthetic-dollar/usdf-peg-stability"
+        },
+        {
+          "label": "Falcon insurance-fund documentation and onchain fund address",
+          "url": "https://docs.falcon.finance/resources/insurance-fund"
+        },
+        {
+          "label": "Falcon transparency and security disclosure",
+          "url": "https://falcon.finance/news/a-guide-to-transparency-and-security-in-falcon-finance"
+        },
+        {
+          "label": "HT Digital independent USDf reserve report dated July 13, 2026",
+          "url": "https://falcon.finance/api/media/file/Falcon%20Letter%20-%2013%20July%202026.pdf?prefix=media"
+        },
+        {
+          "label": "HT Digital ISAE 3000 reasonable-assurance report on USDf reserves as of April 30, 2026",
+          "url": "https://falcon.finance/api/media/file/Final%20Falcon%20assurance%20report%20and%20opinion%20-%20signed%20final%2030%20April%202026.pdf?prefix=media"
+        },
+        {
+          "label": "Falcon Extreme Events and Market-Stress Management",
+          "url": "https://docs.falcon.finance/mechanism/risk-management/extreme-events-and-market-stress-management"
+        },
+        {
+          "label": "Falcon redemptions and seven-day strategy-withdrawal cooldown",
+          "url": "https://docs.falcon.finance/mechanism/redemptions"
+        }
+      ],
+      "notes": "Refreshed 2026-08-08 using the pinned protocol-API journal shared/data/safety-score-v9/mechanism-measurements/usdf-falcon/2026-08-04T12-03-01.000Z-f8167e8aaa52-protocol-api.json (snapshot 2026-08-04T12:03:01Z; raw body SHA-256 1443d7b4170ada7afc572e6355aa9db8a1974272b553e5a2b39e42202380e87e). The journal measures $10,000,000 of insurance capital against 1,259,117,037 USDf, yielding lossAbsorptionShare 0.007942073458, and reconciles asset-row custody shares of 0.964569172689 opaque multisig, 0.015837725641 Ceffu, and 0.019593101670 Fireblocks. These are reserve-custody shares, not hedge-venue notional shares. HT Digital's quarterly assurance reviewed reserve-wallet and custodian controls and verified ownership/control of custodial and non-custodial reserve addresses, but did not attest hedge positions, net delta, exchange margin, funding stress, or executable unwind depth. The API still exposes no reconciled hedge notionals/net delta or exchange margin balances/maintenance requirements, so both numeric metrics remain unavailable; the omitted hedgeReconciliation component is now explicitly unavailable for the same reason. Falcon's qualitative stress documentation supports limited funding-basis, margin/liquidation, and unwind reviews: it states a near-zero net-delta monitoring target, automated spot/perpetual closeouts, adverse-funding close/resize controls, at least 20% immediately saleable spot, and position sizing intended to unwind a majority within one day, but supplies no independent position-level reconciliation, numeric stress result, liquidation headroom, or executable market depth. The insurance-fund API value and published onchain address support a limited loss-absorption review; use remains discretionary and no automatic loss waterfall or holder make-whole obligation is documented.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": 0.007942073458
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The issuer transparency API publishes no reconciled hedge notionals or net delta; the near-zero-delta policy statement is not a measured hedge reconciliation.",
+          "sourceUrl": "https://api.falcon.finance/api/v1/transparency"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The issuer transparency API publishes no exchange margin balances or maintenance requirements; reserve excess is an analogue only and is not margin headroom.",
+          "sourceUrl": "https://api.falcon.finance/api/v1/transparency"
+        }
+      },
+      "venueShares": [
+        {
+          "venueKey": "falcon-opaque-multisig",
+          "share": 0.964569172689,
+          "failureDomains": []
+        },
+        {
+          "venueKey": "ceffu-custody",
+          "share": 0.015837725641,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "ceffu"
+            }
+          ]
+        },
+        {
+          "venueKey": "fireblocks-custody",
+          "share": 0.01959310167,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "fireblocks"
+            }
+          ]
+        }
+      ],
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed API, peg-stability documentation, stress-management documentation, and HT Digital reserve reports publish no reconciled hedge notionals, current net delta, position inventory, or independent hedge reconciliation. The issuer's near-zero-net-delta target is a qualitative policy, not a measured reconciliation.",
+          "sourceUrl": "https://api.falcon.finance/api/v1/transparency"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

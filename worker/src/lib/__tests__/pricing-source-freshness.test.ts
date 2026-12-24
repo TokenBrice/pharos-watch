@@ -3,7 +3,7 @@ import {
   validateCompositePricingSourceFreshness,
   validatePricingSourceFreshness,
 } from "../pricing-source-freshness";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import {
   applyNonOkProviderDiagnostic,
   buildBlockedProviderDiagnostic,
@@ -258,10 +258,7 @@ describe("pricing provider lifecycle helpers", () => {
   });
 
   it("does not publish a no-candidate success when the circuit row was unreadable", async () => {
-    const db = mockD1([{
-      match: "cache",
-      rows: [{ key: "circuit:dexscreener-prices", value: "not-json", updated_at: 100 }],
-    }]);
+    const db = mockD1([matchRows("cache", [{ key: "circuit:dexscreener-prices", value: "not-json", updated_at: 100 }])]);
     const diagnostics: PricingProviderAttemptDiagnostic[] = [];
 
     await recoverProviderOnNoCandidates({

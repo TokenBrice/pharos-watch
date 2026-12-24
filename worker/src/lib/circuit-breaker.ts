@@ -16,6 +16,7 @@ import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { CIRCUIT_SOURCE } from "./constants";
 import { WORKER_ACTIVE_LIVE_RESERVE_CIRCUIT_SOURCES } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CircuitRecordSchema, type CircuitRecord as SharedCircuitRecord } from "@shared/types/status";
+import { parseJsonObjectWithSchema } from "./json-parse";
 import { logWorkerEvent } from "./structured-log";
 
 export type CircuitRecord = SharedCircuitRecord;
@@ -208,7 +209,11 @@ async function repairInvalidCircuitRecord(
 
 async function setCircuitRecord(db: D1Database, source: string, record: CircuitRecord): Promise<void> {
   invalidateCircuitRecord(db, source);
-  await writeCacheWithPolicy(db, circuitRecordPolicy(source), record);
+  try {
+    await writeCacheWithPolicy(db, circuitRecordPolicy(source), record);
+  } finally {
+    invalidateCircuitRecord(db, source);
+  }
 }
 
 const CIRCUIT_RECORD_READ_CHUNK_SIZE = 100;
@@ -249,8 +254,16 @@ export async function getCircuitRecordsForSources(
  * so a caller that aborts before `recordOutcome()` would otherwise leave the
  * breaker in a state that admits every request. A half-open record with no
  * recorded outcome for two probe intervals reverts to open.
+ *
+ * `allowHalfOpenProbe: false` is for consumers that never record an outcome
+ * (Dwellir routing admission): they only pass a closed circuit and never move
+ * open -> half-open, so recovery stays with the independent outcome writer.
  */
-export async function shouldAttemptFetch(db: D1Database, source: string): Promise<boolean> {
+export async function shouldAttemptFetch(
+  db: D1Database,
+  source: string,
+  options: { allowHalfOpenProbe?: boolean } = {},
+): Promise<boolean> {
   // Corrupt state must not admit a read (R2), but an admission predicate must
   // not fail its caller's request either: a public endpoint degrades to its
   // retained cache instead of a 500. The admission read persists a fail-closed
@@ -258,9 +271,16 @@ export async function shouldAttemptFetch(db: D1Database, source: string): Promis
   const { record, invalid } = await getCircuitRecordForAdmission(db, source);
   if (invalid) return false;
   if (record.state === "closed") return true;
+  if (options.allowHalfOpenProbe === false) return false;
   const now = Math.floor(Date.now() / 1000);
 
-  if (record.state === "open" && record.openedAt != null) {
+  if (record.state === "open") {
+    if (record.openedAt === null) {
+      // Restore the cooldown clock without admitting an immediate probe.
+      record.openedAt = now;
+      await setCircuitRecord(db, source, record);
+      return false;
+    }
     if (now - record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
       // Transition to half-open — allow one probe request and stamp probe admission time
       // so unresolved-probe expiry measures time since admission, not an ancient lastFailureAt.
@@ -447,14 +467,9 @@ export async function getCircuitStates(db: D1Database): Promise<Record<string, C
   const states: Record<string, CircuitRecord> = {};
   for (const row of result.results ?? []) {
     const source = row.key.replace("circuit:", "");
-    try {
-      const parsed: unknown = JSON.parse(row.value);
-      const decoded = CircuitRecordSchema.safeParse(parsed);
-      if (decoded.success) {
-        states[source] = decoded.data;
-      }
-    } catch {
-    }
+    const decoded = parseJsonObjectWithSchema(row.value, CircuitRecordSchema);
+    if (decoded) states[source] = decoded;
+    else if (getActiveCircuitSources().has(source)) throw new InvalidCircuitRecordError(`Invalid circuit record for ${source}`);
   }
   return states;
 }

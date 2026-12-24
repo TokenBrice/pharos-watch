@@ -1,1 +1,1 @@
-../../../.codex/skills/reserve-research/SKILL.md
+../../../.agents/skills/reserve-research/SKILL.md

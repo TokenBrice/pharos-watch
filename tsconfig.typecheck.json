@@ -1,5 +1,8 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./.cache/tsbuildinfo/typecheck.tsbuildinfo"
+  },
   "include": [
     "next-env.d.ts",
     ".next/types/**/*.ts",

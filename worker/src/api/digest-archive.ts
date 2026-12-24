@@ -1,12 +1,13 @@
-import { errorResponse, jsonFreshResponse, jsonResponse } from "../lib/api-response";
+import { errorResponse, jsonFreshResponse, jsonResponse, undatedDigestHeaders } from "../lib/api-response";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { formatIsoDate } from "@shared/lib/format";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { isRecord } from "@shared/lib/type-guards";
 import type { DigestForwardLookOutcome, DigestNextTrigger, DigestRiskSignal, DigestRiskTapeItem } from "@shared/types/digest";
 import { DigestArchiveCursorSchema, DigestSupplyCoverageSchema } from "@shared/types/digest";
 import { decodeJsonString } from "../lib/cache-json";
-import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER } from "../lib/digest-sql-filters";
+import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER, NON_INTERNAL_DIGEST_SQL_FILTER } from "../lib/digest-sql-filters";
 import { logMalformedJsonPath } from "../lib/json-decode-observability";
 import { selectDigestRiskSignal } from "./digest-risk-summary";
 import { selectDigestIntelligence } from "./digest-intelligence-summary";
@@ -45,7 +46,7 @@ function archiveInputSql(table: string): string {
               CASE WHEN detail.key = 'inputData' AND detail.type = 'object' THEN (
                 SELECT json_group_object(risk.key, json(${jsonMemberFragmentSql("risk")}))
                 FROM json_each(detail.value) AS risk
-                WHERE risk.key IN ('activeDepegCount', 'topDepegs')
+                WHERE risk.key IN ('activeDepegCount', 'topDepegs', 'degradedSources')
               ) ELSE ${jsonMemberFragmentSql("detail")} END
             ))
             FROM json_each(entry.value) AS detail
@@ -58,18 +59,19 @@ function archiveInputSql(table: string): string {
     FROM json_each(${table}.input_data) AS field
     WHERE field.key IN (
       'stabilityIndex', 'totalMcapUsd', 'supplyCoverage', 'activeDepegCount',
-      'topDepegs', 'dailyDigests', 'nextTriggers', 'forwardLookOutcomes', 'riskTape'
+      'topDepegs', 'degradedSources', 'dailyDigests', 'nextTriggers', 'forwardLookOutcomes', 'riskTape'
     )
   )
 END`;
 }
 
 type DigestArchiveInput = {
-  stabilityIndex?: { score: number; band: string } | null;
-  totalMcapUsd?: number;
+  stabilityIndex?: unknown;
+  totalMcapUsd?: unknown;
   supplyCoverage?: unknown;
   activeDepegCount?: number | null;
   topDepegs?: unknown[];
+  degradedSources?: unknown[];
   dailyDigests?: unknown[];
   nextTriggers?: unknown[];
   forwardLookOutcomes?: unknown[];
@@ -139,12 +141,13 @@ export const handleDigestArchive = async (db: D1Database, url?: URL): Promise<Re
          ROW_NUMBER() OVER (
            PARTITION BY CASE WHEN ${DIGEST_META_TYPE_SQL} = 'weekly' THEN 'weekly' ELSE 'daily' END
            ORDER BY generated_at ASC, rowid ASC
-         ) AS edition_number
+         ) AS edition_number,
+         MAX(CASE WHEN (${NON_INTERNAL_DIGEST_SQL_FILTER}) THEN generated_at END) OVER () AS archive_latest_ts
          ${completeHistory ? ", COUNT(*) OVER () AS archive_total, MAX(rowid) OVER () AS archive_horizon" : ""}
        FROM daily_digest WHERE (${NON_BLOCKED_DIGEST_SQL_FILTER})
          ${cursor ? "AND rowid <= ?" : ""}
      ), page AS (
-       SELECT archive_id, generated_at, edition_number
+       SELECT archive_id, generated_at, edition_number, archive_latest_ts
          ${completeHistory ? ", archive_total, archive_horizon" : ""}
        FROM numbered
          ${cursor ? "WHERE (generated_at, archive_id) < (?, ?)" : ""}
@@ -152,11 +155,11 @@ export const handleDigestArchive = async (db: D1Database, url?: URL): Promise<Re
      )
      SELECT page.archive_id, body.digest_text, body.digest_title, page.generated_at,
        body.digest_extended, ${archiveInputSql("body")} AS input_data, body.digest_meta,
-       page.edition_number ${completeHistory ? ", page.archive_total, page.archive_horizon" : ""}
+       page.edition_number, page.archive_latest_ts ${completeHistory ? ", page.archive_total, page.archive_horizon" : ""}
      FROM page LEFT JOIN daily_digest body ON body.rowid = page.archive_id
      ORDER BY page.generated_at DESC, page.archive_id DESC`,
   ).bind(...(cursor ? [cursor[0], cursor[3], cursor[4]] : [])).all<{
-    archive_id: number; archive_total: number; archive_horizon: number;
+    archive_id: number; archive_total: number; archive_horizon: number; archive_latest_ts?: number | null;
     digest_text: string; digest_title: string | null; generated_at: number;
     digest_extended: string | null; input_data: string | null; digest_meta: string | null; edition_number: number;
   }>();
@@ -187,11 +190,15 @@ export const handleDigestArchive = async (db: D1Database, url?: URL): Promise<Re
     let riskTape: DigestRiskTapeItem[] | null = null;
     const input = decodeDigestArchiveField<DigestArchiveInput>(r.input_data, r.generated_at, "daily_digest.input_data");
     const coverage = DigestSupplyCoverageSchema.safeParse(input?.supplyCoverage);
+    const hasZeroObservedCoverage =
+      (coverage.success && coverage.data.observedCount === 0)
+      || (isRecord(input?.supplyCoverage) && input.supplyCoverage.observedCount === 0);
     if (input) {
-      psiScore = input.stabilityIndex?.score ?? null;
-      psiBand = input.stabilityIndex?.band ?? null;
+      const stability = isRecord(input.stabilityIndex) ? input.stabilityIndex : null;
+      psiScore = typeof stability?.score === "number" && Number.isFinite(stability.score) ? stability.score : null;
+      psiBand = typeof stability?.band === "string" && stability.band.length > 0 ? stability.band : null;
       totalMcapUsd = typeof input.totalMcapUsd === "number" && Number.isFinite(input.totalMcapUsd)
-        && (!coverage.success || coverage.data.observedCount > 0) ? input.totalMcapUsd : null;
+        && !hasZeroObservedCoverage ? input.totalMcapUsd : null;
       riskSignal = selectDigestRiskSignal(input);
       const intelligence = selectDigestIntelligence(input);
       nextTriggers = intelligence.nextTriggers;
@@ -232,8 +239,10 @@ export const handleDigestArchive = async (db: D1Database, url?: URL): Promise<Re
       ...(meta?.type === "weekly" && isValidIsoDateOnly(meta.weekStart) && isValidIsoDateOnly(meta.weekEnd)
         && meta.weekStart <= meta.weekEnd && meta.weekEnd <= formatIsoDate(r.generated_at)
         ? { weekStart: meta.weekStart, weekEnd: meta.weekEnd } : {}),
-      editorialStyleVersion: meta?.editorialStyleVersion ?? "pre-policy",
-      editorialStyleHash: meta?.editorialStyleHash ?? "pre-policy",
+      editorialStyleVersion: typeof meta?.editorialStyleVersion === "string" && meta.editorialStyleVersion
+        ? meta.editorialStyleVersion : "pre-policy",
+      editorialStyleHash: typeof meta?.editorialStyleHash === "string" && meta.editorialStyleHash
+        ? meta.editorialStyleHash : "pre-policy",
       editionNumber: r.edition_number,
     };
   });
@@ -242,18 +251,19 @@ export const handleDigestArchive = async (db: D1Database, url?: URL): Promise<Re
     .filter((d) => !d.isInternal)
     .map(({ isInternal: _isInternal, ...rest }) => rest);
 
-  const latestTs = publicDigests[0]?.generatedAt ?? null;
+  // Date cursor pages from the newest non-internal edition across the whole
+  // archive horizon rather than the oldest page's first row (prevents false
+  // stale/no-store headers on Page 2+).
+  const archiveLatestTs = typeof pageRows[0]?.archive_latest_ts === "number" && Number.isFinite(pageRows[0].archive_latest_ts)
+    ? pageRows[0].archive_latest_ts
+    : null;
+  const latestTs = archiveLatestTs ?? publicDigests[0]?.generatedAt ?? null;
 
   if (latestTs == null) {
     // No served edition dates this read. Publish the documented unavailable
     // clock instead of the request second, and keep it out of the edge cache.
     return jsonResponse({ digests: publicDigests, ...(pagination ? { pagination } : {}) }, {
-      headers: {
-        "Cache-Control": CACHE_PROFILES.noStore,
-        "X-Data-Updated-At": "unknown",
-        "X-Data-Age": "unavailable",
-        Warning: '199 - "Digest archive has no published edition to date the response"',
-      },
+      headers: undatedDigestHeaders("Digest archive"),
     });
   }
 

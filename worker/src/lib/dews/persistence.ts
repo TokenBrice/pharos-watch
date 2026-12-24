@@ -7,7 +7,8 @@ import {
   batchExecute,
   buildInClause,
   executeAtomicBatch,
-  D1_MAX_BOUND_PARAMETERS,
+  deleteScopedRows,
+  prepareMultiRowInsertStatements,
 } from "../db";
 import { chunkArray } from "../collections";
 import { writeFreshnessSentinel } from "../db-cache";
@@ -16,7 +17,6 @@ import { writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import type { DewsComputedRow } from "./contracts";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
 
-const D1_SAFE_SQL_IN_CHUNK_SIZE = 90;
 const DEWS_TABLES = new Set([
   "stress_signals",
   "stress_signal_history",
@@ -90,43 +90,14 @@ async function deleteOrphansForTable(
   const allDbIds = new Set((existingIds.results ?? []).map((row) => row.stablecoin_id));
   const orphanIds = [...computeStressSignalPruneIds(allDbIds, eligibleIds)];
 
-  if (orphanIds.length === 0) return 0;
-
-  return deleteStablecoinRowsByIdChunks(db, orphanIds, {
-    signal: options.signal,
-    buildSql: (inClauseSql) =>
+  return deleteScopedRows(
+    db,
+    (inClauseSql) =>
       // SAFETY: validated against DEWS_TABLES allowlist above.
       `/* pharos:dews:orphan-delete:${table} */ DELETE FROM ${table} WHERE stablecoin_id IN (${inClauseSql})`,
-  });
-}
-
-async function deleteStablecoinRowsByIdChunks(
-  db: D1Database,
-  stablecoinIds: Iterable<string>,
-  options: {
-    buildSql: (inClauseSql: string) => string;
-    signal?: AbortSignal;
-  },
-): Promise<number> {
-  const ids = [...new Set(stablecoinIds)];
-  if (ids.length === 0) return 0;
-
-  let deleted = 0;
-  for (const idChunk of chunkArray(ids, D1_SAFE_SQL_IN_CHUNK_SIZE)) {
-    throwIfAborted(options.signal);
-    const inClause = buildInClause(idChunk);
-    const result = await runWithOverloadRetry(() =>
-      db
-        .prepare(options.buildSql(inClause.sql))
-        .bind(...inClause.binds)
-        .run(),
-      3,
-      options.signal,
-    );
-    throwIfAborted(options.signal);
-    deleted += result.meta?.changes ?? 0;
-  }
-  return deleted;
+    orphanIds,
+    options.signal,
+  );
 }
 
 async function deleteCurrentStressSignalRowsForIds(
@@ -134,11 +105,12 @@ async function deleteCurrentStressSignalRowsForIds(
   stablecoinIds: Iterable<string>,
   signal?: AbortSignal,
 ): Promise<number> {
-  return deleteStablecoinRowsByIdChunks(db, stablecoinIds, {
+  return deleteScopedRows(
+    db,
+    (inClauseSql) => `/* pharos:dews:stress-current-delete */ DELETE FROM stress_signals WHERE stablecoin_id IN (${inClauseSql})`,
+    stablecoinIds,
     signal,
-    buildSql: (inClauseSql) =>
-      `/* pharos:dews:stress-current-delete */ DELETE FROM stress_signals WHERE stablecoin_id IN (${inClauseSql})`,
-  });
+  );
 }
 
 async function deleteLatestStressSignalRowsForIds(
@@ -146,11 +118,12 @@ async function deleteLatestStressSignalRowsForIds(
   stablecoinIds: Iterable<string>,
   signal?: AbortSignal,
 ): Promise<number> {
-  return deleteStablecoinRowsByIdChunks(db, stablecoinIds, {
+  return deleteScopedRows(
+    db,
+    (inClauseSql) => `/* pharos:dews:stress-latest-delete */ DELETE FROM stress_signals_latest WHERE stablecoin_id IN (${inClauseSql})`,
+    stablecoinIds,
     signal,
-    buildSql: (inClauseSql) =>
-      `/* pharos:dews:stress-latest-delete */ DELETE FROM stress_signals_latest WHERE stablecoin_id IN (${inClauseSql})`,
-  });
+  );
 }
 
 function buildStressSignalsEnvelope(result: DewsComputedRow): string {
@@ -244,7 +217,7 @@ export async function reconcileDailyDewsHistorySnapshot(
   }
 
   const departedIds = [...existingOwnedIds].filter((id) => !expectedIds.has(id));
-  const deleteOwnedRows = chunkArray(departedIds, D1_SAFE_SQL_IN_CHUNK_SIZE).map((ids) =>
+  const deleteOwnedRows = chunkArray(departedIds).map((ids) =>
     db
       .prepare(
         `/* pharos:dews:stress-history-daily-replace */
@@ -266,19 +239,18 @@ export async function reconcileDailyDewsHistorySnapshot(
   // change carries this generation's clock. A same-second rewrite (the
   // publication pointer accepts equal `updated_at`) keeps the old clock value, so
   // the 0325 trigger conservatively resets it to NULL (unknown).
-  const insertStatements = chunkArray(insertRows, Math.floor(D1_MAX_BOUND_PARAMETERS / 6)).map((rows) =>
-    db.prepare(
-      `/* pharos:dews:stress-history-daily-seal */
+  const insertStatements = prepareMultiRowInsertStatements(
+    db,
+    `/* pharos:dews:stress-history-daily-seal */
        INSERT INTO stress_signal_history
-         (stablecoin_id, snapshot_date, score, band, signals_json, observed_at)
-       VALUES ${rows.map(() => "(?, ?, ?, ?, ?, ?)").join(", ")}
-       ON CONFLICT(stablecoin_id, snapshot_date) DO UPDATE SET
+         (stablecoin_id, snapshot_date, score, band, signals_json, observed_at)`,
+    insertRows,
+    `ON CONFLICT(stablecoin_id, snapshot_date) DO UPDATE SET
          score = excluded.score, band = excluded.band, signals_json = excluded.signals_json,
          observed_at = excluded.observed_at
        WHERE stress_signal_history.score IS NOT excluded.score
           OR stress_signal_history.band IS NOT excluded.band
           OR stress_signal_history.signals_json IS NOT excluded.signals_json`,
-    ).bind(...rows.flat()),
   );
   await executeAtomicBatch(db, [...deleteOwnedRows, ...insertStatements], { signal });
 

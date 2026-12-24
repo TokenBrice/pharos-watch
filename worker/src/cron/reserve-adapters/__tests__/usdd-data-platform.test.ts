@@ -6,6 +6,7 @@ import {
   USDD_HISTORY_TIMEOUT_MS,
 } from "../usdd-data-platform";
 import {
+  expectedSlice,
   expectValidAdapterOutput,
   expectWarningEffect,
   expectWarnings,
@@ -114,11 +115,20 @@ describe("adaptUsddLatestCollateral", () => {
     );
 
     expect(result.slices).toEqual([
-      { sourceKey: "usdd-data-platform:smart-allocator", name: "Smart Allocator (stablecoin DeFi via Aave/JustLend)", pct: expect.closeTo(50.39238677823006, 8), risk: "medium" },
-      { sourceKey: "usdd-data-platform:trx", name: "TRX", pct: expect.closeTo(39.72894667636699, 8), risk: "high" },
-      { sourceKey: "usdd-data-platform:psm-usdt", name: "USDT (PSM vaults)", pct: expect.closeTo(7.981139958245113, 8), risk: "low", coinId: "usdt-tether", depType: "collateral" },
-      { sourceKey: "usdd-data-platform:staked-trx", name: "sTRX (direct vaults)", pct: expect.closeTo(1.8322726748872153, 8), risk: "high" },
-      { sourceKey: "usdd-data-platform:direct-usdt", name: "USDT (direct vaults)", pct: expect.closeTo(0.06525391227060706, 8), risk: "high", coinId: "usdt-tether", depType: "collateral" },
+      expectedSlice(
+        "usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
+        expect.closeTo(50.39238677823006, 8), "medium",
+      ),
+      expectedSlice("usdd-data-platform:trx", "TRX", expect.closeTo(39.72894667636699, 8), "high"),
+      expectedSlice(
+        "usdd-data-platform:psm-usdt", "USDT (PSM vaults)",
+        expect.closeTo(7.981139958245113, 8), "low", "usdt-tether", "collateral",
+      ),
+      expectedSlice("usdd-data-platform:staked-trx", "sTRX (direct vaults)", expect.closeTo(1.8322726748872153, 8), "high"),
+      expectedSlice(
+        "usdd-data-platform:direct-usdt", "USDT (direct vaults)",
+        expect.closeTo(0.06525391227060706, 8), "high", "usdt-tether", "collateral",
+      ),
     ]);
     expect(result.metadata).toMatchObject({
       vaultCount: 7,
@@ -138,9 +148,18 @@ describe("adaptUsddLatestCollateral", () => {
     ]));
 
     expect(result.slices).toEqual([
-      { sourceKey: "usdd-data-platform:smart-allocator", name: "Smart Allocator (stablecoin DeFi via Aave/JustLend)", pct: expect.closeTo((285_509_896 / 321_015_265.76) * 100, 8), risk: "medium" },
-      { sourceKey: "usdd-data-platform:psm-usdt", name: "USDT (PSM vaults)", pct: expect.closeTo((35_505_369.7 / 321_015_265.76) * 100, 8), risk: "low", coinId: "usdt-tether", depType: "collateral" },
-      { sourceKey: "usdd-data-platform:psm-usdc", name: "USDC (PSM vaults)", pct: expect.closeTo((0.06 / 321_015_265.76) * 100, 12), risk: "low", coinId: "usdc-circle", depType: "collateral" },
+      expectedSlice(
+        "usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
+        expect.closeTo((285_509_896 / 321_015_265.76) * 100, 8), "medium",
+      ),
+      expectedSlice(
+        "usdd-data-platform:psm-usdt", "USDT (PSM vaults)",
+        expect.closeTo((35_505_369.7 / 321_015_265.76) * 100, 8), "low", "usdt-tether", "collateral",
+      ),
+      expectedSlice(
+        "usdd-data-platform:psm-usdc", "USDC (PSM vaults)",
+        expect.closeTo((0.06 / 321_015_265.76) * 100, 12), "low", "usdc-circle", "collateral",
+      ),
     ]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
@@ -166,8 +185,8 @@ describe("adaptUsddLatestCollateral", () => {
     });
 
     expect(result.slices).toEqual([
-      { sourceKey: "usdd-data-platform:smart-allocator", name: "Smart Allocator (stablecoin DeFi via Aave/JustLend)", pct: 75, risk: "medium" },
-      { sourceKey: "usdd-data-platform:unknown", name: "Unknown / unmapped collateral vaults", pct: 25, risk: "high" },
+      expectedSlice("usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)", 75, "medium"),
+      expectedSlice("usdd-data-platform:unknown", "Unknown / unmapped collateral vaults", 25, "high"),
     ]);
     expectWarnings(result, ["unknown-vault-type"]);
     expectWarningEffect(result, "unknown-vault-type", "degraded");
@@ -218,7 +237,7 @@ describe("fetchUsddDataPlatformReserves", () => {
     });
 
     expect(result.slices).toEqual([
-      { sourceKey: "usdd-data-platform:direct-usdt", name: "USDT (direct vaults)", pct: 100, risk: "high", coinId: "usdt-tether", depType: "collateral" },
+      expectedSlice("usdd-data-platform:direct-usdt", "USDT (direct vaults)", 100, "high", "usdt-tether", "collateral"),
     ]);
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.freshnessMode).toBe("unverified");
@@ -282,9 +301,15 @@ describe("fetchUsddDataPlatformReserves", () => {
     });
 
     expect(result.slices).toEqual([
-      { sourceKey: "usdd-data-platform:smart-allocator", name: "Smart Allocator (stablecoin DeFi via Aave/JustLend)", pct: expect.closeTo(500 / 650 * 100, 8), risk: "medium" },
-      { sourceKey: "usdd-data-platform:trx", name: "TRX", pct: expect.closeTo(100 / 650 * 100, 8), risk: "high" },
-      { sourceKey: "usdd-data-platform:psm-usdt", name: "USDT (PSM vaults)", pct: expect.closeTo(50 / 650 * 100, 8), risk: "low", coinId: "usdt-tether", depType: "collateral" },
+      expectedSlice(
+        "usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
+        expect.closeTo(500 / 650 * 100, 8), "medium",
+      ),
+      expectedSlice("usdd-data-platform:trx", "TRX", expect.closeTo(100 / 650 * 100, 8), "high"),
+      expectedSlice(
+        "usdd-data-platform:psm-usdt", "USDT (PSM vaults)",
+        expect.closeTo(50 / 650 * 100, 8), "low", "usdt-tether", "collateral",
+      ),
     ]);
     expect(result.metadata).toMatchObject({ vaultCount: 4, freshnessMode: "unverified" });
     // Each chain is joined only to its own history; no exact match keeps the book undated.

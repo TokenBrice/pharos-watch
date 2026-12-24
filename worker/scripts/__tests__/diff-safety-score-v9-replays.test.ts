@@ -129,6 +129,11 @@ describe("diffReplayArtifacts", () => {
     ]);
   });
 
+  it("infers an omitted rating status from a null grade instead of a pipeline gap", () => {
+    const omitted = artifact([{ id: "asset", grade: null, score: null }]);
+    expect(extractCardGrades(omitted).get("asset")).toMatchObject({ grade: null, score: null, ratingStatus: "pipeline-gap" });
+  });
+
   it("retains status-only and diagnostic-only movers without inventing numeric deltas", () => {
     const before = new Map([["gap", { id: "gap", grade: "NR", score: null }], ["rated", { id: "rated", grade: "C", score: 55, bindingCap: { kind: "missing", limit: 55 } }]]);
     const after = new Map([["gap", { id: "gap", grade: null, score: null, ratingStatus: "pipeline-gap" as const }], ["rated", { id: "rated", grade: "C", score: 55, bindingCap: null }]]);
@@ -222,6 +227,37 @@ describe("runSafetyScoreV9DiffCli", () => {
     await expect(runCli(["--candidate", candidate!, "--assert-empty"])).rejects.toThrow(/--baseline is required/);
   });
 
+  it.each(["--assert-empty", "--assert-grade-stable"])("refuses an empty projection under %s instead of exiting 0", async (flag) => {
+    const card = { id: "usdc-circle", grade: "A", score: 90 };
+    const [baseline, candidate] = writeArtifacts([card], [card]);
+    writeFileSync(baseline!, JSON.stringify(artifact([])));
+    await expect(runCli(["--baseline", baseline!, "--candidate", candidate!, flag])).rejects.toThrow("Empty baseline projection");
+    writeFileSync(baseline!, JSON.stringify(artifact([card])));
+    writeFileSync(candidate!, JSON.stringify(artifact([])));
+    await expect(runCli(["--baseline", baseline!, "--candidate", candidate!, flag])).rejects.toThrow("Empty candidate projection");
+  });
+
+  it("--assert-grade-stable treats an omitted null-grade status as the same pipeline gap", async () => {
+    const [baseline, candidate] = writeArtifacts(
+      [{ id: "asset", grade: null, score: null }],
+      [{ id: "asset", grade: null, score: null, ratingStatus: "pipeline-gap" }],
+    );
+    expect(await runCli(["--baseline", baseline!, "--candidate", candidate!, "--assert-grade-stable"])).toBe(0);
+  });
+
+  it("rejects missing, partial, duplicate or disjoint evaluations under monotonicity assertions", () => {
+    const replay = (ids: string[], evaluated = ids) => ({ pipeline: {
+      fixedInput: { baseInputGenerationId: "g", clockSec: 100 },
+      candidate: { cards: ids.map((id) => ({ id, grade: "A", score: 90 })) },
+      evaluatedSet: { assets: evaluated.map((assetId) => ({ assetId, scoreInput: { pillars: {} }, trace: { finalScore: 90 } })) },
+    } });
+    const before = replay(["a", "b"]);
+    for (const after of [replay([]), replay(["a", "b"], []), replay(["a", "b"], ["a"]),
+      replay(["a", "b"], ["a", "a"]), replay(["a", "c"]), replay(["c", "d"])]) {
+      expect(() => detMono(before, after)).toThrow(CliUsageError);
+    }
+  });
+
   it("enforces --assert-monotone", () => {
     const t = 1795601872, l = { evidenceLevel: "limited", limitedEvidenceCauses: ["U"] };
     const mk = (rs: Array<[string, number, Record<string, unknown>?]>, fi?: object, ne = false) => ({ pipeline: { fixedInput: { baseInputGenerationId: "g", clockSec: t, ...fi }, candidate: { cards: rs.map(([id, score]) => ({ id, grade: "C", score })) }, ...(ne ? {} : { evaluatedSet: { assets: rs.map(([assetId, s, o = {}]) => ({ assetId, scoreInput: { pillars: { backing: { score: 80 }, exit: { score: 40 }, control: { score: 70 }, ...(o.p as object) } }, exit: { routes: o.er ?? [{}] }, control: { structuralFailures: o.sf ?? [] }, dependencyInputs: { serial: o.ser ?? [] }, trace: { finalScore: s, preCapScore: s, deploymentAdjustments: o.adj ?? [] } })) } }) } });
@@ -231,6 +267,7 @@ describe("runSafetyScoreV9DiffCli", () => {
     for (const x of [mk(a, { clockSec: t + 1 }), mk(a, undefined, true)]) expect(() => sameFi(b, x)).toThrow(CliUsageError);
     for (const x of [{ ...w, id: "*" }, { ...w, expiresOn: "2026-02-30" }]) expect(() => pm([x])).toThrow();
     const ww = gt(v1, { witnessCodes: ["cap-removed-on-weakening"] }), mc = mcGate([{ violations: v1, clockSec: t }, { violations: [], clockSec: t }], pm([w]));
-    expect([v1[0]?.riseChannels, ev(b, mk([["a", 53, { p: { backing: { score: 90 }, control: { score: 65, ...l } } }]])), v2.map((v) => [v.assetId, v.riseChannels]), gt(v1, {}).unwaivedViolations.length, gt([], {}).unusedWaiverIds, gt(v1, { expiresOn: "2020-01-01" }).expiredWaiverIds, ww.unwaivedViolations.length, ww.unusedWaiverIds, mc.unwaivedViolationCount, mc.unusedWaiverIds]).toEqual([["pillar-rise"], [], [["c", ["parent-propagated"]], ["p", ["deployment-adjustment-drop"]]], 0, ["a"], ["a"], 1, ["a"], 0, []]);
+    const pFall = mk([["p", 70], ["c", 60, { ser }]]), pExit = { p: { backing: { score: 50 }, exit: { score: 50, ...l } }, er: [] };
+    expect([v1[0]?.riseChannels, ev(b, mk([["a", 53, { p: { backing: { score: 90 }, control: { score: 65, ...l } } }]])), v2.map((v) => [v.assetId, v.riseChannels]), ev(pFall, mk([["p", 60, pExit], ["c", 64, { ser, p: { backing: { score: 90 } } }]])), ev(pFall, mk([["p", 60, pExit], ["c", 64, { ser, p: { exit: { score: 50 } } }]])).map((v) => [v.assetId, v.riseChannels]), gt(v1, {}).unwaivedViolations.length, gt([], {}).unusedWaiverIds, gt(v1, { expiresOn: "2020-01-01" }).expiredWaiverIds, ww.unwaivedViolations.length, ww.unusedWaiverIds, mc.unwaivedViolationCount, mc.unusedWaiverIds]).toEqual([["pillar-rise"], [], [["c", ["parent-propagated"]], ["p", ["deployment-adjustment-drop"]]], [], [["c", ["parent-propagated"]]], 0, ["a"], ["a"], 1, ["a"], 0, []]);
   });
 });

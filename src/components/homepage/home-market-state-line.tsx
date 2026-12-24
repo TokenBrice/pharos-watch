@@ -1,5 +1,6 @@
 "use client";
 
+import { getIncidentSplit } from "./incident-split";
 import Link from "next/link";
 import { useHomepageSnapshot, usePegSummary, useStabilityIndex } from "@/hooks/api-hooks";
 import { deriveDataHealth } from "@/lib/data-health";
@@ -44,14 +45,8 @@ export function HomeMarketStateLine({ nowMs }: { nowMs?: number }): React.JSX.El
   const psiCurrent = psi !== null && psiHealth.state === "fresh";
   const incidentData = incidentLane?.data ?? pegFallbackQuery.data?.summary ?? null;
   const activeDepegCount = incidentData?.activeDepegCount ?? null;
-  const hasIncidentSplit =
-    incidentData != null
-    && incidentData.recentActiveDepegCount != null
-    && incidentData.longRunningActiveDepegCount != null
-    && incidentData.recentActiveDepegCount + incidentData.longRunningActiveDepegCount === incidentData.activeDepegCount;
-  const recentActiveDepegCount = hasIncidentSplit ? incidentData.recentActiveDepegCount! : null;
-  const longRunningActiveDepegCount = hasIncidentSplit ? incidentData.longRunningActiveDepegCount! : null;
-  const showIncidentSplit = longRunningActiveDepegCount !== null && longRunningActiveDepegCount > 0;
+  const split = getIncidentSplit(incidentData);
+  const showIncidentSplit = split && split.longRunning > 0;
 
   const psiBandClass = psi && psiCurrent && isConditionBand(psi.band)
     ? PSI_BAND_CLASSES[psi.band]
@@ -83,9 +78,9 @@ export function HomeMarketStateLine({ nowMs }: { nowMs?: number }): React.JSX.El
             <span>active {activeDepegCount === 1 ? "depeg" : "depegs"}</span>
             {showIncidentSplit ? (
               <span className="pharos-numeric text-xs text-muted-foreground">
-                {recentActiveDepegCount === 0
+                {split.recent === 0
                   ? "(all >30d)"
-                  : `(${recentActiveDepegCount} recent · ${longRunningActiveDepegCount} >30d)`}
+                  : `(${split.recent} recent · ${split.longRunning} >30d)`}
               </span>
             ) : null}
           </>

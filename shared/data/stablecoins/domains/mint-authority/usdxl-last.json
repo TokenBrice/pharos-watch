@@ -48,7 +48,7 @@
     },
     "controls": [
       {
-        "label": "HypurrFi USDXL facilitator / borrow contracts (Aave-v3 fork, GHO model; role set frozen)",
+        "label": "HypurrFi USDXL facilitator / borrow contracts (Aave-v3 fork, GHO model)",
         "role": "minter-admin",
         "authorityType": "contract",
         "directMintAbility": "cap-limited",
@@ -56,16 +56,16 @@
         "deploymentRefs": [
           "hyperevm:0xca79db4b49f608ef54a5cb813fbed3a6387bc645"
         ],
-        "canRaiseCap": false,
+        "canRaiseCap": true,
         "failureDomainKeys": [
           "hyperevm:0x7911c2c9c5f5a6f4bef58d7df35903abd3ee9dd6",
           "hyperevm:0xd12f1c402197224339d5a324ac7ef4df5d2142e9",
           "hyperevm:0xcb17105f6a7a75d1f1c91317a4621d9aaafe96fd"
         ],
-        "observedAt": "2026-07-14",
-        "observedBlock": 40441129,
-        "capDescription": "Mint bounded by overcollateralized borrow positions and GHO-style facilitator bucket capacity within the HypurrFi pooled market. DEFAULT_ADMIN_ROLE, FACILITATOR_MANAGER_ROLE, and BUCKET_MANAGER_ROLE on the token have zero members, so facilitators cannot be added/removed and bucket capacities cannot be raised short of a proxy upgrade.",
-        "evidence": "At HyperEVM block 40441129, getFacilitatorsList() returned exactly 3 current facilitators: 0x7911c2c9c5f5a6f4Bef58d7dF35903abd3EE9DD6, 0xD12f1c402197224339D5A324AC7ef4DF5d2142E9, and 0xcb17105F6A7A75D1F1C91317a4621d9AaAfe96Fd. The proxy-admin Safe had no DEFAULT_ADMIN_ROLE, FACILITATOR_MANAGER_ROLE, or BUCKET_MANAGER_ROLE membership; the previously reviewed role set remains empty and the facilitator buckets remain exhausted. Minting remains bounded by facilitator bucket capacity and reverts FACILITATOR_BUCKET_CAPACITY_EXCEEDED during the wind-down."
+        "observedAt": "2026-12-22",
+        "observedBlock": 54620150,
+        "capDescription": "Mint bounded by each facilitator bucket (Market Loans 3,000,000; Flash Loans 1,000,000; USDT0 PSM 10,000,000 USDXL). The 2-of-3 Safe 0xc2b3075fb1ac9f5ecc1e2c07da8bccc43e7083fb holds BUCKET_MANAGER_ROLE and DEFAULT_ADMIN_ROLE on the token, so it can raise capacities and, by granting FACILITATOR_MANAGER_ROLE, add or remove facilitators.",
+        "evidence": "At HyperEVM block 54620150 (2026-12-22), getFacilitatorsList() returned 0x7911c2c9c5f5a6f4Bef58d7dF35903abd3EE9DD6, 0xD12f1c402197224339D5A324AC7ef4DF5d2142E9 and 0xcb17105F6A7A75D1F1C91317a4621d9AaAfe96Fd. Their buckets are not exhausted: Market Loans 43.9k of 3M, Flash Loans 0 of 1M and USDT0 PSM 56.9k of 10M USDXL. New pooled borrowing is blocked because the USDXL reserve is frozen, not by bucket capacity."
       },
       {
         "label": "HypurrFi / Last proxy admin Safe (upgrade authority)",
@@ -116,10 +116,116 @@
           }
         ],
         "evidence": "At HyperEVM block 42660797, the USDXL proxy's EIP-1967 implementation slot returned 0xce23355599cdbe5dca05186c5d9d5b37d959b27f. The proxy uses immutable-admin transparent-proxy semantics: eth_call of admin() from 0xf050623d497be7ea6653fd205a537d10300b4c6e returned that same address, while a non-admin call fell through to the implementation. Safe getOwners() returned [0x67a6d918c3adfc36b047a8684491481114f6b3a6, 0xae04ce2f38377b3cc7273231cfafcbe1ca831545], getThreshold() returned 2, and getModulesPaginated() returned no enabled modules. This 2-of-2 Safe can replace USDXL implementation logic without a timelock. Fresh pinned reads on 2026-10-01 at HyperEVM block 47359081 (0x2d2a469) returned the same implementation, the same two Safe owners, and threshold 2. The EIP-1967 admin storage slot returned 0xf050623d497be7ea6653fd205a537d10300b4c6e at that block; the storage slot is populated and should not be described as absent from the current state."
+      },
+      {
+        "label": "HypurrFi / Last token role admin and bucket manager Safe",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "chain": "hyperevm",
+        "deploymentRefs": [
+          "hyperevm:0xca79db4b49f608ef54a5cb813fbed3a6387bc645"
+        ],
+        "address": "0xc2b3075fb1ac9f5ecc1e2c07da8bccc43e7083fb",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Can raise facilitator capacity and grant the role that adds new facilitators, with no timelock.",
+        "safe": {
+          "owners": [
+            "0xae04ce2f38377b3cc7273231cfafcbe1ca831545",
+            "0x67a6d918c3adfc36b047a8684491481114f6b3a6",
+            "0x68b149d70355e61eed8c531faee5ccc778b1501d"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 54620150,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 54620150,
+        "sources": [
+          {
+            "label": "USDXL token on HyperEVM",
+            "url": "https://www.hyperevmscan.io/address/0xca79db4b49f608ef54a5cb813fbed3a6387bc645"
+          }
+        ],
+        "evidence": "At HyperEVM block 54620150, hasRole() on the USDXL token returns true for this 2-of-3 Safe for DEFAULT_ADMIN_ROLE and BUCKET_MANAGER_ROLE. It has no modules and a zero guard."
+      },
+      {
+        "label": "HypurrFi / Last USDT0 PSM proxy admin Safe",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "chain": "hyperevm",
+        "deploymentRefs": [
+          "hyperevm:0xca79db4b49f608ef54a5cb813fbed3a6387bc645"
+        ],
+        "address": "0xc2b3075fb1ac9f5ecc1e2c07da8bccc43e7083fb",
+        "canRaiseCap": false,
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Administers and can upgrade the USDT0 PSM facilitator through ProxyAdmin 0x582668b6aa564bdb6380d5c4f80a59c49c65ca83, and can move the tokens the PSM holds, with no timelock.",
+        "safe": {
+          "owners": [
+            "0xae04ce2f38377b3cc7273231cfafcbe1ca831545",
+            "0x67a6d918c3adfc36b047a8684491481114f6b3a6",
+            "0x68b149d70355e61eed8c531faee5ccc778b1501d"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 54620150,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 54653564,
+        "sources": [
+          {
+            "label": "USDT0 PSM ProxyAdmin on HyperEVM",
+            "url": "https://www.hyperevmscan.io/address/0x582668b6aa564bdb6380d5c4f80a59c49c65ca83"
+          },
+          {
+            "label": "GsmWithHyFiPool verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/999/0xdc6ed7834f8693fc2691e1b70ea0ccec557c8f26?fields=sources"
+          }
+        ],
+        "evidence": "At HyperEVM block 54653564, the USDT0 PSM facilitator proxy is administered by ProxyAdmin 0x582668b6aa564bdb6380d5c4f80a59c49c65ca83, which this 2-of-3 Safe owns. The Safe also holds DEFAULT_ADMIN_ROLE on the PSM (GSM) 0xcb17105f6a7a75d1f1c91317a4621d9aaafe96fd. Under the verified implementation, that role can transfer any token the module holds through rescueTokens, including the hyUSDT0 receipts that back USDT0 redemptions."
+      },
+      {
+        "label": "HypurrFi / Last USDT0 PSM configurator",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "chain": "hyperevm",
+        "deploymentRefs": [
+          "hyperevm:0xca79db4b49f608ef54a5cb813fbed3a6387bc645"
+        ],
+        "address": "0x096f03ae4c33e9c9c0ec0dcba29645382c38896b",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds CONFIGURATOR_ROLE on the PSM: can set its exposure cap, fee strategy and treasury address. It cannot raise the USDXL facilitator bucket.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 54654249,
+        "sources": [
+          {
+            "label": "GsmWithHyFiPool verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/999/0xdc6ed7834f8693fc2691e1b70ea0ccec557c8f26?fields=sources"
+          }
+        ],
+        "evidence": "At HyperEVM block 54654249, hasRole(CONFIGURATOR_ROLE) on PSM 0xcb17105f6a7a75d1f1c91317a4621d9aaafe96fd returns true for this address and eth_getCode is empty, so it is a single key with no multisig or timelock. The exposure cap limits how much USDT0 the PSM accepts. The bucket that bounds its minting is set by the 2-of-3 Safe."
       }
     ],
     "review": {
-      "evidence": "The USDXL proxy at 0xca79db4b49f608ef54a5cb813fbed3a6387bc645 uses an immutable-admin transparent proxy and is the only independently native issuance surface reviewed for this asset. At HyperEVM block 42660797, the EIP-1967 implementation slot returned 0xce23355599cdbe5dca05186c5d9d5b37d959b27f, the standard admin storage slot was zero, and an admin-only admin() call from 0xf050623d497be7ea6653fd205a537d10300b4c6e returned that 2-of-2 Safe. Safe getOwners() returned [0x67a6d918c3adfc36b047a8684491481114f6b3a6, 0xae04ce2f38377b3cc7273231cfafcbe1ca831545], getThreshold() returned 2, and getModulesPaginated() returned no enabled modules. Prior fixed-block review established three facilitators (market loans, flash loans, USDT0 PSM), exhausted buckets, zero members for DEFAULT_ADMIN_ROLE / FACILITATOR_MANAGER_ROLE / BUCKET_MANAGER_ROLE across reviewed candidates, and no RoleGranted history; the contract-level facilitator configuration is frozen. Official Hyperliquid HIP-1 and Core/EVM transfer documentation describe HyperCore USDXL as a system-address-linked, supply-conserving representation of the HyperEVM asset, so its platform route is retained only in Bridge Risk and does not expand canonical Mint Authority. The sole remaining path to restore or expand native minting is the 2-of-2 proxy-admin Safe replacing the implementation. economicCapSemantics is unbounded because that upgrade path can reinstate uncapped issuance without a timelock. reconciliation is not-applicable because USDXL is a CDP against on-chain HypurrFi collateral with no off-chain reserve to attest. supervision is none: Last publishes no named financial-regulator relationship for USDXL.",
+      "evidence": "The USDXL proxy at 0xca79db4b49f608ef54a5cb813fbed3a6387bc645 uses an immutable-admin transparent proxy and is the only independently native issuance surface reviewed for this asset. At HyperEVM block 42660797, the EIP-1967 implementation slot returned 0xce23355599cdbe5dca05186c5d9d5b37d959b27f, the standard admin storage slot was zero, and an admin-only admin() call from 0xf050623d497be7ea6653fd205a537d10300b4c6e returned that 2-of-2 Safe. Safe getOwners() returned [0x67a6d918c3adfc36b047a8684491481114f6b3a6, 0xae04ce2f38377b3cc7273231cfafcbe1ca831545], getThreshold() returned 2, and getModulesPaginated() returned no enabled modules. Prior fixed-block review established three facilitators (market loans, flash loans, USDT0 PSM), each with its own bucket capacity. The 2-of-3 Safe 0xc2b3075fb1ac9f5ecc1e2c07da8bccc43e7083fb holds DEFAULT_ADMIN_ROLE and BUCKET_MANAGER_ROLE on the token and can raise facilitator capacity or, after granting itself FACILITATOR_MANAGER_ROLE, add new minters (HyperEVM block 54620150, 2026-12-22). Official Hyperliquid HIP-1 and Core/EVM transfer documentation describe HyperCore USDXL as a system-address-linked, supply-conserving representation of the HyperEVM asset, so its platform route is retained only in Bridge Risk and does not expand canonical Mint Authority. Separately, the 2-of-2 proxy-admin Safe 0xf050623d497be7ea6653fd205a537d10300b4c6e can replace the implementation. Neither path has a timelock, so economicCapSemantics is unbounded. reconciliation is not-applicable because USDXL is a CDP against on-chain HypurrFi collateral with no off-chain reserve to attest. supervision is none: Last publishes no named financial-regulator relationship for USDXL.",
       "reviewer": "OpenAI Codex C07 control correction; Codex CTRL curation batch 18; Pharos V9 Phase 3 curation lane cur-4",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable",

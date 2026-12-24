@@ -1,0 +1,222 @@
+{
+  "entries": [
+    {
+      "_order": 323,
+      "id": "gold-dao-20261219-offchain-issuer-settlement",
+      "assetId": "gldt-gold-dao",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:gldt-gold-dao:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-19T12:49:01Z",
+      "reviewer": "Pharos GLDT redemption review (D5)",
+      "sourcesRefs": [
+        "source:3d9d51020c7d23fb69cdcd8a",
+        "source:345a728668dac5fdf391dcc7",
+        "source:2bf2cf3e8bac9a0b22a0257d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:372ce848a2404eb8e25c3154",
+        "surface:6987746369696053d13b3e7d",
+        "surface:501355d742e850e0b0bbdbfa",
+        "surface:3151abd155f23c208dfffe9e",
+        "surface:b825b97ca980bfc28f9d9974",
+        "surface:8980e6c22edd6174e2fb7aa6",
+        "surface:ac62fda287212feb56d6dd6d"
+      ],
+      "rationale": "The GLDT FAQ describes the reverse swap without a completion deadline. Bity advertises redemption without an end-to-end settlement limit. Its earlier pickup and resale instructions could not be verified after the operator change. The time to receive spendable USD remains unknown."
+    },
+    {
+      "_order": 324,
+      "id": "gold-dao-20261219-offchain-issuer-cost",
+      "assetId": "gldt-gold-dao",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:gldt-gold-dao:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-19T12:49:01Z",
+      "reviewer": "Pharos GLDT redemption review (D5)",
+      "sourcesRefs": [
+        "source:3d9d51020c7d23fb69cdcd8a",
+        "source:345a728668dac5fdf391dcc7",
+        "source:2bf2cf3e8bac9a0b22a0257d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:372ce848a2404eb8e25c3154",
+        "surface:6987746369696053d13b3e7d",
+        "surface:501355d742e850e0b0bbdbfa",
+        "surface:3151abd155f23c208dfffe9e",
+        "surface:b825b97ca980bfc28f9d9974",
+        "surface:8980e6c22edd6174e2fb7aa6",
+        "surface:ac62fda287212feb56d6dd6d"
+      ],
+      "rationale": "The documented reverse swap charges 1 GLDT per unlocked NFT. The current product pages do not bound total costs across denominations, pickup, sale and currency conversion. Both Bity help articles failed DNS resolution. Earlier fee quotes cannot establish current charges or a zero-cost exit."
+    },
+    {
+      "_order": 325,
+      "id": "uw-gldt-gold-dao-3892111dfe422652",
+      "assetId": "gldt-gold-dao",
+      "scope": {
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R77)",
+      "sourcesRefs": [
+        "source:68d64ae92572f2a5403842aa",
+        "source:9d1b02cb4871ad2b77a1c538"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ddc05dec047abd9fbc1ab2b1",
+        "surface:f2708de7d2c79bed0000e15b",
+        "surface:2b454e7fa725f3113a963147",
+        "surface:7475a7b6db5db64a642d7e3e",
+        "surface:f5f90d8af7835d45b44a5371",
+        "surface:ac62fda287212feb56d6dd6d"
+      ],
+      "rationale": "No current exact-GLDT independent reserve-and-liability reconciliation is published on the reviewed issuer and vault-report archive. Latest linked KPMG artifact is dated September 21, 2025 and signed October 2, covers 7.9kg/790 GLD certificates with sampled serials, expressly no assurance, and does not reconcile GLDT outstanding supply. The GLD NFT book is not the exact GLDT liability denominator."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 383,
+      "id": "source:68d64ae92572f2a5403842aa",
+      "value": {
+        "url": "https://docs.gold-dao.org/other/audit-reports",
+        "observedAt": "2026-10-03T23:16:31Z",
+        "datumAsOf": null,
+        "location": "Issuer disclosure",
+        "excerpt": "All the latest audit reports of the vaults, where the gold bars are stored, are uploaded here.",
+        "assertion": "Archive contains latest September 2025 physical-vault factual findings, not current GLDT supply reconciliation."
+      }
+    },
+    {
+      "_order": 384,
+      "id": "source:9d1b02cb4871ad2b77a1c538",
+      "value": {
+        "url": "https://2669388926-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FhyYilEcr51QGR1f1ZQ8w%2Fuploads%2Fsq2DN60j11A1A0uL3tHX%2FAudit%20Report%2009-2025.pdf?alt=media&token=7a7a500e-1321-4e9d-8046-46ae8199e244",
+        "observedAt": "2026-10-03T23:16:31Z",
+        "datumAsOf": "2025-09-21",
+        "location": "KPMG report page 2",
+        "excerpt": "Because the above procedures do not constitute either an audit or a review made in accordance with Swiss Auditing Standards, we do not express any assurance on the 7.9 KG gold.",
+        "assertion": "KPMG report covers physical gold and certificates, not matched outstanding GLDT liabilities."
+      }
+    },
+    {
+      "_order": 3281,
+      "id": "source:3d9d51020c7d23fb69cdcd8a",
+      "value": {
+        "url": "https://gldt.org/",
+        "observedAt": "2026-12-19T12:44:59Z",
+        "datumAsOf": null,
+        "location": "GLDT swap FAQ, /assets/index-DJ1P6tgy.js",
+        "excerpt": "a fee of 1 GLDT is charged for every GLD NFT that is unlocked from the swap canister",
+        "assertion": "The fee depends on NFT count. The FAQ gives neither a completed delivery deadline nor an all-in USD cost."
+      }
+    },
+    {
+      "_order": 3282,
+      "id": "source:345a728668dac5fdf391dcc7",
+      "value": {
+        "url": "https://bity.com/en/gold/",
+        "observedAt": "2026-12-19T12:44:46Z",
+        "datumAsOf": null,
+        "location": "Why Choose Bity Gold?",
+        "excerpt": "redeem as little as 1 gram",
+        "assertion": "The one-gram product description does not specify collection fees, a resale commission, a final settlement deadline or spendable USD proceeds."
+      }
+    },
+    {
+      "_order": 3283,
+      "id": "source:2bf2cf3e8bac9a0b22a0257d",
+      "value": {
+        "url": "https://www.gold-dao.org/docs/faq/",
+        "observedAt": "2026-12-19T12:44:47Z",
+        "datumAsOf": null,
+        "location": "What happened to GLDT?",
+        "excerpt": "is run by the ORIGYN DAO since autumn 2026",
+        "assertion": "Gold DAO identifies the operator change. Its former redemption guide redirects to general governance documentation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 936,
+      "id": "surface:ddc05dec047abd9fbc1ab2b1",
+      "value": "https://docs.gold-dao.org/llms.txt"
+    },
+    {
+      "_order": 937,
+      "id": "surface:2b454e7fa725f3113a963147",
+      "value": "https://docs.gold-dao.org/legal/terms-of-service"
+    },
+    {
+      "_order": 938,
+      "id": "surface:3151abd155f23c208dfffe9e",
+      "value": "https://docs.gold-dao.org/how-to/redeem-physical-gold"
+    },
+    {
+      "_order": 939,
+      "id": "surface:b825b97ca980bfc28f9d9974",
+      "value": "https://help.bity.com/en/articles/9680077-how-can-i-redeem-the-physical-gold-bar-from-my-nfts"
+    },
+    {
+      "_order": 940,
+      "id": "surface:8980e6c22edd6174e2fb7aa6",
+      "value": "https://help.bity.com/en/articles/9680058-how-can-i-resell-my-gld-nft"
+    },
+    {
+      "_order": 941,
+      "id": "surface:ac62fda287212feb56d6dd6d",
+      "value": "https://gold.bity.com/en"
+    },
+    {
+      "_order": 942,
+      "id": "surface:7475a7b6db5db64a642d7e3e",
+      "value": "https://docs.gold-dao.org/tokens/gldt"
+    },
+    {
+      "_order": 943,
+      "id": "surface:f2708de7d2c79bed0000e15b",
+      "value": "https://docs.gold-dao.org/other/audit-reports"
+    },
+    {
+      "_order": 944,
+      "id": "surface:f5f90d8af7835d45b44a5371",
+      "value": "https://docs.gold-dao.org/resources/roadmap"
+    },
+    {
+      "_order": 3884,
+      "id": "surface:372ce848a2404eb8e25c3154",
+      "value": "https://gldt.org/"
+    },
+    {
+      "_order": 3885,
+      "id": "surface:6987746369696053d13b3e7d",
+      "value": "https://bity.com/en/gold/"
+    },
+    {
+      "_order": 3897,
+      "id": "surface:501355d742e850e0b0bbdbfa",
+      "value": "https://www.gold-dao.org/docs/faq/"
+    }
+  ]
+}

@@ -50,19 +50,6 @@ export function computePsiStressBreadth(
   return breadth;
 }
 
-export function computeHistoricalDewsStressBreadth(
-  day: number,
-  supplyByCoin: SupplySnapshotMap,
-  dewsByDay: PsiHistoricalDewsMap,
-  universeCache?: PsiUniverseCache,
-): number | null {
-  const rows = dewsByDay.get(day);
-  if (!rows?.length) return null;
-
-  const universe = getPsiHistoricalUniverseForDay(supplyByCoin, day, universeCache);
-  return computePsiStressBreadth(rows, universe.mcapById, new Set());
-}
-
 export interface HistoricalPsiReplayInput {
   day: number;
   now: number;

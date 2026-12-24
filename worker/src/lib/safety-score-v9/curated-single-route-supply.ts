@@ -14,7 +14,7 @@
  * reviewed route (share 1). Because the attribution only consumes the existing
  * aggregate, and only while no per-chain observation exists, it cannot restate
  * supply or double count. All gates are enforced fail-closed in
- * `buildSafetyScoreV9SupplyReview` (worker/src/lib/safety-score-v9/extension-supply.ts):
+ * `buildSafetyScoreV9SupplyAdmission` (worker/src/lib/safety-score-v9/extension-supply.ts):
  *   1. a reviewer-signed, dated entry exists in this table for the asset;
  *   2. the asset's curated `bridgeRouteRisk.routes` has EXACTLY one route, its
  *      id equals the entry's `routeId`, and it is `reviewDisposition: "reviewed"`;

@@ -1,0 +1,57 @@
+{
+  "overlays": [
+    {
+      "_order": 104,
+      "assetId": "xo-exodus",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "MoonPay binding stablecoin terms",
+          "url": "https://www.moonpay.com/es/legal/stablecoin_terms"
+        },
+        {
+          "label": "Exodus, MoonPay, and M0 XO issuance announcement",
+          "url": "https://www.exodus.com/investors/news-events/press-releases/detail/95/exodus-moonpay-and-m0-unveil-a-new-digital-dollar-for-everyday-payments"
+        },
+        {
+          "label": "Exodus XO Cash live-launch announcement",
+          "url": "https://www.exodus.com/investors/news-events/press-releases/detail/112/exodus-launches-xo-cash-as-the-first-stablecoin-built-for-ai-agents"
+        },
+        {
+          "label": "M0 stablecoin dashboard searched for XO-specific collateral disclosure",
+          "url": "https://dashboard.m0.org/stablecoins"
+        },
+        {
+          "label": "MoonPay public stablecoin transparency portal: monthly examination claim; reports limited to approved counterparties",
+          "url": "https://www.moonpay.com/business/transparency"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-08 after XO Cash's live launch. Exodus identified MoonPay as issuer and M0 as issuance infrastructure at launch. MoonPay's terms require dollar or liquid asset backing, commercially reasonable redemption and segregated accounts for holders. The August assessment relied on the M0 relationship to corroborate segregation. The December 17 Solana authority change invalidated that inference. Pharos withdrew the earlier assessment on December 19. The current claim and account coverage remain unresolved. The terms allow unnamed depository institutions, qualified custodians, and wallets, but publish no active provider set, allocation, anti-rehypothecation control, or continuity plan. The public MoonPay transparency portal lists XO Cash and states that an independent accounting firm performs monthly AICPA-standard reserve examinations. Reports require approved-counterparty magic-link access; the public page does not expose a named firm, report period, signed examination, reserve schedule or XO-specific asset/liability reconciliation. The issuer's cadence claim is recorded but cannot substitute for examining the actual engagement and exact liability scope.",
+      "metrics": {},
+      "components": {
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Searched MoonPay's stablecoin terms and legal disclosure, both Exodus XO announcements, and the M0 stablecoin dashboard. They do not name XO's active reserve banks/custodians, give provider allocations, state anti-rehypothecation controls, or document custodian failure, replacement, and successor arrangements.",
+          "sourceUrl": "https://www.moonpay.com/es/legal/stablecoin_terms"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The public MoonPay transparency portal lists XO Cash and states that an independent accounting firm performs monthly AICPA-standard reserve examinations. Reports require approved-counterparty magic-link access; the public page does not expose a named firm, report period, signed examination, reserve schedule or XO-specific asset/liability reconciliation. The issuer's cadence claim is recorded but cannot substitute for examining the actual engagement and exact liability scope.",
+          "sourceUrl": "https://www.moonpay.com/business/transparency",
+          "review": {
+            "reviewedAt": "2026-10-20",
+            "reviewer": "NR8 bottom-up refinement 2026-10-21",
+            "rationale": "Reopened the rendered public transparency portal without requesting or bypassing access. It claims monthly independent examinations and lists XO, but the financial reports are gated to approved counterparties. Correct the former no-cadence assertion without admitting unexamined assurance or renewing sibling reviews.",
+            "sources": [
+              {
+                "label": "MoonPay public stablecoin transparency portal",
+                "url": "https://www.moonpay.com/business/transparency"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

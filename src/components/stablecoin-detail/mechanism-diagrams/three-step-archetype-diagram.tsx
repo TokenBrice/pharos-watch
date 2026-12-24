@@ -35,6 +35,9 @@ export type ThreeStepConfig = {
   dashed?: boolean;
 };
 
+const RETURN_TO_CENTER = { fromX: 500, toX: 275, topY: 90, peakY: 140 } as const;
+const RETURN_TO_ORIGIN = { fromX: 500, toX: 75, topY: 90, peakY: 140 } as const;
+
 const THREE_STEP_ARCHETYPE_CONFIG: Record<ThreeStepArchetype, ThreeStepConfig> = {
   "fiat-cash": {
     accentColor: "var(--mechanism-fiat-cash)",
@@ -49,14 +52,7 @@ const THREE_STEP_ARCHETYPE_CONFIG: Record<ThreeStepArchetype, ThreeStepConfig> =
       { label: "Issuer reserves", subtitle: "custodied 1:1" },
       { label: `${symbol} minted`, subtitle: "eligible holders redeem" },
     ],
-    returnArrow: {
-      fromX: 500,
-      toX: 275,
-      topY: 90,
-      peakY: 140,
-      label: "redeem",
-      strokeWidth: 1.2,
-    },
+    returnArrow: { ...RETURN_TO_CENTER, label: "redeem", strokeWidth: 1.2 },
   },
   tbill: {
     accentColor: "var(--mechanism-tbill)",
@@ -85,15 +81,7 @@ const THREE_STEP_ARCHETYPE_CONFIG: Record<ThreeStepArchetype, ThreeStepConfig> =
       { label: "Vault", subtitle: "mint debt vs collateral" },
       { label: `${symbol} minted`, subtitle: "liquidates below ratio" },
     ],
-    returnArrow: {
-      fromX: 500,
-      toX: 75,
-      topY: 90,
-      peakY: 140,
-      label: "or liquidated",
-      tone: "danger",
-      dashed: true,
-    },
+    returnArrow: { ...RETURN_TO_ORIGIN, label: "or liquidated", tone: "danger", dashed: true },
   },
   algorithmic: {
     accentColor: "var(--mechanism-algorithmic)",
@@ -110,16 +98,7 @@ const THREE_STEP_ARCHETYPE_CONFIG: Record<ThreeStepArchetype, ThreeStepConfig> =
     ],
     stepTone: "danger",
     dashed: true,
-    returnArrow: {
-      fromX: 500,
-      toX: 75,
-      topY: 90,
-      peakY: 140,
-      label: "reflexive collapse",
-      tone: "danger",
-      dashed: true,
-      strokeWidth: 1.2,
-    },
+    returnArrow: { ...RETURN_TO_ORIGIN, label: "reflexive collapse", tone: "danger", dashed: true, strokeWidth: 1.2 },
   },
   "rwa-credit-fund": {
     accentColor: "var(--mechanism-rwa-credit-fund)",
@@ -133,15 +112,7 @@ const THREE_STEP_ARCHETYPE_CONFIG: Record<ThreeStepArchetype, ThreeStepConfig> =
       { label: "Private credit / CLO", subtitle: "credit risk, illiquid" },
       { label: `${symbol} fund-share`, subtitle: "NAV reflects credit losses" },
     ],
-    returnArrow: {
-      fromX: 500,
-      toX: 75,
-      topY: 90,
-      peakY: 140,
-      label: "quarterly redemption",
-      strokeWidth: 1.2,
-      dashed: true,
-    },
+    returnArrow: { ...RETURN_TO_ORIGIN, label: "quarterly redemption", strokeWidth: 1.2, dashed: true },
   },
   "commodity-claim": {
     accentColor: "var(--mechanism-commodity-claim)",
@@ -155,15 +126,7 @@ const THREE_STEP_ARCHETYPE_CONFIG: Record<ThreeStepArchetype, ThreeStepConfig> =
       { label: "Allocated vault", subtitle: "bars listed by serial" },
       { label: `${symbol} minted`, subtitle: "backed by allocated bars" },
     ],
-    returnArrow: {
-      fromX: 500,
-      toX: 275,
-      topY: 90,
-      peakY: 140,
-      label: "physical delivery",
-      strokeWidth: 1.2,
-      dashed: true,
-    },
+    returnArrow: { ...RETURN_TO_CENTER, label: "physical delivery", strokeWidth: 1.2, dashed: true },
   },
   "ucits-trs-fund": {
     accentColor: "var(--mechanism-ucits-trs-fund)",
@@ -232,14 +195,7 @@ const TBILL_PAR_REDEMPTION_CONFIG: ThreeStepConfig = {
     { label: "T-Bills + Repos", subtitle: "short-duration RWA" },
     { label: `${symbol} minted`, subtitle: "redeem 1:1" },
   ],
-  returnArrow: {
-    fromX: 500,
-    toX: 275,
-    topY: 90,
-    peakY: 140,
-    label: "redeem",
-    strokeWidth: 1.2,
-  },
+  returnArrow: { ...RETURN_TO_CENTER, label: "redeem", strokeWidth: 1.2 },
 };
 
 /**
@@ -284,14 +240,7 @@ const ALGORITHMIC_COIN_CONFIG: ThreeStepConfig = {
     { label: "Mint/burn AMO", subtitle: "defends target via arbitrage" },
     { label: `${symbol} minted`, subtitle: "supply set by rule" },
   ],
-  returnArrow: {
-    fromX: 500,
-    toX: 75,
-    topY: 90,
-    peakY: 140,
-    label: "arbitrage",
-    strokeWidth: 1.2,
-  },
+  returnArrow: { ...RETURN_TO_ORIGIN, label: "arbitrage", strokeWidth: 1.2 },
 };
 
 /**
@@ -338,15 +287,7 @@ const RWA_CREDIT_COIN_CONFIG: ThreeStepConfig = {
     { label: "Credit portfolio", subtitle: "default and liquidity risk" },
     { label: `${symbol} issued`, subtitle: "value tracks credit losses" },
   ],
-  returnArrow: {
-    fromX: 500,
-    toX: 75,
-    topY: 90,
-    peakY: 140,
-    label: "redeem",
-    strokeWidth: 1.2,
-    dashed: true,
-  },
+  returnArrow: { ...RETURN_TO_ORIGIN, label: "redeem", strokeWidth: 1.2, dashed: true },
 };
 
 const RWA_FUND_NAV_COIN_CONFIG: ThreeStepConfig = {
@@ -361,15 +302,7 @@ const RWA_FUND_NAV_COIN_CONFIG: ThreeStepConfig = {
     { label: "Fund portfolio", subtitle: "marked to fund NAV" },
     { label: `${symbol} issued`, subtitle: "value tracks fund NAV" },
   ],
-  returnArrow: {
-    fromX: 500,
-    toX: 75,
-    topY: 90,
-    peakY: 140,
-    label: "redeem",
-    strokeWidth: 1.2,
-    dashed: true,
-  },
+  returnArrow: { ...RETURN_TO_ORIGIN, label: "redeem", strokeWidth: 1.2, dashed: true },
 };
 
 /**

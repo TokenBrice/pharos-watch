@@ -1,0 +1,32 @@
+{
+  "overlays": [
+    {
+      "_order": 406,
+      "assetId": "zarsc-supercoin",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-02",
+      "sources": [
+        {
+          "label": "Issuer holder and reserve terms",
+          "url": "https://www.supercoin.co.za/terms-of-service"
+        },
+        {
+          "label": "Moore August 31, 2026 AUP report, signed September 16; current issuer archive URL retrieved 2026-10-20, original review start unchanged",
+          "url": "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6ac7affed6a421dc6a08490d_ZARsc%20Proof%20of%20Reserves%20Report%20(Agreed-Upon%20Procedures)%20-%20Aug%20Snapshot%202026-08-31%201400%20UTC.pdf"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Named historical providers do not establish replacement continuity, whole-book safeguards or enforceable holder access upon provider or issuer failure.",
+          "sourceUrl": "https://www.supercoin.co.za/terms-of-service"
+        }
+      },
+      "notes": "August 31 book only: Moore obtained directly from Absa a current-account statement showing ZAR 8,412,465.96 in Super Money SA's name. Issued supply is 8,177,042, with 467,883.071866 designated non-circulating by management. Management allocates ZAR 467,883.07 of reserves to that treasury balance, leaving ZAR 7,944,582.89 against 7,709,158.928134 circulation. Bank-level segregation of that allocation was not independently established. The engagement expresses no assurance opinion. Claim grade for the rand tokens is limited because specific redemption/reserve terms are corroborated by a named independent report, but legal insolvency priority remains unproved. Custody continuity stays unavailable. Assurance is intentionally left to the structured latestReport fallback, preserving AUP and aggregate-scope qualifications. No current collateralization measurement is asserted from the historical reserve coverage ratio."
+    }
+  ]
+}

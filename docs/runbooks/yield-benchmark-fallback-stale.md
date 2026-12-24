@@ -15,7 +15,7 @@ Yield rows still publish, but benchmark provenance shows a fallback or retained 
 
 ## Impact
 
-Benchmark-relative interpretation follows the [benchmark registry](../yield-intelligence.md#benchmark-registry) and [operator thresholds](./yield-health.md#threshold-table); inspect `risk-free-rate:<reason>` for USD and `risk-free-rate:<KEY>:<reason>` for other used benchmarks, not fetch success alone. Under the v8.43 hurdle re-base, a degraded USD reference disables rebase and makes affected non-USD PYS estimated (`reference-benchmark-degraded`), while a stale reference makes it NR (`benchmark-stale`); [publication semantics](../yield-intelligence.md#persistence-and-publication) remain separate from input quality.
+Benchmark-relative interpretation follows the [benchmark registry](../yield-intelligence.md#benchmark-registry) and [operator thresholds](./yield-health.md#threshold-table); inspect `risk-free-rate:<reason>` for USD and `risk-free-rate:<KEY>:<reason>` for other used benchmarks, not fetch success alone. Under the v8.43 hurdle re-base, a degraded USD reference disables rebase and makes affected non-USD PYS estimated (`reference-benchmark-degraded`), while a stale reference makes it NR (`benchmark-stale`); [publication semantics](../process/yield-intelligence-appendix.md#persistence-and-publication) remain separate from input quality.
 
 Documented `benchmarkSelectionMode: "fallback-usd"` is a proxy policy, not degraded feed evidence; `proxySelectionRowCount` / `benchmarkIsProxy` do not by themselves degrade a row or benchmark.
 

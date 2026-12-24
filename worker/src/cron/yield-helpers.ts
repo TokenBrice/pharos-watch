@@ -1,3 +1,4 @@
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { isReviewedYieldSourceExcluded } from "../lib/yield-config/yield-opportunity-exclusions";
 import { INTENTIONAL_GAP_REASONS } from "../lib/yield-config/yield-config-rate-sources";
@@ -12,7 +13,7 @@ import { INTENTIONAL_GAP_REASONS } from "../lib/yield-config/yield-config-rate-s
  * - Scoring:            computePYS() (Pharos Yield Score)
  * - Variance analysis:  computeYieldStability()
  * - Warning detection:  detectWarningSignals()
- * - Pool matching:      matchAllDlPools() (3-layer resolution), findBestLendingPool()
+ * - Pool matching:      matchAllDlPools(), findBestLendingPool()
  *
  * I/O counterparts live in yield-sync/: sources-dl.ts (pool discovery),
  * resolve.ts (APY resolution), cache.ts (D1 cache serialization), publication.ts (DB row mapping).
@@ -31,7 +32,7 @@ export {
 import { normalizeChainId } from "@shared/types/chain-identity";
 import type { YieldWarningSignalKey } from "@shared/types/yield";
 import { normalizeDexSymbol } from "../lib/dex-cron-constants";
-import { normalizeTokenAddress } from "./dex-liquidity/token-resolution";
+import { normalizeTokenAddress } from "../lib/dex-liquidity-token-resolution";
 
 const YIELD_SPIKE_THRESHOLD = 2.0;
 const YIELD_DIVERGENCE_THRESHOLD = 3.0;
@@ -54,7 +55,6 @@ function normalizeChainFilter(filter: Set<string> | undefined): Set<string> | un
       .filter((chain): chain is string => chain !== null),
   );
 }
-const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/i;
 
 export function resolvePoolChain(
   pool: { chain?: string; underlyingTokens?: string[] | null },
@@ -67,7 +67,7 @@ export function resolvePoolChain(
   if (
     chain === "hyperliquid" &&
     pool.underlyingTokens?.length &&
-    pool.underlyingTokens.every((token) => EVM_ADDRESS_RE.test(token.trim()))
+    pool.underlyingTokens.every((token) => isEvmAddress(token.trim().toLowerCase()))
   ) {
     // Some tracked EVM deployments still use the provider key. Prefer the
     // canonical set whenever present, even if its addresses do not match.
@@ -269,17 +269,7 @@ export function selectVariantDlPool<T extends VariantDlPoolCandidate>(
 }
 
 /**
- * Returns ALL DL pools that are yield sources for the given coin.
- *
- * Layer 1: YIELD_POOL_MAP (native/primary pool — stablecoin + single exposure required)
- * Layer 2: YIELD_VARIANT_MAP (wrapper/savings pool — single exposure only; stablecoin
- *          flag relaxed because savings wrappers like fxSAVE are not flagged as
- *          stablecoin=true in DeFiLlama)
- * Layer 3: Base-symbol fallback (only when both static maps miss and the caller has no
- *          deterministic on-chain rate source — stablecoin + single exposure required,
- *          yield-tokenization PT/LP markets excluded, picks highest TVL)
- *
- * Deduplicates by pool UUID. Used by sync-yield-data to support multiple sources per coin.
+ * Match the curated native pool or, for an unpinned coin, its base-symbol fallback.
  */
 export function matchAllDlPools(
   stablecoinId: string,
@@ -293,12 +283,6 @@ export function matchAllDlPools(
     project?: string;
   }>,
   poolMap: Record<string, string>,
-  variantMap: Record<string, {
-    variantSymbol: string;
-    variantChain?: string;
-    variantAddress?: string;
-    variantProject?: string;
-  }>,
   options?: {
     chainFilter?: Set<string>;
     contractAddresses?: ReadonlyMap<string, ReadonlySet<string>> | string[];
@@ -312,7 +296,6 @@ export function matchAllDlPools(
   },
 ): Array<{ pool: string; apy: number; apyBase: number | null; apyReward: number | null; tvlUsd: number }> {
   const found: Array<{ pool: string; apy: number; apyBase: number | null; apyReward: number | null; tvlUsd: number }> = [];
-  const seenUuids = new Set<string>();
   const nativeId = poolMap[stablecoinId];
   const reservedPoolIds = options?.reservedPoolIds ?? new Set<string>();
   const addresses = options?.contractAddresses;
@@ -325,40 +308,15 @@ export function matchAllDlPools(
     const p = dlPools.find((pool) => pool.pool === nativeId && pool.exposure === "single");
     if (p) {
       found.push({ pool: p.pool, apy: p.apy, apyBase: p.apyBase, apyReward: p.apyReward, tvlUsd: p.tvlUsd });
-      seenUuids.add(p.pool);
     } else if (!dlPools.find((pool) => pool.pool === nativeId)) {
       logWorkerEventArgs("handler", "warn", `[yield-sync] missing-pool: native-pool ${stablecoinId} ${nativeId}`);
     }
   }
 
-  // Layer 2: Variant map (wrapper/savings pool — stablecoin flag relaxed)
-  const variant = variantMap[stablecoinId];
-  if (variant) {
-    const selection = selectVariantDlPool(variant, dlPools, {
-      isExcluded: (pool) => seenUuids.has(pool.pool) || isReservedForAnotherCoin(pool.pool),
-    });
-    if (selection.selected) {
-      const selected = selection.selected;
-      found.push({
-        pool: selected.pool,
-        apy: selected.apy,
-        apyBase: selected.apyBase,
-        apyReward: selected.apyReward,
-        tvlUsd: selected.tvlUsd,
-      });
-      seenUuids.add(selected.pool);
-    } else if (selection.candidateCount > 1) {
-      logWorkerEventArgs("handler", "warn",
-        `[yield-sync] Ambiguous variant DL match for ${stablecoinId} (${variant.variantSymbol}) across ${selection.candidateCount} pools; skipping variant layer`,
-      );
-    }
-  }
-
-  // Layer 3: Base-symbol fallback (only when BOTH static maps miss — stablecoin=true required).
   // An underlying address proves the deposit asset, not receipt ownership. Require
   // the tracked instrument's own symbol as well; differently named tranches need
   // a curated pin or their separately typed supplemental lane.
-  if (!nativeId && found.length === 0 && !options?.skipBaseSymbolFallback && INTENTIONAL_GAP_REASONS[stablecoinId] == null) {
+  if (!nativeId && !options?.skipBaseSymbolFallback && INTENTIONAL_GAP_REASONS[stablecoinId] == null) {
     const sym = normalizeDexSymbol(symbol);
     if (sym.length >= 4) {
       const baseCandidates = dlPools.filter(

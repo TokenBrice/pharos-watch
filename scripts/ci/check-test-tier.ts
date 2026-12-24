@@ -20,8 +20,9 @@
  * (`npm run check:test-tier`) is the focused authoring run and the suite's
  * entrypoint. Either path fails in the PR that makes an unguarded move.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
+import { collectScriptEntrypoints } from "./check-script-entrypoints.ts";
 import { runDirectCli } from "../lib/cli-args.mjs";
 import { ALWAYS_RUN_TEST_FILES, CRITICAL_TEST_FILES } from "../lib/critical-test-files.mts";
 import { DECLARED_TEST_OWNERSHIP } from "../lib/doc-ownership-registry.mts";
@@ -32,7 +33,7 @@ import {
   readNightlyTierPointer,
 } from "../lib/nightly-test-tier.mts";
 import { PR_DOC_COMMANDS } from "../lib/pr-lanes.mts";
-import { TEST_FILE_PATTERN } from "../lib/pr-import-graph.mts";
+import { collectExecutableTestFiles, TEST_FILE_PATTERN } from "../lib/pr-import-graph.mts";
 import { PROVIDER_RESILIENCE_REGISTRY } from "../lib/provider-resilience-registry.mjs";
 import { reportViolations } from "../lib/report-violations.mts";
 
@@ -90,6 +91,13 @@ export function collectTestTierViolations({
       return null;
     }
   };
+  const prTests = new Set(collectExecutableTestFiles(cwd));
+  const manifest = read("package.json");
+  const scripts: Record<string, string> = manifest ? JSON.parse(manifest).scripts ?? {} : {};
+  const guards = new Set(Object.entries(scripts)
+    .filter(([name]) => name.startsWith("check:"))
+    .flatMap(([, command]) => collectScriptEntrypoints(command))
+    .filter((path) => /\.[cm]?[jt]sx?$/.test(path)));
   const seen = new Set<string>();
   for (const file of nightlyFiles) {
     const nightly = isNightlyTestFile(file);
@@ -118,8 +126,11 @@ export function collectTestTierViolations({
       violations.push({ kind: "nightly-pr-pointer", message: `${file} names nightly-tier ${pointer} as its PR coverage` });
       continue;
     }
-    if (!existsSync(resolve(cwd, pointer))) {
+    const target = resolve(cwd, pointer);
+    if (!existsSync(target)) {
       violations.push({ kind: "missing-pr-pointer-target", message: `${file} names missing PR-tier owner ${pointer}` });
+    } else if (!statSync(target).isFile() || !(prTests.has(pointer) || guards.has(pointer))) {
+      violations.push({ kind: "invalid-pr-pointer-target", message: `${file} must name an executable PR test or registered check script, got ${pointer}` });
     }
   }
 

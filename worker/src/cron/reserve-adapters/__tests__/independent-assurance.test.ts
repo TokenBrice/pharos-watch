@@ -15,6 +15,7 @@ import { NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/types/live-res
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import {
   AUDM_INDEPENDENT_ASSURANCE_PROFILE as AUDM_PROFILE,
+  buildIndependentAssuranceReserveResult,
   BRLV_INDEPENDENT_ASSURANCE_PROFILE,
   brlvReportDate,
   EUROP_INDEPENDENT_ASSURANCE_PROFILE as EUROP_PROFILE,
@@ -37,7 +38,7 @@ import type { IndependentAssuranceProfile } from "../independent-assurance-types
 import { USDGO_INDEPENDENT_ASSURANCE_PROFILE as USDGO_PROFILE } from "../usdgo-transparency";
 import { validateAdapterOutput } from "../validate";
 import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v9/extension-reserves";
-import { installAdapterNetwork } from "./reserve-adapter.test-support";
+import { expectAdapterWarning, installAdapterNetwork } from "./reserve-adapter.test-support";
 import {
   PDF_BYTES,
   installFetch as installAssuranceFetch,
@@ -495,7 +496,7 @@ describe("independent-assurance manifest framework", () => {
     const result = await readAudx(reviewed);
     expect(result.slices).toEqual([cashSlice()]);
     expect(result.metadata?.collateralizationRatio).toBe(liability === "200" ? 0.505 : undefined);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
+    expectAdapterWarning(result, "reserve-undercollateralized", "degraded");
     expect(reconcile(reviewed)).toMatchObject({
       reserveShortfall: liability === "200" ? "99" : "0",
       nonPositiveLiabilityCodes: liability === "200" ? [] : ["supply"],
@@ -616,7 +617,7 @@ describe("independent-assurance manifest framework", () => {
       { adapter: adapter!, now: 1786666166 + 4_000_001 },
     );
     expect(result.valid).toBe(true);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "stale-source-data", effect: "degraded" }));
+    expectAdapterWarning(result, "stale-source-data", "degraded");
   });
 
   function expectMissingLiability(reviewed: Manifest, code: string) {
@@ -645,6 +646,21 @@ describe("independent-assurance manifest framework", () => {
     expect(result.collateralizationRatio).toBeGreaterThan(1);
     expect(result.reportedAssetDifference).toBe("0.41");
     expect(ManifestSchema.safeParse(base).success).toBe(true);
+  });
+
+  it("publishes no EUROP ratio while the report omits issuance chains", () => {
+    const base = europManifest({ liabilities: [assuranceLine("circulation", "Circulation", "6840292.27")], reportedLiabilityTotal: "6840292.27" });
+    const { omittedLiabilityChains } = EUROP_PROFILE;
+    const build = (omitted?: readonly string[]) => buildIndependentAssuranceReserveResult({
+      slices: [], manifest: base, reconciliation: reconcile(base, EUROP_PROFILE.reconciliation),
+      verifiedResponseUrl: base.reportUrl, verifiedByteLength: 1, sourceTimestamp: 1, omittedLiabilityChains: omitted,
+    });
+    expect(omittedLiabilityChains).toEqual(["XRPL", "Solana"]);
+    expect(build().metadata).toHaveProperty("collateralizationRatio");
+    expect(build(omittedLiabilityChains).metadata).not.toHaveProperty("collateralizationRatio");
+    expect(build(omittedLiabilityChains).warnings).toContainEqual(expect.objectContaining({
+      code: "report-liability-chains-omitted", severity: "info", message: expect.stringContaining("XRPL and Solana"),
+    }));
   });
 
   it("rejects a zero reported asset total before computing a relative difference", () => {
@@ -827,6 +843,7 @@ afterEach(() => {
 
 describe("Agora reviewed October examination", () => {
   it("parses Fern dates across report naming conventions", () => {
+    expect(agoraProfile.isReportCandidate("/Agora%20Dollar%20Reserve%20Report.pdf", "100% backed")).toBe(true);
     const date = agoraProfile.reportDateFromCandidate!;
     expect(date("https://x/2026%20Jul%20-%20Agora%20Dollar%20Reserve%20Report.pdf", "2026 Jul - Agora Dollar Reserve Report")).toBe("2026-07-31");
     expect(date("https://x/2026%20Jun%20-%20Agora%20Dollar%20Reserve%20Report.pdf", "")).toBe("2026-06-30");

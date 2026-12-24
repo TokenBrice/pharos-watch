@@ -2,7 +2,7 @@
   "id": "cscbusdc-clearstar",
   "name": "Clearstar cbAssets Vault",
   "symbol": "CSCBUSDC",
-  "oneLiner": "CSCBUSDC is Clearstar's USDC vault lending against Coinbase-wrapped assets on Base; withdrawals depend on liquidity and credit losses reduce NAV.",
+  "oneLiner": "CSCBUSDC is Clearstar's USDC vault lending mainly against Coinbase-wrapped assets on Base; withdrawals depend on liquidity and credit losses reduce NAV.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -13,8 +13,8 @@
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
   "launchDate": "2026-01-22",
-  "collateral": "USDC in the Clearstar-curated Morpho Vault V2 on base, held idle or lent through its MorphoMarketV1AdapterV2; borrower collateral and credit losses remain local strategy exposure",
-  "pegMechanism": "ERC-4626 shares accrue net USDC lending interest and realize losses at NAV. Ordinary withdraw/redeem uses idle USDC and the configured liquidity adapter, subject to liquidity; force-deallocation and in-kind exits are separate, not guaranteed dollar settlement. VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity. At the reviewed pin, the current adapter's force-deallocation penalty is 0.3% of assets deallocated; this separate route still requires market liquidity and is not an ordinary withdrawal fee.",
+  "collateral": "USDC in the Clearstar-curated Morpho Vault V2 on base, held idle or lent through its MorphoMarketV1AdapterV2 (a fixed-term MidnightAdapter is also enabled and held nothing on 22 December 2026); borrower collateral and credit losses remain local strategy exposure",
+  "pegMechanism": "ERC-4626 shares accrue net USDC lending interest and realize losses at NAV. Ordinary withdraw/redeem uses idle USDC and the configured liquidity adapter, subject to liquidity; force-deallocation and in-kind exits are separate, not guaranteed dollar settlement. VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity. As of 22 December 2026, the Morpho market adapter's force-deallocation penalty is 0.01% of assets deallocated; this separate route still requires market liquidity and is not an ordinary withdrawal fee.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,
   "mechanismArchetypeReview": {
@@ -131,8 +131,8 @@
         "expectedAssetAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
       },
       "deployedExposure": {
-        "basis": "Pinned sole MorphoMarketV1AdapterV2 and complete market inventory; supplied USDC is a lending position, not idle cash",
-        "reviewedAt": "2026-10-15",
+        "basis": "MorphoMarketV1AdapterV2 holds all deployed assets (13 markets) and the enabled MidnightAdapter held none on 22 December 2026; supplied USDC is a lending position, not idle cash",
+        "reviewedAt": "2026-12-22",
         "sourceUrl": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
       },
       "redemptionLiquidity": {

@@ -1,0 +1,148 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 48,
+      "reviewId": "incident-g-sparkusdc-spark-2fff2a21014a156ef53d-20261007",
+      "assetId": "sparkusdc-spark",
+      "scope": {
+        "kind": "control",
+        "controlId": "Spark vault owner configuration authority"
+      },
+      "reviewedAt": "2026-10-07T18:41:17.703781+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_G)",
+      "windowStartSec": 1735575215,
+      "windowEndSec": 1791392823,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f58e604d7ca0af556fe251c7",
+        "surface:538e19f0754d61eddabe855d",
+        "surface:eea1ea06541fe27ab5df935f",
+        "surface:8cad24bf5dc1855716c6bb5b",
+        "surface:73d3690c79a5cd7d0fe8f6d2",
+        "surface:8ba35b794bf9250df336bffc"
+      ],
+      "sourcesRefs": [
+        "source:805be0927d64408e0e6e1d2c",
+        "source:2c6a7322e4f44b7a725b843d",
+        "source:c770d7872e437e1f316ccc1c",
+        "source:8a5b79e828161fd8c521396a",
+        "source:c31440739c09a02983474647",
+        "source:fd5b726a9ecaec334322579a"
+      ]
+    },
+    {
+      "_order": 49,
+      "reviewId": "incident-g-sparkusdc-spark-66ede35032b2a14f174b-20261007",
+      "assetId": "sparkusdc-spark",
+      "scope": {
+        "kind": "control",
+        "controlId": "Exact deposit-backed ERC-4626 share issuer"
+      },
+      "reviewedAt": "2026-10-07T18:41:17.703781+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_G)",
+      "windowStartSec": 1735575215,
+      "windowEndSec": 1791392823,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f58e604d7ca0af556fe251c7",
+        "surface:da8abb2dc2edaab9da9e86b6",
+        "surface:eea1ea06541fe27ab5df935f",
+        "surface:8cad24bf5dc1855716c6bb5b",
+        "surface:73d3690c79a5cd7d0fe8f6d2",
+        "surface:8ba35b794bf9250df336bffc"
+      ],
+      "sourcesRefs": [
+        "source:805be0927d64408e0e6e1d2c",
+        "source:2c6a7322e4f44b7a725b843d",
+        "source:c770d7872e437e1f316ccc1c",
+        "source:8a5b79e828161fd8c521396a",
+        "source:c31440739c09a02983474647",
+        "source:fd5b726a9ecaec334322579a"
+      ]
+    },
+    {
+      "_order": 50,
+      "reviewId": "incident-g-sparkusdc-spark-836f8253a7150ceeed01-20261007",
+      "assetId": "sparkusdc-spark",
+      "scope": {
+        "kind": "control",
+        "controlId": "Spark current curator Safe"
+      },
+      "reviewedAt": "2026-10-07T18:41:17.703781+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_G)",
+      "windowStartSec": 1735575215,
+      "windowEndSec": 1791392823,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f58e604d7ca0af556fe251c7",
+        "surface:a114d54799fdb2dd1c4029a5",
+        "surface:eea1ea06541fe27ab5df935f",
+        "surface:8cad24bf5dc1855716c6bb5b",
+        "surface:73d3690c79a5cd7d0fe8f6d2",
+        "surface:8ba35b794bf9250df336bffc"
+      ],
+      "sourcesRefs": [
+        "source:805be0927d64408e0e6e1d2c",
+        "source:2c6a7322e4f44b7a725b843d",
+        "source:c770d7872e437e1f316ccc1c",
+        "source:8a5b79e828161fd8c521396a",
+        "source:c31440739c09a02983474647",
+        "source:fd5b726a9ecaec334322579a"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 127,
+      "id": "source:2c6a7322e4f44b7a725b843d",
+      "value": {
+        "label": "Complete pinned exact-deployment event census and stable header",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-07T18:35:23.762584+00:00",
+        "location": "eth_getLogs address0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a creation24392934 to pin52301738; spark-base-coverage.json,spark-base-summary.json,spark-base-pin-before.json,spark-base-pin-after.json; controller responses in INCIDENT_E",
+        "excerpt": "0x93dad38ac71d59e0f1af4e07e2010ca44e4d51923830a3eb339b39fc53f1dc56"
+      }
+    },
+    {
+      "_order": 128,
+      "id": "source:c770d7872e437e1f316ccc1c",
+      "value": {
+        "label": "Exact vault verified normal authorization/accounting source",
+        "url": "https://basescan.org/address/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a#code",
+        "observedAt": "2026-10-07T18:28:31.418707+00:00",
+        "location": "Exact getsourcecode chainid8453 address0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a; spark-base-vault-verified-source.json; MetaMorpho onlyAllocatorRole or VaultV2 enter function",
+        "excerpt": "if (!isAllocator[sender] && sender != curator && sender != owner()) {"
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 70,
+      "id": "surface:538e19f0754d61eddabe855d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact selected control owner Executor base:0xf93b7122450a50af3e5a76e1d546e95ac1d0f579; scope restricted to its declared path on vault0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a. Exact base vault0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a creation24392934→finalized pin52301738 hash0x93dad38ac71d59e0f1af4e07e2010ca44e4d51923830a3eb339b39fc53f1dc56, window1735575215–1791392823. Complete unfiltered adaptive eth_getLogs: 2411449 logs,290 adjacent inclusive successful chunks,64 cap errors subdivided; every successful response<10000 logs, final toBlock exactly pin, no gaps/overlaps/duplicates/removed logs, stable before/after header. Reused Base initial119965 logs over24392934–31028720 then completed every remaining block; Ethereum fully newly acquired. Exact verified ABI covers every topic,0 unknown. Per-topic census: SetFee=1; UpdateLastTotalAssets=658971; SetFeeRecipient=1; SetName=1; UpdateLostAssets=329485; SetSupplyQueue=32695; SetIsAllocator=5; OwnershipTransferred=1; Approval=43148; SetSymbol=1; SetCurator=1; SetGuardian=1; SetTimelock=3; Deposit=182018; Transfer=643960; SetWithdrawQueue=44197; SubmitCap=5; SetCap=5; AccrueInterest=329485; Withdraw=147465. Privileged families retained: OwnershipTransferred=1; SetTimelock=3; SetName=1; SetSymbol=1; SetIsAllocator=5; SubmitCap=5; SetWithdrawQueue=44197; SetCap=5; SetSupplyQueue=32695; SetFeeRecipient=1; SetFee=1; SetCurator=1; SetGuardian=1. All76892 queue events retained and decoded:32695 SetSupplyQueue,44197 SetWithdrawQueue.76891 join the exact historical owner/curator/allocator role timeline; the remaining withdrawal-queue event at38610955 tx0xbe09e5482373b1f6fd93789ec8b45c2db983d423e571966b3feb836e41ab9e80 is permissionless acceptCap, co-emitted with SetCap after the owner's matching SubmitCap. All5 SetCap events match earlier exact id/cap proposals.5 allocator grant/revoke events rotate8a25a24e→cba0c0a2→92d7b06e via the owner, not unexplained key loss. Curator/guardian and10-day vault timelock set at41021085. All329485 UpdateLostAssets values are0. No pending-market-removal, revoke, skim, post-creation ownership transfer, upgrade or pause event. Queue changes are authorized routine privileged events, not ignored to fit the cap. Complete reused INCIDENT_E unfiltered0→52301738 histories: owner Executor0xf93b7122450a50af3e5a76e1d546e95ac1d0f57948 logs (20 ActionsSetQueued,20 ActionsSetExecuted,3 RoleGranted,1 RoleRevoked,2 DelayUpdate,2 GracePeriodUpdate), current curator Safe0x0f963a8a8c01042b69054e787e5763abbb0646a314 logs (1 creation ChangedMasterCopy,1 SafeSetup,1 SafeMultiSigTransaction,5 AddedOwner,5 RemovedOwner,1 ExecutionSuccess). All20 queued action ids0–19 have matching executions, no cancellation. Deployer-admin revocation is20586526, before this vault existed; Executor delay100→0/grace1000→604800 at23094159 also precedes vault creation and remains known governance posture, not laundered into mandatory delay. Safe5-owner rotation at45135489 tx0x58ef251f958941b9bdb735479c4e3426edf479b5485d43958517179500ae42d7 joins its normal ExecutionSuccess; no Safe failure/module/guard/fallback/quorum-change event. Complete block/tx/args inventories: controller-event-inventory.json,executor-decoded-events.json in INCIDENT_G; original four controller captures stay in INCIDENT_E. Every privileged block,transaction,logIndex and decoded args (including all dense queues/adapter changes) are retained in agents/wave5/scratch/INCIDENT_G/spark-base-decoded-privileged-events.json; compact raw counterpart,coverage manifest,per-topic summary and event-analysis files retained there. All zero-from Transfer amounts equal same-transaction Deposit shares plus AccrueInterest fee shares across293099 accounting transactions (281698 nonzero-mint txs),0 mismatches. This is share-event consistency, not independent financial backing/NAV or liquidity certification. None of these three exact selected controls is an EOA; full contract/Safe emitter histories are the control surface. No claim of absence for arbitrary EOA/controller powers on other assets.  Sparse privileged transaction inventory: 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:581:OwnershipTransferred; 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:582:SetTimelock; 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:583:SetName; 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:584:SetSymbol; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:330:SetIsAllocator; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:331:SubmitCap; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:334:SetCap; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:338:SubmitCap; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:341:SetCap; 26205153:0xb2fd8ef7d4b7b8d3ddcf17411551ce5709878c6472696f264314ca215b0d3e38:366:SetTimelock; 28018924:0x967c90fa29ba89e6eef4ac240ef6462b5e74d5365db333ef60ef2c9274be4444:216:SubmitCap; 28152498:0x9d876ae38b1a25816f8cec0cecb9523d958547b387fb736f304cc9d2f51a853a:297:SetCap; 31043254:0x335f6b7b3d9bf5c5c03fbd341b3d00c5cc6ff31ca96a97de816c04d2d0ebf81d:886:SubmitCap; 31186037:0xbb1ac1c1cfa75e2f6b6dda7903947b3ecefd77fd895615bb13443f7a37d50d91:58:SetCap; 31561275:0xd04769a6dfa1e0f40d43ebed74256e6fe2f084a0f194f97e673d9a51f7f4d493:396:SetFeeRecipient; 31561275:0xd04769a6dfa1e0f40d43ebed74256e6fe2f084a0f194f97e673d9a51f7f4d493:400:SetFee; 38299631:0xdfa6344794932cdd7139cbad6b81efd3b6a0361b534a2dc03eea345671e1de95:762:SubmitCap; 38610955:0xbe09e5482373b1f6fd93789ec8b45c2db983d423e571966b3feb836e41ab9e80:1634:SetCap; 39509209:0x995c99b958d1e59703ec41b673e92ac1b27102d2dbbcaabb47be6f2c6a446aa5:1463:SetIsAllocator; 39509209:0x995c99b958d1e59703ec41b673e92ac1b27102d2dbbcaabb47be6f2c6a446aa5:1464:SetIsAllocator; 41021085:0xae5df82760a29e59095f9eb09b56250d5389fc655878ee1e19a4aa6cc21e19fb:694:SetCurator; 41021085:0xae5df82760a29e59095f9eb09b56250d5389fc655878ee1e19a4aa6cc21e19fb:695:SetGuardian; 41021085:0xae5df82760a29e59095f9eb09b56250d5389fc655878ee1e19a4aa6cc21e19fb:696:SetTimelock; 47069793:0x1cf107fbcc107b7f962ac3fc3948bb334de260151fc7f5b9cef362584edc4c2f:423:SetIsAllocator; 47069793:0x1cf107fbcc107b7f962ac3fc3948bb334de260151fc7f5b9cef362584edc4c2f:424:SetIsAllocator"
+      }
+    },
+    {
+      "_order": 75,
+      "id": "surface:da8abb2dc2edaab9da9e86b6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact selected control deposit-backed share issuer base:0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a; scope restricted to its declared path on vault0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a. Exact base vault0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a creation24392934→finalized pin52301738 hash0x93dad38ac71d59e0f1af4e07e2010ca44e4d51923830a3eb339b39fc53f1dc56, window1735575215–1791392823. Complete unfiltered adaptive eth_getLogs: 2411449 logs,290 adjacent inclusive successful chunks,64 cap errors subdivided; every successful response<10000 logs, final toBlock exactly pin, no gaps/overlaps/duplicates/removed logs, stable before/after header. Reused Base initial119965 logs over24392934–31028720 then completed every remaining block; Ethereum fully newly acquired. Exact verified ABI covers every topic,0 unknown. Per-topic census: SetFee=1; UpdateLastTotalAssets=658971; SetFeeRecipient=1; SetName=1; UpdateLostAssets=329485; SetSupplyQueue=32695; SetIsAllocator=5; OwnershipTransferred=1; Approval=43148; SetSymbol=1; SetCurator=1; SetGuardian=1; SetTimelock=3; Deposit=182018; Transfer=643960; SetWithdrawQueue=44197; SubmitCap=5; SetCap=5; AccrueInterest=329485; Withdraw=147465. Privileged families retained: OwnershipTransferred=1; SetTimelock=3; SetName=1; SetSymbol=1; SetIsAllocator=5; SubmitCap=5; SetWithdrawQueue=44197; SetCap=5; SetSupplyQueue=32695; SetFeeRecipient=1; SetFee=1; SetCurator=1; SetGuardian=1. All76892 queue events retained and decoded:32695 SetSupplyQueue,44197 SetWithdrawQueue.76891 join the exact historical owner/curator/allocator role timeline; the remaining withdrawal-queue event at38610955 tx0xbe09e5482373b1f6fd93789ec8b45c2db983d423e571966b3feb836e41ab9e80 is permissionless acceptCap, co-emitted with SetCap after the owner's matching SubmitCap. All5 SetCap events match earlier exact id/cap proposals.5 allocator grant/revoke events rotate8a25a24e→cba0c0a2→92d7b06e via the owner, not unexplained key loss. Curator/guardian and10-day vault timelock set at41021085. All329485 UpdateLostAssets values are0. No pending-market-removal, revoke, skim, post-creation ownership transfer, upgrade or pause event. Queue changes are authorized routine privileged events, not ignored to fit the cap. Complete reused INCIDENT_E unfiltered0→52301738 histories: owner Executor0xf93b7122450a50af3e5a76e1d546e95ac1d0f57948 logs (20 ActionsSetQueued,20 ActionsSetExecuted,3 RoleGranted,1 RoleRevoked,2 DelayUpdate,2 GracePeriodUpdate), current curator Safe0x0f963a8a8c01042b69054e787e5763abbb0646a314 logs (1 creation ChangedMasterCopy,1 SafeSetup,1 SafeMultiSigTransaction,5 AddedOwner,5 RemovedOwner,1 ExecutionSuccess). All20 queued action ids0–19 have matching executions, no cancellation. Deployer-admin revocation is20586526, before this vault existed; Executor delay100→0/grace1000→604800 at23094159 also precedes vault creation and remains known governance posture, not laundered into mandatory delay. Safe5-owner rotation at45135489 tx0x58ef251f958941b9bdb735479c4e3426edf479b5485d43958517179500ae42d7 joins its normal ExecutionSuccess; no Safe failure/module/guard/fallback/quorum-change event. Complete block/tx/args inventories: controller-event-inventory.json,executor-decoded-events.json in INCIDENT_G; original four controller captures stay in INCIDENT_E. Every privileged block,transaction,logIndex and decoded args (including all dense queues/adapter changes) are retained in agents/wave5/scratch/INCIDENT_G/spark-base-decoded-privileged-events.json; compact raw counterpart,coverage manifest,per-topic summary and event-analysis files retained there. All zero-from Transfer amounts equal same-transaction Deposit shares plus AccrueInterest fee shares across293099 accounting transactions (281698 nonzero-mint txs),0 mismatches. This is share-event consistency, not independent financial backing/NAV or liquidity certification. None of these three exact selected controls is an EOA; full contract/Safe emitter histories are the control surface. No claim of absence for arbitrary EOA/controller powers on other assets.  Sparse privileged transaction inventory: 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:581:OwnershipTransferred; 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:582:SetTimelock; 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:583:SetName; 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:584:SetSymbol; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:330:SetIsAllocator; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:331:SubmitCap; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:334:SetCap; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:338:SubmitCap; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:341:SetCap; 26205153:0xb2fd8ef7d4b7b8d3ddcf17411551ce5709878c6472696f264314ca215b0d3e38:366:SetTimelock; 28018924:0x967c90fa29ba89e6eef4ac240ef6462b5e74d5365db333ef60ef2c9274be4444:216:SubmitCap; 28152498:0x9d876ae38b1a25816f8cec0cecb9523d958547b387fb736f304cc9d2f51a853a:297:SetCap; 31043254:0x335f6b7b3d9bf5c5c03fbd341b3d00c5cc6ff31ca96a97de816c04d2d0ebf81d:886:SubmitCap; 31186037:0xbb1ac1c1cfa75e2f6b6dda7903947b3ecefd77fd895615bb13443f7a37d50d91:58:SetCap; 31561275:0xd04769a6dfa1e0f40d43ebed74256e6fe2f084a0f194f97e673d9a51f7f4d493:396:SetFeeRecipient; 31561275:0xd04769a6dfa1e0f40d43ebed74256e6fe2f084a0f194f97e673d9a51f7f4d493:400:SetFee; 38299631:0xdfa6344794932cdd7139cbad6b81efd3b6a0361b534a2dc03eea345671e1de95:762:SubmitCap; 38610955:0xbe09e5482373b1f6fd93789ec8b45c2db983d423e571966b3feb836e41ab9e80:1634:SetCap; 39509209:0x995c99b958d1e59703ec41b673e92ac1b27102d2dbbcaabb47be6f2c6a446aa5:1463:SetIsAllocator; 39509209:0x995c99b958d1e59703ec41b673e92ac1b27102d2dbbcaabb47be6f2c6a446aa5:1464:SetIsAllocator; 41021085:0xae5df82760a29e59095f9eb09b56250d5389fc655878ee1e19a4aa6cc21e19fb:694:SetCurator; 41021085:0xae5df82760a29e59095f9eb09b56250d5389fc655878ee1e19a4aa6cc21e19fb:695:SetGuardian; 41021085:0xae5df82760a29e59095f9eb09b56250d5389fc655878ee1e19a4aa6cc21e19fb:696:SetTimelock; 47069793:0x1cf107fbcc107b7f962ac3fc3948bb334de260151fc7f5b9cef362584edc4c2f:423:SetIsAllocator; 47069793:0x1cf107fbcc107b7f962ac3fc3948bb334de260151fc7f5b9cef362584edc4c2f:424:SetIsAllocator"
+      }
+    },
+    {
+      "_order": 76,
+      "id": "surface:a114d54799fdb2dd1c4029a5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact selected control curator Safe base:0x0f963a8a8c01042b69054e787e5763abbb0646a3; scope restricted to its declared path on vault0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a. Exact base vault0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a creation24392934→finalized pin52301738 hash0x93dad38ac71d59e0f1af4e07e2010ca44e4d51923830a3eb339b39fc53f1dc56, window1735575215–1791392823. Complete unfiltered adaptive eth_getLogs: 2411449 logs,290 adjacent inclusive successful chunks,64 cap errors subdivided; every successful response<10000 logs, final toBlock exactly pin, no gaps/overlaps/duplicates/removed logs, stable before/after header. Reused Base initial119965 logs over24392934–31028720 then completed every remaining block; Ethereum fully newly acquired. Exact verified ABI covers every topic,0 unknown. Per-topic census: SetFee=1; UpdateLastTotalAssets=658971; SetFeeRecipient=1; SetName=1; UpdateLostAssets=329485; SetSupplyQueue=32695; SetIsAllocator=5; OwnershipTransferred=1; Approval=43148; SetSymbol=1; SetCurator=1; SetGuardian=1; SetTimelock=3; Deposit=182018; Transfer=643960; SetWithdrawQueue=44197; SubmitCap=5; SetCap=5; AccrueInterest=329485; Withdraw=147465. Privileged families retained: OwnershipTransferred=1; SetTimelock=3; SetName=1; SetSymbol=1; SetIsAllocator=5; SubmitCap=5; SetWithdrawQueue=44197; SetCap=5; SetSupplyQueue=32695; SetFeeRecipient=1; SetFee=1; SetCurator=1; SetGuardian=1. All76892 queue events retained and decoded:32695 SetSupplyQueue,44197 SetWithdrawQueue.76891 join the exact historical owner/curator/allocator role timeline; the remaining withdrawal-queue event at38610955 tx0xbe09e5482373b1f6fd93789ec8b45c2db983d423e571966b3feb836e41ab9e80 is permissionless acceptCap, co-emitted with SetCap after the owner's matching SubmitCap. All5 SetCap events match earlier exact id/cap proposals.5 allocator grant/revoke events rotate8a25a24e→cba0c0a2→92d7b06e via the owner, not unexplained key loss. Curator/guardian and10-day vault timelock set at41021085. All329485 UpdateLostAssets values are0. No pending-market-removal, revoke, skim, post-creation ownership transfer, upgrade or pause event. Queue changes are authorized routine privileged events, not ignored to fit the cap. Complete reused INCIDENT_E unfiltered0→52301738 histories: owner Executor0xf93b7122450a50af3e5a76e1d546e95ac1d0f57948 logs (20 ActionsSetQueued,20 ActionsSetExecuted,3 RoleGranted,1 RoleRevoked,2 DelayUpdate,2 GracePeriodUpdate), current curator Safe0x0f963a8a8c01042b69054e787e5763abbb0646a314 logs (1 creation ChangedMasterCopy,1 SafeSetup,1 SafeMultiSigTransaction,5 AddedOwner,5 RemovedOwner,1 ExecutionSuccess). All20 queued action ids0–19 have matching executions, no cancellation. Deployer-admin revocation is20586526, before this vault existed; Executor delay100→0/grace1000→604800 at23094159 also precedes vault creation and remains known governance posture, not laundered into mandatory delay. Safe5-owner rotation at45135489 tx0x58ef251f958941b9bdb735479c4e3426edf479b5485d43958517179500ae42d7 joins its normal ExecutionSuccess; no Safe failure/module/guard/fallback/quorum-change event. Complete block/tx/args inventories: controller-event-inventory.json,executor-decoded-events.json in INCIDENT_G; original four controller captures stay in INCIDENT_E. Every privileged block,transaction,logIndex and decoded args (including all dense queues/adapter changes) are retained in agents/wave5/scratch/INCIDENT_G/spark-base-decoded-privileged-events.json; compact raw counterpart,coverage manifest,per-topic summary and event-analysis files retained there. All zero-from Transfer amounts equal same-transaction Deposit shares plus AccrueInterest fee shares across293099 accounting transactions (281698 nonzero-mint txs),0 mismatches. This is share-event consistency, not independent financial backing/NAV or liquidity certification. None of these three exact selected controls is an EOA; full contract/Safe emitter histories are the control surface. No claim of absence for arbitrary EOA/controller powers on other assets.  Sparse privileged transaction inventory: 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:581:OwnershipTransferred; 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:582:SetTimelock; 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:583:SetName; 24392934:0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd:584:SetSymbol; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:330:SetIsAllocator; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:331:SubmitCap; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:334:SetCap; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:338:SubmitCap; 24995553:0x3bc789b33817837593b90eb2d5ce9f5ab1750a852cce49e7884e51db83bbc53c:341:SetCap; 26205153:0xb2fd8ef7d4b7b8d3ddcf17411551ce5709878c6472696f264314ca215b0d3e38:366:SetTimelock; 28018924:0x967c90fa29ba89e6eef4ac240ef6462b5e74d5365db333ef60ef2c9274be4444:216:SubmitCap; 28152498:0x9d876ae38b1a25816f8cec0cecb9523d958547b387fb736f304cc9d2f51a853a:297:SetCap; 31043254:0x335f6b7b3d9bf5c5c03fbd341b3d00c5cc6ff31ca96a97de816c04d2d0ebf81d:886:SubmitCap; 31186037:0xbb1ac1c1cfa75e2f6b6dda7903947b3ecefd77fd895615bb13443f7a37d50d91:58:SetCap; 31561275:0xd04769a6dfa1e0f40d43ebed74256e6fe2f084a0f194f97e673d9a51f7f4d493:396:SetFeeRecipient; 31561275:0xd04769a6dfa1e0f40d43ebed74256e6fe2f084a0f194f97e673d9a51f7f4d493:400:SetFee; 38299631:0xdfa6344794932cdd7139cbad6b81efd3b6a0361b534a2dc03eea345671e1de95:762:SubmitCap; 38610955:0xbe09e5482373b1f6fd93789ec8b45c2db983d423e571966b3feb836e41ab9e80:1634:SetCap; 39509209:0x995c99b958d1e59703ec41b673e92ac1b27102d2dbbcaabb47be6f2c6a446aa5:1463:SetIsAllocator; 39509209:0x995c99b958d1e59703ec41b673e92ac1b27102d2dbbcaabb47be6f2c6a446aa5:1464:SetIsAllocator; 41021085:0xae5df82760a29e59095f9eb09b56250d5389fc655878ee1e19a4aa6cc21e19fb:694:SetCurator; 41021085:0xae5df82760a29e59095f9eb09b56250d5389fc655878ee1e19a4aa6cc21e19fb:695:SetGuardian; 41021085:0xae5df82760a29e59095f9eb09b56250d5389fc655878ee1e19a4aa6cc21e19fb:696:SetTimelock; 47069793:0x1cf107fbcc107b7f962ac3fc3948bb334de260151fc7f5b9cef362584edc4c2f:423:SetIsAllocator; 47069793:0x1cf107fbcc107b7f962ac3fc3948bb334de260151fc7f5b9cef362584edc4c2f:424:SetIsAllocator"
+      }
+    }
+  ]
+}

@@ -35,7 +35,6 @@ import {
   type FreezeJobDetection,
 } from "../jobs/freeze-job";
 import { fanOutPlanningTelegramJobs } from "../jobs/run-jobs";
-import { getTelegramJobKindHandler } from "../jobs/registry";
 import { sweepTelegramJobs } from "../../../telegram/delivery/job-sweep";
 import { runTelegramRollupStep, type TelegramRollupStepResult } from "../rollup/rollup-step";
 import { loadRetractedFreezeAlertIds } from "../freeze/telegram-alert-freeze";
@@ -246,11 +245,11 @@ export async function dispatchTelegramAlerts(
       validateFreezeClaims: (keys) => isolate("freeze-revalidation", null, () => loadRetractedFreezeAlertIds(db, keys, planning)),
     })
     : null;
-  const sweep = await sweepTelegramJobs(db, Math.floor(Date.now() / 1000), getTelegramJobKindHandler);
+  const sweep = await sweepTelegramJobs(db, Math.floor(Date.now() / 1000));
 
   const sent = drain?.sent ?? 0;
   const attempted = drain?.attempted ?? 0;
-  if (transportAllowed) {
+  if (attempted > 0) {
     await recordOutcome(
       db,
       CIRCUIT_SOURCE.TELEGRAM_API,

@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "USDM's canonical native issuance is on Ethereum through the non-upgradeable USDmMinting collateral/order gateway, whose current MINTER_ROLE EOAs are constrained by collateral validation and global/per-asset per-block caps. The Ethereum token is a UUPS OFT owned by a 4-of-8 Safe that can add an arbitrary direct minter or replace mint-critical logic without a timelock; MegaETH is a LayerZero burn/mint representation assessed separately under Bridge Risk.",
+    "summary": "USDM's canonical native issuance is on Ethereum through the non-upgradeable USDmMinting collateral/order gateway, whose current MINTER_ROLE EOAs are constrained by collateral validation and global/per-asset per-block caps. The Ethereum token is a UUPS OFT owned by a 24-hour timelock that a 4-of-8 Safe controls. After the delay the Safe can add an arbitrary direct minter or replace mint-critical logic. Without delay it can change the token's LayerZero peer through a whitelisted call, and verified messages from a peer it chooses mint USDm outside the gateway's collateral checks. MegaETH is a LayerZero burn/mint representation assessed separately under Bridge Risk.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -17,13 +17,13 @@
         "0x61e6eb7f9e36d27db1da7df55b898122b9145de2"
       ],
       "adminAddresses": [
-        "0x141c03abc062a9d5d4238e1666b849c929e53cb2"
+        "0xbcfc599bcf30063b5d371a95af7b17c07b95c178"
       ],
       "canChangeMintLogic": true,
-      "delaySec": 0,
-      "controlRef": "USDM Ethereum issuance and token owner Safe (4-of-8)",
-      "observedAt": "2026-08-16",
-      "observedBlock": 25770580,
+      "delaySec": 86400,
+      "controlRef": "USDM token owner timelock (24h)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688503,
       "sources": [
         {
           "label": "USDM Ethereum token, verified proxy and source",
@@ -32,6 +32,10 @@
         {
           "label": "USDM Ethereum verified implementation",
           "url": "https://eth.blockscout.com/address/0x61e6eb7f9e36d27db1da7df55b898122b9145de2"
+        },
+        {
+          "label": "EthenaTimelockController verified source (Sourcify)",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xbcfc599bcf30063b5d371a95af7b17c07b95c178"
         }
       ]
     },
@@ -65,7 +69,7 @@
             "url": "https://eth.blockscout.com/address/0xec2af1c8b110a61fd9c3fa6a554a031ca9943926"
           }
         ],
-        "evidence": "At Ethereum block 25770626, USDmMinting.usdm() returned USDM 0xec2af1c8b110a61fd9c3fa6a554a031ca9943926 and the token's isMinter(USDmMinting) returned true. The verified non-proxy USDmMinting source calls usdm.mint(...) only after MINTER_ROLE, signed OrderType.MINT, active-asset, route-ratio, collateral-transfer, and per-asset/global per-block checks. Current globalConfig and active USDtb/USDC tokenConfig caps were 10,000,000 USDm per block; WETH was inactive and stablesDeltaLimit() was zero. The gateway itself is native issuance authority; its Safe-controlled admin and the token owner's arbitrary-minter/upgrade powers are recorded separately."
+        "evidence": "At Ethereum block 25770626, USDmMinting.usdm() returned USDM 0xec2af1c8b110a61fd9c3fa6a554a031ca9943926 and the token's isMinter(USDmMinting) returned true. The verified non-proxy USDmMinting source calls usdm.mint(...) only after MINTER_ROLE, signed OrderType.MINT, active-asset, route-ratio, collateral-transfer, and per-asset/global per-block checks. Current globalConfig and active USDtb/USDC tokenConfig caps were 10,000,000 USDm per block; WETH was inactive and stablesDeltaLimit() was zero. The gateway itself is native issuance authority; its timelock-held admin and the token owner's arbitrary-minter/upgrade powers are recorded separately."
       },
       {
         "chain": "ethereum",
@@ -90,7 +94,7 @@
             "url": "https://eth.blockscout.com/address/0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2"
           }
         ],
-        "evidence": "At Ethereum block 26098751, the deployment-to-pin MINTER_ROLE RoleGranted log census (23969773 through 26098751, 213 non-overlapping ranges of at most 10,000 blocks) returned ten granted addresses. hasRole(MINTER_ROLE,address) remained true and eth_getCode remained empty for all ten: 0x29f1f862aaed5f77ce23cbf4969269b4e69af1e6, 0xe28f1d45a5a6b436d13c0756af572f245338683d, 0xd316704b9783fdde38839e4a69aa2db4e2606e82, 0xc3a0a22901a7b018b423d4d5425e1f8db1addfa3, 0x4569a33362d2356979c6e2d31421b9d8f0215a5c, 0x5dee2b7bfeeed6c18e6b4c50e32aa890d3844b2c, 0x04053a8f50651832f042ed8938bf427b580061ca, 0x254c8aff4559da3ee52f76a7503bd620777b6d17, 0x14ef18f0b11c0b52f71a2079e686e3d2ecb1490a, and 0x31cf91c38c01e1acfb7e89a34f47516fe5454d23. Verified USDmMinting mint()/mintWETH() enforce signed-order, supported-asset, collateral-transfer and global/per-asset per-block bounds for these callers; they are not arbitrary direct token minters. Signer key custody and whole-claim reconciliation remain unknown, and the owner Safe's arbitrary-minter/upgrade bypass remains unbounded."
+        "evidence": "At Ethereum block 26098751, the deployment-to-pin MINTER_ROLE RoleGranted log census (23969773 through 26098751, 213 non-overlapping ranges of at most 10,000 blocks) returned ten granted addresses. hasRole(MINTER_ROLE,address) remained true and eth_getCode remained empty for all ten: 0x29f1f862aaed5f77ce23cbf4969269b4e69af1e6, 0xe28f1d45a5a6b436d13c0756af572f245338683d, 0xd316704b9783fdde38839e4a69aa2db4e2606e82, 0xc3a0a22901a7b018b423d4d5425e1f8db1addfa3, 0x4569a33362d2356979c6e2d31421b9d8f0215a5c, 0x5dee2b7bfeeed6c18e6b4c50e32aa890d3844b2c, 0x04053a8f50651832f042ed8938bf427b580061ca, 0x254c8aff4559da3ee52f76a7503bd620777b6d17, 0x14ef18f0b11c0b52f71a2079e686e3d2ecb1490a, and 0x31cf91c38c01e1acfb7e89a34f47516fe5454d23. Verified USDmMinting mint()/mintWETH() enforce signed-order, supported-asset, collateral-transfer and global/per-asset per-block bounds for these callers; they are not arbitrary direct token minters. Signer key custody and whole-claim reconciliation remain unknown, and the timelock-held arbitrary-minter/upgrade path, run by the 4-of-8 Safe after 24 hours, and its instant setPeer call remain unbounded."
       },
       {
         "chain": "ethereum",
@@ -98,14 +102,16 @@
         "deploymentRefs": [
           "ethereum:0xec2af1c8b110a61fd9c3fa6a554a031ca9943926"
         ],
-        "label": "USDM Ethereum issuance and token owner Safe (4-of-8)",
+        "label": "USDM 4-of-8 Safe (timelock proposer and instant whitelisted executor)",
         "role": "minter-admin",
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "threshold": 4,
         "signerCount": 8,
+        "timelockDelaySec": 0,
         "safe": {
+          "version": "1.4.1",
           "owners": [
             "0x9be91e640b980184e6bf0f8083f8dff05dd8df3f",
             "0xe3731a0ad5e59c3083fd899e234b7b2361d25b33",
@@ -118,36 +124,86 @@
           ],
           "threshold": 4,
           "enabledModules": [],
-          "observedBlock": 25770585,
+          "guard": "0x74abe7805541c28f31953b3cda9711dc96278d29",
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688503,
           "source": "onchain"
         },
-        "modulesOrGuardsStatus": "none-detected",
+        "modulesOrGuardsStatus": "present",
+        "capDescription": "Proposes to, cancels on and executes the 24-hour owner timelock, and alone can execute its whitelisted calls without delay.",
         "failureDomainKeys": [
           "safe:ethereum:0x141c03abc062a9d5d4238e1666b849c929e53cb2",
+          "contract:ethereum:0xbcfc599bcf30063b5d371a95af7b17c07b95c178",
           "contract:ethereum:0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2",
           "contract:ethereum:0xec2af1c8b110a61fd9c3fa6a554a031ca9943926"
         ],
         "bypassSurfaces": [
-          "The Safe can grant or revoke USDmMinting roles, change supported assets, caps, custodians, whitelists, and the stable-price limit immediately; no on-chain timelock was observed.",
-          "The same Safe owns the Ethereum UUPS token and can add an arbitrary direct minter or replace mint-critical logic through upgradeToAndCall without a timelock."
+          "Without delay: executeWhitelisted can call setPeer on the token, so the Safe can point the token at a LayerZero peer it chooses, and messages from that peer mint USDm with no inbound limit once LayerZero verifies them.",
+          "Without delay: disableMintRedeem, removal of minter, redeemer and collateral-manager roles, revokeRole, benefactor additions and removals and transferToCustody on USDmMinting.",
+          "Direct, not through the timelock: the Safe is the token blacklister and rescue recipient."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770585,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688710,
         "sources": [
           {
             "label": "USDM Ethereum token",
             "url": "https://eth.blockscout.com/address/0xec2af1c8b110a61fd9c3fa6a554a031ca9943926"
           },
           {
-            "label": "USDM Ethereum owner Safe",
+            "label": "USDM Ethereum 4-of-8 Safe",
             "url": "https://eth.blockscout.com/address/0x141c03abc062a9d5d4238e1666b849c929e53cb2"
+          },
+          {
+            "label": "Ethereum USDmMinting verified source and ABI",
+            "url": "https://eth.blockscout.com/address/0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2"
+          },
+          {
+            "label": "EthenaTimelockController verified source (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xbcfc599bcf30063b5d371a95af7b17c07b95c178"
+          }
+        ],
+        "evidence": "At Ethereum block 26688710 the token owner() and USDmMinting default admin were the 86,400-second timelock 0xbcfc599bcf30063b5d371a95af7b17c07b95c178. The 4-of-8 Safe is its proposer, canceller, an executor and its only whitelisted executor, so adding a minter, upgrading the token, granting roles or changing caps waits 24 hours, while setPeer and the listed gateway calls do not. A simulation at that block had the Safe change the peer through executeWhitelisted; a message from the new peer, verified by the token's configured LayerZero receive library, then minted USDm in the same simulation."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xbcfc599bcf30063b5d371a95af7b17c07b95c178",
+        "deploymentRefs": [
+          "ethereum:0xec2af1c8b110a61fd9c3fa6a554a031ca9943926"
+        ],
+        "label": "USDM token owner timelock (24h)",
+        "role": "minter-admin",
+        "authorityType": "timelock",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "contract:ethereum:0xbcfc599bcf30063b5d371a95af7b17c07b95c178",
+          "safe:ethereum:0x141c03abc062a9d5d4238e1666b849c929e53cb2",
+          "contract:ethereum:0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2",
+          "contract:ethereum:0xec2af1c8b110a61fd9c3fa6a554a031ca9943926"
+        ],
+        "bypassSurfaces": [
+          "setPeer on the token is whitelisted: the 4-of-8 Safe executes it without the 24-hour delay, and messages from a peer it chooses mint USDm once LayerZero verifies them.",
+          "On USDmMinting, disableMintRedeem, the role removals, benefactor additions and removals and transferToCustody are also whitelisted and execute without delay. addToBlacklist on the token is whitelisted too but has no effect, because the timelock is not a blacklister; the 4-of-8 Safe blacklists directly."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688710,
+        "sources": [
+          {
+            "label": "EthenaTimelockController verified source (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xbcfc599bcf30063b5d371a95af7b17c07b95c178"
+          },
+          {
+            "label": "USDM Ethereum token",
+            "url": "https://eth.blockscout.com/address/0xec2af1c8b110a61fd9c3fa6a554a031ca9943926"
           },
           {
             "label": "Ethereum USDmMinting verified source and ABI",
             "url": "https://eth.blockscout.com/address/0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2"
           }
         ],
-        "evidence": "At Ethereum block 25770626, USDmMinting.owner() and DEFAULT_ADMIN_ROLE were the Safe 0x141c03abc062a9d5d4238e1666b849c929e53cb2; its admin can grant and revoke MINTER_ROLE and REDEEMER_ROLE and change supported assets, caps, custodians, whitelists, and the stable-price limit immediately. At Ethereum block 25770585, the same Safe was 4-of-8 with the eight owners recorded above and no enabled modules. Direct getGuard() and getFallbackHandler() calls reverted on this Safe implementation, so guard and fallback values are not asserted. The Ethereum token's UUPS authorization is onlyOwner, and the Safe can add an arbitrary direct token minter or replace mint-critical logic without a timelock."
+        "evidence": "At Ethereum block 26688710 this 86,400-second EthenaTimelockController was the token owner(), USDmMinting default admin, gatekeeper and collateral manager, and the token's LayerZero delegate. The 4-of-8 Safe 0x141c03abc062a9d5d4238e1666b849c929e53cb2 is its only proposer, canceller and whitelisted executor; executors are that Safe, 3-of-6 Safe 0xa07591b02fbd07d03df21ed9a574f058bf45c344 and accounts 0x352040dc5f272563a2d6e0ef7abcd567a7440e8f and 0x3d5edb98650537b273e91aa5d873e0280d439e07. Upgrades, addMinter, role grants and cap changes wait 24 hours; the whitelisted calls listed under bypassSurfaces do not."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -164,7 +220,7 @@
           "url": "https://eth.blockscout.com/address/0xec2af1c8b110a61fd9c3fa6a554a031ca9943926"
         },
         {
-          "label": "USDM Ethereum owner Safe",
+          "label": "USDM Ethereum 4-of-8 Safe",
           "url": "https://eth.blockscout.com/address/0x141c03abc062a9d5d4238e1666b849c929e53cb2"
         },
         {
@@ -174,9 +230,13 @@
         {
           "label": "MegaETH bridge documentation",
           "url": "https://docs.megaeth.com/user-guide/bridge.md"
+        },
+        {
+          "label": "EthenaTimelockController verified source (Sourcify)",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xbcfc599bcf30063b5d371a95af7b17c07b95c178"
         }
       ],
-      "evidence": "Canonical-chain review at Ethereum blocks 25770580, 25770585, and 25770626 (2026-08-16): Ethereum 0xec2af1c8b110a61fd9c3fa6a554a031ca9943926 is the verified UUPS xUSDOFTUpgradeable token whose usdm() issuer path is USDmMinting 0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2, and isMinter(USDmMinting) returned true. USDmMinting is a non-proxy collateral/order gateway with active per-asset and global per-block caps, but the common 4-of-8 Safe can change its roles and caps immediately. The same Safe owns the Ethereum token, can add an arbitrary direct token minter, and can replace UUPS mint logic without a timelock; therefore the token-level economic cap remains unbounded despite the ordinary USDmMinting checks. MegaETH 0xfafddbb3fc7688494971a79cc65dca3ef82079e7 is a LayerZero OFT representation with reciprocal peer configuration, not an independently evidenced native issuer; its bridge upgrade, peer, rate-limit, and message-path powers are excluded from Mint Authority and retained in bridgeRouteRisk. Reconciliation of Ethereum native liabilities, MegaETH representation supply, every owner-authorizable minter, and USDm reserves remains unknown, and no independent local supervisor or recurring wrapper-liability attestation was evidenced.",
+      "evidence": "Canonical-chain review at Ethereum blocks 25770580, 25770585, and 25770626 (2026-08-16): Ethereum 0xec2af1c8b110a61fd9c3fa6a554a031ca9943926 is the verified UUPS xUSDOFTUpgradeable token whose usdm() issuer path is USDmMinting 0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2, and isMinter(USDmMinting) returned true. USDmMinting is a non-proxy collateral/order gateway with active per-asset and global per-block caps. At Ethereum block 26688710 (2026-12-22) its admin and the Ethereum token's owner were the 24-hour timelock 0xbcfc599bcf30063b5d371a95af7b17c07b95c178, run by the common 4-of-8 Safe: role grants, cap changes, new direct minters and UUPS upgrades wait 24 hours, while role removals, the gateway kill switch and token setPeer execute without delay. Verified messages from a peer the Safe sets mint USDm outside the gateway, so the token-level economic cap remains unbounded despite the ordinary USDmMinting checks. MegaETH 0xfafddbb3fc7688494971a79cc65dca3ef82079e7 is a LayerZero OFT representation with reciprocal peer configuration, not an independently evidenced native issuer; its bridge upgrade, peer, rate-limit, and message-path powers are excluded from Mint Authority and retained in bridgeRouteRisk. Reconciliation of Ethereum native liabilities, MegaETH representation supply, every owner-authorizable minter, and USDm reserves remains unknown, and no independent local supervisor or recurring wrapper-liability attestation was evidenced.",
       "reviewer": "Codex usdm-mega canonical mint-authority correction",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable"

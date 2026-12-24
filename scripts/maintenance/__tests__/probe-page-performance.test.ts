@@ -23,6 +23,7 @@ describe("production performance probe", () => {
   });
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it("covers scaled desktop widths and a real mobile DPR", () => {
@@ -132,7 +133,7 @@ describe("production performance probe", () => {
     vi.stubEnv("SITE_SESSION_SIGNING_KEY", "probe-test-key");
     const addCookies = vi.fn();
     let now = 0;
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    using _clock = vi.spyOn(Date, "now").mockImplementation(() => now);
     vi.stubGlobal("window", { __pharosPerf: {
       shifts: [{ time: 100, value: 0.6 }], bannerClearAt: null, bannerSeenAt: 10, bannerVisible: true,
     } });
@@ -161,21 +162,16 @@ describe("production performance probe", () => {
     const browser = { newContext: async () => ({
       addCookies, addInitScript: async () => {}, newPage: async () => page, newCDPSession: async () => cdp, close,
     }) };
-    try {
-      const row = await capture(browser, "https://pharos.watch", "/", LONG_DWELL_VIEWPORT, 901_000);
-      expect(row.jsonBytes).toBe(BUDGETS.jsonBytes + 1);
-      expect(row.violations).toEqual([
-        "detail banner still visible at observation end (not proof of a performance defect; inspect producer health)",
-        "1 JSON requests failed",
-      ]);
-      expect(close).toHaveBeenCalledOnce();
-      expect(addCookies).toHaveBeenCalledTimes(2);
-      expect(addCookies.mock.calls[0][0][0]).toMatchObject({ domain: "pharos.watch", path: "/_site-data", secure: true, httpOnly: true, sameSite: "Strict" });
-      expect(addCookies.mock.calls[1][0][0].value).not.toBe(addCookies.mock.calls[0][0][0].value);
-    } finally {
-      clock.mockRestore();
-      vi.unstubAllGlobals();
-    }
+    const row = await capture(browser, "https://pharos.watch", "/", LONG_DWELL_VIEWPORT, 901_000);
+    expect(row.jsonBytes).toBe(BUDGETS.jsonBytes + 1);
+    expect(row.violations).toEqual([
+      "detail banner still visible at observation end (not proof of a performance defect; inspect producer health)",
+      "1 JSON requests failed",
+    ]);
+    expect(close).toHaveBeenCalledOnce();
+    expect(addCookies).toHaveBeenCalledTimes(2);
+    expect(addCookies.mock.calls[0][0][0]).toMatchObject({ domain: "pharos.watch", path: "/_site-data", secure: true, httpOnly: true, sameSite: "Strict" });
+    expect(addCookies.mock.calls[1][0][0].value).not.toBe(addCookies.mock.calls[0][0][0].value);
   });
   it.each([
     { name: "confirms a repeated mobile breach once", mobile: true, cls: 0.12, confirmation: 0.13, banner: false, confirmBanner: false, failsCls: true },
@@ -187,7 +183,7 @@ describe("production performance probe", () => {
     { name: "keeps initial producer failures without blaming CLS or re-capturing", mobile: true, cls: 0.6, confirmation: null, banner: true, confirmBanner: false, failsCls: false },
   ])("$name", async ({ mobile, cls, confirmation, banner, confirmBanner, failsCls }) => {
     let now = 0;
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    using _clock = vi.spyOn(Date, "now").mockImplementation(() => now);
     const close = vi.fn();
     const newContext = vi.fn(async () => {
       const second = newContext.mock.calls.length === 2;
@@ -206,21 +202,16 @@ describe("production performance probe", () => {
         newCDPSession: async () => ({ on: () => {}, send: async () => ({ metrics: [] }) }),
       };
     });
-    try {
-      const viewport = mobile ? VIEWPORTS[4] : VIEWPORTS[0];
-      const row = await capture({ newContext }, "https://pharos.watch", "/", viewport, 30_000);
-      expect(newContext).toHaveBeenCalledTimes(confirmation === null ? 1 : 2);
-      expect(close).toHaveBeenCalledTimes(newContext.mock.calls.length);
-      expect(row.cls).toBe(cls);
-      expect(row.clsConfirmation?.cls ?? null).toBe(confirmation);
-      expect(row.violations.some((failure: string) => failure.startsWith("cls"))).toBe(failsCls);
-      expect(row.violations.some((failure: string) => failure.includes("inspect producer health"))).toBe(banner || confirmBanner);
-      if (confirmation !== null && failsCls) expect(row.violations).toContain(`clsMobile=${cls} (re-capture ${confirmation}) >= 0.1`);
-      expect(row.clsConfirmation?.clsConfirmation).toBeUndefined();
-    } finally {
-      clock.mockRestore();
-      vi.unstubAllGlobals();
-    }
+    const viewport = mobile ? VIEWPORTS[4] : VIEWPORTS[0];
+    const row = await capture({ newContext }, "https://pharos.watch", "/", viewport, 30_000);
+    expect(newContext).toHaveBeenCalledTimes(confirmation === null ? 1 : 2);
+    expect(close).toHaveBeenCalledTimes(newContext.mock.calls.length);
+    expect(row.cls).toBe(cls);
+    expect(row.clsConfirmation?.cls ?? null).toBe(confirmation);
+    expect(row.violations.some((failure: string) => failure.startsWith("cls"))).toBe(failsCls);
+    expect(row.violations.some((failure: string) => failure.includes("inspect producer health"))).toBe(banner || confirmBanner);
+    if (confirmation !== null && failsCls) expect(row.violations).toContain(`clsMobile=${cls} (re-capture ${confirmation}) >= 0.1`);
+    expect(row.clsConfirmation?.clsConfirmation).toBeUndefined();
   });
   it("preserves cache and detects a Pages release transition during the warm visit", async () => {
     const commit = "a".repeat(40);
@@ -243,20 +234,18 @@ describe("production performance probe", () => {
       newCDPSession: async () => ({ on: () => {}, send }),
       newPage: async () => ({ goto, waitForTimeout: async () => {}, evaluate: async (fn: () => unknown) => fn() }),
     }));
-    try {
-      const cold = await capture({ newContext }, "https://pharos.watch", "/", VIEWPORTS[5], 0, false, true, true);
-      expect(newContext).toHaveBeenCalledOnce();
-      expect(goto.mock.calls.map(([url]) => url)).toEqual(["https://pharos.watch/", "about:blank", "https://pharos.watch/"]);
-      expect(send.mock.calls.flat().filter((command) => command === "Network.clearBrowserCache")).toHaveLength(1);
-      expect(get).toHaveBeenCalledTimes(4);
-      expect(get).toHaveBeenCalledWith("https://pharos.watch/__pharos_release.json", expect.any(Object));
-      expect(cold).toMatchObject({ visit: "cold", servedPagesCommit: commit, releaseTransition: "stable", cls: 0.04, violations: [] });
-      expect(cold.warmRepeat).toMatchObject({
-        visit: "warm", servedPagesCommit: null, servedPagesCommitBefore: commit, servedPagesCommitAfter: nextCommit,
-        releaseTransition: "ambiguous", topLayoutShifts: [{ time: 100, value: 0.10, sources: [] }],
-        violations: ["clsMobile=0.1 >= 0.1"],
-      });
-    } finally { vi.unstubAllGlobals(); }
+    const cold = await capture({ newContext }, "https://pharos.watch", "/", VIEWPORTS[5], 0, false, true, true);
+    expect(newContext).toHaveBeenCalledOnce();
+    expect(goto.mock.calls.map(([url]) => url)).toEqual(["https://pharos.watch/", "about:blank", "https://pharos.watch/"]);
+    expect(send.mock.calls.flat().filter((command) => command === "Network.clearBrowserCache")).toHaveLength(1);
+    expect(get).toHaveBeenCalledTimes(4);
+    expect(get).toHaveBeenCalledWith("https://pharos.watch/__pharos_release.json", expect.any(Object));
+    expect(cold).toMatchObject({ visit: "cold", servedPagesCommit: commit, releaseTransition: "stable", cls: 0.04, violations: [] });
+    expect(cold.warmRepeat).toMatchObject({
+      visit: "warm", servedPagesCommit: null, servedPagesCommitBefore: commit, servedPagesCommitAfter: nextCommit,
+      releaseTransition: "ambiguous", topLayoutShifts: [{ time: 100, value: 0.10, sources: [] }],
+      violations: ["clsMobile=0.1 >= 0.1"],
+    });
   });
 
   it.each([0, 100])("requires a rendered banner before attributing CLS to producer health (height %s)", async (height) => {
@@ -275,11 +264,9 @@ describe("production performance probe", () => {
       }),
       newCDPSession: async () => ({ on: () => {}, send: async () => ({ metrics: [] }) }),
     }) };
-    try {
-      const row = await capture(browser, "https://pharos.watch", "/", VIEWPORTS[4], 0);
-      expect(row.bannerVisible).toBe(height > 0);
-      expect(row.violations.some((failure: string) => failure.includes("inspect producer health"))).toBe(height > 0);
-    } finally { vi.unstubAllGlobals(); }
+    const row = await capture(browser, "https://pharos.watch", "/", VIEWPORTS[4], 0);
+    expect(row.bannerVisible).toBe(height > 0);
+    expect(row.violations.some((failure: string) => failure.includes("inspect producer health"))).toBe(height > 0);
   });
 
   function diagnosticHarness(
@@ -328,7 +315,7 @@ describe("production performance probe", () => {
   }
 
   it("retains bounded same-origin scoped error diagnostics without re-fetching or reading success bodies", async () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(0);
+    using _clock = vi.spyOn(Date, "now").mockReturnValue(0);
     vi.stubGlobal("window", { __pharosPerf: { shifts: [], bannerClearAt: null, bannerSeenAt: null, bannerVisible: false } });
     const oversized = `{"error":"Yield coin projection unavailable","reason":"yield-cohort-preparing"}${" ".repeat(MAX_DIAGNOSTIC_BODY_BYTES)}`;
     const harness = diagnosticHarness([
@@ -339,36 +326,31 @@ describe("production performance probe", () => {
       { requestId: "other-origin", url: "https://api.pharos.watch/api/yield-rankings-coin?stablecoin=usdc-circle", status: 503, timestamp: 4 },
       { requestId: "all-cohort", url: "https://pharos.watch/_site-data/report-cards/v9", status: 503, timestamp: 5 },
     ], { bad: { body: oversized } });
-    try {
-      const row = await capture(harness.browser, "https://pharos.watch", "/stablecoin/usdc-circle/", VIEWPORTS[0], 0);
-      expect(harness.goto).toHaveBeenCalledOnce();
-      expect(harness.bodyReads).toEqual(["bad"]);
-      expect(harness.order.indexOf("body:bad")).toBeLessThan(harness.order.indexOf("close"));
-      expect(row.scopedDiagnostics).toEqual([{
-        endpoint: "/_site-data/report-cards/v9-detail",
-        coinId: "usdc-circle",
-        status: 503,
-        reason: "yield-cohort-preparing",
-        reasonMalformed: false,
-        retryAfter: "1",
-        served: { "retry-after": "1", "x-safety-score-generation": "report-cards:v9:v1:abc" },
-        responseTimeMs: 250,
-        body: { status: "read", truncated: true, error: null },
-        capturedAt: expect.any(String),
-        release: captureReleaseIdentity(),
-      }]);
-      expect(row.scopedDiagnosticsOmitted).toBe(0);
-      expect(row.scopedDiagnosticsError).toBeNull();
-      expect(row.v9Requests).toBe(2);
-      expect(row.capturedAt).toEqual(expect.any(String));
-    } finally {
-      clock.mockRestore();
-      vi.unstubAllGlobals();
-    }
+    const row = await capture(harness.browser, "https://pharos.watch", "/stablecoin/usdc-circle/", VIEWPORTS[0], 0);
+    expect(harness.goto).toHaveBeenCalledOnce();
+    expect(harness.bodyReads).toEqual(["bad"]);
+    expect(harness.order.indexOf("body:bad")).toBeLessThan(harness.order.indexOf("close"));
+    expect(row.scopedDiagnostics).toEqual([{
+      endpoint: "/_site-data/report-cards/v9-detail",
+      coinId: "usdc-circle",
+      status: 503,
+      reason: "yield-cohort-preparing",
+      reasonMalformed: false,
+      retryAfter: "1",
+      served: { "retry-after": "1", "x-safety-score-generation": "report-cards:v9:v1:abc" },
+      responseTimeMs: 250,
+      body: { status: "read", truncated: true, error: null },
+      capturedAt: expect.any(String),
+      release: captureReleaseIdentity(),
+    }]);
+    expect(row.scopedDiagnosticsOmitted).toBe(0);
+    expect(row.scopedDiagnosticsError).toBeNull();
+    expect(row.v9Requests).toBe(2);
+    expect(row.capturedAt).toEqual(expect.any(String));
   });
 
   it("records a failed error-body read explicitly and keeps later diagnostics", async () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(0);
+    using _clock = vi.spyOn(Date, "now").mockReturnValue(0);
     vi.stubGlobal("window", { __pharosPerf: { shifts: [], bannerClearAt: null, bannerSeenAt: null, bannerVisible: false } });
     const harness = diagnosticHarness([
       { requestId: "gone", url: "https://pharos.watch/_site-data/yield-rankings-coin?stablecoin=usdc-circle", status: 503, timestamp: 1 },
@@ -377,26 +359,21 @@ describe("production performance probe", () => {
       gone: new Error("No resource with given identifier"),
       malformed: { body: '{"reason":42}' },
     });
-    try {
-      const row = await capture(harness.browser, "https://pharos.watch", "/", VIEWPORTS[0], 0);
-      expect(row.scopedDiagnostics).toHaveLength(2);
-      expect(row.scopedDiagnostics[0]).toMatchObject({
-        endpoint: "/_site-data/yield-rankings-coin", coinId: "usdc-circle",
-        body: { status: "failed", truncated: false, error: "No resource with given identifier" },
-      });
-      expect(row.scopedDiagnostics[1]).toMatchObject({
-        endpoint: "/_site-data/dex-liquidity-coin", coinId: "unknown",
-        reason: null, reasonMalformed: true, body: { status: "read", truncated: false },
-      });
-      expect(harness.close).toHaveBeenCalledOnce();
-    } finally {
-      clock.mockRestore();
-      vi.unstubAllGlobals();
-    }
+    const row = await capture(harness.browser, "https://pharos.watch", "/", VIEWPORTS[0], 0);
+    expect(row.scopedDiagnostics).toHaveLength(2);
+    expect(row.scopedDiagnostics[0]).toMatchObject({
+      endpoint: "/_site-data/yield-rankings-coin", coinId: "usdc-circle",
+      body: { status: "failed", truncated: false, error: "No resource with given identifier" },
+    });
+    expect(row.scopedDiagnostics[1]).toMatchObject({
+      endpoint: "/_site-data/dex-liquidity-coin", coinId: "unknown",
+      reason: null, reasonMalformed: true, body: { status: "read", truncated: false },
+    });
+    expect(harness.close).toHaveBeenCalledOnce();
   });
 
   it("caps error diagnostics per capture and reports the omitted count", async () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(0);
+    using _clock = vi.spyOn(Date, "now").mockReturnValue(0);
     vi.stubGlobal("window", { __pharosPerf: { shifts: [], bannerClearAt: null, bannerSeenAt: null, bannerVisible: false } });
     const total = MAX_DIAGNOSTIC_ERRORS + 5;
     const harness = diagnosticHarness(Array.from({ length: total }, (_, index) => ({
@@ -407,14 +384,9 @@ describe("production performance probe", () => {
     })), Object.fromEntries(Array.from({ length: total }, (_, index) => [
       `bad-${index}`, { body: '{"reason":"yield-cohort-preparing"}' },
     ])));
-    try {
-      const row = await capture(harness.browser, "https://pharos.watch", "/", VIEWPORTS[0], 0);
-      expect(harness.bodyReads).toHaveLength(MAX_DIAGNOSTIC_ERRORS);
-      expect(row.scopedDiagnostics).toHaveLength(MAX_DIAGNOSTIC_ERRORS);
-      expect(row.scopedDiagnosticsOmitted).toBe(5);
-    } finally {
-      clock.mockRestore();
-      vi.unstubAllGlobals();
-    }
+    const row = await capture(harness.browser, "https://pharos.watch", "/", VIEWPORTS[0], 0);
+    expect(harness.bodyReads).toHaveLength(MAX_DIAGNOSTIC_ERRORS);
+    expect(row.scopedDiagnostics).toHaveLength(MAX_DIAGNOSTIC_ERRORS);
+    expect(row.scopedDiagnosticsOmitted).toBe(5);
   });
 });

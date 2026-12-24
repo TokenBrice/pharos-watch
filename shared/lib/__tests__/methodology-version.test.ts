@@ -44,71 +44,36 @@ describe("compareMethodologyVersions", () => {
 });
 
 describe("createMethodologyVersion", () => {
+  const create = (currentVersion: string, changelogPath: string, changelog: ReturnType<typeof entry>[]) =>
+    createMethodologyVersion({ currentVersion, changelogPath, changelog });
+
   it("rejects a third decimal digit on versions activated from 2026-09-07 on", () => {
-    expect(() =>
-      createMethodologyVersion({
-        currentVersion: "9.461",
-        changelogPath: "/methodology/x",
-        changelog: [entry("9.461", 1_788_739_200)],
-      }),
-    ).toThrow(/at most two decimal digits/i);
-    expect(
-      createMethodologyVersion({
-        currentVersion: "9.47",
-        changelogPath: "/methodology/x",
-        changelog: [entry("9.47", 1_788_739_200), entry("9.461", 1_788_509_806)],
-      }).currentVersion,
-    ).toBe("9.47");
+    expect(() => create("9.461", "/methodology/x", [entry("9.461", 1_788_739_200)])).toThrow(/at most two decimal digits/i);
+    expect(create("9.47", "/methodology/x", [entry("9.47", 1_788_739_200), entry("9.461", 1_788_509_806)]).currentVersion).toBe("9.47");
   });
 
   it("resolves to the higher version when two entries share effectiveAt", () => {
     // Regression guard: v3.9 and v3.8 shared effectiveAt=1776211200 and the
     // loop was silently resolving to 3.8. The sort tiebreak must prefer the
     // higher version so the forward loop assigns it last.
-    const methodology = createMethodologyVersion({
-      currentVersion: "3.9",
-      changelogPath: "/foo",
-      changelog: [
-        entry("3.9", 1000),
-        entry("3.8", 1000),
-        entry("3.7", 900),
-      ],
-    });
+    const methodology = create("3.9", "/foo", [entry("3.9", 1000), entry("3.8", 1000), entry("3.7", 900)]);
     expect(methodology.getVersionAt(1000)).toBe("3.9");
     expect(methodology.getVersionAt(999)).toBe("3.7");
   });
 
   it("selects a two-digit major version as the latest changelog entry", () => {
-    const methodology = createMethodologyVersion({
-      currentVersion: "10.0",
-      changelogPath: "/methodology/two-digit-major-test/",
-      changelog: [
-        entry("9.99", 2000),
-        entry("10.0", 3000),
-      ],
-    });
-
+    const methodology = create("10.0", "/methodology/two-digit-major-test/", [entry("9.99", 2000), entry("10.0", 3000)]);
     expect(methodology.versionLabels).toEqual(["v10.0", "v9.99"]);
   });
 
   it("keeps runtime window resolution independent of declaration validation", () => {
-    const methodology = createMethodologyVersion({
-      currentVersion: "1.0",
-      changelogPath: "/methodology/runtime-test/",
-      changelog: [entry("2.0", 1000), entry("1.9", 2000)],
-    });
+    const methodology = create("1.0", "/methodology/runtime-test/", [entry("2.0", 1000), entry("1.9", 2000)]);
     expect(methodology.currentVersion).toBe("1.0");
     expect(methodology.getVersionAt(2000)).toBe("1.9");
   });
 
   it("rejects malformed currentVersion even when the changelog is empty", () => {
-    expect(() =>
-      createMethodologyVersion({
-        currentVersion: "1.0.0",
-        changelogPath: "/methodology/malformed-test/",
-        changelog: [],
-      }),
-    ).toThrow(/two-segment/i);
+    expect(() => create("1.0.0", "/methodology/malformed-test/", [])).toThrow(/two-segment/i);
   });
 
   it("resolves ordinary activation boundaries and the outer timeline", () => {
@@ -151,10 +116,7 @@ describe("Safety Score methodology head entry", () => {
     for (let index = 1; index < SAFETY_SCORE_METHODOLOGY_CHANGELOG.length; index += 1) {
       const newer = SAFETY_SCORE_METHODOLOGY_CHANGELOG[index - 1]!;
       const older = SAFETY_SCORE_METHODOLOGY_CHANGELOG[index]!;
-      expect(
-        compareMethodologyVersions(newer.version, older.version),
-        `${newer.version} must sort after ${older.version}`,
-      ).toBeGreaterThan(0);
+      expect(compareMethodologyVersions(newer.version, older.version), `${newer.version} must sort after ${older.version}`).toBeGreaterThan(0);
     }
   });
 });
@@ -201,14 +163,8 @@ describe("methodology registry", () => {
       for (let index = 1; index < methodology.entries.length; index += 1) {
         const newer = methodology.entries[index - 1]!;
         const older = methodology.entries[index]!;
-        expect(
-          newer.date >= older.date,
-          `${methodology.key}: ${newer.version} (${newer.date}) must not precede ${older.version} (${older.date})`,
-        ).toBe(true);
-        expect(
-          newer.effectiveAt >= older.effectiveAt,
-          `${methodology.key}: ${newer.version} must not activate before ${older.version}`,
-        ).toBe(true);
+        expect(newer.date >= older.date, `${methodology.key}: ${newer.version} (${newer.date}) must not precede ${older.version} (${older.date})`).toBe(true);
+        expect(newer.effectiveAt >= older.effectiveAt, `${methodology.key}: ${newer.version} must not activate before ${older.version}`).toBe(true);
       }
       const highestAt = (cut: number) => (versionsByCut.get(cut) ?? []).reduce((highest, version) =>
         compareMethodologyVersions(version, highest) > 0 ? version : highest);
@@ -274,5 +230,7 @@ describe("liquidity TVL-basis break list", () => {
     expect(liquidityTvlBasisEpoch("7.65")).toBe(liquidityTvlBasisEpoch("7.64") + 1);
     expect(liquidityTvlBasisEpoch("7.66")).toBe(liquidityTvlBasisEpoch("7.65") + 1);
     expect(liquidityTvlBasisEpoch("7.67")).toBe(liquidityTvlBasisEpoch("7.66") + 1);
+    expect(liquidityTvlBasisEpoch("7.68")).toBe(liquidityTvlBasisEpoch("7.67") + 1);
+    expect(liquidityTvlBasisEpoch("7.70")).toBe(liquidityTvlBasisEpoch("7.69") + 1);
   });
 });

@@ -3,7 +3,7 @@
   "name": "BANCOMAT Coin",
   "symbol": "EUR-BANCOMAT",
   "brand": "BANCOMAT",
-  "oneLiner": "BANCOMAT Coin is BANCOMAT's planned euro stablecoin to be issued by FlowPay on Arbitrum in early 2027, pending regulatory authorization.",
+  "oneLiner": "BANCOMAT Coin is BANCOMAT's planned euro stablecoin to be issued by Banca d'Italia-authorised EMI FlowPay on Arbitrum in early 2027.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "EUR",
@@ -30,14 +30,15 @@
   ],
   "jurisdiction": {
     "country": "Italy",
-    "regulator": "Banca d'Italia"
+    "regulator": "Banca d'Italia",
+    "license": "Electronic money institution (IMEL), authorised 2026-12-17"
   },
   "custodyModel": "unknown",
   "status": "pre-launch",
   "announcedDate": "2026-11-24",
   "expectedLaunchDate": "2027-Q1",
   "launchPhase": "announced",
-  "launchPhaseDetail": "BANCOMAT S.p.A. formally unveiled BANCOMAT Coin (formerly developed under the working title EUR.BANK) on November 24, 2026. Initial issuance is assigned to wholly owned Italian fintech subsidiary FlowPay (acquired July 22, 2025 with Bank of Italy approval), targeting market entry in the first months of 2027 subject to completion of the regulatory authorization process. Arbitrum (developed by Offchain Labs) will provide public blockchain infrastructure alongside Italian ecosystem partners Hercle, Young Platform, CheckSig, and Conio, following technical trials with nine Italian banks. EUR-BANCOMAT is Pharos's descriptive display label because no exchange ticker is published; no mainnet Arbitrum contract is deployed.",
+  "launchPhaseDetail": "BANCOMAT S.p.A. formally unveiled BANCOMAT Coin (formerly developed under the working title EUR.BANK) on November 24, 2026. Initial issuance is assigned to wholly owned Italian fintech subsidiary FlowPay (acquired July 22, 2025 with Bank of Italy approval). On December 17, 2026, FlowPay announced that Banca d'Italia authorised it to operate as an electronic money institution (IMEL), the stated regulatory step towards issuing BANCOMAT Coin; FlowPay's homepage footer had not yet updated from 'payment institution' as of December 20, 2026. Market entry remains targeted for early 2027, with Arbitrum (developed by Offchain Labs) providing public blockchain infrastructure alongside Italian ecosystem partners Hercle, Young Platform, CheckSig, and Conio, following technical trials with nine Italian banks. EUR-BANCOMAT is Pharos's descriptive display label because no exchange ticker is published; no mainnet Arbitrum contract or MiCA white paper is published yet.",
   "featuredContent": [
     {
       "type": "article",
@@ -73,6 +74,13 @@
       "title": "BANCOMAT unveils BANCOMAT Coin name, FlowPay issuer role, and Arbitrum rail",
       "description": "BANCOMAT unveils BANCOMAT Coin and its logo, confirming initial issuance by subsidiary FlowPay, public-chain infrastructure on Arbitrum, partners Young Platform, CheckSig, Conio, and Hercle, and a target launch in early 2027 pending regulatory authorization.",
       "sourceUrl": "https://bancomat.it/en/press-releases/nasce-bancomat-coin-la-nuova-stablecoin-in-euro"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "regulatory",
+      "title": "Banca d'Italia authorises FlowPay as an electronic money institution (IMEL)",
+      "description": "FlowPay announces Banca d'Italia authorisation to operate as an electronic money institution (IMEL), the stated regulatory prerequisite for issuing BANCOMAT Coin in early 2027.",
+      "sourceUrl": "https://blog.flowpay.it/fintech-blog/flowpay-ottiene-lautorizzazione-come-istituto-di-moneta-elettronica/"
     }
   ]
 }

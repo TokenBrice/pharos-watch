@@ -6,11 +6,12 @@ import { shouldAttemptFetch, recordOutcome, settleHalfOpenNeutral, type CircuitO
 import { DS_CHAIN_MAP } from "../../lib/chain-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
-import { dsRateLimit, fetchDsTokenPairsWithStatus, getDsTrackedTokenPriceUsd } from "../../lib/dexscreener";
+import { dsRateLimit, fetchDsTokenPairsWithStatus, getDsTrackedTokenPriceUsd, type DsPair } from "../../lib/dexscreener";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { getGtDexQuality } from "../dex-liquidity/pool-normalization";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { isPlausibleDexObservationPrice } from "../dex-liquidity/price-sanity";
+import { resolvePairViewPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
+import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import { DISCOVERY_STAGE_TIMEOUT_MS, type CrawlStageContext, toStagedPool } from "./staged-pool";
 import { makeDexDeploymentProviderCheck, type DexDeploymentProviderCheck } from "./types";
 
@@ -106,6 +107,45 @@ export async function finalizeDexScreenerDiscoveryRun(
   runState.outcomeRecorded = true;
 }
 
+/**
+ * One multi-token pool arrives as one row per token pair, each valued at its own
+ * two sides. Fold them into one row at the whole pool value: every distinct
+ * token's side once. Pair volumes are separate trades and add up. If a side
+ * cannot be read, the deepest pair stays as a lower bound.
+ */
+function collapsePairViews(pairs: readonly DsPair[], chain: string): DsPair[] {
+  const collapsed: DsPair[] = [];
+  const viewsByPool = new Map<string, DsPair[]>();
+  for (const pair of pairs) {
+    const poolId = resolvePairViewPoolId(chain, pair.pairAddress ?? "", pair.baseToken?.address, pair.quoteToken?.address);
+    if (poolId && pair.liquidity != null && pair.liquidity.usd >= 0) viewsByPool.set(poolId, [...(viewsByPool.get(poolId) ?? []), pair]);
+    else collapsed.push(pair);
+  }
+  for (const [poolId, views] of viewsByPool) {
+    const deepest = views.reduce((best, pair) => pair.liquidity!.usd > best.liquidity!.usd ? pair : best);
+    const sideUsd = new Map<string, number>();
+    for (const { liquidity, priceUsd, baseToken, quoteToken } of views) {
+      const baseUsd = liquidity!.base * Number(priceUsd ?? NaN);
+      for (const [token, usd] of [[baseToken.address, baseUsd], [quoteToken.address, liquidity!.usd - baseUsd]] as const) {
+        const key = canonicalExitRouteScopedId(chain, token);
+        if (!sideUsd.has(key)) sideUsd.set(key, usd);
+      }
+    }
+    const sides = [...sideUsd.values()];
+    const wholeUsd = sides.every((usd) => usd >= 0) ? sides.reduce((sum, usd) => sum + usd, 0) : 0;
+    const volumes = views.flatMap((pair) => pair.volume != null && pair.volume.h24 >= 0 ? [pair.volume.h24] : []);
+    collapsed.push({
+      ...deepest,
+      pairAddress: poolId,
+      liquidity: { ...deepest.liquidity!, usd: Math.max(wholeUsd, deepest.liquidity!.usd) },
+      volume: deepest.volume && volumes.length > 0
+        ? { ...deepest.volume, h24: volumes.reduce((sum, volume) => sum + volume, 0) }
+        : deepest.volume,
+    });
+  }
+  return collapsed;
+}
+
 export async function crawlDexScreenerPoolsStage({
   db,
   targets,
@@ -193,17 +233,35 @@ export async function crawlDexScreenerPoolsStage({
       }
       runState.successfulRequests++;
       let observedPoolCount = 0;
-      let unreadableLiquidityCount = 0;
+      let unreadablePairCount = 0;
+      let providerReturnedRows = 0;
 
-      for (const pair of result.pairs) {
+      for (const pair of collapsePairViews(result.pairs, chain)) {
         // An absent liquidity reading is unreadable evidence, not a measured
         // sub-$1K pool: it degrades the check instead of certifying an empty
         // census (deployment-outcomes exhaustive authority).
         const liquidityUsd = pair.liquidity?.usd;
         if (typeof liquidityUsd !== "number" || !Number.isFinite(liquidityUsd) || liquidityUsd < 0) {
-          unreadableLiquidityCount++;
+          unreadablePairCount++;
           continue;
         }
+        const poolAddress = canonicalExitRouteScopedId(chain, pair.pairAddress ?? "");
+        const dexId = pair.dexId;
+        const baseAddr = canonicalExitRouteScopedId(chain, pair.baseToken?.address ?? "");
+        const quoteAddr = canonicalExitRouteScopedId(chain, pair.quoteToken?.address ?? "");
+        if (!poolAddress || !dexId || !baseAddr || !quoteAddr) {
+          unreadablePairCount++;
+          logWorkerEventArgs("handler", "warn", `[dex-discovery] dexscreener malformed pair for ${chain}:${address}`, {
+            pairAddress: pair.pairAddress ?? null,
+            dexId: pair.dexId ?? null,
+            baseToken: pair.baseToken?.address ?? null,
+            quoteToken: pair.quoteToken?.address ?? null,
+          });
+          continue;
+        }
+        const { side, priceUsd } = getDsTrackedTokenPriceUsd(pair, address, chain);
+        if (!side) continue;
+        providerReturnedRows++;
         if (liquidityUsd < 1_000) continue;
 
         // DEC-19: an absent or invalid 24h volume is no reading (null, stored
@@ -213,24 +271,9 @@ export async function crawlDexScreenerPoolsStage({
         if (!(vol24h != null && vol24h > 0) && liquidityUsd < 10_000) continue;
         if (vol24h != null && liquidityUsd > 0 && vol24h / liquidityUsd > 50) continue;
 
-        const poolAddress = canonicalExitRouteScopedId(chain, pair.pairAddress ?? "");
-        const dexId = pair.dexId;
-        const baseAddr = canonicalExitRouteScopedId(chain, pair.baseToken?.address ?? "");
-        const quoteAddr = canonicalExitRouteScopedId(chain, pair.quoteToken?.address ?? "");
-        if (!poolAddress || !dexId || !baseAddr || !quoteAddr) {
-          logWorkerEventArgs("handler", "warn", `[dex-discovery] dexscreener malformed pair for ${chain}:${address}`, {
-            pairAddress: pair.pairAddress ?? null,
-            dexId: pair.dexId ?? null,
-            baseToken: pair.baseToken?.address ?? null,
-            quoteToken: pair.quoteToken?.address ?? null,
-          });
-          continue;
-        }
         if (isBlockedDexId(dexId)) continue;
 
         const poolId = canonicalExitRouteScopedKey(chain, poolAddress);
-        const { side, priceUsd } = getDsTrackedTokenPriceUsd(pair, address, chain);
-        if (!side) continue;
         observedPoolCount++;
         if (context.hasKnownPool(poolId)) continue;
 
@@ -246,9 +289,10 @@ export async function crawlDexScreenerPoolsStage({
             volume24h: vol24h,
             qualityMultiplier: getGtDexQuality(dexId),
             poolType:
-              pair.labels?.includes("CLMM") || pair.labels?.includes("V3")
+              // The API returns both "v3" and "V3".
+              pair.labels?.some((label) => /^(?:clmm|v3)$/i.test(label))
                 ? "ds-concentrated"
-                : pair.labels?.includes("StableSwap")
+                : pair.labels?.some((label) => /^stableswap$/i.test(label))
                   ? "ds-stableswap"
                   : "ds-amm",
             feeTier: null,
@@ -271,12 +315,12 @@ export async function crawlDexScreenerPoolsStage({
           context.hasUsablePoolPrice = true;
         }
       }
-      const degraded = result.degraded === true || unreadableLiquidityCount > 0;
+      const degraded = result.degraded === true || unreadablePairCount > 0;
       providerChecks.push(makeDexDeploymentProviderCheck(
         { chain, address },
         "dexscreener",
         degraded ? "degraded" : "success",
-        { observedPoolCount, ...(degraded ? { retryable: true } : {}) },
+        { observedPoolCount, providerReturnedRows, ...(degraded ? { retryable: true } : {}) },
       ));
     } catch (err) {
       if (context.signal?.aborted) throw err;

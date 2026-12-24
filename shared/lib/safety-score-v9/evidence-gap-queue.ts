@@ -1,21 +1,13 @@
 import {
-  V9EvidenceGapQueueCoreV1Schema,
-  V9EvidenceGapQueueCoreV2Schema,
   V9EvidenceGapQueueCoreV3Schema,
-  V9EvidenceGapQueueV1Schema,
-  V9EvidenceGapQueueV2Schema,
   V9EvidenceGapQueueV3Schema,
   type V9EvidenceGapAction,
   type V9EvidenceGapDocumentation,
   type V9EvidenceGapMaterialityV1,
   type V9EvidenceGapPolicyBindingIssue,
-  type V9EvidenceGapQueueCoreV1,
-  type V9EvidenceGapQueueCoreV2,
   type V9EvidenceGapQueueCoreV3,
   type V9EvidenceGapBridgeJoinV1,
-  type V9EvidenceGapQueueEntryV2,
   type V9EvidenceGapQueueEntryV3,
-  type V9EvidenceGapQueue,
   type V9EvidenceGapQueueV3,
   type V9EvidenceGapReviewState,
   type V9EvidenceGapSupplyWeightV1,
@@ -39,8 +31,6 @@ import { classifyV9DocumentationGap } from "./documentation";
 import { deepFreeze } from "../../types/safety-score-v9-immutable";
 import { parseIsoDateOrUtcInstantSec } from "../../types/date-primitives";
 
-const V9_EVIDENCE_GAP_QUEUE_DIGEST_DOMAIN_V1 = "safety-score-v9.evidence-gap-queue.v1";
-const V9_EVIDENCE_GAP_QUEUE_DIGEST_DOMAIN_V3 = "safety-score-v9.evidence-gap-queue.v3";
 const V9_EVIDENCE_GAP_QUEUE_DIGEST_DOMAIN_V4 = "safety-score-v9.evidence-gap-queue.v4";
 const V9_EVIDENCE_GAP_QUEUE_KEY_DOMAIN_V3 = "safety-score-v9.evidence-gap-key.v3";
 
@@ -255,17 +245,17 @@ function queueKey(asset: V9AssetFactsV3, gap: V9FactGapV3): string {
   );
 }
 
-function severityRank(value: V9EvidenceGapQueueEntryV2["releaseSeverity"]): number {
+function severityRank(value: V9EvidenceGapQueueEntryV3["releaseSeverity"]): number {
   return value === "release-blocker" ? 0 : value === "review-required" ? 1 : 2;
 }
 
-function priorityWeight(entry: Omit<V9EvidenceGapQueueEntryV2, "priority">): number {
+function priorityWeight(entry: Omit<V9EvidenceGapQueueEntryV3, "priority">): number {
   return entry.supplyWeight.materialityWeightedUsd ?? entry.supplyWeight.canonicalUsd ?? -1;
 }
 
 function comparePriority(
-  left: Omit<V9EvidenceGapQueueEntryV2, "priority">,
-  right: Omit<V9EvidenceGapQueueEntryV2, "priority">,
+  left: Omit<V9EvidenceGapQueueEntryV3, "priority">,
+  right: Omit<V9EvidenceGapQueueEntryV3, "priority">,
 ): number {
   return (
     severityRank(left.releaseSeverity) - severityRank(right.releaseSeverity) ||
@@ -284,49 +274,9 @@ function countBy<T extends string>(values: readonly T[]): Array<{ key: T; count:
     .sort((left, right) => compareText(left.key, right.key));
 }
 
-function computeV9EvidenceGapQueueV1Digest(core: V9EvidenceGapQueueCoreV1): string {
-  const parsed = V9EvidenceGapQueueCoreV1Schema.parse(core);
-  return sha256Hex(stableJsonStringifyV1({ domain: V9_EVIDENCE_GAP_QUEUE_DIGEST_DOMAIN_V1, queue: parsed }));
-}
-
-function computeV9EvidenceGapQueueV2Digest(core: V9EvidenceGapQueueCoreV2): string {
-  const parsed = V9EvidenceGapQueueCoreV2Schema.parse(core);
-  return sha256Hex(stableJsonStringifyV1({ domain: V9_EVIDENCE_GAP_QUEUE_DIGEST_DOMAIN_V3, queue: parsed }));
-}
-
 function computeV9EvidenceGapQueueV3Digest(core: V9EvidenceGapQueueCoreV3): string {
   const parsed = V9EvidenceGapQueueCoreV3Schema.parse(core);
   return sha256Hex(stableJsonStringifyV1({ domain: V9_EVIDENCE_GAP_QUEUE_DIGEST_DOMAIN_V4, queue: parsed }));
-}
-
-function assertQueueDigest(queueDigest: string, expected: string): void {
-  if (queueDigest !== expected) {
-    throw new Error(`Safety Score v9 evidence-gap queue digest ${queueDigest} does not match ${expected}`);
-  }
-}
-
-export function parseV9EvidenceGapQueue(input: unknown): V9EvidenceGapQueue {
-  const schemaVersion =
-    input !== null && typeof input === "object" ? (input as { schemaVersion?: unknown }).schemaVersion : undefined;
-  if (schemaVersion === 1) {
-    const parsed = V9EvidenceGapQueueV1Schema.parse(input);
-    const { queueDigest, ...core } = parsed;
-    assertQueueDigest(queueDigest, computeV9EvidenceGapQueueV1Digest(core));
-    return parsed;
-  }
-  if (schemaVersion === 3) {
-    const parsed = V9EvidenceGapQueueV2Schema.parse(input);
-    const { queueDigest, ...core } = parsed;
-    assertQueueDigest(queueDigest, computeV9EvidenceGapQueueV2Digest(core));
-    return parsed;
-  }
-  if (schemaVersion === 4) {
-    const parsed = V9EvidenceGapQueueV3Schema.parse(input);
-    const { queueDigest, ...core } = parsed;
-    assertQueueDigest(queueDigest, computeV9EvidenceGapQueueV3Digest(core));
-    return parsed;
-  }
-  throw new Error(`Unsupported Safety Score v9 evidence-gap queue schema version: ${String(schemaVersion)}`);
 }
 
 /**

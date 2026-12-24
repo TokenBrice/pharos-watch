@@ -2,8 +2,8 @@ import { SITE_DATA_REQUEST_SAMPLES } from "@shared/lib/pages-storage";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 import {
   REQUEST_ATTRIBUTION_BUCKET_SEC,
-  REQUEST_ATTRIBUTION_PRUNE_INTERVAL_SEC,
-  REQUEST_ATTRIBUTION_RETENTION_DAYS,
+  REQUEST_ATTRIBUTION_BATCH_SIZE,
+  REQUEST_ATTRIBUTION_FLUSH_DELAY_MS,
   type ApiRequestRouteMetric,
   type BufferedAttributionEntry,
   createBufferedAttributionRecorder,
@@ -17,9 +17,6 @@ import type {
 
 export { isRequestSourceAttributionDisabled } from "@shared/lib/request-attribution";
 
-const REQUEST_ATTRIBUTION_RETENTION_SEC = REQUEST_ATTRIBUTION_RETENTION_DAYS * 24 * 60 * 60;
-const REQUEST_ATTRIBUTION_FLUSH_DELAY_MS = 10;
-const REQUEST_ATTRIBUTION_BATCH_SIZE = 50;
 
 interface BufferedSiteDataRequestAttribution extends BufferedAttributionEntry {
   deliveryPath: SiteDataRequestDeliveryPath;
@@ -30,10 +27,7 @@ interface BufferedSiteDataRequestAttribution extends BufferedAttributionEntry {
 const siteDataRequestRecorder = createBufferedAttributionRecorder<BufferedSiteDataRequestAttribution, D1Database>({
   batchSize: REQUEST_ATTRIBUTION_BATCH_SIZE,
   flushDelayMs: REQUEST_ATTRIBUTION_FLUSH_DELAY_MS,
-  pruneIntervalSec: REQUEST_ATTRIBUTION_PRUNE_INTERVAL_SEC,
-  retentionSec: REQUEST_ATTRIBUTION_RETENTION_SEC,
   insertSql: SITE_DATA_REQUEST_SAMPLES.insertSql,
-  pruneSql: [],
   logLabel: "site-data",
   buildKey: (entry) => `${entry.bucketStart}\t${entry.route.routeKey}\t${entry.deliveryPath}\t${entry.upstreamLane}\t${entry.sampleInverseRate}`,
   bindInsertParams: (entry) => [
@@ -75,6 +69,5 @@ export async function recordSiteDataRequest(
       sampleInverseRate,
       requestCount: 1,
     },
-    nowSec,
   );
 }

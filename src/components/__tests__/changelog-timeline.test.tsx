@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { ChangelogTimeline } from "@/components/methodology-history/changelog-timeline";
 import { changelogs } from "@/data/changelogs";
 import {
@@ -10,8 +10,6 @@ import {
   getAdjacentChangelogMonths,
   summarizeChangelogEntries,
 } from "@/lib/changelog-history";
-
-afterEach(cleanup);
 
 describe("ChangelogTimeline partitions", () => {
   it("renders only the recent partition, not hidden historical bodies", () => {

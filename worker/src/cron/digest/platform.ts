@@ -205,6 +205,7 @@ export async function finalizeDigestCronResult(
   const channels = {
     twitter: {
       status: options.publication.tweetStatus,
+      replyStatus: options.publication.replyStatus,
       disposition: options.publication.dispositions.twitter,
       missingCredentialNames: options.credentialDiagnostics.twitterMissing ?? [],
     },
@@ -428,10 +429,6 @@ export function classifyDigestChannelStatus(status: string): DigestChannelDispos
 
   if (status === "skipped: no-creds") return "not-configured";
   if (status === "outbox-sent") return "delivered";
-  // Telegram's transport helper predates the shared `skipped:` grammar and
-  // still emits this legacy value when credentials are absent.
-  if (status === "no-creds") return "not-configured";
-
   return "terminal-unsent";
 }
 
@@ -499,19 +496,19 @@ export async function insertDigestRecord(options: InsertDigestRecordOptions): Pr
   options.onStored?.();
 }
 
-export function didDigestChannelDeliver(status: string): boolean {
-  return classifyDigestChannelStatus(status) === "delivered";
-}
-
 export async function runDigestChannelDelivery<TCreds>(
   options: RunDigestChannelDeliveryOptions<TCreds>,
 ): Promise<string> {
   if (!options.creds) {
     return "skipped: no-creds";
   }
-  const allowed = await shouldAttemptFetch(options.db, options.circuitSource);
-  if (!allowed) {
-    return "skipped: circuit-open";
+  try {
+    if (!await shouldAttemptFetch(options.db, options.circuitSource)) return "skipped: circuit-open";
+  } catch (error) {
+    recordCronFailure(options.logPrefix, error, {
+      metadata: { stage: "channel-permit", channel: options.channelLabel, fatal: false },
+    });
+    return "queued: transport-control-unavailable";
   }
 
   try {

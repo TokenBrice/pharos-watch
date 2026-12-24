@@ -1,7 +1,6 @@
 import {
   encodeFunctionData,
   formatUnits,
-  isHex,
   keccak256,
   parseAbi,
   sha256,
@@ -10,15 +9,21 @@ import {
 } from "viem";
 import type { Address, Hex } from "viem";
 import {
+  compareEvidence,
+  comparePublishedFigure,
   memoizeRead,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
   requireScenarioChain,
   scenarioDocumentWatch,
+  scenarioNormalizedDocumentWatch,
+  scenarioRecordedExposureMatch,
+  scenarioRecordedFigure,
   scenarioSourceAddress,
+  scenarioSourceBlock,
+  simulateScenarioCall,
   type ScenarioCheck,
   type ScenarioCheckContext,
-  type ScenarioCheckValue,
-  type ScenarioCheckVerdict,
-  type ScenarioDocument,
 } from "./context";
 
 const ERC1967_IMPLEMENTATION_SLOT: Hex =
@@ -88,141 +93,27 @@ const TRANSPARENCY_SOURCE = "transparency-page";
 const LIVE_BALANCES_STAMP =
   /Balances Total Circulating RLUSD \$[\d.,]+[BMK]? RLUSD Reserve Funds \$[\d.,]+[BMK]? As of \d{1,2}\/\d{1,2}\/\d{4}/g;
 
-function withoutLiveBalancesStamp(document: ScenarioDocument): ScenarioDocument {
-  if (document.sourceId !== TRANSPARENCY_SOURCE || !document.fingerprint || document.normalizedText === undefined) {
-    return document;
-  }
-  const normalizedText = document.normalizedText.replace(
-    LIVE_BALANCES_STAMP,
-    "Balances Total Circulating RLUSD <live> RLUSD Reserve Funds <live> As of <date>",
-  );
-  return {
-    ...document,
-    normalizedText,
-    fingerprint: {
-      ...document.fingerprint,
-      contentHash: `live-balances-removed:${sha256(stringToBytes(normalizedText)).slice(2)}`,
-    },
-  };
-}
-
 function transparencyDocumentWatch(...args: Parameters<typeof scenarioDocumentWatch>): ScenarioCheck {
-  const watch = scenarioDocumentWatch(...args);
-  return {
-    ...watch,
-    run: (context) =>
-      watch.run(
-        context.documentWatch
-          ? {
-              ...context,
-              documentWatch: {
-                recorded: context.documentWatch.recorded.map(withoutLiveBalancesStamp),
-                fetched: context.documentWatch.fetched.map(withoutLiveBalancesStamp),
-              },
-            }
-          : context,
-      ),
-  };
+  return scenarioNormalizedDocumentWatch(
+    {
+      sourceId: TRANSPARENCY_SOURCE,
+      pattern: LIVE_BALANCES_STAMP,
+      replacement: "Balances Total Circulating RLUSD <live> RLUSD Reserve Funds <live> As of <date>",
+      hashPrefix: "live-balances-removed",
+      hashText: (normalizedText) => sha256(stringToBytes(normalizedText)).slice(2),
+    },
+    ...args,
+  );
 }
 
-function baselineBlock(context: ScenarioCheckContext): bigint {
-  const block = context.record.sources.find((entry) => entry.id === "rlusd-token")?.block;
-  if (block === undefined) throw new Error("RLUSD token baseline block is missing");
-  return BigInt(block);
-}
-
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string): ScenarioCheckVerdict {
-  return {
-    verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" : "changed",
-    observed,
-    recorded,
-    reason,
-  };
-}
-
-function recordedFigure(context: ScenarioCheckContext, label: string): string {
-  const figure = context.record.keyFigures.find((entry) => entry.label === label)?.value;
-  if (!figure) throw new Error(`Missing recorded key figure: ${label}`);
-  return figure;
-}
-
-function recordedExposure(context: ScenarioCheckContext, label: string, expression: RegExp): string {
-  const detail = context.record.exposure.find((entry) => entry.label === label)?.detail;
-  const figure = detail?.match(expression)?.[1];
-  if (!figure) throw new Error(`Cannot parse recorded exposure: ${label}`);
-  return figure;
-}
-
-function comparePublished(amount: bigint, figure: string, decimals: number): ScenarioCheckVerdict {
-  const match = figure.match(/^(\d+)\.(\d+)([BM])?\b/);
-  if (!match) throw new Error(`Cannot parse recorded numeric figure: ${figure}`);
-  const exponent = decimals + (match[3] === "B" ? 9 : match[3] === "M" ? 6 : 0) - match[2].length;
-  if (exponent < 0) throw new Error(`Recorded figure exceeds available token precision: ${figure}`);
-  const unit = 10n ** BigInt(exponent);
-  const expected = BigInt(match[1] + match[2]);
-  const rounded = (amount + unit / 2n) / unit;
-  return {
-    verdict: rounded === expected ? "holds" : "changed",
-    observed: formatUnits(amount, decimals),
-    recorded: figure,
-    reason: "Compared at published rounding precision; routine supply and pool inventory movement is informational.",
-  };
-}
-
-function isExecutionRevert(error: unknown): boolean {
-  let current: unknown = error;
-  const visited = new Set<unknown>();
-  while (current && typeof current === "object" && !visited.has(current)) {
-    visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; cause?: unknown };
-    if (entry.name === "ExecutionRevertedError" || entry.code === 3 || /execution reverted/i.test(entry.details ?? "")) {
-      return true;
-    }
-    current = entry.cause;
-  }
-  return false;
-}
-
-async function readStoredAddress(
-  context: ScenarioCheckContext,
-  address: Address,
-  slot: Hex,
-  blockNumber: bigint,
-): Promise<Address> {
-  const { client } = requireScenarioChain(context, 1);
-  const word = await client.getStorageAt({ address, slot, blockNumber });
-  if (!word || !/^0x0{24}[\da-f]{40}$/i.test(word)) {
-    throw new Error(`Storage word unavailable or non-address at ${address} slot ${slot} block ${blockNumber}`);
-  }
-  return `0x${word.slice(-40).toLowerCase()}` as Address;
-}
-
-async function readCodeHash(context: ScenarioCheckContext, address: Address, blockNumber: bigint): Promise<Hex> {
-  const { client } = requireScenarioChain(context, 1);
-  const code = await client.getBytecode({ address, blockNumber });
-  if (!isHex(code, { even: true }) || code === "0x") {
-    throw new Error(`Contract bytecode unavailable or empty at ${address} block ${blockNumber}`);
-  }
-  return keccak256(code);
-}
-
-/** eth_call probe: deterministic revert is an observation; RPC/network failures throw (unavailable). */
-async function simulateCall(
-  context: ScenarioCheckContext,
-  account: Address,
-  to: Address,
-  data: Hex,
-  blockNumber: bigint,
-): Promise<"call succeeded" | "execution reverted"> {
-  const { client } = requireScenarioChain(context, 1);
-  try {
-    await client.call({ account, to, data, blockNumber });
-    return "call succeeded";
-  } catch (error) {
-    if (!isExecutionRevert(error)) throw error;
-    return "execution reverted";
-  }
-}
+const comparePublished = (amount: bigint, figure: string, decimals: number) =>
+  comparePublishedFigure(
+    amount,
+    figure,
+    decimals,
+    formatUnits,
+    "Compared at published rounding precision; routine supply and pool inventory movement is informational.",
+  );
 
 type MultiSignSnapshot = {
   address: Address;
@@ -268,7 +159,7 @@ function readMultiSign(context: ScenarioCheckContext, address: Address, blockNum
   return memoizeRead(context, `rlusd:1:${blockNumber}:multisig:${normalized}`, async () => {
     const { client } = requireScenarioChain(context, 1);
     const [codeHash, quorum, signers] = await Promise.all([
-      readCodeHash(context, normalized, blockNumber),
+      readScenarioCodeHash(context, 1, normalized, blockNumber, keccak256),
       client.readContract({ address: normalized, abi: multiSignAbi, functionName: "quorum", blockNumber }),
       client.readContract({ address: normalized, abi: multiSignAbi, functionName: "signers", blockNumber }),
     ]);
@@ -307,11 +198,11 @@ function readTokenControlPlane(context: ScenarioCheckContext, blockNumber: bigin
     const nttGateway = scenarioSourceAddress(context.record, "ntt-gateway");
 
     const [proxyCodeHash, implementation, adminSlot] = await Promise.all([
-      readCodeHash(context, token, blockNumber),
-      readStoredAddress(context, token, ERC1967_IMPLEMENTATION_SLOT, blockNumber),
-      readStoredAddress(context, token, ERC1967_ADMIN_SLOT, blockNumber),
+      readScenarioCodeHash(context, 1, token, blockNumber, keccak256),
+      readScenarioStoredAddress(context, 1, token, ERC1967_IMPLEMENTATION_SLOT, blockNumber),
+      readScenarioStoredAddress(context, 1, token, ERC1967_ADMIN_SLOT, blockNumber),
     ]);
-    const implementationCodeHash = await readCodeHash(context, implementation, blockNumber);
+    const implementationCodeHash = await readScenarioCodeHash(context, 1, implementation, blockNumber, keccak256);
 
     const [defaultAdminRole, minterRole, pauserRole, clawbackerRole, upgraderRole] = await Promise.all([
       client.readContract({ address: token, abi: tokenAbi, functionName: "DEFAULT_ADMIN_ROLE", blockNumber }),
@@ -437,7 +328,7 @@ const checks: readonly ScenarioCheck[] = [
         functionName: "mint",
         args: [PROBE_ACCOUNT, 10_000_000_000n * 10n ** 18n],
       });
-      const mintSimulation = await simulateCall(context, minter, token, mintData, blockNumber);
+      const mintSimulation = await simulateScenarioCall(context, 1, minter, token, mintData, blockNumber);
       const minSigs = plane.controllers.minter.minSignatures;
       const holds =
         plane.roles.MINTER_ROLE === EXPECTED_ROLES.MINTER_ROLE &&
@@ -487,8 +378,8 @@ const checks: readonly ScenarioCheck[] = [
         args: [plane.implementation, "0x"],
       });
       const [grantSimulation, upgradeSimulation] = await Promise.all([
-        simulateCall(context, roleAdmin, token, grantData, blockNumber),
-        simulateCall(context, upgrader, token, upgradeData, blockNumber),
+        simulateScenarioCall(context, 1, roleAdmin, token, grantData, blockNumber),
+        simulateScenarioCall(context, 1, upgrader, token, upgradeData, blockNumber),
       ]);
 
       const roleAdminsAllDefault = Object.values(plane.roleAdmins).every(
@@ -540,7 +431,7 @@ const checks: readonly ScenarioCheck[] = [
       const { blockNumber } = requireScenarioChain(context, 1);
       const [current, baseline] = await Promise.all([
         readTokenControlPlane(context, blockNumber),
-        readTokenControlPlane(context, baselineBlock(context)),
+        readTokenControlPlane(context, scenarioSourceBlock(context, "rlusd-token")),
       ]);
       const pick = (plane: Awaited<ReturnType<typeof readTokenControlPlane>>) => ({
         proxyCodeHash: plane.proxyCodeHash,
@@ -548,7 +439,7 @@ const checks: readonly ScenarioCheck[] = [
         implementationCodeHash: plane.implementationCodeHash,
         adminSlot: plane.adminSlot,
       });
-      return compare(
+      return compareEvidence(
         pick(current),
         pick(baseline),
         "Any proxy or implementation runtime change requires fresh source review of mint, pause, clawback and upgrade paths.",
@@ -562,7 +453,7 @@ const checks: readonly ScenarioCheck[] = [
       const { blockNumber } = requireScenarioChain(context, 1);
       const [current, baseline] = await Promise.all([
         readTokenControlPlane(context, blockNumber),
-        readTokenControlPlane(context, baselineBlock(context)),
+        readTokenControlPlane(context, scenarioSourceBlock(context, "rlusd-token")),
       ]);
       const pick = (plane: Awaited<ReturnType<typeof readTokenControlPlane>>) => ({
         roles: plane.roles,
@@ -570,7 +461,7 @@ const checks: readonly ScenarioCheck[] = [
         nttGatewayOwner: plane.nttGatewayOwner,
         controllers: plane.controllers,
       });
-      return compare(
+      return compareEvidence(
         pick(current),
         pick(baseline),
         "Controller runtime, quorum, weight or signer rotation requires a re-pin even when the path-breaking thresholds still hold.",
@@ -600,7 +491,7 @@ const checks: readonly ScenarioCheck[] = [
         functionName: "totalSupply",
         blockNumber,
       });
-      return comparePublished(supply, recordedFigure(context, "Ethereum token supply"), 18);
+      return comparePublished(supply, scenarioRecordedFigure(context, "Ethereum token supply"), 18);
     },
   },
   {
@@ -619,7 +510,7 @@ const checks: readonly ScenarioCheck[] = [
           reason: "Recorded Curve RLUSD/USDC pool token pair changed",
         };
       }
-      return comparePublished(pool.quote10M, recordedFigure(context, "USDC for 10M RLUSD on Curve"), 6);
+      return comparePublished(pool.quote10M, scenarioRecordedFigure(context, "USDC for 10M RLUSD on Curve"), 6);
     },
   },
   {
@@ -638,7 +529,7 @@ const checks: readonly ScenarioCheck[] = [
           reason: "Recorded Curve RLUSD/USDC pool token pair changed",
         };
       }
-      const figure = recordedExposure(context, "Curve RLUSD/USDC pool", /holds (\d+\.\d+M) USDC/);
+      const figure = scenarioRecordedExposureMatch(context, "Curve RLUSD/USDC pool", /holds (\d+\.\d+M) USDC/);
       return comparePublished(pool.usdcBalance, figure, 6);
     },
   },
@@ -653,23 +544,25 @@ const checks: readonly ScenarioCheck[] = [
       const curvePool = scenarioSourceAddress(context.record, "curve-rlusd-usdc");
       const [paused, pauseSim, pauseAccountsSim, clawbackSim] = await Promise.all([
         client.readContract({ address: token, abi: tokenAbi, functionName: "paused", blockNumber }),
-        simulateCall(context, pauser, token, encodeFunctionData({ abi: tokenAbi, functionName: "pause" }), blockNumber),
-        simulateCall(
+        simulateScenarioCall(context, 1, pauser, token, encodeFunctionData({ abi: tokenAbi, functionName: "pause" }), blockNumber),
+        simulateScenarioCall(
           context,
+          1,
           pauser,
           token,
           encodeFunctionData({ abi: tokenAbi, functionName: "pauseAccounts", args: [[PROBE_ACCOUNT]] }),
           blockNumber,
         ),
-        simulateCall(
+        simulateScenarioCall(
           context,
+          1,
           pauser,
           token,
           encodeFunctionData({ abi: tokenAbi, functionName: "clawback", args: [curvePool, 10n ** 18n] }),
           blockNumber,
         ),
       ]);
-      return compare(
+      return compareEvidence(
         { paused, pauseSim, pauseAccountsSim, clawbackSim },
         { paused: false, pauseSim: "call succeeded", pauseAccountsSim: "call succeeded", clawbackSim: "call succeeded" },
         "Verifies the 2-of-22 pauser/clawbacker MultiSign can immediately pause transfers, freeze accounts or claw back tokens directly without pausing first.",

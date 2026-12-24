@@ -47,7 +47,9 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v14 (7.65): staged concentrated pools dedupe against DefiLlama by fee tier in this capture.
 // v15 (7.66): include direct Elysium Aero Slipstream and basic pools from this capture.
 // v16 (7.67): older captures can hide blocked staged pools under generic protocol names.
-const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 16;
+// v17 (7.68): older captures carry pool values priced by the pool's own spot price.
+// v18 (7.69): older captures miss the held 24h zero of rows that list only a week, and its clock.
+const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 18;
 export const DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES = 192 * 1024;
 export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 const DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE = 4;
@@ -274,6 +276,7 @@ function requirePoolVolumeReading(value: unknown): void {
   requireFiniteNumberOrNull(value.volume24hUsd, "pool 24h volume reading");
   requireFiniteNumberOrNull(value.volume7dUsd, "pool 7d volume reading");
   requireFiniteNumberOrNull(value.observedAtSec, "pool volume observation clock");
+  if (value.volume7dObservedAtSec !== undefined) requireFiniteNumberOrNull(value.volume7dObservedAtSec, "pool 7d volume observation clock");
   if (value.deadPoolSignature !== undefined && value.deadPoolSignature !== true) {
     throw new Error("DEX liquidity scoring stage contains an invalid pool dead-pool signature");
   }

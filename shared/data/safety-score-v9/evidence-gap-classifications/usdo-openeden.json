@@ -1,0 +1,253 @@
+{
+  "entries": [
+    {
+      "_order": 434,
+      "id": "uw-usdo-openeden-2ad47a6e40d5fada",
+      "assetId": "usdo-openeden",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:dc67b945821f519adeac6e97",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:33Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R32)",
+      "sourcesRefs": [
+        "source:80b1bd72ce483b12633602b2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8315d9398033eb69f07c67c5",
+        "surface:7a786055104f6a3c32eb3f90",
+        "surface:494eaffa8e6ab662211de2a0",
+        "surface:7d0b3aab86ddc6b84026c7a3",
+        "surface:56d09a1cefe85b7f3c130fee",
+        "surface:232f263c8a0d83232f7a0811"
+      ],
+      "rationale": "The exact missing datum is maturityDaysMax for USDO's held TBILL tokenized-security slice. Issuer introduction, transparency, reserve roster and public user-agreement PDF disclose revolving Treasury exposure, weighted-average maturity and redemption mechanics, but no per-slice maximum. A weighted average below three months is not a worst-case cap; do not propagate it as maturityDaysMax."
+    },
+    {
+      "_order": 435,
+      "id": "uw-usdo-openeden-c84f3b7556503f95",
+      "assetId": "usdo-openeden",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9f388dd12b0f1da4af02ee02",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:33Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R32)",
+      "sourcesRefs": [
+        "source:4d0e854df7a40da4ae28e141"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56d09a1cefe85b7f3c130fee",
+        "surface:232f263c8a0d83232f7a0811",
+        "surface:f8c8b864878f255d6148d997",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The exact missing datum is maturityDaysMax of USDO's VBILL tokenized-security holding. The issuer's launch disclosure identifies fund shares, a securities cap of 397 days, WAM of 60 days and WAL of 120 days, while permitting other pooled vehicles. None is a finite maturity of the held share or a complete look-through bound on all holdings. No maximum for the held VBILL claim is published in the reviewed public surfaces."
+    },
+    {
+      "_order": 1457,
+      "id": "fd37-usdo-buidl-share-maturity-20261020",
+      "assetId": "usdo-openeden",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:b1ec2618d1ba75f6761741da",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-20T22:29:29Z",
+      "reviewer": "FD37 bottom-up refinement 2026-10-21",
+      "sourcesRefs": [
+        "source:0078f2c6e49de0c0b12013b9",
+        "source:2fd8e45812806c13e58bfe8a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:232f263c8a0d83232f7a0811",
+        "surface:56d09a1cefe85b7f3c130fee",
+        "surface:44b59c906cf69f257ccd7d67"
+      ],
+      "rationale": "Current issuer reserve inventory, exact October20 API snapshot and October14 user agreement were researched October20. BUIDL holdings are reported on Polygon but no exact governing share-class instrument or hard maturity of the held BUIDL claim is provided on these surfaces. Holdings maturity/WAM or another fund product cannot substitute for share maturity. This closes the research classification, not the missing maturity datum, and makes no measured long-duration or impairment claim."
+    },
+    {
+      "_order": 2071,
+      "id": "xnd-20261106-usdo-openeden-capacity",
+      "assetId": "usdo-openeden",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usdo-openeden:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:117f3b10baed23ff67419e0a",
+        "source:d843f9fb961c3ebb893966e2",
+        "source:ae18d4f6ecb8e3e93051b990"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:16ede89a5ca41a32b2322a91",
+        "surface:5fae7133a9a69a2ddbd96c0c",
+        "surface:ab9ae6e42df993feccfab74d"
+      ],
+      "rationale": "USDO terms commit to processing and transmission \"within T+2 U.S. business days\" after acceptance, subject to the agreement, and current documentation identifies USDC as the primary redemption output. This conditional processing/transmission timeline is not a quantitative issuer-wide funded executable amount or a submission-to-final-receipt guarantee; reserves do not supply that missing capacity datum."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 489,
+      "id": "source:80b1bd72ce483b12633602b2",
+      "value": {
+        "url": "https://docs.openeden.com/tbill/introduction",
+        "observedAt": "2026-10-03T22:52:33Z",
+        "datumAsOf": null,
+        "location": "Key features, portfolio duration",
+        "excerpt": "Short duration, portfolio has a weighted-average maturity of less than 3 months",
+        "assertion": "Discloses a portfolio weighted average, not the maximum maturity of the TBILL holding or every asset backing it."
+      }
+    },
+    {
+      "_order": 490,
+      "id": "source:4d0e854df7a40da4ae28e141",
+      "value": {
+        "url": "https://www.prnewswire.com/news-releases/vaneck-launches-first-tokenized-fund-vbill-on-securitize-302453863.html",
+        "observedAt": "2026-10-03T22:52:33Z",
+        "datumAsOf": "2025-05-13",
+        "location": "General Disclosures, Fund investment mandate",
+        "excerpt": "The Fund will invest in securities with maturities of (or deemed maturities of) 397 days or less",
+        "assertion": "This cap applies to portfolio securities, not the VBILL fund shares USDO holds; the mandate also permits pooled investment vehicles."
+      }
+    },
+    {
+      "_order": 1720,
+      "id": "source:0078f2c6e49de0c0b12013b9",
+      "value": {
+        "url": "https://prod-gw.openeden.com/usdo/sys/reserve-composition-last",
+        "observedAt": "2026-10-20T22:29:29Z",
+        "datumAsOf": "2026-10-20T08:00:19Z",
+        "location": "reserve-composition-last: buidlAmount and Polygon chainReserveInfo",
+        "excerpt": "buidlAmount:1499892.2699999998; Polygon hot and cold wallet quantities report the fund position but no governing token/share-class maturity instrument.",
+        "assertion": "Issuer-held BUIDL reserve position is identified; this API does not establish a hard maturity bound for that exact held claim."
+      }
+    },
+    {
+      "_order": 1721,
+      "id": "source:2fd8e45812806c13e58bfe8a",
+      "value": {
+        "url": "https://docs.openeden.com/usdo/usdo-token/reserve-assets",
+        "observedAt": "2026-10-20T22:29:29Z",
+        "datumAsOf": null,
+        "location": "USDO reserve-asset inventory",
+        "excerpt": "BUIDL is identified as a USDO reserve asset alongside TBILL, VBILL, RLUSD and USDC.",
+        "assertion": "Product reserve identification is not a hard token/share maturity commitment; underlying security duration is not fund-share maturity."
+      }
+    },
+    {
+      "_order": 2913,
+      "id": "source:117f3b10baed23ff67419e0a",
+      "value": {
+        "url": "https://1846699559-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FNjlMezbFeyn4pWdMN4xV%2Fuploads%2F6KSopl2YVcjSeb8gqeao%2FUSDO%20-%20User%20Agreement%20-%2020261014.pdf?alt=media&token=cf474fc9-af48-41fa-8f6f-756613bbb64c",
+        "observedAt": "2026-11-06T19:27:51Z",
+        "datumAsOf": null,
+        "location": "USDO agreement / 2.4.7(c)",
+        "excerpt": "within T+2 U.S. business days from the date such redemptions are accepted for processing on the Platform.",
+        "assertion": "The agreement promises processing and transmission after acceptance subject to its terms/abnormal conditions, without a quantified funded payout amount; the attachment filename 20261014 is not treated as a body effective date."
+      }
+    },
+    {
+      "_order": 2914,
+      "id": "source:d843f9fb961c3ebb893966e2",
+      "value": {
+        "url": "https://docs.openeden.com/usdo/usdo-token/redemption-workflow.md",
+        "observedAt": "2026-11-06T19:27:49Z",
+        "datumAsOf": null,
+        "location": "USDO redemption workflow",
+        "excerpt": "USDC",
+        "assertion": "The issuer workflow describes USDO redemption to USDC; no funded issuer-wide amount is quantified in this surface."
+      }
+    },
+    {
+      "_order": 2915,
+      "id": "source:ae18d4f6ecb8e3e93051b990",
+      "value": {
+        "url": "https://docs.openeden.com/usdo/faq.md",
+        "observedAt": "2026-11-06T19:27:49Z",
+        "datumAsOf": null,
+        "location": "FAQ / is USDO redeemable to USD",
+        "excerpt": "There is no option to redeem USDO directly to USD fiat at the moment.",
+        "assertion": "The primary route is USDC redemption for onboarded KYC users, distinct from the unavailable USD-fiat feature."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1269,
+      "id": "surface:8315d9398033eb69f07c67c5",
+      "value": "https://docs.openeden.com/tbill/introduction"
+    },
+    {
+      "_order": 1270,
+      "id": "surface:7a786055104f6a3c32eb3f90",
+      "value": "https://docs.openeden.com/tbill/redemptions"
+    },
+    {
+      "_order": 1271,
+      "id": "surface:494eaffa8e6ab662211de2a0",
+      "value": "https://docs.openeden.com/tbill/trust-and-transparency"
+    },
+    {
+      "_order": 1272,
+      "id": "surface:7d0b3aab86ddc6b84026c7a3",
+      "value": "https://docs.openeden.com/tbill/legal/user-agreement"
+    },
+    {
+      "_order": 1273,
+      "id": "surface:56d09a1cefe85b7f3c130fee",
+      "value": "https://docs.openeden.com/usdo/usdo-token/reserve-assets"
+    },
+    {
+      "_order": 1274,
+      "id": "surface:232f263c8a0d83232f7a0811",
+      "value": "https://prod-gw.openeden.com/usdo/sys/reserve-composition-last"
+    },
+    {
+      "_order": 1275,
+      "id": "surface:f8c8b864878f255d6148d997",
+      "value": "https://www.prnewswire.com/news-releases/vaneck-launches-first-tokenized-fund-vbill-on-securitize-302453863.html"
+    },
+    {
+      "_order": 2911,
+      "id": "surface:44b59c906cf69f257ccd7d67",
+      "value": "https://docs.openeden.com/usdo/legal/user-agreement"
+    },
+    {
+      "_order": 3604,
+      "id": "surface:16ede89a5ca41a32b2322a91",
+      "value": "https://1846699559-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FNjlMezbFeyn4pWdMN4xV%2Fuploads%2F6KSopl2YVcjSeb8gqeao%2FUSDO%20-%20User%20Agreement%20-%2020261014.pdf?alt=media&token=cf474fc9-af48-41fa-8f6f-756613bbb64c"
+    },
+    {
+      "_order": 3605,
+      "id": "surface:ab9ae6e42df993feccfab74d",
+      "value": "https://docs.openeden.com/usdo/faq.md"
+    }
+  ]
+}

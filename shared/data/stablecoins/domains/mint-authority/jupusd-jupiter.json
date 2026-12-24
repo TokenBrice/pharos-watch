@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "JupUSD mint and freeze authority is a PDA of the JupUSD program. The program is upgradeable through a zero-delay autonomous Squads v4 multisig with threshold 4 of 9, so that multisig can change the permissioned mint logic without replacing the SPL mint.",
+    "summary": "JupUSD mint and freeze authority is a PDA of the JupUSD program. The program is upgradeable through a zero-delay autonomous Squads v4 multisig with threshold 4 of 10, so that multisig can change the permissioned mint logic without replacing the SPL mint.",
     "upgradeability": {
       "model": "custom",
       "proxyAddresses": [
@@ -18,7 +18,7 @@
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
-      "controlRef": "JupUSD program upgrade authority (Squads 4-of-9 vault)",
+      "controlRef": "JupUSD program upgrade authority (Squads 4-of-10 vault)",
       "observedAt": "2026-10-01",
       "observedBlock": 452212935,
       "sources": [
@@ -75,17 +75,18 @@
       {
         "chain": "solana",
         "address": "31wgH9Czzd3qgquTGxVxtxJuzBd8Fm4xEo8rPX7CNfhM",
-        "label": "JupUSD program upgrade authority (Squads 4-of-9 vault)",
+        "label": "JupUSD program upgrade authority (Squads 4-of-10 vault)",
         "role": "proxy-admin",
         "authorityType": "multisig",
         "directMintAbility": "upgrade-only",
         "threshold": 4,
-        "signerCount": 9,
+        "signerCount": 10,
         "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452212935,
+        "capDescription": "The same multisig is also an enabled operator of the JupUSD program with every role the program defines. Without an upgrade it can change mint and redeem limits, manage vaults, including their custodian, and withdraw vault collateral to that custodian.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484795748,
         "sources": [
           {
             "label": "Solana RPC",
@@ -104,7 +105,7 @@
             "url": "https://github.com/Squads-Protocol/v4/blob/main/programs/squads_multisig_program/src/state/multisig.rs"
           }
         ],
-        "evidence": "At finalized Solana slot 452212935 on 2026-10-01, one getMultipleAccounts response confirmed that JUPUSDecMzAVgztLe6eGhwUBj1Pn3j9WAXwmtHmfbRr points to ProgramData GF7fyG3MC28FzpNVH1rm9AAoDBR9kHTSvGcCoV9a8wkz with upgrade authority 31wgH9Czzd3qgquTGxVxtxJuzBd8Fm4xEo8rPX7CNfhM. The Squads account H4siPbdsgRDoNHyWb1UsTzNhDRAVNoV5MNKjxtL4chzX remained autonomous, with threshold 4, 9 members, and time_lock 0. Historical observation: upgrade transaction 2M36bgx... executed through Squads and invoked the BPF Upgradeable Loader."
+        "evidence": "At finalized Solana slot 452212935 on 2026-10-01, one getMultipleAccounts response confirmed that JUPUSDecMzAVgztLe6eGhwUBj1Pn3j9WAXwmtHmfbRr points to ProgramData GF7fyG3MC28FzpNVH1rm9AAoDBR9kHTSvGcCoV9a8wkz with upgrade authority 31wgH9Czzd3qgquTGxVxtxJuzBd8Fm4xEo8rPX7CNfhM. The Squads account H4siPbdsgRDoNHyWb1UsTzNhDRAVNoV5MNKjxtL4chzX remained autonomous, with threshold 4, 9 members, and time_lock 0. Historical observation: upgrade transaction 2M36bgx... executed through Squads and invoked the BPF Upgradeable Loader. At slot 484795748 on 2026-12-22 the account had threshold 4, 10 members able to vote and time_lock 0; the tenth member was added at slot 482185006 on 2026-12-16."
       },
       {
         "label": "Ethena Labs issuance backend / reserve operator",

@@ -1,7 +1,7 @@
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { normalizeChainId } from "@shared/types/chain-identity";
-import { buildChainAddressKey } from "../dex-liquidity/token-resolution";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { getTrackedContracts } from "./identity";
 
 export interface TrackedOptionalAsset {

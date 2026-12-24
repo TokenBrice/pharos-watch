@@ -1,0 +1,407 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 238,
+      "reviewId": "i06usdsb-sdai-sky-6cd4b4e3424ddb21f315-20261011",
+      "assetId": "sdai-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x2218a117083f5b482b0bb821d27056ba9c04b1d3",
+        "controlId": "optimism-standard-bridge"
+      },
+      "reviewedAt": "2026-10-11T06:17:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I06USDSb)",
+      "windowStartSec": 1707580355,
+      "windowEndSec": 1791699432,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8aba7cb35345db813a52c372",
+        "surface:c9613e979ffb7731fe0d3930",
+        "surface:4e9d6ffa3d258e49d0afa1cf",
+        "surface:8bcae85d5d1a8deb7dd18ebe",
+        "surface:06a061021cfa59c4475555b5",
+        "surface:c28016eb98e885bbdb6a9850"
+      ],
+      "sourcesRefs": [
+        "source:6e44468b988b07643f2eda6a",
+        "source:a1fe2d9155f8e013a0a6b490",
+        "source:55cc22f1da0c5c7d46a861b0",
+        "source:a24e1469306e1d05bcdc888c",
+        "source:d2daaf80a4279e9d095af7dc",
+        "source:08aeee12f23a36d6773c1fa2",
+        "source:fbd7227ae99aab82eb0741b0",
+        "source:3dbd49c47e7c623fc6b87b4d"
+      ]
+    },
+    {
+      "_order": 411,
+      "reviewId": "j08audf-sdai-sky-3c04c71d848d691c97ec-20261011",
+      "assetId": "sdai-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x99ac4484e8a1dbd6a185380b3a811913ac884d87",
+        "controlId": "base-standard-bridge"
+      },
+      "reviewedAt": "2026-10-11T07:31:31.922Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J08AUDF)",
+      "windowStartSec": 1707580873,
+      "windowEndSec": 1791703891,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:44ab1c233b802498eaba75ec",
+        "surface:dbdd6998db889407cc311420",
+        "surface:1ceb9b9bcf44617160788e73",
+        "surface:d2e4b71301b48796e56a94a7",
+        "surface:34741121e2b8f8af728408a3",
+        "surface:7067e0c0942a4aaa7c644111",
+        "surface:0e06cbf72e70c216538ac192"
+      ],
+      "sourcesRefs": [
+        "source:bc53e7ac1cced6d97f75e47e",
+        "source:7c92a18a69e48cab49607caf",
+        "source:ee6e05add5cd6e0a34675041",
+        "source:0efd9b242c611c89581dabc8",
+        "source:3c3a63d11be0f54401e00c2f",
+        "source:9f59ffef577ad4b00964db28",
+        "source:b24474ee04cbb0a8cc64623e",
+        "source:7df853d130cbdf5271260dc3",
+        "source:c1ad99f03a7e00370d5f2007"
+      ]
+    },
+    {
+      "_order": 412,
+      "reviewId": "j08audf-sdai-sky-e6a40f26e2d2bff0e438-20261011",
+      "assetId": "sdai-sky",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0x859dbe24b90c9f2f7742083d3cf59ca41f55be5d",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:31:31.922Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J08AUDF)",
+      "windowStartSec": 1724673675,
+      "windowEndSec": 1791703891,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:44ab1c233b802498eaba75ec",
+        "surface:dbdd6998db889407cc311420",
+        "surface:1ceb9b9bcf44617160788e73",
+        "surface:d2e4b71301b48796e56a94a7",
+        "surface:34741121e2b8f8af728408a3",
+        "surface:b0aa7106ba532031ef497214",
+        "surface:749771442895b1c82ed43ad0"
+      ],
+      "sourcesRefs": [
+        "source:8d7bb97617eadca25cffe214",
+        "source:7c92a18a69e48cab49607caf",
+        "source:9f59ffef577ad4b00964db28",
+        "source:b24474ee04cbb0a8cc64623e",
+        "source:7df853d130cbdf5271260dc3",
+        "source:c1ad99f03a7e00370d5f2007",
+        "source:dde7e7c68500811883a41a32",
+        "source:e1a0c9bdb583b42e9dd82e71",
+        "source:66bef231649457d7c70e527b"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1100,
+      "id": "source:6e44468b988b07643f2eda6a",
+      "value": {
+        "label": "Recent keyless RPC emergency-state pin",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:14:58.972Z",
+        "location": "agents/curation-campaign/I06USDSb-op-standard-current-paused.json",
+        "excerpt": "Recent pinned paused()=false at exact contract 0x4200000000000000000000000000000000000010; block158049699 hash0x384ef1696c62752644c1895c10accdf7721eae18effd5a17c75776231ad9c1a5 timestamp2026-10-11T05:56:15.000Z; raw artifact agents/curation-campaign/I06USDSb-op-standard-current-paused.json."
+      }
+    },
+    {
+      "_order": 1101,
+      "id": "source:a24e1469306e1d05bcdc888c",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x2218a117083f5b482b0bb821d27056ba9c04b1d3/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 158036260; StandardBridge ERC20BridgeFinalized 158049699. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1102,
+      "id": "source:d2daaf80a4279e9d095af7dc",
+      "value": {
+        "label": "Exact paired bridge displayed events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x4200000000000000000000000000000000000010/logs",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 158036260; StandardBridge ERC20BridgeFinalized 158049699. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 1103,
+      "id": "source:08aeee12f23a36d6773c1fa2",
+      "value": {
+        "label": "Exact deployment current implementation source/ABI",
+        "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x2218a117083f5b482b0bb821d27056ba9c04b1d3",
+        "observedAt": "2026-10-11T06:17:12Z",
+        "location": "Retained primary response reviewed in this practical-bar pass",
+        "excerpt": "Current Token implementation/direct contract has no local pause getter; bridge emergency mechanism is reviewed separately."
+      }
+    },
+    {
+      "_order": 2107,
+      "id": "source:bc53e7ac1cced6d97f75e47e",
+      "value": {
+        "label": "Pinned exact canonical bridge binding/state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:19:11.653Z",
+        "location": "Block 52453777 hash 0x6db056c8b8f701ba7d58450fdba0e17b66b5dbfe070a47a60cfce177dbaedefb UTC 2026-10-11T05:35:01.000Z",
+        "excerpt": "Exact implementation 0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010 and inherited StandardBridge have no exposed pause/freeze/rate-limit getter or pause mutator. EIP1967 at recent pin matches this verified implementation. paused() probe reverted; that failure is not used as false; source absence of that selector supplies the semantic ruling."
+      }
+    },
+    {
+      "_order": 2108,
+      "id": "source:7c92a18a69e48cab49607caf",
+      "value": {
+        "label": "Full hacks tracker discovery",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:23:03.786Z",
+        "location": "All1299 rows/all fields",
+        "excerpt": "No sDAI/World matches; unrelated Sky and chain hits not assigned."
+      }
+    },
+    {
+      "_order": 2109,
+      "id": "source:ee6e05add5cd6e0a34675041",
+      "value": {
+        "label": "Exact sDAI token displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x99ac4484e8a1dbd6a185380b3a811913ac884d87/logs",
+        "observedAt": "2026-10-11T07:30:43.525Z",
+        "location": "Same explorer latest50 token logs",
+        "excerpt": "Ordinary Transfer/Approval rows retrieved; bounded exact deployment surface."
+      }
+    },
+    {
+      "_order": 2110,
+      "id": "source:0efd9b242c611c89581dabc8",
+      "value": {
+        "label": "Exact bridge verified source",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xC0d3c0d3c0D3c0d3C0D3c0D3C0d3C0D3C0D30010",
+        "observedAt": "2026-10-11T07:24:02.927Z",
+        "location": "L2StandardBridge and inherited StandardBridge",
+        "excerpt": "Exact implementation 0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010 and inherited StandardBridge have no exposed pause/freeze/rate-limit getter or pause mutator. EIP1967 at recent pin matches this verified implementation. paused() probe reverted; that failure is not used as false; source absence of that selector supplies the semantic ruling."
+      }
+    },
+    {
+      "_order": 2111,
+      "id": "source:3c3a63d11be0f54401e00c2f",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xc3e8f1b527413b4e4eb23d9ce75f4737020cc6335a309395479f83caf7516cde",
+        "observedAt": "2026-10-11T07:30:44.282Z",
+        "location": "Creation transaction",
+        "excerpt": "Exact sDAI creation UTC 2024-02-10T16:01:13Z."
+      }
+    },
+    {
+      "_order": 2112,
+      "id": "source:9f59ffef577ad4b00964db28",
+      "value": {
+        "label": "Sky issuer exact search",
+        "url": "https://forum.skyeco.com/search.json?q=sDAI%20Base%20World%20bridge%20incident",
+        "observedAt": "2026-10-11T07:30:14.430Z",
+        "location": "sDAI Base World bridge incident query",
+        "excerpt": "No exact sDAI bridge failure identified; search result is bounded."
+      }
+    },
+    {
+      "_order": 2113,
+      "id": "source:b24474ee04cbb0a8cc64623e",
+      "value": {
+        "label": "Rekt discovery surface",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:30:14.430Z",
+        "location": "Index and site-qualified sDAI/SkyLink Base/World search",
+        "excerpt": "No exact-control report identified, without archive completeness inference."
+      }
+    },
+    {
+      "_order": 2114,
+      "id": "source:7df853d130cbdf5271260dc3",
+      "value": {
+        "label": "Resolved Base operational interruption",
+        "url": "https://status.base.org/incidents/3sryt3zgjxxk",
+        "observedAt": "2026-10-11T07:30:14.430Z",
+        "location": "October9 proposal stall",
+        "excerpt": "Resolved19:15UTC; in-flight withdrawals slowed; no compromised token/bridge supply disclosed."
+      }
+    },
+    {
+      "_order": 2115,
+      "id": "source:c1ad99f03a7e00370d5f2007",
+      "value": {
+        "label": "OP bounded provider history",
+        "url": "https://status.optimism.io/history/1",
+        "observedAt": "2026-10-11T07:30:14.430Z",
+        "location": "Provider status history",
+        "excerpt": "Bounded provider context, not lifetime exact token absence."
+      }
+    },
+    {
+      "_order": 2116,
+      "id": "source:8d7bb97617eadca25cffe214",
+      "value": {
+        "label": "Pinned exact canonical bridge binding/state",
+        "url": "https://api-worldchain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:18:31.229Z",
+        "location": "Block 36183702 hash 0xd91045b449019152953642f16f16e9a854f5684ae9bc1d8cfda90b4f9bc80079 UTC 2026-10-11T07:17:23.000Z",
+        "excerpt": "Exact implementation 0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1 inherits paused() returning false on L2; fresh actual bridge paused()=false at the pinned block; EIP1967 slot matches the exact verified implementation."
+      }
+    },
+    {
+      "_order": 2117,
+      "id": "source:dde7e7c68500811883a41a32",
+      "value": {
+        "label": "Exact sDAI token displayed events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x859dbe24b90c9f2f7742083d3cf59ca41f55be5d/logs",
+        "observedAt": "2026-10-11T07:30:43.954Z",
+        "location": "Same explorer latest50 token logs",
+        "excerpt": "Ordinary Transfer/Approval rows retrieved; bounded exact deployment surface."
+      }
+    },
+    {
+      "_order": 2118,
+      "id": "source:e1a0c9bdb583b42e9dd82e71",
+      "value": {
+        "label": "Exact bridge verified source",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1",
+        "observedAt": "2026-10-11T07:14:42.886Z",
+        "location": "L2StandardBridge and inherited StandardBridge",
+        "excerpt": "Exact implementation 0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1 inherits paused() returning false on L2; fresh actual bridge paused()=false at the pinned block; EIP1967 slot matches the exact verified implementation."
+      }
+    },
+    {
+      "_order": 2119,
+      "id": "source:66bef231649457d7c70e527b",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/transactions/0x7d3062884e8f296369d5b12312824c7a04fdcaf98550a0cdeaea0d140a65a005",
+        "observedAt": "2026-10-11T07:30:44.594Z",
+        "location": "Creation transaction",
+        "excerpt": "Exact sDAI creation UTC 2024-08-26T12:01:15Z."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 592,
+      "id": "surface:8bcae85d5d1a8deb7dd18ebe",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x2218a117083f5b482b0bb821d27056ba9c04b1d3/logs",
+        "finding": "Exact token displayed explorer/API event page and current implementation reviewed: Transfer 158036260; StandardBridge ERC20BridgeFinalized 158049699. Bounded displayed events only, not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 593,
+      "id": "surface:06a061021cfa59c4475555b5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x4200000000000000000000000000000000000010/logs",
+        "finding": "Exact paired bridge displayed event page reviewed together with verified emergency-state ABI/source. Transfer 158036260; StandardBridge ERC20BridgeFinalized 158049699. No known exact control compromise identified; no archive/complete pagination assertion."
+      }
+    },
+    {
+      "_order": 594,
+      "id": "surface:c28016eb98e885bbdb6a9850",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "finding": "Recent pinned paused()=false at exact contract 0x4200000000000000000000000000000000000010; block158049699 hash0x384ef1696c62752644c1895c10accdf7721eae18effd5a17c75776231ad9c1a5 timestamp2026-10-11T05:56:15.000Z; raw artifact agents/curation-campaign/I06USDSb-op-standard-current-paused.json."
+      }
+    },
+    {
+      "_order": 1056,
+      "id": "surface:44ab1c233b802498eaba75ec",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.skyeco.com/search.json?q=sDAI%20Base%20World%20bridge%20incident",
+        "finding": "Sky forum current exact sDAI/Base/World bridge incident search and reused I06USDS/I06USDSb issuer blog/security and asset/rail/chain searches did not identify an exact canonical sDAI token/bridge mint/supply failure. Spark sDAI/spDAI collateral-market freezes are downstream market events, not these exact canonical bridge controls."
+      }
+    },
+    {
+      "_order": 1057,
+      "id": "surface:dbdd6998db889407cc311420",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Searched all1299 hacks rows/all fields for sDAI, Sky, Base, World and canonical-bridge context; sDAI and World no matches. SKYDAO/Skyward and generic chain incidents do not bind this token/bridge."
+      }
+    },
+    {
+      "_order": 1058,
+      "id": "surface:1ceb9b9bcf44617160788e73",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Fresh sDAI/SkyLink Base/World site-qualified incident search plus reused I06USDSb Rekt/provider review found no exact-control incident. Bounded discovery, not a lifetime census."
+      }
+    },
+    {
+      "_order": 1059,
+      "id": "surface:d2e4b71301b48796e56a94a7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.base.org/incidents/3sryt3zgjxxk",
+        "finding": "Base October9 proposal stall resolved19:15UTC, slowed withdrawals; no forged mint/escrow theft or supply-integrity failure disclosed. This resolved operational event is not an exact-control compromise; no fanout to unrelated bridge controls."
+      }
+    },
+    {
+      "_order": 1060,
+      "id": "surface:34741121e2b8f8af728408a3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.optimism.io/history/1",
+        "finding": "Retrieved bounded OP status history and reused canonical provider sources. Provider status is contextual, not exact-token absence evidence."
+      }
+    },
+    {
+      "_order": 1061,
+      "id": "surface:7067e0c0942a4aaa7c644111",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x99ac4484e8a1dbd6a185380b3a811913ac884d87/logs",
+        "finding": "Exact token 0x99ac4484e8a1dbd6a185380b3a811913ac884d87 latest displayed50 JSON event rows retrieved; ordinary transfers/approvals, not a complete historical census. Exact creation boundary 2024-02-10T16:01:13Z from https://base.blockscout.com/api/v2/transactions/0xc3e8f1b527413b4e4eb23d9ce75f4737020cc6335a309395479f83caf7516cde. Exact implementation 0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010 and inherited StandardBridge have no exposed pause/freeze/rate-limit getter or pause mutator. EIP1967 at recent pin matches this verified implementation. paused() probe reverted; that failure is not used as false; source absence of that selector supplies the semantic ruling. Pin 52453777 hash 0x6db056c8b8f701ba7d58450fdba0e17b66b5dbfe070a47a60cfce177dbaedefb UTC 2026-10-11T05:35:01.000Z."
+      }
+    },
+    {
+      "_order": 1062,
+      "id": "surface:0e06cbf72e70c216538ac192",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "Exact implementation 0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010 and inherited StandardBridge have no exposed pause/freeze/rate-limit getter or pause mutator. EIP1967 at recent pin matches this verified implementation. paused() probe reverted; that failure is not used as false; source absence of that selector supplies the semantic ruling. Pinned 52453777 / 0x6db056c8b8f701ba7d58450fdba0e17b66b5dbfe070a47a60cfce177dbaedefb / 2026-10-11T05:35:01.000Z; observed 2026-10-11T07:19:11.653Z. Exact L2StandardBridge is0x4200000000000000000000000000000000000010 on base, not a cross-chain same-address substitute."
+      }
+    },
+    {
+      "_order": 1063,
+      "id": "surface:b0aa7106ba532031ef497214",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x859dbe24b90c9f2f7742083d3cf59ca41f55be5d/logs",
+        "finding": "Exact token 0x859dbe24b90c9f2f7742083d3cf59ca41f55be5d latest displayed50 JSON event rows retrieved; ordinary transfers/approvals, not a complete historical census. Exact bridge displayed50 JSON rows separately retrieved, normal bridge initiation/finalization/withdrawal/deposit events. Exact creation boundary 2024-08-26T12:01:15Z from https://worldchain-mainnet.explorer.alchemy.com/api/v2/transactions/0x7d3062884e8f296369d5b12312824c7a04fdcaf98550a0cdeaea0d140a65a005. Exact implementation 0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1 inherits paused() returning false on L2; fresh actual bridge paused()=false at the pinned block; EIP1967 slot matches the exact verified implementation. Pin 36183702 hash 0xd91045b449019152953642f16f16e9a854f5684ae9bc1d8cfda90b4f9bc80079 UTC 2026-10-11T07:17:23.000Z."
+      }
+    },
+    {
+      "_order": 1064,
+      "id": "surface:749771442895b1c82ed43ad0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-worldchain-mainnet.n.dwellir.com",
+        "finding": "Exact implementation 0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1 inherits paused() returning false on L2; fresh actual bridge paused()=false at the pinned block; EIP1967 slot matches the exact verified implementation. Pinned 36183702 / 0xd91045b449019152953642f16f16e9a854f5684ae9bc1d8cfda90b4f9bc80079 / 2026-10-11T07:17:23.000Z; observed 2026-10-11T07:18:31.229Z. Exact L2StandardBridge is0x4200000000000000000000000000000000000010 on worldchain, not a cross-chain same-address substitute."
+      }
+    }
+  ]
+}

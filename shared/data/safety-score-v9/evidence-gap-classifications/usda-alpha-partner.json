@@ -1,0 +1,120 @@
+{
+  "entries": [
+    {
+      "_order": 432,
+      "id": "uw-usda-alpha-partner-54f922572713bbca",
+      "assetId": "usda-alpha-partner",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:04Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R05)",
+      "sourcesRefs": [
+        "source:c3ab89c442d51e406fff4824"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9458c6720991f6be11c7562d",
+        "surface:2ff518a65e703d597254509a",
+        "surface:7d3646ec152bc4212b4fd62e",
+        "surface:60a229a6ab371e4128f10d8b",
+        "surface:f0d8f9b255382ff270a4c526",
+        "surface:786bafeee993d86824604317"
+      ],
+      "rationale": "Exact USDA whole-book assets/liabilities reconciliation cadence is absent from the issuer website/scripts, full GitBook and official linked article archive. Its USDA article claims regular independent audits without dates, auditor, report or procedure. Real-time issuance/burn data is not reserve reconciliation; GitBook internal-ledger copy concerns UCard points, and CertiK code audit is not a reserve audit."
+    },
+    {
+      "_order": 433,
+      "id": "uw-usda-alpha-partner-18d4d5d5bcac7904",
+      "assetId": "usda-alpha-partner",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:04Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R05)",
+      "sourcesRefs": [
+        "source:7c75fdfb63b282c823500b28"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9458c6720991f6be11c7562d",
+        "surface:2ff518a65e703d597254509a",
+        "surface:7d3646ec152bc4212b4fd62e",
+        "surface:60a229a6ab371e4128f10d8b",
+        "surface:f0d8f9b255382ff270a4c526",
+        "surface:786bafeee993d86824604317"
+      ],
+      "rationale": "Exact current USDA reserve composition (asset identities and weights, providers/custody and report period) is not published in reviewed issuer website/scripts, full GitBook or official linked article archive. The dated article supplies only a general off-chain fiat-backing/audit claim. Preserve the synthetic 100% undisclosed slice and its very-high risk; do not infer an itemized cash portfolio or verified audit."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 487,
+      "id": "source:c3ab89c442d51e406fff4824",
+      "value": {
+        "url": "https://paragraph.com/@alphapartners/usda-the-stable-anchor-of-decentralized-finance-a-new-engine-connecting-real-and-on-chain-value.md",
+        "observedAt": "2026-10-03T23:00:54Z",
+        "datumAsOf": "2025-10-22",
+        "location": "The Innovation Behind USDA, Asset Reserve Mechanism",
+        "excerpt": "Every USDA in circulation is backed 1:1 by fiat reserves held off-chain, regularly audited by independent third parties.",
+        "assertion": "Claims regular audits but gives no cadence, identified auditor/report, reserve ledger or assets-versus-liabilities reconciliation procedure."
+      }
+    },
+    {
+      "_order": 488,
+      "id": "source:7c75fdfb63b282c823500b28",
+      "value": {
+        "url": "https://paragraph.com/@alphapartners/usda-the-stable-anchor-of-decentralized-finance-a-new-engine-connecting-real-and-on-chain-value.md",
+        "observedAt": "2026-10-03T23:00:54Z",
+        "datumAsOf": "2025-10-22",
+        "location": "The Innovation Behind USDA, Asset Reserve Mechanism",
+        "excerpt": "Every USDA in circulation is backed 1:1 by fiat reserves held off-chain, regularly audited by independent third parties.",
+        "assertion": "A broad fiat-backing claim supplies no itemized reserve assets, current weights, providers or scoped report."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1263,
+      "id": "surface:9458c6720991f6be11c7562d",
+      "value": "https://alphapartner.vip/"
+    },
+    {
+      "_order": 1264,
+      "id": "surface:2ff518a65e703d597254509a",
+      "value": "https://ap-organization-1.gitbook.io/alpha-partners/llms-full.txt"
+    },
+    {
+      "_order": 1265,
+      "id": "surface:7d3646ec152bc4212b4fd62e",
+      "value": "https://linktr.ee/AlphaPartners"
+    },
+    {
+      "_order": 1266,
+      "id": "surface:60a229a6ab371e4128f10d8b",
+      "value": "https://paragraph.com/@alphapartners"
+    },
+    {
+      "_order": 1267,
+      "id": "surface:f0d8f9b255382ff270a4c526",
+      "value": "https://paragraph.com/@alphapartners/usda-the-stable-anchor-of-decentralized-finance-a-new-engine-connecting-real-and-on-chain-value.md"
+    },
+    {
+      "_order": 1268,
+      "id": "surface:786bafeee993d86824604317",
+      "value": "https://skynet.certik.com/projects/alpha-partners"
+    }
+  ]
+}

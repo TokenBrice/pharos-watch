@@ -1,0 +1,56 @@
+{
+  "overlays": [
+    {
+      "_order": 291,
+      "assetId": "usd3-3jane",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "3Jane backing dashboard live payload (all queries dataUpdatedAt 2026-07-27T16:31:57Z, fetched 2026-07-27T16:42Z)",
+          "url": "https://app.3jane.xyz/info/backing"
+        },
+        {
+          "label": "3Jane suppliers and USD3-senior/sUSD3-first-loss tranche documentation",
+          "url": "https://docs.3jane.xyz/architecture/core-money-market/suppliers"
+        },
+        {
+          "label": "3Jane FCC legal structuring (bankruptcy-remote SPVs, perfected first-priority security interests, true-sale forward flow, DACA collection control)",
+          "url": "https://docs.3jane.xyz/backing/fcc/legal-structuring"
+        },
+        {
+          "label": "3Jane liquidity documentation (Aave cash buffer, bounded on-chain withdrawals)",
+          "url": "https://docs.3jane.xyz/usd3-susd3/liquidity"
+        }
+      ],
+      "notes": "Measured 2026-07-27 from 3Jane's backing dashboard payload (fetched 2026-07-27T16:42Z, all queries dataUpdatedAt 2026-07-27T16:31:57Z; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/usd3-3jane/2026-07-27-backing-dashboard.json). weightedAverageMaturityDays 60.875 converts the issuer-published wtdAvgRemainingTermMonths of 2 for the facilities sleeve ($53,884,974.771 deployed, 39.2% of $137,359,485.15 total backing) at 30.4375 days per month; it excludes revolving crypto credit lines and the liquid buffer and is scoped to the facilities sleeve (cross-check: Slope FF averageRemainingTermDays 45 on 90.5% of deployed principal). valuationCadenceDays 0 reflects continuous on-chain ERC-4626 share-price accrual with a live sub-minute pricePerShare series, labeled as on-chain mechanism state rather than a manager marking cadence. The live issuer tape (96.86% current, 0 charged off, Jane score 786.95, weighted LTV 23.0%, 3.8% credit enhancement) is self-reported with no independent loan-tape audit, so creditQuality is limited. The documented on-chain USD3-senior/sUSD3-first-loss waterfall capped by TRANCHE_RATIO plus originator first-loss equity grades seniority adequate; documented bankruptcy-remote SPVs, perfected security interests, and DACA collection control grade legalEnforceability adequate. Continuous on-chain NAV plus weekly OC/borrowing-base tests grade valuationCadence adequate; the published 2-month remaining term, Aave cash buffer, and bounded on-chain withdrawals grade maturityAndLiquidity adequate. On-chain USDC/Aave is verifiable but off-chain receivables sit in SPVs/servicers without attestation (custody limited), and documented triggers, credit-slasher, and write-off mechanics have no realized default cycle (staticLossToDate 0), so recovery is limited.",
+      "metrics": {
+        "weightedAverageMaturityDays": 60.875,
+        "valuationCadenceDays": 0
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "adequate"
+        },
+        "legalEnforceability": {
+          "quality": "adequate"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "adequate"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

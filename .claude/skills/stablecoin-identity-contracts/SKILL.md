@@ -1,1 +1,1 @@
-../../../.codex/skills/stablecoin-identity-contracts/SKILL.md
+../../../.agents/skills/stablecoin-identity-contracts/SKILL.md

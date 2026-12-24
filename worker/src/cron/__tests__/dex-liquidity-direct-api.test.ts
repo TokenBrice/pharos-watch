@@ -4,6 +4,7 @@ import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-s
 import { fetchFluidPools } from "../dex-liquidity/fetch-fluid";
 import { fetchOrcaPools } from "../dex-liquidity/fetch-orca";
 import { fetchRaydiumPools } from "../dex-liquidity/fetch-raydium";
+import { loadIndependentTokenPrices } from "../dex-liquidity/independent-pool-value";
 import { jsonResponse, mockFetch as createFetchMock } from "@shared/test-utils/mock-fetch";
 import {
   fetchDirectApiFixture,
@@ -13,8 +14,10 @@ import {
   makeOrcaPool,
   orcaRoute,
 } from "./dex-liquidity-direct-api.test-support";
+import { RAYDIUM_CAPTURES as recorded, SOLANA_TRX, SOLANA_USDC } from "../dex-liquidity/__tests__/fixtures/pool-value-captures";
 import { acknowledgeDexSourcePagination } from "../dex-liquidity/source-pagination-state";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../dex-liquidity/orchestrator-phases/authoritative";
+import { buildDexDirectApiFetchers, runDirectApiFetchPhase } from "../dex-liquidity/orchestrator-phases/direct-api";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -103,7 +106,7 @@ describe("fetchFluidPools", () => {
       if (url.startsWith("https://api.fluid.instadapp.io/v2/")) {
         return Promise.resolve(jsonResponse([]));
       }
-      if (url.includes("ethereum-rpc.publicnode.com") || url.includes("eth.llamarpc.com")) {
+      if (url.includes("ethereum-rpc.publicnode.com") || url.includes("eth.drpc.org")) {
         const body = String(init?.body ?? "");
         if (body.includes("0x957755e6")) return Promise.resolve(makeFluidRpcResponse([1_500_000, 500_000, 0, 0]));
         if (body.includes("0x55181f11")) return Promise.resolve(makeFluidRpcResponse([0, 0, 500_000, 2_500_000, 0, 0]));
@@ -281,23 +284,6 @@ describe("fetchRaydiumPools", () => {
     });
   });
 
-  it("filters low-TVL rows on a short page", async () => {
-    mockJsonFetch({
-      success: true,
-      data: {
-        count: 2,
-        data: [
-          makeRaydiumPool({ id: "pool1", tvl: 50_000 }),
-          makeRaydiumPool({ id: "pool2", tvl: 5_000 }),
-        ],
-      },
-    });
-    const pools = await fetchRaydiumPools();
-    const clmm = pools.pools.filter((p) => p.poolType === "raydium-clmm");
-    expect(clmm).toHaveLength(1);
-    expect(clmm[0].tvlUsd).toBe(50_000);
-  });
-
   it.each([
     { eligiblePages: [1], expectedPages: [1, 2, 3] },
     { eligiblePages: [1, 3], expectedPages: [1, 2, 3, 4, 5] },
@@ -314,9 +300,9 @@ describe("fetchRaydiumPools", () => {
         throw new Error(`Unexpected request: ${url}`);
       }
       requested[type].push(page);
-      const rows = type === "standard" || page > expectedPages.length
-        ? []
-        : Array.from({ length: 1000 }, (_, index) => makeRaydiumPool({
+      const rows = type === "standard"
+        ? [makeRaydiumPool({ id: "standard" })]
+        : page > expectedPages.length ? [] : Array.from({ length: 1000 }, (_, index) => makeRaydiumPool({
             id: `page-${page}-row-${index}`,
             tvl: eligiblePages.includes(page) && index === 0 ? 50_000 : 5_000,
           }));
@@ -324,8 +310,11 @@ describe("fetchRaydiumPools", () => {
     });
     const result = await fetchRaydiumPools();
     expect(requested).toEqual({ concentrated: expectedPages, standard: [1] });
-    expect(result.pools.map((pool) => pool.poolAddress)).toEqual(eligiblePages.map((page) => `page-${page}-row-0`));
+    expect(result.pools.map((pool) => pool.poolAddress)).toEqual([...eligiblePages.map((page) => `page-${page}-row-0`), "standard"]);
     expect(result.degraded).toBe(false);
+    expect(result.physicalPoolCensus).toEqual({
+      exactPoolKeys: result.pools.map((pool) => `solana:${pool.poolAddress}`), incompleteChains: [],
+    });
   });
 
   it.each([
@@ -352,23 +341,6 @@ describe("fetchRaydiumPools", () => {
     expect(pools.errors.some((error) => error.includes("invalid JSON"))).toBe(true);
   });
 
-  it("skips malformed Raydium pool rows while preserving valid rows from the same page", async () => {
-    const broken = makeRaydiumPool({ id: "brokenPool" });
-    delete (broken as Record<string, unknown>).mintA;
-    mockFetch
-      .mockResolvedValueOnce(raydiumPage([broken, makeRaydiumPool({ id: "validPool" })]))
-      .mockResolvedValueOnce(raydiumPage([]));
-
-    const pools = await fetchRaydiumPools();
-    expect(pools.ok).toBe(true);
-    expect(pools.pools).toHaveLength(1);
-    expect(pools.pools[0].poolAddress).toBe("validPool");
-    expect(pools.physicalPoolCensus).toEqual({
-      exactPoolKeys: ["solana:brokenPool", "solana:validPool"],
-      incompleteChains: [],
-    });
-  });
-
   it.each([true, false])(
     "preserves raw Raydium confirmation keys and withholds damaged census authority (identity %s)",
     async (hasIdentity) => {
@@ -377,9 +349,9 @@ describe("fetchRaydiumPools", () => {
           { id: hasIdentity ? "brokenPool" : "", tvl: 100_000 },
           makeRaydiumPool({ id: "validPool" }),
         ]))
-        .mockResolvedValueOnce(raydiumPage([]));
+        .mockResolvedValueOnce(raydiumPage([makeRaydiumPool({ id: "standard" })]));
       const result = await fetchRaydiumPools();
-      expect(result.pools).toHaveLength(1);
+      expect(result.pools.map((pool) => pool.poolAddress)).toEqual(["validPool", "standard"]);
       const phase = await fetchDirectApiFixture(
         [{ name: "Raydium", circuitKey: "raydium", normalizedProtocol: "raydium", supportedChains: ["solana"], censusScope: "exhaustive", result }],
         { chainAddressToId: new Map(), symbolToChainScopedIds: new Map(), contractMetaByChainAddress: new Map() },
@@ -405,6 +377,59 @@ describe("fetchRaydiumPools", () => {
     expect(result.pools.map((pool) => pool.poolAddress)).toEqual(["late-valid"]);
     expect(result.physicalPoolCensus?.exactPoolKeys).toContain("solana:late-valid");
     expect(mockFetch.mock.calls.filter(([url]) => String(url).includes("poolType=concentrated"))).toHaveLength(3);
+  });
+});
+
+describe("direct API pool value", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    mockFetch = createFetchMock([], { requireMatch: true });
+  });
+
+  it("caps Raydium pools at independent prices and keeps a day-old price when the answer lacks it", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: 1_797_985_388_000 });
+    const { db, sqlite } = fixtures.open();
+    const lookups = {
+      chainAddressToId: new Map([[`solana:${SOLANA_USDC.address}`, "usdc-circle"]]),
+      symbolToChainScopedIds: new Map(), contractMetaByChainAddress: new Map(),
+    };
+    const raydium = buildDexDirectApiFetchers({
+      db, graphApiKey: null, ...lookups, stablecoinPriceById: new Map([["usdc-circle", 1]]),
+    }).filter(({ name }) => name === "Raydium");
+    const quote = { decimals: 6, symbol: "TRX", price: 0.31707374606647976, timestamp: 1_797_985_386, confidence: 0.99 };
+    let coins: object | null = { [`solana:${SOLANA_TRX.address}`]: quote };
+    mockFetch.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.startsWith("https://coins.llama.fi/prices/current/")) {
+        return coins ? jsonResponse({ coins }) : jsonResponse({}, 503);
+      }
+      return raydiumPage(url.includes("poolType=standard") ? [makeRaydiumPool({ id: "standard" })] : recorded.map(makeRaydiumPool));
+    });
+    const read = async () => {
+      const phase = await runDirectApiFetchPhase(db, raydium, lookups);
+      const index = buildAuthoritativeStagedPoolConfirmationIndex(phase.results);
+      return {
+        failed: phase.failedSources,
+        tvl: phase.pools.map((pool) => Math.round(pool.tvlUsd)),
+        confirmed: [...index.confirmedExactKeysByProtocol.get("raydium") ?? []],
+      };
+    };
+
+    const valued = {
+      failed: [], tvl: [39_095, 11_924_053, 4_491],
+      confirmed: [`solana:${recorded[0]!.id}`, `solana:${recorded[1]!.id}`, "solana:standard"],
+    };
+    expect(await read()).toEqual(valued);
+    // An empty answer, one without TRX and an outage all leave the priced token its first reading and clock.
+    for (coins of [{}, { [`solana:${recorded[0]!.mintA.address}`]: { ...quote, confidence: 0 } }, null]) {
+      vi.setSystemTime(Date.now() + 7 * 3_600_000);
+      expect(await read()).toEqual(valued);
+    }
+    vi.setSystemTime(Date.now() + 4 * 3_600_000);
+    coins = { "a:b": quote };
+    await loadIndependentTokenPrices(db, new Set(["a:b"]));
+    for (coins of [{}, null]) expect(await read()).toEqual({ failed: ["raydium-api"], tvl: [], confirmed: [] });
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:raydium-api'").get()).toEqual({ value: expect.stringContaining('"consecutiveFailures":0') });
   });
 });
 

@@ -1,10 +1,9 @@
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { z } from "zod";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { redactProviderUrls } from "../../lib/safe-error-message";
 import { fetchChainlinkNavCore } from "./chainlink-nav-core";
 import {
@@ -115,12 +114,7 @@ export function adaptSuperstateLiquidity(
   };
 }
 
-export async function fetchSuperstateLiquidityReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchSuperstateLiquidityReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams("superstate-liquidity", config.params);
   const { liquidityUrl, ticker, ...chainlinkParams } = params;
   const input = requireOnchainInput(config.inputs.primary, "superstate-liquidity");
@@ -187,4 +181,4 @@ export async function fetchSuperstateLiquidityReserves(
     warnings,
     pin.observedBlock,
   );
-}
+};

@@ -27,7 +27,6 @@ import {
   YIELD_ADAPTER_LIFECYCLE,
 } from "../../lib/yield-config/yield-config-rate-sources";
 import { STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY } from "../yield-sync/sources-optional";
-import { YIELD_WEIGHTED_POOL_GROUPS } from "../../lib/yield-config/yield-config-weighted-pools";
 import { isPriceDerivedYieldEligible, NON_HOLDER_YIELD_SOURCES } from "../../lib/yield-config/yield-config-registry";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 
@@ -154,23 +153,6 @@ describe("yield config registry", () => {
           decimals: 18,
           inputAmount: `0x${"0".repeat(64)}`,
         });
-      } else if (config.stablecoinId === "aa-falconx-mev-capital") {
-        // The IdleCDO epoch variant prices its AA tranche through
-        // virtualPrice(address); the reserve adapter pins the CDO and this
-        // config passes the tracked AA tranche address as the argument.
-        const params = coin.liveReservesConfig?.params as { cdoAddress: string; tranche: string } | undefined;
-        const [tracked] = coin.contracts ?? [];
-        expect(params?.tranche).toBe("AA");
-        expect(params?.cdoAddress.toLowerCase()).toBe(config.contract);
-        expect(tracked?.address.toLowerCase()).toBe(`0x${config.inputAmount.slice(-40).toLowerCase()}`);
-        expect(config).toEqual({
-          stablecoinId: "aa-falconx-mev-capital",
-          chain: "ethereum",
-          contract: "0x433d5b175148da32ffe1e1a37a939e1b7e79be4d",
-          selector: "0x9290d427",
-          decimals: 6,
-          inputAmount: "0x000000000000000000000000c26a6fa2c37b38e549a4a1807543801db684f99c",
-        });
       } else {
         const contract = coin.contracts?.find(
           (entry) => entry.chain === config.chain
@@ -184,8 +166,14 @@ describe("yield config registry", () => {
           expect(BigInt(config.inputAmount), `${config.stablecoinId}: one whole vault share`)
             .toBe(10n ** BigInt(contract.decimals));
         }
-        if (config.tvlRead) {
-          expect(coin.flags.pegCurrency, `${config.stablecoinId}: totalAssets is USD TVL`).toBe("USD");
+        if (config.selector === "0x07a2d13a") {
+          // An unbound read stays null forever, so every ERC-4626 vault names a priced underlying.
+          const slice = coin.liveReservesConfig?.params?.slice as { expectedAssetAddress?: string } | undefined;
+          expect(config.tvlRead?.kind, config.stablecoinId).toBe("erc4626-total-assets");
+          // thBILL's totalAssets() reverts, so no binding could make it readable.
+          if (config.stablecoinId !== "thbill-theo") expect(config.tvlRead?.expectedAssetAddress
+            ?? (coin.liveReservesConfig?.adapter === "erc4626-single-asset" ? slice?.expectedAssetAddress : undefined),
+          `${config.stablecoinId}: reviewed underlying`).toMatch(/^0x[0-9a-fA-F]{40}$/);
         }
       }
       expect((coin?.contracts ?? []).length, config.stablecoinId).toBeGreaterThan(0);
@@ -330,7 +318,6 @@ describe("yield config registry", () => {
     };
     for (const [id, pool] of Object.entries(YIELD_POOL_MAP)) assertStrategy(id, "native-pool", pool);
     for (const [id, variant] of Object.entries(YIELD_VARIANT_MAP)) assertStrategy(id, "variant-pool", null, variant.variantSymbol);
-    for (const [id, group] of Object.entries(YIELD_WEIGHTED_POOL_GROUPS)) assertStrategy(id, "weighted-pool", group.sourceKey);
     for (const id of PRICE_DERIVED_FALLBACK_IDS) assertStrategy(id, "price-derived", "price-derived");
     for (const config of ON_CHAIN_RATE_CONFIGS) {
       assertStrategy(config.stablecoinId, "deterministic-onchain", buildOnChainSourceKey(config.stablecoinId));
@@ -402,6 +389,12 @@ describe("yield config registry", () => {
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "susd-solayer")?.strategies)
       .toMatchObject([{ kind: "intentional-gap", lifecycleReason: { code: "accrual-ended" } }]);
     expect(YIELD_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
+    // ff2a68af is the legacy stkGHO Safety Module ($7.8M), not the sGHO vault ($204M).
+    expect(YIELD_POOL_MAP["sgho-aave"]).toBeUndefined();
+    // The FalconX NAV moves only at monthly settlements, so no 7-day or price window measures it.
+    expect(onChainIds.has("aa-falconx-mev-capital")).toBe(false);
+    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "aa-falconx-mev-capital")?.strategies
+      .map((strategy) => strategy.kind)).toEqual(["native-pool"]);
     expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
     for (const id of ["stbt-matrixdock", "usdn-smardex"]) {
       expect(INTENTIONAL_GAP_REASONS[id]).toBeUndefined();

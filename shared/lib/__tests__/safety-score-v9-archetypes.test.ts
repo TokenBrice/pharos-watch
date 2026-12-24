@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { V9FactGapV2, V9FactGapV3 } from "../../types/safety-score-v9-facts";
+import type { V9FactGapV3 } from "../../types/safety-score-v9-facts";
 import type { V9BackingAssetInput, V9MechanismFactV1 } from "../safety-score-v9/backing-primitives";
 import { V9MechanismRiskReviewSchema, type V9FiatCashMechanismRiskReview } from "../../types/safety-score-v9-backing";
 import { evaluateV9Backing, type V9MechanismRiskReview } from "../safety-score-v9/archetypes";
@@ -51,7 +51,7 @@ const boundedFact = (evidenceId: string, gapIds: string[] = []): V9MechanismFact
 });
 const reserveExposure = (key: string) => exposure({ key, weight: 0.25, policyRuleId: "mechanism.required" });
 
-function asset(gaps: readonly V9FactGapV2[] = []): V9BackingAssetInput {
+function asset(gaps: readonly V9FactGapV3[] = []): V9BackingAssetInput {
   return {
     ...backingAsset(["a", "b", "c", "d"].map(reserveExposure), gaps, knownStatus("evidence:reserves", "mechanism.required")),
     asOfSec: Date.parse("2026-07-22T00:00:00Z") / 1_000,

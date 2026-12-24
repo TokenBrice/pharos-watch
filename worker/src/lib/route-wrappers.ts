@@ -95,17 +95,7 @@ export function makeIdempotentAdminRoute<TContext extends AdminRouteContext>(
   action: string,
   handler: (context: TContext) => Promise<Response>,
 ): (context: TContext) => Promise<Response> {
-  return (context: TContext) =>
-    runAdminRoute(
-      {
-        endpoint,
-        request: context.request,
-        trustedAdmin: context.trustedAdmin,
-        db: context.db,
-        action,
-      },
-      () => handler(context),
-    );
+  return makeConditionalIdempotentAdminRoute(endpoint, action, () => true, handler);
 }
 
 export function makeConditionalIdempotentAdminRoute<TContext extends AdminRouteContext>(

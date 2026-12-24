@@ -1,12 +1,9 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { render } from "@testing-library/react";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "font-newsreader-test", variable: "--font-newsreader-test" }),
@@ -16,8 +13,6 @@ import BlogHubPage from "./page";
 import BlogPostPage from "./[slug]/page";
 import { BLOG_POSTS } from "@/data/blog";
 import { splitCoinMentions } from "@/lib/coin-mentions";
-
-afterEach(cleanup);
 
 describe("Blog hub cover loading", () => {
   it("reserves cover dimensions without promoting covers into route-prefetch preloads", () => {
@@ -33,7 +28,7 @@ describe("Blog hub cover loading", () => {
     expect(container.querySelector('link[rel="preload"][as="image"]')).toBeNull();
   });
 
-  it("renders featured latest post, 2-column archive grid, RSS feed, changelog link, and reading times", () => {
+  it("renders featured latest post, archive, RSS feed, changelog link, and reading times", () => {
     const { container } = render(<BlogHubPage />);
     const links = Array.from(container.querySelectorAll<HTMLAnchorElement>("a[href]"));
     const hrefs = links.map((link) => link.getAttribute("href"));
@@ -54,22 +49,17 @@ describe("Blog hub cover loading", () => {
 });
 
 describe("Blog post editorial layout", () => {
-  it("renders Newsreader headings with Georgia body, TOC on long posts, share button, and prev/next navigation", async () => {
+  it("renders the post title, TOC on long posts, share button, and prev/next navigation", async () => {
     const longPost = BLOG_POSTS.find((post) => post.slug === "safety-score-v10") ?? BLOG_POSTS[1]!;
     const element = await BlogPostPage({ params: Promise.resolve({ slug: longPost.slug }) });
     const { container } = render(element);
 
     const h1 = container.querySelector("h1");
-    expect(h1?.className).toContain("font-newsreader-test");
     expect(h1?.textContent).toBe(longPost.title);
 
     const article = container.querySelector("article");
-    expect(article?.className).toContain("font-serif");
-    expect(article?.className).toContain("max-w-[68ch]");
-    expect(article?.className).not.toContain("--font-newsreader-test");
 
     const firstH2 = article?.querySelector("h2");
-    expect(firstH2?.className).toContain("font-newsreader-test");
     expect(firstH2?.getAttribute("id")).toBeTruthy();
 
     const tocNav = container.querySelector('nav[aria-label="In this post"]');

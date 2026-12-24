@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "AUDD is issued by AUDC Pty Ltd (AFSL 700123), with issuer-controlled multichain minting against AUD reserves held on bare trust for holders. The PDS permits Australian or foreign bank cash and AUD-denominated cash equivalents; the August 2026 AUP records cash at Westpac and Banking Circle. Ethereum's ProxyAdmin owner is now a 3-of-5 Safe. Stellar and XRPL issuer signing use 3-of-7 multisigs; XRPL's disabled master key does not lock issuance while its SignerList remains active. Solana mint authority is a 2-of-3 SPL Token multisig; Hedera token keys reference its issuer contract, not a standalone private key.",
+    "summary": "AUDD is issued by AUDC Pty Ltd (AFSL 700123), with issuer-controlled multichain minting against AUD reserves held on bare trust for holders. The PDS permits Australian or foreign bank cash and AUD-denominated cash equivalents; the August 2026 AUP records cash at Westpac and Banking Circle. Ethereum's ProxyAdmin owner is now a 3-of-5 Safe. Stellar and XRPL issuer signing use 3-of-7 multisigs; XRPL's disabled master key does not lock issuance while its SignerList remains active. Solana mint authority is a 2-of-3 SPL Token multisig; Hedera token keys sit on an issuer contract that a single wallet can mint through, administer and upgrade. Beyond the signatory quorum, holders of the issuer's AUDR token can swap it 1:1 into newly issued AUDD without new approvals: whitelisted wallets on the EVM chains, a swap contract on Hedera and standing offers on Stellar and XRPL. Upgrade keys on Base, XDC, Redbelly, Arc and Hedera are single wallets.",
     "controls": [
       {
         "deploymentRefs": [
@@ -23,7 +23,7 @@
         "authorityType": "issuer-backend",
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
-        "evidence": "Issuer-operated mint/redeem: AUDC Pty Ltd creates and redeems AUDD supply 1:1 against custodied AUD reserves; no permissionless or user-collateralized mint route exists across its native multichain deployments. Arc identity correction retrieved 2026-10-20: the September 30 William Buck report includes the exact Arc contract as a ninth native liability; the issuer homepage and Arc launch announcement corroborate issuer operation. The explorer identifies AUDD, six decimals and an AdminUpgradeabilityProxy, not a third-party representation. No current Arc signing topology, implementation permission census or independently immutable mint bound is inferred.",
+        "evidence": "Issuer-operated mint/redeem: AUDC Pty Ltd creates and redeems AUDD supply 1:1 against custodied AUD reserves; no permissionless or user-collateralized mint route exists across its native multichain deployments. Arc identity correction retrieved 2026-10-20: the September 30 William Buck report includes the exact Arc contract as a ninth native liability; the issuer homepage and Arc launch announcement corroborate issuer operation. The explorer identifies AUDD, six decimals and an AdminUpgradeabilityProxy, not a third-party representation. Arc signing and upgrade controls were read on 2026-12-22 and are recorded as separate controls; no immutable mint bound was found.",
         "sources": [
           {
             "label": "AUDD September 2026 AUP, pages 3-5, including exact Arc deployment (retrieved 2026-10-20)",
@@ -129,7 +129,7 @@
             }
           ]
         },
-        "evidence": "Re-read 2026-12-16 at pinned finalized ethereum block 26644213 (hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2, 2026-12-16T16:54:47Z, https://etherscan.io/block/26644213): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owner, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned ethereum block 26471665 (hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68, 2026-11-22T15:50:47.000Z, https://eth-mainnet.g.alchemy.com/v2/): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:38Z at pinned Ethereum block 26300150 (hash 0x24373f83021cb40374be9f01661192a60773b01d04c3beb547c68302e308d781, 2026-10-29T18:19:47Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and owner() still EOA 0x59a50cbd643347296e2cf5573b40eda3099d0c54. At Ethereum block 26098746, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. Signatory and threshold changes also require three approvals. Verified implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 requires an ACCEPTED request owned by the executor before minting. owner() remains EOA 0x59a50cbd643347296e2cf5573b40eda3099d0c54, but ownership alone does not bypass the three-signatory mint path. The separate governance-token swap() and proxy-upgrade paths are not covered by this quorum. W2 observation 2026-10-09T11:38:58.965Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned Ethereum block 26154600, hash 0x6f5eae05fc4404d38791f5998c2ade654f55e27deb163e8eab479a6d2f22b20c, timestamp 2026-10-09T11:37:47.000Z, confirms nine signatories and thresholds [1,3], EIP-1967 implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and admin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b. Keyless provenance: https://api-ethereum-mainnet-erigon.n.dwellir.com. The recovered verified implementation separately exposes swap(address,uint256), selector 0xd004f0f7, which mints after checking msg.sender == _governanceTokenAddress; it does not require the native request quorum. The fresh getter census does not enumerate that actor, proxy-admin reach or historical bypasses, so the retained partial execution certificate and its original evidence dates are unchanged. Re-read 2026-10-27 at Ethereum block 26282940 (hash 0xb23503997091288a7391c1db5912d492b9f5139e0e401d2c739f5b0f5a475c76, ethereum-rpc.publicnode.com): getSignatoryList() returned the same nine signatories incl. owner 0x59A50CBD643347296E2CF5573b40EDa3099d0C54, getThresholds(0) returned [1,3], EIP-1967 implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and admin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b unchanged. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
+        "evidence": "The swap() actor was identified on 2026-12-22 at Ethereum block 26688866: AUDR 0x381be6417fc02afd509125cdeedfe975a69c3f3e, recorded as a separate control. Re-read 2026-12-16 at pinned finalized ethereum block 26644213 (hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2, 2026-12-16T16:54:47Z, https://etherscan.io/block/26644213): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owner, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned ethereum block 26471665 (hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68, 2026-11-22T15:50:47.000Z, https://eth-mainnet.g.alchemy.com/v2/): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:38Z at pinned Ethereum block 26300150 (hash 0x24373f83021cb40374be9f01661192a60773b01d04c3beb547c68302e308d781, 2026-10-29T18:19:47Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and owner() still EOA 0x59a50cbd643347296e2cf5573b40eda3099d0c54. At Ethereum block 26098746, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. Signatory and threshold changes also require three approvals. Verified implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 requires an ACCEPTED request owned by the executor before minting. owner() remains EOA 0x59a50cbd643347296e2cf5573b40eda3099d0c54, but ownership alone does not bypass the three-signatory mint path. The separate governance-token swap() and proxy-upgrade paths are not covered by this quorum. W2 observation 2026-10-09T11:38:58.965Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned Ethereum block 26154600, hash 0x6f5eae05fc4404d38791f5998c2ade654f55e27deb163e8eab479a6d2f22b20c, timestamp 2026-10-09T11:37:47.000Z, confirms nine signatories and thresholds [1,3], EIP-1967 implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and admin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b. Keyless provenance: https://api-ethereum-mainnet-erigon.n.dwellir.com. The recovered verified implementation separately exposes swap(address,uint256), selector 0xd004f0f7, which mints after checking msg.sender == _governanceTokenAddress; it does not require the native request quorum. The fresh getter census does not enumerate that actor, proxy-admin reach or historical bypasses, so the retained partial execution certificate and its original evidence dates are unchanged. Re-read 2026-10-27 at Ethereum block 26282940 (hash 0xb23503997091288a7391c1db5912d492b9f5139e0e401d2c739f5b0f5a475c76, ethereum-rpc.publicnode.com): getSignatoryList() returned the same nine signatories incl. owner 0x59A50CBD643347296E2CF5573b40EDa3099d0C54, getThresholds(0) returned [1,3], EIP-1967 implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and admin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b unchanged. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
         "sources": [
           {
             "label": "Ethereum Blockscout AUDD contract",
@@ -177,7 +177,7 @@
         "chain": "ethereum",
         "observedAt": "2026-10-01",
         "observedBlock": 26095936,
-        "directMintAbility": "none",
+        "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "evidence": "At Ethereum block 26095936, ProxyAdmin owner() is Safe 0x0cc2ecc9b227f98c1628c1dbfb73bdfcab0623f2; threshold 3, five owners, VERSION 1.4.1, empty modules, zero guard/module-guard and standard fallback handler. Earlier review recorded EOA 0x840b18b93e44ded7d616a0f61aff8562f2548743; the current Safe observation supersedes that owner.",
         "sources": [
@@ -277,7 +277,7 @@
             }
           ]
         },
-        "evidence": "Re-read 2026-12-16 at pinned finalized base block 71248467 (hash 0xc50189713da42116e3c1418a6d4e3606cb2a8fd6a582bd236b446041214255c1, 2026-12-16T16:54:29Z, https://basescan.org/block/71248467): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owners, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned base block 60861112 (hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:38Z at pinned Base block 53254000 (hash 0xdc863233010cf7d748817604a12e034ecec4ca1c5f06d079a5f3fcca7cf43127, 2026-10-29T18:09:07Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and owner() still 0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127. At Base block 52041974, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. Verified implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b requires an ACCEPTED request owned by the executor before minting. owner() remains 0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127, but ownership alone does not bypass the three-signatory mint path. The separate governance-token swap() path is outside this quorum; the EOA-controlled Base proxy-upgrade path remains independently adverse. W2 observation 2026-10-09T11:40:09.762Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned Base block 52378300, hash 0x1dd7a53476a4e2ed18100fc8c1f7424e535c0df8d078b4d13704bcb5c805d2b3, timestamp 2026-10-09T11:39:07.000Z, confirms nine signatories, thresholds [1,3], EIP-1967 implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and admin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f. Keyless provenance: https://api-base-mainnet-archive.n.dwellir.com. This is a current local getter census only; the swap actor and complete proxy/admin/bypass reach remain outside it. The retained partial execution certificate and original evidence dates are unchanged. Re-read 2026-10-27 at Base block 53150766 (hash 0xb999e8d0ab28990e65df96a16914e4f3b68d62a4d2c804e516f631220de575b2, base-rpc.publicnode.com): getSignatoryList() returned the same nine signatories incl. owner 0xa375adBC3B5497f1c3Eb20CBe986E115Bd2B9127, getThresholds(0) returned [1,3], EIP-1967 implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and admin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f unchanged. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
+        "evidence": "The swap() actor was identified on 2026-12-22 at Base block 73937187: AUDR 0x75cf5507a7e5e2ec463b71bfc20f456d8c89e6bd, recorded as a separate control. Re-read 2026-12-16 at pinned finalized base block 71248467 (hash 0xc50189713da42116e3c1418a6d4e3606cb2a8fd6a582bd236b446041214255c1, 2026-12-16T16:54:29Z, https://basescan.org/block/71248467): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owners, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned base block 60861112 (hash 0x470043d52feb5c9db8611e7b46bd2567d159e06cbac4e622c3d8f17f5fbe3b59, 2026-11-22T15:49:58.000Z, https://base-mainnet.g.alchemy.com/v2/): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:38Z at pinned Base block 53254000 (hash 0xdc863233010cf7d748817604a12e034ecec4ca1c5f06d079a5f3fcca7cf43127, 2026-10-29T18:09:07Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and owner() still 0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127. At Base block 52041974, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. Verified implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b requires an ACCEPTED request owned by the executor before minting. owner() remains 0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127, but ownership alone does not bypass the three-signatory mint path. The separate governance-token swap() path is outside this quorum; the EOA-controlled Base proxy-upgrade path remains independently adverse. W2 observation 2026-10-09T11:40:09.762Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned Base block 52378300, hash 0x1dd7a53476a4e2ed18100fc8c1f7424e535c0df8d078b4d13704bcb5c805d2b3, timestamp 2026-10-09T11:39:07.000Z, confirms nine signatories, thresholds [1,3], EIP-1967 implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and admin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f. Keyless provenance: https://api-base-mainnet-archive.n.dwellir.com. This is a current local getter census only; the swap actor and complete proxy/admin/bypass reach remain outside it. The retained partial execution certificate and original evidence dates are unchanged. Re-read 2026-10-27 at Base block 53150766 (hash 0xb999e8d0ab28990e65df96a16914e4f3b68d62a4d2c804e516f631220de575b2, base-rpc.publicnode.com): getSignatoryList() returned the same nine signatories incl. owner 0xa375adBC3B5497f1c3Eb20CBe986E115Bd2B9127, getThresholds(0) returned [1,3], EIP-1967 implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and admin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f unchanged. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
         "sources": [
           {
             "label": "Base Blockscout AUDD contract",
@@ -300,7 +300,7 @@
         "chain": "base",
         "observedAt": "2026-10-01",
         "observedBlock": 52024948,
-        "directMintAbility": "none",
+        "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "evidence": "At Base block 47200702, EIP-1967 admin slot on AUDD Base proxy returned 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f (ProxyAdmin contract). That ProxyAdmin's owner() returned 0x31c9cf32b2e33e1a5561c1dcf3889f574f2977fa. eth_getCode returns no bytecode → EOA.",
         "sources": [
@@ -313,16 +313,20 @@
       {
         "label": "AUDD Stellar issuer (3-of-7 multisig)",
         "role": "direct-minter",
-        "authorityType": "contract",
+        "authorityType": "multisig",
         "address": "GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU",
+        "threshold": 3,
+        "signerCount": 7,
+        "modulesOrGuardsStatus": "not-applicable",
         "deploymentRefs": [
           "stellar:AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU"
         ],
         "chain": "stellar",
-        "observedAt": "2026-10-01",
+        "observedAt": "2026-12-22",
+        "observedBlock": 66137310,
         "directMintAbility": "direct",
         "canRaiseCap": true,
-        "evidence": "Stellar Horizon confirmed: issuer account GDC7X2MX... has master key weight 0 (locked), 7 co-signers each weight 1, and low/med/high thresholds all = 3. Effective authority is a 3-of-7 multisig. Asset is AUDD issued by this account.",
+        "evidence": "Stellar Horizon confirmed: issuer account GDC7X2MX... has master key weight 0 (locked), 7 co-signers each weight 1, and low/med/high thresholds all = 3. Effective authority is a 3-of-7 multisig. Asset is AUDD issued by this account. A standing 3-of-7-signed offer also sells newly issued AUDD 1:1 for the issuer's AUDR token, so AUDR holders can obtain AUDD up to the offered amount (about 20.5 million on 22 December 2026) without further approval.",
         "sources": [
           {
             "label": "Stellar Horizon account",
@@ -346,7 +350,7 @@
         "threshold": 3,
         "signerCount": 7,
         "modulesOrGuardsStatus": "not-applicable",
-        "evidence": "At validated XRPL ledger 107355092 (hash 54A300D5307120F8541E27305788F01BC3A3C69D33A5D7A1EA5A2F9BBC8FDF75), account_info with signer_lists=true returns a SignerList with quorum 3 and seven weight-1 entries. disableMasterKey is true and RegularKey is absent, but multisigning remains active. The previous locked-account conclusion based on an incomplete account_objects read is superseded; disabling the master key does not remove this native issuance path.",
+        "evidence": "At validated XRPL ledger 107355092 (hash 54A300D5307120F8541E27305788F01BC3A3C69D33A5D7A1EA5A2F9BBC8FDF75), account_info with signer_lists=true returns a SignerList with quorum 3 and seven weight-1 entries. disableMasterKey is true and RegularKey is absent, but multisigning remains active. The previous locked-account conclusion based on an incomplete account_objects read is superseded; disabling the master key does not remove this native issuance path. A standing offer also sells newly issued AUDD 1:1 for the issuer's AUDR token (about 604,000 on 22 December 2026), fillable without further signatures.",
         "sources": [
           {
             "label": "XRPL account",
@@ -382,15 +386,16 @@
         "deploymentRefs": [
           "hedera:0x39ceba2b467fa987546000eb5d1373acf1f3a2e1"
         ],
-        "label": "AUDD Hedera contract-controlled token keys",
+        "label": "AUDD Hedera wrapper administrator and minter",
         "role": "minter-admin",
-        "authorityType": "contract",
-        "address": "0x39ceba2b467fa987546000eb5d1373acf1f3a2e1",
+        "authorityType": "eoa",
+        "address": "0x4d32cf84a587d353dcb7d3676256dcffb00b8ee8",
         "chain": "hedera",
-        "observedAt": "2026-10-01",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103849189,
         "directMintAbility": "direct",
         "canRaiseCap": true,
-        "evidence": "Mirror token 0.0.8317071 returns identical admin, freeze, pause, supply and wipe protobuf keys 4205188ed1fb03. Hedera Key field 8 decodes as delegatable_contract_id, with ContractID contractNum=8317070. The mirror contract record maps 0.0.8317070 to EVM address 0x39ceba2b467fa987546000eb5d1373acf1f3a2e1. These are contract-controlled HTS keys, not a single standalone issuer private key; the wrapper's ultimate role/upgrade authority requires its own review.",
+        "evidence": "Mirror token 0.0.8317071 returns identical admin, freeze, pause, supply and wipe keys that decode to contract 0.0.8317070, EVM address 0x39ceba2b467fa987546000eb5d1373acf1f3a2e1. At Hedera block 103849189 one wallet, 0x4d32cf84a587d353dcb7d3676256dcffb00b8ee8 (an ECDSA-key account with no code), held that contract's admin, unlimited mint, burn, wipe, rescue, pause, freeze and delete roles and owned its ProxyAdmin 0x3219e177c796c2934dab458bd877d22861d8764b. Two contracts also held unlimited mint: policy contract 0x7a71699fc13dcb07007cf79b63d0850a731590e0, which needs 3 of 7 signatures, and AUDR swap contract 0x7f2ba85c82be940fec29c89cb14d7e5172e7b886, which wipes the caller's AUDR and mints AUDD.",
         "sources": [
           {
             "label": "Hedera Mirror Node token",
@@ -492,7 +497,7 @@
             }
           ]
         },
-        "evidence": "Re-read 2026-12-16 at pinned finalized xdc block 110439727 (hash 0x995854f4d394fb628070486666f6540b83798afd03fa891ccbc05ab4c10d0f8a, 2026-12-16T17:12:52Z, https://xdcscan.com/block/110439727): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owner, proxyAdmin, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned xdc block 109634779 (hash 0x2e3abdb45cb68a35ae667fdf2001641a4c167ab7146d84cc0e091978ae9080de, 2026-11-22T16:08:23.000Z, https://rpc.ankr.com/xdc): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:39Z at pinned XDC block 108840000 (hash 0x4eb69345df47bad1c31721870b2f017bc9dcfc9213a6f339df86cf9ea452bfd2, 2026-10-29T10:33:08Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0xbf6db4baae78071777a208924290b77601895273 with runtime-sha256 e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97 unchanged, owner() still 0x994a586f6df51acefb6a417f13ce659a3150e30d. At XDC block 107888340, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 has byte-for-byte identical runtime to verified Ethereum StableCoin implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 at Ethereum block 26098826. Native request minting requires distinct signatory approvals and an ACCEPTED request owned by the executor; owner() 0x994a586f6df51acefb6a417f13ce659a3150e30d does not bypass this quorum. The separate governance-token swap() and proxy-upgrade paths are outside this quorum and remain unresolved for XDC. W2 observation 2026-10-09T11:40:10.101Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned XDC block 108160400, hash 0x7471273d3cb05f134a7e0b7916ed304f7d208912ee526be3ff9768d1cbe5cced, timestamp 2026-10-09T11:38:30.000Z, confirms nine signatories, thresholds [1,3], EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 and admin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf. Keyless provenance: https://api-xdc-mainnet.n.dwellir.com. No fresh bytecode-equivalence or complete swap/proxy/admin/bypass closure is asserted from these four reads; the retained partial certificate and original evidence dates are unchanged. Re-read 2026-10-27 at XDC block 108767825 (hash 0x0936bd52f95ba8b2d296cb2bad90889b28dea2c03b10d8ee6f72c65473a88a9e, erpc.xinfin.network): getSignatoryList() returned nine signatories incl. owner 0x994A586f6df51ACEfb6a417F13cE659a3150E30d, getThresholds(0) returned [1,3], EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 and admin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf unchanged; implementation runtime sha256 e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97 recomputed and equal to Ethereum implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 runtime at Ethereum block 26282940. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
+        "evidence": "The swap() actor and proxy admin were identified on 2026-12-22 at XDC block 110645408 and are recorded as separate controls. Re-read 2026-12-16 at pinned finalized xdc block 110439727 (hash 0x995854f4d394fb628070486666f6540b83798afd03fa891ccbc05ab4c10d0f8a, 2026-12-16T17:12:52Z, https://xdcscan.com/block/110439727): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], owner, proxyAdmin, proxy implementation and admin and raw-bytes SHA-256 (e22b...) unchanged; the swap() actor, proxy-admin reach and bypasses remain unenumerated, so the scope stays partial. Re-read 2026-11-22 at pinned xdc block 109634779 (hash 0x2e3abdb45cb68a35ae667fdf2001641a4c167ab7146d84cc0e091978ae9080de, 2026-11-22T16:08:23.000Z, https://rpc.ankr.com/xdc): getSignatoryList() still returned the same 9 signatories, getThresholds(0) still [1,3], implementation/admin/owner and raw-bytes SHA-256 unchanged. Re-read 2026-10-29T18:39Z at pinned XDC block 108840000 (hash 0x4eb69345df47bad1c31721870b2f017bc9dcfc9213a6f339df86cf9ea452bfd2, 2026-10-29T10:33:08Z, Dwellir): getSignatoryList() still returned nine signatories, getThresholds(TOKEN_SUPPLY_CONTROL) still [1,3], EIP-1967 implementation still 0xbf6db4baae78071777a208924290b77601895273 with runtime-sha256 e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97 unchanged, owner() still 0x994a586f6df51acefb6a417f13ce659a3150e30d. At XDC block 107888340, getSignatoryList() returned nine signatories and getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint. EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 has byte-for-byte identical runtime to verified Ethereum StableCoin implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 at Ethereum block 26098826. Native request minting requires distinct signatory approvals and an ACCEPTED request owned by the executor; owner() 0x994a586f6df51acefb6a417f13ce659a3150e30d does not bypass this quorum. The separate governance-token swap() and proxy-upgrade paths are outside this quorum and remain unresolved for XDC. W2 observation 2026-10-09T11:40:10.101Z (Sol curation campaign 2026-10-09 (W2L22Spark)): pinned XDC block 108160400, hash 0x7471273d3cb05f134a7e0b7916ed304f7d208912ee526be3ff9768d1cbe5cced, timestamp 2026-10-09T11:38:30.000Z, confirms nine signatories, thresholds [1,3], EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 and admin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf. Keyless provenance: https://api-xdc-mainnet.n.dwellir.com. No fresh bytecode-equivalence or complete swap/proxy/admin/bypass closure is asserted from these four reads; the retained partial certificate and original evidence dates are unchanged. Re-read 2026-10-27 at XDC block 108767825 (hash 0x0936bd52f95ba8b2d296cb2bad90889b28dea2c03b10d8ee6f72c65473a88a9e, erpc.xinfin.network): getSignatoryList() returned nine signatories incl. owner 0x994A586f6df51ACEfb6a417F13cE659a3150E30d, getThresholds(0) returned [1,3], EIP-1967 implementation 0xbf6db4baae78071777a208924290b77601895273 and admin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf unchanged; implementation runtime sha256 e22b4723ad6d3d5cd4df41ed314e3151648760c1303fe24af44bb0d641866b97 recomputed and equal to Ethereum implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 runtime at Ethereum block 26282940. Only these getter, EIP-1967 slot and runtime reads were repeated; the swap() actor, proxy-admin reach and bypasses are not enumerated, so the scope stays partial.",
         "sources": [
           {
             "label": "XDC RPC",
@@ -511,32 +516,291 @@
             "url": "https://api-xdc-mainnet.n.dwellir.com"
           }
         ]
+      },
+      {
+        "label": "AUDR governance-token swap (Ethereum)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "address": "0x381be6417fc02afd509125cdeedfe975a69c3f3e",
+        "deploymentRefs": [
+          "ethereum:0x4cce605ed955295432958d8951d0b176c10720d5"
+        ],
+        "chain": "ethereum",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688866,
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "evidence": "At Ethereum block 26688866, AUDR proxy 0x381be6417fc02afd509125cdeedfe975a69c3f3e is the governance token stored in the AUDD contract and the only address allowed to call AUDD swap(address,uint256). A whitelisted AUDR holder can call AUDR swap(address,uint256) alone, which burns its AUDR and mints the same amount of AUDD without any AUDD signatory approval; a call from an address that is not whitelisted reverts. At that block 15 whitelisted EOAs held 87.8 million AUDR against 3.55 million AUDD in circulation on Ethereum. AUDR minting needs 3 of its own 10 signatories, whitelisting a holder needs 1, and AUDR is upgradeable through the same ProxyAdmin as AUDD. The AUDR implementation has no verified source found; behaviour was established by simulated calls and bytecode selectors.",
+        "sources": [
+          {
+            "label": "Ethereum AUDR governance token",
+            "url": "https://etherscan.io/address/0x381be6417fc02afd509125cdeedfe975a69c3f3e"
+          }
+        ]
+      },
+      {
+        "label": "AUDR governance-token swap (Base)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "address": "0x75cf5507a7e5e2ec463b71bfc20f456d8c89e6bd",
+        "deploymentRefs": [
+          "base:0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65"
+        ],
+        "chain": "base",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73937187,
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "evidence": "At Base block 73937187, AUDR proxy 0x75cf5507a7e5e2ec463b71bfc20f456d8c89e6bd is the governance token stored in the AUDD contract and the only address allowed to call AUDD swap(address,uint256). A whitelisted AUDR holder can call AUDR swap(address,uint256) alone, which burns its AUDR and mints the same amount of AUDD without any AUDD signatory approval; a call from an address that is not whitelisted reverts. At that block 7 whitelisted EOAs held 33.1 million AUDR against 3.05 million AUDD in circulation on Base. AUDR minting needs 3 of its own 10 signatories, whitelisting a holder needs 1, and AUDR is upgradeable through the same ProxyAdmin as AUDD. The AUDR implementation has no verified source found; behaviour was established by simulated calls and bytecode selectors.",
+        "sources": [
+          {
+            "label": "Base AUDR governance token",
+            "url": "https://basescan.org/address/0x75cf5507a7e5e2ec463b71bfc20f456d8c89e6bd"
+          }
+        ]
+      },
+      {
+        "label": "AUDR governance-token swap (XDC)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "address": "0xeb92e8b720664432dcc672b2097416194ab11a55",
+        "deploymentRefs": [
+          "xdc:0x9fe4e6321eeb7c4bc537570f015e4734b15002b8"
+        ],
+        "chain": "xdc",
+        "observedAt": "2026-12-22",
+        "observedBlock": 110645408,
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "evidence": "At XDC block 110645408, AUDR proxy 0xeb92e8b720664432dcc672b2097416194ab11a55 is the governance token stored in the AUDD contract and the only address allowed to call AUDD swap(address,uint256). A whitelisted AUDR holder could swap AUDR 1:1 into newly minted AUDD without AUDD signatory approval, but AUDR supply on XDC was zero at that block, so an AUDR mint is needed first. The AUDR implementation bytecode is identical to Ethereum, where the swap was simulated. AUDR minting needs 3 of its own 10 signatories, whitelisting a holder needs 1, and AUDR is upgradeable through the same ProxyAdmin as AUDD. The AUDR implementation has no verified source found; behaviour was established by simulated calls and bytecode selectors.",
+        "sources": [
+          {
+            "label": "XDC AUDR governance token",
+            "url": "https://xdcscan.com/address/0xeb92e8b720664432dcc672b2097416194ab11a55"
+          }
+        ]
+      },
+      {
+        "label": "AUDD XDC proxy admin",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "address": "0x26f032e44e7093e1c5ef9b72d41ea86daafc8a38",
+        "deploymentRefs": [
+          "xdc:0x9fe4e6321eeb7c4bc537570f015e4734b15002b8"
+        ],
+        "chain": "xdc",
+        "observedAt": "2026-12-22",
+        "observedBlock": 110645408,
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "evidence": "At XDC block 110645408, the EIP-1967 admin slot of the AUDD proxy returned ProxyAdmin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf, whose owner() is 0x26f032e44e7093e1c5ef9b72d41ea86daafc8a38, an address with no code. This single wallet can replace the AUDD implementation, and the AUDR implementation behind the same ProxyAdmin, with no timelock.",
+        "sources": [
+          {
+            "label": "XDC AUDD proxy admin",
+            "url": "https://xdcscan.com/address/0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf"
+          }
+        ]
+      },
+      {
+        "label": "AUDD Redbelly contract-native mint quorum",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "address": "0x54a210e824b0f89da988e4b5586440ab354f0e46",
+        "threshold": 3,
+        "signerCount": 9,
+        "modulesOrGuardsStatus": "not-applicable",
+        "deploymentRefs": [
+          "redbelly:0x54a210e824b0f89da988e4b5586440ab354f0e46"
+        ],
+        "chain": "redbelly",
+        "observedAt": "2026-12-22",
+        "observedBlock": 3313765,
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "evidence": "At Redbelly block 3313765, getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint and getSignatoryList() returned nine signatories: 0xec08b8b78035c21b67d5d9e9aa19173e3e44041b, 0x4c1be12cb605b07f7b8f7c5c01aa2ba45667e12d, 0x6bd78808616013ac92c746c221a9047913797ba0, 0x2361771de31ef06901969860740c32380043e6d3, 0x8940c328a406a9e010a703f4573f57409a25aca0, 0xca10039bda62bba4809dfe2cbc4ea8afe720bcb1, 0xe04c7b2334059f3724a669082b43b825e4601e40, 0xc726e9570014363269cb4cc7fe7ecad3abf019d0, 0x3fea96b94cda6ec63421b90ba03ab53d391dd6cc. owner() is EOA 0xec08b8b78035c21b67d5d9e9aa19173e3e44041b and does not bypass the three-approval mint path. The implementation runtime is identical to the verified Ethereum StableCoin implementation. The AUDR swap and proxy-upgrade paths sit outside this quorum and are recorded as separate controls.",
+        "sources": [
+          {
+            "label": "Redbelly AUDD token",
+            "url": "https://redbelly.routescan.io/address/0x54a210e824b0f89da988e4b5586440ab354f0e46"
+          }
+        ]
+      },
+      {
+        "label": "AUDR governance-token swap (Redbelly)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "address": "0xcdc4edbaaeae67bd4602269b0c9ab61d553212e1",
+        "deploymentRefs": [
+          "redbelly:0x54a210e824b0f89da988e4b5586440ab354f0e46"
+        ],
+        "chain": "redbelly",
+        "observedAt": "2026-12-22",
+        "observedBlock": 3313765,
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "evidence": "At Redbelly block 3313765, AUDR proxy 0xcdc4edbaaeae67bd4602269b0c9ab61d553212e1 is the governance token stored in the AUDD contract and the only address allowed to call AUDD swap(address,uint256). A whitelisted AUDR holder can call AUDR swap(address,uint256) alone, which burns its AUDR and mints the same amount of AUDD without any AUDD signatory approval; a call from an address that is not whitelisted reverts. At that block 2 whitelisted EOAs held 1.95 million AUDR against 50,251 AUDD on Redbelly. AUDR minting needs 3 of its own 10 signatories, whitelisting a holder needs 1, and AUDR is upgradeable through the same ProxyAdmin as AUDD. The AUDR implementation has no verified source found; behaviour was established by simulated calls and bytecode selectors.",
+        "sources": [
+          {
+            "label": "Redbelly AUDR governance token",
+            "url": "https://redbelly.routescan.io/address/0xcdc4edbaaeae67bd4602269b0c9ab61d553212e1"
+          }
+        ]
+      },
+      {
+        "label": "AUDD Redbelly proxy admin",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "address": "0x09aae15885f4c94aeeaa80a528026e6e97232506",
+        "deploymentRefs": [
+          "redbelly:0x54a210e824b0f89da988e4b5586440ab354f0e46"
+        ],
+        "chain": "redbelly",
+        "observedAt": "2026-12-22",
+        "observedBlock": 3313765,
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "evidence": "At Redbelly block 3313765, the EIP-1967 admin slot of the AUDD proxy returned ProxyAdmin 0xc2c78191438f5507a06a63337907403e1803874b, whose owner() is 0x09aae15885f4c94aeeaa80a528026e6e97232506, an address with no code. This single wallet can replace the AUDD implementation, and the AUDR implementation behind the same ProxyAdmin, with no timelock.",
+        "sources": [
+          {
+            "label": "Redbelly AUDD proxy admin",
+            "url": "https://redbelly.routescan.io/address/0xc2c78191438f5507a06a63337907403e1803874b"
+          }
+        ]
+      },
+      {
+        "label": "AUDD Arc contract-native mint quorum",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "address": "0xdec15d98d8c16d9ca2f8cc94ba4b88fe4f259393",
+        "threshold": 3,
+        "signerCount": 9,
+        "modulesOrGuardsStatus": "not-applicable",
+        "deploymentRefs": [
+          "arc:0xdec15d98d8c16d9ca2f8cc94ba4b88fe4f259393"
+        ],
+        "chain": "arc",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37769346,
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "evidence": "At Arc block 37769346, getThresholds(TOKEN_SUPPLY_CONTROL) returned [1,3] for burn and mint and getSignatoryList() returned nine signatories: 0x45e7bcc079093832eda6b20937f4939c710f437a, 0x906de2859ea0f9f08ae833ea65082cb596e801f4, 0x0909e82460284e4e196d121d114486c404eb9312, 0x7106677a95fe46c5425ebc28c0c64a53df80d844, 0x1897533f787950dc3104118e03a47ebe46d92a18, 0x8c43f3a781c76d8abb258dc44d16b446928df6f5, 0x240c944c96a19768f74a18b63d3e34736ded31a1, 0x99dec37a1db3b9c81b9f0f5dc7a87290cb599e99, 0x7b7da638a8a0324ddb79d417f942a98d4030b10c. owner() is EOA 0x45e7bcc079093832eda6b20937f4939c710f437a and does not bypass the three-approval mint path. The implementation runtime is identical to the verified Ethereum StableCoin implementation. The AUDR swap and proxy-upgrade paths sit outside this quorum and are recorded as separate controls.",
+        "sources": [
+          {
+            "label": "Arc AUDD token",
+            "url": "https://explorer.arc.io/address/0xdec15d98d8c16d9ca2f8cc94ba4b88fe4f259393"
+          }
+        ]
+      },
+      {
+        "label": "AUDR governance-token swap (Arc)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "address": "0xb1ad09c69e7d26e9b7527d301ff43bd5e9f84672",
+        "deploymentRefs": [
+          "arc:0xdec15d98d8c16d9ca2f8cc94ba4b88fe4f259393"
+        ],
+        "chain": "arc",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37769346,
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "evidence": "At Arc block 37769346, AUDR proxy 0xb1ad09c69e7d26e9b7527d301ff43bd5e9f84672 is the governance token stored in the AUDD contract and the only address allowed to call AUDD swap(address,uint256). A whitelisted AUDR holder can call AUDR swap(address,uint256) alone, which burns its AUDR and mints the same amount of AUDD without any AUDD signatory approval; a call from an address that is not whitelisted reverts. At that block one whitelisted EOA, 0xc0fb2a3c3312b678ec7b6f154ec10d6fdbce2ffe, held all 1,000,000 AUDR on Arc against 10 AUDD. AUDR minting needs 3 of its own 10 signatories, whitelisting a holder needs 1, and AUDR is upgradeable through the same ProxyAdmin as AUDD. The AUDR implementation has no verified source found; behaviour was established by simulated calls and bytecode selectors.",
+        "sources": [
+          {
+            "label": "Arc AUDR governance token",
+            "url": "https://explorer.arc.io/address/0xb1ad09c69e7d26e9b7527d301ff43bd5e9f84672"
+          }
+        ]
+      },
+      {
+        "label": "AUDD Arc proxy admin",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "address": "0x9090a068cfe91f3b2447536e6fcd52254e59b1b3",
+        "deploymentRefs": [
+          "arc:0xdec15d98d8c16d9ca2f8cc94ba4b88fe4f259393"
+        ],
+        "chain": "arc",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37769346,
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "evidence": "At Arc block 37769346, the EIP-1967 admin slot of the AUDD proxy returned ProxyAdmin 0x58839c650964f2d49b0626cc0a03c0996a675121, whose owner() is 0x9090a068cfe91f3b2447536e6fcd52254e59b1b3, an address with no code. This single wallet can replace the AUDD implementation, and the AUDR implementation behind the same ProxyAdmin, with no timelock.",
+        "sources": [
+          {
+            "label": "Arc AUDD proxy admin",
+            "url": "https://explorer.arc.io/address/0x58839c650964f2d49b0626cc0a03c0996a675121"
+          }
+        ]
+      },
+      {
+        "deploymentRefs": [
+          "solana:AUDDttiEpCydTm7joUMbYddm72jAWXZnCpPZtDoxqBSw"
+        ],
+        "label": "AUDD Solana freeze authority (Squads V3 vault)",
+        "role": "other",
+        "authorityType": "multisig",
+        "address": "6yusyKzzPDydZeGu1JCNTcXjyEJzGRjLK8xwqAK9wqFs",
+        "threshold": 1,
+        "signerCount": 8,
+        "modulesOrGuardsStatus": "not-applicable",
+        "chain": "solana",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763394,
+        "directMintAbility": "none",
+        "evidence": "At finalized slot 484763394 the AUDD freeze authority is vault 1 of Squads V3 multisig 3g9qurwAKHJSsuoC8t9Yd6LnwWX1fvzjRimdpqZkoZ1q, whose threshold is 1 of 8, so any one member can freeze AUDD token accounts. The same vault is one of the three signers of the 2-of-3 mint multisig; the other two are 8n3dPMHpZcRBDZiCEnsgrLaYwfbW6zc64R18XFF86VPQ and AVtfSyhXdKT7RnUTxPZ1LoKnXLDxbbsozgmUKHXSaYBc. Members: 9iQ5iEiJMvqs8A4BSxHLhSYUoRoKbDokKeYgdPtsAfG, 3u4FkvppBSaGKGZL5r4CmsuK9PFErbCFzaWsv3dhVt1y, 5iAy7bozAUUY5auQyYyxo1h3NKqHiRJ9g5k4b8BUipgT, 6dpbX8HVA32mPpxLJi3mZJBDgryErN9WxhkZyWNNXCQd, 9FFCDDBcfLYuv9ywsFhm2fcZsdCKX2dmYhe6RMdpj9zU, 9Z1d795w16qw1YVqbHeip4pDEtkZ36Z1U5uNAmKqGbGj, BVkEj3odhkbhcgRux9wzP3BZ1eUbdHRSWasrK6VjZXWk, D2Q1y6Zd3Z1syAzTeDSoBYdtZ6QNuruBddQimNcM4CGm.",
+        "sources": [
+          {
+            "label": "Squads V3 multisig account",
+            "url": "https://solscan.io/account/3g9qurwAKHJSsuoC8t9Yd6LnwWX1fvzjRimdpqZkoZ1q"
+          }
+        ]
       }
     ],
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
+        "arc:0xdec15d98d8c16d9ca2f8cc94ba4b88fe4f259393",
         "base:0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65",
-        "ethereum:0x4cce605ed955295432958d8951d0b176c10720d5"
+        "ethereum:0x4cce605ed955295432958d8951d0b176c10720d5",
+        "hedera:0x39ceba2b467fa987546000eb5d1373acf1f3a2e1",
+        "redbelly:0x54a210e824b0f89da988e4b5586440ab354f0e46",
+        "xdc:0x9fe4e6321eeb7c4bc537570f015e4734b15002b8"
       ],
       "proxyAddresses": [
         "0x4cce605ed955295432958d8951d0b176c10720d5",
-        "0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65"
+        "0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65",
+        "0x9fe4e6321eeb7c4bc537570f015e4734b15002b8",
+        "0x54a210e824b0f89da988e4b5586440ab354f0e46",
+        "0xdec15d98d8c16d9ca2f8cc94ba4b88fe4f259393",
+        "0x39ceba2b467fa987546000eb5d1373acf1f3a2e1"
       ],
       "implementationAddresses": [
         "0xc6114a25f69c8115b1778c1c301efa9bd7154e72",
-        "0x3c9ead9ac7732b76beac828ea4ab92d8b758383b"
+        "0x3c9ead9ac7732b76beac828ea4ab92d8b758383b",
+        "0xbf6db4baae78071777a208924290b77601895273",
+        "0xe28f29a76ee1f0fdc438ea6176ee8996b1fd1a4f",
+        "0x2b08b6c1a64af55f2661f034bdcf0423273990c3",
+        "0x00000000000000000000000000000000007ed6ea"
       ],
       "adminAddresses": [
         "0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b",
         "0x0cc2ecc9b227f98c1628c1dbfb73bdfcab0623f2",
         "0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f",
-        "0x31c9cf32b2e33e1a5561c1dcf3889f574f2977fa"
+        "0x31c9cf32b2e33e1a5561c1dcf3889f574f2977fa",
+        "0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf",
+        "0x26f032e44e7093e1c5ef9b72d41ea86daafc8a38",
+        "0xc2c78191438f5507a06a63337907403e1803874b",
+        "0x09aae15885f4c94aeeaa80a528026e6e97232506",
+        "0x58839c650964f2d49b0626cc0a03c0996a675121",
+        "0x9090a068cfe91f3b2447536e6fcd52254e59b1b3",
+        "0x3219e177c796c2934dab458bd877d22861d8764b",
+        "0x4d32cf84a587d353dcb7d3676256dcffb00b8ee8"
       ],
       "canChangeMintLogic": true,
       "controlRef": "AUDD Ethereum proxy admin",
-      "observedAt": "2026-07-21",
-      "observedBlock": 25580034,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688862,
       "sources": [
         {
           "label": "Ethereum Blockscout AUDD proxy",

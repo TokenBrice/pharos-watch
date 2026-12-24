@@ -40,10 +40,25 @@ import {
   runDirectCli,
   writeFileResolved,
 } from "../lib/cli-args.mjs";
-import { createD1Client, decodeD1Envelopes, sqlString, type D1Client } from "../lib/remote-d1";
-import { R2ObjectExistsError, SignedR2ObjectClient } from "../lib/r2-object-client";
+import { selectSingleD1Statement, putImmutableVerified } from "./archive-storage";
+import { createD1Client, sqlString, type D1Client } from "../lib/remote-d1";
+import { SignedR2ObjectClient } from "../lib/r2-object-client";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const MODE_OPTIONS: Record<string, readonly string[]> = {
+  copy: ["date", "dates", "pilot-limit", "lifecycle-receipt", "receipt", "execute", "database", "local"],
+  verify: ["date", "dates", "receipt", "database", "local"],
+  restore: ["sqlite", "date", "dates", "receipt", "database", "local"],
+  "publish-pointers": ["date", "dates", "pilot-limit", "receipt", "execute", "database", "local"],
+  "delete-inline": [
+    "date", "dates", "max-rows", "spacing-ms", "reader-floor-receipt", "restore-receipt", "lifecycle-receipt",
+    "time-travel-bookmark", "confirm-reader-floor", "confirm-restore-parity", "confirm-time-travel", "execute", "database", "local",
+  ],
+};
+/** `hex()` doubles the stored bytes and D1 rejects any single column value above 2,000,000 bytes (#2409). */
+const INLINE_PAYLOAD_CHUNK_BYTES = 500_000;
+const RESTORE_RECEIPT_KIND = "public-snapshot-archive-restore";
+const RESTORE_RECEIPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const USAGE = `Usage: npx tsx scripts/maintenance/offload-public-snapshots.ts <mode> [options]
   copy             [--date YYYY-MM-DD ...] [--dates YYYY-MM-DD,...] [--pilot-limit N] [--lifecycle-receipt <file>] [--receipt <file>] [--execute]
   verify           [--date YYYY-MM-DD ...] [--dates YYYY-MM-DD,...] [--receipt <file>]
@@ -119,10 +134,10 @@ function parseStrictDate(value: string): string {
 }
 
 function parseDateSelection(values: Record<string, unknown>): string[] {
-  const raw = [...asStringList(values.date), ...asStringList(values.dates).flatMap((value) => value.split(","))]
-    .map((value) => value.trim())
-    .filter(Boolean);
-  return [...new Set(raw.map(parseStrictDate))].sort();
+  const raw = [...asStringList(values.date), ...asStringList(values.dates).flatMap((value) => value.split(","))];
+  // An empty component (e.g. `--dates ","`) would otherwise widen the selection to every row.
+  assertCliUsage(raw.every((value) => value.trim().length > 0), "--date/--dates must not contain empty components");
+  return [...new Set(raw.map((value) => parseStrictDate(value.trim())))].sort();
 }
 
 function parseOptionalLimit(value: unknown, label: string): number | undefined {
@@ -141,11 +156,7 @@ function datePredicate(column: string, dates: readonly string[]): string {
 }
 
 function selectRows<T>(d1: Pick<D1Client, "queryRaw">, sql: string): T[] {
-  const envelopes = decodeD1Envelopes(JSON.parse(d1.queryRaw(sql)));
-  if (envelopes.length !== 1) throw new Error("public-snapshot-query-envelope-invalid");
-  const envelope = envelopes[0]!;
-  if (envelope.success !== true) throw new Error("public-snapshot-query-failed");
-  return envelope.results as T[];
+  return selectSingleD1Statement(d1, sql, "public-snapshot") as T[];
 }
 
 function createD1(values: Record<string, unknown>, deps: OffloadSnapshotDeps) {
@@ -175,21 +186,10 @@ async function putVerifiedImmutable(
   body: Buffer | Uint8Array,
   contentType: string,
 ): Promise<"written" | "reused"> {
-  try {
-    await r2.put(key, body, { ifNoneMatch: "*", contentType });
-  } catch (error) {
-    if (!(error instanceof R2ObjectExistsError)) throw error;
-    const existing = await r2.get(key);
-    if (!existing || !existing.equals(Buffer.from(body))) {
-      throw new Error(`archive-existing-object-mismatch:${key}`);
-    }
-    return "reused";
-  }
-  const stored = await r2.get(key);
-  if (!stored || !stored.equals(Buffer.from(body))) {
-    throw new Error(`archive-readback-mismatch:${key}`);
-  }
-  return "written";
+  return putImmutableVerified(r2, key, body, { contentType }, {
+    allowExisting: true, readAfterWrite: true,
+    mismatch: (_stored, reused) => new Error(`${reused ? "archive-existing-object-mismatch" : "archive-readback-mismatch"}:${key}`),
+  });
 }
 
 function inflateAndVerifyArchiveRow(row: PublicSnapshotArchiveRow, compressed: Buffer): Buffer {
@@ -290,11 +290,26 @@ function listInlineCandidates(
 }
 
 function fetchInlineSnapshot(d1: Pick<D1Client, "queryRaw">, date: string): InlineSnapshotRow | null {
-  // SAFETY: date is a validated calendar date escaped by sqlString; table/column names are constants.
-  const rows = selectRows<InlineSnapshotRow>(d1, `SELECT snapshot_date, hex(payload_gz) AS payload_gz_hex,
-      methodology_versions, content_hash, byte_size, created_at
-    FROM public_snapshots WHERE snapshot_date = ${sqlString(date)} LIMIT 1`);
-  return rows[0] ?? null;
+  const dateFilter = sqlString(parseStrictDate(date));
+  const metadata = selectRows<InlineSnapshotRow>(d1, `SELECT snapshot_date, methodology_versions, content_hash,
+      byte_size, created_at, length(payload_gz) AS inline_compressed_byte_size
+    FROM public_snapshots WHERE snapshot_date IN (${dateFilter}) LIMIT 1`)[0];
+  if (!metadata) return null;
+  const byteSize = metadata.inline_compressed_byte_size;
+  if (typeof byteSize !== "number" || !Number.isSafeInteger(byteSize) || byteSize <= 0 || byteSize > PUBLIC_SNAPSHOT_ARCHIVE_MAX_COMPRESSED_BYTES) {
+    throw new Error(`inline-compressed-size-invalid:${date}`);
+  }
+  let payloadGzHex = "";
+  for (let offset = 1; offset <= byteSize; offset += INLINE_PAYLOAD_CHUNK_BYTES) {
+    const chunk = selectRows<{ payload_gz_hex: unknown }>(d1, `SELECT hex(substr(payload_gz, ${offset}, ${INLINE_PAYLOAD_CHUNK_BYTES})) AS payload_gz_hex
+      FROM public_snapshots WHERE snapshot_date IN (${dateFilter}) LIMIT 1`)[0];
+    if (!chunk || typeof chunk.payload_gz_hex !== "string") throw new Error(`inline-payload-chunk-missing:${date}:${offset}`);
+    payloadGzHex += chunk.payload_gz_hex;
+  }
+  if (payloadGzHex.length !== byteSize * 2 || Buffer.from(payloadGzHex, "hex").byteLength !== byteSize) {
+    throw new Error(`inline-payload-length-drift:${date}`);
+  }
+  return { ...metadata, payload_gz_hex: payloadGzHex };
 }
 
 function listArchivePointers(
@@ -307,6 +322,15 @@ function listArchivePointers(
     FROM public_snapshot_archive
     WHERE 1 = 1${datePredicate("snapshot_date", dates)}
     ORDER BY snapshot_date ASC`);
+}
+
+function requireArchivePointers(d1: Pick<D1Client, "queryRaw">, dates: readonly string[]) {
+  const pointers = listArchivePointers(d1, dates);
+  const found = new Set(pointers.map((row) => row.snapshot_date));
+  for (const date of dates) {
+    if (!found.has(date)) throw new Error(`archive-pointer-missing:${date}`);
+  }
+  return pointers;
 }
 
 function listDeleteCandidates(
@@ -396,20 +420,39 @@ function validateReaderFloorReceipt(receipt: Record<string, unknown>): void {
   }
 }
 
-function validateRestoreReceipt(receipt: Record<string, unknown>, dates: readonly string[]): void {
+interface RestoreReceiptEntry {
+  snapshotDate: string;
+  compressedSha256: string;
+  manifestSha256: string;
+}
+
+function validateRestoreReceipt(receipt: Record<string, unknown>, rows: readonly PublicSnapshotArchiveRow[], now: Date): void {
   const restoredDates = Array.isArray(receipt.restoredDates)
     ? receipt.restoredDates.filter((value): value is string => typeof value === "string")
     : [];
+  const restored = Array.isArray(receipt.restored) ? receipt.restored : [];
+  const verifiedAtMs = Date.parse(String(receipt.verifiedAt ?? ""));
   if (
     receipt.schemaVersion !== 1
-    || receipt.kind !== "public-snapshot-archive-restore"
+    || receipt.kind !== RESTORE_RECEIPT_KIND
     || receipt.parity !== true
-    || isNaN(Date.parse(String(receipt.verifiedAt ?? "")))
+    || !Number.isFinite(verifiedAtMs)
+    || verifiedAtMs > now.getTime()
+    || now.getTime() - verifiedAtMs > RESTORE_RECEIPT_MAX_AGE_MS
   ) {
     throw new Error("restore-receipt-invalid");
   }
-  for (const date of dates) {
-    if (!restoredDates.includes(date)) throw new Error(`restore-receipt-missing-date:${date}`);
+  for (const row of rows) {
+    if (!restoredDates.includes(row.snapshot_date)) throw new Error(`restore-receipt-missing-date:${row.snapshot_date}`);
+    const entry = restored.find((value): value is RestoreReceiptEntry =>
+      Boolean(value) && typeof value === "object" && (value as { snapshotDate?: unknown }).snapshotDate === row.snapshot_date);
+    if (
+      !entry
+      || entry.compressedSha256 !== row.compressed_sha256
+      || entry.manifestSha256 !== row.manifest_sha256
+    ) {
+      throw new Error(`restore-receipt-archive-mismatch:${row.snapshot_date}`);
+    }
   }
 }
 
@@ -485,13 +528,7 @@ async function runCopy(values: Record<string, unknown>, deps: OffloadSnapshotDep
 async function runVerify(values: Record<string, unknown>, deps: OffloadSnapshotDeps): Promise<void> {
   const dates = parseDateSelection(values);
   const d1 = createD1(values, deps);
-  const pointers = listArchivePointers(d1, dates);
-  if (dates.length > 0) {
-    const found = new Set(pointers.map((row) => row.snapshot_date));
-    for (const date of dates) {
-      if (!found.has(date)) throw new Error(`archive-pointer-missing:${date}`);
-    }
-  }
+  const pointers = requireArchivePointers(d1, dates);
   const r2 = createR2(deps);
   const verified: Array<{ snapshotDate: string; compressedByteSize: number; byteSize: number }> = [];
   for (const row of pointers) {
@@ -505,6 +542,10 @@ async function runVerify(values: Record<string, unknown>, deps: OffloadSnapshotD
         || inline.created_at !== row.created_at
       ) {
         throw new Error(`inline-archive-drift:${row.snapshot_date}`);
+      }
+      const inlineBytes = Buffer.from(inline.payload_gz_hex, "hex");
+      if (inlineBytes.byteLength !== row.compressed_byte_size || sha256Hex(inlineBytes) !== row.compressed_sha256) {
+        throw new Error(`inline-archive-body-drift:${row.snapshot_date}`);
       }
     }
     const envelope = JSON.parse(inflated.toString("utf8")) as { snapshotDate?: unknown };
@@ -566,16 +607,11 @@ async function runRestore(values: Record<string, unknown>, deps: OffloadSnapshot
   assertCliUsage(Boolean(sqlitePath), "--sqlite <scratch.sqlite> is required for restore");
   const dates = parseDateSelection(values);
   const d1 = createD1(values, deps);
-  const pointers = listArchivePointers(d1, dates);
-  if (dates.length > 0) {
-    const found = new Set(pointers.map((row) => row.snapshot_date));
-    for (const date of dates) {
-      if (!found.has(date)) throw new Error(`archive-pointer-missing:${date}`);
-    }
-  }
+  const pointers = requireArchivePointers(d1, dates);
   const r2 = createR2(deps);
   const sqlite = new DatabaseSync(resolve(process.cwd(), sqlitePath!));
   const restoredDates: string[] = [];
+  const restoredEntries: RestoreReceiptEntry[] = [];
   try {
     createScratchTables(sqlite);
     const insertInline = sqlite.prepare(`INSERT OR REPLACE INTO public_snapshots
@@ -651,6 +687,11 @@ async function runRestore(values: Record<string, unknown>, deps: OffloadSnapshot
         throw new Error(`restore-content-hash-drift:${row.snapshot_date}`);
       }
       restoredDates.push(row.snapshot_date);
+      restoredEntries.push({
+        snapshotDate: row.snapshot_date,
+        compressedSha256: row.compressed_sha256,
+        manifestSha256: row.manifest_sha256,
+      });
     }
     const expectedOrder = [...restoredDates].sort().reverse();
     const restoredDatesFromDb = (sqlite.prepare(
@@ -671,8 +712,11 @@ async function runRestore(values: Record<string, unknown>, deps: OffloadSnapshot
     sqlite.close();
   }
   const result = {
+    schemaVersion: 1,
+    kind: RESTORE_RECEIPT_KIND,
     mode: "restore",
     sqlitePath: resolve(process.cwd(), sqlitePath!),
+    restored: restoredEntries,
     restoredDates,
     parity: true,
     verifiedAt: (deps.now ?? (() => new Date()))().toISOString(),
@@ -794,11 +838,6 @@ async function runDeleteInline(values: Record<string, unknown>, deps: OffloadSna
   assertCliUsage(Boolean(restorePath), "delete-inline --execute requires --restore-receipt");
   assertCliUsage(Boolean(lifecyclePath), "delete-inline --execute requires --lifecycle-receipt");
   validateReaderFloorReceipt(readReceipt(readerFloorPath!, "reader-floor"));
-  validateRestoreReceipt(readReceipt(restorePath!, "restore"), candidates.map((row) => row.snapshot_date));
-  validateLifecycleReceipt(readReceipt(lifecyclePath!, "lifecycle"));
-  validateTimeTravelBookmark(values["time-travel-bookmark"]);
-
-  const r2 = createR2(deps);
   const archiveRows = candidates.map((candidate): PublicSnapshotArchiveRow => ({
     snapshot_date: candidate.snapshot_date,
     methodology_versions: candidate.archive_methodology_versions,
@@ -810,6 +849,11 @@ async function runDeleteInline(values: Record<string, unknown>, deps: OffloadSna
     object_key: candidate.object_key,
     manifest_sha256: candidate.manifest_sha256,
   }));
+  validateRestoreReceipt(readReceipt(restorePath!, "restore"), archiveRows, (deps.now ?? (() => new Date()))());
+  validateLifecycleReceipt(readReceipt(lifecyclePath!, "lifecycle"));
+  validateTimeTravelBookmark(values["time-travel-bookmark"]);
+
+  const r2 = createR2(deps);
   for (let index = 0; index < candidates.length; index += 1) {
     const candidate = candidates[index]!;
     const row = archiveRows[index]!;
@@ -897,6 +941,9 @@ export async function runPublicSnapshotOffloadCli(
   const modes = ["copy", "verify", "restore", "publish-pointers", "delete-inline"];
   assertCliUsage(positionals.length === 1 && Boolean(mode) && modes.includes(mode!), "Exactly one mode is required: copy, verify, restore, publish-pointers, delete-inline");
   const typedValues = values as Record<string, unknown>;
+  for (const key of Object.keys(typedValues)) {
+    assertCliUsage(key === "help" || MODE_OPTIONS[mode!]!.includes(key), `--${key} is not valid for ${mode}`);
+  }
   if (mode === "copy") await runCopy(typedValues, deps);
   else if (mode === "verify") await runVerify(typedValues, deps);
   else if (mode === "restore") await runRestore(typedValues, deps);

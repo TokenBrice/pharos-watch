@@ -1,9 +1,7 @@
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
 import { safetyScorePublicationIdentitiesMatch } from "@shared/lib/safety-score-publication";
-import { V9_MINIMUM_RATEABLE_ASSETS } from "@shared/types/safety-score-v9-coverage";
 import type {
-  V9PublicationHealth,
   V9PublicationHoldReason,
 } from "@shared/types/report-cards-v9";
 import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
@@ -19,12 +17,6 @@ import {
   type SafetyScoreV9BridgeJoinDiagnostic,
 } from "./candidate";
 import {
-  loadLaneIncidentCertificates,
-} from "./lane-incident-certificate-store";
-import type { LaneIncidentCertificateView } from "./extension-incidents";
-import { loadReviewedLaneEmitterCatalog } from "./lane-emitter-catalog";
-import {
-  assessV9Publication,
   expiredMeasuredExitAssetIdsFromRoutes,
   projectExpiredMeasuredExitRoutes,
   type SafetyScoreV9AcceptedPublicationBaseline,
@@ -32,26 +24,36 @@ import {
 } from "./publication-assessment";
 import {
   persistSafetyScoreV9Publication,
-  persistSafetyScoreV9PublicationAttempt,
   loadSafetyScoreV9PublicationIdentityEnvelope,
   type SafetyScoreV9PersistWork,
 } from "./publication-store";
 import type { V9PublicMaterializationWork } from "../report-cards-v9-materialization";
 import { loadSafetyScoreV9PublicationHealth } from "./publication-health";
-import type { V9PublicationPhaseElapsedMs, V9PublicationAbortCause, V9PublicationAttempt } from "./publication-attempts";
+import type { V9PublicationPhaseElapsedMs, V9PublicationAbortCause } from "./publication-attempts";
 import type { V9AssetQuarantine } from "./fact-set";
-import { persistAlertSafetyV9SourceEnvelope } from "../alert-safety-source-cache";
 import { loadSafetyScoreV9AcceptedBaselineState } from "./accepted-projection-readers";
 import { applySafetyScoreV9GradeHysteresis } from "@shared/lib/safety-score-v9/grade-hysteresis";
 import { buildSafetyScoreV9PublicationIdentity } from "../report-cards-v9-cache";
 import { logWorkerEvent } from "../structured-log";
 import type { SafetyScoreV9TransferMaterialityGeneration } from "./transfer-materiality";
-import { buildSafetyScoreV9PublicationReplayCapture, SafetyScoreV9ReplayCaptureIdentityError, type SafetyScoreV9ReplayCaptureInput } from "./publication-replay-capture";
+import type { SafetyScoreV9ReplayCaptureInput } from "./publication-replay-capture";
 import { journalSafetyScorePublication, type SafetyScoreJournalResult } from "./publication-journal";
 import { archiveSafetyScoreCapture, type SafetyScoreCaptureArchiveResult } from "./capture-archive";
 import { buildSafetyScoreV9AcceptedProjections } from "./accepted-projections";
 import { materializeAcceptedPublication, type SafetyScoreV9PublicMaterializationRunResult } from "./publication-materialization";
-import { safeFailure, SafetyScoreV9AcceptedBaselineProjectionError, SAFETY_SCORE_V9_PUBLICATION_DIAGNOSTIC_BUDGET_MS, type SafetyScoreV9PublicationFailureStage } from "./publication-failure";
+import { safeFailure, SafetyScoreV9AcceptedBaselineProjectionError, type SafetyScoreV9PublicationFailureStage } from "./publication-failure";
+import {
+  assessV9PublicationWithFallback,
+  buildReplayCaptureBestEffort,
+  extractReplayCaptureInput,
+  heldPublicationHealth,
+  loadReviewedLaneCertificatesForClock,
+  observationCoverageFloors,
+  persistAlertEnvelopeBestEffort,
+  persistFailedPublicationAttemptBestEffort,
+  publicationAttempt,
+  withIndependentPublicationBudget,
+} from "./publication-lifecycle-helpers";
 
 // Non-scheduled publication fallback.
 const SAFETY_SCORE_V9_PUBLICATION_TIMEOUT_MS = 2 * 60_000;
@@ -213,12 +215,7 @@ function publicationInputReloader(
 }
 
 function publicationReplayInputReloader(fixedInput: Readonly<SafetyScoreV9CompilerInput>) {
-  const { baseInputGenerationId, clockSec, safetyScoreV9SupplyAttributionById, evidenceJournalById,
-    supplyAttributionJournalById, pegProvenanceById, pipelineGapByAssetId } = fixedInput;
-  const bytes = deflateSync(strToU8(JSON.stringify({
-    baseInputGenerationId, clockSec, safetyScoreV9SupplyAttributionById, evidenceJournalById,
-    supplyAttributionJournalById, pegProvenanceById, pipelineGapByAssetId,
-  } satisfies SafetyScoreV9ReplayCaptureInput)), { level: 1 });
+  const bytes = deflateSync(strToU8(JSON.stringify(extractReplayCaptureInput(fixedInput))), { level: 1 });
   return (): SafetyScoreV9ReplayCaptureInput => ReloadedReplayCaptureInputSchema.parse(JSON.parse(strFromU8(inflateSync(bytes))));
 }
 
@@ -277,38 +274,6 @@ function nowSecAtLeast(minimum: number, override?: number): number {
   return Math.max(minimum, value);
 }
 
-function observationCoverageFloors(
-  observedCount: number,
-  expectedCount: number,
-  rateableCount: number,
-): V9PublicationCoverageFloor[] {
-  const exactCount = observedCount === expectedCount;
-  return [
-    {
-      id: "active-result-count",
-      status: exactCount ? "pass" : "fail",
-      observed: observedCount,
-      required: `= ${expectedCount}`,
-      detail: exactCount
-        ? "The V9 publication contains one result for every active asset"
-        : "The V9 publication result count does not match the active registry",
-    },
-    {
-      id: "minimum-rateable-assets",
-      status:
-        rateableCount >= V9_MINIMUM_RATEABLE_ASSETS
-          ? "pass"
-          : "fail",
-      observed: rateableCount,
-      required: `>= ${V9_MINIMUM_RATEABLE_ASSETS}`,
-      detail:
-        rateableCount >= V9_MINIMUM_RATEABLE_ASSETS
-          ? "The V9 publication meets the active-asset rateability floor"
-          : "The V9 publication is below the active-asset rateability floor",
-    },
-  ];
-}
-
 export function getSafetyScoreV9PublicationBudgetMs(
   nowMs: number,
   inheritedDeadlineMs?: number,
@@ -320,99 +285,6 @@ export function getSafetyScoreV9PublicationBudgetMs(
   // Refuse late admission instead of extending a caller's absolute deadline.
   return availableMs >= SAFETY_SCORE_V9_PUBLICATION_MINIMUM_BUDGET_MS
     ? Math.floor(availableMs) : 0;
-}
-
-async function withIndependentPublicationBudget<T>(
-  operation: (signal: AbortSignal) => Promise<T>,
-): Promise<T> {
-  const signal = AbortSignal.timeout(SAFETY_SCORE_V9_PUBLICATION_DIAGNOSTIC_BUDGET_MS);
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(signal.reason);
-    signal.addEventListener("abort", onAbort, { once: true });
-    operation(signal).then(resolve, reject).finally(() => {
-      signal.removeEventListener("abort", onAbort);
-    });
-  });
-}
-
-function heldPublicationHealth(args: {
-  attemptedAtSec: number;
-  reasons: V9PublicationHoldReason[];
-  acceptedPublication: SafetyScoreV9AcceptedPublicationBaseline | null;
-  previousHealth: V9PublicationHealth | null;
-}): V9PublicationHealth {
-  return {
-    schemaVersion: 2,
-    status: "held",
-    acceptedPublicationGenerationId:
-      args.acceptedPublication?.publicationGenerationId ??
-      args.previousHealth?.acceptedPublicationGenerationId ??
-      null,
-    acceptedAtSec:
-      args.acceptedPublication?.publishedAtSec ??
-      args.previousHealth?.acceptedAtSec ??
-      null,
-    attemptedAtSec: args.attemptedAtSec,
-    heldSinceSec:
-      args.previousHealth?.status === "held"
-        ? args.previousHealth.heldSinceSec
-        : args.attemptedAtSec,
-    reasons: args.reasons,
-  };
-}
-
-function publicationAttempt(args: {
-  attemptedAtSec: number;
-  outcome: V9PublicationAttempt["outcome"];
-  publicationGenerationId: string | null;
-  quarantines: readonly V9AssetQuarantine[];
-  affectedAssetIds: readonly string[];
-  failure?: V9PublicationAttempt["failure"];
-}): V9PublicationAttempt {
-  return {
-    schemaVersion: 1,
-    attemptedAtSec: args.attemptedAtSec,
-    outcome: args.outcome,
-    publicationGenerationId: args.publicationGenerationId,
-    quarantines: [...args.quarantines],
-    affectedAssetIds: [...args.affectedAssetIds],
-    ...(args.failure ? { failure: args.failure } : {}),
-  };
-}
-
-async function persistFailedPublicationAttempt(args: {
-  db: D1Database;
-  attemptedAtSec: number;
-  failure: NonNullable<V9PublicationAttempt["failure"]>;
-}): Promise<void> {
-  try {
-    await withIndependentPublicationBudget((signal) => persistSafetyScoreV9PublicationAttempt(args.db, {
-      publicationAttempt: publicationAttempt({
-        attemptedAtSec: args.attemptedAtSec,
-        outcome: "failed",
-        publicationGenerationId: null,
-        quarantines: [],
-        affectedAssetIds: [],
-        failure: args.failure,
-      }),
-      publicationClockSec: args.attemptedAtSec,
-      signal,
-    }));
-  } catch (error) {
-    logWorkerEvent({
-      scope: "lib",
-      level: "warn",
-      event: "safety_score_v9_failed_attempt_persist_failed",
-      job: "compute-safety-score-v9",
-      message: "Safety Score V9 failed attempt metadata could not be persisted",
-      metadata: {
-        attemptedAtSec: args.attemptedAtSec,
-        stage: args.failure.stage,
-        code: safeFailure(error, "publication-write").code,
-        message: safeFailure(error, "publication-write").message,
-      },
-    });
-  }
 }
 
 function logPublicationGenerationDeltas(
@@ -606,27 +478,11 @@ export async function runSafetyScoreV9Publication(
     // v10.39 lane closure inputs: read every admitted certificate chain once and
     // hand only `current` chains to the compiler. A failed read closes nothing
     // (fail closed) and names itself in the publication warnings.
-    const laneIncidentCertificates = new Map<string, LaneIncidentCertificateView>();
-    const { descriptors: laneEmitterDescriptors, reasons: laneCertificateWarnings } = loadReviewedLaneEmitterCatalog();
-    try {
-      const reads = await loadLaneIncidentCertificates(input.db, laneEmitterDescriptors.map((descriptor) => ({
-        deploymentKey: descriptor.subjectDeploymentKey, screeningSetId: descriptor.screeningSetId,
-      })), {
-        nowSec: fixedInput.clockSec,
-        signal: publicationSignal,
-      });
-      for (const [deploymentKey, read] of reads) {
-        if (read.state !== "current") {
-          laneCertificateWarnings.push(`lane-incident-certificate-${read.state}:${deploymentKey}`);
-          continue;
-        }
-        laneIncidentCertificates.set(deploymentKey, { screeningSetId: read.screeningSetId, certificate: read.certificate });
-      }
-    } catch (error) {
-      if (publicationSignal.aborted) throw error;
-      laneIncidentCertificates.clear();
-      laneCertificateWarnings.push(`lane-incident-certificates-unavailable:${toErrorMessage(error).slice(0, 120)}`);
-    }
+    const {
+      laneIncidentCertificates,
+      laneEmitterDescriptors,
+      laneCertificateWarnings,
+    } = await loadReviewedLaneCertificatesForClock(input.db, fixedInput.clockSec, publicationSignal);
     const pipeline = buildSafetyScoreV9PublicationFromOwnedInput({
       fixedInputOwner: preparedInput.owner,
       publishedAtSec: fixedInput.clockSec,
@@ -646,38 +502,26 @@ export async function runSafetyScoreV9Publication(
     );
 
     beginPhase("assess", "assess");
-    let assessment;
-    try {
-      logPublicationGenerationDeltas(publication, acceptedPublication);
-      assessment = assessV9Publication({
-        inputHealth: fixedInput.v9PublicationInputHealth,
-        // The witness-aware re-detection must agree with the compiler's quarantines.
-        expiredMeasuredExitAssetIds: [...new Set([...pipeline.measuredExitExpiry.assetIds,
-          ...expiredMeasuredExitAssetIdsFromRoutes(preparedInput.expiredRoutes, publication, acceptedPublication)])],
-        candidate: publication,
-        acceptedPublication,
-        coverageFloors,
-        quarantinedAssetIds: pipeline.quarantines.map(
-          (quarantine) => quarantine.assetId,
-        ),
-        quarantineAffectedAssetIds:
-          pipeline.quarantineAffectedAssetIds,
-      });
-    } catch (error) {
-      assessment = {
-        decision: "hold" as const,
-        reasons: [
-          {
-            code: "assessment-failed" as const,
-            detail: safeFailure(error, "publication-gate").message.slice(
-              0,
-              240,
-            ),
-          },
-        ],
-        affectedAssetIds: pipeline.quarantineAffectedAssetIds,
-      };
-    }
+    const assessment = assessV9PublicationWithFallback(
+      (() => {
+        logPublicationGenerationDeltas(publication, acceptedPublication);
+        return {
+          inputHealth: fixedInput.v9PublicationInputHealth,
+          // The witness-aware re-detection must agree with the compiler's quarantines.
+          expiredMeasuredExitAssetIds: [...new Set([...pipeline.measuredExitExpiry.assetIds,
+            ...expiredMeasuredExitAssetIdsFromRoutes(preparedInput.expiredRoutes, publication, acceptedPublication)])],
+          candidate: publication,
+          acceptedPublication,
+          coverageFloors,
+          quarantinedAssetIds: pipeline.quarantines.map(
+            (quarantine) => quarantine.assetId,
+          ),
+          quarantineAffectedAssetIds:
+            pipeline.quarantineAffectedAssetIds,
+        };
+      })(),
+      pipeline.quarantineAffectedAssetIds,
+    );
 
     if (assessment.decision === "hold") {
       beginPhase("publication-write", "persist");
@@ -759,22 +603,14 @@ export async function runSafetyScoreV9Publication(
     const partial = assessment.affectedAssetIds.length > 0;
     let replayCaptureValue: string | undefined;
     if (input.fixedInputCacheValue !== undefined) {
-      try {
-        replayCaptureValue = (await buildSafetyScoreV9PublicationReplayCapture(
-          publication, preparedInput.replay!(), input.transferMaterialityGeneration ?? null, acceptedPublication,
-          { certificates: laneIncidentCertificates, descriptors: laneEmitterDescriptors },
-        )).value;
-      } catch (error) {
-        if (error instanceof SafetyScoreV9ReplayCaptureIdentityError) throw error;
-        logWorkerEvent({
-          scope: "lib",
-          level: "warn",
-          event: "safety_score_v9_replay_capture_retention_failed",
-          job: "compute-safety-score-v9",
-          message: "Accepted replay delta could not be serialized; canonical publication continues",
-          metadata: { reason: toErrorMessage(error).slice(0, 200) },
-        });
-      }
+      replayCaptureValue = await buildReplayCaptureBestEffort({
+        publication,
+        replayInput: preparedInput.replay!(),
+        transferMaterialityGeneration: input.transferMaterialityGeneration ?? null,
+        sourceAdmissionBaseline: acceptedPublication,
+        laneScreening: { certificates: laneIncidentCertificates, descriptors: laneEmitterDescriptors },
+        failureMessage: "Accepted replay delta could not be serialized; canonical publication continues",
+      });
     }
     preparedInput.replay = null;
     beginPhase("publication-write", "persist");
@@ -834,31 +670,9 @@ export async function runSafetyScoreV9Publication(
     committed = true;
     finishPhase();
     stage = "alert-envelope";
-    try {
-      // Thin alert-lane projection of the publication just accepted. The
-      // response is already in memory here, so this is the one place the
-      // envelope can be written without a publication decode. Non-fatal:
-      // alert lanes fail closed until a matching thin envelope is available.
-      await persistAlertSafetyV9SourceEnvelope(
-        input.db,
-        {
-          cards: publication.cards,
-          safetyScoreIdentity:
-            buildSafetyScoreV9PublicationIdentity(publication),
-          publishedAt: fixedInput.clockSec,
-        },
-        publicationSignal,
-      );
-    } catch (error) {
-      logWorkerEvent({
-        scope: "lib",
-        level: "warn",
-        event: "safety_score_v9_alert_source_envelope_persist_failed",
-        job: "compute-safety-score-v9",
-        message: "Safety Score V9 alert source envelope could not be persisted",
-        metadata: { error: String(error).slice(0, 200) },
-      });
-    }
+    // Thin alert-lane projection of the publication just accepted. Non-fatal:
+    // alert lanes fail closed until a matching thin envelope is available.
+    await persistAlertEnvelopeBestEffort(input.db, publication, fixedInput.clockSec, publicationSignal);
     beginPhase("journal", "journal");
     const journal = await journalSafetyScorePublication({
       db: input.db, publication, fixedInput, attemptId, attemptedAtSec,
@@ -938,7 +752,7 @@ export async function runSafetyScoreV9Publication(
       return pendingPublished;
     }
     const failure = safeFailure(error, stage);
-    await persistFailedPublicationAttempt({
+    await persistFailedPublicationAttemptBestEffort({
       db: input.db,
       attemptedAtSec,
       failure: {

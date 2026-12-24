@@ -1,34 +1,20 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getActiveByArchetype } from "@shared/lib/stablecoins/by-mechanism";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
 import { MECHANISM_MATRIX } from "@/lib/mechanism-matrix";
+import { installNoopResizeObserver } from "@/test-utils/frontend";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 import { ARCHETYPE_CONTENT } from "@/lib/mechanism-explainers";
 import { ArchetypeExplainerBody } from "../explainer-shell";
 
-const originalResizeObserver = globalThis.ResizeObserver;
-
-beforeAll(() => {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-});
-
-afterAll(() => {
-  globalThis.ResizeObserver = originalResizeObserver;
-});
-
-afterEach(cleanup);
+beforeAll(installNoopResizeObserver);
+afterAll(() => vi.unstubAllGlobals());
 
 describe("ArchetypeExplainerBody representative coins", () => {
   it("does not assert that every tracked example is a live coin", () => {
@@ -51,6 +37,19 @@ describe("ArchetypeExplainerBody representative coins", () => {
     expect(screen.getAllByRole("link", { name: /BUIDL/ }).length).toBeGreaterThan(0);
   });
 
+  it("never counts tokenized funds as tracked stablecoins in the archetype universe", () => {
+    const stablecoins = getActiveByArchetype("tbill").filter((coin) => !isTokenizedFundId(coin.id));
+    const funds = getActiveByArchetype("tbill").filter((coin) => isTokenizedFundId(coin.id));
+    expect(funds.length).toBeGreaterThan(0);
+    const { container } = render(<ArchetypeExplainerBody content={ARCHETYPE_CONTENT.tbill} />);
+
+    expect(screen.getByText(`${stablecoins.length} tracked stablecoins in this archetype`)).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Mechanism summary" }).textContent).toContain(`${stablecoins.length} active coins`);
+    const trackedLinks = [...container.querySelectorAll("#tracked-coins a[href^='/stablecoin/']")].map((a) => a.getAttribute("href"));
+    expect(trackedLinks.length).toBe(stablecoins.length);
+    for (const fund of funds) expect(trackedLinks).not.toContain(`/stablecoin/${fund.id}/`);
+  });
+
   it("strips internal scoring engine version prefixes and wires glossary terms without nesting buttons in links", () => {
     for (const archetype of ["cdp", "fiat-cash", "tbill", "rwa-credit-fund"] as const) {
       cleanup();
@@ -67,7 +66,7 @@ describe("ArchetypeExplainerBody representative coins", () => {
 
   it("renders the fact strip, section scrollspy, crawler-safe tracked-coin fold, and prev/next pager", () => {
     const { container } = render(<ArchetypeExplainerBody content={ARCHETYPE_CONTENT["fiat-cash"]} />);
-    const fiatCoins = getActiveByArchetype("fiat-cash");
+    const fiatCoins = getActiveByArchetype("fiat-cash").filter((coin) => !isTokenizedFundId(coin.id));
 
     const summary = screen.getByRole("region", { name: "Mechanism summary" });
     expect(summary.textContent).toContain(MECHANISM_MATRIX["fiat-cash"].primaryFailureMode);

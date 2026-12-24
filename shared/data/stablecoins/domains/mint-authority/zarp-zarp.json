@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "ZARP exposes AccessControl MINTER_ROLE minting. Enumerated via RoleGranted/RoleRevoked events and confirmed via hasRole: MINTER_ROLE = 0x37b1af (EOA), DEFAULT_ADMIN = 0xf50064 (EOA), UPGRADER_ROLE currently held by no one (all grants revoked). Consistent across Ethereum, Base, Polygon. Solana mintAuthority = system-owned wallet (EOA-equivalent), same address on the current Solana mint.",
+    "summary": "ZARP exposes AccessControl MINTER_ROLE minting with no on-chain cap, to verified addresses only. On Ethereum, Base and Polygon, MINTER_ROLE and PAUSER_ROLE sit with a 2-of-3 Safe (0x9f8ae3), DEFAULT_ADMIN with a 3-of-4 Safe (0x3874c3), and UPGRADER_ROLE with a 48-hour timelock (0xf962a8) that the admin Safe proposes and executes. The admin Safe can still grant any role, including UPGRADER_ROLE, without that delay. Solana mint and freeze authority is one system-owned wallet (EOA-equivalent), the same on the current and legacy mints.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -21,13 +21,14 @@
         "0xe6695c23592e84ef37de8b31f24a020af82030e4"
       ],
       "adminAddresses": [
-        "0xf50064312857ee94f378bc79675297a82e4f61bf"
+        "0x3874c348eef612d3501db76ba405a15c51d11607",
+        "0xf962a809af26341ee2354c3f23ea8050cbfd3c15"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
-      "controlRef": "ZARP DEFAULT_ADMIN (Ethereum/Base/Polygon)",
-      "observedAt": "2026-07-21",
-      "observedBlock": 25580037,
+      "controlRef": "ZARP DEFAULT_ADMIN Safe 3-of-4 (Ethereum/Base/Polygon)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688430,
       "sources": [
         {
           "label": "Sourcify ZARP implementation source",
@@ -54,18 +55,35 @@
     "controls": [
       {
         "chain": "ethereum",
-        "address": "0x37b1af2606b4db2a3e07075efdd034ba864979cd",
+        "address": "0x9f8ae318f02a40eab41050a636b2f3fc8f8c2487",
         "deploymentRefs": [
           "ethereum:0xb755506531786c8ac63b756bab1ac387bacb0c04"
         ],
-        "label": "ZARP MINTER_ROLE holder (Ethereum/Base/Polygon)",
+        "label": "ZARP MINTER_ROLE Safe 2-of-3 (Ethereum/Base/Polygon)",
         "role": "direct-minter",
-        "authorityType": "eoa",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 3,
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095811,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x226fc294dff6ccd7f72e4510057f98f202081060",
+            "0x47361b70e5b18f913ea0fc22495da93348a4a29f",
+            "0xc0e8d2d7b78b8c98e4978860c5a81cfecb73f285"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "evidence": "At Ethereum 26688430, Base 73911037 and Polygon 99511375 on 2026-12-22, hasRole returned true for MINTER_ROLE, PAUSER_ROLE, VERIFIER_ROLE and BURNER_ROLE on Safe 0x9f8ae318f02a40eab41050a636b2f3fc8f8c2487 (v1.5.0, 2-of-3, no modules, no guard, same three EOA owners on all three chains). mint() has no on-chain cap and requires a verified recipient, and the same Safe holds VERIFIER_ROLE. The former minter EOA 0x37b1af2606b4db2a3e07075efdd034ba864979cd no longer holds MINTER_ROLE on any of the three chains (revoked on Ethereum on 2026-10-31); it still holds BURNER_ROLE on Ethereum only.",
         "sources": [
           {
             "label": "Sourcify ZARP source",
@@ -74,31 +92,90 @@
           {
             "label": "ZARP Ethereum token",
             "url": "https://etherscan.io/address/0xb755506531786c8ac63b756bab1ac387bacb0c04"
+          },
+          {
+            "label": "Sourcify minter Safe",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x9f8ae318f02a40eab41050a636b2f3fc8f8c2487"
           }
-        ],
-        "evidence": "At Ethereum block 26095811 on 2026-10-01, hasRole(MINTER_ROLE, 0x37b1af2606b4db2a3e07075efdd034ba864979cd) returned true and eth_getCode returned 0x. The same hasRole call returned true on Base block 52024199 and Polygon block 94755071. Historical RoleGranted/RoleRevoked enumeration at Ethereum block 25295023 identified this same direct minter."
+        ]
       },
       {
         "chain": "ethereum",
-        "address": "0xf50064312857ee94f378bc79675297a82e4f61bf",
+        "address": "0x3874c348eef612d3501db76ba405a15c51d11607",
         "deploymentRefs": [
           "ethereum:0xb755506531786c8ac63b756bab1ac387bacb0c04"
         ],
-        "label": "ZARP DEFAULT_ADMIN (Ethereum/Base/Polygon)",
+        "label": "ZARP DEFAULT_ADMIN Safe 3-of-4 (Ethereum/Base/Polygon)",
         "role": "minter-admin",
-        "authorityType": "eoa",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 4,
         "directMintAbility": "can-authorize",
         "canRaiseCap": "unknown",
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095811,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x14f75dc49f55ce9b4416cc54f87e681951364a5f",
+            "0x226fc294dff6ccd7f72e4510057f98f202081060",
+            "0x47361b70e5b18f913ea0fc22495da93348a4a29f",
+            "0xc0e8d2d7b78b8c98e4978860c5a81cfecb73f285"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "evidence": "At Ethereum 26688430, Base 73911037 and Polygon 99511375 on 2026-12-22, Safe 0x3874c348eef612d3501db76ba405a15c51d11607 (v1.5.0, 3-of-4, no modules, no guard, same four EOA owners on all three chains; three of them are also the 2-of-3 minter Safe owners) held DEFAULT_ADMIN_ROLE, which administers every token role including MINTER_ROLE and UPGRADER_ROLE with no delay. It is also the only proposer and executor of the upgrade timelock. The former EOA admin 0xf50064312857ee94f378bc79675297a82e4f61bf renounced the role on 2026-12-18.",
         "sources": [
+          {
+            "label": "Sourcify ZARP source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xe6695c23592e84ef37de8b31f24a020af82030e4?fields=matchId,creationMatch,runtimeMatch,sources"
+          },
+          {
+            "label": "ZARP Ethereum token",
+            "url": "https://etherscan.io/address/0xb755506531786c8ac63b756bab1ac387bacb0c04"
+          },
+          {
+            "label": "Sourcify admin Safe",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x3874c348eef612d3501db76ba405a15c51d11607"
+          }
+        ]
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xf962a809af26341ee2354c3f23ea8050cbfd3c15",
+        "deploymentRefs": [
+          "ethereum:0xb755506531786c8ac63b756bab1ac387bacb0c04"
+        ],
+        "label": "ZARP UPGRADER_ROLE 48-hour timelock (Ethereum/Base/Polygon)",
+        "role": "timelock",
+        "authorityType": "timelock",
+        "timelockDelaySec": 172800,
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "evidence": "At Ethereum 26688430, Base 73911037 and Polygon 99511375 on 2026-12-22, ZarpTimelock 0xf962a809af26341ee2354c3f23ea8050cbfd3c15 (verified OpenZeppelin 4.9.6 TimelockController subclass) was the only tested account holding UPGRADER_ROLE; getMinDelay() = 172800. Proposer and executor: Safe 0x3874c348eef612d3501db76ba405a15c51d11607. Cancellers, each alone: that Safe and EOAs 0x226fc294dff6ccd7f72e4510057f98f202081060, 0x47361b70e5b18f913ea0fc22495da93348a4a29f, 0xc0e8d2d7b78b8c98e4978860c5a81cfecb73f285. TIMELOCK_ADMIN_ROLE: the timelock itself. The token admin Safe can still grant UPGRADER_ROLE to another address without this delay.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "sources": [
+          {
+            "label": "Sourcify ZarpTimelock source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xf962a809af26341ee2354c3f23ea8050cbfd3c15"
+          },
+          {
+            "label": "Sourcify ZARP source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xe6695c23592e84ef37de8b31f24a020af82030e4?fields=matchId,creationMatch,runtimeMatch,sources"
+          },
           {
             "label": "ZARP Ethereum token",
             "url": "https://etherscan.io/address/0xb755506531786c8ac63b756bab1ac387bacb0c04"
           }
-        ],
-        "evidence": "At Ethereum block 26095811 on 2026-10-01, hasRole(DEFAULT_ADMIN_ROLE, 0xf50064312857ee94f378bc79675297a82e4f61bf) returned true and eth_getCode returned 0x. The same hasRole call returned true on Base block 52024199 and Polygon block 94755071. This remains the administrator of the AccessControl role hierarchy."
+        ]
       },
       {
         "chain": "solana",
@@ -161,7 +238,7 @@
           "url": "https://kempengroup.co.za/wp-content/uploads/2026/10/ZARP-Stablecoin-Pty-Ltd-Agreed-upon-procedures-report-2026-10-01-signed.pdf"
         }
       ],
-      "evidence": "Role enumeration via Blockscout RoleGranted/RoleRevoked events plus hasRole confirmation at block 25295023. MINTER_ROLE = one EOA (0x37b1af), DEFAULT_ADMIN = one EOA (0xf50064), UPGRADER_ROLE = nobody currently (prior holder 0xfa4eb9 had all roles revoked). Same MINTER and ADMIN confirmed on Base and Polygon. Solana both SPL mints share one system-wallet mintAuthority. All addressable controls confirmed. Mint-tier review (2026-07-15): Kempen Audit issued quarterly agreed-upon-procedures reports through 2026-02-27, published 2026-03-03, but the next expected quarterly report is overdue as of 2026-07-15; current recurring reconciliation is therefore not established. No exact prudential issuer authorization for ZARP Stablecoin (Pty) Ltd was established in FSCA's crypto-asset provider records. Reconciliation review (2026-08-08): the report the 2026-07-15 pass recorded as overdue has since been published - Kempen Audit Incorporated (Chartered Accountants SA, Registered Auditor) issued an ISRS 4400 agreed-upon-procedures report as of 2026-07-01 reconciling R91,205,857.45 at Old Mutual Wealth Trust Company and R1,144,210 at Standard Bank against 83,196,465.61 ZARP asserted in circulation, verifying supply directly on Ethereum, Solana, Base and Polygon. Nine such reports run from May 2024 to July 2026, so a recurring third-party reconciliation is established. Supervision remains non-prudential: ZARP Stablecoin (Pty) Ltd acts as a representative of Inves Capital (Pty) Ltd with a CASP licence still pending, and is explicitly not SARB-endorsed, so attestation-only. Economic-posture fields reviewed 2026-08-15: issuer EOAs retain direct EVM and Solana mint authority without a firm cap or independent timelock; existing periodic reconciliation and attestation-only supervision remain supported. Source-scoped correction (2026-10-20): the October 1 Kempen AUP compares September 30 bank balances of ZAR93,104,798.40 with 77,605,468.69 circulating tokens, but management's circulation definition excludes issuer-controlled reserve wallets and compliance-frozen tokens without quantifying or reconciling those exclusions to the complete liability denominator. The AUP expressly provides no assurance opinion; no reserve shortfall or absence of internal accounting is asserted. Original review start, authority observations and historical sources are retained.",
+      "evidence": "Role enumeration via Blockscout RoleGranted/RoleRevoked events plus hasRole confirmation at block 25295023. MINTER_ROLE = one EOA (0x37b1af), DEFAULT_ADMIN = one EOA (0xf50064), UPGRADER_ROLE = nobody on Ethereum at that block (prior holder 0xfa4eb9 had all roles revoked; Base and Polygon still granted it to 0x37b1af). Same MINTER and ADMIN confirmed on Base and Polygon. Solana both SPL mints share one system-wallet mintAuthority. All addressable controls confirmed. Mint-tier review (2026-07-15): Kempen Audit issued quarterly agreed-upon-procedures reports through 2026-02-27, published 2026-03-03, but the next expected quarterly report is overdue as of 2026-07-15; current recurring reconciliation is therefore not established. No exact prudential issuer authorization for ZARP Stablecoin (Pty) Ltd was established in FSCA's crypto-asset provider records. Reconciliation review (2026-08-08): the report the 2026-07-15 pass recorded as overdue has since been published - Kempen Audit Incorporated (Chartered Accountants SA, Registered Auditor) issued an ISRS 4400 agreed-upon-procedures report as of 2026-07-01 reconciling R91,205,857.45 at Old Mutual Wealth Trust Company and R1,144,210 at Standard Bank against 83,196,465.61 ZARP asserted in circulation, verifying supply directly on Ethereum, Solana, Base and Polygon. Nine such reports run from May 2024 to July 2026, so a recurring third-party reconciliation is established. Supervision remains non-prudential: ZARP Stablecoin (Pty) Ltd acts as a representative of Inves Capital (Pty) Ltd with a CASP licence still pending, and is explicitly not SARB-endorsed, so attestation-only. Economic-posture fields reviewed 2026-08-15: issuer EOAs retain direct EVM and Solana mint authority without a firm cap or independent timelock; existing periodic reconciliation and attestation-only supervision remain supported. Source-scoped correction (2026-10-20): the October 1 Kempen AUP compares September 30 bank balances of ZAR93,104,798.40 with 77,605,468.69 circulating tokens, but management's circulation definition excludes issuer-controlled reserve wallets and compliance-frozen tokens without quantifying or reconciling those exclusions to the complete liability denominator. The AUP expressly provides no assurance opinion; no reserve shortfall or absence of internal accounting is asserted. Original review start, authority observations and historical sources are retained. Authority re-read 2026-12-22 (Ethereum 26688430, Base 73911037, Polygon 99511375): on all three chains MINTER, PAUSER, VERIFIER and BURNER are held by the 2-of-3 Safe 0x9f8ae318f02a40eab41050a636b2f3fc8f8c2487, DEFAULT_ADMIN by the 3-of-4 Safe 0x3874c348eef612d3501db76ba405a15c51d11607 and UPGRADER by the 48-hour timelock 0xf962a809af26341ee2354c3f23ea8050cbfd3c15; the Ethereum handover is dated 2026-10-31. The former admin EOA renounced on 2026-12-18. The admin Safe can grant roles without the timelock delay. EOA 0x37b1af retains only BURNER_ROLE on Ethereum. Solana mint and freeze authority is unchanged (797qLH2ZBvMrroZwxsLiWxgvDeLfUeJaHL1xWjfC7J4j). No on-chain mint cap.",
       "reviewer": "Codex SOL-V mint-tier research; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15"
     }

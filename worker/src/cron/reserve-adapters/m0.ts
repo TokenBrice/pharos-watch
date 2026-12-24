@@ -1,14 +1,12 @@
 import { z } from "zod";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { redactProviderUrls } from "../../lib/safe-error-message";
 import { fetchEvmBlockTimestamp } from "../../lib/evm-rpc";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { decodeAbiWordAt, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { runAdapterIo } from "./concurrency";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { fetchOnchainLogs, fetchOnchainMulticall3, fetchOnchainUint256 } from "./onchain";
 import {
   fetchJsonPostWithRetry,
@@ -493,12 +491,7 @@ async function fetchM0OnchainCollateral(
   });
 }
 
-export async function fetchM0Reserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchM0Reserves: AdapterFn = async (coin, config, signal, ctx) => {
   if (coin.id !== "m-m0") {
     throw new Error("m0 adapter observes MinterGateway collateral for M only; extension backing requires its own wrapper observation");
   }
@@ -592,4 +585,4 @@ export async function fetchM0Reserves(
       ],
     };
   }
-}
+};

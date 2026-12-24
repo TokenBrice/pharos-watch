@@ -28,6 +28,16 @@ describe("fetchUpstreamProxy", () => {
     expect(MAX_PROXY_RESPONSE_BODY_BYTES).toBe(24 * 1024 * 1024);
   });
 
+  it.each([true, false])("rejects a declared overflow despite a stalled cancel (streaming %s)", async (streamBody) => {
+    const cancel = vi.fn(() => new Promise<void>(() => {}));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new ReadableStream({ cancel }), {
+      headers: { "Content-Length": String(MAX_PROXY_RESPONSE_BODY_BYTES + 1) },
+    }));
+    const result = await run({ streamBody });
+    expect(result.response.status).toBe(502);
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
   it("buffers the response while preserving its status, status text, and headers", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("response-body", {
       status: 206,
@@ -70,49 +80,12 @@ describe("fetchUpstreamProxy", () => {
     await expect(result.response.json()).resolves.toEqual({ error: "upstream fetch failed" });
   });
 
-  it("rejects an unsafe declared length before reading the response body", async () => {
-    let cancelReason: unknown;
-    const response = new Response(new ReadableStream<Uint8Array>({
-      cancel(reason) {
-        cancelReason = reason;
-      },
-    }), {
-      headers: { "Content-Length": "9007199254740992" },
-    });
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
-
-    const result = await run();
-
-    expect(result).toMatchObject({ ok: false, errorKind: "fetch-error" });
-    if (result.ok) return;
-    expect(result.response.status).toBe(502);
-    expect(cancelReason).toMatchObject({ name: "ProxyResponseTooLargeError" });
-  });
-
-  it("cancels and normalizes a streamed response that crosses the byte cap", async () => {
-    let cancelReason: unknown;
-    const response = new Response(new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new Uint8Array(MAX_PROXY_RESPONSE_BODY_BYTES));
-        controller.enqueue(new Uint8Array([1]));
-      },
-      cancel(reason) {
-        cancelReason = reason;
-      },
-    }));
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
-
-    const result = await run();
-
-    expect(result).toMatchObject({ ok: false, errorKind: "fetch-error" });
-    if (result.ok) return;
-    expect(result.response.status).toBe(502);
-    expect(cancelReason).toMatchObject({
-      name: "ProxyResponseTooLargeError",
-    });
-  });
-
-  it.each(["declared", "streamed"])("enforces the same response cap over a binding with %s length", async (lengthKind) => {
+  it.each([
+    ["an unsafe declared length over the network", "network", "declared", "9007199254740992"],
+    ["a streamed overflow over the network", "network", "streamed", null],
+    ["a cap-plus-one declared length over a binding", "binding", "declared", String(MAX_PROXY_RESPONSE_BODY_BYTES + 1)],
+    ["a streamed overflow over a binding", "binding", "streamed", null],
+  ] as const)("rejects %s before buffering with a 502 and cancels upstream", async (_case, transport, lengthKind, declaredLength) => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const networkFetch = vi.spyOn(globalThis, "fetch");
     const cancel = vi.fn();
@@ -125,15 +98,18 @@ describe("fetchUpstreamProxy", () => {
       },
       cancel,
     }), {
-      headers: lengthKind === "declared" ? { "Content-Length": String(MAX_PROXY_RESPONSE_BODY_BYTES + 1) } : {},
+      headers: declaredLength === null ? {} : { "Content-Length": declaredLength },
     });
-    const binding = { fetch: vi.fn(async (_request: Request) => upstream) };
-    const result = await run({ serviceBinding: binding });
+    const bindingFetch = transport === "binding" ? vi.fn(async (_request: Request) => upstream) : null;
+    if (transport === "network") networkFetch.mockResolvedValue(upstream);
+
+    const result = await run({ serviceBinding: bindingFetch ? { fetch: bindingFetch } : undefined });
+
     expect(result).toMatchObject({ ok: false, errorKind: "fetch-error" });
     expect(result.response.status).toBe(502);
     expect(cancel).toHaveBeenCalledWith(expect.objectContaining({ name: "ProxyResponseTooLargeError" }));
-    expect(binding.fetch).toHaveBeenCalledOnce();
-    expect(networkFetch).not.toHaveBeenCalled();
+    expect(bindingFetch ?? networkFetch).toHaveBeenCalledOnce();
+    if (bindingFetch) expect(networkFetch).not.toHaveBeenCalled();
   });
 
   it("retains a bodyless conditional response over a binding", async () => {

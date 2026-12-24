@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "CADC has a legacy and a successor register. Legacy CADC is issued by Loon through issuer-controlled owner/masterMinter Safes: its five EVM tokens are upgradeable ZeppelinOS FiatTokenProxy deployments, Ethereum, Polygon, Arbitrum, and Base share a 1-of-1 proxy-admin Safe, Linea is immediately upgradeable by a single EOA, and the legacy Solana mint has its own direct-minter control. The November 2026 successor FiatTokenProxy deployments on Ethereum, Base, and Polygon are instead controlled by EOAs: one owner, pauser, and blacklister, a separate masterMinter, and an immediate proxy admin. The successor Solana mint is controlled by a 1-of-2 SPL multisig.",
+    "summary": "CADC has a legacy and a successor register. Legacy CADC is issued by Loon through issuer-controlled owner/masterMinter Safes: its five EVM tokens are upgradeable ZeppelinOS FiatTokenProxy deployments, Ethereum, Polygon, Arbitrum, and Base share a 1-of-1 proxy-admin Safe, Linea is immediately upgradeable by a single EOA, and the legacy Solana mint has its own direct-minter control. The November 2026 successor FiatTokenProxy deployments on Ethereum, Base, and Polygon are instead controlled by EOAs: one owner, pauser, and blacklister, a separate masterMinter, and an immediate proxy admin. On those three chains an issuer EOA and Loon's LayerZero OFT bridge contracts hold minter allowances, and the bridge contracts are upgradeable and administered by single EOAs with no timelock. The successor Solana mint is controlled by a 1-of-2 SPL multisig whose signers are the legacy mint-authority wallet and the LayerZero OFT store, so the bridge program can mint there alone.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -22,10 +22,10 @@
         "0xa0b18e70387ba72d1c7038bc0bd3a05e5a2287f6"
       ],
       "implementationAddresses": [
-        "0x0c9b0169a23087a5edb566d4b1ea39b6b276332a",
-        "0x82d095da45b0757648b6e76aaf67996045967369",
+        "0x1e3d248ddef38daa90d93a398084b2cb1c983ae8",
+        "0x90f37eeaf8e6fd30f1498149521f37940ddfee45",
         "0x3082847216e5ce9f46b3b46235a37959a494cb5e",
-        "0xdd022586a7700e2480838350554b0db8b9ff6502",
+        "0x572d52761cf371be9fd4e94c0fb06db58032ade6",
         "0x8056da37595f42d90776f720b500e81f9c2c36fd"
       ],
       "adminAddresses": [
@@ -35,7 +35,7 @@
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "CADC Linea legacy proxy admin EOA",
-      "observedAt": "2026-07-14",
+      "observedAt": "2026-12-22",
       "sources": [
         {
           "label": "Sourcify CADC Ethereum FiatTokenProxy",
@@ -140,7 +140,7 @@
         "observedAt": "2026-07-20"
       },
       {
-        "label": "CADC Base/Linea owner — Gnosis Safe v1.4.1 (2/3)",
+        "label": "CADC Base owner: Gnosis Safe v1.4.1 (2/3)",
         "role": "minter-admin",
         "authorityType": "safe",
         "directMintAbility": "none",
@@ -162,18 +162,58 @@
           "observedBlock": 47200682,
           "source": "onchain"
         },
-        "evidence": "At Base block 47200682: owner() on 0x043eb4b75d0805c43d7c834902e335621983cf03 returned 0x3de3405801f7f6a2fe348a365e07dc4f83c7a6a8. getOwners() = same 3 signers; threshold() = 2; modules = empty; guard slot = 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; slot 0 = 0x29fcb43b46531bca003ddc8fcb67ffe91900c762 (Safe L2 1.4.1 singleton). CADC Linea (0xa0b18e...) returns same Safe address.",
+        "evidence": "At Base block 47200682: owner() on 0x043eb4b75d0805c43d7c834902e335621983cf03 returned 0x3de3405801f7f6a2fe348a365e07dc4f83c7a6a8. getOwners() = same 3 signers; threshold() = 2; modules = empty; guard = zero; fallback handler = 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; slot 0 = 0x29fcb43b46531bca003ddc8fcb67ffe91900c762 (Safe L2 1.4.1 singleton). Linea reports the same Safe address with a different owner set and is authored separately.",
         "chain": "base",
         "address": "0x3de3405801f7f6a2fe348a365e07dc4f83c7a6a8",
         "deploymentRefs": [
-          "base:0x043eb4b75d0805c43d7c834902e335621983cf03",
-          "linea:0xa0b18e70387ba72d1c7038bc0bd3a05e5a2287f6"
+          "base:0x043eb4b75d0805c43d7c834902e335621983cf03"
         ],
         "observedAt": "2026-07-20",
         "failureDomainKeys": [
-          "base:0x3de3405801f7f6a2fe348a365e07dc4f83c7a6a8",
-          "linea:0x3de3405801f7f6a2fe348a365e07dc4f83c7a6a8"
+          "base:0x3de3405801f7f6a2fe348a365e07dc4f83c7a6a8"
         ]
+      },
+      {
+        "chain": "linea",
+        "address": "0x3de3405801f7f6a2fe348a365e07dc4f83c7a6a8",
+        "deploymentRefs": [
+          "linea:0xa0b18e70387ba72d1c7038bc0bd3a05e5a2287f6"
+        ],
+        "label": "CADC Linea owner: Safe v1.4.1 (2/3)",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "none",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x84a0fc18a43357d6224c4138d0e3979fc27bb5e3",
+            "0xa0f5c8e8bcbdf066643c2ea8484cba7a3aff01f9",
+            "0xb8149afcce866f62c310a289a93e8442faab51e9"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "version": "1.4.1",
+          "observedBlock": 32965028,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965028,
+        "failureDomainKeys": [
+          "linea:0x3de3405801f7f6a2fe348a365e07dc4f83c7a6a8"
+        ],
+        "sources": [
+          {
+            "label": "Linea mainnet RPC",
+            "url": "https://rpc.linea.build"
+          }
+        ],
+        "evidence": "At Linea block 32965028, owner(), masterMinter(), pauser() and blacklister() on 0xa0b18e70387ba72d1c7038bc0bd3a05e5a2287f6 returned 0x3de3405801f7f6a2fe348a365e07dc4f83c7a6a8. This Linea Safe is 2-of-3 with no modules and a zero guard. Its owners differ from the Base Safe at the same address and include 0xa0f5c8e8bcbdf066643c2ea8484cba7a3aff01f9, which is also the Linea proxy-admin EOA."
       },
       {
         "label": "CADC Polygon owner — Gnosis Safe v1.3.0 L2 (2/3)",
@@ -424,7 +464,43 @@
             "url": "https://loon.finance/cadc"
           }
         ],
-        "evidence": "At the same pins, masterMinter() on the Ethereum, Base and Polygon successor deployments returned 0x99b582c209b976ae05f8f1cb899285f5ab15cae2, whose code was empty at each pin. The masterMinter configures minters and their allowances; the set of currently configured successor minters and their allowances was not enumerated, so no minter or cap is inferred."
+        "evidence": "At the same pins, masterMinter() on the Ethereum, Base and Polygon successor deployments returned 0x99b582c209b976ae05f8f1cb899285f5ab15cae2, whose code was empty at each pin. The masterMinter configures minters and their allowances; at Ethereum block 26688668, Base 73925318 and Polygon 99513282 the successor minters included Loon's LayerZero OFT bridge contracts and EOA 0x7987a619badac268145a0b6ba6d8a325519dfa48 with non-zero allowances; the list is not claimed to be exhaustive."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x7987a619badac268145a0b6ba6d8a325519dfa48",
+        "deploymentRefs": [
+          "ethereum:0x49a6f6aeab68ea001beaa4815186eb22fbdccf2a",
+          "base:0x5e63e9c06c3f2c779ef29a8071f94f5a724eb5e4",
+          "polygon:0x74d9423a2886618522f7c992edf647ea707a38eb"
+        ],
+        "label": "CADC successor issuer minter EOA",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688668,
+        "sources": [
+          {
+            "label": "Ethereum PublicNode RPC",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Base PublicNode RPC",
+            "url": "https://base-rpc.publicnode.com"
+          },
+          {
+            "label": "Polygon PublicNode RPC",
+            "url": "https://polygon-bor-rpc.publicnode.com"
+          },
+          {
+            "label": "Loon CADC (successor and legacy contracts)",
+            "url": "https://loon.finance/cadc"
+          }
+        ],
+        "evidence": "At Ethereum 26688668, Base 73925318 and Polygon 99513282, isMinter() on the three successor deployments returned true for this address with a non-zero minterAllowance(), and its code was empty on all three chains. It mints directly up to an allowance that the masterMinter EOA 0x99b582c209b976ae05f8f1cb899285f5ab15cae2 sets and can raise."
       },
       {
         "chain": "ethereum",
@@ -489,14 +565,14 @@
             "url": "https://loon.finance/cadc"
           }
         ],
-        "evidence": "At finalized Solana slot 474911430 (2026-11-28T10:00:28Z), getMultipleAccounts(jsonParsed) returned successor mint 52spLAAFjKMwhNJ3TL2PUAUGYGgXsbvipP4whRtBp82S as an initialized SPL Token mint with mintAuthority FYUwdj3PPNEzcwee5KoFHxz49M7kjcjNrF1EfHHEQTvm and freezeAuthority 5qxWg4NfA6iUMNC4TqzFyWue3BE6bHZGEVu2sz2wbWvg. The mint authority is an initialized 1-of-2 SPL Token multisig whose signers are 5qxWg4... (the System Program-owned legacy mint authority) and 54NDwhi5dWeKBjBh8EkWH7mhsP2LLWw6y921gPRtPmQ5, an account owned by program G1US6gZ41fXPGZCndwMQpjQd6ohekptSnPUNPpHuywvh that was not identified. Either signer can mint alone."
+        "evidence": "At finalized Solana slot 474911430 (2026-11-28T10:00:28Z), getMultipleAccounts(jsonParsed) returned successor mint 52spLAAFjKMwhNJ3TL2PUAUGYGgXsbvipP4whRtBp82S as an initialized SPL Token mint with mintAuthority FYUwdj3PPNEzcwee5KoFHxz49M7kjcjNrF1EfHHEQTvm and freezeAuthority 5qxWg4NfA6iUMNC4TqzFyWue3BE6bHZGEVu2sz2wbWvg. The mint authority is an initialized 1-of-2 SPL Token multisig whose signers are 5qxWg4... (the System Program-owned legacy mint authority) and 54NDwhi5dWeKBjBh8EkWH7mhsP2LLWw6y921gPRtPmQ5, identified on 2026-12-22 as the LayerZero OFT store of program G1US6gZ41fXPGZCndwMQpjQd6ohekptSnPUNPpHuywvh. Either signer can mint alone; the OFT store admin (AiFgfk9KGpgEtG4hw6UDYYBw6TtBCAgdtUXbFpqduESa) and the program upgrade authority (9Wov35U2mkVfhVHr6ymjEw6e31nFsKMf1M6Nf5ir6kFh) are single wallets."
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "periodic",
     "supervision": "attestation-only",
     "review": {
-      "evidence": "Sourcify verifies all five EVM deployments as FiatTokenProxy/ZeppelinOSProxy contracts whose AdminUpgradeabilityProxy path exposes upgradeTo and upgradeToAndCall. At Ethereum block 25531348, Polygon block 90221803, Arbitrum block 483787112, Base block 48624176, and Linea block 31369755, the legacy implementation slot resolved in contract order to 0x0c9b0169..., 0x82d095da..., 0x30828472..., 0xdd022586..., and 0x8056da37.... The legacy admin slot resolved to 0x616c8314... on the first four chains and 0xa0f5c8e8... on Linea. The shared-address admin is a 1-of-1 Safe on each of the first four chains with sole owner 0x568b35d8..., no modules, and no guard; the Linea admin is an EOA. The previously reviewed logic-level owner/masterMinter Safes remain separate controls. Solana mint 9ewjJpmD... remains owned by the SPL Token program with its distinct mint and freeze authorities and is now explicitly represented by the Solana direct-minter control; it is not included in the EVM proxy arrays. Mint-tier review (2026-07-15): HDCPA Professional Corporation independently attests CADC reserves monthly; the latest archive entry covers June 2026 and was uploaded 2026-07-06, reconciling CADC supply to CAD held at ATB Financial. FINTRAC's registry match for Loon Finance Inc. is an AML/MSB registration, not prudential stablecoin-issuer supervision. Economic-posture fields reviewed 2026-08-15: the issuer backend and owner Safes can raise mint allowances, while a 1-of-1 Safe or EOA can immediately replace proxy logic; monthly independent reserve reconciliation exists without prudential issuer supervision. Current evidence retrieved 2026-10-20 supersedes only those favorable process claims: the newest API object CADC_Bank_Attestation_Sep_2026.pdf was uploaded 2026-10-20T17:58:10.609Z and visually shows an ATB bank confirmation dated September 30 for PayTrie AB Inc's Business Growth Plus savings balance of CAD 1,824,204.09. It has no CADC token-liability denominator, reserve-to-supply comparison, named requesting accountant, accountant opinion or recurring whole-book reconciliation procedure. Successor register (read 2026-11-28; not a renewal of this review): the Ethereum, Base and Polygon successor FiatTokenProxy deployments are controlled by EOAs for owner/pauser/blacklister, masterMinter and proxy admin, and the Solana successor mint by a 1-of-2 SPL multisig; the legacy Safes and admins above do not control them.",
+      "evidence": "Sourcify verifies all five EVM deployments as FiatTokenProxy/ZeppelinOSProxy contracts whose AdminUpgradeabilityProxy path exposes upgradeTo and upgradeToAndCall. At Ethereum block 25531348, Polygon block 90221803, Arbitrum block 483787112, Base block 48624176, and Linea block 31369755, the legacy implementation slot resolved in contract order to 0x0c9b0169..., 0x82d095da..., 0x30828472..., 0xdd022586..., and 0x8056da37.... The legacy admin slot resolved to 0x616c8314... on the first four chains and 0xa0f5c8e8... on Linea. The shared-address admin is a 1-of-1 Safe on each of the first four chains with sole owner 0x568b35d8..., no modules, and no guard; the Linea admin is an EOA. The previously reviewed logic-level owner/masterMinter Safes remain separate controls. Solana mint 9ewjJpmD... remains owned by the SPL Token program with its distinct mint and freeze authorities and is now explicitly represented by the Solana direct-minter control; it is not included in the EVM proxy arrays. Mint-tier review (2026-07-15): HDCPA Professional Corporation independently attests CADC reserves monthly; the latest archive entry covers June 2026 and was uploaded 2026-07-06, reconciling CADC supply to CAD held at ATB Financial. FINTRAC's registry match for Loon Finance Inc. is an AML/MSB registration, not prudential stablecoin-issuer supervision. Economic-posture fields reviewed 2026-08-15: the issuer backend and owner Safes can raise mint allowances, while a 1-of-1 Safe or EOA can immediately replace proxy logic; monthly independent reserve reconciliation exists without prudential issuer supervision. Current evidence retrieved 2026-10-20 supersedes only those favorable process claims: the newest API object CADC_Bank_Attestation_Sep_2026.pdf was uploaded 2026-10-20T17:58:10.609Z and visually shows an ATB bank confirmation dated September 30 for PayTrie AB Inc's Business Growth Plus savings balance of CAD 1,824,204.09. It has no CADC token-liability denominator, reserve-to-supply comparison, named requesting accountant, accountant opinion or recurring whole-book reconciliation procedure. Successor register (read 2026-11-28; not a renewal of this review): the Ethereum, Base and Polygon successor FiatTokenProxy deployments are controlled by EOAs for owner/pauser/blacklister, masterMinter and proxy admin, and the Solana successor mint by a 1-of-2 SPL multisig; the legacy Safes and admins above do not control them. On 2026-12-07 the legacy Ethereum, Polygon and Base proxies were upgraded to verified FiatTokenV2_2 builds whose only new function is initializeMetadata, used to rename them CAD Coin (Deprecated); mint, burn, blacklist, pause and upgrade powers did not change. Loon's LayerZero OFT bridge also mints successor CADC: OFTBurnSelfMint proxies hold minter allowances on Ethereum, Base and Polygon, and the OFT store is a signer of the Solana mint multisig. EOA 0x3f09aa24004082a1fa799517a6cb32233cb387fe administers the EVM bridges and EOA 0xe3f572396aa7311b0bc20f2e4676e43abd95dd3c can upgrade them without a timelock.",
       "reviewer": "Codex SOL-V mint-tier research; Kimi P2 control cohort dc-7 (lead pyusd-paypal); Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-16",
       "sources": [

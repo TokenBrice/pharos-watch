@@ -44,7 +44,7 @@
   "status": "pre-launch",
   "announcedDate": "2026-11-05",
   "launchPhase": "launched",
-  "launchPhaseDetail": "Dinaro d.o.o. issues EURGH as a euro e-money token under MiCA. The Bank of Slovenia register confirms its electronic money authorisation, granted on November 2 2021. The white paper dates publication and the start of the public offer or admission to trading to September 1 2026. GateHub's November 5 announcement says EURGH is available through its XRP Ledger and Xahau wallets, with issuance against received euros and at-par redemption through SEPA, subject to legal and verification requirements. Public XRPL gateway_balances and account_lines reads on November 8 2026 confirm outstanding EURGH issued by the account named in the announcement. Pharos retains the launched pre-launch status because no price lane and no supply lane have been admitted.",
+  "launchPhaseDetail": "Dinaro d.o.o. issues EURGH as a euro e-money token under MiCA. The Bank of Slovenia register confirms its electronic money authorisation, granted on November 2, 2021. The white paper dates publication and the start of the public offer or admission to trading to September 1, 2026. GateHub's November 5 announcement says EURGH is available through its XRP Ledger and Xahau wallets, with issuance against received euros and at-par redemption through SEPA, subject to legal and verification requirements; distributor GateHub Exchange separately received a MiCA CASP licence on December 4, 2026. Public XRPL gateway_balances reads at validated ledger 109113565 on December 20, 2026 confirm 85,306.48 EURGH of issuer obligations. Pharos retains the launched pre-launch status because no price lane and no supply lane have been admitted.",
   "milestones": [
     {
       "date": "2026-09-01",
@@ -63,8 +63,8 @@
   ],
   "launchDate": "2026-09-01",
   "listingStatusReview": {
-    "changedAt": "2026-11-08",
-    "reason": "Missing lanes: no admitted price lane and no admitted supply lane. Public XRPL issuance is verified, but neither runtime lane has been admitted for EURGH.",
-    "reviewBy": "2027-01-07"
+    "changedAt": "2026-12-20",
+    "reason": "Missing lanes: no admitted price lane and no admitted supply lane. XRPL obligations read 85,306.48 EURGH at validated ledger 109113565 on 2026-12-20, but neither CoinGecko, DefiLlama, nor any DEX prices EURGH.",
+    "reviewBy": "2027-02-18"
   }
 }

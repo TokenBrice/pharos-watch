@@ -211,7 +211,6 @@ describe("redemption backstop config consistency", () => {
     ["chfau-allunity", "offchain-issuer", "supply-full", "fee-bps"],
     ["m-m0", "offchain-issuer", "supply-full", "dynamic-or-unclear"],
     ["usdcx-movement", "queue-redeem", "unquantified", "dynamic-or-unclear"],
-    ["usdn-noble", "queue-redeem", "unquantified", "dynamic-or-unclear"],
     ["usdon-ondo", "psm-swap", "unquantified", "dynamic-or-unclear"],
     ["swanusd-swan", "psm-swap", "reserve-sync-metadata", "fee-bps"],
     ["dai-makerdao", "psm-swap", "reserve-sync-metadata", "fee-bps"],
@@ -221,8 +220,8 @@ describe("redemption backstop config consistency", () => {
     ["usdd-tron-dao-reserve", "psm-swap", "reserve-sync-metadata", "fee-bps"],
     ["honey-berachain", "basket-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["eusd-electronic-usd", "basket-redeem", "reserve-sync-metadata", "fee-bps"],
-    ["usde-ethena", "stablecoin-redeem", "reserve-sync-metadata", "fee-bps"],
-    ["ousd-origin-protocol", "stablecoin-redeem", "reserve-sync-metadata", "fee-bps"],
+    ["usde-ethena", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
+    ["ousd-origin-protocol", "stablecoin-redeem", "supply-full", "fee-bps"],
     ["frxusd-frax", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["nusd-nexus", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
     // RD-2b (2026-12-07): the erc4626-instant execution certificates are consumed

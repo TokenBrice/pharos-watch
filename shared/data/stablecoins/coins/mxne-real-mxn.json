@@ -3,14 +3,14 @@
   "name": "Real MXN",
   "symbol": "MXNe",
   "brand": "Brale",
-  "oneLiner": "MXNe is Brale's Mexican peso stablecoin issued in partnership with Etherfuse, backed by Etherfuse Stablebonds (CETES exposure) on Base, Solana, and Stellar.",
+  "oneLiner": "MXNe is Brale's Mexican peso stablecoin, backed by partner Etherfuse's Stablebonds (CETES exposure) on Base, Celo, Polygon, Solana, and Stellar.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "MXN",
     "governance": "centralized",
     "rwa": true
   },
-  "collateral": "Backed by Etherfuse CETES Stablebonds: short-duration (~7-day) Mexican federal government Treasury bills (CETES), held across regulated Mexican custodians with a majority at BBVA Mexico and held through INDEVAL; reserves segregated from Etherfuse corporate funds, issued via Brale's regulated US stack",
+  "collateral": "Backed by Etherfuse CETES Stablebonds: short-duration Mexican federal government Treasury bills (CETES), held across regulated Mexican custodians with a majority at BBVA Mexico and held through INDEVAL; Etherfuse's auditor reports segregated accounts for Stablebond reserves, but no separate MXNe account is disclosed; issued via Brale's regulated US stack",
   "pegMechanism": "Issuer-managed mint and redemption through Brale onboarding, with MXNe intended to remain redeemable 1:1 for the equivalent value of Mexican pesos and usable for payments, remittances, and payroll",
   "mechanismArchetype": "tbill",
   "mechanismArchetypeReview": {
@@ -81,6 +81,16 @@
     {
       "chain": "base",
       "address": "0x269cae7dc59803e5c596c95756faeebb6030e0af",
+      "decimals": 6
+    },
+    {
+      "chain": "celo",
+      "address": "0x5dbe3ff971090450dbe4eac90b1e5580206522f5",
+      "decimals": 6
+    },
+    {
+      "chain": "polygon",
+      "address": "0x615c2f42919c7fed56a44a5c62d5ef73f748fd0f",
       "decimals": 6
     },
     {

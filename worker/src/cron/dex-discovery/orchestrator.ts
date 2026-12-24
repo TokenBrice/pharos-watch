@@ -6,6 +6,7 @@ import { isCensusProviderSetSupersededByRegistry } from "@shared/lib/dex-deploym
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
+import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
 import { loadPriceValidationReferences } from "../../lib/price-validation";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
@@ -20,7 +21,9 @@ import {
 import {
   classifyStoredDexCensusState,
   isCurrentDexCensusStateComplete,
-} from "./census-state-machine";
+} from "../../lib/dex-census-state-machine";
+import { buildSymbolLookups } from "../dex-liquidity/pool-helpers";
+import { createCgPoolValuer } from "./coingecko-pool-value";
 import { crawlCoin } from "./crawl-sources";
 import type { CurveCensusRunCache } from "./crawl-curve-pools";
 import { createSundaeSwapAdaUsdLoader } from "./crawl-sundaeswap-pools";
@@ -48,7 +51,7 @@ import {
   discoveryTargetCursorKey,
   selectDiscoveryTargetWindow,
   estimateDiscoverySweepWindowCount,
-} from "./target-window";
+} from "../../lib/dex-deployment-census-coverage";
 import {
   buildFailedCrawlDeploymentOutcomes,
   buildStaticInaccessibleDeploymentOutcomes,
@@ -433,6 +436,7 @@ export async function syncDexDiscovery(
   cgApiKey: string | null,
   signal?: AbortSignal,
   onProgress?: CronProgressReporter,
+  chainRpcs?: Map<string, ChainRpcConfig>,
 ): Promise<CronResult> {
   const startedAtMs = Date.now();
   const deadlineMs = startedAtMs + DEX_DISCOVERY_RUN_BUDGET_MS;
@@ -443,7 +447,6 @@ export async function syncDexDiscovery(
   let stagedRowsChanged = 0;
   let observedDeploymentOutcomesWritten = 0;
   let budgetExhausted = false;
-  const stagingWritesSkippedForBudget = 0;
   let cleanupSkippedForBudget = false;
   let cleanup: Awaited<ReturnType<typeof cleanupStaging>> | null = null;
   let deploymentOutcomesWritten = 0;
@@ -503,7 +506,6 @@ export async function syncDexDiscovery(
     tierBreakdown,
     censusCadenceHolds,
     budgetExhausted,
-    stagingWritesSkippedForBudget,
     cleanupSkippedForBudget,
     cleanup,
     runSeq,
@@ -582,9 +584,10 @@ export async function syncDexDiscovery(
       .then(({ loadTrackedStablecoinMaps }) => loadTrackedStablecoinMaps(db, Math.floor(Date.now() / 1000)))
       .then(({ stablecoinPriceById }) => stablecoinPriceById)
       .catch((err) => {
-        logWorkerEventArgs("handler", "warn", "Horizon market marks unavailable", toErrorMessage(err));
+        logWorkerEventArgs("handler", "warn", "DEX market marks unavailable", toErrorMessage(err));
         return undefined;
       });
+    const valuePools = createCgPoolValuer(db, loadMarketPrices, buildSymbolLookups().chainAddressToId, chainRpcs);
     deploymentOutcomesWritten += await upsertDexDeploymentOutcomes(
       db,
       buildStaticInaccessibleDeploymentOutcomes(nowSec),
@@ -726,6 +729,7 @@ export async function syncDexDiscovery(
         deadlineMs: deadlineMs - DEX_DISCOVERY_FINALIZATION_TAIL_BUDGET_MS,
         signal,
         references: validationReferences,
+        valuePools,
       });
       refreshPending = false;
     }
@@ -817,6 +821,7 @@ export async function syncDexDiscovery(
           loadMarketPrices,
           sundaeSwapAdaUsdLoader.load,
           curveCensusCache,
+          valuePools,
         );
         const discoveredPools = result.pools.filter((pool) => pool.source !== "cg_tickers");
         const discoveredPoolCount = discoveredPools.length;

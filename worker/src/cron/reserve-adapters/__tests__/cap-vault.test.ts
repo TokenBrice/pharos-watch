@@ -4,10 +4,13 @@ import { encodeAddress, encodeUint256 } from "../../../lib/evm-selectors";
 import { adaptCapVaultState } from "../cap-vault";
 import { deriveEffectiveDependencySet } from "@shared/lib/dependency-derivation";
 import {
+  adapterFixture,
+  expectAdapterWarning,
+  expectedSlice,
+  encodeLatestRoundData,
   expectValidAdapterOutput,
   installAdapterNetwork,
   makeCapAsset,
-  runAdapter,
   type AdapterRpcValue,
 } from "./reserve-adapter.test-support";
 const CAP_VAULT = "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc";
@@ -22,12 +25,6 @@ function encodeAddressArray(addresses: string[]): `0x${string}` {
   return `0x${encodeUint256(32)}${encodeUint256(addresses.length)}${
     addresses.map((address) => encodeAddress(address)).join("")
   }` as `0x${string}`;
-}
-
-function encodeLatestRoundData(answer: bigint, updatedAt: number): `0x${string}` {
-  return `0x${[1n, answer, BigInt(updatedAt), BigInt(updatedAt), 1n]
-    .map((value) => encodeUint256(value))
-    .join("")}` as `0x${string}`;
 }
 
 function argumentAddress(data: string): string {
@@ -56,6 +53,7 @@ function capNetwork(options: {
   const available = byAddress(options.available ?? {});
   const decimals = byAddress(options.decimals ?? {});
   const rpc: Record<string, AdapterRpcValue> = {
+    [`${CAP_VAULT}:decimals()`]: 18n,
     [`${CAP_VAULT}:0x71a97305`]: encodeAddressArray(assets),
     [`${CAP_VAULT}:0x18160ddd`]: 100n * 10n ** 18n,
     [`${CAP_VAULT}:0x9782e821`]: (call: { data: string }) =>
@@ -71,10 +69,10 @@ function capNetwork(options: {
       : available(argumentAddress(call.data)) ?? (argumentAddress(call.data) === WTGXX.toLowerCase() ? 50n * 10n ** 18n : 50_000_000n),
     [`${CAP_VAULT}:0x2e48152c`]: options.paused === undefined ? false : options.paused,
     [`${WTGXX_ORACLE}:0x313ce567`]: 8n,
-    [`${WTGXX_ORACLE}:0xfeaf968c`]: encodeLatestRoundData(
-      options.navAnswer ?? 100_000_000n,
-      options.navUpdatedAt ?? CAP_NOW - 60,
-    ),
+    [`${WTGXX_ORACLE}:0xfeaf968c`]: encodeLatestRoundData({
+      answer: options.navAnswer ?? 100_000_000n,
+      updatedAt: options.navUpdatedAt ?? CAP_NOW - 60,
+    }),
   };
   for (const asset of assets) {
     rpc[`${asset}:0x313ce567`] = options.nullField === "decimals"
@@ -131,8 +129,8 @@ describe("adaptCapVaultState", () => {
     });
 
     expect(result.slices).toEqual([
-      { sourceKey: "cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", name: "USDC", pct: 70, risk: "low", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: "cap-vault:0xdac17f958d2ee523a2206206994597c13d831ec7", name: "USDT", pct: 30, risk: "low", coinId: "usdt-tether", depType: "collateral" },
+      expectedSlice("cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "USDC", 70, "low", "usdc-circle", "collateral"),
+      expectedSlice("cap-vault:0xdac17f958d2ee523a2206206994597c13d831ec7", "USDT", 30, "low", "usdt-tether", "collateral"),
     ]);
     expect(result.metadata).toMatchObject({
       totalReserveUsd: 100,
@@ -337,22 +335,21 @@ describe("Cap redemption output valuation", () => {
 });
 
 describe("fetchCapVaultReserves", () => {
+  const runCap = adapterFixture("cap-vault", "cusd-cap", CAP_NOW);
+
   it("fails closed when the vault contract is not configured for the input chain", async () => {
     const network = installAdapterNetwork(capNetwork());
-    await expect(runAdapter("cap-vault", "cusd-cap", {
-      network,
-      coin: { contracts: [] },
-      nowSec: CAP_NOW,
-    })).rejects.toThrow(/could not find a ethereum contract/);
+    await expect(runCap(network, { coin: { contracts: [] } })).rejects.toThrow(/could not find a ethereum contract/);
     expect(network.rpcCalls).toEqual([]);
+
+    const spec = capNetwork();
+    await expect(runCap({ ...spec, rpc: { ...spec.rpc, [`${CAP_VAULT}:decimals()`]: 6n } }))
+      .rejects.toThrow("share decimals");
   });
 
   it("fails closed when assets() returns an empty array", async () => {
     const network = installAdapterNetwork(capNetwork({ assets: [] }));
-    await expect(runAdapter("cap-vault", "cusd-cap", {
-      network,
-      nowSec: CAP_NOW,
-    })).rejects.toThrow(/assets\(\) returned no assets/);
+    await expect(runCap(network)).rejects.toThrow(/assets\(\) returned no assets/);
     expect(network.rpcCalls.some((call) => call.selector === "0x9782e821")).toBe(false);
   });
 
@@ -362,17 +359,11 @@ describe("fetchCapVaultReserves", () => {
     ["totalBorrows", /totalBorrows/],
     ["available", /available/],
   ] as const)("fails closed when %s returns null", async (field, error) => {
-    await expect(runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({ nullField: field }),
-      nowSec: CAP_NOW,
-    })).rejects.toThrow(error);
+    await expect(runCap(capNetwork({ nullField: field }))).rejects.toThrow(error);
   });
 
   it("fails closed when an asset decimals value is outside the safe range", async () => {
-    await expect(runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({ decimals: { [USDC]: 37n } }),
-      nowSec: CAP_NOW,
-    })).rejects.toThrow(/expected safe integer 0-36/);
+    await expect(runCap(capNetwork({ decimals: { [USDC]: 37n } }))).rejects.toThrow(/expected safe integer 0-36/);
   });
 
   it.each([null, "0x", "0x1234", `0x${encodeUint256(2)}`, () => { throw new Error("RPC failed"); }])(
@@ -395,12 +386,12 @@ describe("fetchCapVaultReserves", () => {
           return response;
         });
       }
-      const { result } = await runAdapter("cap-vault", "cusd-cap", { network, nowSec: CAP_NOW });
+      const { result } = await runCap(network);
       expect(result.metadata?.totalReserveUsd).toBe(50);
       expect(result.metadata?.pausedAssetCount).toBe(0);
       expect(result.metadata?.redemption).toBeUndefined();
       expect(result.metadata?.assets).toMatchObject([{ paused: null }]);
-      expect(result.warnings).toContainEqual(expect.objectContaining({ code: "cap-vault-asset-status-unavailable" }));
+      expectAdapterWarning(result, "cap-vault-asset-status-unavailable");
       expect(result.warnings?.some((warning) => warning.code === "cap-asset-paused")).toBe(false);
       expectValidAdapterOutput("cap-vault", result);
     },
@@ -410,7 +401,7 @@ describe("fetchCapVaultReserves", () => {
     const network = capNetwork({ assets: [USDC, WTGXX] });
     network.rpc[`${CAP_VAULT}:0x2e48152c`] = (call) =>
       argumentAddress(call.data) === WTGXX.toLowerCase() ? null : false;
-    const { result } = await runAdapter("cap-vault", "cusd-cap", { network, nowSec: CAP_NOW });
+    const { result } = await runCap(network);
     expect(result.slices.map((slice) => slice.pct)).toEqual([50, 50]);
     expect(result.metadata?.totalReserveUsd).toBe(100);
     expect(result.metadata?.pausedAssetCount).toBe(0);
@@ -419,9 +410,7 @@ describe("fetchCapVaultReserves", () => {
   });
 
   it.each([true, false])("distinguishes an observed pause from measured zero available float (%s)", async (paused) => {
-    const { result } = await runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({ paused, available: { [USDC]: 0n } }), nowSec: CAP_NOW,
-    });
+    const { result } = await runCap(capNetwork({ paused, available: { [USDC]: 0n } }));
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 0, routeStatus: paused ? "paused" : "degraded", routeStatusSource: "onchain",
     });
@@ -431,10 +420,7 @@ describe("fetchCapVaultReserves", () => {
   });
 
   it("reads getRedeemFee() and converts the ray value to bps", async () => {
-    const { result, network } = await runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({ redeemFee: 1_000000000000000000000000n }),
-      nowSec: CAP_NOW,
-    });
+    const { result, network } = await runCap(capNetwork({ redeemFee: 1_000000000000000000000000n }));
     expect(result.metadata?.observedBlock).toEqual({ chain: "ethereum", number: 12345, timestamp: CAP_NOW });
     expect(network.rpcCalls.every((call) => call.block === "0x3039")).toBe(true);
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
@@ -443,36 +429,26 @@ describe("fetchCapVaultReserves", () => {
   });
 
   it("omits the redemption fee when getRedeemFee() is unreadable", async () => {
-    const { result } = await runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({ redeemFee: null }),
-      nowSec: CAP_NOW,
-    });
+    const { result } = await runCap(capNetwork({ redeemFee: null }));
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
     expect(result.metadata?.redemption).not.toHaveProperty("feeBps");
   });
 
   it("fails closed for an unconfigured on-chain asset that is not symbol-recognized as USD-like", async () => {
-    await expect(runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork(),
-      params: { assets: [] },
-      nowSec: CAP_NOW,
-    })).rejects.toThrow(/missing priceUsd and is not USD-like/);
+    await expect(runCap(capNetwork(), { params: { assets: [] } })).rejects.toThrow(/missing priceUsd and is not USD-like/);
   });
 
   it("maps current cusd-cap WTGXX vault asset when explicitly configured", async () => {
     const now = CAP_NOW;
     const navObservedAt = now - 60;
-    const { result } = await runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({
+    const { result } = await runCap(capNetwork({
         assets: [USDC, WTGXX],
         navUpdatedAt: navObservedAt,
-      }),
-      nowSec: now,
-    });
+      }), { nowSec: now });
 
     expect(result.slices).toEqual([
-      { sourceKey: "cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", name: "USDC", pct: 50, risk: "low", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: "cap-vault:0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c", name: "WTGXX", pct: 50, risk: "low", coinId: "wtgxx-wisdomtree", depType: "collateral" },
+      expectedSlice("cap-vault:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "USDC", 50, "low", "usdc-circle", "collateral"),
+      expectedSlice("cap-vault:0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c", "WTGXX", 50, "low", "wtgxx-wisdomtree", "collateral"),
     ]);
     expect(result.warnings?.some((warning) => warning.code === "unknown-vault-asset") ?? false).toBe(false);
     expect(result.metadata).toMatchObject({
@@ -483,10 +459,7 @@ describe("fetchCapVaultReserves", () => {
   });
 
   it("publishes a source-bound NAV for a WTGXX-only vault at the maximum accepted oracle age", async () => {
-    const { result } = await runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({ assets: [WTGXX], navAnswer: 120_000_000n, navUpdatedAt: CAP_NOW - 345_600 }),
-      nowSec: CAP_NOW,
-    });
+    const { result } = await runCap(capNetwork({ assets: [WTGXX], navAnswer: 120_000_000n, navUpdatedAt: CAP_NOW - 345_600 }));
     expect(result.metadata?.totalReserveUsd).toBe(60);
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 60,
@@ -502,26 +475,17 @@ describe("fetchCapVaultReserves", () => {
   it.each(["0x313ce567", "0xfeaf968c"])("rejects the snapshot when WTGXX NAV read %s reverts", async (selector) => {
     const network = capNetwork({ assets: [WTGXX] });
     network.rpc[`${WTGXX_ORACLE}:${selector}`] = null;
-    await expect(runAdapter("cap-vault", "cusd-cap", {
-      network, nowSec: CAP_NOW,
-    })).rejects.toThrow("WTGXX Chainlink NAV read failed");
+    await expect(runCap(network)).rejects.toThrow("WTGXX Chainlink NAV read failed");
   });
 
   it("accepts the future-clock allowance boundary and rejects a NAV one second beyond it", async () => {
-    const { result } = await runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({ assets: [WTGXX], navUpdatedAt: CAP_NOW + 600 }), nowSec: CAP_NOW,
-    });
+    const { result } = await runCap(capNetwork({ assets: [WTGXX], navUpdatedAt: CAP_NOW + 600 }));
     expect(result.metadata?.redemption?.outputValuation?.observedAt).toBe(CAP_NOW + 600);
-    await expect(runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({ assets: [WTGXX], navUpdatedAt: CAP_NOW + 601 }), nowSec: CAP_NOW,
-    })).rejects.toThrow("WTGXX Chainlink NAV timestamp is in the future (601s)");
+    await expect(runCap(capNetwork({ assets: [WTGXX], navUpdatedAt: CAP_NOW + 601 }))).rejects.toThrow("WTGXX Chainlink NAV timestamp is in the future (601s)");
   });
 
   it("fails the CUSD basket snapshot closed when WTGXX Chainlink NAV is stale", async () => {
     const now = CAP_NOW;
-    await expect(runAdapter("cap-vault", "cusd-cap", {
-      network: capNetwork({ assets: [USDC, WTGXX], navUpdatedAt: now - 345_601 }),
-      nowSec: now,
-    })).rejects.toThrow(/WTGXX Chainlink NAV is stale/);
+    await expect(runCap(capNetwork({ assets: [USDC, WTGXX], navUpdatedAt: now - 345_601 }), { nowSec: now })).rejects.toThrow(/WTGXX Chainlink NAV is stale/);
   });
 });

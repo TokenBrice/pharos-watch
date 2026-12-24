@@ -101,7 +101,7 @@
           "contractOrTokenId": "0x20c0000000000000000000006a37da5c996874be",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "RPC https://rpc.tempo.xyz at block 41972876, observed 2026-09-30T16:24:40.633Z: the native TIP-20 token is unpaused and selects TIP-403 blacklist policy 2, administered by 0x251d2711ebeb0a09fdb8992f5506f3d949175246. Token DEFAULT_ADMIN_ROLE holder 0x79c6631fa15cda38777fb9dd7a6348baee794a4e can replace that policy and grant PAUSE_ROLE or BURN_BLOCKED_ROLE. The TIP-20 specification permits global pause and burns from policy-blocked accounts. Those two inspected issuer/admin addresses do not currently hold the operating roles, but mutable policy membership already provides direct holder restrictions. Current unpaused state does not imply permissionless transfer posture.",
+          "evidence": "RPC https://rpc.tempo.xyz at block 41972876, observed 2026-09-30T16:24:40.633Z: the native TIP-20 token is unpaused and selects TIP-403 blacklist policy 2, administered by 0x251d2711ebeb0a09fdb8992f5506f3d949175246. Token DEFAULT_ADMIN_ROLE holder 0x79c6631fa15cda38777fb9dd7a6348baee794a4e can replace that policy and grant PAUSE_ROLE or BURN_BLOCKED_ROLE. The TIP-20 specification permits global pause and burns from policy-blocked accounts. Those two inspected issuer/admin addresses do not currently hold the operating roles, but mutable policy membership already provides direct holder restrictions. Current unpaused state does not imply permissionless transfer posture. Update at Tempo block 55161000 (2026-12-22): policy 2 is administered by 0xa0c3ead86c8a768856547c267cfff0f9e14a339d; token DEFAULT_ADMIN_ROLE is held by 0x79c6631fa15cda38777fb9dd7a6348baee794a4e and 0x4d95911b5ed9622741f521111931f397cf0fae06; PAUSE_ROLE is held by 0x68c2d41351573766500ac4fee85ec8cc164146a3 and 0xa8d3031ef23feeb2a25129ecc39e2fb095eb1a14; BURN_BLOCKED_ROLE has no holder.",
           "sources": [
             {
               "label": "Tempo pinned RPC reads",
@@ -143,7 +143,7 @@
           "contractOrTokenId": "0xb2000000000000000000002feb517dfec7415344",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "RPC https://mainnet.base.org at block 51998067, observed 2026-09-30T16:24:41.414Z: native B20 token code is 0xef and EIP-1967 slots are zero. Additional mainnet.base.org reads at block 51998562, observed 2026-09-30T16:41:11.954Z, show pausedFeatures empty, TRANSFER_SENDER_POLICY 122 and receiver/executor policies zero. Policy 122 administrator is 0x251d2711ebeb0a09fdb8992f5506f3d949175246. At block 51998343, observed 2026-09-30T16:33:54.998Z, empty-code account 0x79c6631fa15cda38777fb9dd7a6348baee794a4e is a DEFAULT_ADMIN_ROLE holder. Base B20 documentation establishes mutable transfer-policy, pause and role administration. The existing mutable sender-policy gate makes holder transfers restrictable. The newer seize surface is not asserted because its policy scopes were unsupported in the inspected deployment.",
+          "evidence": "RPC https://mainnet.base.org at block 51998067, observed 2026-09-30T16:24:41.414Z: native B20 token code is 0xef and EIP-1967 slots are zero. Additional mainnet.base.org reads at block 51998562, observed 2026-09-30T16:41:11.954Z, show pausedFeatures empty, TRANSFER_SENDER_POLICY 122 and receiver/executor policies zero. Policy 122 administrator is 0x251d2711ebeb0a09fdb8992f5506f3d949175246. At block 51998343, observed 2026-09-30T16:33:54.998Z, empty-code account 0x79c6631fa15cda38777fb9dd7a6348baee794a4e is a DEFAULT_ADMIN_ROLE holder. Base B20 documentation establishes mutable transfer-policy, pause and role administration. The existing mutable sender-policy gate makes holder transfers restrictable. At that block the newer seize policy scopes were unsupported. Update at Base block 73940000 (2026-12-22): policy 122 is administered by 0xa0c3ead86c8a768856547c267cfff0f9e14a339d; token DEFAULT_ADMIN_ROLE is held by 0x79c6631fa15cda38777fb9dd7a6348baee794a4e and 0x4d95911b5ed9622741f521111931f397cf0fae06; 0x68c2d41351573766500ac4fee85ec8cc164146a3 and 0xa8d3031ef23feeb2a25129ecc39e2fb095eb1a14 can pause; 0xf3c99007ede4559823bd8aac21d888528aeb64c1 and 0x1d35237cac326623c0e1b5218b0b3b8e402785c8 hold SEIZE_ROLE and can seize balances blocked under policy 122.",
           "sources": [
             {
               "label": "Base pinned RPC reads",
@@ -168,7 +168,7 @@
           "contractOrTokenId": "0x9f6f3991d525015a6f8caf062c83b62fd3ac4436",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "RPC https://ethereum-rpc.publicnode.com at block 26091471, observed 2026-09-30T16:24:41.114Z: minimal ERC-1967 proxy delegates to verified Bridge StablecoinTemplateV3 0x264048239dd1b5939599fae8e6000df40248d524. Its transfer path checks both sender and recipient against AuthRegistry transfer policy 7, a blacklist administered by 0x251d2711ebeb0a09fdb8992f5506f3d949175246. Sole DEFAULT_ADMIN_ROLE holder and owner 0x79c6631fa15cda38777fb9dd7a6348baee794a4e has empty Ethereum code and can replace the policy, grant pause or blocked-address-burn roles, and authorize UUPS upgrades without a contract delay. PAUSER_ROLE, UNPAUSER_ROLE and BLOCKED_ADDRESS_BURNER_ROLE currently have zero members; paused is false. Mutable active blacklist membership establishes direct restrictions independently of those unassigned operating roles.",
+          "evidence": "RPC https://ethereum-rpc.publicnode.com at block 26091471, observed 2026-09-30T16:24:41.114Z: minimal ERC-1967 proxy delegates to verified Bridge StablecoinTemplateV3 0x264048239dd1b5939599fae8e6000df40248d524. Its transfer path checks both sender and recipient against AuthRegistry transfer policy 7, a blacklist administered by 0x251d2711ebeb0a09fdb8992f5506f3d949175246. Sole DEFAULT_ADMIN_ROLE holder and owner 0x79c6631fa15cda38777fb9dd7a6348baee794a4e has empty Ethereum code and can replace the policy, grant pause or blocked-address-burn roles, and authorize UUPS upgrades without a contract delay. PAUSER_ROLE, UNPAUSER_ROLE and BLOCKED_ADDRESS_BURNER_ROLE currently have zero members; paused is false. Mutable active blacklist membership establishes direct restrictions independently of those unassigned operating roles. Update at Ethereum block 26688900 (2026-12-22): DEFAULT_ADMIN_ROLE is held by 0x79c6631fa15cda38777fb9dd7a6348baee794a4e (owner) and 0x4d95911b5ed9622741f521111931f397cf0fae06; policy 7 is administered by 0xa0c3ead86c8a768856547c267cfff0f9e14a339d; PAUSE holders are 0x68c2d41351573766500ac4fee85ec8cc164146a3 and 0xa8d3031ef23feeb2a25129ecc39e2fb095eb1a14; UNPAUSE holders are 0x35c94ebf4e9dd2d8cd8cba3747551ab27c036eb0 and 0xa8262ddbaf9fc5deb029381f7380694d73b5c8a6; BLOCKED_ADDRESS_BURNER_ROLE has no member.",
           "sources": [
             {
               "label": "Ethereum pinned RPC reads",
@@ -1412,15 +1412,15 @@
     },
     {
       "assetId": "brlm-mento",
-      "reviewedAt": "2026-08-08",
-      "reviewer": "OpenAI Codex C10 access review",
+      "reviewedAt": "2026-12-22",
+      "reviewer": "Pharos on-chain re-read 2026-12-22",
       "deployments": [
         {
           "chainId": "celo",
           "contractOrTokenId": "0xe8537a3d056da446677b9e9d6c5db704eaab4787",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 74318085 on 2026-08-08, the BRLm proxy still pointed to verified StableTokenV2 0x434563b0604be100f04b7ae485bcafe3c9d8850e, its owner/admin remained Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, and getMinDelay() remained 172800 seconds. Current transfer logic contains no holder restriction, but the verified owner-gated proxy can replace transfer behavior after the two-day timelock, so the deployment remains restrictable.",
+          "evidence": "At Celo block 86072640 on 2026-12-22, the BRLm proxy 0xe8537a3d056da446677b9e9d6c5db704eaab4787 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e, and its owner and proxy admin were Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 (transferred from the Mento Timelock at block 82330884). Current transfers contain no holder restriction, but Celo Governance can replace the implementation through an approved referendum or hotfix, so the deployment remains restrictable.",
           "sources": [
             {
               "label": "Celo Blockscout verified BRLm proxy",
@@ -1431,8 +1431,8 @@
               "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x434563b0604be100f04b7ae485bcafe3c9d8850e"
             },
             {
-              "label": "Celo Blockscout verified Mento Timelock proxy",
-              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x890db8a597940165901372dd7db61c9f246e2147"
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         }
@@ -1472,15 +1472,15 @@
     },
     {
       "assetId": "zarm-mento",
-      "reviewedAt": "2026-08-08",
-      "reviewer": "OpenAI Codex C11 access review",
+      "reviewedAt": "2026-12-22",
+      "reviewer": "Pharos on-chain re-read 2026-12-22",
       "deployments": [
         {
           "chainId": "celo",
           "contractOrTokenId": "0x4c35853a3b4e647fd266f4de678dcc8fec410bf6",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 74317848, ZARm proxy 0x4c35853a3b4e647fd266f4de678dcc8fec410bf6 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e and owner 0x890db8a597940165901372dd7db61c9f246e2147. Current transfers contain no holder restriction, but the owner is the Mento Timelock with a 172800-second minimum delay and can replace the implementation, so the deployment remains restrictable.",
+          "evidence": "At Celo block 86072640 on 2026-12-22, the ZARm proxy 0x4c35853a3b4e647fd266f4de678dcc8fec410bf6 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e, and its owner and proxy admin were Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 (transferred from the Mento Timelock at block 82330884). Current transfers contain no holder restriction, but Celo Governance can replace the implementation through an approved referendum or hotfix, so the deployment remains restrictable.",
           "sources": [
             {
               "label": "Celo Blockscout verified ZARm proxy",
@@ -1491,8 +1491,8 @@
               "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x434563b0604be100f04b7ae485bcafe3c9d8850e"
             },
             {
-              "label": "Celo Blockscout verified Mento Timelock proxy",
-              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x890db8a597940165901372dd7db61c9f246e2147"
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         }
@@ -1500,15 +1500,15 @@
     },
     {
       "assetId": "xofm-mento",
-      "reviewedAt": "2026-08-08",
-      "reviewer": "OpenAI Codex C11 access review",
+      "reviewedAt": "2026-12-22",
+      "reviewer": "Pharos on-chain re-read 2026-12-22",
       "deployments": [
         {
           "chainId": "celo",
           "contractOrTokenId": "0x73f93dcc49cb8a239e2032663e9475dd5ef29a08",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 74317848, XOFm proxy 0x73f93dcc49cb8a239e2032663e9475dd5ef29a08 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e and owner 0x890db8a597940165901372dd7db61c9f246e2147. Current transfers contain no holder restriction, but the owner is the Mento Timelock with a 172800-second minimum delay and can replace the implementation, so the deployment remains restrictable.",
+          "evidence": "At Celo block 86072640 on 2026-12-22, the XOFm proxy 0x73f93dcc49cb8a239e2032663e9475dd5ef29a08 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e, and its owner and proxy admin were Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 (transferred from the Mento Timelock at block 82330884). Current transfers contain no holder restriction, but Celo Governance can replace the implementation through an approved referendum or hotfix, so the deployment remains restrictable.",
           "sources": [
             {
               "label": "Celo Blockscout verified XOFm proxy",
@@ -1519,8 +1519,8 @@
               "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x434563b0604be100f04b7ae485bcafe3c9d8850e"
             },
             {
-              "label": "Celo Blockscout verified Mento Timelock proxy",
-              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x890db8a597940165901372dd7db61c9f246e2147"
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         }
@@ -1528,15 +1528,15 @@
     },
     {
       "assetId": "audm-mento",
-      "reviewedAt": "2026-08-08",
-      "reviewer": "OpenAI Codex C12 access review",
+      "reviewedAt": "2026-12-22",
+      "reviewer": "Pharos on-chain re-read 2026-12-22",
       "deployments": [
         {
           "chainId": "celo",
           "contractOrTokenId": "0x7175504c455076f15c04a2f90a8e352281f492f9",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 74313815 on 2026-08-08, the AUDm proxy still pointed to verified StableTokenV2 0x434563b0604be100f04b7ae485bcafe3c9d8850e, its EIP-1967 owner/admin slot still held Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, and getMinDelay() remained 172800 seconds. Current transfers are ordinary ERC-20 operations, but the verified proxy's owner-only implementation replacement lets delayed governance replace transfer behavior, so the deployment is restrictable.",
+          "evidence": "At Celo block 86072640 on 2026-12-22, the AUDm proxy 0x7175504c455076f15c04a2f90a8e352281f492f9 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e, and its owner and proxy admin were Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 (transferred from the Mento Timelock at block 82330884). Current transfers contain no holder restriction, but Celo Governance can replace the implementation through an approved referendum or hotfix, so the deployment remains restrictable.",
           "sources": [
             {
               "label": "Celo Blockscout verified AUDm proxy",
@@ -1547,8 +1547,8 @@
               "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x434563b0604be100f04b7ae485bcafe3c9d8850e"
             },
             {
-              "label": "Celo Blockscout verified Mento Timelock proxy",
-              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x890db8a597940165901372dd7db61c9f246e2147"
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         }
@@ -1858,15 +1858,15 @@
     },
     {
       "assetId": "cadm-mento",
-      "reviewedAt": "2026-08-08",
-      "reviewer": "OpenAI Codex C11 access review",
+      "reviewedAt": "2026-12-22",
+      "reviewer": "Pharos on-chain re-read 2026-12-22",
       "deployments": [
         {
           "chainId": "celo",
           "contractOrTokenId": "0xff4ab19391af240c311c54200a492233052b6325",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 74317848, CADm proxy 0xff4ab19391af240c311c54200a492233052b6325 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e and owner 0x890db8a597940165901372dd7db61c9f246e2147. Current transfers contain no holder restriction, but the owner is the Mento Timelock with a 172800-second minimum delay and can replace the implementation, so the deployment remains restrictable.",
+          "evidence": "At Celo block 86072640 on 2026-12-22, the CADm proxy 0xff4ab19391af240c311c54200a492233052b6325 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e, and its owner and proxy admin were Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 (transferred from the Mento Timelock at block 82330884). Current transfers contain no holder restriction, but Celo Governance can replace the implementation through an approved referendum or hotfix, so the deployment remains restrictable.",
           "sources": [
             {
               "label": "Celo Blockscout verified CADm proxy",
@@ -1879,6 +1879,10 @@
             {
               "label": "Celo public RPC observation",
               "url": "https://forno.celo.org"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         }
@@ -1886,15 +1890,15 @@
     },
     {
       "assetId": "copm-mento",
-      "reviewedAt": "2026-08-08",
-      "reviewer": "OpenAI Codex C12 access review",
+      "reviewedAt": "2026-12-22",
+      "reviewer": "Pharos on-chain re-read 2026-12-22",
       "deployments": [
         {
           "chainId": "celo",
           "contractOrTokenId": "0x8a567e2ae79ca692bd748ab832081c45de4041ea",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 74313815 on 2026-08-08, the COPm proxy still pointed to verified StableTokenV2 0x434563b0604be100f04b7ae485bcafe3c9d8850e, its EIP-1967 owner/admin slot still held Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, and getMinDelay() remained 172800 seconds. Current transfers are ordinary ERC-20 operations, but the verified proxy's owner-only implementation replacement lets delayed governance replace transfer behavior, so the deployment is restrictable.",
+          "evidence": "At Celo block 86072640 on 2026-12-22, the COPm proxy 0x8a567e2ae79ca692bd748ab832081c45de4041ea still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e, and its owner and proxy admin were Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 (transferred from the Mento Timelock at block 82330884). Current transfers contain no holder restriction, but Celo Governance can replace the implementation through an approved referendum or hotfix, so the deployment remains restrictable.",
           "sources": [
             {
               "label": "Celo Blockscout verified COPm proxy",
@@ -1907,6 +1911,10 @@
             {
               "label": "Celo public RPC observation",
               "url": "https://forno.celo.org"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         }
@@ -1914,15 +1922,15 @@
     },
     {
       "assetId": "ghsm-mento",
-      "reviewedAt": "2026-08-08",
-      "reviewer": "OpenAI Codex C11 access review",
+      "reviewedAt": "2026-12-22",
+      "reviewer": "Pharos on-chain re-read 2026-12-22",
       "deployments": [
         {
           "chainId": "celo",
           "contractOrTokenId": "0xfaea5f3404bba20d3cc2f8c4b0a888f55a3c7313",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 74317848, GHSm proxy 0xfaea5f3404bba20d3cc2f8c4b0a888f55a3c7313 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e and owner 0x890db8a597940165901372dd7db61c9f246e2147. Current transfers contain no holder restriction, but the owner is the Mento Timelock with a 172800-second minimum delay and can replace the implementation, so the deployment remains restrictable.",
+          "evidence": "At Celo block 86072640 on 2026-12-22, the GHSm proxy 0xfaea5f3404bba20d3cc2f8c4b0a888f55a3c7313 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e, and its owner and proxy admin were Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 (transferred from the Mento Timelock at block 82330884). Current transfers contain no holder restriction, but Celo Governance can replace the implementation through an approved referendum or hotfix, so the deployment remains restrictable.",
           "sources": [
             {
               "label": "Celo Blockscout verified GHSm proxy",
@@ -1935,6 +1943,10 @@
             {
               "label": "Celo public RPC observation",
               "url": "https://forno.celo.org"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         }
@@ -1942,15 +1954,15 @@
     },
     {
       "assetId": "kesm-mento",
-      "reviewedAt": "2026-08-08",
-      "reviewer": "OpenAI Codex C11 access review",
+      "reviewedAt": "2026-12-22",
+      "reviewer": "Pharos on-chain re-read 2026-12-22",
       "deployments": [
         {
           "chainId": "celo",
           "contractOrTokenId": "0x456a3d042c0dbd3db53d5489e98dfb038553b0d0",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 74317848, KESm proxy 0x456a3d042c0dbd3db53d5489e98dfb038553b0d0 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e and owner 0x890db8a597940165901372dd7db61c9f246e2147. Current transfers contain no holder restriction, but the owner is the Mento Timelock with a 172800-second minimum delay and can replace the implementation, so the deployment remains restrictable.",
+          "evidence": "At Celo block 86072640 on 2026-12-22, the KESm proxy 0x456a3d042c0dbd3db53d5489e98dfb038553b0d0 still used verified StableTokenV2 implementation 0x434563b0604be100f04b7ae485bcafe3c9d8850e, and its owner and proxy admin were Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 (transferred from the Mento Timelock at block 82330884). Current transfers contain no holder restriction, but Celo Governance can replace the implementation through an approved referendum or hotfix, so the deployment remains restrictable.",
           "sources": [
             {
               "label": "Celo Blockscout verified KESm proxy",
@@ -1963,6 +1975,10 @@
             {
               "label": "Celo public RPC observation",
               "url": "https://forno.celo.org"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         }
@@ -3491,7 +3507,7 @@
           "contractOrTokenId": "0xccf663b1ff11028f0b19058d0f7b674004a40746",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 72664626 the EIP-1967 implementation slot resolves to 0x815795c30d0758a297b08cd4e0643620c974c318, Sourcify-verified as Mento StableTokenV3, and both owner() and the EIP-1967 admin slot resolve to Mento governance address 0x58099b74f4acd642da77b4b7966b4138ec5ba458. The current implementation leaves holder transfer open, but that single governance address holds the proxy upgrade authority and can replace transfer behavior, matching the reviewed posture of the sibling Mento stable assets.",
+          "evidence": "At Celo block 72664626 the EIP-1967 implementation slot resolves to 0x815795c30d0758a297b08cd4e0643620c974c318, Sourcify-verified as Mento StableTokenV3, and both owner() and the EIP-1967 admin slot resolve to Mento governance address 0x58099b74f4acd642da77b4b7966b4138ec5ba458. The current implementation leaves holder transfer open, but that single governance address holds the proxy upgrade authority and can replace transfer behavior, matching the reviewed posture of the sibling Mento stable assets. Re-read at Celo block 86071817: owner() and the EIP-1967 admin slot now return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972, which replaced the Mento Safe at block 83011949 and can replace the implementation and appoint burners and operators.",
           "sources": [
             {
               "label": "Sourcify verified Celo StableTokenV3 implementation",
@@ -3500,6 +3516,10 @@
             {
               "label": "Celo Blockscout verified GBPm proxy",
               "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xccf663b1ff11028f0b19058d0f7b674004a40746"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         },
@@ -3579,7 +3599,7 @@
           "contractOrTokenId": "0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 72664697 this proxy reported name Mento Euro and symbol EURm and its EIP-1967 implementation slot resolved to Sourcify exact-match StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. Holder transfer and transferFrom are the inherited ERC-20 paths, but the implementation exposes sendToPool(address,address,uint256) and returnFromPool(address,address,uint256), which move an arbitrary holder balance for any isOperator caller without allowance, plus burn(address,uint256) for any isBurner caller. owner() is nonzero 0x58099b74f4acd642da77b4b7966b4138ec5ba458 and controls setOperator, setBurner, and setMinter; the EIP-1967 admin slot is also nonzero.",
+          "evidence": "At Celo block 72664697 this proxy reported name Mento Euro and symbol EURm and its EIP-1967 implementation slot resolved to Sourcify exact-match StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. Holder transfer and transferFrom are the inherited ERC-20 paths, but the implementation exposes sendToPool(address,address,uint256) and returnFromPool(address,address,uint256), which move an arbitrary holder balance for any isOperator caller without allowance, plus burn(address,uint256) for any isBurner caller. owner() is nonzero 0x58099b74f4acd642da77b4b7966b4138ec5ba458 and controls setOperator, setBurner, and setMinter; the EIP-1967 admin slot is also nonzero. Re-read at Celo block 86074848: owner() and the EIP-1967 admin slot now return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972, which replaced the Mento Safe and can replace the implementation and appoint burners and operators.",
           "sources": [
             {
               "label": "Sourcify verified StableTokenV3 implementation (chain 42220)",
@@ -3588,6 +3608,10 @@
             {
               "label": "Celo public RPC used for the block 72664697 reads",
               "url": "https://forno.celo.org"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         },
@@ -3624,7 +3648,7 @@
           "contractOrTokenId": "0xb55a79f398e759e43c95b979163f30ec87ee131d",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 72664683 this proxy reported name Mento Swiss Franc and symbol CHFm and its EIP-1967 implementation slot resolved to Sourcify exact-match StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. The implementation leaves ordinary transfer open but exposes sendToPool(address,address,uint256) and returnFromPool(address,address,uint256), which relocate an arbitrary holder balance for any isOperator caller without allowance, and burn(address,uint256) for any isBurner caller. owner() is nonzero 0x58099b74f4acd642da77b4b7966b4138ec5ba458 and can appoint those operators and burners.",
+          "evidence": "At Celo block 72664683 this proxy reported name Mento Swiss Franc and symbol CHFm and its EIP-1967 implementation slot resolved to Sourcify exact-match StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. The implementation leaves ordinary transfer open but exposes sendToPool(address,address,uint256) and returnFromPool(address,address,uint256), which relocate an arbitrary holder balance for any isOperator caller without allowance, and burn(address,uint256) for any isBurner caller. owner() is nonzero 0x58099b74f4acd642da77b4b7966b4138ec5ba458 and can appoint those operators and burners. Re-read at Celo block 86071817: owner() and the EIP-1967 admin slot now return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972, which replaced the Mento Safe at block 83011949 and can replace the implementation and appoint burners and operators.",
           "sources": [
             {
               "label": "Sourcify verified StableTokenV3 implementation (chain 42220)",
@@ -3633,6 +3657,10 @@
             {
               "label": "Celo public RPC used for the block 72664683 reads",
               "url": "https://forno.celo.org"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         },
@@ -3693,7 +3721,7 @@
           "contractOrTokenId": "0x765de816845861e75a25fca122bb6898b8b1282a",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 72664690 this proxy reported name Mento Dollar and symbol USDm and its EIP-1967 implementation slot resolved to Sourcify exact-match StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. Ordinary transfer and transferFrom are unmodified ERC-20, but the implementation exposes sendToPool(address,address,uint256) and returnFromPool(address,address,uint256), which move an arbitrary holder balance for any isOperator caller without allowance, plus burn(address,uint256) for any isBurner caller. owner() is nonzero 0x58099b74f4acd642da77b4b7966b4138ec5ba458 and controls setOperator and setBurner, and the EIP-1967 admin slot is nonzero.",
+          "evidence": "At Celo block 72664690 this proxy reported name Mento Dollar and symbol USDm and its EIP-1967 implementation slot resolved to Sourcify exact-match StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. Ordinary transfer and transferFrom are unmodified ERC-20, but the implementation exposes sendToPool(address,address,uint256) and returnFromPool(address,address,uint256), which move an arbitrary holder balance for any isOperator caller without allowance, plus burn(address,uint256) for any isBurner caller. owner() is nonzero 0x58099b74f4acd642da77b4b7966b4138ec5ba458 and controls setOperator and setBurner, and the EIP-1967 admin slot is nonzero. Re-read at Celo block 86074848: owner() and the EIP-1967 admin slot now return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972, which replaced the Mento Safe and can replace the implementation and appoint burners and operators.",
           "sources": [
             {
               "label": "Sourcify verified StableTokenV3 implementation (chain 42220)",
@@ -3702,6 +3730,10 @@
             {
               "label": "Celo public RPC used for the block 72664690 reads",
               "url": "https://forno.celo.org"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         },
@@ -8105,7 +8137,7 @@
               "url": "https://docs.m0.org/raw/protocol/pyusdx/token-and-yield.md"
             }
           ],
-          "evidence": "0G47207217 at2026-10-15T10:44:28Z: FREEZE_MANAGER_ROLE and FORCED_TRANSFER_MANAGER_ROLE belong to0xf2f1acbe0ba726fee8d75f3e32900526874740bb; complete role census and current membership reads agree. Executable native token bytecode matches verified Ethereum PYUSDx excluding51-byte Solidity CBOR metadata trailers. Local freeze, forced seizure and global pause are supported. This is a different authority from the four previously catalogued chains; native supply is7PYUSDx at the pin, not zero."
+          "evidence": "0G block 53676152 (2026-12-22): FREEZE_MANAGER_ROLE and FORCED_TRANSFER_MANAGER_ROLE belong to 0x314160525f5ea6677d3908112ff9bd885f3bb78e, the same issuer as the other four chains; 0xf2f1acbe0ba726fee8d75f3e32900526874740bb no longer holds them. The token implementation is unchanged since the 2026-10-15 review, which found its executable bytecode matches verified Ethereum PYUSDx excluding 51-byte Solidity CBOR metadata trailers. Local freeze, forced seizure and global pause are supported."
         }
       ]
     },
@@ -10613,7 +10645,7 @@
             },
             {
               "label": "Verified current USDfr implementation",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9eef9b0b566c82e0802ced653dc8c0a5df1edc26"
+              "url": "https://sourcify.dev/server/v2/contract/1/0x0f0b7bdcdf96a0ab129418e3b6349a0846b5b35c"
             }
           ]
         }
@@ -12674,7 +12706,7 @@
           "contractOrTokenId": "0xc45ecf20f3cd864b32d9794d6f76814ae8892e20",
           "scope": "canonical",
           "posture": "restrictable",
-          "evidence": "At Celo block 80633000 (hash 0x6254260b5e4040172e1f1dde1e5f4d8eb9b2b9115e3f69fd2d314df5d04d613f; 2026-10-20T22:02:38Z), JPYm resolves to verified StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318; owner() and proxy _getOwner() return 0x58099b74f4acd642da77b4b7966b4138ec5ba458. Ordinary transfer/transferFrom are ERC20 balance/allowance operations. That nonzero authority can replace the proxy implementation, and current token code lets it grant arbitrary-account burner/operator powers, so transfers remain restrictable. This is not a claim of an active arbitrary third-party burn: existing reviewed possible freeze and upstream exposure remain unchanged.",
+          "evidence": "At Celo block 80633000 (hash 0x6254260b5e4040172e1f1dde1e5f4d8eb9b2b9115e3f69fd2d314df5d04d613f; 2026-10-20T22:02:38Z), JPYm resolves to verified StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318; owner() and proxy _getOwner() return 0x58099b74f4acd642da77b4b7966b4138ec5ba458. Ordinary transfer/transferFrom are ERC20 balance/allowance operations. That nonzero authority can replace the proxy implementation, and current token code lets it grant arbitrary-account burner/operator powers, so transfers remain restrictable. This is not a claim of an active arbitrary third-party burn: existing reviewed possible freeze and upstream exposure remain unchanged. Re-read at Celo block 86071817: owner() and the EIP-1967 admin slot now return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972, which replaced the Mento Safe at block 83011949 and can replace the implementation and appoint burners and operators.",
           "sources": [
             {
               "label": "Celo block 80633000, 2026-10-20T22:02:38Z",
@@ -12687,6 +12719,10 @@
             {
               "label": "Verified JPYm native proxy",
               "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xc45ecf20f3cd864b32d9794d6f76814ae8892e20"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
             }
           ]
         },
@@ -13938,6 +13974,38 @@
             },
             {
               "label": "Ethereum block 26611524 RPC reads (symbol(), minter() and Controller bytecode), observed 2026-12-12T03:56:25.397Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "yvusd-yearn",
+      "reviewedAt": "2026-12-21",
+      "reviewer": "Pharos yvUSD primary-source review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x696d02db93291651ed510704c9b286841d506987",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At finalized Ethereum block 26679224 (2026-12-21T14:01:59Z; hash 0xde50a8b745df991604b48410236695e9f582cc65d638fe7c4a7ce8e844cbd9f5), the canonical yvUSD share contract is an immutable 45-byte EIP-1167 minimal proxy pointing to Sourcify-verified Yearn VaultV3 v3.0.4 implementation 0xd8063123bba3b480569244ae66bfe72b6c84b00d (zero EIP-1967 implementation, admin, and beacon slots). Verified VaultV3.vy transfer and transferFrom (lines 337 to 348 and 1883 to 1906) reject only the zero address and the vault itself, check holder balances and allowances, and call no external permission hook, blacklist, or pause gate. shutdown_vault restricts deposits rather than ERC-20 transfers, and withdraw_limit_module can gate redemption rather than share transfer. Local share transfer posture is permissionless; possible withdrawal-limit mutability, inherited Circle USDC freeze exposure, and accountant replacement dilution remain tracked separately.",
+          "sources": [
+            {
+              "label": "Sourcify verified VaultV3 v3.0.4 implementation (0xd8063123bba3b480569244ae66bfe72b6c84b00d)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+            },
+            {
+              "label": "Yearn VaultV3 v3.0.4 source tag",
+              "url": "https://github.com/yearn/yearn-vaults-v3/blob/v3.0.4/contracts/VaultV3.vy"
+            },
+            {
+              "label": "Ethereum finalized block 26679224",
+              "url": "https://etherscan.io/block/26679224"
+            },
+            {
+              "label": "Ethereum PublicNode RPC pinned reads at block 26679224",
               "url": "https://ethereum-rpc.publicnode.com"
             }
           ]

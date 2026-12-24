@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "satUSD native Mint Authority covers the chain-local SatoshiXApp/CDP issuance paths, the verified Ethereum and Base ward histories, and the River owner EOA's native UUPS/rely powers across all 11 reviewed native deployments. LayerZero OFT burn/mint, peer, delegate, endpoint, and messaging machinery is assessed separately under Bridge Risk.",
+    "summary": "satUSD native Mint Authority covers the chain-local SatoshiXApp/CDP issuance paths, the verified Ethereum and Base ward histories, and the River owner EOA's native UUPS/rely powers across all 11 reviewed native deployments. Further EOA wards with uncapped mint and burn rights are recorded on ten of those chains, a River-owned contract ward on Hemi, and the older V1 satUSD tokens on BSquared, BOB and Bitlayer have their own EOA owners; rely() emits no event, so the ward list is not exhaustive. LayerZero OFT burn/mint, peer, delegate, endpoint, and messaging machinery is assessed separately under Bridge Risk.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -508,6 +508,180 @@
           {
             "label": "satUSD X Layer token",
             "url": "https://www.oklink.com/xlayer/token/0xcef6c74ce218c0e1f48ca2430635d0a65cd3737a"
+          }
+        ]
+      },
+      {
+        "chain": "arbitrum",
+        "address": "0xfbddd16303a7bc37b19448e738b21ecdac0fa8d0",
+        "deploymentRefs": [
+          "arbitrum:0xb4818bb69478730ef4e33cc068dd94278e2766cb",
+          "bsc:0xb4818bb69478730ef4e33cc068dd94278e2766cb",
+          "sonic:0xb4818bb69478730ef4e33cc068dd94278e2766cb",
+          "bob:0xecf21b335b41f9d5a89f6186a99c19a3c467871f",
+          "bitlayer:0xba50ddac6b2f5482ca064efac621e0c7c0f6a783",
+          "bsquared:0x8dd8b12d55c73c08294664a5915475ed1c8b1f6f",
+          "hemi:0xb4818bb69478730ef4e33cc068dd94278e2766cb",
+          "bevm:0x2031c8848775a5efb7cff2a4edbe3f04c50a1478"
+        ],
+        "label": "satUSD operational EOA ward 0xfbddd1 (eight chains beyond Base)",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Token ward with uncapped mint(address,uint256) and burn(address,uint256) at the token level, including burning from any holder, and no delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535795631,
+        "evidence": "wards() returned 1 for this address, which has no code, at Arbitrum block 535795631, BSC 140911207, Sonic 84478762, Hemi 6009253, BOB 42557897, Bitlayer 28506973, BSquared 42406997 and BEVM 14634113; it returned 0 on Ethereum and X Layer. Simulated mint and burn calls from it succeed on each of the eight chains. One RPC operator per chain. Its Base ward is recorded separately.",
+        "sources": [
+          {
+            "label": "satUSD on Arbiscan",
+            "url": "https://arbiscan.io/address/0xb4818bb69478730ef4e33cc068dd94278e2766cb"
+          },
+          {
+            "label": "satUSD on BscScan",
+            "url": "https://bscscan.com/address/0xb4818bb69478730ef4e33cc068dd94278e2766cb"
+          }
+        ]
+      },
+      {
+        "chain": "arbitrum",
+        "address": "0xc25981394d1612930c79faf083fdc3fe8d0773c7",
+        "deploymentRefs": [
+          "arbitrum:0xb4818bb69478730ef4e33cc068dd94278e2766cb",
+          "hemi:0xb4818bb69478730ef4e33cc068dd94278e2766cb"
+        ],
+        "label": "satUSD operational EOA ward 0xc25981 (Arbitrum and Hemi)",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Token ward with uncapped mint(address,uint256) and burn(address,uint256) at the token level, including burning from any holder, and no delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535795631,
+        "evidence": "wards() returned 1 for this address, which has no code, at Arbitrum block 535795631 and Hemi block 6009253, and 0 on the other reviewed chains except Base. Simulated mint and burn calls from it succeed on both chains. Its Base ward is recorded separately.",
+        "sources": [
+          {
+            "label": "satUSD on Arbiscan",
+            "url": "https://arbiscan.io/address/0xb4818bb69478730ef4e33cc068dd94278e2766cb"
+          }
+        ]
+      },
+      {
+        "chain": "hemi",
+        "address": "0x2acfb3f0255793c29a9aab335e5d77d0261b886b",
+        "deploymentRefs": [
+          "hemi:0xb4818bb69478730ef4e33cc068dd94278e2766cb",
+          "xlayer:0xcef6c74ce218c0e1f48ca2430635d0a65cd3737a"
+        ],
+        "label": "satUSD operational EOA ward 0x2acfb3 (Hemi and X Layer)",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Token ward with uncapped mint(address,uint256) and burn(address,uint256) at the token level, including burning from any holder, and no delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 6009253,
+        "evidence": "wards() returned 1 for this address, which has no code, at Hemi block 6009253 and X Layer block 79208748, and 0 on the other reviewed chains. Simulated mint and burn calls from it succeed on both chains.",
+        "sources": [
+          {
+            "label": "River owner activity on Hemi",
+            "url": "https://explorer.hemi.xyz/address/0xd3e87B4B76E6F8bFf454AAFc2AD3271C5b317d47"
+          }
+        ]
+      },
+      {
+        "chain": "hemi",
+        "address": "0x916a53b9aa87a3370cd5b1ce6ed8f1f5aa5eabfb",
+        "deploymentRefs": [
+          "hemi:0xb4818bb69478730ef4e33cc068dd94278e2766cb"
+        ],
+        "label": "satUSD Hemi River system contract ward (impl 0x1b3e0392)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Token ward with uncapped mint and burn at the token level and no delay. It is an upgradeable proxy (implementation 0x1b3e0392b9797ebe1ca090a1f55eaaa52ccfd183) owned by the River EOA 0xd3e87B4B76E6F8bFf454AAFc2AD3271C5b317d47; limits inside the contract were not reviewed.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 6009268,
+        "evidence": "At Hemi block 6009268, wards() on the satUSD token returned 1 for this contract, its EIP-1967 implementation was 0x1b3e0392b9797ebe1ca090a1f55eaaa52ccfd183 and its owner() was the River owner EOA. Simulated mint and burn calls from it succeed.",
+        "sources": [
+          {
+            "label": "satUSD Hemi ward contract",
+            "url": "https://explorer.hemi.xyz/address/0x916a53b9aa87a3370cd5b1ce6ed8f1f5aa5eabfb"
+          }
+        ]
+      },
+      {
+        "chain": "bob",
+        "address": "0x6510b482312e528fbb892b7c3a0d29e07e12dec3",
+        "deploymentRefs": [
+          "bob:0x78fea795cbfcc5ffd6fb5b845a4f53d25c283bdb"
+        ],
+        "label": "satUSD V1 BOB token owner",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Owner of the V1 satUSD token; can add wards that mint without a token-level cap and can upgrade the token, with no delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 42557897,
+        "evidence": "At BOB block 42557897, owner() on the V1 satUSD token 0x78Fea795cBFcC5fFD6Fb5B845a4f53d25C283bDB returned this address, which has no code. Simulated rely() and upgradeTo() calls succeed from it and revert \"Only owner\" from other accounts. The implementation is 0xcdb650d1e6806a56657a3e6ed60c93e7cc9175d1; its source is not verified.",
+        "sources": [
+          {
+            "label": "satUSD V1 BOB token",
+            "url": "https://explorer.gobob.xyz/token/0x78fea795cbfcc5ffd6fb5b845a4f53d25c283bdb"
+          }
+        ]
+      },
+      {
+        "chain": "bsquared",
+        "address": "0xf08285dfbd8a7f0b6a4cd63c4aa667391b035678",
+        "deploymentRefs": [
+          "bsquared:0x62b4b8f5a03e40b9daaf95c7a6214969406e28c3"
+        ],
+        "label": "satUSD V1 BSquared token owner",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Owner of the V1 satUSD token; can add wards that mint without a token-level cap and can upgrade the token, with no delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 42406997,
+        "evidence": "At BSquared block 42406997, owner() on the V1 satUSD token 0x62b4B8F5a03e40b9dAAf95c7A6214969406e28c3 returned this address, which has no code. Simulated rely() and upgradeTo() calls succeed from it and revert \"Only owner\" from other accounts. The implementation is 0xeabf08c6982f7c335b368747b40b49940f834c64; its source is not verified.",
+        "sources": [
+          {
+            "label": "satUSD V1 BSquared token",
+            "url": "https://explorer.bsquared.network/token/0x62b4b8f5a03e40b9daaf95c7a6214969406e28c3"
+          }
+        ]
+      },
+      {
+        "chain": "bitlayer",
+        "address": "0xd17ff2e991616bc759981152b8e5b57c8fddb15c",
+        "deploymentRefs": [
+          "bitlayer:0xa1e63cb2ce698cfd3c2ac6704813e3b870fedadf"
+        ],
+        "label": "satUSD V1 Bitlayer token owner",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Owner of the V1 satUSD token; can add wards that mint without a token-level cap and can upgrade the token, with no delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 28506973,
+        "evidence": "At Bitlayer block 28506973, owner() on the V1 satUSD token 0xa1e63CB2CE698CfD3c2Ac6704813e3b870FEDADf returned this address, which has no code. Simulated rely() and upgradeTo() calls succeed from it and revert \"Only owner\" from other accounts. The implementation is 0xe5e9bf5efe9d6f68a725d302fb84672e9f82a23c; its source is not verified.",
+        "sources": [
+          {
+            "label": "satUSD V1 Bitlayer token",
+            "url": "https://www.btrscan.com/token/0xa1e63cb2ce698cfd3c2ac6704813e3b870fedadf"
           }
         ]
       }

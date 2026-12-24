@@ -1,0 +1,34 @@
+{
+  "overlays": [
+    {
+      "_order": 148,
+      "assetId": "krwq-iq",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "KRWQ whitepaper (full-reserve model, holder claim on reserve assets, segregated bankruptcy-remote custody, KYC-gated mint and redemption)",
+          "url": "https://krwq.cash/whitepaper.pdf"
+        },
+        {
+          "label": "KRWQ custodian-assets API (live per-asset custodian addresses, balances, and reserve ratio observed 2026-07-20)",
+          "url": "https://www.krwq.cash/api/custodian-assets"
+        },
+        {
+          "label": "KRWQ transparency dashboard (real-time reserve disclosure and monthly-attestation claim)",
+          "url": "https://krwq.cash/transparency"
+        }
+      ],
+      "notes": "KRWQ's whitepaper (fetched 2026-07-20) states a 100% full-reserve model in which each token is a digital claim on reserve assets held for the benefit of token holders, with reserves in segregated, bankruptcy-remote accounts at qualified professional custodians and mint/redemption gated to KYC-verified institutional counterparties; that issuer-published structure, from an unlicensed issuer without independent verification of the legal arrangement, supports limited claim and segregation. The issuer's live custodian-assets API (fetched 2026-07-20T06:02Z) publishes per-asset custodian addresses and balances — USDC 213,432.60 at custodian 0x5573b8db24043beE020C36Ee0Df32694DFFeF04C, frxUSD 634,652.75 at custodian 0x7e88aC6A9C2DaD21feA4dE6b54C764cA4D99C05D, and a Korean Treasury Bond leg of 144,654,279.71 KRW (usdValue 96,899.56) at treasury 0xA3E0B562C6FD7D6F570B2afC2Cc4e240226D8B54 — reporting reserveRatio 119 against totalKrwqMinted 1,173,728,596.33; a documented, operating custody arrangement with observable on-chain custodian contracts supports limited custody continuity. Not established: the institutional custodians' names in any reviewed primary source (the whitepaper names none, and the Shinhan Securities claim in registry metadata could not be verified against a primary source), no-rehypothecation or replacement-continuity terms, and any published CPA-style attestation — the whitepaper's promised independent monthly attestations starting in 2025 remain forward-looking, and the transparency page's monthly-attestations footer claim had no dated report attached in reviewed materials, so assurance and reconciliation remains uncurated.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { installMatchMediaMock } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { useDependencyGraph } from "@/hooks/use-dependency-graph";
@@ -57,12 +58,7 @@ it("counts upstream funds separately", () => {
 describe("DependencyMapClient", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/dependency-map/");
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === "(min-width: 768px)",
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    installMatchMediaMock((query) => query === "(min-width: 768px)");
     mockUseDependencyGraph.mockReset();
     mockUseStablecoins.mockReset();
     useCoinStatesMock.mockReturnValue({ byId: new Map(), liveReady: true });

@@ -36,7 +36,8 @@
   "proofOfReserves": {
     "type": "self-reported",
     "url": "https://allunity.com/trust-center/",
-    "attestorTier": "self",
+    "provider": "AllUnity Trust Center; linked Deloitte reports not yet reviewed for CHFAU",
+    "attestorTier": "undisclosed",
     "cadence": "undisclosed"
   },
   "links": [

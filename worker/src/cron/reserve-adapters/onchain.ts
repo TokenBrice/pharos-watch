@@ -1,3 +1,4 @@
+import { decodeUint256Word, decodeNonZeroAddressWord } from "../../lib/evm-abi-codec";
 import { z } from "zod";
 import { createAdapterJsonRequestExecutor } from "./request";
 import { decodeFunctionResult, encodeFunctionData, parseAbi, toFunctionSelector } from "viem/utils";
@@ -9,18 +10,18 @@ import {
   fetchEvmCallHexAtBlock,
   fetchEtherscanProxyHex,
   fetchEvmRpcBatchDetailed,
+  isSplittableLogRangeError,
   usableCcipRpcEndpoints,
   toBlockTag,
   type EvmRpcOptions,
   type EvmMulticall3Result,
-  type EvmRpcBatchError,
 } from "../../lib/evm-rpc";
 import { tronBase58ToHex } from "../../lib/tron-address";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { LiveReserveInput } from "@shared/types/live-reserves";
 import type { AdapterContext } from "./types";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import { fetchJsonPostWithRetry } from "./request";
 
 type EvmInput = Extract<LiveReserveInput, { kind: "onchain-evm" }>;
@@ -117,6 +118,16 @@ async function runWithRpcFallback<T>(
 
     return null;
   });
+}
+
+export function bindAdapterCalls(
+  input: EvmCallInput,
+  { rpcUrl, fallbackRpcUrl }: Pick<BoundOnchainCallOptions, "rpcUrl" | "fallbackRpcUrl">,
+  signal: AbortSignal,
+  ctx?: AdapterContext,
+  timeoutMs?: number,
+): OnchainCallers {
+  return makeOnchainCallers(input, { signal, ctx, rpcUrl, fallbackRpcUrl, timeoutMs });
 }
 
 export function makeOnchainCallers(input: EvmCallInput, options: BoundOnchainCallOptions): OnchainCallers {
@@ -239,23 +250,6 @@ const ADDRESS_HEX_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const TOPIC_HEX_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 const DATA_HEX_PATTERN = /^0x[0-9a-fA-F]*$/;
 const QUANTITY_HEX_PATTERN = /^0x[0-9a-fA-F]+$/;
-const SPLITTABLE_RANGE_HINTS = [
-  "block range",
-  "query timeout",
-  "timed out",
-  "too many results",
-  "response size",
-  "result set too large",
-  "more than",
-  "limit exceeded",
-] as const;
-
-function isSplittableLogRangeError(error: EvmRpcBatchError): boolean {
-  if (error.code === -32005 || error.code === -32000) return true;
-  const message = (error.message ?? "").toLowerCase();
-  return SPLITTABLE_RANGE_HINTS.some((hint) => message.includes(hint));
-}
-
 /**
  * Strict log decoder. Every entry must carry the address, topics, data, and
  * block number the range filter requested; a removed or malformed entry makes
@@ -603,4 +597,14 @@ async function readTronConstantContract<T>(
   }
   // Null feeds the caller's omittedReadFailureChains degraded warning.
   return null;
+}
+
+export function uint256FromMulticallResult(result: EvmMulticall3Result | undefined): bigint | null {
+  return result?.success ? decodeUint256Word(result.returnData) : null;
+}
+
+export function requireNonZeroAddressWord(raw: string | null, context: string) {
+  const address = decodeNonZeroAddressWord(raw);
+  if (!address) throw new Error(`${context} returned an invalid address`);
+  return address;
 }

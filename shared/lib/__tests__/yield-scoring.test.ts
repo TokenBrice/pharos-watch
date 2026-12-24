@@ -23,7 +23,6 @@ import {
   benchmarkRecordAgeSeconds,
   classifyYieldBenchmarkFreshness,
   getYieldBenchmarkRecordMaxAgeSeconds,
-  isYieldBenchmarkRatePlausible,
 } from "@shared/lib/yield-benchmark-freshness";
 
 const scoringGoldenRows = SOURCE_RISK_GOLDEN_ROWS.map((row) =>
@@ -56,29 +55,13 @@ describe("computeSourceRiskScoreFromPenalty", () => {
 
 describe("resolvePysSourceRiskPenalty", () => {
   it("keeps missing and invalid penalties neutral", () => {
-    expect(resolvePysSourceRiskPenalty(null)).toEqual({
-      penalty: 1,
-      reason: "missing-neutral",
-      provided: false,
-    });
-    expect(resolvePysSourceRiskPenalty(Number.NaN)).toEqual({
-      penalty: 1,
-      reason: "invalid-neutral",
-      provided: false,
-    });
+    expect(resolvePysSourceRiskPenalty(null)).toEqual({ penalty: 1, reason: "missing-neutral", provided: false });
+    expect(resolvePysSourceRiskPenalty(Number.NaN)).toEqual({ penalty: 1, reason: "invalid-neutral", provided: false });
   });
 
   it("clamps explicit penalties to the supported range", () => {
-    expect(resolvePysSourceRiskPenalty(0.25)).toEqual({
-      penalty: 1,
-      reason: "below-min-clamped",
-      provided: true,
-    });
-    expect(resolvePysSourceRiskPenalty(3)).toEqual({
-      penalty: PYS_MAX_SOURCE_RISK_PENALTY,
-      reason: "above-max-clamped",
-      provided: true,
-    });
+    expect(resolvePysSourceRiskPenalty(0.25)).toEqual({ penalty: 1, reason: "below-min-clamped", provided: true });
+    expect(resolvePysSourceRiskPenalty(3)).toEqual({ penalty: PYS_MAX_SOURCE_RISK_PENALTY, reason: "above-max-clamped", provided: true });
   });
 });
 
@@ -114,12 +97,7 @@ describe("derivePysSourceRiskPenalty", () => {
 
   it("adds measured reward, depth, freshness, switch, bootstrap, and venue penalties", () => {
     expect(derivePysSourceRiskPenalty({
-      rewardShare: 0.8,
-      sourceDepthRatio: 0.0005,
-      sourceOverdue: true,
-      sourceSwitchCount30d: 2,
-      observationCount30d: 3,
-      venueRiskTier: "medium",
+      rewardShare: 0.8, sourceDepthRatio: 0.0005, sourceOverdue: true, sourceSwitchCount30d: 2, observationCount30d: 3, venueRiskTier: "medium",
     })).toBeCloseTo(2.45, 6);
   });
 });
@@ -129,41 +107,20 @@ describe("PYS source-risk golden rows", () => {
     for (const row of scoringGoldenRows) {
       const apy30d = row.apy30d ?? 8;
       const safetyScore = row.safetyScore === undefined ? 80 : row.safetyScore;
-      const neutral = computePYS({
-        apy30d,
-        safetyScore,
-        apyVarianceScore: 0.1,
-        scalingFactor: 8,
-        sourceRiskPenalty: 1,
-      });
-      const penalized = computePYS({
-        apy30d,
-        safetyScore,
-        apyVarianceScore: 0.1,
-        scalingFactor: 8,
-        sourceRiskPenalty: derivePysSourceRiskPenalty(row.input),
-      });
-
+      const base = { apy30d, safetyScore, apyVarianceScore: 0.1, scalingFactor: 8 };
+      const neutral = computePYS({ ...base, sourceRiskPenalty: 1 });
+      const penalized = computePYS({ ...base, sourceRiskPenalty: derivePysSourceRiskPenalty(row.input) });
       expect(penalized, row.label).toBeLessThanOrEqual(neutral);
     }
   });
 
   it("keeps missing source-risk evidence neutral and caps extreme derived penalties", () => {
     expect(derivePysSourceRiskPenalty({
-      rewardShare: null,
-      sourceDepthRatio: null,
-      sourceAgeSeconds: null,
-      sourceSwitchCount30d: null,
-      observationCount30d: null,
-      venueRiskTier: "unknown",
+      rewardShare: null, sourceDepthRatio: null, sourceAgeSeconds: null,
+      sourceSwitchCount30d: null, observationCount30d: null, venueRiskTier: "unknown",
     })).toBe(1);
     expect(derivePysSourceRiskPenalty({
-      rewardShare: 1,
-      sourceDepthRatio: 0.0001,
-      sourceOverdue: true,
-      sourceSwitchCount30d: 10,
-      observationCount30d: 1,
-      venueRiskTier: "high",
+      rewardShare: 1, sourceDepthRatio: 0.0001, sourceOverdue: true, sourceSwitchCount30d: 10, observationCount30d: 1, venueRiskTier: "high",
     })).toBe(PYS_MAX_SOURCE_RISK_PENALTY);
   });
 
@@ -171,16 +128,10 @@ describe("PYS source-risk golden rows", () => {
 
 describe("venue-risk rubric (yield v8.3)", () => {
   it("weights the five category sub-scores per the Yearn rubric", () => {
-    expect(
-      computeVenueRiskWeighted({ audits: 5, centralization: 5, fundsManagement: 5, liquidity: 5, operational: 5 }),
-    ).toBeCloseTo(5, 6);
-    expect(
-      computeVenueRiskWeighted({ audits: 1, centralization: 1, fundsManagement: 1, liquidity: 1, operational: 1 }),
-    ).toBeCloseTo(1, 6);
+    expect(computeVenueRiskWeighted({ audits: 5, centralization: 5, fundsManagement: 5, liquidity: 5, operational: 5 })).toBeCloseTo(5, 6);
+    expect(computeVenueRiskWeighted({ audits: 1, centralization: 1, fundsManagement: 1, liquidity: 1, operational: 1 })).toBeCloseTo(1, 6);
     // 0.2*2 + 0.3*4 + 0.3*3 + 0.15*2 + 0.05*2 = 2.9 (morpho-blue shape)
-    expect(
-      computeVenueRiskWeighted({ audits: 2, centralization: 4, fundsManagement: 3, liquidity: 2, operational: 2 }),
-    ).toBeCloseTo(2.9, 6);
+    expect(computeVenueRiskWeighted({ audits: 2, centralization: 4, fundsManagement: 3, liquidity: 2, operational: 2 })).toBeCloseTo(2.9, 6);
   });
 
   it("maps weighted scores to the coarse tier (Minimal+Low→low, Medium→medium, Elevated+High→high)", () => {
@@ -257,13 +208,9 @@ describe("computePysComponents", () => {
   });
 
   it("applies explicit source-risk penalty after effective yield and before safety scaling", () => {
-    const neutral = computePysComponents({ apy30d: 8, safetyScore: 80, apyVarianceScore: 0.1 });
-    const penalized = computePysComponents({
-      apy30d: 8,
-      safetyScore: 80,
-      apyVarianceScore: 0.1,
-      sourceRiskPenalty: 2,
-    });
+    const base = { apy30d: 8, safetyScore: 80, apyVarianceScore: 0.1 };
+    const neutral = computePysComponents(base);
+    const penalized = computePysComponents({ ...base, sourceRiskPenalty: 2 });
 
     expect(neutral.sourceRiskPenalty).toBe(1);
     expect(neutral.sourceRiskPenaltyReason).toBe("missing-neutral");
@@ -275,9 +222,7 @@ describe("computePysComponents", () => {
 
 describe("computePYS", () => {
   it("returns 0 for non-positive APY", () => {
-    expect(computePYS({ apy30d: 0, safetyScore: 80, apyVarianceScore: 0, scalingFactor: 1 })).toBe(0);
-    expect(computePYS({ apy30d: -1, safetyScore: 80, apyVarianceScore: 0, scalingFactor: 1 })).toBe(0);
-    expect(computePYS({ apy30d: Number.NaN, safetyScore: 80, apyVarianceScore: 0, scalingFactor: 1 })).toBe(0);
+    for (const apy30d of [0, -1, Number.NaN]) expect(computePYS({ apy30d, safetyScore: 80, apyVarianceScore: 0, scalingFactor: 1 })).toBe(0);
   });
 
   it("caps at 100", () => {
@@ -286,28 +231,11 @@ describe("computePYS", () => {
   });
 
   it("keeps missing source-risk neutral and applies capped explicit penalties", () => {
-    const neutral = computePYS({ apy30d: 12, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 });
-    const missing = computePYS({
-      apy30d: 12,
-      safetyScore: 80,
-      apyVarianceScore: 0.1,
-      scalingFactor: 8,
-      sourceRiskPenalty: null,
-    });
-    const penalized = computePYS({
-      apy30d: 12,
-      safetyScore: 80,
-      apyVarianceScore: 0.1,
-      scalingFactor: 8,
-      sourceRiskPenalty: 2.5,
-    });
-    const overCap = computePYS({
-      apy30d: 12,
-      safetyScore: 80,
-      apyVarianceScore: 0.1,
-      scalingFactor: 8,
-      sourceRiskPenalty: 99,
-    });
+    const base = { apy30d: 12, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 };
+    const neutral = computePYS(base);
+    const missing = computePYS({ ...base, sourceRiskPenalty: null });
+    const penalized = computePYS({ ...base, sourceRiskPenalty: 2.5 });
+    const overCap = computePYS({ ...base, sourceRiskPenalty: 99 });
 
     expect(missing).toBe(neutral);
     expect(penalized).toBeLessThan(neutral);
@@ -315,25 +243,13 @@ describe("computePYS", () => {
   });
 
   it("rewards rows that outperform their benchmark", () => {
-    const base = computePYS({ apy30d: 4.1, safetyScore: 68, apyVarianceScore: 0.09, scalingFactor: 8 });
-    const benchmarkAware = computePYS({
-      apy30d: 4.1,
-      safetyScore: 68,
-      apyVarianceScore: 0.09,
-      scalingFactor: 8,
-      benchmarkRate: 1.9358,
-    });
-    expect(benchmarkAware).toBeGreaterThan(base);
+    const base = { apy30d: 4.1, safetyScore: 68, apyVarianceScore: 0.09, scalingFactor: 8 };
+    const benchmarkAware = computePYS({ ...base, benchmarkRate: 1.9358 });
+    expect(benchmarkAware).toBeGreaterThan(computePYS(base));
   });
 
   it("drops to zero when benchmark adjustment makes effective yield non-positive", () => {
-    const result = computePYS({
-      apy30d: 1,
-      safetyScore: 80,
-      apyVarianceScore: 0,
-      scalingFactor: 8,
-      benchmarkRate: 8,
-    });
+    const result = computePYS({ apy30d: 1, safetyScore: 80, apyVarianceScore: 0, scalingFactor: 8, benchmarkRate: 8 });
     expect(result).toBe(0);
   });
 
@@ -367,22 +283,11 @@ describe("computePYS", () => {
     });
 
     it("stops crediting a same-currency USD benchmark basis as excess yield (B24)", () => {
-      const input = {
-        apy30d: 5,
-        safetyScore: 80,
-        apyVarianceScore: 0.1,
-        scalingFactor: 8,
-        benchmarkRate: 3.63,
-        usdBenchmarkRate: 3.95,
-      };
+      const input = { apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8, benchmarkRate: 3.63, usdBenchmarkRate: 3.95 };
       const effrRowed = computePYS({ ...input, benchmarkCurrency: "USD" });
       expect(effrRowed).toBeLessThan(computePYS(input));
-      expect(
-        computePysComponents({ ...input, benchmarkCurrency: "USD" }).hurdleRebase,
-      ).toBe(0);
-      expect(
-        computePysComponents({ ...input, benchmarkCurrency: "TRY" }).hurdleRebase,
-      ).toBeCloseTo(0.32, 6);
+      expect(computePysComponents({ ...input, benchmarkCurrency: "USD" }).hurdleRebase).toBe(0);
+      expect(computePysComponents({ ...input, benchmarkCurrency: "TRY" }).hurdleRebase).toBeCloseTo(0.32, 6);
     });
 
     it("floors the re-based effective yield at zero when a high-rate row misses its hurdle badly", () => {
@@ -413,21 +318,13 @@ describe("computePYS", () => {
     });
 
     it("returns 0 above the absolute APY envelope instead of a perfect score", () => {
-      for (const apy30d of [PYS_APY_SANITY_MAX + 1, 1e3, 1e6, 1e308]) {
-        expect(computePYS({ apy30d, safetyScore: 100, apyVarianceScore: 0, scalingFactor: 10 })).toBe(0);
-      }
-      expect(computePYS({ apy30d: PYS_APY_SANITY_MAX, safetyScore: 100, apyVarianceScore: 0, scalingFactor: 10 })).toBe(
-        100,
-      );
+      const at = (apy30d: number) => computePYS({ apy30d, safetyScore: 100, apyVarianceScore: 0, scalingFactor: 10 });
+      for (const apy30d of [PYS_APY_SANITY_MAX + 1, 1e3, 1e6, 1e308]) expect(at(apy30d)).toBe(0);
+      expect(at(PYS_APY_SANITY_MAX)).toBe(100);
     });
 
     it("rejects a non-finite effective yield in the component entrypoint", () => {
-      const components = computePysComponents({
-        apy30d: 8.4,
-        benchmarkRate: 4.25,
-        safetyScore: 72,
-        apyVarianceScore: 0.18,
-      });
+      const components = computePysComponents({ apy30d: 8.4, benchmarkRate: 4.25, safetyScore: 72, apyVarianceScore: 0.18 });
       for (const effectiveYield of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
         expect(computePYSFromComponents(8.4, 8, { ...components, effectiveYield })).toBe(0);
       }
@@ -447,23 +344,14 @@ describe("computePYS", () => {
 
   it("matches the published methodology example for benchmark-aware source-risk PYS", () => {
     expect(computePYS({
-      apy30d: 8.4,
-      benchmarkRate: 4.25,
-      safetyScore: 72,
-      sourceRiskPenalty: 1.2,
-      apyVarianceScore: 0.18,
-      scalingFactor: 8,
+      apy30d: 8.4, benchmarkRate: 4.25, safetyScore: 72, sourceRiskPenalty: 1.2, apyVarianceScore: 0.18, scalingFactor: 8,
     })).toBe(27);
   });
 });
 
 describe("computePYSFromComponents", () => {
   const components = computePysComponents({
-    apy30d: 8.4,
-    benchmarkRate: 4.25,
-    safetyScore: 72,
-    sourceRiskPenalty: 1.2,
-    apyVarianceScore: 0.18,
+    apy30d: 8.4, benchmarkRate: 4.25, safetyScore: 72, sourceRiskPenalty: 1.2, apyVarianceScore: 0.18,
   });
 
   it("matches the published score through the worker entrypoint", () => {
@@ -501,12 +389,8 @@ describe("classifyYieldBenchmarkFreshness", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW_SEC * 1000);
     const nineDaysAgo = new Date((NOW_SEC - 9 * DAY_SECONDS) * 1000).toISOString().slice(0, 10);
-    expect(
-      classifyYieldBenchmarkFreshness(healthyMeta, { recordDate: nineDaysAgo, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD }),
-    ).toBe("stale");
-    expect(
-      classifyYieldBenchmarkFreshness(healthyMeta, { recordDate: nineDaysAgo, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.RUB }),
-    ).toBe("healthy");
+    expect(classifyYieldBenchmarkFreshness(healthyMeta, { recordDate: nineDaysAgo, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD })).toBe("stale");
+    expect(classifyYieldBenchmarkFreshness(healthyMeta, { recordDate: nineDaysAgo, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.RUB })).toBe("healthy");
   });
 
   it("admits the Thursday EUR print through Easter Tuesday only", () => {
@@ -538,19 +422,14 @@ describe("classifyYieldBenchmarkFreshness", () => {
     expect(ageBudget).toBe(benchmarkRecordAgeSeconds(recordDate, nowSec));
     expect(classifyYieldBenchmarkFreshness(mxnMeta, { recordDate, nowSec })).toBe("healthy");
     expect(classifyYieldBenchmarkFreshness(mxnMeta, { recordDate, nowSec: nowSec + 1 })).toBe("stale");
-    expect(classifyYieldBenchmarkFreshness(
-      { ...mxnMeta, ageSeconds: YIELD_BENCHMARK_SCORE_TTL_SEC + 1 }, { recordDate, nowSec },
-    )).toBe("stale");
+    expect(classifyYieldBenchmarkFreshness({ ...mxnMeta, ageSeconds: YIELD_BENCHMARK_SCORE_TTL_SEC + 1 }, { recordDate, nowSec })).toBe("stale");
   });
 
   it.each([
     ["2026-11-12T05:59:59Z", "stale"],
     ["2026-11-12T06:00:00Z", "healthy"],
   ])("uses the Mexico City effective date boundary at %s", (now, expected) => {
-    expect(classifyYieldBenchmarkFreshness({ ...healthyMeta, key: "MXN" }, {
-      recordDate: "2026-11-12",
-      nowSec: Date.parse(now) / 1_000,
-    })).toBe(expected);
+    expect(classifyYieldBenchmarkFreshness({ ...healthyMeta, key: "MXN" }, { recordDate: "2026-11-12", nowSec: Date.parse(now) / 1_000 })).toBe(expected);
   });
 
   it("degrades on feed fallback but not on documented proxy selection alone", () => {
@@ -570,48 +449,48 @@ describe("benchmarkRecordAgeSeconds", () => {
   });
 });
 
-describe("isYieldBenchmarkRatePlausible", () => {
+describe("assessYieldBenchmarkRate acceptance", () => {
   it("rejects a unit-scale drift even inside the provider's broad range", () => {
-    expect(isYieldBenchmarkRatePlausible("USD", 0.43, 4.3)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("TRY", 4, 40)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("EUR", 0.9, 1.9)).toBe(false);
+    expect(assessYieldBenchmarkRate("USD", 0.43, 4.3).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("TRY", 4, 40).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("EUR", 0.9, 1.9).accepted).toBe(false);
   });
 
   it("rejects a 100x unit drift for the wide-band policy keys", () => {
     for (const [next, previous] of [[0.004, 0.4], [0.4, 0.004], [-0.004, -0.4]]) {
-      expect(isYieldBenchmarkRatePlausible("EUR", next, previous)).toBe(false);
+      expect(assessYieldBenchmarkRate("EUR", next, previous).accepted).toBe(false);
     }
-    expect(isYieldBenchmarkRatePlausible("TRY", 0.4, 40)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("RUB", 0.16, 16)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("MXN", 0.07, 7)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("BRL", 0.14, 14)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("TRY", 0, 40)).toBe(false);
+    expect(assessYieldBenchmarkRate("TRY", 0.4, 40).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("RUB", 0.16, 16).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("MXN", 0.07, 7).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("BRL", 0.14, 14).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("TRY", 0, 40).accepted).toBe(false);
   });
 
   it("admits ordinary moves inside each key's band", () => {
-    expect(isYieldBenchmarkRatePlausible("USD", 3.72, 4.33)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("TRY", 42, 40)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("CHF", -0.05, -0.02)).toBe(true);
+    expect(assessYieldBenchmarkRate("USD", 3.72, 4.33).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("TRY", 42, 40).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("CHF", -0.05, -0.02).accepted).toBe(true);
   });
 
   it.each([[0.0003, 0.0043, true], [-0.04, -0.005, true], [0.25, 0.05, false], [0.4, 0.004, false]])(
     "checks CHF moves near zero (%s to %s)", (prev, next, ok) => {
-      expect(isYieldBenchmarkRatePlausible("CHF", next, prev)).toBe(ok);
+      expect(assessYieldBenchmarkRate("CHF", next, prev).accepted).toBe(ok);
     },
   );
 
   it("admits ordinary moves of up to 50 bp, including sign crossings", () => {
-    expect(isYieldBenchmarkRatePlausible("USD", 0.5, 1.0)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("CAD", 0.5, 1.0)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("AUD", 0.25, 0.75)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("CHF", -0.75, -0.25)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("EUR", 0.0, -0.5)).toBe(true);
+    expect(assessYieldBenchmarkRate("USD", 0.5, 1.0).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("CAD", 0.5, 1.0).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("AUD", 0.25, 0.75).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("CHF", -0.75, -0.25).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("EUR", 0.0, -0.5).accepted).toBe(true);
   });
 
   it("cannot grade without a finite previous market observation", () => {
-    expect(isYieldBenchmarkRatePlausible("USD", 3.72, null)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("USD", 3.72, 0)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("USD", Number.NaN, 3.72)).toBe(false);
+    expect(assessYieldBenchmarkRate("USD", 3.72, null).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("USD", 3.72, 0).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("USD", Number.NaN, 3.72).accepted).toBe(false);
   });
 });
 
@@ -621,6 +500,7 @@ describe("assessYieldBenchmarkRate", () => {
     nowSec: NOW_SEC,
     previousRejection: { rate: 6, recordDate: "2026-09-10", fetchedAt: Date.UTC(2026, 8, 10, 12) / 1_000 },
   };
+  const rejectedRelative = { accepted: false, rejection: "relative-band", confirmedLevelShift: false };
 
   it.each([
     ["2026-09-11", true],
@@ -630,48 +510,30 @@ describe("assessYieldBenchmarkRate", () => {
     ["2026-09-31", false],
   ])("confirms a pending September 10 shift only on a later effective fixing (%s)", (recordDate, confirmed) => {
     expect(assessYieldBenchmarkRate("USD", 6.1, 4, { ...confirmation, recordDate })).toEqual({
-      accepted: confirmed,
-      rejection: confirmed ? null : "relative-band",
-      confirmedLevelShift: confirmed,
+      accepted: confirmed, rejection: confirmed ? null : "relative-band", confirmedLevelShift: confirmed,
     });
   });
 
   it("rejects a one-off spike or a pending level without matching dated evidence", () => {
-    expect(assessYieldBenchmarkRate("USD", 6, 4)).toMatchObject({
-      accepted: false,
-      rejection: "relative-band",
-      confirmedLevelShift: false,
-    });
+    expect(assessYieldBenchmarkRate("USD", 6, 4)).toMatchObject(rejectedRelative);
     for (const previousRejection of [
       { ...confirmation.previousRejection, rate: 7 },
       { ...confirmation.previousRejection, recordDate: null },
       { ...confirmation.previousRejection, fetchedAt: Date.UTC(2026, 8, 9, 12) / 1_000 },
     ]) {
-      expect(assessYieldBenchmarkRate("USD", 6, 4, { ...confirmation, previousRejection })).toMatchObject({
-        accepted: false,
-        rejection: "relative-band",
-        confirmedLevelShift: false,
-      });
+      expect(assessYieldBenchmarkRate("USD", 6, 4, { ...confirmation, previousRejection })).toMatchObject(rejectedRelative);
     }
   });
 
   it("never confirms a persistent unit-scale drift", () => {
     expect(assessYieldBenchmarkRate("TRY", 0.4, 40, {
       ...confirmation, previousRejection: { ...confirmation.previousRejection, rate: 0.4 },
-    })).toEqual({
-      accepted: false,
-      rejection: "unit-scale",
-      confirmedLevelShift: false,
-    });
+    })).toEqual({ accepted: false, rejection: "unit-scale", confirmedLevelShift: false });
     expect(assessYieldBenchmarkRate("USD", 0.43, 4.3, {
       ...confirmation, previousRejection: { ...confirmation.previousRejection, rate: 0.43 },
-    })).toMatchObject({
-      accepted: false,
-      rejection: "unit-scale",
-      confirmedLevelShift: false,
-    });
+    })).toMatchObject({ accepted: false, rejection: "unit-scale", confirmedLevelShift: false });
     expect(assessYieldBenchmarkRate("USD", 19.9, 4, {
       ...confirmation, previousRejection: { ...confirmation.previousRejection, rate: 20 },
-    })).toMatchObject({ accepted: false, rejection: "relative-band", confirmedLevelShift: false });
+    })).toMatchObject(rejectedRelative);
   });
 });

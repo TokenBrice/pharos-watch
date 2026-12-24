@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "JPYm native issuance is anchored on Celo's JPYm-specific Mento V3 CDP branch. BorrowerOperationsv300JPYm and ActivePoolv300JPYm are the native minters, while the 4-of-6 Mento Safe can authorize minters and replace the Celo token implementation without delay; Monad is a Wormhole NTT representation assessed under Bridge Risk. D14: native issuance is economically unbounded because the immediate 4/6 Safe can authorize an arbitrary minter that bypasses the normal CDP collateral checks.",
+    "summary": "JPYm native issuance is anchored on Celo's JPYm-specific Mento V3 CDP branch. BorrowerOperationsv300JPYm and ActivePoolv300JPYm are the native minters, while Celo Governance can authorize minters and replace the Celo token implementation; Monad is a Wormhole NTT representation assessed under Bridge Risk. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period. D14: native issuance is economically unbounded because Celo Governance can authorize an arbitrary minter that bypasses the normal CDP collateral checks.",
     "controls": [
       {
         "chain": "celo",
@@ -62,49 +62,45 @@
       },
       {
         "chain": "celo",
-        "address": "0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458",
-        "label": "Mento JPYm Celo token owner and minter-admin Safe",
+        "address": "0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972",
+        "label": "Celo Governance - JPYm token owner and proxy admin",
         "role": "minter-admin",
-        "authorityType": "safe",
+        "authorityType": "dao-governor",
         "directMintAbility": "can-authorize",
         "deploymentRefs": [
           "celo:0xc45ecf20f3cd864b32d9794d6f76814ae8892e20"
         ],
-        "threshold": 4,
-        "signerCount": 6,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "safe": {
-          "threshold": 4,
-          "owners": [
-            "0xb1074D0F9E54763e073C7Fdb25B622B4326327Cb",
-            "0x95be2b73D313768D3B2DfEeca3213Ed0a6434060",
-            "0x66B94446F5fF3f0d8673C1f502A298B50ba2f0ce",
-            "0x6Dec25D7bE9BF6C6Fc302977629f2E801e98611c",
-            "0x7A678c8F9E8a7ac08c8c6f34d38126F3219958f2",
-            "0x628FFA32ab958c5b9Ce74D8b81D73F335c3776B0"
-          ],
-          "enabledModules": [],
-          "observedBlock": 75024239,
-          "source": "onchain"
-        },
-        "capDescription": "The Celo Safe can authorize replacement native minters and change the JPYm token's owner-controlled minter/burner set or implementation without an independent delay or global supply cap.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Celo Governance can authorize any address to mint JPYm and can replace the token implementation, with no global supply cap. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period.",
         "failureDomainKeys": [
-          "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
+          "contract:celo:0xd533ca259b330c7a88f74e000a3faea2d63b7972"
         ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 86071817,
         "sources": [
           {
-            "label": "Safe Transaction Service - Celo",
-            "url": "https://api.safe.global/tx-service/celo/api/v1/safes/0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458"
+            "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
           },
           {
-            "label": "Celo JPYm proxy verified source and ABI",
-            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xc45ecf20f3cd864b32d9794d6f76814ae8892e20"
+            "label": "Verified StableTokenV3 implementation",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x815795c30d0758a297b08cd4e0643620c974c318"
+          },
+          {
+            "label": "JPYm token on Celo Blockscout",
+            "url": "https://celo.blockscout.com/address/0xc45ecf20f3cd864b32d9794d6f76814ae8892e20"
+          },
+          {
+            "label": "Ownership transfer to Celo Governance, block 83011949",
+            "url": "https://celo.blockscout.com/tx/0x6d90f2f992c6cc2677a0a805dd0fad7e9bd2ec97c4fe4a500c15329e14dbd1f7"
+          },
+          {
+            "label": "Security Council Safe on Ethereum",
+            "url": "https://etherscan.io/address/0x4092a77baf58fef0309452ceacb09221e556e112"
           }
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 75024239,
-        "evidence": "At Celo block 75605575, JPYm.owner(), _getOwner(), and the EIP-1967 admin slot returned 0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458; direct Safe reads returned threshold 4 with six owners and an empty module list, while the current getGuard() probe reverted. The verified StableTokenV3 source makes mint/burn role-gated and setMinter/setBurner owner-only, so this Safe can authorize replacement native minters and native token logic without an independent delay."
+        "evidence": "At Celo block 86071817, JPYm owner() and its EIP-1967 admin slot return Celo Governance; ownership moved from the Mento Safe at block 83011949 (2026-11-17). It can authorize minters, burners and operators and replace the token implementation, and it owns the ProxyAdmins of SystemParams (0xa28d14998f1934719b73a06a706e43f0a9a4cb35) and StabilityPool (0xcead352df8eb785e90f23d1d1eee9d593270fd3a). Ordinary proposals need approval by the 3-of-14 approver multisig 0x41822d8A191fcfB1cfcA5F7048818aCd8eE933d3 and a passing 604800-second referendum. A hotfix approved by that multisig and by the Security Council can execute immediately without a referendum, so no minimum execution delay is credited. The Security Council address 0x51a3a77baF58fef0309452CeaCB09221e556f223 is the Celo alias of Ethereum Safe 0x4092a77baf58fef0309452ceacb09221e556e112, a 2-of-2 whose owners are two 6-of-8 Safes (Ethereum block 26688607). The hotfix execution window has been 86400 seconds since Celo block 82407646 (2026-11-10)."
       }
     ],
     "upgradeability": {
@@ -119,13 +115,13 @@
         "0x815795c30d0758a297b08cd4e0643620c974c318"
       ],
       "adminAddresses": [
-        "0x58099b74f4acd642da77b4b7966b4138ec5ba458"
+        "0xd533ca259b330c7a88f74e000a3faea2d63b7972"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
-      "controlRef": "Mento JPYm Celo token owner and minter-admin Safe",
-      "observedAt": "2026-08-23",
-      "observedBlock": 75605575,
+      "controlRef": "Celo Governance - JPYm token owner and proxy admin",
+      "observedAt": "2026-12-22",
+      "observedBlock": 86071817,
       "sources": [
         {
           "label": "Celo Forno RPC (owner() + implementation/admin slot reads)",
@@ -142,7 +138,7 @@
       ]
     },
     "review": {
-      "evidence": "At Celo block 75605575, JPYm.isMinter(0x4944Fc84D675a0Cc4758A8098C1619A2E4724a7F) and isMinter(0x90b8A5Ad63bDB2a3DC636DA926aB5c039EA426a4) returned true, while generic BorrowerOperations 0x8ec9A81871F816F1EF007a82293703057A943B8A returned false. BorrowerOperationsv300JPYm activePool() returned 0x90b8A5Ad63bDB2a3DC636DA926aB5c039EA426a4, the branch MCR/CCR reads were 110%/135%, SystemParams MIN_DEBT() returned 200000000000000000000000, and getEntireBranchColl()/getEntireBranchDebt() returned 141473592486500429213293 / 11728408441677083383552400. The verified BorrowerOperations source enforces collateral/debt health checks before debt minting; the verified ActivePool source restricts aggregate-interest minting to protocol callers and derives it from aggregate trove debt. JPYm.owner(), _getOwner(), and the EIP-1967 admin slot returned the 4-of-6 Mento Safe 0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458; its module list was empty and the current guard probe reverted. Celo is the sole native issuance chain: the current CDP and ActivePool paths are collateral/accounting-bound, but the immediate Safe can authorize another native minter and replace the Celo token implementation without an independent delay or independently enforced global supply cap. Monad's NTT manager, spoke-token roles, ProxyAdmin, transceiver, peers, pause, and route limits are Bridge Risk facts and are not included in this Mint Authority scope. reconciliation remains continuous because JPYm CDP collateral and debt are observable on-chain, and supervision remains none because no named prudential supervisor was identified. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to immediate 4/6 Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458; the implementation slot resolves to verified StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. Read-only setMinter(0x000000000000000000000000000000000000dead,true) from the Safe succeeds. Verified setMinter accepts an arbitrary address and mint(address,uint256) checks only minter membership, not collateral, deposit, or an economic ceiling. The Safe can therefore authorize durable unbacked issuance to a chosen recipient without an enforced delay; normal CDP constraints do not bound this root. No governance-delayed claim is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged.",
+      "evidence": "At Celo block 75605575, JPYm.isMinter(0x4944Fc84D675a0Cc4758A8098C1619A2E4724a7F) and isMinter(0x90b8A5Ad63bDB2a3DC636DA926aB5c039EA426a4) returned true, while generic BorrowerOperations 0x8ec9A81871F816F1EF007a82293703057A943B8A returned false. BorrowerOperationsv300JPYm activePool() returned 0x90b8A5Ad63bDB2a3DC636DA926aB5c039EA426a4, the branch MCR/CCR reads were 110%/135%, SystemParams MIN_DEBT() returned 200000000000000000000000, and getEntireBranchColl()/getEntireBranchDebt() returned 141473592486500429213293 / 11728408441677083383552400. The verified BorrowerOperations source enforces collateral/debt health checks before debt minting; the verified ActivePool source restricts aggregate-interest minting to protocol callers and derives it from aggregate trove debt. JPYm.owner(), _getOwner(), and the EIP-1967 admin slot returned the 4-of-6 Mento Safe 0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458; its module list was empty and the current guard probe reverted. Celo is the sole native issuance chain: the current CDP and ActivePool paths are collateral/accounting-bound, but the immediate Safe can authorize another native minter and replace the Celo token implementation without an independent delay or independently enforced global supply cap. Monad's NTT manager, spoke-token roles, ProxyAdmin, transceiver, peers, pause, and route limits are Bridge Risk facts and are not included in this Mint Authority scope. reconciliation remains continuous because JPYm CDP collateral and debt are observable on-chain, and supervision remains none because no named prudential supervisor was identified. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to immediate 4/6 Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458; the implementation slot resolves to verified StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. Read-only setMinter(0x000000000000000000000000000000000000dead,true) from the Safe succeeds. Verified setMinter accepts an arbitrary address and mint(address,uint256) checks only minter membership, not collateral, deposit, or an economic ceiling. The Safe can therefore authorize durable unbacked issuance to a chosen recipient without an enforced delay; normal CDP constraints do not bound this root. No governance-delayed claim is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged. Re-read 2026-12-22 at Celo block 86071817: JPYm owner() and the EIP-1967 admin slot return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972. The Mento Safe transferred them at block 83011949 (2026-11-17), so the Mento Safe statements above describe the state before that transfer. Minters are unchanged. Governance can authorize an arbitrary minter, so issuance remains economically unbounded. No timelock delay is credited, because a Celo Governance hotfix approved by the approver multisig and the Security Council can execute without a referendum. Its execution window was zero until block 82407646 (2026-11-10) and is now 86400 seconds.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U4MentoFamily)",
       "reviewedAt": "2026-10-03",
       "sources": [

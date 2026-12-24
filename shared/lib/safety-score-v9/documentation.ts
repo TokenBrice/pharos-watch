@@ -270,14 +270,6 @@ export function documentationGapIds(
   return classified;
 }
 
-export function isV9DocumentationDatum(
-  envelope: V9ValidatedPolicyEnvelope,
-  asset: V9DocumentationAssetFacts,
-  gap: V9FactGapV3,
-): boolean {
-  return classifyV9DocumentationGap(envelope, asset, gap) !== null;
-}
-
 /** The witnesses a pillar published; structurally satisfied by `V9PillarEvaluation`. */
 export interface V9DocumentationPillarWitness {
   readonly pillar: V9QualityPillar;

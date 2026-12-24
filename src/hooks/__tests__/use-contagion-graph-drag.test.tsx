@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { useContagionGraphDrag } from "@/hooks/use-contagion-graph-drag";
 import { installSvgCoordinateShim } from "@/components/__tests__/contagion-graph-test-support";
@@ -47,10 +47,7 @@ function DragHarness({ simulationKey = "stable" }: { simulationKey?: string }) {
 }
 
 describe("useContagionGraphDrag", () => {
-  afterEach(() => {
-    cleanup();
-    delete document.body.dataset.clicked;
-  });
+  afterEach(() => { delete document.body.dataset.clicked; });
 
   it("persists dragged positions within the active simulation key", () => {
     const { container, rerender } = render(<DragHarness />);

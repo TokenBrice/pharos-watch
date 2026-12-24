@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cloneElement, createElement, isValidElement, type ReactElement } from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type * as Recharts from "recharts";
 import { YieldScatterPlot } from "@/components/yield/yield-scatter-plot";
 import { LOGO_GAP } from "@/lib/yield-scatter";
@@ -26,7 +27,7 @@ vi.mock("recharts", async (importOriginal) => {
     Tooltip: (props: Parameters<typeof actual.Tooltip>[0]) => { chart.tooltip(props); return null; },
   };
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); chart.mobile = false; chart.width = 900; });
+afterEach(() => { vi.clearAllMocks(); chart.mobile = false; chart.width = 900; });
 
 function showTooltip(id: string) {
   const points = chart.scatter.mock.calls.at(-1)![0].data as Array<{ id: string }>;
@@ -61,8 +62,8 @@ describe("YieldScatterPlot", () => {
     expect(screen.getByRole("figure").getAttribute("aria-label")).toContain("2 yield-source rows plotted");
     expect([...container.querySelectorAll(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")].some((tick) => Number(tick.textContent) < 0)).toBe(true);
     showTooltip("acrdx");
-    expect(screen.getByText("-1.95%")).toBeTruthy();
-    expect(screen.getByText("-6.20 pp")).toBeTruthy();
+    expectText("-1.95%");
+    expectText("-6.20 pp");
   });
 
   it("accounts for upper-railed and unscored rows without losing negative rows", () => {
@@ -74,10 +75,10 @@ describe("YieldScatterPlot", () => {
     ];
     const { rerender } = render(<YieldScatterPlot rankings={rankings} benchmarkRate={4.25} />);
     expect(screen.getByRole("figure").getAttribute("aria-label")).toContain("15 yield-source rows plotted, including 1 on the upper rail");
-    expect(screen.getByText(/1 row without a measured safety score not shown/)).toBeTruthy();
+    expectText(/1 row without a measured safety score not shown/);
     const tooltip = showTooltip("rocket");
-    expect(screen.getByText("200.00%")).toBeTruthy();
-    expect(screen.getByText("Chart rail")).toBeTruthy();
+    expectText("200.00%");
+    expectText("Chart rail");
     tooltip.unmount();
     rerender(
       <YieldScatterPlot
@@ -88,9 +89,9 @@ describe("YieldScatterPlot", () => {
         usesDefaultBenchmarkFrame
       />,
     );
-    expect(screen.getByText(/outlier pinned above/)).toBeTruthy();
-    expect(screen.getByText("(USD frame)")).toBeTruthy();
-    expect(screen.getByText(/1 row without a measured safety score not shown/)).toBeTruthy();
+    expectText(/outlier pinned above/);
+    expectText("(USD frame)");
+    expectText(/1 row without a measured safety score not shown/);
     const figure = screen.getByRole("figure");
     expect(figure.getAttribute("aria-label")).toContain("1 row without a measured safety score not shown");
   });
@@ -102,7 +103,7 @@ describe("YieldScatterPlot", () => {
   ])("keeps rate levels in percent and differences in pp: $spread", ({ apy30d, spread }) => {
     render(<YieldScatterPlot rankings={[makeYieldRanking({ apy30d })]} benchmarkRate={4.25} />);
     showTooltip("usdc-circle");
-    expect(screen.getByText(spread)).toBeTruthy();
+    expectText(spread);
     expect(screen.getAllByText(`${apy30d.toFixed(2)}%`).length).toBeGreaterThan(0);
     expect(screen.getAllByText("4.25%").length).toBeGreaterThan(0);
   });
@@ -112,16 +113,16 @@ describe("YieldScatterPlot", () => {
       makeYieldRanking({ safetyScore: 72, safetyGrade: "B", provenance: makeYieldProvenance({ safetyProvenance: "opportunity-safety" }) }),
       makeYieldRanking({ id: "holder", safetyScore: 90, safetyGrade: "A", provenance: makeYieldProvenance({ safetyProvenance: "live-report-card" }) }),
     ]} benchmarkRate={4.25} />);
-    expect(screen.getByText("Venue-adjusted Safety Score")).toBeTruthy();
+    expectText("Venue-adjusted Safety Score");
     const opportunity = showTooltip("usdc-circle");
-    expect(screen.getByText("Venue-adjusted safety")).toBeTruthy();
-    expect(screen.getByText("B (72/100)")).toBeTruthy();
-    expect(screen.getByText(YIELD_OPPORTUNITY_SAFETY_DESCRIPTION)).toBeTruthy();
+    expectText("Venue-adjusted safety");
+    expectText("B (72/100)");
+    expectText(YIELD_OPPORTUNITY_SAFETY_DESCRIPTION);
     opportunity.unmount();
     showTooltip("holder");
-    expect(screen.getByText("Safety")).toBeTruthy();
-    expect(screen.getByText("A (90/100)")).toBeTruthy();
-    expect(screen.queryByText(YIELD_OPPORTUNITY_SAFETY_DESCRIPTION)).toBeNull();
+    expectText("Safety");
+    expectText("A (90/100)");
+    expectNoText(YIELD_OPPORTUNITY_SAFETY_DESCRIPTION);
   });
 
   it("jumps to single rows and lets the keyboard reach every row under a numbered logo", async () => {
@@ -145,9 +146,9 @@ describe("YieldScatterPlot", () => {
       await waitFor(() => expect(document.activeElement).toBe(trigger));
     }
 
-    expect(screen.getByText("Ring:")).toBeTruthy();
-    expect(screen.getByText(/Select a number/)).toBeTruthy();
-    expect(screen.getByText(/Non-USD coins compare to local rates/)).toBeTruthy();
+    expectText("Ring:");
+    expectText(/Select a number/);
+    expectText(/Non-USD coins compare to local rates/);
     const quadrantKey = screen.getByLabelText("Scatter quadrant key");
     expect(quadrantKey.textContent).toContain("Sweet Spot");
     expect(quadrantKey.textContent).toContain("Danger Zone");
@@ -158,7 +159,7 @@ describe("YieldScatterPlot", () => {
 
   it("discloses an entirely unscored population", () => {
     render(<YieldScatterPlot rankings={[makeYieldRanking({ safetyScore: null })]} benchmarkRate={4.25} />);
-    expect(screen.getByText(/1 row without a measured safety score not shown/)).toBeTruthy();
+    expectText(/1 row without a measured safety score not shown/);
   });
 
   it("does not plot the default-safety sentinel as a measured score", () => {
@@ -172,7 +173,7 @@ describe("YieldScatterPlot", () => {
       }),
       makeYieldRanking({ id: "measured", safetyScore: 80 }),
     ]} benchmarkRate={4.25} />);
-    expect(screen.getByText(/1 row without a measured safety score not shown/)).toBeTruthy();
+    expectText(/1 row without a measured safety score not shown/);
     const points = chart.scatter.mock.calls.at(-1)![0].data as Array<{ id: string; x: number }>;
     expect(points.map((point) => point.id)).toEqual(["measured"]);
     expect(points[0].x).toBe(80);

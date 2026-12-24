@@ -1,0 +1,49 @@
+{
+  "overlays": [
+    {
+      "_order": 354,
+      "assetId": "eurw-newrails",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-02",
+      "sources": [
+        {
+          "label": "Newrails EURW MiCA whitepaper notified May 26, 2026",
+          "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml"
+        },
+        {
+          "label": "Bank of Lithuania Newrails EMI and EMT issuer register",
+          "url": "https://www.lb.lt/en/sfi-financial-market-participants/newrails-uab"
+        },
+        {
+          "label": "Newrails EMT redemption policy effective February 9, 2026",
+          "url": "https://www.newrails.xyz/en/legal/emt-redemption-policy"
+        },
+        {
+          "label": "Newrails EURW product and reserve disclosure",
+          "url": "https://www.newrails.xyz/en/platform/eurw"
+        },
+        {
+          "label": "Newrails public download centre",
+          "url": "https://www.newrails.xyz/en/download-centre"
+        }
+      ],
+      "notes": "The exact-token MiCA whitepaper and holder-wide redemption policy, anchored to the Bank of Lithuania Newrails EMI/EMT issuer register, support adequate claimAndSegregation: segregated safeguarding accounts for holders and priority over general creditors. These legal claims do not prove current reserve weights or named counterparties. No current bank/fund identities, account agreements or custody replacement process were retrieved, so custodyContinuity is sourced unavailable. The product claims monthly independent attestations but links a code-security audit, and the current public document inventory did not provide a token reserve reconciliation. Corporate audit is not token assurance. assuranceAndReconciliation is sourced unavailable, not a measured shortfall or license-derived assurance grade. At-least-30% cash/up-to-70% MMF policy limits are not measured allocation.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The whitepaper does not name current banks/funds, current allocations, account agreements, anti-rehypothecation terms or provider-failure/replacement mechanics.",
+          "sourceUrl": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Monthly independent attestations are claimed but no dated exact-token reserve inventory, reserve-to-liability reconciliation, financial attestor, period end or publication date was retrieved from the linked product/download materials. Hacken is a code audit.",
+          "sourceUrl": "https://www.newrails.xyz/en/platform/eurw"
+        }
+      }
+    }
+  ]
+}

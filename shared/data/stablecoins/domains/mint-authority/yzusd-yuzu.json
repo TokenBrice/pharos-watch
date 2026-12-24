@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "partially-bounded-admin",
     "confidence": "manual-review",
-    "summary": "yzUSD issuance requires USDT0 transfers from the caller before calculated shares are minted. MINTER_ROLE is receiver eligibility, not an arbitrary token-mint privilege: the earlier block 33896709 census of 101 eligible accounts (97 no-code, four contracts) does not establish 101 independent unbacked issuance paths. The current V3 implementation and collateral-funded path were reverified at Plasma block 33932322. Upgrades remain behind the reviewed 48-hour timelock and limit/restriction parameters behind the reviewed 12-hour timelock; stored NAV remains privileged internal pricing. Fordefi manages protocol collateral operations, not investor eligibility keys.",
+    "summary": "yzUSD issuance requires USDT0 transfers from the caller before calculated shares are minted. MINTER_ROLE is receiver eligibility, not an arbitrary token-mint privilege: the earlier block 33896709 census of 101 eligible accounts (97 no-code, four contracts) does not establish 101 independent unbacked issuance paths. The current V3 implementation and collateral-funded path were reverified at Plasma block 33932322. Upgrades remain behind the reviewed 48-hour timelock; admin, treasury, limit and restriction changes sit behind the reviewed 12-hour timelock, while pause can be triggered without delay; stored NAV remains privileged internal pricing. Fordefi manages protocol collateral operations, not investor eligibility keys.",
     "economicCapSemantics": "raiseable",
     "capSemanticsReview": {
       "verdict": "raiseable-collateral-only",
@@ -48,7 +48,7 @@
         },
         {
           "label": "Plasmascan yzUSD implementation",
-          "url": "https://plasmascan.to/address/0x32d7d5bf842d6ae28c9dd4fac4c6662cf9bf5cfe#code"
+          "url": "https://plasmascan.to/address/0x8e02392855a51d9d5d18d71a7cfc731f56c68ea5#code"
         },
         {
           "label": "Routescan API - yzUSD ProxyAdmin",
@@ -163,7 +163,7 @@
         "evidence": "At pinned Plasma block 33896709, getOwners() returned the same five owners and getThreshold() remained 4. This Safe retains PROPOSER_ROLE and CANCELLER_ROLE on the 48-hour upgrade timelock. No new modules or guard review was performed."
       },
       {
-        "label": "yzUSD limit/restriction timelock (12 hours)",
+        "label": "Yuzu admin timelock (12 hours)",
         "role": "minter-admin",
         "authorityType": "timelock",
         "directMintAbility": "parameter-only",
@@ -175,8 +175,8 @@
         "timelockDelaySec": 43200,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 33896709,
+        "observedAt": "2026-12-22",
+        "observedBlock": 41002030,
         "sources": [
           {
             "label": "Routescan API - 12-hour manager timelock",
@@ -187,7 +187,7 @@
             "url": "https://plasma.drpc.org"
           }
         ],
-        "evidence": "At pinned Plasma block 33896709, this TimelockController retains getMinDelay()=43200 and both LIMIT_MANAGER_ROLE and RESTRICTION_MANAGER_ROLE on yzUSD. Its proposer Safe 0xe61ad2de346db42879b6ee3c7cf0c6a2cdc0530d remains 3-of-5 with the same five owners as the upgrade Safe. DEFAULT_ADMIN_ROLE remains held by the timelock itself. EXECUTOR_ROLE is no longer granted to the zero address: grant-candidate census and current hasRole reads identify that Safe and 0x16ce19e4ee0165c481641c8bce0398c506dfa3ae as active executors. Historical July evidence recorded open execution."
+        "evidence": "At pinned Plasma block 33896709, this TimelockController retains getMinDelay()=43200 and both LIMIT_MANAGER_ROLE and RESTRICTION_MANAGER_ROLE on yzUSD. Its proposer Safe 0xe61ad2de346db42879b6ee3c7cf0c6a2cdc0530d remains 3-of-5 with the same five owners as the upgrade Safe. DEFAULT_ADMIN_ROLE remains held by the timelock itself. EXECUTOR_ROLE is no longer granted to the zero address: grant-candidate census and current hasRole reads identify that Safe and 0x16ce19e4ee0165c481641c8bce0398c506dfa3ae as active executors. Historical July evidence recorded open execution. At Plasma block 41002030, this timelock also holds ADMIN_ROLE and REDEEM_MANAGER_ROLE on yzUSD. ADMIN_ROLE administers the manager roles and can set the treasury that receives mint collateral, withdraw the on-contract liquidity buffer, set the fee receiver, switch the mint and redeem restrictions, and rescue tokens other than USDT0. The proposer is 3-of-5 Safe 0xe61ad2de346db42879b6ee3c7cf0c6a2cdc0530d; executors are that Safe and EOA 0x16ce19e4ee0165c481641c8bce0398c506dfa3ae; cancellers are that Safe and 0x0939dc5cc492c4ba54ba1fab0ee3b3e1b4adb60f. These roles cannot mint without collateral."
       }
     ],
     "review": {

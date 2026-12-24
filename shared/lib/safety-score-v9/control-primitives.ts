@@ -317,52 +317,40 @@ export function isV9OperationallyGovernedIssuanceQualified(
   }
   return { qualified: diagnostics.length === 0, diagnostics: sortV1005ProcessDiagnostics(diagnostics) };
 }
-/** Admit only complete, delayed, flash-resistant and enumerable governance issuance. */
-export function isV9GovernedIssuanceQualified(
-  control: V9DeploymentControlFactV2,
-  policy: V9GovernedIssuancePolicy,
-  issuanceFacts?: V1005AssetIssuanceFacts,
-): boolean {
+function resolveQualifiedGovernance(
+  control: V9DeploymentControlFactV2, policy: V9GovernedIssuancePolicy,
+  decisionRule: "affirmative-vote" | "minority-veto", minDelaySec: number,
+  admissibleVotingPower: readonly string[], issuanceFacts?: V1005AssetIssuanceFacts,
+) {
   const governance = control.issuanceFactsRef === undefined
     ? control.issuanceGovernance : boundIssuanceFacts(control, issuanceFacts)?.governance;
-  const admissibleVotingPower: readonly string[] = policy.admissibleVotingPower;
-  return governance !== undefined &&
-    governance.decisionRule === "affirmative-vote" &&
+  return governance !== undefined && governance.decisionRule === decisionRule &&
     isV1005VotingControlQualified(governance.votingControl, policy) &&
-    governance.coverage === "complete" &&
-    governance.incompleteReasons.length === 0 &&
+    governance.coverage === "complete" && governance.incompleteReasons.length === 0 &&
     governance.nonGovernorUnboundedPathKeys.length === 0 &&
-    governance.minUnavoidableDelaySec !== null &&
-    governance.minUnavoidableDelaySec >= policy.minUnavoidableDelaySec &&
-    admissibleVotingPower.includes(governance.votingPower) &&
-    governance.enumerable;
+    governance.minUnavoidableDelaySec !== null && governance.minUnavoidableDelaySec >= minDelaySec &&
+    admissibleVotingPower.includes(governance.votingPower) && governance.enumerable ? governance : null;
+}
+
+/** Admit only complete, delayed, flash-resistant and enumerable governance issuance. */
+export function isV9GovernedIssuanceQualified(
+  control: V9DeploymentControlFactV2, policy: V9GovernedIssuancePolicy, issuanceFacts?: V1005AssetIssuanceFacts,
+): boolean {
+  return resolveQualifiedGovernance(
+    control, policy, "affirmative-vote", policy.minUnavoidableDelaySec, policy.admissibleVotingPower, issuanceFacts,
+  ) !== null;
 }
 
 /** D30: admit only unavoidable, flash-resistant minority vetoes on every issuer admission. */
 export function isV9VetoGuardedIssuanceQualified(
-  control: V9DeploymentControlFactV2,
-  policy: V9GovernedIssuancePolicy,
-  issuanceFacts?: V1005AssetIssuanceFacts,
+  control: V9DeploymentControlFactV2, policy: V9GovernedIssuancePolicy, issuanceFacts?: V1005AssetIssuanceFacts,
 ): boolean {
-  const governance = control.issuanceFactsRef === undefined
-    ? control.issuanceGovernance : boundIssuanceFacts(control, issuanceFacts)?.governance;
-  const vetoPolicy = policy.minorityVeto;
-  const admissibleVotingPower: readonly string[] = vetoPolicy.admissibleVotingPower;
-  const admissibleOverride: readonly string[] = vetoPolicy.admissibleOverride;
-  return governance !== undefined &&
-    governance.decisionRule === "minority-veto" &&
-    isV1005VotingControlQualified(governance.votingControl, policy) &&
-    governance.coverage === "complete" &&
-    governance.incompleteReasons.length === 0 &&
-    governance.nonGovernorUnboundedPathKeys.length === 0 &&
-    governance.minUnavoidableDelaySec !== null &&
-    governance.minUnavoidableDelaySec >= vetoPolicy.minVetoWindowSec &&
-    governance.vetoQuorumBps !== null &&
-    governance.vetoQuorumBps <= vetoPolicy.maxVetoQuorumBps &&
-    admissibleVotingPower.includes(governance.votingPower) &&
-    governance.vetoOverride !== null &&
-    admissibleOverride.includes(governance.vetoOverride) &&
-    governance.enumerable;
+  const veto = policy.minorityVeto;
+  const g = resolveQualifiedGovernance(
+    control, policy, "minority-veto", veto.minVetoWindowSec, veto.admissibleVotingPower, issuanceFacts,
+  );
+  return g !== null && g.vetoQuorumBps !== null && g.vetoQuorumBps <= veto.maxVetoQuorumBps &&
+    g.vetoOverride !== null && (veto.admissibleOverride as readonly string[]).includes(g.vetoOverride);
 }
 
 /** Derive posture from recorded semantics; aggregate review confidence cannot clear an adverse fact. */

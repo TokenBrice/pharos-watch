@@ -1,3 +1,4 @@
+import { decodeUrlish } from "./html";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth } from "./report-date";
@@ -40,7 +41,7 @@ export const AUDD_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
   },
   reconciliation: ASSURANCE_RECONCILIATION_TOLERANCES.AUDD,
   isReportCandidate: (href) =>
-    isAuddAssurancePath(href) || /Agreed[+_-]upon[+_-]procedures[+_-]report/i.test(decodeURIComponent(href)),
+    isAuddAssurancePath(href) || /Agreed[+_-]upon[+_-]procedures[+_-]report/i.test(decodeUrlish(href)),
   reportDateFromCandidate: auddReportDate,
 };
 
@@ -57,7 +58,7 @@ function auddReportDate(href: string): string | null {
     const month = Number(datedPath[2]);
     return formatValidIsoDate(year, month, lastDayOfMonth(year, month)!);
   }
-  const fileName = decodeURIComponent(pathname.split("/").pop() ?? "");
+  const fileName = decodeUrlish(pathname.split("/").pop() ?? "");
   const match = fileName.match(/report[+_-]?([A-Za-z]{3,4})[+._-]?(?:20)?(\d{2})_?\.pdf$/i);
   if (!match) return null;
   const month = AUDD_REPORT_MONTHS[match[1].toLowerCase()];

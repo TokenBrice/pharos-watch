@@ -5,7 +5,7 @@
     "authorityPosture": "unbounded-adverse",
     "confidence": "unknown",
     "inheritedFrom": "usdc-circle",
-    "summary": "earnUSD is an upgradeable tokenized ShareManager for Lido/Mellow strategies. Circle controls base USDC issuance; local vaults and registered queues create earnUSD shares. At the October 15 pin, the Proxy Admin Safe is 5-of-8 and the curator Safe is 3-of-6, matching the current deployment table.",
+    "summary": "earnUSD is an upgradeable tokenized ShareManager for Lido/Mellow strategies. Circle controls base USDC issuance; local vaults and registered queues create earnUSD shares. At the December 22 pin, the Proxy Admin Safe is 5-of-8 and the curator Safe is 3-of-5, matching the current deployment table.",
     "headline": "A five-of-eight Safe can replace share logic; vault and queue permissions govern local issuance, while whole-book financial reconciliation remains unverified.",
     "economicCapSemantics": "unbounded",
     "reconciliation": "unknown",
@@ -109,8 +109,8 @@
         "signerCount": 8,
         "safe": {
           "threshold": 5,
-          "observedBlock": 26196064,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "owners": [
             "0xea685f0af4a0bf5e7d6729b2c63edf574d3ee27f",
@@ -120,7 +120,7 @@
             "0x185111c113d9b19ea4c424d3cd8628a1ee09be6a",
             "0x06c3992a6067bea8fb3af7f004edebc13656761f",
             "0x44a388bbd782ae1d7f4542aeb6c3569e2cfdf5a1",
-            "0x8888843c607f4bbd6ad72128f478085256bdd15d"
+            "0x0c61c2a0ddd48c499e2732fe9d91ce56c195dbc3"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
@@ -139,33 +139,32 @@
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26196064,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689444,
         "sources": [
           {
             "label": "Lido earnUSD deployment and actor registry",
             "url": "https://docs.lido.fi/earn/deployment-contracts"
           },
           {
-            "label": "Ethereum block 26196064, 2026-10-15T06:16:59Z; complete curator Safe census",
+            "label": "Ethereum mainnet RPC: curator Safe reads",
             "url": "https://api-ethereum-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "At block 26196064 the curator remains 3-of-6, now matching the official deployment table. All six recorded owners were re-read. getModulesPaginated(0x1,100) terminates at 0x1 with zero modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. TimelockController 0xda6da82dff8cd29d828e4775cc003f504a968845 has getMinDelay()=0. Both current verifier roots match all 18 published manifest proofs and their compact allowlists are empty. This resolves current top-level permission identities, not all mutable downstream strategy targets, their oracle/debt reach, signer independence or a global protective delay.",
+        "evidence": "At block 26689444 the curator Safe is 3-of-5 (one owner, 0x75d95ff8d48e2ca5c4235322a8ac8e52a76124cd, was removed at block 26255897 on 2026-10-23), matching the official deployment table. getModulesPaginated(0x1,100) terminates at 0x1 with zero modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. TimelockController 0xda6da82dff8cd29d828e4775cc003f504a968845 has getMinDelay()=0. Both current verifier roots match all 18 published manifest proofs and their compact allowlists are empty. This resolves current top-level permission identities, not all mutable downstream strategy targets, their oracle/debt reach, signer independence or a global protective delay.",
         "deploymentRefs": [
           "ethereum:0x4ce1ac8f43e0e5bd7a346a98af777bf8fbea1981"
         ],
         "threshold": 3,
-        "signerCount": 6,
+        "signerCount": 5,
         "safe": {
           "threshold": 3,
-          "observedBlock": 26196064,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26689444,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "owners": [
             "0x7a63a5cc7f6a6352d0ae1fe175d745bce5d75657",
             "0x73b254db9cb71a129c4e73af087d71ac7d34a8d7",
-            "0x75d95ff8d48e2ca5c4235322a8ac8e52a76124cd",
             "0x9777af8c6727d57f74f7d381ad47eb4a65f042ff",
             "0x59d07dc34b135b17b87840a86bff7302039e7edf",
             "0xf2374bcb265505002055942d070459a4d2011012"
@@ -198,7 +197,7 @@
           "threshold": 5,
           "owners": [
             "0x912e21cda3d7012146da4df33309d860a9eb0beb",
-            "0x75d95ff8d48e2ca5c4235322a8ac8e52a76124cd",
+            "0x7a63a5cc7f6a6352d0ae1fe175d745bce5d75657",
             "0x73b254db9cb71a129c4e73af087d71ac7d34a8d7",
             "0xfb864c1127ff77215d0a8e652bb632f526a4a89f",
             "0x9777af8c6727d57f74f7d381ad47eb4a65f042ff",
@@ -208,8 +207,8 @@
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26196064,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         },
@@ -228,7 +227,7 @@
             "url": "https://docs.lido.fi/earn/deployment-contracts"
           }
         ],
-        "evidence": "Exact supported-role census binds this Safe to [{\"role\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"label\":\"DEFAULT_ADMIN_ROLE\",\"admin\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"},{\"role\":\"0x79abe62d91dbd05fcda41b212f4c8c1f1d8be54ccddf859de3ccd1361b71fcb6\",\"label\":\"SET_SECURITY_PARAMS_ROLE\",\"admin\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"}]. Safe owner roster/quorum, terminating empty modules, zero guard and fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99 independently read. DEFAULT_ADMIN can grant/revoke roles; no immutable economic-cap or blanket timelock guarantee is inferred. Human/key independence and fallback noninterference remain unestablished."
+        "evidence": "Exact supported-role census binds this Safe to [{\"role\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"label\":\"DEFAULT_ADMIN_ROLE\",\"admin\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"},{\"role\":\"0x79abe62d91dbd05fcda41b212f4c8c1f1d8be54ccddf859de3ccd1361b71fcb6\",\"label\":\"SET_SECURITY_PARAMS_ROLE\",\"admin\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"}]. Safe owner roster/quorum, terminating empty modules, zero guard and fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99 independently read. DEFAULT_ADMIN can grant/revoke roles; no immutable economic-cap or blanket timelock guarantee is inferred. Human/key independence and fallback noninterference remain unestablished. At Ethereum block 26688430 (2026-12-22) the vault had 16 supported roles and this Safe also held SET_SYNC_REDEEM_PARAMS_ROLE (0x688ee03c1800634f817b5121121cb9400d41810aec63e2d50755ddf1af5d2ae4), granted on 2026-12-03, which sets the instant redemption limit; all other role holders were unchanged."
       },
       {
         "chain": "ethereum",
@@ -250,7 +249,7 @@
           "owners": [
             "0x78eb634731be1957d370becbbd254f427af5d13b",
             "0x5fa3b054d91af2e1dc76124d7e774044697b942e",
-            "0xe49384e6aca6a26c82eaa161a9211fa60feee3ef",
+            "0xd7345bcd09b1b22936c10c2a8dc3d67bbbfc509c",
             "0x185111c113d9b19ea4c424d3cd8628a1ee09be6a",
             "0x06c3992a6067bea8fb3af7f004edebc13656761f",
             "0x44a388bbd782ae1d7f4542aeb6c3569e2cfdf5a1",
@@ -259,8 +258,8 @@
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26196064,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         },

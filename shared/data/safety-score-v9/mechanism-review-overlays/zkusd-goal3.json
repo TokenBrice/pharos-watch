@@ -1,0 +1,61 @@
+{
+  "overlays": [
+    {
+      "_order": 236,
+      "assetId": "zkusd-goal3",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Archived Goal3 zkUSD documentation, Wayback snapshot 2024-02-25",
+          "url": "https://web.archive.org/web/20240225012116/https://docs.goal3.xyz/sportsbook/technical-overview/usdzkusd"
+        },
+        {
+          "label": "Archived Goal3 portal-withdraw documentation, Wayback snapshot 2024-02-25",
+          "url": "https://web.archive.org/web/20240225011100/https://docs.goal3.xyz/portal/withdraw"
+        },
+        {
+          "label": "Archived Goal3 smart-contract audit page, Wayback snapshot 2023-12-02",
+          "url": "https://web.archive.org/web/20231202053812/https://docs.goal3.xyz/audit"
+        },
+        {
+          "label": "Verified Goal3 Lockdrop portal implementation",
+          "url": "https://explorer.zksync.io/address/0xd3227d2b5c616dcf566ace0fec42507afef8e28d#contract"
+        },
+        {
+          "label": "zkSync Era public RPC used for fixed-block token, treasury, and owner reads",
+          "url": "https://mainnet.era.zksync.io"
+        },
+        {
+          "label": "Goal3 live documentation URL checked 2026-08-08; DNS unresolved",
+          "url": "https://docs.goal3.xyz"
+        },
+        {
+          "label": "Goal3 live website checked 2026-08-08; DNS unresolved",
+          "url": "https://goal3.xyz"
+        },
+        {
+          "label": "Goal3 X profile checked 2026-08-08; HTTP 404",
+          "url": "https://x.com/Goal3_xyz"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-08. docs.goal3.xyz and goal3.xyz still do not resolve and the Goal3 X profile returns 404. Archived issuer docs claimed 1 zkUSD could always be redeemed for 1 USDC and that backing was sportsbook collateral provable onchain, but the same archive says the withdrawal feature was deliberately withheld. No issuer legal identity, holder claim, segregation, or bankruptcy-remoteness instrument was found. Fixed-block reads in the current record show the token and portal controlled by one EOA and the only verifiable portal treasury held zero USDC and zero USDC.e at zkSync Era block 71379594 against 1,179,099.482755 zkUSD supply. This affirmative contradiction and centralized unsupported path supports weak claim and segregation. No current reserve provider or financial assurance exists; the archived audit concerns betting-contract code rather than reserves.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "No current source identifies a reserve custodian or reserve address. The only verified deposit destination, Lockdrop treasury 0xa5ad8953de51ced330e788dddde19a5f96cac082, held zero USDC and zero USDC.e at block 71379594, and the issuer's live sites remain unavailable.",
+          "sourceUrl": "https://mainnet.era.zksync.io"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The archived Goal3 audit page concerns smart-contract code, not reserve assets, and no current proof-of-reserves, attestation, or circulation reconciliation is published; all live issuer disclosure locations checked on 2026-08-08 are unavailable.",
+          "sourceUrl": "https://web.archive.org/web/20231202053812/https://docs.goal3.xyz/audit"
+        }
+      }
+    }
+  ]
+}

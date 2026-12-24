@@ -27,11 +27,8 @@ export const KavaBlockSchema = z.object({
 
 export type KavaBlockPayload = z.infer<typeof KavaBlockSchema>;
 
-export interface KavaBlockHeader {
-  chain_id: string;
-  height: string;
-  time: string;
-}
+export type KavaBlockHeader = KavaBlockPayload["block"]["header"];
+const KavaTimestampSchema = z.iso.datetime({ offset: true });
 
 export interface KavaBlockPin {
   blockHeight: number;
@@ -41,29 +38,14 @@ export interface KavaBlockPin {
 /** Parses a finite, positive decimal string (pricefeed prices). Rejects
  *  malformed, non-finite, or non-positive inputs. */
 export function parseFinitePositiveDecimal(value: string): number | null {
-  const characters = [...value];
-  let decimalPoints = 0;
-  if (
-    characters.length === 0 ||
-    characters.length > 128 ||
-    characters[0] === "." ||
-    characters[characters.length - 1] === "." ||
-    characters.some((character) => {
-      if (character === ".") {
-        decimalPoints += 1;
-        return decimalPoints > 1;
-      }
-      return character < "0" || character > "9";
-    })
-  ) {
-    return null;
-  }
+  if (value.length > 128 || !/^(?:\d+|\d+\.\d+)$/.test(value)) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
 /** Parses an RFC 3339 timestamp into floored Unix seconds, or null. */
 export function parseTimestampSec(value: string): number | null {
+  if (!KavaTimestampSchema.safeParse(value.toUpperCase()).success) return null;
   const parsedMs = Date.parse(value);
   return Number.isFinite(parsedMs) && parsedMs > 0 ? Math.floor(parsedMs / 1_000) : null;
 }
@@ -72,7 +54,7 @@ export function parseTimestampSec(value: string): number | null {
  *  freshness bounds. Returns the parsed block height and time, or null when
  *  the header is stale, future-skewed, malformed, or from the wrong chain. */
 export function validateKavaBlockHeader(header: KavaBlockHeader, nowSec: number): KavaBlockPin | null {
-  const blockHeight = Number(header.height);
+  const blockHeight = /^\d+$/.test(header.height) ? Number(header.height) : NaN;
   const blockTimeSec = parseTimestampSec(header.time);
   if (
     header.chain_id !== KAVA_CHAIN_ID ||

@@ -5,10 +5,7 @@ import DocsIndexPage from "../page";
 import DocPage, { generateMetadata, generateStaticParams } from "./page";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 interface Anchor {
   href: string;

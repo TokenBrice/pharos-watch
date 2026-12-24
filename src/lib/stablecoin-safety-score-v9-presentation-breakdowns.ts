@@ -2,6 +2,7 @@ import type {
   SafetyScoreV9BackingBreakdown,
   SafetyScoreV9ControlBreakdown,
   SafetyScoreV9ExitBreakdown,
+  SafetyScoreV9PillarAdjustment,
 } from "@shared/types/safety-score-v9-public-breakdowns";
 import type {
   SafetyScoreV9CurrentCard,
@@ -11,7 +12,7 @@ import { formatWholeUnitDurationSeconds } from "@shared/lib/relative-time";
 import { resolveV9EffectiveScoringWeight } from "@shared/types/safety-score-v9-public-causes";
 import { humanizeSafetyScoreV9Value } from "@/lib/stablecoin-safety-score-v9-presentation-helpers";
 import { describeExitCapacity, describeExitConversion, describeExitPayout, describeExitRouteVenue, describePartialEvidence, formatPartialEvidenceGap } from "@/lib/safety-score-reason-labels";
-import { resolveControlComponentRoles } from "@/lib/pillar-evidence-strips";
+import { resolveControlComponentRoles, scoreTone } from "@/lib/pillar-evidence-strips";
 import { V9_UNADMITTED_RESERVE_COMPONENT_KEY } from "@/lib/reserve-score-admission";
 import type { ControlComponentRole } from "@shared/lib/classification";
 import {
@@ -31,7 +32,6 @@ export type StablecoinSafetyScoreV9Card = SafetyScoreV9CurrentCard;
  * and 40 the floor of D — so a tinted bar always means "C or worse".
  */
 const WARN_BELOW_SCORE = 65;
-const CRITICAL_BELOW_SCORE = 40;
 
 /** Pillar-weight floor under which a component folds into the group tail. */
 const TAIL_WEIGHT_FLOOR = 0.02;
@@ -39,13 +39,6 @@ const TAIL_WEIGHT_FLOOR = 0.02;
 const MIN_TAIL_ROWS = 3;
 
 export type StablecoinSafetyScoreV9RowTone = "neutral" | "warn" | "critical";
-
-function scoreTone(score: number | null): StablecoinSafetyScoreV9RowTone {
-  if (score === null) return "neutral";
-  if (score < CRITICAL_BELOW_SCORE) return "critical";
-  if (score < WARN_BELOW_SCORE) return "warn";
-  return "neutral";
-}
 
 export interface StablecoinSafetyScoreV9BreakdownRow {
   key: string;
@@ -151,18 +144,45 @@ export interface StablecoinSafetyScoreV9ExitHighlight {
   capacityLine: string | null;
 }
 
+export interface StablecoinSafetyScoreV9PillarAdjustment {
+  kind: SafetyScoreV9PillarAdjustment["kind"];
+  label: string;
+  scoreBefore: number;
+  scoreAfter: number;
+  delta: number;
+}
+
 export interface StablecoinSafetyScoreV9PillarBreakdown {
   aggregationWeight: number | null;
   evaluatedScore: number | null;
   publishedScore: number | null;
   sectionLabel: string;
   context: StablecoinSafetyScoreV9BreakdownMeta[];
+  adjustments: StablecoinSafetyScoreV9PillarAdjustment[];
   exitHighlight: StablecoinSafetyScoreV9ExitHighlight | null;
   /** One sentence read before the rows, for a rule too long for the context grid. */
   note: string | null;
   /** One entry when the pillar has no sub-structure; labelled groups otherwise. */
   groups: StablecoinSafetyScoreV9BreakdownGroup[];
   alternatives: StablecoinSafetyScoreV9Alternative[];
+}
+
+const PILLAR_ADJUSTMENT_LABELS: Readonly<Record<SafetyScoreV9PillarAdjustment["kind"], string>> = {
+  "dependency-limit": "Parent dependency limit",
+  "operational-resilience-credit": "Operational resilience credit",
+  "unresolved-deployment-share": "Unresolved deployment share",
+};
+
+function mapPillarAdjustments(
+  adjustments: readonly SafetyScoreV9PillarAdjustment[],
+): StablecoinSafetyScoreV9PillarAdjustment[] {
+  return adjustments.map((adjustment) => ({
+    kind: adjustment.kind,
+    label: PILLAR_ADJUSTMENT_LABELS[adjustment.kind],
+    scoreBefore: adjustment.scoreBefore,
+    scoreAfter: adjustment.scoreAfter,
+    delta: adjustment.delta,
+  }));
 }
 
 function percentLabel(value: number): string {
@@ -208,6 +228,7 @@ function parseBackingBreakdown(
     // The group scores and weights now head their own sections, so repeating
     // them as context rows would say the same thing twice.
     context: [],
+    adjustments: mapPillarAdjustments(breakdown.adjustments),
     exitHighlight: null,
     note: null,
     groups: backingGroups(breakdown),
@@ -485,6 +506,7 @@ function parseExitBreakdown(
       ? "Route components"
       : `Primary route components — ${primaryRoute.label}`,
     context,
+    adjustments: mapPillarAdjustments(breakdown.adjustments),
     exitHighlight,
     note: null,
     // The route's components are few and already ordered meaningfully, so exit
@@ -711,6 +733,7 @@ function parseControlBreakdown(
     publishedScore: breakdown.publishedScore,
     sectionLabel: "Control inputs",
     context: [{ key: "method", label: "Pillar rule", value: "Lowest eligible input" }],
+    adjustments: mapPillarAdjustments(breakdown.adjustments),
     exitHighlight: null,
     // v10.31: deployment-local authority, bridge-route tiers and control
     // incidents leave the minimum but are priced by supply share in

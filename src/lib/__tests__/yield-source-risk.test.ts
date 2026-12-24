@@ -1,3 +1,4 @@
+import { DAY_MS } from "@shared/lib/time-constants";
 import { describe, expect, it } from "vitest";
 import {
   classifyYieldSourcePosture,
@@ -6,7 +7,6 @@ import {
   formatYieldSourceRiskCompact,
   formatYieldSourcePosture,
   formatYieldSourcePostureCountSummary,
-  formatYieldSourceRiskDriverSummary,
   getYieldSourceDepthDisplay,
   getYieldSourceRiskDrivers,
   isNativeYieldSource,
@@ -99,7 +99,6 @@ describe("yield source risk UI helpers", () => {
   it("keeps missing source-risk evidence neutral", () => {
     expect(getYieldSourceRiskDrivers({ sourceRisk: null })).toEqual([]);
     expect(getYieldSourceRiskDrivers({ sourceRisk: buildSourceRiskGoldenFixture("missing-safety") })).toEqual([]);
-    expect(formatYieldSourceRiskDriverSummary([])).toBe("No source-risk drivers shown.");
   });
 
   it("describes a count-only source switch by its trailing-30-day window", () => {
@@ -461,7 +460,6 @@ describe("buildYieldSourceExplorerModel — published rejection reasons", () => 
 });
 
 const NOW_MS = Date.parse("2026-05-19T12:00:00Z");
-const DAY_MS = 24 * 60 * 60 * 1000;
 const point = (daysAgo: number, apy: number, overrides: Partial<YieldHistoryPoint> = {}): YieldHistoryPoint => ({
   date: NOW_MS - daysAgo * DAY_MS, apy, apyBase: null, apyReward: null, exchangeRate: null,
   sourceTvlUsd: null, warningSignals: [], sourceKey: "same-source", ...overrides,

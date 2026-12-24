@@ -1,9 +1,14 @@
+import { CliUsageError } from "../lib/cli-args.mjs";
+import { EDITORIAL_POLICY } from "@shared/lib/editorial-style";
+import { compactEditorialPrompt, runEditorialCli } from "../maintenance/editorial-cli";
+import { renderModule, validatePolicy } from "../maintenance/generate-editorial-style";
 import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { CaseStudyContentSchema, MethodologyContentSchema, WeeklyContentSchema } from "@shared/types/editorial-content";
 import type { CaseStudy, MethodologyChangelogDetailBlock, SummaryHref } from "@shared/types/editorial-content";
 import { buildPrStaticCheckPlan, STRUCTURAL_CHECKS } from "../maintenance/run-pr-static-checks";
 import { validateMethodologyVersion } from "../lib/editorial-content";
+import { buildMethodologyVersionArtifacts, deriveMethodologyVersions } from "../build-data/generate-methodology-versions";
 import { checkEditorialContent } from "../ci/check-editorial-content";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { withTempRepo } from "./helpers/test-state";
@@ -35,6 +40,40 @@ describe("methodology declaration validation", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+    for (const a of buildMethodologyVersionArtifacts()) expect(readFileSync(a.path, "utf8")).toBe(a.contents);
+    withTempRepo("mv", { "shared/data/methodology-changelogs/pricing-pipeline/v1.json": '[{"version":"1.0","effectiveAt":1},{"version":"1.0","effectiveAt":2}]' }, (d) => expect(() => deriveMethodologyVersions(d)).toThrow(/duplicate/));
+  });
+});
+
+describe("editorial authoring", () => {
+  it("compiles the canonical JSON and keeps all prompts compact", () => {
+    const policy = validatePolicy(readFileSync("shared/data/editorial-policy.json", "utf8"));
+    expect(policy).toEqual(EDITORIAL_POLICY);
+    expect(renderModule(policy)).toBe(readFileSync("shared/lib/editorial-style.generated.ts", "utf8"));
+    for (const { id } of policy.registers) {
+      expect(Buffer.byteLength(JSON.stringify(compactEditorialPrompt(id)))).toBeLessThan(2000);
+    }
+  });
+
+  it("distinguishes usage, hard findings, advisory feedback and help", () => {
+    using output = vi.spyOn(console, "log").mockImplementation(() => {});
+    using help = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    expect(runEditorialCli(["scan", "--file", "missing", "--help"])).toBe(0);
+    expect(help).toHaveBeenCalledWith(expect.stringContaining("Usage:"));
+    expect(() => runEditorialCli(["scan", "--register", "weekly", "--register", "weekly"])).toThrow(CliUsageError);
+    const lastJson = () => JSON.parse(output.mock.lastCall![0]);
+    expect(runEditorialCli(["prompt", "--register", "ai-summary", "--json"])).toBe(0);
+    const prompt = lastJson();
+    expect(prompt.register).toBe("coin-summary");
+    expect(prompt.hard).toContain("no-clause-dash");
+    expect(prompt.advisory).toContain("no-corrective-cleft");
+    withTempRepo("editorial", { "a.json": '{"—":[{"title":"A — B"}]}', "b.md": "Delve into the market." }, (dir) => {
+      const scan = (file: string) => runEditorialCli(["scan", "--register", "weekly", "--field", "draft", "--json", "--file", join(dir, file)]);
+      expect(scan("a.json")).toBe(1);
+      expect(lastJson()).toMatchObject({ hard: 1, findings: [{ field: "draft.—[0].title", ruleId: "no-clause-dash" }] });
+      expect(scan("b.md")).toBe(0);
+      expect(lastJson().advisory).toBeGreaterThan(0);
+    });
   });
 });
 
@@ -49,6 +88,9 @@ describe("authored editorial JSON", () => {
     expectTypeOf<SummaryHref>().toEqualTypeOf<`/${string}`>();
     expectTypeOf<"https://example.com">().not.toMatchTypeOf<SummaryHref>();
     const entry = { version: "1.0", title: "Title", date: "2026-10-19", effectiveAt: 0, summary: "Summary", impact: [], commits: [], reconstructed: false };
+    const mover = { assetId: "coin", fromGrade: "B", toGrade: "A", reason: "New backing evidence" };
+    expect(MethodologyContentSchema.parse([{ ...entry, movers: [mover] }])[0].movers).toEqual([mover]);
+    expect(MethodologyContentSchema.safeParse([{ ...entry, movers: [{ ...mover, reason: undefined }] }]).success).toBe(false);
     expect(MethodologyContentSchema.parse([{ ...entry, detail: [nested] }])[0].detail).toEqual([nested]);
     expect(MethodologyContentSchema.safeParse([{ ...entry, detail: [{ ...nested, unexpected: true }] }]).success).toBe(false);
     for (const values of [weights.values.slice(1), [...weights.values, "7"]]) {
@@ -58,14 +100,28 @@ describe("authored editorial JSON", () => {
     expect(WeeklyContentSchema.safeParse({ ...weekly, summary: [{ ...weekly.summary[0], href: "//example.com" }] }).success).toBe(false);
   });
 
-  it("discovers nested authored JSON and TypeScript with the existing editorial exclusions and gates active notice prose", () => {
+  it("gates authored prose, preserves verbatim labels and ratchets legacy findings", () => {
     const notices = (title: string, message: string, status?: string) => JSON.stringify({ status, notices: [{ title, message }] });
+    const weekly = WeeklyContentSchema.parse(load("src/data/changelogs/2026-08-23.json"));
+    const history = MethodologyContentSchema.parse(load("shared/data/methodology-changelogs/depeg-dews/v6.json"));
+    const bad = "Supply — fell.";
+    history[0].summary = bad;
     withTempRepo("pharos-editorial-content", {
+      "data/ai-summaries.json": JSON.stringify({ demo: { title: bad, text: "Delve into the market." } }),
+      "shared/data/annotations/coins/demo.json": JSON.stringify([{ label: bad, quoted: true, note: bad }, { label: bad }]),
+      "shared/data/methodology-changelogs/depeg-dews/v6.json": JSON.stringify(history),
+      "src/data/changelogs/2026-08-23.json": JSON.stringify({
+        ...weekly, headline: "a".repeat(121) + bad, fieldNotes: bad,
+        summary: Array(10).fill({ tag: "design", label: "New", description: "a".repeat(221) }),
+      }),
       "shared/data/stablecoins/coins/demo.json": "{}",
       "shared/data/stablecoins/coins/hard.json": notices("Paused — act now", "Redeem — soon."),
       "shared/data/stablecoins/coins/advisory.json": notices("T", "Delve into the landscape.", "active"),
       "shared/data/stablecoins/coins/frozen.json": notices("Paused — act now", "Redeem — soon.", "frozen"),
       "shared/data/stablecoins/coins/bad.json": "{",
+      "shared/data/stablecoins/coins/long.json": JSON.stringify({
+        notices: [{ title: "t".repeat(81), message: "m".repeat(501) }, {}, {}, {}],
+      }),
       "public/datasets/stablecoin-cemetery.json": "{\"rows\":[]}",
       "shared/lib/methodology-versions/registry.ts": "export {};",
       "shared/lib/methodology-versions/depeg-resolver.ts": "export {};",
@@ -85,6 +141,13 @@ describe("authored editorial JSON", () => {
       "src/lib/dependency-exposure-content.json": readFileSync("src/lib/dependency-exposure-content.json", "utf8"),
     }, (cwd) => {
       const issues = checkEditorialContent(cwd);
+      const hard = issues.filter((issue) => issue.includes("[no-clause-dash]")).join("\n");
+      for (const key of ["demo.title", "[0].note", "[1].label", ".summary", ":headline", ":fieldNotes"]) expect(hard).toContain(key);
+      expect(hard).not.toContain("[0].label");
+      expect(hard).not.toContain(".impact[");
+      for (const rule of ["headline-length", "summary-count", "label-length", "description-length", "stale-editorial-allowance"]) {
+        expect(issues.some((issue) => issue.includes(`[${rule}]`))).toBe(true);
+      }
       for (const path of ["nested/prose.ts", "__mocks__/prose.ts", "node_modules/prose.ts"]) {
         expect(issues).toContain(`src/lib/case-studies/${path}: Prose must be authored as JSON, not TypeScript`);
       }
@@ -92,7 +155,8 @@ describe("authored editorial JSON", () => {
       expect(issues.some((issue) => issue.includes("ignored"))).toBe(false);
       const coinIssues = issues.filter((issue) => issue.startsWith("shared/data/stablecoins/"));
       expect(coinIssues.filter((issue) => issue.startsWith("shared/data/stablecoins/coins/bad.json: SyntaxError"))).toHaveLength(1);
-      expect(coinIssues.filter((issue) => !issue.includes("bad.json"))).toEqual(["title", "message"].map((field) => `shared/data/stablecoins/coins/hard.json:notices[0].${field} [no-clause-dash] —`));
+      expect(coinIssues.filter((issue) => issue.includes("long.json"))).toHaveLength(3);
+      expect(coinIssues.filter((issue) => !issue.includes("bad.json") && !issue.includes("long.json"))).toEqual(["title", "message"].map((field) => `shared/data/stablecoins/coins/hard.json:notices[0].${field} [no-clause-dash] —`));
     });
   });
 

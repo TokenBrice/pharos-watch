@@ -79,6 +79,7 @@ const FEATURE_QUERY_AVAILABLE_KEYS = [
   "yield",
   "flows",
   "dependency",
+  "reserves",
 ] as const satisfies readonly CoverageFeatureKey[];
 
 const COVERAGE_MATRIX_QUERY_KEYS = [
@@ -330,12 +331,11 @@ export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
 
   // The page is only as current as its oldest contributing producer. TanStack's
   // `dataUpdatedAt` is this browser's fetch receipt, not a served generation.
-  const producerClocksMs = coverageQueries
+  const producerClocksSec = coverageQueries
     .filter((query) => query.data !== undefined)
-    .map((query) => query.meta?.updatedAt)
-    .filter((updatedAt): updatedAt is number => typeof updatedAt === "number" && Number.isFinite(updatedAt))
-    .map((updatedAt) => updatedAt * 1000);
-  const dataAsOfMs = producerClocksMs.length > 0 ? Math.min(...producerClocksMs) : undefined;
+    .map((query) => query.meta?.updatedAt);
+  const dataAsOfMs = producerClocksSec.length > 0 && producerClocksSec.every((ts): ts is number => typeof ts === "number" && Number.isFinite(ts))
+    ? Math.min(...producerClocksSec) * 1000 : undefined;
 
   return {
     rows,

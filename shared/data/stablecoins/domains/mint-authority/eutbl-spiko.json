@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "EUTBL mint and burn are permission-gated on every deployment. Chain-local PermissionManager ADMIN Safes resolve the EVM authority paths, including the material Arbitrum deployment; Starknet uses an Argent 3-of-5 multisig, while Stellar token and PermissionManager ownership terminate at one single-key account.",
+    "summary": "EUTBL mint and burn are permission-gated on every deployment. Chain-local PermissionManager ADMIN Safes resolve the EVM authority paths, including the material Arbitrum deployment; Starknet uses an Argent 3-of-5 multisig, while Stellar token and PermissionManager ownership terminate at one single-key account. On December 23, 2026 Stellar supply (213.7 million shares) was larger than Arbitrum supply (170.5 million).",
     "controls": [
       {
         "chain": "ethereum",

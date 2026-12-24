@@ -437,10 +437,6 @@ export const TelegramMiniAppMutableStateSchema = z
   })
   .passthrough();
 
-export const TelegramMiniAppStateSchema = TelegramMiniAppMutableStateSchema.extend({
-  catalog: TelegramMiniAppCatalogSchema,
-}).passthrough();
-
 const TelegramMiniAppBulkSourceImpactSchema = z.object({
   stablecoinId: z.string(),
   action: z.enum(["add", "remove"]),
@@ -465,23 +461,6 @@ export const TelegramMiniAppSnapshotSchema = z
     bulkResult: TelegramMiniAppBulkApplyResultSchema.optional(),
   })
   .strict();
-
-export const TelegramMiniAppResponseSchema = z.union([TelegramMiniAppSnapshotSchema, TelegramMiniAppStateSchema]);
-
-export const TelegramMiniAppBulkWatchlistResponseSchema = z.object({
-  contractVersion: z.string(),
-  catalogVersion: z.string(),
-  result: z.object({
-    kind: z.literal("bulk-watchlist-preview"),
-    expectedPreferenceGeneration: z.number().int().nonnegative(),
-    previewFingerprint: z.string().regex(/^preview-v1-[0-9]+-[0-9a-f]{8}$/),
-    adds: z.array(z.string()),
-    removes: z.array(z.string()),
-    unchanged: z.array(z.string()),
-    sourceImpact: z.array(TelegramMiniAppBulkSourceImpactSchema),
-    undo: BulkWatchlistUndoSchema,
-  }).strict(),
-}).strict();
 
 const ContextProvenanceBase = {
   source: z.string().min(1),
@@ -592,11 +571,12 @@ export const TelegramMiniAppErrorResponseSchema = z
   .passthrough();
 
 export type TelegramMiniAppMutableState = z.infer<typeof TelegramMiniAppMutableStateSchema>;
-export type TelegramMiniAppState = z.infer<typeof TelegramMiniAppStateSchema>;
+export type TelegramMiniAppState = TelegramMiniAppMutableState & {
+  catalog: z.infer<typeof TelegramMiniAppCatalogSchema>;
+};
 export type TelegramMiniAppSnapshot = z.infer<typeof TelegramMiniAppSnapshotSchema>;
-export type TelegramMiniAppResponse = z.infer<typeof TelegramMiniAppResponseSchema>;
 export type TelegramMiniAppBulkApplyResult = z.infer<typeof TelegramMiniAppBulkApplyResultSchema>;
-export type TelegramMiniAppBulkWatchlistResponse = z.infer<typeof TelegramMiniAppBulkWatchlistResponseSchema>;
+export type TelegramMiniAppBulkWatchlistUndo = z.infer<typeof BulkWatchlistUndoSchema>;
 export type TelegramMiniAppContextProvenance = z.infer<typeof TelegramMiniAppContextProvenanceSchema>;
 export type TelegramMiniAppActiveDepeg = z.infer<typeof TelegramMiniAppActiveDepegSchema>;
 export type TelegramMiniAppCoinSignal = z.infer<typeof TelegramMiniAppCoinSignalSchema>;
@@ -606,7 +586,7 @@ export type TelegramMiniAppCoinsContext = Extract<TelegramMiniAppContext, { kind
 export type TelegramMiniAppPresetsContext = Extract<TelegramMiniAppContext, { kind: "presets" }>;
 export type TelegramMiniAppContextResponse = z.infer<typeof TelegramMiniAppContextResponseSchema>;
 
-export function telegramMiniAppStateRevision(state: TelegramMiniAppMutableState): string {
+function telegramMiniAppStateRevision(state: TelegramMiniAppMutableState): string {
   const serialized = JSON.stringify(state);
   return `state-v1-${serialized.length}-${fnv1a32Hex(serialized)}`;
 }

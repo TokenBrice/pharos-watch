@@ -45,6 +45,8 @@ export interface EvaluatedYieldSource {
   apyReward: number | null;
   sourcePool: string | null;
   sourceTvlUsd: number | null;
+  /** `sourceTvlUsd` is the pinned pool's after a failed vault read; history stores no TVL for it. */
+  sourceTvlFromPool?: true;
   venueProtocol?: string | null;
   venueChain?: string | null;
   sourceRisk: YieldSourceRisk | null;
@@ -64,7 +66,7 @@ export interface EvaluatedYieldSource {
   apy30d: number;
   /** Plain mean of the 30-day samples, the warning baseline; absent means `apy30d` is that mean. Not published. */
   apy30dSampleMean?: number;
-  /** Anchor of a share-price `apy30d` (yield v8.57); null or absent when `apy30d` is the sample mean. */
+  /** Anchor of a share-price `apy30d` (yield v8.57); null or absent otherwise. */
   apy30dAnchorObservedAt?: number | null;
   apyVarianceScore: number | null;
   stdDev30d: number | null;

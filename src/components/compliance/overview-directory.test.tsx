@@ -5,10 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComplianceOverviewRow } from "@/lib/compliance-model";
 import { OverviewDirectory } from "./overview-directory";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 afterEach(() => {
   cleanup();

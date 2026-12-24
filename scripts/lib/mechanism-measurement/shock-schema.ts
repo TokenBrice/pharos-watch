@@ -1,9 +1,10 @@
 import { keccak256, toBytes, type Hex } from "viem";
 import { z } from "zod";
-
-const CALIBRATION_SHOCKS = [400_000, 500_000, 600_000, 750_000] as const;
-const SCORE_SHOCK = 500_000 as const;
-const RECONCILIATION_TOLERANCE_PPM = 1_000 as const;
+import {
+  DEBT_RECONCILIATION_TOLERANCE_PPM,
+  SCORE_SHOCK_FRACTION_PPM,
+  SHOCK_FRACTIONS_PPM,
+} from "./shock-targets";
 
 export const ShockDecimalStringSchema = z.string().regex(/^[0-9]+$/);
 const PositiveDecimalStringSchema = ShockDecimalStringSchema.refine((value) => BigInt(value) > 0n, {
@@ -135,7 +136,7 @@ export const ShockSimulationRunSchema = z
     }
   });
 
-const ShockFractionPpmSchema = z.union(CALIBRATION_SHOCKS.map((value) => z.literal(value)));
+const ShockFractionPpmSchema = z.union(SHOCK_FRACTIONS_PPM.map((value) => z.literal(value)));
 const CoverageRatioSchema = z.number().finite().min(0).max(1);
 
 const ShockScenarioShape = {
@@ -191,8 +192,8 @@ const ReconciliationSchema = z
   .object({
     positionDebtRaw: PositiveDecimalStringSchema,
     positionCollateralRaw: PositiveDecimalStringSchema,
-    debtDeltaPpm: z.number().int().min(0).max(RECONCILIATION_TOLERANCE_PPM),
-    collateralDeltaPpm: z.number().int().min(0).max(RECONCILIATION_TOLERANCE_PPM),
+    debtDeltaPpm: z.number().int().min(0).max(DEBT_RECONCILIATION_TOLERANCE_PPM),
+    collateralDeltaPpm: z.number().int().min(0).max(DEBT_RECONCILIATION_TOLERANCE_PPM),
   })
   .strict();
 
@@ -303,7 +304,7 @@ export const LiquityV1ShockBranchSchema = z
       .strict(),
     reconciliation: ReconciliationSchema,
     positions: z.array(LiquityV1ShockPositionSchema).min(1),
-    scenarios: z.array(ShockScenarioSchema).length(CALIBRATION_SHOCKS.length),
+    scenarios: z.array(ShockScenarioSchema).length(SHOCK_FRACTIONS_PPM.length),
   })
   .strict();
 
@@ -337,7 +338,7 @@ export const LiquityV2ShockBranchSchema = z
       .strict(),
     reconciliation: ReconciliationSchema,
     positions: z.array(LiquityV2ShockPositionSchema).min(1),
-    scenarios: z.array(LiquityV2ShockScenarioSchema).length(CALIBRATION_SHOCKS.length),
+    scenarios: z.array(LiquityV2ShockScenarioSchema).length(SHOCK_FRACTIONS_PPM.length),
   })
   .strict();
 
@@ -368,19 +369,19 @@ const EvidenceBaseShape = {
     .strict(),
   shockPolicy: z
     .object({
-      scoreShockFractionPpm: z.literal(SCORE_SHOCK),
+      scoreShockFractionPpm: z.literal(SCORE_SHOCK_FRACTION_PPM),
       sensitivityShockFractionsPpm: z.tuple([
-        z.literal(400_000),
-        z.literal(500_000),
-        z.literal(600_000),
-        z.literal(750_000),
+        z.literal(SHOCK_FRACTIONS_PPM[0]),
+        z.literal(SHOCK_FRACTIONS_PPM[1]),
+        z.literal(SHOCK_FRACTIONS_PPM[2]),
+        z.literal(SHOCK_FRACTIONS_PPM[3]),
       ]),
-      debtReconciliationTolerancePpm: z.literal(RECONCILIATION_TOLERANCE_PPM),
+      debtReconciliationTolerancePpm: z.literal(DEBT_RECONCILIATION_TOLERANCE_PPM),
     })
     .strict(),
   calls: z.array(ShockMeasurementCallSchema).min(1),
   codePins: z.array(ShockContractCodePinSchema).min(1),
-  aggregateScenarios: z.array(ShockAggregateScenarioSchema).length(CALIBRATION_SHOCKS.length),
+  aggregateScenarios: z.array(ShockAggregateScenarioSchema).length(SHOCK_FRACTIONS_PPM.length),
   measuredFacts: ShockMeasuredFactsSchema,
   checks: z
     .array(z.object({ id: z.string().trim().min(1), status: z.literal("pass"), detail: z.string().min(1) }).strict())
@@ -426,7 +427,7 @@ function isWithinReconciliationTolerance(measured: bigint, reference: bigint): b
   return (
     reference > 0n &&
     (measured >= reference ? measured - reference : reference - measured) * 1_000_000n <=
-      reference * BigInt(RECONCILIATION_TOLERANCE_PPM)
+      reference * BigInt(DEBT_RECONCILIATION_TOLERANCE_PPM)
   );
 }
 
@@ -441,8 +442,8 @@ function validateEvidence(
   const aggregateByShock = new Map(
     evidence.aggregateScenarios.map((scenario) => [scenario.shockFractionPpm, scenario]),
   );
-  for (let scenarioIndex = 0; scenarioIndex < CALIBRATION_SHOCKS.length; scenarioIndex += 1) {
-    const shock = CALIBRATION_SHOCKS[scenarioIndex]!;
+  for (let scenarioIndex = 0; scenarioIndex < SHOCK_FRACTIONS_PPM.length; scenarioIndex += 1) {
+    const shock = SHOCK_FRACTIONS_PPM[scenarioIndex]!;
     const aggregate = evidence.aggregateScenarios[scenarioIndex];
     if (aggregate?.shockFractionPpm !== shock) {
       addIssue(
@@ -506,7 +507,7 @@ function validateEvidence(
     }
   }
 
-  const scoreAggregate = aggregateByShock.get(SCORE_SHOCK);
+  const scoreAggregate = aggregateByShock.get(SCORE_SHOCK_FRACTION_PPM);
   if (
     !scoreAggregate ||
     evidence.measuredFacts.stressLiquidatableDebt !== scoreAggregate.stressLiquidatableDebt ||
@@ -671,7 +672,7 @@ function validateEvidence(
       addIssue(ctx, ["branches", branchIndex, "reconciliation"], "Reconciliation exceeds the exact 0.1% limit");
     }
     const contribution = evidence.measuredFacts.branchContributions[branchIndex];
-    const scoreScenario = branch.scenarios.find((scenario) => scenario.shockFractionPpm === SCORE_SHOCK);
+    const scoreScenario = branch.scenarios.find((scenario) => scenario.shockFractionPpm === SCORE_SHOCK_FRACTION_PPM);
     if (
       !contribution ||
       !scoreScenario ||
@@ -694,19 +695,5 @@ export const ShockCoverageEvidenceV1Schema = z
   .discriminatedUnion("family", [LiquityV1ShockCoverageEvidenceSchema, LiquityV2ShockCoverageEvidenceSchema])
   .superRefine(validateEvidence);
 
-export type ShockMeasurementCall = z.infer<typeof ShockMeasurementCallSchema>;
-export type ShockContractCodePin = z.infer<typeof ShockContractCodePinSchema>;
-export type ShockOutcomeAction = z.infer<typeof ShockOutcomeActionSchema>;
-export type ShockPositionOutcomeEvidence = z.infer<typeof ShockPositionOutcomeSchema>;
-export type ShockSimulationRunEvidence = z.infer<typeof ShockSimulationRunSchema>;
-export type ShockScenarioEvidence = z.infer<typeof ShockScenarioSchema>;
-export type LiquityV2ShockScenarioEvidence = z.infer<typeof LiquityV2ShockScenarioSchema>;
-export type ShockAggregateScenarioEvidence = z.infer<typeof ShockAggregateScenarioSchema>;
 export type ShockMeasuredFactsEvidence = z.infer<typeof ShockMeasuredFactsSchema>;
-export type LiquityV1ShockPositionEvidence = z.infer<typeof LiquityV1ShockPositionSchema>;
-export type LiquityV2ShockPositionEvidence = z.infer<typeof LiquityV2ShockPositionSchema>;
-export type LiquityV1ShockBranchEvidence = z.infer<typeof LiquityV1ShockBranchSchema>;
-export type LiquityV2ShockBranchEvidence = z.infer<typeof LiquityV2ShockBranchSchema>;
-export type LiquityV1ShockCoverageEvidence = z.infer<typeof LiquityV1ShockCoverageEvidenceSchema>;
-export type LiquityV2ShockCoverageEvidence = z.infer<typeof LiquityV2ShockCoverageEvidenceSchema>;
 export type ShockCoverageEvidenceV1 = z.infer<typeof ShockCoverageEvidenceV1Schema>;

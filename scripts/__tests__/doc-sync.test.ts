@@ -23,6 +23,14 @@ import {
   renderIsolateLocalStateDocumentation,
 } from "@shared/lib/isolate-local-state-registry";
 import { renderOperatorOriginAccessEnvBlock } from "@shared/lib/env-contract";
+import {
+  currentMethodologyLedger,
+  findMethodologyLedgerDrift,
+  METHODOLOGY_LEDGER_FILE,
+  recordMethodologyLedger,
+  serializeMethodologyLedger,
+} from "../lib/doc-sync/methodology-ledger";
+import { collectNavigationFailures } from "../lib/doc-sync/navigation";
 
 const RUNTIME_DOC = "docs/worker-infrastructure.md";
 const ISOLATE_DOC = "docs/process/worker-infrastructure-appendix.md";
@@ -172,8 +180,10 @@ describe("doc-sync report-cards evidence log (#1683)", () => {
     expect(labels("")).toEqual(["issue-1683 evidence section"]);
     expect(labels(log + log)).toEqual(["issue-1683 evidence section"]);
     expect(labels(log.replace(/^\| sUSDe \| Aptos attribution.*$/m, "$&\n$&"))).toEqual(["issue-1683 susde-aptos-attribution-blocked"]);
-    expect(labels(log.replace(citation, "") + "\n" + citation)).toEqual(["issue-1683 susde-ton-citation-link"]);
-    expect(labels(log.replace("| Asset | Evidence | Disposition |", "| Asset | Evidence | Superseded |")).length).toBeGreaterThanOrEqual(9);
+    for (const bad of [log.replace(citation, "") + "\n" + citation, log.replace(citation, `<!-- ${citation} -->`)]) {
+      expect(labels(bad)).toEqual(["issue-1683 susde-ton-citation-link"]);
+    }
+    for (const [from, to] of [["| --- | --- | --- |", "| --- | --- |"], ["| Asset | Evidence | Disposition |", "| Asset | Evidence | Superseded |"]] as const) expect(labels(log.replace(from, to)).length).toBeGreaterThanOrEqual(9);
   });
 });
 
@@ -314,5 +324,46 @@ describe("generated documentation contract blocks", () => {
         { file: region.file, id: region.id, expected: region.expected, found: null },
       ]);
     }
+  });
+});
+
+describe("ADR-3 methodology semantic digest ledger", () => {
+  const current = currentMethodologyLedger();
+  const lane = "liquidity-score";
+  const changed = { ...current, lanes: { ...current.lanes, [lane]: { ...current.lanes[lane], semanticDigest: "sha256:changed" } } };
+
+  it("matches the recorded ledger and rejects unbumped policy, unrecorded versions and retired lanes", () => {
+    expect(read(METHODOLOGY_LEDGER_FILE)).toBe(serializeMethodologyLedger(current));
+    expect(findMethodologyLedgerDrift(changed, current)).toEqual([expect.objectContaining({ lane, reason: "unbumped-policy-change" })]);
+    const bumped = { ...current, lanes: { ...current.lanes, [lane]: { ...current.lanes[lane], version: "v0.1" }, retired: current.lanes[lane] } };
+    expect(findMethodologyLedgerDrift(bumped, current).map(({ reason }) => reason)).toEqual(["unrecorded-version", "unknown-lane"]);
+    expect(checkWithOverrides({ [METHODOLOGY_LEDGER_FILE]: serializeMethodologyLedger(changed) }))
+      .toEqual([expect.objectContaining({ file: METHODOLOGY_LEDGER_FILE, label: expect.stringContaining(`${lane} unbumped-policy-change`) })]);
+  });
+
+  it("records only bumped versions unless a lane digest is explicitly accepted", () => {
+    expect(() => recordMethodologyLedger(changed, [], current)).toThrow(`without a methodology version bump: ${lane}`);
+    expect(recordMethodologyLedger(changed, [lane], current)).toEqual(current);
+    expect(() => recordMethodologyLedger(changed, ["unknown"], current)).toThrow("Unknown methodology lane");
+    expect(() => runDocContractsCli(["--accept-methodology-digest", lane])).toThrow("requires --record-methodology-ledger");
+  });
+});
+
+describe("doc-sync agent navigation contract", () => {
+  const body = `${"x".repeat(51 * 1024)}\n`;
+  const doc = (nav: string) => `# Doc\n\n> **Agent navigation** — ${nav}\n\n## Big\n\n${body}## Small\n\ntext\n`;
+
+  it("verifies anchors, size hints and oversized-section coverage", () => {
+    expect(collectNavigationFailures("docs/x.md", doc("[Big](#big) ~51 KB · [Small](#small)"))).toEqual([]);
+    expect(collectNavigationFailures("docs/x.md", doc("[Small](#small) · [Gone](#gone)")).map(({ label }) => label)).toEqual(["navigation anchor #gone"]);
+    expect(collectNavigationFailures("docs/x.md", doc("[Big](#big) ~30 KB")).map(({ label }) => label)).toEqual(["navigation size #big"]);
+    expect(collectNavigationFailures("docs/x.md", doc("[Small](#small) ~1 KB")).map(({ label }) => label)).toEqual(["navigation omits oversized section #big"]);
+    expect(collectNavigationFailures("docs/x.md", `# D\n\n> **Agent navigation** — [G](#g) · [F](#f)\n\nG\n---\n\n${body}\`\`\`md\n\`\`\`ts\n## F\n\`\`\`\n`).map(({ label }) => label)).toEqual(["navigation anchor #f"]);
+  });
+
+  it("requires a documented heading for every admin route", () => {
+    const admin = "docs/api-reference-admin.md";
+    expect(() => getDocContractRegions((file) => file === admin ? read(admin).replace("### `GET /api/status`\n", "### Status\n") : read(file)))
+      .toThrow("no ### `GET /api/status` heading");
   });
 });

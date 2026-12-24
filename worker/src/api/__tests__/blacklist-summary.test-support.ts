@@ -79,3 +79,11 @@ const validSummary: Required<BlacklistSummaryResponse> = {
 export function makeValidSummaryPayload(): Record<string, unknown> {
   return structuredClone(validSummary);
 }
+
+export function valuedEvents(stablecoin: BlacklistStablecoin, event_type: string, n: number, usd_sum: number) {
+  return { stablecoin, event_type, n, usd_sum, usd_known: n };
+}
+
+export function eventTotals(total: number, max_ts: number | null, recoverable_gap = 0, recentCount = 0) {
+  return { total, max_ts, recoverable_gap, recent_30d: recentCount, recent_24h: recentCount };
+}

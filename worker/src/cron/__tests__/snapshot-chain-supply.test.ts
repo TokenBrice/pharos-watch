@@ -1,3 +1,4 @@
+import { filterD1HistoryEntries, matchRows } from "@shared/test-utils/mock-d1";
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { mockWorkerFixture } from "../../test-helpers/cron";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -45,12 +46,6 @@ function completePayload() {
   return {
     peggedAssets: [
       makeSnapshotAsset({
-        id: "usdt-tether",
-        symbol: "USDT",
-        name: "Tether",
-        price: 1.0,
-        pegType: "peggedUSD",
-        circulating: { peggedUSD: 100 },
         chainCirculating: {
           Ethereum: makeChainLeg(60, 60, 60, 60),
           BSC: makeChainLeg(40, 40, 40, 40),
@@ -62,11 +57,8 @@ function completePayload() {
         id: "usdc-circle",
         symbol: "USDC",
         name: "USD Coin",
-        price: 1.0,
-        pegType: "peggedUSD",
         circulating: { peggedUSD: 50 },
         chainCirculating: {},
-        chains: [],
       }),
     ],
   };
@@ -383,9 +375,7 @@ describe("snapshotChainSupply", () => {
     const result = await snapshotChainSupply(db);
     expect(result.itemCount).toBe(3);
 
-    const inserts = db
-      .getHistory()
-      .filter((entry) => entry.sql.includes("INSERT OR REPLACE INTO chain_supply_history"));
+    const inserts = filterD1HistoryEntries(db, "INSERT OR REPLACE INTO chain_supply_history");
     expect(inserts).toHaveLength(1);
     expect(inserts[0]!.binds.filter((_, index) => index % 6 === 0)).toEqual(["ethereum", "bsc", "citrea"]);
     expect(inserts[0]!.binds.filter((_, index) => index % 6 === 2)).toEqual([60, 40, 10]);
@@ -407,25 +397,13 @@ describe("snapshotChainSupply", () => {
   it("returns degraded when the stablecoins cache produces no valid chain rows", async () => {
     const payload = {
       peggedAssets: [
-        makeSnapshotAsset({
-          id: "usdt-tether",
-          symbol: "USDT",
-          name: "Tether",
-          price: 1.0,
-          pegType: "peggedUSD",
-          circulating: { peggedUSD: 100 },
-          chainCirculating: {},
-          chains: [],
-        }),
+        makeSnapshotAsset({ chainCirculating: {} }),
         makeSnapshotAsset({
           id: "usdc-circle",
           symbol: "USDC",
           name: "USD Coin",
-          price: 1.0,
-          pegType: "peggedUSD",
           circulating: { peggedUSD: 50 },
           chainCirculating: {},
-          chains: [],
         }),
       ],
     };
@@ -621,7 +599,6 @@ describe("snapshotChainSupply", () => {
       id: "eurt-test",
       symbol: "EURT",
       name: "Euro Test",
-      price: 1,
       pegType: "peggedEUR",
       circulating: { peggedUSD: 25 },
       chainCirculating: {
@@ -646,9 +623,7 @@ describe("snapshotChainSupply", () => {
     });
 
     expect(result.itemCount).toBe(3);
-    const inserts = db
-      .getHistory()
-      .filter((entry) => entry.sql.includes("INSERT OR REPLACE INTO chain_supply_history"));
+    const inserts = filterD1HistoryEntries(db, "INSERT OR REPLACE INTO chain_supply_history");
     expect(inserts.flatMap((entry) => entry.binds)).toContain(85);
   });
 
@@ -660,11 +635,9 @@ describe("snapshotChainSupply", () => {
       id: "eurt-test",
       symbol: "EURT",
       name: "Euro Test",
-      price: 1,
       pegType: "peggedEUR",
       circulating: { peggedUSD: 25 },
       chainCirculating: {},
-      chains: [],
     }));
     const previousIds = [...DEFAULT_REQUIRED_IDS, "eurt-test"];
     const db = mockD1({
@@ -783,11 +756,7 @@ describe("snapshotChainSupply", () => {
     const freshUpdatedAt = Math.floor(Date.now() / 1000) - 60;
     const db = mockD1({
       stablecoins: { assets: payload, updatedAt: freshUpdatedAt },
-      tables: [{
-        match: "INSERT OR REPLACE INTO chain_supply_history",
-        rows: [],
-        throwError: new Error("chain write failed"),
-      }],
+      tables: [matchRows("INSERT OR REPLACE INTO chain_supply_history", [], { throwError: new Error("chain write failed") })],
     });
     const batches: D1PreparedStatement[][] = [];
     const originalBatch = db.batch.bind(db);

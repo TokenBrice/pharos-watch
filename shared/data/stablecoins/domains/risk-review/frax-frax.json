@@ -758,6 +758,40 @@
             "url": "https://docs.frax.finance/frax-v1-original/frax.md"
           }
         ]
+      },
+      {
+        "id": "fraxtal:0xff000000000000000000000000000000000001fd",
+        "sourceChain": "ethereum",
+        "destinationChain": "fraxtal",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xff000000000000000000000000000000000001fd",
+        "protocol": "Fraxtal canonical bridge",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "canonical-rollup-bridge",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Legacy Frax Dollar (LFRAX) is the Fraxtal copy of Ethereum FRAX. At Fraxtal block 45588575 (2026-12-23T01:04:21Z), REMOTE_TOKEN() returned Ethereum FRAX 0x853d955acef822db058eb8505911ed77f175b99e, BRIDGE() returned the L2 standard bridge 0x4200000000000000000000000000000000000010 and supply was 6,558,069.64, backed by FRAX locked on Ethereum rather than added to it. ProxyAdmin 0xfc00000000000000000000000000000000000009 is owned by 3-of-5 Safe 0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "fraxtal",
+        "controllerAddress": "0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6",
+        "failureDomainKeys": [
+          "protocol:fraxtal-canonical-bridge",
+          "safe:fraxtal:0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 45588575,
+        "sources": [
+          {
+            "label": "Frax tokens on Fraxtal",
+            "url": "https://docs.frax.com/fraxtal/addresses/frax-tokens"
+          },
+          {
+            "label": "LFRAX token on Fraxtal",
+            "url": "https://fraxscan.com/address/0xff000000000000000000000000000000000001fd"
+          }
+        ]
       }
     ],
     "controls": [

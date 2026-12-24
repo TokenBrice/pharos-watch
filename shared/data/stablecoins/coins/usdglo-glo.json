@@ -2,7 +2,7 @@
   "id": "usdglo-glo",
   "name": "Glo Dollar",
   "symbol": "USDGLO",
-  "oneLiner": "USDGLO is Brale-issued dollar stablecoin whose reserve yield is directed to extreme-poverty alleviation, redeemable 1:1 against cash and U.S. government debt.",
+  "oneLiner": "USDGLO is a Brale-issued dollar redeemable 1:1; the Glo Foundation donates its share of reserve earnings, which starts above $2 million in backing assets.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized"
@@ -128,7 +128,7 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com"
+      "fallbackRpcUrl": "https://eth.drpc.org"
     }
   },
   "launchDate": "2022-11-01"

@@ -1,4 +1,5 @@
-import shockCoverageRegistryAsset from "@shared/data/safety-score-v9/shock-coverage-measurements-v1.json";
+import { brotliDecompressSync } from "node:zlib";
+import shockCoverageRegistryAsset from "@shared/data/safety-score-v9/shock-coverage-runtime.generated.json";
 import { V9CdpStressCoverageFactSchema, type V9CdpStressCoverageFact } from "@shared/types/safety-score-v9-backing";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { isRecord } from "@shared/lib/type-guards";
@@ -11,7 +12,6 @@ const RegistryEntrySchema = z
     journalPath: z.string().min(1),
     journalSha256: z.string().regex(/^[0-9a-f]{64}$/),
     assetId: z.string().min(1),
-    archetype: z.literal("cdp"),
     family: z.string().min(1),
     applicability: z.enum(["measured", "not-measured"]),
     failureReason: z.string().min(1).nullable(),
@@ -54,8 +54,6 @@ const RegistryEntrySchema = z
       .strict(),
     measuredFacts: z
       .object({
-        applicability: z.enum(["measured", "not-measured"]),
-        failureReason: z.string().min(1).nullable(),
         stressShockFraction: z.number().finite().min(0).max(1).nullable(),
         stressLiquidatableDebt: z
           .string()
@@ -95,27 +93,48 @@ const RegistryEnvelopeSchema = z.object({
   schemaVersion: z.literal(1),
   kind: z.literal("safety-score-v9-shock-coverage-registry"),
   measurements: z.array(z.object({ assetId: CanonicalTextSchema }).passthrough()),
+  pinSets: z.array(z.unknown()),
 }).strict();
-const SHOCK_COVERAGE_REGISTRY = RegistryEnvelopeSchema.parse(shockCoverageRegistryAsset);
-const measurements = createReviewedAssetRegistry({
-  rows: SHOCK_COVERAGE_REGISTRY.measurements,
-  schema: RegistryEntrySchema,
-  path: "shockCoverage.measurements",
-  keyOf: (row) => {
-    const block = row.block;
-    return isRecord(block) && typeof block.timestampUnix === "number" ? `${row.assetId}:${block.timestampUnix}` : undefined;
-  },
-  keyPath: "block.timestampUnix",
-});
+function decodeBase64Bytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+function loadMeasurements() {
+  const bytes = brotliDecompressSync(decodeBase64Bytes(shockCoverageRegistryAsset.brotli));
+  const { measurements, pinSets } = RegistryEnvelopeSchema.parse(JSON.parse(new TextDecoder().decode(bytes)));
+  return createReviewedAssetRegistry({
+    rows: measurements.map(({ pinSet, ...row }) => ({
+      ...row, codePins: typeof pinSet === "number" ? pinSets[pinSet] : undefined,
+    })),
+    schema: RegistryEntrySchema,
+    path: "shockCoverage.measurements",
+    keyOf: (row) => {
+      const block = row.block;
+      return isRecord(block) && typeof block.timestampUnix === "number" ? `${row.assetId}:${block.timestampUnix}` : undefined;
+    },
+    keyPath: "block.timestampUnix",
+  });
+}
+
+// Defer decompression until the first shock lookup. Keep row validation
+// inside createReviewedAssetRegistry's per-asset isolation boundary.
+let registry: ReturnType<typeof loadMeasurements> | undefined;
+function measurementsFor(assetId: string) {
+  registry ??= loadMeasurements();
+  return registry.getAll(assetId);
+}
 type RegistryEntry = z.infer<typeof RegistryEntrySchema>;
 
 /** Admit every authored measurement before chronology selection can hide a bad row. */
 export function validateSafetyScoreV9ShockRegistryAsset(assetId: string): void {
-  measurements.getAll(assetId);
+  measurementsFor(assetId);
 }
 
 function latestMeasurement(assetId: string, asOfSec: number): RegistryEntry | null {
-  const eligible = measurements.getAll(assetId)
+  const eligible = measurementsFor(assetId)
     .filter((measurement) => measurement.block.timestampUnix <= asOfSec)
     .sort(
       (left, right) =>
@@ -167,7 +186,7 @@ function validatePinnedMeasurement(assetId: string, value: unknown, asOfSec: num
   if (source === null || source.block.timestampUnix > asOfSec) {
     throw new Error(`Replay-pinned shock coverage for ${assetId} lacks chronology-valid journal provenance`);
   }
-  const registered = measurements.getAll(assetId).find(
+  const registered = measurementsFor(assetId).find(
     (measurement) =>
       measurement.journalPath === source.journalPath &&
       measurement.journalSha256 === source.journalSha256,

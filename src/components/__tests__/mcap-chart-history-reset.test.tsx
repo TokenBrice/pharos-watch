@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
 import { McapChart } from "@/components/chart-primitives/mcap-chart";
 import type { SupplyHistoryPoint } from "@shared/types/supply";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
@@ -48,22 +49,13 @@ vi.mock("@/hooks/use-chart-container-ready", () => ({
   useChartContainerReady: () => ({ ref: vi.fn(), ready: true, width: 640, height: 350 }),
 }));
 
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+  installNoopResizeObserver();
   history.windows.clear();
   history.refetches.length = 0;
 });
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+afterEach(cleanupFrontendTest);
 
 const START = Date.UTC(2026, 0, 1) / 1000;
 const seed = [

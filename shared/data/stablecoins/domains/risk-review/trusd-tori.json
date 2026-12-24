@@ -68,7 +68,7 @@
         "url": "https://rpc.pharos.xyz"
       }
     ],
-    "evidence": "Ethereum is material: canonical totalSupply at block 26224761 (2026-10-19T06:14:23Z) was 71562414.07417832 trUSD and the official CCIP escrow held 657245.7444928943. Monad totalSupply was 657243.0437838025 at block 114681599 and Pharos 2.7007090917653973 at block 20634741, exactly reconciling escrow; adjusted shares are Ethereum 99.08157690%, Monad 0.91841933% and Pharos 0.00000377%. The current canonical implementation remains 0xb1d133fe29255eb4ac9b05d647d49cd7f05ff631. Its verified source and ABI expose ordinary ERC-20 transfers and holder/allowance burns, without a present holder blacklist, pause, seizure or transfer allowlist. ToriMinting whitelisting applies to primary mint/redemption orders, not secondary-token transfers. Tori BVI terms reserve address-blocking and forfeiture of repurchase rights and permit surrender of issuer-owned reserve assets; those legal provisions do not establish an active token-level holder-targeted control in this implementation. The proxy retains a live UUPS path: hasRole(TIMELOCK_ADMIN_ROLE,0xA952453E39F77108Ee37C1b92de593F1C59A6ef4)=true and the timelock getMinDelay()=86400. Official role disclosures put the proposer/executor behind the 3-of-5 Safe. This supports direct Possible, not Yes. No parent is declared. Separately, the $78485841.65 full reserve portfolio captured 2026-09-30 is approximately 99.99977% exposed to custodied money-market/equity strategies, cash at banks/exchanges, or verified USDC/USDT (67.59590%, 8.46918%, 9.20155%, 14.21135%, 0.38609%, 0.13569%); native ETH and unidentified dust remain in the denominator. Direct Possible takes precedence over that upstream majority.",
+    "evidence": "Ethereum is material: canonical totalSupply at block 26224761 (2026-10-19T06:14:23Z) was 71562414.07417832 trUSD and the official CCIP escrow held 657245.7444928943. Monad totalSupply was 657243.0437838025 at block 114681599 and Pharos 2.7007090917653973 at block 20634741, exactly reconciling escrow; adjusted shares are Ethereum 99.08157690%, Monad 0.91841933% and Pharos 0.00000377%. The current canonical implementation remains 0xb1d133fe29255eb4ac9b05d647d49cd7f05ff631. Its verified source and ABI expose ordinary ERC-20 transfers and holder/allowance burns, without a present holder blacklist, pause, seizure or transfer allowlist. ToriMinting whitelisting applies to primary mint/redemption orders, not secondary-token transfers. Tori BVI terms reserve address-blocking and forfeiture of repurchase rights and permit surrender of issuer-owned reserve assets; those legal provisions do not establish an active token-level holder-targeted control in this implementation. The proxy retains a live UUPS path: hasRole(TIMELOCK_ADMIN_ROLE,0xA952453E39F77108Ee37C1b92de593F1C59A6ef4)=true and the timelock getMinDelay()=86400. The 3-of-5 Safe is the timelock proposer; a separate EOA, 0x039e71e865a34bcaaebfc641291bec6517ea0ce7, is the executor. On 2026-11-19 the role moved to timelock 0xcd3c66e73abf927eaaf1238aeb5f251b4f2f667b with the same delay and role holders. This supports direct Possible, not Yes. No parent is declared. Separately, the $78485841.65 full reserve portfolio captured 2026-09-30 is approximately 99.99977% exposed to custodied money-market/equity strategies, cash at banks/exchanges, or verified USDC/USDT (67.59590%, 8.46918%, 9.20155%, 14.21135%, 0.38609%, 0.13569%); native ETH and unidentified dust remain in the denominator. Direct Possible takes precedence over that upstream majority.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -141,7 +141,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "trUSD has native issuance on Ethereum and live Monad and Pharos CCIP BurnMint representations backed by Ethereum LockRelease escrow. CCIP validation and per-chain pool ownership are bridge dependencies; native ToriMinting authority remains Ethereum-only. Pool ownership was pinned, but exact current route limits and token-level peripheral administration require further verification.",
+    "summary": "trUSD has native issuance on Ethereum, CCIP BurnMint representations on Monad, Pharos, Arbitrum and Solana backed by the Ethereum lockbox, and a further Ethereum lane to Canton. CCIP validation and per-chain administration are bridge dependencies: a 3-of-5 Safe on Ethereum, Monad and Arbitrum, single keys on Pharos and Solana, and a 1-of-2 mint multisig on Solana that lets one Tori wallet mint without the pool. Native ToriMinting authority remains Ethereum-only.",
     "reviewedAt": "2026-10-01",
     "reviewer": "Sol curation pass 2026-10-01 (CurA61wM)",
     "confidence": "verified",
@@ -168,9 +168,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Canonical Ethereum-native trUSD is issued through ToriMinting. Chainlink and Tori list the Ethereum LockReleaseTokenPool 0x6823666fd0869050a0530eb15ba568936234d463, version 2.0.0, as its CCIP escrow, releasing from ERC20LockBox 0x8d21eb2945c6084797de85d7ae0c163e1971a37f, with peripheral BurnMint representations on Monad and Pharos. Its verified source pins token 0xd0580192e98ea6ceb9c7b6191ed2e27560911697 and that lockbox; owner is the Tori administration Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316. This row stays separate from the escrow administration path.",
+        "reviewNote": "Canonical Ethereum-native trUSD is issued through ToriMinting. Chainlink and Tori list the Ethereum LockReleaseTokenPool 0x6823666fd0869050a0530eb15ba568936234d463, version 2.0.0, as its CCIP escrow, releasing from ERC20LockBox 0x8d21eb2945c6084797de85d7ae0c163e1971a37f, with peripheral BurnMint representations on Monad, Pharos, Arbitrum and Solana, plus a lane to Canton. Its verified source pins token 0xd0580192e98ea6ceb9c7b6191ed2e27560911697 and that lockbox; owner is the Tori administration Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316. This row stays separate from the escrow administration path. The Canton lane (selector 2308837218439511688) is limited to 100,000 trUSD per direction; at Ethereum block 26688430, 380,372 trUSD was locked on Ethereum for it, net of releases. Tori's contracts page and the Chainlink directory do not list the lane, and Canton-side issuance and administration are unverified.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-26",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Tori mainnet deployments and CCIP configuration",
@@ -181,7 +181,7 @@
             "url": "https://docs.chain.link/ccip/directory/mainnet/token/trUSD"
           }
         ],
-        "observedBlock": 26277972
+        "observedBlock": 26688873
       },
       {
         "id": "monad:0x770a579ea200784723b31b8668b0773ba80393c9",
@@ -196,15 +196,15 @@
         "semantics": "lock-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Issuer and Chainlink mainnet directories agree on the token and BurnMint pool 0xc7692e0501f534b9709406f50c660619967bbf0a. At monad block 109541916, symbol() was trUSD, decimals() was 18 and pool getToken() returned this token. Ethereum locks native trUSD in its LockRelease pool and peripheral supply represents those locked units. Pool ownership was pinned separately; numeric rate-limit states, token administrator roles and remote peer mappings remain unverified and no protective cap or delay is credited.",
+        "reviewNote": "Issuer and Chainlink mainnet directories agree on the token and BurnMint pool 0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195 (BurnMintTokenPool 2.0.0), which replaced 0xc7692e0501f534b9709406f50c660619967bbf0a in late October 2026. At monad block 133113891 the token's sole minter and burner was this pool and getToken() returned this token. Ethereum locks native trUSD in its LockRelease lockbox and peripheral supply represents those locked units. Lanes run to Ethereum, Pharos, Arbitrum and Solana with 1,500,000 trUSD capacity per lane refilled over six hours.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "monad",
-        "controllerAddress": "0xc7692e0501f534b9709406f50c660619967bbf0a",
+        "controllerAddress": "0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195",
         "failureDomainKeys": [
           "bridge:chainlink-ccip-trusd"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 109541916,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133113891,
         "sources": [
           {
             "label": "Tori mainnet deployments and CCIP configuration",
@@ -229,15 +229,15 @@
         "semantics": "lock-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Issuer and Chainlink mainnet directories agree on the token and BurnMint pool 0xab7d93271b693ec5196ccd16639b4c8087d0d2f7. At pharos block 19075732, symbol() was trUSD, decimals() was 18 and pool getToken() returned this token. Ethereum locks native trUSD in its LockRelease pool and peripheral supply represents those locked units. Pool ownership was pinned separately; numeric rate-limit states, token administrator roles and remote peer mappings remain unverified and no protective cap or delay is credited.",
+        "reviewNote": "Issuer and Chainlink mainnet directories agree on the token and BurnMint pool 0xab7d93271b693ec5196ccd16639b4c8087d0d2f7. At pharos block 19075732, symbol() was trUSD, decimals() was 18 and pool getToken() returned this token. Ethereum locks native trUSD in its LockRelease pool and peripheral supply represents those locked units. Lanes run to Ethereum, Monad and Arbitrum, each limited to 1,500,000 trUSD refilled over six hours, and the remote tokens and pools match the issuer-listed ones. The pool owner, token default admin and CCIP token admin are one EOA, 0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64; no protective cap or delay is credited.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "pharos",
         "controllerAddress": "0xab7d93271b693ec5196ccd16639b4c8087d0d2f7",
         "failureDomainKeys": [
           "bridge:chainlink-ccip-trusd"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 19075732,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26306725,
         "sources": [
           {
             "label": "Tori mainnet deployments and CCIP configuration",
@@ -246,6 +246,76 @@
           {
             "label": "Chainlink trUSD mainnet token directory",
             "url": "https://docs.chain.link/ccip/directory/mainnet/token/trUSD"
+          }
+        ]
+      },
+      {
+        "id": "arbitrum:0xdbec7b2f9435d4fcbdf9cfcab626a6eb88b5d0d1",
+        "sourceChain": "ethereum",
+        "destinationChain": "arbitrum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xdbec7b2f9435d4fcbdf9cfcab626a6eb88b5d0d1",
+        "protocol": "Chainlink CCIP (BurnMintTokenPool)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "CrossChainToken 2.0.0 with 18 decimals; BurnMintTokenPool 2.0.0 0x7408e795335952b59086e90f673c28d841989b5c holds MINTER_ROLE. The token default admin, pool owner and CCIP token admin are the 3-of-5 Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316; the rate-limit admin is EOA 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. No timelock covers these controls. Peripheral supply represents trUSD locked on Ethereum and must not be added to native supply.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x7408e795335952b59086e90f673c28d841989b5c",
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip-trusd"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535797941,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Chainlink trUSD mainnet token directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/trUSD"
+          }
+        ]
+      },
+      {
+        "id": "solana:94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x",
+        "sourceChain": "ethereum",
+        "destinationChain": "solana",
+        "canonicalChain": "ethereum",
+        "contractAddress": "94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x",
+        "protocol": "Chainlink CCIP (BurnMintTokenPool)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "SPL mint with 9 decimals. Its mint authority is the 1-of-2 SPL multisig GExJkgdv1Syic3Ezi7NezERTmsr2hYuip9bizoxA6BWd, whose signers are the CCIP pool signer and one Tori wallet. The pool owner, freeze authority and rate-limit admin are single wallets with no on-chain quorum or timelock. Peripheral supply represents trUSD locked on Ethereum and must not be added to native supply.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "solana",
+        "controllerAddress": "63nPNXfo5Q7D54N4GX5MnHKsaabaxZ44gjHnhQnUiaan",
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip-trusd"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Chainlink trUSD mainnet token directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/trUSD"
+          },
+          {
+            "label": "Solana trUSD mint",
+            "url": "https://solscan.io/token/94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x"
           }
         ]
       }
@@ -265,15 +335,15 @@
         "authorityType": "multisig",
         "routeChecks": {
           "lockboxOrEscrow": "Tori and Chainlink list Ethereum LockRelease pool 0x6823666fd0869050a0530eb15ba568936234d463 releasing from lockbox 0x8d21eb2945c6084797de85d7ae0c163e1971a37f as the canonical escrow.",
-          "pausersAdminsUpgraders": "Pool owner() returned 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 at the pinned observation block. Remote peers, numeric rate limits, pool rate-limit-admin delegation and token-level mint/upgrade roles were not fully enumerated; no timelock for this bridge controller is claimed."
+          "pausersAdminsUpgraders": "Pool owner() and lockbox owner() return the 3-of-5 Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316. The lockbox authorizes only this pool, and the Safe can change that authorization, the remote peers and the rate-limit admin. The rate-limit admin is EOA 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. No timelock covers this bridge controller."
         },
-        "capDescription": "Current numeric bridge capacity and the ability to alter it remain unverified.",
-        "canRaiseCap": "unknown",
+        "capDescription": "Every enabled lane among Ethereum, Monad, Pharos, Arbitrum and Solana is limited to 1,500,000 trUSD, refilled over six hours; there is no lane between Pharos and Solana. The Ethereum to Canton lane is limited to 100,000 trUSD. Fast-finality transfers from Ethereum to Monad, Pharos and Arbitrum have a separate 250,000 trUSD limit. The pool owner or the rate-limit admin can change these limits immediately, so they are not an issuance ceiling.",
+        "canRaiseCap": true,
         "failureDomainKeys": [
           "safe:0x0c6bbfd2d5666d44bf28580edeec0263692c8316"
         ],
-        "observedAt": "2026-10-26",
-        "observedBlock": 26277972,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688873,
         "sources": [
           {
             "label": "Tori mainnet deployments and CCIP configuration",
@@ -317,15 +387,15 @@
         "authorityType": "multisig",
         "routeChecks": {
           "lockboxOrEscrow": "Tori and Chainlink identify Ethereum LockRelease pool 0x6823666fd0869050a0530eb15ba568936234d463 as the canonical escrow; the monad pool getToken() returned its authored trUSD token.",
-          "pausersAdminsUpgraders": "Pool owner() returned 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 at the pinned observation block. Remote peers, numeric rate limits, pool rate-limit-admin delegation and token-level mint/upgrade roles were not fully enumerated; no timelock for this bridge controller is claimed."
+          "pausersAdminsUpgraders": "At monad block 133113891, live pool 0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195 returned owner 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 (3-of-5, same five owners, no modules, zero guard). The same Safe owns the trUSD token and is its CCIP token admin; rate-limit admin is EOA 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. No bridge timelock is established."
         },
-        "capDescription": "Current numeric bridge capacity and the ability to alter it remain unverified.",
-        "canRaiseCap": "unknown",
+        "capDescription": "Every enabled lane among Ethereum, Monad, Pharos, Arbitrum and Solana is limited to 1,500,000 trUSD, refilled over six hours; there is no lane between Pharos and Solana. The Ethereum to Canton lane is limited to 100,000 trUSD. Fast-finality transfers from Ethereum to Monad, Pharos and Arbitrum have a separate 250,000 trUSD limit. The pool owner or the rate-limit admin can change these limits immediately, so they are not an issuance ceiling.",
+        "canRaiseCap": true,
         "failureDomainKeys": [
           "safe:0x0c6bbfd2d5666d44bf28580edeec0263692c8316"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 109541916,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133113891,
         "sources": [
           {
             "label": "Tori mainnet deployments and CCIP configuration",
@@ -336,7 +406,7 @@
             "url": "https://docs.chain.link/ccip/directory/mainnet/token/trUSD"
           }
         ],
-        "evidence": "At monad block 109541916, pool 0xc7692e0501f534b9709406f50c660619967bbf0a returned owner 0x0c6bbfd2d5666d44bf28580edeec0263692c8316; getToken() and typeAndVersion() matched the published pool mapping. The owner Safe returned threshold 3, the same five owners, and no enabled modules. Guard, fallback-handler and module-guard state were not freshly read for this bridge review.",
+        "evidence": "At monad block 133113891, live pool 0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195 returned owner 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 (3-of-5, same five owners, no modules, zero guard). The same Safe owns the trUSD token and is its CCIP token admin; rate-limit admin is EOA 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. No bridge timelock is established.",
         "threshold": 3,
         "signerCount": 5,
         "safe": {
@@ -362,22 +432,24 @@
           "pharos:0x3816102cdaff06e2a5a362ca7f767ccfd2337003"
         ],
         "capabilities": [
-          "admin"
+          "admin",
+          "rate-limit",
+          "peer-config"
         ],
         "controllerChain": "pharos",
         "controllerAddress": "0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64",
         "authorityType": "eoa",
         "routeChecks": {
           "lockboxOrEscrow": "Tori and Chainlink identify Ethereum LockRelease pool 0x6823666fd0869050a0530eb15ba568936234d463 as the canonical escrow; the pharos pool getToken() returned its authored trUSD token.",
-          "pausersAdminsUpgraders": "Pool owner() returned 0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64 at the pinned observation block. Remote peers, numeric rate limits, pool rate-limit-admin delegation and token-level mint/upgrade roles were not fully enumerated; no timelock for this bridge controller is claimed."
+          "pausersAdminsUpgraders": "Pool owner(), token defaultAdmin() and the CCIP TokenAdminRegistry administrator all return 0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64. The rate-limit admin is EOA 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. No timelock covers this bridge controller."
         },
-        "capDescription": "Current numeric bridge capacity and the ability to alter it remain unverified.",
-        "canRaiseCap": "unknown",
+        "capDescription": "Every enabled lane among Ethereum, Monad, Pharos, Arbitrum and Solana is limited to 1,500,000 trUSD, refilled over six hours; there is no lane between Pharos and Solana. The Ethereum to Canton lane is limited to 100,000 trUSD. Fast-finality transfers from Ethereum to Monad, Pharos and Arbitrum have a separate 250,000 trUSD limit. The pool owner or the rate-limit admin can change these limits immediately, so they are not an issuance ceiling.",
+        "canRaiseCap": true,
         "failureDomainKeys": [
           "eoa:0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 19075732,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26307258,
         "sources": [
           {
             "label": "Tori mainnet deployments and CCIP configuration",
@@ -388,7 +460,7 @@
             "url": "https://docs.chain.link/ccip/directory/mainnet/token/trUSD"
           }
         ],
-        "evidence": "At pharos block 19075732, pool 0xab7d93271b693ec5196ccd16639b4c8087d0d2f7 returned owner 0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64; getToken() and typeAndVersion() matched the published pool mapping. The owner had empty code; off-chain key-policy claims are not credited."
+        "evidence": "At pharos block 19075732, pool 0xab7d93271b693ec5196ccd16639b4c8087d0d2f7 returned owner 0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64; getToken() and typeAndVersion() matched the published pool mapping. The owner had empty code; off-chain key-policy claims are not credited. The same EOA holds DEFAULT_ADMIN_ROLE on the Pharos trUSD token (CrossChainToken 2.0.0). It did not hold BURN_MINT_ADMIN_ROLE at Pharos block 26307258, but it can grant that role to itself and then give MINTER_ROLE to any address, with no on-chain delay; maxSupply is 0, meaning uncapped. It is also the CCIP token admin and can repoint the pool. No multisig or timelock is established on chain, and other role holders were not enumerated."
       },
       {
         "id": "trusd-monad-ccip-pool-mint",
@@ -401,16 +473,16 @@
           "bridge-burn"
         ],
         "controllerChain": "monad",
-        "controllerAddress": "0xc7692e0501f534b9709406f50c660619967bbf0a",
+        "controllerAddress": "0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The CCIP token pool can mint the local bridge representation. Current numeric route limits and their mutability remain unverified; no protective cap or delay is credited.",
-        "canRaiseCap": "unknown",
+        "capDescription": "The CCIP token pool can mint the local bridge representation. Each lane is limited to 1,500,000 trUSD, refilled over six hours, and the pool owner or rate-limit admin can change that immediately; no protective cap or delay is credited.",
+        "canRaiseCap": false,
         "failureDomainKeys": [
           "bridge:chainlink-ccip-trusd"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 109541916,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133113891,
         "sources": [
           {
             "label": "Tori mainnet deployments and CCIP configuration",
@@ -421,7 +493,7 @@
             "url": "https://docs.chain.link/ccip/directory/mainnet/token/trUSD"
           }
         ],
-        "evidence": "At monad block 109541916, token 0x770a579ea200784723b31b8668b0773ba80393c9 getMinters() and getBurners() both returned the pool as their sole member: 0xc7692e0501f534b9709406f50c660619967bbf0a. This capability belongs to bridge representation issuance, not native Ethereum ToriMinting. The separately recorded pool-owner control is preserved."
+        "evidence": "At monad block 133113891, token 0x770a579ea200784723b31b8668b0773ba80393c9 getMinters() and getBurners() both returned 0x6f6818c72a7ffc72b2ed90fd7e8df1d17c18b195 as their sole member. The token owner, the 3-of-5 Safe, can change those roles. This capability belongs to bridge representation issuance, not native Ethereum ToriMinting."
       },
       {
         "id": "trusd-pharos-ccip-pool-mint",
@@ -436,8 +508,8 @@
         "controllerAddress": "0xab7d93271b693ec5196ccd16639b4c8087d0d2f7",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The CCIP token pool can mint the local bridge representation. Current numeric route limits and their mutability remain unverified; no protective cap or delay is credited.",
-        "canRaiseCap": "unknown",
+        "capDescription": "The CCIP token pool can mint the local bridge representation. Each lane is limited to 1,500,000 trUSD, refilled over six hours, and the pool owner or rate-limit admin can change that immediately; no protective cap or delay is credited.",
+        "canRaiseCap": false,
         "failureDomainKeys": [
           "bridge:chainlink-ccip-trusd"
         ],
@@ -454,6 +526,331 @@
           }
         ],
         "evidence": "At pharos block 19075732, token 0x3816102cdaff06e2a5a362ca7f767ccfd2337003 hasRole(keccak256(\"MINTER_ROLE\"), pool) returned true: 0xab7d93271b693ec5196ccd16639b4c8087d0d2f7. This capability belongs to bridge representation issuance, not native Ethereum ToriMinting. The separately recorded pool-owner control is preserved."
+      },
+      {
+        "id": "trusd-arbitrum-ccip-pool-owner",
+        "label": "trUSD arbitrum CCIP pool owner",
+        "routeRefs": [
+          "arbitrum:0xdbec7b2f9435d4fcbdf9cfcab626a6eb88b5d0d1"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x0c6bbfd2d5666d44bf28580edeec0263692c8316",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "Pool owner(), token default admin and the CCIP token admin are this Safe. The rate-limit admin is EOA 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. No timelock covers this bridge controller."
+        },
+        "capDescription": "Every enabled lane among Ethereum, Monad, Pharos, Arbitrum and Solana is limited to 1,500,000 trUSD, refilled over six hours; there is no lane between Pharos and Solana. The Ethereum to Canton lane is limited to 100,000 trUSD. Fast-finality transfers from Ethereum to Monad, Pharos and Arbitrum have a separate 250,000 trUSD limit. The pool owner or the rate-limit admin can change these limits immediately, so they are not an issuance ceiling.",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "safe:0x0c6bbfd2d5666d44bf28580edeec0263692c8316"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535797941,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Chainlink trUSD mainnet token directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/trUSD"
+          }
+        ],
+        "evidence": "At arbitrum block 535797941, pool 0x7408e795335952b59086e90f673c28d841989b5c returned owner 0x0c6bbfd2d5666d44bf28580edeec0263692c8316, a 3-of-5 Safe with the same five owners, no modules and a zero guard. The same Safe is default admin of the trUSD token and its CCIP token admin."
+      },
+      {
+        "id": "trusd-arbitrum-ccip-pool-mint",
+        "label": "trUSD arbitrum CCIP pool mint authority",
+        "routeRefs": [
+          "arbitrum:0xdbec7b2f9435d4fcbdf9cfcab626a6eb88b5d0d1"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x7408e795335952b59086e90f673c28d841989b5c",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The CCIP token pool can mint the local bridge representation. Each lane is limited to 1,500,000 trUSD, refilled over six hours, and the pool owner or rate-limit admin can change that immediately; no protective cap or delay is credited.",
+        "canRaiseCap": false,
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip-trusd"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535803692,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Chainlink trUSD mainnet token directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/trUSD"
+          }
+        ],
+        "evidence": "At arbitrum block 535803692, token 0xdbec7b2f9435d4fcbdf9cfcab626a6eb88b5d0d1 hasRole returned true for MINTER_ROLE and BURNER_ROLE on this pool. Other holders of those roles were not enumerated. This capability belongs to bridge representation issuance, not native Ethereum ToriMinting."
+      },
+      {
+        "id": "trusd-ethereum-ccip-rate-admin",
+        "label": "trUSD ethereum CCIP rate-limit admin",
+        "routeRefs": [
+          "ethereum:0xd0580192e98ea6ceb9c7b6191ed2e27560911697"
+        ],
+        "capabilities": [
+          "rate-limit"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688873,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "CCIP rate-limit administrator permissions",
+            "url": "https://docs.chain.link/ccip/evm/concepts/cross-chain-token/rate-limits/inspect-current-rate-limits"
+          }
+        ],
+        "evidence": "getDynamicConfig returns this code-empty address as rateLimitAdmin. The pool owner or this address can change lane limits immediately; only the owner can replace it. This is not native minting authority."
+      },
+      {
+        "id": "trusd-monad-ccip-rate-admin",
+        "label": "trUSD monad CCIP rate-limit admin",
+        "routeRefs": [
+          "monad:0x770a579ea200784723b31b8668b0773ba80393c9"
+        ],
+        "capabilities": [
+          "rate-limit"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 133131435,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "CCIP rate-limit administrator permissions",
+            "url": "https://docs.chain.link/ccip/evm/concepts/cross-chain-token/rate-limits/inspect-current-rate-limits"
+          }
+        ],
+        "evidence": "getDynamicConfig returns this code-empty address as rateLimitAdmin. The pool owner or this address can change lane limits immediately; only the owner can replace it. This is not native minting authority."
+      },
+      {
+        "id": "trusd-pharos-ccip-rate-admin",
+        "label": "trUSD pharos CCIP rate-limit admin",
+        "routeRefs": [
+          "pharos:0x3816102cdaff06e2a5a362ca7f767ccfd2337003"
+        ],
+        "capabilities": [
+          "rate-limit"
+        ],
+        "controllerChain": "pharos",
+        "controllerAddress": "0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26306725,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "CCIP rate-limit administrator permissions",
+            "url": "https://docs.chain.link/ccip/evm/concepts/cross-chain-token/rate-limits/inspect-current-rate-limits"
+          }
+        ],
+        "evidence": "getDynamicConfig returns this code-empty address as rateLimitAdmin. The pool owner or this address can change lane limits immediately; only the owner can replace it. This is not native minting authority."
+      },
+      {
+        "id": "trusd-arbitrum-ccip-rate-admin",
+        "label": "trUSD arbitrum CCIP rate-limit admin",
+        "routeRefs": [
+          "arbitrum:0xdbec7b2f9435d4fcbdf9cfcab626a6eb88b5d0d1"
+        ],
+        "capabilities": [
+          "rate-limit"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535797941,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "CCIP rate-limit administrator permissions",
+            "url": "https://docs.chain.link/ccip/evm/concepts/cross-chain-token/rate-limits/inspect-current-rate-limits"
+          }
+        ],
+        "evidence": "getDynamicConfig returns this code-empty address as rateLimitAdmin. The pool owner or this address can change lane limits immediately; only the owner can replace it. This is not native minting authority."
+      },
+      {
+        "id": "trusd-solana-ccip-pool",
+        "label": "trUSD Solana CCIP pool signer",
+        "routeRefs": [
+          "solana:94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "63nPNXfo5Q7D54N4GX5MnHKsaabaxZ44gjHnhQnUiaan",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "bridge:chainlink-ccip-trusd"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Solana trUSD mint",
+            "url": "https://solscan.io/token/94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x"
+          }
+        ],
+        "evidence": "This account is the signer of CCIP pool k4nWjvErGiXKm9dF66rwo5koxmRDDh18Ja9MBVjhJvD and one of the two signers of the 1-of-2 mint authority multisig GExJkgdv1Syic3Ezi7NezERTmsr2hYuip9bizoxA6BWd. Representation mint/burn is not native Ethereum issuance."
+      },
+      {
+        "id": "trusd-solana-mint-wallet",
+        "label": "trUSD Solana mint wallet",
+        "routeRefs": [
+          "solana:94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "8RHrLMQQqbgPGUQpvrFW1B9njeynhLP87hhCcFGgoR6H",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "controller:8RHrLMQQqbgPGUQpvrFW1B9njeynhLP87hhCcFGgoR6H"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Tori roles and custody disclosure",
+            "url": "https://docs.tori.finance/security/roles.md"
+          },
+          {
+            "label": "Solana trUSD mint",
+            "url": "https://solscan.io/token/94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x"
+          }
+        ],
+        "evidence": "The mint authority is SPL multisig GExJkgdv1Syic3Ezi7NezERTmsr2hYuip9bizoxA6BWd, threshold 1 of 2, whose signers are the CCIP pool signer and this Tori wallet, so the wallet alone can mint without the pool. Tori says its custody policy blocks every transaction; that is not visible on chain."
+      },
+      {
+        "id": "trusd-solana-ccip-owner",
+        "label": "trUSD Solana CCIP pool owner",
+        "routeRefs": [
+          "solana:94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "A2tDj1vNp18qNWymbojcGes57fpDTGTzgMp7Pq2vVCx6",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:A2tDj1vNp18qNWymbojcGes57fpDTGTzgMp7Pq2vVCx6"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Solana trUSD mint",
+            "url": "https://solscan.io/token/94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x"
+          }
+        ],
+        "evidence": "This wallet owns CCIP pool k4nWjvErGiXKm9dF66rwo5koxmRDDh18Ja9MBVjhJvD and is also the freeze authority of the mint. It is a single wallet with no on-chain quorum or timelock."
+      },
+      {
+        "id": "trusd-solana-ccip-rate-admin",
+        "label": "trUSD Solana CCIP rate-limit admin",
+        "routeRefs": [
+          "solana:94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x"
+        ],
+        "capabilities": [
+          "rate-limit"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "6VnSMKmmt7ei6mfrg76q3D2Wtibwc4hwXuBFzJ334PKT",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "controller:6VnSMKmmt7ei6mfrg76q3D2Wtibwc4hwXuBFzJ334PKT"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484763598,
+        "sources": [
+          {
+            "label": "Tori mainnet deployments and CCIP configuration",
+            "url": "https://docs.tori.finance/resources/contracts.md"
+          },
+          {
+            "label": "Solana trUSD mint",
+            "url": "https://solscan.io/token/94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x"
+          }
+        ],
+        "evidence": "This wallet is the rate-limit admin of CCIP pool k4nWjvErGiXKm9dF66rwo5koxmRDDh18Ja9MBVjhJvD. It is a single wallet with no on-chain quorum or timelock."
       }
     ],
     "protocols": [
@@ -465,7 +862,7 @@
           "lockAndMint",
           "burnAndMint"
         ],
-        "note": "Official directory lists Ethereum LockRelease and Monad/Pharos BurnMint pools."
+        "note": "Official directory lists the Ethereum LockRelease pool and Monad, Pharos, Arbitrum and Solana BurnMint pools."
       }
     ]
   }

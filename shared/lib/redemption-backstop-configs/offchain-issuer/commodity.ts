@@ -4,7 +4,6 @@ import {
   documentedVariableFee,
   undisclosedReviewedFee,
   fixedFee,
-  issuerBase,
   commodityIssuerBase,
   sourceRef,
   sourceRefFull,
@@ -154,26 +153,6 @@ const gldtDocs = [
 export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig> = {
   "paxg-paxos": PAXG_REVIEWED_REDEMPTION_TERMS.config,
   "xaut-tether": XAUT_REVIEWED_REDEMPTION_TERMS.config,
-  "xnk-kinka": {
-    ...commodityIssuerBase,
-    ...documentedBoundSupplyFull("2026-05-14"),
-    costModel: undisclosedReviewedFee(
-      "Kinka terms require AML/KYC and issuer approval for exchange; whitepaper describes physical exchange from 321.5 XNK / ten 1 kg bars; public docs reviewed do not publish one fixed redemption fee",
-    ),
-    docs: [
-      sourceRef("Kinka terms", "https://kinka-gold.com/wp-content/uploads/2022/12/Kinka_Terms-of-Use_ver1.pdf", [
-        "route",
-        "fees",
-        "access",
-        "settlement",
-      ]),
-      sourceRefRouteCapacityAccess("Kinka whitepaper", "https://kinka-gold.com/wp-content/uploads/2024/01/Kinka_white-paper_ver2.pdf"),
-    ],
-    notes: [
-      "Modeled route is issuer/GM LLC exchange for physical gold through storage-company desks, not ordinary secondary-market liquidity.",
-      "Reserve coverage remains self-reported plus a weak-live-probe total-supply check unless a public independent attestation feed is found.",
-    ],
-  },
   "xaum-matrixdock": {
     ...commodityIssuerBase,
     ...reviewedDirectRedemptionSupplyFull,
@@ -237,13 +216,13 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
     unresolvedOutputAssetKeys: ["fiat:USD", "stablecoin:identity-unspecified", "physical:XAU"],
     unresolvedOutputDisposition: "reviewed-external",
     costModel: undisclosedReviewedFee(
-      "Public primary issuer materials reviewed do not publish a numeric GLDY fund-redemption fee; definitive offering terms and delivery/conversion charges are not available.",
+      "Streamex's app states a redemption fee of the greater of $500 or the Redemption Fee Rate times the redemption value, net of other redemption costs. The app does not state the rate and refers to the private placement memorandum for details.",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       reviewedAt: "2026-10-07",
-      rationale: "The July 23 issuer release describes secondary-market liquidity and extraordinary fund gates, not funded holder-redemption capacity. USD, unspecified stablecoin and physical-gold alternatives require a binding selected payout; lease roll-off/liquidation timing does not bound final delivered USD. Primary materials publish no numeric fund-redemption fee and definitive offering/delivery/conversion terms are unavailable. Capacity, completed settlement and all-in cost remain withheld.",
+      rationale: "The July 23 issuer release describes secondary-market liquidity and extraordinary fund gates, not funded holder-redemption capacity. USD, unspecified stablecoin and physical-gold alternatives require a binding selected payout; lease roll-off/liquidation timing does not bound final delivered USD. The issuer app states a $500 minimum redemption fee but not the fee rate, and definitive offering/delivery/conversion terms are unavailable. Capacity, completed settlement and all-in cost remain withheld.",
       docs: [sourceRef("Streamex July 23, 2026 fund payout and extraordinary gating disclosure", "https://ir.streamex.com/news-releases/news-release-details/streamex-corp-details-gldys-liquidity-infrastructure-12-million", ["route", "settlement"])],
     },
     docs: [
@@ -255,7 +234,7 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       "GLDY distributes gold-leasing yield, so redemption quality depends on both gold backing and the issuer's leasing/custody program staying current",
       "The fund may pay U.S. dollars, unspecified stablecoins or physical gold. These conditional alternatives require a selected binding payout and its exact valuation; they are not a weighted basket. Wintermute RFQ's USDC output and instant secondary-sale execution do not describe this fund route.",
       "The July 23 disclosure allows extraordinary redemption gates and describes a longest wait of 12 calendar months for lease roll-off/full-fund liquidation. This contingent fund wait is not converted into seconds or treated as a bound on final delivered USD. No fixed funded capacity or full-supply completion is inferred.",
-      "The disclosed roughly $12M liquidity and Wintermute's 1,000-GLDY/$4.5M-per-48h limit describe secondary sales, not this fund's funded redemption capacity. No numeric primary issuer redemption fee is public; the non-primary 2% listing and Chainlink reserve feed are not redemption evidence.",
+      "The disclosed roughly $12M liquidity and Wintermute's 1,000-GLDY/$4.5M-per-48h limit describe secondary sales, not this fund's funded redemption capacity. The issuer app states a $500 minimum redemption fee and possible 90 days' notice (read 2026-12-23) but not the fee rate; the non-primary 2% listing and Chainlink reserve feed are not redemption evidence.",
     ],
   },
   "gldt-gold-dao": {
@@ -469,18 +448,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       "The displayed 5-7 business days remains processing only. Final physical delivery, shipping/insurance charges and spendable-USD cashout remain unbounded; the verified lot does not establish same-notional eligibility.",
     ],
   },
-  "euroe-membrane": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull(REVIEWED_COVERAGE_EXPANSION_AT),
-    settlementModel: "days",
-    costModel: documentedVariableFee(
-      "Legacy EUROe holders redeem 1:1 through Paxos after KYC; the Paxos wind-down notice does not publish a fixed global redemption fee", "documented-variable",
-    ),
-    docs: [
-      sourceRef("Paxos notice for EUROe holders", "https://www.paxos.com/euroe-redemptions", ["route", "capacity", "fees", "access", "settlement"]),
-    ],
-    notes: ["Paxos now offers redemption only for legacy EUROe holders, with EUR paid by SEPA or bank transfer after KYC and no published receipt deadline."],
-  },
   "xauh-herculis": {
     ...commodityIssuerBase,
     ...documentedBoundSupplyFull("2026-11-27"),
@@ -673,7 +640,7 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       feeComponents: [{ currency: "USD", terms: { flatAmount: 200 } }],
     },
     docs: [
-      sourceRefFull("Doma General Terms and Conditions v3.0 (redemption rules and Schedule A fees)", "https://doma.io/terms-of-service"),
+      sourceRefFull("Doma General Terms and Conditions v4.0 (redemption rules and Schedule A fees)", "https://doma.io/terms-of-service"),
       sourceRef("Doma Reserve Policy v2.0 (backing and redemption release)", "https://doma.io/reserve-policy", ["route", "capacity"]),
       sourceRef("Doma public fee schedule API", "https://api.doma.io/api/public/fees", ["fees"]),
       sourceRef("Doma physical redemption mechanics", "https://doma.io/blog/how-physical-redemption-works", ["route", "access", "settlement"]),
@@ -735,7 +702,7 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       feeComponents: [{ currency: "USD", terms: { flatAmount: 200 } }],
     },
     docs: [
-      sourceRefFull("Doma General Terms and Conditions v3.0 (redemption rules and Schedule A fees)", "https://doma.io/terms-of-service"),
+      sourceRefFull("Doma General Terms and Conditions v4.0 (redemption rules and Schedule A fees)", "https://doma.io/terms-of-service"),
       sourceRef("Doma Reserve Policy v2.0 (backing and redemption release)", "https://doma.io/reserve-policy", ["route", "capacity"]),
       sourceRef("Doma public fee schedule API", "https://api.doma.io/api/public/fees", ["fees"]),
       sourceRef("Doma physical redemption mechanics", "https://doma.io/blog/how-physical-redemption-works", ["route", "access", "settlement"]),

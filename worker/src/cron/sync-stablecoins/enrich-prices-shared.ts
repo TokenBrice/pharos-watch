@@ -68,10 +68,10 @@ export function applyResolvedPrice(
   confidence: PriceConfidence,
   updatedAtSec: number | null = Math.floor(Date.now() / 1000),
   observedAtMode: PriceObservedAtMode = "local_fetch",
+  syncedAtSec: number = Math.floor(Date.now() / 1000),
 ): void {
   asset.price = price;
-  const syncedAt = updatedAtSec ?? Math.floor(Date.now() / 1000);
-  stampPriceMetadata(asset, source, confidence, updatedAtSec, observedAtMode, [source], undefined, syncedAt, source);
+  stampPriceMetadata(asset, source, confidence, updatedAtSec, observedAtMode, [source], undefined, syncedAtSec, source);
 }
 
 // DefiLlama returns the literal string "wrong" as the geckoId for assets whose

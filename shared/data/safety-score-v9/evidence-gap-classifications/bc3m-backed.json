@@ -1,0 +1,342 @@
+{
+  "entries": [
+    {
+      "_order": 797,
+      "id": "rs-086-bc3m-backed-exit-settlement-20261029",
+      "assetId": "bc3m-backed",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:bc3m-backed:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:34:00Z",
+      "reviewer": "SprintRS086 research sprint 2026-10-29 (RS-086)",
+      "sourcesRefs": [
+        "source:645cfa44ed9e5c2df17d4792",
+        "source:3c54278f7baf1d6a44655014",
+        "source:3f68928b22700f5c2637ffc4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c5f4daba5f8c1fc1eeef04a2",
+        "surface:b67b6fedbcfeb3f8208295bb",
+        "surface:f9327d0b564ff560f0270d98"
+      ],
+      "rationale": "The exact settlementSlaSec for final bC3M redemption proceeds is not disclosed. The applicable base prospectus bounds the issuer's internal redemption steps at T+5 business days (deactivation, collateral liquidation, redemption-amount calculation and payout instruction), and separately permits postponement of the fixing and/or payment of the Redemption Amount by as many business days as the issuer determines necessary under prevailing market conditions, so no finite final-receipt SLA exists. The current product page confirms redemption is supported for existing holders but publishes no settlement window, queue depth or deadline. The legal-documentation landing page renders only the jurisdiction disclaimer without the product documents. This entry rebinds the prior finding uw-bc3m-backed-0fe86a7c3cd04e82 (2026-10-03, route generation ef133b3f-...) to the captured route key with a 2026-10-29 observation of the same dated prospectus."
+    },
+    {
+      "_order": 798,
+      "id": "uw-bc3m-backed-d52d3adf7e9860f3",
+      "assetId": "bc3m-backed",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:5b88ab39ffe7a05d24df56b5",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R46)",
+      "sourcesRefs": [
+        "source:8e07d30c511fde5dbee31fe5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c5f4daba5f8c1fc1eeef04a2",
+        "surface:b67b6fedbcfeb3f8208295bb",
+        "surface:f9327d0b564ff560f0270d98",
+        "surface:f4ea7096d3238131bdacd53a",
+        "surface:481a5d3d92dfcebc79314a31",
+        "surface:8c15aee552d608c263193864",
+        "surface:4e26b1eb112aabbe67fe6b74"
+      ],
+      "rationale": "No exact whole ETF-share reserve liquidityHorizon is published. Primary orders normally settle J+2, regulations allow five days after valuation and up to 30 days in exceptional asset sales; gates and temporary suspension occur before final payment. These conditional schedules do not bound the entire bC3M backing slice under all admitted restrictions."
+    },
+    {
+      "_order": 799,
+      "id": "uw-bc3m-backed-0dac2ca6802cc7d1",
+      "assetId": "bc3m-backed",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:5b88ab39ffe7a05d24df56b5",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R46)",
+      "sourcesRefs": [
+        "source:b051672d432b54a6f1877a04"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c5f4daba5f8c1fc1eeef04a2",
+        "surface:b67b6fedbcfeb3f8208295bb",
+        "surface:f9327d0b564ff560f0270d98",
+        "surface:f4ea7096d3238131bdacd53a",
+        "surface:481a5d3d92dfcebc79314a31",
+        "surface:8c15aee552d608c263193864",
+        "surface:4e26b1eb112aabbe67fe6b74"
+      ],
+      "rationale": "No finite maximum maturityDaysMax of the fund-share claim is disclosed. This is a fund-share reserve, not individual bills: the 0–6 month index mandate is not share maturity. The fund has a 99-year organizational life expressly subject to extension, so neither 180 days nor a conversion of 99 years is a hard share-claim maximum."
+    },
+    {
+      "_order": 1564,
+      "id": "rs-086-bc3m-backed-oracle-profile-20261029",
+      "assetId": "bc3m-backed",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:34:00Z",
+      "reviewer": "SprintRS086 research sprint 2026-10-29 (RS-086)",
+      "sourcesRefs": [
+        "source:9e73bdd3ee0ef2a5d1a3329a",
+        "source:a8df8b5772a1367f9353bb6d",
+        "source:157f78e0375bdc605824871b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c5f4daba5f8c1fc1eeef04a2",
+        "surface:b67b6fedbcfeb3f8208295bb",
+        "surface:c7648568bd45315a051e5477",
+        "surface:f9327d0b564ff560f0270d98"
+      ],
+      "rationale": "The complete oracle economic-control profile for bC3M is not published. The issuer's product page and base prospectus state only that the token tracks the Amundi GOVIES 0-6 Months ETF and that the Issuer itself values the products from Reference Sources (exchange prices or the underlying issuers' net asset values); no feed provider, feed identifier, aggregator, heartbeat, staleness or deviation bound, fallback sequence or privileged-pricing authority is published, and no branch inventory identifies which downstream markets consume a bC3M price. A pinned Ethereum read at block 26238162 does find a single deployed contract at 0x83Ec02059F686E747392A22ddfED7833bA0d7cE3 that self-describes as \"bC3M Price Feed\" and returns round 920 with answer 126.20 at updatedAt 2026-04-23T09:42:01Z, but it exposes no aggregator() (the call reverts) and publishes no operator or updater identity, so it cannot establish the profile's tier or branch applicability without inference. The risk page treats pricing solely as issuer valuation and names no oracle contract. Asserting a topology from the deployed artifact would be inference, so the profile remains an issuer nondisclosure."
+    },
+    {
+      "_order": 1996,
+      "id": "xnd-20261106-bc3m-backed-capacity",
+      "assetId": "bc3m-backed",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:bc3m-backed:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:79ea80e9b9208922fcd195c1",
+        "source:4802386105353e242c87435c",
+        "source:04531e802378802eefe79508"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c5f4daba5f8c1fc1eeef04a2",
+        "surface:b1aca5429f6fc796c53260df",
+        "surface:c9c989f98f9de8570808553e",
+        "surface:f9327d0b564ff560f0270d98",
+        "surface:e477e94f2b57caa6b2eb7474"
+      ],
+      "rationale": "The exact bC3M issuer rail remains open to existing holders during issuance wind-down. The prospectus describes T+5 collateral-liquidation/payout instructions and disruption postponement, not a completed-payment SLA. The later supplement’s group financial support does not guarantee product obligations or allocate an executable bC3M redemption facility. No reviewed surface publishes a holder executable amount, quantitative redemption limit or committed completion bound; collateral and issuer financing are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 877,
+      "id": "source:8e07d30c511fde5dbee31fe5",
+      "value": {
+        "url": "https://www.amundi.fr/fr_part/dl/doc/prospectus/FR0010754200/FRA/FRA",
+        "observedAt": "2026-10-03T23:02:12Z",
+        "datumAsOf": "2026-04-16",
+        "location": "Règlement Article 3, p.29",
+        "excerpt": "le rachat par le Fonds de ses parts, comme l’émission de parts nouvelles, peuvent être suspendus",
+        "assertion": "Five-day post-valuation settlement can extend to 30 days, and redemptions can also be suspended; no whole-slice unconditional horizon."
+      }
+    },
+    {
+      "_order": 878,
+      "id": "source:b051672d432b54a6f1877a04",
+      "value": {
+        "url": "https://www.amundi.fr/fr_part/dl/doc/prospectus/FR0010754200/FRA/FRA",
+        "observedAt": "2026-10-03T23:02:12Z",
+        "datumAsOf": "2026-04-16",
+        "location": "Règlement Article 1, p.28",
+        "excerpt": "La durée du Fonds est de 99 ans à compter de sa création, sauf dans les cas de dissolution anticipée ou de la prorogation prévue au présent règlement.",
+        "assertion": "Fund duration can be extended and is not a nonextendable maximum maturity of its shares; 0–6 months is the bond-index mandate."
+      }
+    },
+    {
+      "_order": 2186,
+      "id": "source:645cfa44ed9e5c2df17d4792",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/655f3efc4be468487052e35a/6a748b81c9b1aca19a11c102_Backed_Assets_Base%20Prospectus_20260727.pdf",
+        "observedAt": "2026-10-29T19:16:00Z",
+        "datumAsOf": "2026-05-08",
+        "location": "Section VI.v.c Settlement (redemption process)",
+        "excerpt": "Until the fifth Business Day following the receipt of the Investor's Products (i.e. T+5), or such earlier date as the Issuer may determine in the event the Issuer elects to pre-finance the redemption, the Issuer",
+        "assertion": "T+5 bounds the issuer's deactivation, liquidation, calculation and payout-instruction steps; it is not a final bank-receipt deadline."
+      }
+    },
+    {
+      "_order": 2187,
+      "id": "source:3c54278f7baf1d6a44655014",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/655f3efc4be468487052e35a/6a748b81c9b1aca19a11c102_Backed_Assets_Base%20Prospectus_20260727.pdf",
+        "observedAt": "2026-10-29T19:16:00Z",
+        "datumAsOf": "2026-05-08",
+        "location": "Section VIII.ii.b Underlying Illiquidity",
+        "excerpt": "May postpone the determination (fixing) and/or the payment of the relevant Redemption Amount accordingly by such number of Business Days necessary to account for such prevailing market conditions as determined by the Issuer.",
+        "assertion": "Payment may be postponed by an issuer-determined number of business days with no finite cap, so the terms impose no maximum settlement interval."
+      }
+    },
+    {
+      "_order": 2188,
+      "id": "source:3f68928b22700f5c2637ffc4",
+      "value": {
+        "url": "https://assets.backed.fi/products/bc3m",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2025-05-30",
+        "location": "Product page banner",
+        "excerpt": "bTokens are no longer available for new issuance. Redemption is fully supported for existing holders.",
+        "assertion": "The product page confirms redemption remains available during wind-down but publishes no settlement window, queue depth, daily limit or completion deadline."
+      }
+    },
+    {
+      "_order": 2189,
+      "id": "source:9e73bdd3ee0ef2a5d1a3329a",
+      "value": {
+        "url": "https://assets.backed.fi/products/bc3m",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2025-05-30",
+        "location": "Investment Objective",
+        "excerpt": "bC3M tracks the price of the Amundi ETF GOVIES 0-6 Months EUROMTS Investment Grade UCITS ETF (the underlying).",
+        "assertion": "The issuer publishes the tracking relationship and no price-feed provider, aggregator, heartbeat or deviation bound for bC3M."
+      }
+    },
+    {
+      "_order": 2190,
+      "id": "source:a8df8b5772a1367f9353bb6d",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/655f3efc4be468487052e35a/6a748b81c9b1aca19a11c102_Backed_Assets_Base%20Prospectus_20260727.pdf",
+        "observedAt": "2026-10-29T19:16:00Z",
+        "datumAsOf": "2026-05-08",
+        "location": "Section XI / Terms and Conditions, valuation by Reference Sources",
+        "excerpt": "and valuations will be made by the Issuer based on prices issued by the exchange(s) or quotation system(s), or also net asset values issued by the issuers of the Underlying and Underlying Components and Collateral, all as specified in the Final Terms",
+        "assertion": "Valuation authority is the Issuer reading exchange prices or the underlying's NAV; the prospectus publishes no oracle feed, operator, update cadence or consumer-branch inventory."
+      }
+    },
+    {
+      "_order": 2191,
+      "id": "source:157f78e0375bdc605824871b",
+      "value": {
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-29T19:22:32Z",
+        "datumAsOf": "2026-10-21T03:04:47Z",
+        "location": "Ethereum block 26238162, hash 0x9e4d978f601fb8740fdcec4336d17dfeeca506adefa0729ef9b7d5c8bfcafe41; eth_call on 0x83Ec02059F686E747392A22ddfED7833bA0d7cE3: description()=0x...6243334d2050726963652046656564, latestRoundData()=0x398/0x2f035eb00/0x69e9e969/0x69e9e969/0x398, aggregator() reverts",
+        "excerpt": "description() = \"bC3M Price Feed\"; latestRoundData() = roundId 920, answer 12620000000 (8 decimals), startedAt=updatedAt=1776937321 (2026-04-23T09:42:01Z), answeredInRound 920",
+        "assertion": "One self-described bC3M price feed exists on Ethereum and is stale since 2026-04-23; it exposes no aggregator and names no operator, so its provenance, update conditions and consumer markets are unresolved."
+      }
+    },
+    {
+      "_order": 2714,
+      "id": "source:79ea80e9b9208922fcd195c1",
+      "value": {
+        "url": "https://assets.backed.fi/products/bc3m",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "Product banner and Product Details",
+        "excerpt": "Redemption is fully supported for existing holders.",
+        "assertion": "The exact bC3M product page identifies Backed Assets (JE) Limited, distinguishes issuance wind-down from continued holder redemption, and publishes no capacity amount."
+      }
+    },
+    {
+      "_order": 2715,
+      "id": "source:4802386105353e242c87435c",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/655f3efc4be468487052e35a/6a748b81c9b1aca19a11c102_Backed_Assets_Base%20Prospectus_20260727.pdf",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2026-05-08",
+        "location": "3.15 redemption procedure, page 79; Terms XI, page 121",
+        "excerpt": "Instructs the Paying Account Provider to pay out the Redemption Amount",
+        "assertion": "The prospectus’s T+5 procedure covers instruction of payout after collateral liquidation, rather than a committed completed-payment bound; payment obligations can also be postponed for disruption."
+      }
+    },
+    {
+      "_order": 2716,
+      "id": "source:04531e802378802eefe79508",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/655f3efc4be468487052e35a/6abfbbd3fa37ee09ecfc3e34_Backed%20Assets%20Base%20Prospectus%20-%20Second%20Supplement%2029%20September%202026.pdf",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2026-09-29",
+        "location": "Going concern risk and loan facility disclosures",
+        "excerpt": "Neither Payward nor PEL has guaranteed the Issuer’s obligations under the Products",
+        "assertion": "The supplement describes financial support and group liquidity provisioning but does not guarantee the issuer’s product obligations or publish bC3M-holder executable capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2221,
+      "id": "surface:c5f4daba5f8c1fc1eeef04a2",
+      "value": "https://assets.backed.fi/products/bc3m"
+    },
+    {
+      "_order": 2222,
+      "id": "surface:b67b6fedbcfeb3f8208295bb",
+      "value": "https://assets.backed.fi/legal-documentation"
+    },
+    {
+      "_order": 2223,
+      "id": "surface:f9327d0b564ff560f0270d98",
+      "value": "https://cdn.prod.website-files.com/655f3efc4be468487052e35a/6a748b81c9b1aca19a11c102_Backed_Assets_Base%20Prospectus_20260727.pdf"
+    },
+    {
+      "_order": 2224,
+      "id": "surface:f4ea7096d3238131bdacd53a",
+      "value": "https://backed.fi/news-updates/the-future-is-xstocks-upgrading-btokens"
+    },
+    {
+      "_order": 2225,
+      "id": "surface:481a5d3d92dfcebc79314a31",
+      "value": "https://www.amundi.fr/fr_part/dl/doc/prospectus/FR0010754200/FRA/FRA"
+    },
+    {
+      "_order": 2226,
+      "id": "surface:8c15aee552d608c263193864",
+      "value": "https://www.amundietf.it/pdfDocuments/annual-report/FR0010754200/ENG/20250630"
+    },
+    {
+      "_order": 2227,
+      "id": "surface:4e26b1eb112aabbe67fe6b74",
+      "value": "https://eth.blockscout.com/tx/0xed24a874126443f07e7976ea89d84499999346ef574b78d4b2dd3daf9bb84128"
+    },
+    {
+      "_order": 3213,
+      "id": "surface:c7648568bd45315a051e5477",
+      "value": "https://backed.fi/news-updates/chainlink-price-feeds"
+    },
+    {
+      "_order": 3488,
+      "id": "surface:b1aca5429f6fc796c53260df",
+      "value": "https://assets.backed.fi/products"
+    },
+    {
+      "_order": 3489,
+      "id": "surface:c9c989f98f9de8570808553e",
+      "value": "https://docs.backed.fi/backed-platform/issuance-and-redemption/redemption"
+    },
+    {
+      "_order": 3490,
+      "id": "surface:e477e94f2b57caa6b2eb7474",
+      "value": "https://cdn.prod.website-files.com/655f3efc4be468487052e35a/6abfbbd3fa37ee09ecfc3e34_Backed%20Assets%20Base%20Prospectus%20-%20Second%20Supplement%2029%20September%202026.pdf"
+    }
+  ]
+}

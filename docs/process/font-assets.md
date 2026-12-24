@@ -42,9 +42,3 @@ Two gaps follow from that, and both need operator discipline:
 
 - `--check` does not verify that the committed subset matches the current allowlist or that the allowlist covers every glyph a digest headline can mount. Review new headline codepoints against the allowlist; editing the allowlist means re-running `npm run subset:fonts` and committing the output in the same change.
 - Nothing runs `--check` automatically. It is not registered with `check:generated-artifacts` and no workflow calls it, so it catches drift only when an operator runs it deliberately.
-
-## Licensed Whyte Webfonts (`npm run install:whyte-fonts`)
-
-`npm run install:whyte-fonts -- /path/to/dinamo-order.zip` extracts the ABC Whyte Inktrap woff2 entries named in `scripts/maintenance/install-whyte-fonts.ts` into `public/fonts/abc-whyte-inktrap/`. It needs `unzip` on PATH and exits nonzero on a missing zip or entry. Extraction is incremental: a later missing entry leaves earlier extracted files in place.
-
-The Dinamo license permits WOFF2 `@font-face` on the licensed domain but not the font files in a public repository, so the output directory is gitignored and this command stages local files only. Staging the files does not enable them: the production display face stays the tracked Bricolage Grotesque face in `src/lib/fonts/redesign.ts`, and a clean build emits no reference to Whyte. Switching to Whyte would require a deploy that provisions the files on the serving origin as well as a CSS change.

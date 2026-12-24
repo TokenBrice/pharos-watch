@@ -206,19 +206,6 @@ export function assessYieldBenchmarkRate(
 }
 
 /**
- * Whether a freshly parsed market rate may replace the published benchmark
- * without a confirmation. A rejected rate keeps the previous retained value and
- * names `<key>-rate-out-of-band` in run metadata.
- */
-export function isYieldBenchmarkRatePlausible(
-  key: YieldBenchmarkKey,
-  rate: number,
-  previousMarketRate: number | null | undefined,
-): boolean {
-  return assessYieldBenchmarkRate(key, rate, previousMarketRate).accepted;
-}
-
-/**
  * Age of a benchmark's own observation at `nowSec`. `null` when the entry
  * carries no parseable observation date. Small clock skew is tolerated, but a
  * farther-future observation returns a negative age so callers fail closed.

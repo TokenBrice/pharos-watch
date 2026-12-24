@@ -12,7 +12,6 @@ import {
   buildSafetyScoreV9ReviewedStandaloneReserveRows as standaloneRows,
   type V9ExtensionRegistryMeta,
 } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromFixedInput as compileFacts } from "../safety-score-v9/fact-set";
 import { computeSafetyScoreV9ReserveExposureKey } from "../safety-score-v9/fact-set-schema";
 import {
   buildSafetyScoreV9ReserveClassifications as reserveClassifications,
@@ -46,6 +45,7 @@ import usdoReserveEnvelope from "@shared/data/stablecoins/domains/reserves/usdo-
 import yldsCoin from "@shared/data/stablecoins/coins/ylds-figure.json";
 import yldsReserveEnvelope from "@shared/data/stablecoins/domains/reserves/ylds-figure.json";
 import { reviewPin, reviewSource } from "./safety-score-v9-fact-builders.test-support";
+import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
 const CLOCK_SEC = Date.UTC(2026, 6, 14) / 1_000;
 const DEPENDENCY_CLOCK_SEC = Date.UTC(2026, 7, 20) / 1_000;
@@ -75,11 +75,11 @@ it("uses Saturn classifications without granting a static book any scoring weigh
 
 it.each([
   ["frax-frax", /^(Legacy FRAX \(|sFRAX$|LFRAX$)/],
-  ["usdu-usdu-finance", /^(Morpho USDU Core|USDU constituent|TermMax)/],
+  ["usdu-usdu-finance", /^(Curve LP in USDU|Morpho USDU Core)/],
 ] as const)("marks only the reconciled own-liability rows for %s", (id, ownName) => {
   const meta = TRACKED_META_BY_ID.get(id)!;
   const rows = meta.reserves!;
-  const classifications = reviewedClassifications(rows, meta, Date.UTC(2026, 10, 20) / 1_000, undefined, true);
+  const classifications = reviewedClassifications(rows, meta, Date.UTC(2026, 11, 23) / 1_000, undefined, true);
   const marked = new Set(classifications.filter(row => row.trackedAssetDisposition === "own-liability").map(row => row.exposureKey));
   const own = rows.filter(row => marked.has(computeSafetyScoreV9ReserveExposureKey(row)));
   expect(own.length).toBeGreaterThan(0);
@@ -753,6 +753,16 @@ describe("reviewed curated reserve admission", () => {
     fallbackMeta.liveReservesConfig = LIVE_RESERVES_CONFIG;
 
     expect(curatedFallbackRows(fallbackMeta, CLOCK_SEC)).toMatchObject({
+      evidenceClass: "static-validated",
+      provenance: "curated-fallback",
+      rows,
+    });
+    const retiredAdapterMeta = reviewedMeta(rows);
+    retiredAdapterMeta.liveReservesConfig = {
+      ...LIVE_RESERVES_CONFIG,
+      adapter: "frnt-ledgerlens" as unknown as typeof LIVE_RESERVES_CONFIG.adapter,
+    };
+    expect(curatedFallbackRows(retiredAdapterMeta, CLOCK_SEC)).toMatchObject({
       evidenceClass: "static-validated",
       provenance: "curated-fallback",
       rows,

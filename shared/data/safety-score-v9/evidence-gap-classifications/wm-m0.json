@@ -1,0 +1,341 @@
+{
+  "entries": [
+    {
+      "_order": 64,
+      "id": "uw-wm-m0-846e60bc3e5fda8e",
+      "assetId": "wm-m0",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cd90caea07dec56c93f5e7e6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:48Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R43)",
+      "sourcesRefs": [
+        "source:99df3f199d4f4f6626b7c31c",
+        "source:809a21dd2496988567f09672"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c67c50042368630a396ac56",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:97841ced98c7368747fab971",
+        "surface:c6a48d8eaad1ae23d134fa06",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:660eb83fabab27708b4139d8",
+        "surface:f075c14a055cbf149e0db5a5",
+        "surface:8df05255e8cf47188e9a9148",
+        "surface:27e5204b918e6c03113a861d",
+        "surface:ddaa5b21ae0b392194f95e4c",
+        "surface:51bdaabf91e73551c20411df"
+      ],
+      "rationale": "No current whole-slice maximum liquidity horizon for M held by wM is published on the searched surfaces. Historical T+1 minter redemption is not an all-minter/full-position guarantee. Wrapper code adds facility, pause and freeze conditions; atomic unwrap to M is not unrestricted realization at known USD value. No immediate/one-day bound is inferred."
+    },
+    {
+      "_order": 1103,
+      "id": "campaign-lane03-wm-plasma-incident-state-20261009",
+      "assetId": "wm-m0",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wm-m0:08ec2cfecca424108f10",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "plasma:0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:37Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane03M0)",
+      "sourcesRefs": [
+        "source:eea92829555076041800a180",
+        "source:d2c21edff6c12db965f67ee2",
+        "source:65bc6e47f3d112d2c9963313"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a8816ee113ccbadacf4dea98",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:f2db9991ded487c7a0903dbb",
+        "surface:a15f8ddad02b7f0825daf6ef"
+      ],
+      "rationale": "Reviewed issuer Portal V2 security/roles, deployment directory and audit index do not disclose a current deployed incident-state determination for the plasma wM route or this exact control, including whether any historical incidents are active or resolved. The published material describes design and code audits, not a complete deployed incident register. This C assertion is limited to issuer incident-state disclosure; it grants no incident-free finding, does not convert missing archive/indexer history into issuer silence, and does not certify the historical ingress/receipt census."
+    },
+    {
+      "_order": 1104,
+      "id": "campaign-lane03-wm-monad-incident-state-20261009",
+      "assetId": "wm-m0",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wm-m0:6cd0fe814ed8683b075b",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "monad:0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:37Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane03M0)",
+      "sourcesRefs": [
+        "source:8ae91963d3e27acf224c1df3",
+        "source:eed8298f13b7cbe46fa9cf49",
+        "source:65bc6e47f3d112d2c9963313"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a8816ee113ccbadacf4dea98",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:f2db9991ded487c7a0903dbb",
+        "surface:a15f8ddad02b7f0825daf6ef"
+      ],
+      "rationale": "Reviewed issuer Portal V2 security/roles, deployment directory and audit index do not disclose a current deployed incident-state determination for the monad wM route or this exact control, including whether any historical incidents are active or resolved. The published material describes design and code audits, not a complete deployed incident register. This C assertion is limited to issuer incident-state disclosure; it grants no incident-free finding, does not convert missing archive/indexer history into issuer silence, and does not certify the historical ingress/receipt census."
+    },
+    {
+      "_order": 1105,
+      "id": "campaign-lane03-wm-citrea-incident-state-20261009",
+      "assetId": "wm-m0",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wm-m0:83ebdd0037a14c1f2196",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "citrea:0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:37Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane03M0)",
+      "sourcesRefs": [
+        "source:b39594abd74f44a1684322d2",
+        "source:cf80226c7d1ceffc63a3829e",
+        "source:65bc6e47f3d112d2c9963313"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a8816ee113ccbadacf4dea98",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:f2db9991ded487c7a0903dbb",
+        "surface:a15f8ddad02b7f0825daf6ef"
+      ],
+      "rationale": "Reviewed issuer Portal V2 security/roles, deployment directory and audit index do not disclose a current deployed incident-state determination for the citrea wM route or this exact control, including whether any historical incidents are active or resolved. The published material describes design and code audits, not a complete deployed incident register. This C assertion is limited to issuer incident-state disclosure; it grants no incident-free finding, does not convert missing archive/indexer history into issuer silence, and does not certify the historical ingress/receipt census."
+    },
+    {
+      "_order": 1106,
+      "id": "campaign-lane03-wm-hyperevm-incident-state-20261009",
+      "assetId": "wm-m0",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wm-m0:941e529f23479965123e",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "hyperevm:0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:37Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane03M0)",
+      "sourcesRefs": [
+        "source:2c59511b71617e05d8c90812",
+        "source:77a9cb4c6146f8303c23adda",
+        "source:65bc6e47f3d112d2c9963313"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a8816ee113ccbadacf4dea98",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:f2db9991ded487c7a0903dbb",
+        "surface:a15f8ddad02b7f0825daf6ef"
+      ],
+      "rationale": "Reviewed issuer Portal V2 security/roles, deployment directory and audit index do not disclose a current deployed incident-state determination for the hyperevm wM route or this exact control, including whether any historical incidents are active or resolved. The published material describes design and code audits, not a complete deployed incident register. This C assertion is limited to issuer incident-state disclosure; it grants no incident-free finding, does not convert missing archive/indexer history into issuer silence, and does not certify the historical ingress/receipt census."
+    },
+    {
+      "_order": 1625,
+      "id": "rs2-003-wm-m0-solana-incident-state-20261030",
+      "assetId": "wm-m0",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wm-m0:74fe9ef548130b00e222",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:mzeroXDoBpRVhnEXBra27qzAMdxgpWVY3DzQW7xMVJp",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:16Z",
+      "reviewer": "RS2-003 research sprint 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:03b65a3890293e954ab311d5",
+        "source:5e5b7eb15f724b3c016fef49",
+        "source:76e2d6a812884baa04be3e51"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a8816ee113ccbadacf4dea98",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:f2db9991ded487c7a0903dbb"
+      ],
+      "rationale": "Reviewed M0's Portal V2 documentation, platform deployment directory and audit index on 2026-10-30. Portal V2 documents independent pause controls ('Sending and receiving can be paused separately, allowing partial operation during incidents'), the Admin/Pauser/Operator role split, per-spoke principal accounting and the connected-spoke switch; the deployment directory pins the exact Solana Wrapped M token mzeroXDoBpRVhnEXBra27qzAMdxgpWVY3DzQW7xMVJp with its Portal, Transceiver and Quoter; the audit index lists Solana M0-Extensions and Multichain V2/Portal V2 reports. None of them publishes a current deployed incident-state determination for the solana wM route or control bridge-meta:wm-m0:74fe9ef548130b00e222, including whether any historical incident is active or resolved, or a route-scoped pause history. The same issuer surfaces were reviewed for seven sibling wM routes on 2026-10-09. This C assertion is limited to issuer incident-state disclosure; it grants no incident-free finding and does not certify historical ingress/receipt census."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1113,
+      "id": "source:eea92829555076041800a180",
+      "value": {
+        "url": "https://docs.m0.org/protocol/portal-v2",
+        "observedAt": "2026-10-09T10:35:37Z",
+        "datumAsOf": null,
+        "location": "Roles and Permissions; Security",
+        "excerpt": "Independent pause controls - Sending and receiving can be paused separately, allowing partial operation during incidents.",
+        "assertion": "This design statement does not determine the current incident state of plasma:0x437cc33344a0b27a429f795ff6b469c72698b291 or bridge-meta:wm-m0:08ec2cfecca424108f10."
+      }
+    },
+    {
+      "_order": 1114,
+      "id": "source:d2c21edff6c12db965f67ee2",
+      "value": {
+        "url": "https://docs.m0.org/resources/addresses/m0-platform",
+        "observedAt": "2026-10-09T10:35:37Z",
+        "datumAsOf": null,
+        "location": "plasma platform deployment table",
+        "excerpt": "Contract addresses for the M0 platform, TTG governance, and Wrapped M across all supported chains.",
+        "assertion": "The directory identifies deployed token/Portal contracts; it does not disclose an active/resolved incident determination for the reviewed control."
+      }
+    },
+    {
+      "_order": 1115,
+      "id": "source:65bc6e47f3d112d2c9963313",
+      "value": {
+        "url": "https://docs.m0.org/resources/audits",
+        "observedAt": "2026-10-09T10:35:37Z",
+        "datumAsOf": null,
+        "location": "Multichain V2; Wrapped M",
+        "excerpt": "Multichain V2, the next generation of M0's cross-chain infrastructure, underwent comprehensive security audits by leading firms.",
+        "assertion": "Listed security engagements are code-review evidence, not a deployed incident-state register or incident-free certification."
+      }
+    },
+    {
+      "_order": 1116,
+      "id": "source:8ae91963d3e27acf224c1df3",
+      "value": {
+        "url": "https://docs.m0.org/protocol/portal-v2",
+        "observedAt": "2026-10-09T10:35:37Z",
+        "datumAsOf": null,
+        "location": "Roles and Permissions; Security",
+        "excerpt": "Independent pause controls - Sending and receiving can be paused separately, allowing partial operation during incidents.",
+        "assertion": "This design statement does not determine the current incident state of monad:0x437cc33344a0b27a429f795ff6b469c72698b291 or bridge-meta:wm-m0:6cd0fe814ed8683b075b."
+      }
+    },
+    {
+      "_order": 1117,
+      "id": "source:eed8298f13b7cbe46fa9cf49",
+      "value": {
+        "url": "https://docs.m0.org/resources/addresses/m0-platform",
+        "observedAt": "2026-10-09T10:35:37Z",
+        "datumAsOf": null,
+        "location": "monad platform deployment table",
+        "excerpt": "Contract addresses for the M0 platform, TTG governance, and Wrapped M across all supported chains.",
+        "assertion": "The directory identifies deployed token/Portal contracts; it does not disclose an active/resolved incident determination for the reviewed control."
+      }
+    },
+    {
+      "_order": 1120,
+      "id": "source:b39594abd74f44a1684322d2",
+      "value": {
+        "url": "https://docs.m0.org/protocol/portal-v2",
+        "observedAt": "2026-10-09T10:35:37Z",
+        "datumAsOf": null,
+        "location": "Roles and Permissions; Security",
+        "excerpt": "Independent pause controls - Sending and receiving can be paused separately, allowing partial operation during incidents.",
+        "assertion": "This design statement does not determine the current incident state of citrea:0x437cc33344a0b27a429f795ff6b469c72698b291 or bridge-meta:wm-m0:83ebdd0037a14c1f2196."
+      }
+    },
+    {
+      "_order": 1121,
+      "id": "source:cf80226c7d1ceffc63a3829e",
+      "value": {
+        "url": "https://docs.m0.org/resources/addresses/m0-platform",
+        "observedAt": "2026-10-09T10:35:37Z",
+        "datumAsOf": null,
+        "location": "citrea platform deployment table",
+        "excerpt": "Contract addresses for the M0 platform, TTG governance, and Wrapped M across all supported chains.",
+        "assertion": "The directory identifies deployed token/Portal contracts; it does not disclose an active/resolved incident determination for the reviewed control."
+      }
+    },
+    {
+      "_order": 1122,
+      "id": "source:2c59511b71617e05d8c90812",
+      "value": {
+        "url": "https://docs.m0.org/protocol/portal-v2",
+        "observedAt": "2026-10-09T10:35:37Z",
+        "datumAsOf": null,
+        "location": "Roles and Permissions; Security",
+        "excerpt": "Independent pause controls - Sending and receiving can be paused separately, allowing partial operation during incidents.",
+        "assertion": "This design statement does not determine the current incident state of hyperevm:0x437cc33344a0b27a429f795ff6b469c72698b291 or bridge-meta:wm-m0:941e529f23479965123e."
+      }
+    },
+    {
+      "_order": 1123,
+      "id": "source:77a9cb4c6146f8303c23adda",
+      "value": {
+        "url": "https://docs.m0.org/resources/addresses/m0-platform",
+        "observedAt": "2026-10-09T10:35:37Z",
+        "datumAsOf": null,
+        "location": "hyperevm platform deployment table",
+        "excerpt": "Contract addresses for the M0 platform, TTG governance, and Wrapped M across all supported chains.",
+        "assertion": "The directory identifies deployed token/Portal contracts; it does not disclose an active/resolved incident determination for the reviewed control."
+      }
+    },
+    {
+      "_order": 2324,
+      "id": "source:03b65a3890293e954ab311d5",
+      "value": {
+        "url": "https://docs.m0.org/protocol/portal-v2",
+        "observedAt": "2026-10-30T11:03:16Z",
+        "datumAsOf": null,
+        "location": "Portal V2 > Security; Roles and Permissions",
+        "excerpt": "Independent pause controls - Sending and receiving can be paused separately, allowing partial operation during incidents.",
+        "assertion": "This design statement documents pause capability and the Admin/Pauser/Operator role split; it does not determine the current incident state of solana:mzeroXDoBpRVhnEXBra27qzAMdxgpWVY3DzQW7xMVJp or bridge-meta:wm-m0:74fe9ef548130b00e222."
+      }
+    },
+    {
+      "_order": 2325,
+      "id": "source:5e5b7eb15f724b3c016fef49",
+      "value": {
+        "url": "https://docs.m0.org/resources/addresses/m0-platform",
+        "observedAt": "2026-10-30T11:03:16Z",
+        "datumAsOf": null,
+        "location": "Deployments > Solana > Mainnet",
+        "excerpt": "Wrapped M Token | mzeroXDoBpRVhnEXBra27qzAMdxgpWVY3DzQW7xMVJp | solana-m-extensions",
+        "assertion": "The deployment directory identifies the exact Solana Wrapped M token/program and lists the Portal, Transceiver and Quoter addresses; it discloses no active/resolved incident determination for the reviewed control."
+      }
+    },
+    {
+      "_order": 2326,
+      "id": "source:76e2d6a812884baa04be3e51",
+      "value": {
+        "url": "https://docs.m0.org/resources/audits",
+        "observedAt": "2026-10-30T11:03:16Z",
+        "datumAsOf": null,
+        "location": "Audits > Solana M0-Extensions; Multichain V2",
+        "excerpt": "Solana M0-Extensions, the Solana implementation of M0 platform stablecoin extensions, underwent thorough security audits in 2025. ... Multichain V2, the next generation of M0's cross-chain infrastructure, underwent comprehensive security audits by leading firms.",
+        "assertion": "The listed engagements are code-review evidence for the Solana extensions and Portal V2, not a deployed incident-state register or an incident-free certification."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2646,
+      "id": "surface:a8816ee113ccbadacf4dea98",
+      "value": "https://docs.m0.org/protocol/portal-v2"
+    },
+    {
+      "_order": 2647,
+      "id": "surface:a15f8ddad02b7f0825daf6ef",
+      "value": "https://docs.m0.org/build/bridging-user"
+    }
+  ]
+}

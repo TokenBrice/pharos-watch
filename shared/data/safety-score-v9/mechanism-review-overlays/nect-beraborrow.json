@@ -1,0 +1,77 @@
+{
+  "overlays": [
+    {
+      "_order": 293,
+      "assetId": "nect-beraborrow",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Berachain public RPC used for journaled eth_call reads at block 24078093 and pinned reads at block 30499000",
+          "url": "https://rpc.berachain.com"
+        },
+        {
+          "label": "Beraborrow contract address registry",
+          "url": "https://beraborrow.gitbook.io/docs/additional-resources/contract-addresses"
+        },
+        {
+          "label": "Beraborrow collateral ratio and liquidation documentation (LSP-first liquidation, redistribution fallback)",
+          "url": "https://beraborrow.gitbook.io/docs/borrowing/collateral-ratio-and-liquidation"
+        },
+        {
+          "label": "Beraborrow recovery mode documentation",
+          "url": "https://beraborrow.gitbook.io/docs/borrowing/recovery-mode"
+        },
+        {
+          "label": "DefiLlama NECT supply (339,238 on 2026-07-27, matching on-chain supply at that date)",
+          "url": "https://stablecoins.llama.fi/stablecoin/329"
+        },
+        {
+          "label": "CoinGecko BERA price cross-check ($0.1746, within 0.2% of the on-chain feed)",
+          "url": "https://api.coingecko.com/api/v3/simple/price?ids=berachain-bera&vs_currencies=usd"
+        }
+      ],
+      "notes": "Re-measured 2026-12-23 at Berachain block 30499000 across 64 collateral contracts (54 registry DenManagers, 8 DenManagers under factory 0xbc99e3d1bfa3d1957b13787e167b234faf09c425 and 2 PermissionedPositionManagers under factory 0x3b2f98e66ffbb1acf80de585c58678e05f544e6b): collateral of $392,668 at protocol prices, or $274,834 with OHM at its $13.80 market price instead of the frozen $100.00 branch feed, plus a USDC.e PSM reserve of $923.51 (PSM 0xcab847887a2d516dfa690fa346638429415c089b), against NECT supply of 195,536.69. That gives collateralizationRatio 1.41. The collateral includes $113,196 of everBTC, a Beraborrow-issued receipt for BTC held elsewhere, and NECT-containing liquidity positions, all at protocol prices. liquidationCapacityRatio 0.061 is Liquid Stability Pool deposits of 11,926.09 NECT over 195,174.97 NECT of debt. The 2026-07-27 measurement at block 24078093 (journaled evidence: shared/data/safety-score-v9/mechanism-measurements/nect-beraborrow/2026-07-27-block-24078093.json) reported 3.338 and 0.276 because it omitted 252,293 NECT of debt and $288,681 of collateral under BorrowerOperations 0x29589a06e7fb66204637f9f1b5f32046341ef5e9 and read the $923.51 USDC.e balance as $923,506. Corrected, it was about 1.47 and 0.069. The stored metrics are these corrected 2026-07-27 values, to match the review date; the 2026-12-23 values above are a later reading. Per-branch MCRs of 110-150% and debt ceilings measured on-chain grade collateralizationParameters adequate; the documented LSP-first liquidation with redistribution fallback and recovery mode grades liquidationMechanics adequate; the shared LSP covered 6.1% of debt on 2026-12-23, and the backstop grade is carried from the 2026-07-27 review. A single LSP shared by all branches, with three branches reading a zero-price oracle against live debt, grades branchIsolation limited; redistribution-only bad-debt handling with no recapitalization facility and six branches sunsetting (maxSystemDebt 0) grades shutdownAndBadDebt limited; NECT redeems permissionlessly for DenManager collateral at $1 face value, but the two permissioned positions, with 60.7% of debt, cannot be redeemed against, so structuralRedemption is limited (component review dated 2026-12-23).",
+      "metrics": {
+        "collateralizationRatio": 1.47,
+        "liquidationCapacityRatio": 0.069
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-23T07:58:36Z",
+            "reviewer": "Pharos Beraborrow mechanism component review 2026-12-23",
+            "rationale": "At Berachain block 30499000 (2026-12-23), two permissioned positions held 118,463 of 195,174.97 NECT of debt, or 60.7%. They charge a 100% redemption fee and their redemption call reverts. DenManager branches stay redeemable at $1 face value, including the eNECT-uniBTC branch with 60,137 NECT of debt and a 0.5% minimum fee. Open redemption therefore reaches only a minority of the debt.",
+            "sources": [
+              {
+                "label": "Berachain public RPC used for journaled eth_call reads at block 24078093 and pinned reads at block 30499000",
+                "url": "https://rpc.berachain.com"
+              },
+              {
+                "label": "Beraborrow contract address registry",
+                "url": "https://beraborrow.gitbook.io/docs/additional-resources/contract-addresses"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

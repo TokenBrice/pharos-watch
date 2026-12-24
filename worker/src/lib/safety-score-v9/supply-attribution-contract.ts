@@ -2,6 +2,7 @@ import { economicPartitionInventoryDigest, chainSplitRowsSha256, economicProvide
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { SUPPLY_ATTRIBUTION_RPC_URLS } from "@shared/lib/chain-rpc-registry";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { WM_SUPPLY_ATTRIBUTION_MAX_POST_CLOCK_SEC } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -31,7 +32,6 @@ const REVIEWED_DEPLOYMENT_SUPPLY_MAX_AGE_SEC = V9_CANDIDATE_POLICY_V1.policy.sem
 export const SUPPLY_ATTRIBUTION_CARRY_FORWARD_EXTRA_AGE_SEC = 30 * 60;
 const REVIEWED_DEPLOYMENT_SUPPLY_MAX_SKEW_SEC = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.observationMaxSkewSec;
 
-const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/;
 const EVM_BLOCK_HASH_RE = /^0x[0-9a-f]{64}$/;
 const SOLANA_BLOCK_HASH_RE = /^[1-9A-HJ-NP-Za-km-z]{32,64}$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
@@ -479,6 +479,32 @@ function normalizedRawSupplies(
   return normalized;
 }
 
+/**
+ * Residual-index USD split: every non-residual index takes `shareOf(index)`,
+ * accumulated in index order, and the last non-zero weight absorbs the rounding
+ * remainder so the parts sum back to `totalUsd` exactly.
+ */
+function allocateResidualUsd(
+  weights: readonly bigint[],
+  totalUsd: number,
+  shareOf: (index: number) => number,
+): { shares: number[]; allocatedUsd: number } {
+  let residualIndex = weights.length - 1;
+  while (residualIndex >= 0 && weights[residualIndex] === 0n) residualIndex--;
+  if (residualIndex < 0) {
+    throw new RangeError("allocateResidualUsd requires at least one non-zero weight");
+  }
+  const shares: number[] = [];
+  let allocatedUsd = 0;
+  for (let index = 0; index < weights.length; index++) {
+    const supplyUsd = index === residualIndex ? 0 : shareOf(index);
+    shares.push(supplyUsd);
+    allocatedUsd += supplyUsd;
+  }
+  shares[residualIndex] = totalUsd - allocatedUsd;
+  return { shares, allocatedUsd };
+}
+
 function allocateAggregateSupply(
   aggregateSupplyUsd: number,
   observations: readonly ReviewedDeploymentSupplyObservation[],
@@ -488,20 +514,10 @@ function allocateAggregateSupply(
   if (!normalized) return null;
   const totalRaw = normalized.reduce((sum, value) => sum + value, 0n);
   if (totalRaw <= 0n) return null;
-
-  let residualIndex = normalized.length - 1;
-  while (residualIndex >= 0 && normalized[residualIndex] === 0n) residualIndex -= 1;
-  if (residualIndex < 0) return null;
-
-  let allocatedUsd = 0;
-  const currentSupplyUsd = normalized.map((rawSupply, index) => {
-    if (index === residualIndex) return 0;
-    const shareScaled = (rawSupply * SHARE_SCALE) / totalRaw;
-    const supplyUsd = aggregateSupplyUsd * (Number(shareScaled) / Number(SHARE_SCALE));
-    allocatedUsd += supplyUsd;
-    return supplyUsd;
+  const { shares: currentSupplyUsd } = allocateResidualUsd(normalized, aggregateSupplyUsd, (index) => {
+    const shareScaled = (normalized[index]! * SHARE_SCALE) / totalRaw;
+    return aggregateSupplyUsd * (Number(shareScaled) / Number(SHARE_SCALE));
   });
-  currentSupplyUsd[residualIndex] = aggregateSupplyUsd - allocatedUsd;
 
   return observations.map((observation, index) => ({
     ...observation,
@@ -591,7 +607,7 @@ export function reviewedDeploymentIdentityValidationError(
       }
       if (
         !SHA256_RE.test(row.runtimeCodeSha256) ||
-        !EVM_ADDRESS_RE.test(row.controllerAddress?.toLowerCase() ?? "")
+        !isEvmAddress(row.controllerAddress?.toLowerCase() ?? "")
       ) {
         return `malformed Centrifuge EVM identity for ${row.routeId}`;
       }
@@ -609,9 +625,9 @@ export function reviewedDeploymentIdentityValidationError(
     if (
       !SHA256_RE.test(row.runtimeCodeSha256) ||
       !SHA256_RE.test(row.implementationCodeSha256 ?? "") ||
-      !EVM_ADDRESS_RE.test(row.implementationAddress?.toLowerCase() ?? "") ||
-      !EVM_ADDRESS_RE.test(row.underlyingTokenAddress?.toLowerCase() ?? "") ||
-      !EVM_ADDRESS_RE.test(row.controllerAddress?.toLowerCase() ?? "")
+      !isEvmAddress(row.implementationAddress?.toLowerCase() ?? "") ||
+      !isEvmAddress(row.underlyingTokenAddress?.toLowerCase() ?? "") ||
+      !isEvmAddress(row.controllerAddress?.toLowerCase() ?? "")
     ) {
       return `malformed wM EVM identity for ${row.routeId}`;
     }
@@ -986,20 +1002,13 @@ export function deriveReviewedProviderChainPartition(input: {
   if (input.supplyUsd === 0) return null;
   // The adapter proves a common price cancels in this ratio. No whole-asset
   // denominator, escrow subtraction or other-chain liability is inferred.
-  let residualIndex = quantities.length - 1;
-  while (quantities[residualIndex] === 0n) residualIndex--;
-  let allocated = 0;
-  const rows = review.deployments.map((row, index) => {
-    const supplyUsd = index === residualIndex ? 0 : input.supplyUsd * (Number(quantities[index]!) / Number(total));
-    allocated += supplyUsd;
-    return { routeId: row.routeId, supplyUsd };
-  });
+  const { shares, allocatedUsd: allocated } = allocateResidualUsd(quantities, input.supplyUsd,
+    (index) => input.supplyUsd * (Number(quantities[index]!) / Number(total)));
   const residual = input.supplyUsd - allocated;
   const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
   if (!Number.isFinite(residual) || residual < 0 ||
     Math.abs(allocated + residual - input.supplyUsd) > Math.max(policy.conservationAbsoluteToleranceUsd, input.supplyUsd * policy.conservationRelativeTolerance)) return null;
-  rows[residualIndex]!.supplyUsd = residual;
-  return rows;
+  return review.deployments.map((row, index) => ({ routeId: row.routeId, supplyUsd: shares[index]! }));
 }
 
 /** A native liability can still expose bridge message acceptance or escrow control. */

@@ -1,0 +1,50 @@
+{
+  "overlays": [
+    {
+      "_order": 89,
+      "assetId": "kau-kinesis",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Kinesis audits archive (independent physical audits conducted biannually by Inspectorate International, a Bureau Veritas company; published archive lists March 2020 through October 2025; FAQ: auditors physically tally vaulted gold and silver and check the total against the record of all KAU and KAG in circulation stored on the Kinesis blockchain, with weight/fineness and storage-quality assessments)",
+          "url": "https://kinesis.money/audits/"
+        },
+        {
+          "label": "Kinesis trust and security disclosure (holders legally own fully allocated bullion that never appears on the Kinesis balance sheet; ABX strategic-partner vaulting network with Brinks and Loomis Zurich logistics across 13 named vault cities; every six months the digital record is verified against an independent physical precious metals audit; redemption from 100 g gold)",
+          "url": "https://kinesis.money/trust-security/"
+        },
+        {
+          "label": "KMS ERC20 operative terms archived May 20, 2026: exact KAU contract, reserve-title denial and discretionary redemption",
+          "url": "https://web.archive.org/web/20260520201852/https://kmslabs.money/kms-labs-tcs/"
+        },
+        {
+          "label": "KMS ERC20 current operative terms checked October 1, 2026",
+          "url": "https://kmslabs.money/kms-labs-tcs/"
+        },
+        {
+          "label": "KMS Labs exact Ethereum KAU reserve and independent-verification perimeter, re-read 2026-10-20",
+          "url": "https://kmslabs.money/"
+        }
+      ],
+      "notes": "Historical 2026-07-20 review, retained as provenance rather than current direct ERC20 title/redemption evidence:\nMerged entry: preserves claimAndSegregation and custodyContinuity at limited and adds assuranceAndReconciliation. CLAIM AND SEGREGATION = limited (preserved). Kinesis self-reports that KAU holders legally own fully allocated 9999 gold held off the Kinesis balance sheet, with redemption subject to platform terms (0.45% + $100 + delivery, 100 g minimum); the operative trust/custody agreements were not public, so this remains issuer disclosure at limited. CUSTODY CONTINUITY = limited (preserved). ABX is identified as the custody/vaulting-network partner with fully insured vaults across 13 cities (Dubai, Hong Kong, Istanbul, Vaduz, London, New York, Singapore, Sydney, Toronto, Zurich, Panama City, Batam, Brisbane) and Brinks/Loomis as logistics partners; vault-level allocations per custodian, replacement and failure process, and a reserve-wide non-rehypothecation covenant were not public, so limited stands. ASSURANCE AND RECONCILIATION = adequate (new). Kinesis documents a biannual independent audit program run by Inspectorate International Limited (a Bureau Veritas company): auditors physically tally all vaulted gold and silver, assess weight, fineness and storage quality, and check vaulted totals against the record of all KAU and KAG in circulation on the Kinesis blockchain; results are published, and the public archive shows a consistent twice-yearly cadence from March 2020 through October 2025 (latest entry directly verified this session: October 2025). A prior Pharos mint-tier review (2026-07-15) recorded the April 2026 audit (audit date 2026-04-20, published 2026-06-03 at kinesis.money/audit-april-2026/), but that report page returned HTTP 403 in this session and no archived copy was retrievable, so the April 2026 report could not be re-verified here. This recurring independent physical reconciliation of vaulted metal to circulation, with published reports, supports adequate rather than limited; it does not reach strong because the engagements are physical-inspection audits rather than financial attestation/examination reports with an assurance opinion, the ERC-20 wrapper's own KMS Labs native-KAU holdings are reconciled through the separate Chainlink PoR feed rather than in the Bureau Veritas reports, and no regulator supervises the program. What was NOT established: the April 2026 report's contents, and any independent reconciliation specific to the ERC-20 KAU contract supply. No existing quality was changed.\n\nv9.14 phase-2 migration (2026-08-09): archetype moved from fiat-cash to commodity-claim. claimAndSegregation carries over verbatim as titleAndAllocation; custodyContinuity and assuranceAndReconciliation keep their keys, values, and evidence. physicalRedemption is the one newly asked backing question and is curated only from evidence already pinned in this entry's sources; where those sources do not record redemption terms it is left uncurated (bounded), which matches the compiler fallback and projects no mechanism exit fact.\n\nScoped D25 review on 2026-10-01: operative KMS ERC20 terms recovered in the May 20, 2026 archive explicitly identify KAU contract 0x14DAB79fD7B7B3f748d434812Fd6a9Aac460EA52 and deny token holders legal, equitable or beneficial reserve title; titleAndAllocation is weak. Redemption into native Kinesis KAU is discretionary, with no guaranteed direct redemption mechanism or processing timeframe, and physical gold redemption requires the subsequent native-KAU path; physicalRedemption is weak. Only these two components are updated. CustodyContinuity, assuranceAndReconciliation, metrics, adverse compliance history and the existing envelope reviewedAt are unchanged; newly pinned legal evidence is not a global freshness renewal.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction: source-scoped correction reviewed 2026-10-20, preserving the original July 20 review start. KMS Labs expressly states that Bureau Veritas bullion audits and native-chain reserve verification cover Kinesis-native KAU only, and independent verification of the distinct Ethereum ERC-20 KAU reserve holdings will be disclosed separately. The ERC-20 is backed by native KAU administered by KMS Labs, not directly by the audited bullion. Withdraw the adequate assurance credit inferred from a different liability book; current exact-wrapper reserve-to-liability assurance is not established. Existing title, custody, redemption and control findings remain unchanged.",
+          "sourceUrl": "https://kmslabs.money/"
+        },
+        "physicalRedemption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

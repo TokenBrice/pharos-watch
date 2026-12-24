@@ -10,12 +10,13 @@ import {
   captureFailureScreenshot,
   ensureHttpUrl,
   getBoundedWorkerCount,
-  isDirectRun,
+  runSmokeCli,
   isSameRouteUrl,
   launchChromiumBrowser,
   loadChromium,
   normalizeRouteList,
   parseCliOptions,
+  smokeValue,
   parsePositiveInt,
   retrySmokeOperation,
 } from "../lib/smoke-runtime.mjs";
@@ -81,64 +82,23 @@ export function parseArgs(argv) {
   };
 
   parseCliOptions(argv, {
-    "--url": ({ readValue }) => {
-      args.url = readValue();
-      return "value";
-    },
-    "--routes": ({ readValue }) => {
-      args.routes = readValue();
-      return "value";
-    },
-    "--viewports": ({ readValue }) => {
-      args.viewports = readValue();
-      return "value";
-    },
-    "--themes": ({ readValue }) => {
-      args.themes = readValue();
-      return "value";
-    },
-    "--include-tablet": () => {
-      args.includeTablet = true;
-    },
-    "--desktop-viewport": ({ readValue }) => {
-      args.desktopViewport = readValue();
-      return "value";
-    },
-    "--timeout-ms": ({ readValue }) => {
-      args.timeoutMs = readValue();
-      return "value";
-    },
-    "--wait-ms": ({ readValue }) => {
-      args.waitMs = readValue();
-      return "value";
-    },
-    "--skip-desktop": () => {
-      args.skipDesktop = true;
-    },
-    "--include-desktop": () => {
-      args.skipDesktop = false;
-    },
-    "--skip-touch": () => {
-      args.skipTouch = true;
-    },
-    "--strict-touch-targets": () => {
-      args.strictTouchTargets = true;
-    },
-    "--workers": ({ readValue }) => {
-      args.workers = readValue();
-      return "value";
-    },
-    "--failure-screenshot-dir": ({ readValue }) => {
-      args.failureScreenshotDir = readValue();
-      return "value";
-    },
+    "--url": smokeValue((value) => { args.url = value; }),
+    "--routes": smokeValue((value) => { args.routes = value; }),
+    "--viewports": smokeValue((value) => { args.viewports = value; }),
+    "--themes": smokeValue((value) => { args.themes = value; }),
+    "--include-tablet": () => { args.includeTablet = true; },
+    "--desktop-viewport": smokeValue((value) => { args.desktopViewport = value; }),
+    "--timeout-ms": smokeValue((value) => { args.timeoutMs = value; }),
+    "--wait-ms": smokeValue((value) => { args.waitMs = value; }),
+    "--skip-desktop": () => { args.skipDesktop = true; },
+    "--include-desktop": () => { args.skipDesktop = false; },
+    "--skip-touch": () => { args.skipTouch = true; },
+    "--strict-touch-targets": () => { args.strictTouchTargets = true; },
+    "--workers": smokeValue((value) => { args.workers = value; }),
+    "--failure-screenshot-dir": smokeValue((value) => { args.failureScreenshotDir = value; }),
   });
 
   return args;
-}
-
-function ensureUrl(input) {
-  return ensureHttpUrl(input, "Missing URL. Pass --url http://localhost:3000 or set SMOKE_MOBILE_UI_URL.");
 }
 
 export function parseRouteList(input, fallback = DEFAULT_MOBILE_UI_ROUTES) {
@@ -359,9 +319,9 @@ function buildRouteCaptureScript() {
       const role = el.getAttribute("role") ?? "";
       const href = el.getAttribute("href") ?? "";
       const className = safeClassName(el);
-      const explicitAllow = Boolean(el.closest("[data-mobile-smoke-allow-small-target]"));
-      const inVisualization = Boolean(
-        el.closest("svg, canvas, .recharts-wrapper, [class*='chart'], [class*='Chart'], [class*='map'], [class*='Map'], [class*='graph'], [class*='Graph']")
+      const explicitAllow = el.hasAttribute("data-mobile-smoke-allow-small-target");
+      const inVisualization = el.matches(
+        "svg.recharts-surface :is(path, circle, rect, polygon, line, ellipse, polyline), [data-chart-mark]"
       );
       const inTextBlock = Boolean(el.closest("p, li, article, [class*='prose'], [class*='markdown']"));
       const hasButtonChrome = /(?:^|\\s)(?:border|rounded-full|bg-)/.test(className);
@@ -884,7 +844,7 @@ async function createThemedContext(browser, url, sessionCookie, theme) {
 
 export async function run(argv = process.argv.slice(2)) {
   const rawArgs = parseArgs(argv);
-  const url = ensureUrl(rawArgs.url);
+  const url = ensureHttpUrl(rawArgs.url, "Missing URL. Pass --url http://localhost:3000 or set SMOKE_MOBILE_UI_URL.");
   const routes = parseRouteList(rawArgs.routes);
   const parsedViewports = parseViewportList(rawArgs.viewports);
   const hasTabletViewport = parsedViewports.some(
@@ -924,6 +884,21 @@ export async function run(argv = process.argv.slice(2)) {
   const failures = [];
   const formatThemeSuffix = (theme) => (themes.length === 1 && theme === "light" ? "" : ` [${theme}]`);
 
+  function reportResult(mode, route, viewport, theme, result) {
+    const { summary } = result;
+    const prefix = `${route} @ ${formatViewport(viewport)}${formatThemeSuffix(theme)}`;
+    if (result.failures.length) {
+      failures.push({ ...result, prefix });
+      console.log(`[mobile-ui-smoke] FAIL ${mode} ${prefix}: ${result.failures.join("; ")}`);
+      if (result.screenshotPath) console.log(`[mobile-ui-smoke] FAIL screenshot ${result.screenshotPath}`);
+      return;
+    }
+    const touch = mode === "mobile" ? ` touchChecked=${summary.touchScan.checked}` : "";
+    console.log(`[mobile-ui-smoke] OK ${mode} ${prefix} overflow=${summary.overflowDelta}px tablesChecked=${summary.tableScan.checked}${touch}`);
+    printConsoleWarnings(prefix, result.consoleMessages);
+    if (mode === "mobile" && !rawArgs.skipTouch && !rawArgs.strictTouchTargets) printTouchWarnings(prefix, summary.touchScan);
+  }
+
   try {
     const runMobileWorker = async (workerIndex) => {
       const pagesByTheme = new Map();
@@ -947,23 +922,7 @@ export async function run(argv = process.argv.slice(2)) {
             viewport,
             waitMs,
           });
-          const { summary } = result;
-          const prefix = `${route} @ ${formatViewport(viewport)}${formatThemeSuffix(theme)}`;
-          if (result.failures.length > 0) {
-            failures.push({ ...result, prefix });
-            console.log(`[mobile-ui-smoke] FAIL mobile ${prefix}: ${result.failures.join("; ")}`);
-            if (result.screenshotPath) {
-              console.log(`[mobile-ui-smoke] FAIL screenshot ${result.screenshotPath}`);
-            }
-          } else {
-            console.log(
-              `[mobile-ui-smoke] OK mobile ${prefix} overflow=${summary.overflowDelta}px tablesChecked=${summary.tableScan.checked} touchChecked=${summary.touchScan.checked}`,
-            );
-            printConsoleWarnings(prefix, result.consoleMessages);
-            if (!rawArgs.skipTouch && !rawArgs.strictTouchTargets) {
-              printTouchWarnings(prefix, summary.touchScan);
-            }
-          }
+          reportResult("mobile", route, viewport, theme, result);
         }
       } finally {
         for (const page of pagesByTheme.values()) {
@@ -991,20 +950,7 @@ export async function run(argv = process.argv.slice(2)) {
               viewport: desktopViewport,
               waitMs,
             });
-            const { summary } = result;
-            const prefix = `${route} @ ${formatViewport(desktopViewport)}${formatThemeSuffix(theme)}`;
-            if (result.failures.length > 0) {
-              failures.push({ ...result, prefix });
-              console.log(`[mobile-ui-smoke] FAIL desktop ${prefix}: ${result.failures.join("; ")}`);
-              if (result.screenshotPath) {
-                console.log(`[mobile-ui-smoke] FAIL screenshot ${result.screenshotPath}`);
-              }
-            } else {
-              console.log(
-                `[mobile-ui-smoke] OK desktop ${prefix} overflow=${summary.overflowDelta}px tablesChecked=${summary.tableScan.checked}`,
-              );
-              printConsoleWarnings(prefix, result.consoleMessages);
-            }
+            reportResult("desktop", route, desktopViewport, theme, result);
           }
         } finally {
           await desktopPage.close();
@@ -1026,9 +972,4 @@ export async function run(argv = process.argv.slice(2)) {
   }
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  run().catch((error) => {
-    console.error(`[mobile-ui-smoke] FAILED: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
-  });
-}
+runSmokeCli(import.meta.url, process.argv[1], "mobile-ui-smoke", run);

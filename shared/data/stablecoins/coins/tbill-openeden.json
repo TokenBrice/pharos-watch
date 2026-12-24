@@ -105,7 +105,7 @@
       "assetLabel": "OpenEden TBILL Fund shares",
       "assetRisk": "very-low",
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com",
+      "fallbackRpcUrl": "https://eth.drpc.org",
       "maxOracleAgeSec": 345600
     }
   },

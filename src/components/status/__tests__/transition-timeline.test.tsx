@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { StatusTransition } from "@shared/types/status/core";
@@ -38,7 +39,7 @@ describe("TransitionTimeline", () => {
     );
 
     expect(screen.getAllByText("Unknown").length).toBeGreaterThanOrEqual(3);
-    expect(screen.queryByText(/Flapping detected/i)).toBeNull();
+    expectNoText(/Flapping detected/i);
     fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "unknown" } });
     fireEvent.change(screen.getByLabelText("Surface"), { target: { value: "unknown" } });
     fireEvent.change(screen.getByLabelText("Cause code"), { target: { value: "" } });
@@ -49,7 +50,7 @@ describe("TransitionTimeline", () => {
     expect(onFiltersChange).toHaveBeenCalledWith({ publicImpact: "unknown" });
 
     fireEvent.click(screen.getByRole("button", { name: "Show 0 causes for transition 19" }));
-    expect(screen.getByText(/No persisted causes are available/i)).toBeTruthy();
+    expectText(/No persisted causes are available/i);
   });
 
   it("keeps a window-start recovery's causes unknown instead of printing recovery-time codes", () => {
@@ -116,8 +117,8 @@ describe("TransitionTimeline", () => {
       />,
     );
 
-    expect(screen.getByText(/Last known state: 1h/)).toBeTruthy();
-    expect(screen.queryByText(/Current state/)).toBeNull();
+    expectText(/Last known state: 1h/);
+    expectNoText(/Current state/);
   });
 
   it("renders a failed read as an error with retry, never as an empty history", () => {
@@ -137,7 +138,7 @@ describe("TransitionTimeline", () => {
       />,
     );
 
-    expect(screen.queryByText(/No status transitions recorded/i)).toBeNull();
+    expectNoText(/No status transitions recorded/i);
     expect(screen.getByRole("alert").textContent).toContain("could not be loaded");
     fireEvent.click(screen.getByRole("button", { name: "Retry history" }));
     expect(onRetry).toHaveBeenCalledOnce();
@@ -156,7 +157,7 @@ describe("TransitionTimeline", () => {
         isLoading={false}
       />,
     );
-    expect(screen.getByText("No status transitions recorded in this window.")).toBeTruthy();
+    expectText("No status transitions recorded in this window.");
   });
 
 });
@@ -207,17 +208,17 @@ describe("OperationalActivity", () => {
     expect(within(rows[0]!).getByText("recorded")).toBeTruthy();
     expect(within(rows[1]!).getByText("Admin action")).toBeTruthy();
     expect(within(rows[1]!).getByText("ok")).toBeTruthy();
-    expect(screen.queryByText(/cross-source lifecycle duplicate reconciled/i)).toBeNull();
-    expect(screen.getByText(/Partner reader \(API key 7\)/i)).toBeTruthy();
+    expectNoText(/cross-source lifecycle duplicate reconciled/i);
+    expectText(/Partner reader \(API key 7\)/i);
     expect(screen.getAllByText(/1m ago/i)).toHaveLength(2);
     expect(screen.getByRole("link", { name: /Actions workspace/i }).getAttribute("href")).toBe("/admin/actions");
     expect(screen.getByRole("link", { name: /API Management/i }).getAttribute("href")).toBe("/admin-api");
 
     screen.getAllByText("Safe structured detail").forEach((summary) => fireEvent.click(summary));
     expect(screen.getAllByText(/\[redacted\]/i).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/ph_live_embedded_secret/i)).toBeNull();
-    expect(screen.queryByText(/"hidden"/i)).toBeNull();
-    expect(screen.getByText(/Coverage reflects audit rows emitted by the deployed backend/i)).toBeTruthy();
+    expectNoText(/ph_live_embedded_secret/i);
+    expectNoText(/"hidden"/i);
+    expectText(/Coverage reflects audit rows emitted by the deployed backend/i);
   });
 
   it("keeps source failures independent with local retries", () => {
@@ -239,11 +240,11 @@ describe("OperationalActivity", () => {
       />,
     );
 
-    expect(screen.getByText("action log offline")).toBeTruthy();
-    expect(screen.getByText("credential audit offline")).toBeTruthy();
+    expectText("action log offline");
+    expectText("credential audit offline");
     // R2: failed reads never render as an empty activity history.
-    expect(screen.getByText(/does not mean no activity happened/i)).toBeTruthy();
-    expect(screen.queryByText(/No persisted operational activity in the returned/i)).toBeNull();
+    expectText(/does not mean no activity happened/i);
+    expectNoText(/No persisted operational activity in the returned/i);
     fireEvent.click(screen.getByRole("button", { name: "Retry admin action log" }));
     expect(retryActions).toHaveBeenCalledOnce();
     expect(retryCredentials).not.toHaveBeenCalled();
@@ -261,7 +262,7 @@ describe("OperationalActivity", () => {
         nowSeconds={1_700_000_100}
       />,
     );
-    expect(screen.getByText("Loading operational activity...")).toBeTruthy();
+    expectText("Loading operational activity...");
 
     rerender(
       <OperationalActivity
@@ -270,8 +271,8 @@ describe("OperationalActivity", () => {
         nowSeconds={1_700_000_100}
       />,
     );
-    expect(screen.getByText(/No persisted operational activity in the returned audit rows/i)).toBeTruthy();
-    expect(screen.getByText(/Coverage reflects audit rows emitted by the deployed backend/i)).toBeTruthy();
+    expectText(/No persisted operational activity in the returned audit rows/i);
+    expectText(/Coverage reflects audit rows emitted by the deployed backend/i);
   });
 
 });

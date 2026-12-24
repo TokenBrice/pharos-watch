@@ -11,7 +11,6 @@ import type { BatchMessage } from "../../../telegram/delivery/telegram";
 import {
   TELEGRAM_ALERTS_PER_MESSAGE_CHUNK_ESTIMATE,
 } from "../../../telegram/common/constants";
-import { TELEGRAM_ALERT_TTL_SEC } from "@shared/lib/telegram-delivery-policy";
 import type { TelegramAlertType } from "@shared/types/status";
 
 type AlertAppender<T> = (alerts: ConsolidatedAlerts) => T[];
@@ -46,13 +45,6 @@ function alertTypesForConsolidated(alerts: ConsolidatedAlerts): TelegramAlertTyp
   if (alerts.reserve.length > 0) types.push("reserve");
   if ((alerts.freeze?.length ?? 0) > 0) types.push("freeze");
   return types;
-}
-
-export function strictestAlertTtlSec(alertTypes: readonly TelegramAlertType[]): number {
-  if (alertTypes.length === 0) {
-    throw new Error("Telegram alert type list cannot be empty");
-  }
-  return Math.min(...alertTypes.map((type) => TELEGRAM_ALERT_TTL_SEC[type]));
 }
 
 export interface SubscriberRow {

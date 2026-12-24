@@ -18,19 +18,18 @@ function erc4626Rate(
   contract: string,
   shareDecimals: 6 | 18,
   assetDecimals: number,
-  tvlDecimals: number | null,
+  tvlDecimals: number,
   tvlAsset?: { assetCoinId: string; expectedAssetAddress: string },
 ): OnChainRateConfig {
-  const config: OnChainRateConfig = {
+  return {
     stablecoinId,
     chain,
     contract,
     selector: "0x07a2d13a",
     decimals: assetDecimals,
     inputAmount: ONE_SHARE_INPUT[shareDecimals],
+    tvlRead: { kind: "erc4626-total-assets", decimals: tvlDecimals, ...tvlAsset },
   };
-  if (tvlDecimals != null) config.tvlRead = { kind: "erc4626-total-assets", decimals: tvlDecimals, ...tvlAsset };
-  return config;
 }
 
 function stakingVault(
@@ -49,13 +48,13 @@ function stakingVault(
  * These produce the highest-fidelity APY by reading vault exchange rates directly.
  */
 export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
-  erc4626Rate("susde-ethena", "ethereum", "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497", 18, 18, null),
-  erc4626Rate("siusd-infinifi", "ethereum", "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb", 18, 18, null),
-  erc4626Rate("susds-sky", "ethereum", "0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD", 18, 18, null),
+  erc4626Rate("susde-ethena", "ethereum", "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497", 18, 18, 18),
+  erc4626Rate("siusd-infinifi", "ethereum", "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb", 18, 18, 18),
+  erc4626Rate("susds-sky", "ethereum", "0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD", 18, 18, 18),
   // ERC-4626 over USDS; no pinned DL pool — measure totalAssets as venue TVL.
   erc4626Rate("stusds-sky", "ethereum", "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9", 18, 18, 18),
-  erc4626Rate("sdai-sky", "ethereum", "0x83F20F44975D03b1b09e64809B757c47f942BEeA", 18, 18, null),
-  erc4626Rate("sfrxusd-frax", "ethereum", "0xcf62f905562626cfcdd2261162a51fd02fc9c5b6", 18, 18, null),
+  erc4626Rate("sdai-sky", "ethereum", "0x83F20F44975D03b1b09e64809B757c47f942BEeA", 18, 18, 18),
+  erc4626Rate("sfrxusd-frax", "ethereum", "0xcf62f905562626cfcdd2261162a51fd02fc9c5b6", 18, 18, 18),
   erc4626Rate("susdf-falcon", "ethereum", "0xc8cf6d7991f15525488b2a83df53468d682ba4b0", 18, 18, 18),
   // ERC-4626 over USN (USD-pegged); no dedicated native DL pool pin.
   erc4626Rate("susn-noon", "ethereum", "0xE24a3DC889621612422A64E6388927901608B91D", 18, 18, 18),
@@ -78,18 +77,21 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   // Reviewed 2026-12-18 at BSC 140108218; 7-day cooldownDuration, paused() reverts.
   stakingVault("usdu-unitas", "bsc", "0x385c279445581a186a4182a5503094ebb652ec71",
     "0xea953ea6634d55dac6697c436b1e81a679db5882", 18, "unitas", "Unitas savings (sUSDu)"),
-  erc4626Rate("susdc-spark", "ethereum", "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d", 6, 6, null),
-  erc4626Rate("susdt-spark", "ethereum", "0xe2e7a17dff93280dec073c995595155283e3c372", 6, 6, null),
-  erc4626Rate("syrupusdc-maple", "ethereum", "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", 6, 6, null),
-  erc4626Rate("syrupusdt-maple", "ethereum", "0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d", 6, 6, null),
-  erc4626Rate("yvusdc-yearn", "ethereum", "0xbe53a109b494e5c9f97b9cd39fe969be68bf6204", 6, 6, null),
-  erc4626Rate("gtusdc-gauntlet", "ethereum", "0xdd0f28e19c1780eb6396170735d45153d261490d", 18, 6, null),
-  erc4626Rate("bbqusdc-steakhouse", "ethereum", "0xbeefff209270748ddd194831b3fa287a5386f5bc", 18, 6, null),
-  erc4626Rate("sgho-aave", "ethereum", "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d", 18, 18, null),
-  erc4626Rate("wsrusd-reservoir", "ethereum", "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094", 18, 18, null),
-  erc4626Rate("stcusd-cap", "ethereum", "0x88887be419578051ff9f4eb6c858a951921d8888", 18, 18, null),
-  erc4626Rate("savusd-avant", "avalanche", "0x06d47f3fb376649c3a9dafe069b3d6e35572219e", 18, 18, null),
-  erc4626Rate("yousd-yield-optimizer", "base", "0x0000000f2eb9f69274678c76222b35eec7588a65", 6, 6, null),
+  erc4626Rate("susdc-spark", "ethereum", "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d", 6, 6, 6),
+  erc4626Rate("susdt-spark", "ethereum", "0xe2e7a17dff93280dec073c995595155283e3c372", 6, 6, 6),
+  erc4626Rate("syrupusdc-maple", "ethereum", "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b", 6, 6, 6),
+  erc4626Rate("syrupusdt-maple", "ethereum", "0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d", 6, 6, 6),
+  erc4626Rate("yvusdc-yearn", "ethereum", "0xbe53a109b494e5c9f97b9cd39fe969be68bf6204", 6, 6, 6),
+  erc4626Rate("gtusdc-gauntlet", "ethereum", "0xdd0f28e19c1780eb6396170735d45153d261490d", 18, 6, 6),
+  erc4626Rate("bbqusdc-steakhouse", "ethereum", "0xbeefff209270748ddd194831b3fa287a5386f5bc", 18, 6, 6),
+  erc4626Rate("sgho-aave", "ethereum", "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d", 18, 18, 18),
+  // The `reservoir` reserve adapter names no single asset; asset() is rUSD (2026-12-23).
+  erc4626Rate("wsrusd-reservoir", "ethereum", "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094", 18, 18, 18, {
+    assetCoinId: "rusd-reservoir", expectedAssetAddress: "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+  }),
+  erc4626Rate("stcusd-cap", "ethereum", "0x88887be419578051ff9f4eb6c858a951921d8888", 18, 18, 18),
+  erc4626Rate("savusd-avant", "avalanche", "0x06d47f3fb376649c3a9dafe069b3d6e35572219e", 18, 18, 18),
+  erc4626Rate("yousd-yield-optimizer", "base", "0x0000000f2eb9f69274678c76222b35eec7588a65", 6, 6, 6),
   // Reviewed 2026-10-03 against exact tracked deployments and live rate reads.
   // ERC-4626 calldata uses share decimals; decoded rates and TVL use asset decimals.
   erc4626Rate("senpyusdmwin-sentora", "ethereum", "0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57", 18, 6, 6),
@@ -134,6 +136,7 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
     chain: "ethereum",
     contract: "0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4",
     selector: "0x3ba0b9a9",
+    tvlRead: { kind: "erc4626-total-assets", decimals: 18 },
     decimals: 18,
     // exchangeRate() takes no arguments. The generic reader's trailing zero word
     // is ignored by this deployment; exact and padded calls matched at block 26108099.
@@ -159,8 +162,8 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("susdc-spark-v1", "ethereum", "0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe", 18, 6, 6, {
     assetCoinId: "usdc-circle", expectedAssetAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
   }),
-  // EURCV-denominated totalAssets is not USD TVL.
-  erc4626Rate("steakeurcv-steakhouse", "ethereum", "0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f", 18, 18, null),
+  // totalAssets counts EURCV; the TVL read values it at the observed EURCV/USD price.
+  erc4626Rate("steakeurcv-steakhouse", "ethereum", "0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f", 18, 18, 18),
   erc4626Rate("bbqusdc-steakhouse-v2", "ethereum", "0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757", 18, 6, 6),
   erc4626Rate("skymoneyusdsflagship-sky", "ethereum", "0xe15fcc81118895b67b6647bbd393182df44e11e0", 18, 18, 18),
   erc4626Rate("arcusdc-galaxy", "arc", "0x8e357432cc12ff425c36432f312968aeb16112af", 18, 6, 6),
@@ -175,8 +178,8 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
     assetCoinId: "usdat-saturn", expectedAssetAddress: "0x23238f20b894f29041f48d88ee91131c395aaa71",
   }),
   erc4626Rate("fliteusd-fluid", "ethereum", "0x273da948aca9261043fbdb2a857bc255ecc29012", 18, 6, 6),
-  // ZCHF-denominated totalAssets is not USD TVL.
-  erc4626Rate("svzchf-frankencoin", "ethereum", "0xe5f130253ff137f9917c0107659a4c5262abf6b0", 18, 18, null),
+  // totalAssets counts ZCHF; the TVL read values it at the observed ZCHF/USD price.
+  erc4626Rate("svzchf-frankencoin", "ethereum", "0xe5f130253ff137f9917c0107659a4c5262abf6b0", 18, 18, 18),
   erc4626Rate("steakusdc-steakhouse-base", "base", "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9", 18, 6, 6),
   erc4626Rate("gpyusdse-galaxy", "stable", "0x8c3250f028a2c8d29319eb3ee3214b90462394ba", 18, 6, 6),
   // Reviewed 2026-12-06 at Ethereum block 26574400 against the tracked Ethereum
@@ -197,6 +200,9 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   // yUSD over USDC: convertToAssets(1e18) = 998453 (0.998453), unchanged since the
   // last distribution on 2026-02-01, so a measured 0% is genuine; totalAssets 10,696,287 USDC.
   erc4626Rate("yusd-yieldfi", "ethereum", "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb", 18, 6, 6),
+  // Reviewed 2026-12-21 at finalized Ethereum block 26679224: yvUSD over USDC,
+  // convertToAssets(1e6) = 1047143 (1.047143); totalAssets 12,203,298.26 USDC.
+  erc4626Rate("yvusd-yearn", "ethereum", "0x696d02db93291651ed510704c9b286841d506987", 6, 6, 6),
   // Reviewed 2026-12-07 at Ethereum block 26574616. fxSAVE's asset fxSP
   // (FxUSDBasePool) is itself an appreciating NAV share, so convertToAssets
   // (1.12185 fxSP per fxSAVE) would under-report holder USD return by the fxSP
@@ -227,24 +233,6 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
     decimals: 18,
     inputAmount:
       "0x0000000000000000000000000000000000000000000000000000000000000000",
-  },
-  // Reviewed 2026-12-07 at Ethereum block 26574616. Pareto's IdleCDO epoch
-  // variant (the reserve adapter's cdoAddress; AATranche() returns the tracked
-  // AA_FalconXUSDC token and the tranche's minter() returns this CDO) prices a
-  // tranche through virtualPrice(address) in underlying USDC decimals. The
-  // argument is the tracked AA tranche address. virtualPrice(AA) returned
-  // 1129614 (1.129614), equal to lastNAVAA 139016998776231 USDC over
-  // 123065841.77 AA shares. lastNAVAA includes the manager-valued credit
-  // receivable and only moves at epoch settlement, so this is an issuer-valued
-  // NAV, not a mechanical exchange rate.
-  {
-    stablecoinId: "aa-falconx-mev-capital",
-    chain: "ethereum",
-    contract: "0x433d5b175148da32ffe1e1a37a939e1b7e79be4d",
-    selector: "0x9290d427",
-    decimals: 6,
-    inputAmount:
-      "0x000000000000000000000000c26a6fa2c37b38e549a4a1807543801db684f99c",
   },
   // Reviewed 2026-12-07 at BSC block 137855299. Lorenzo's sUSD1+ vault is not
   // ERC-4626; getCurrentUnitNav() is the no-argument USD1 value of one share

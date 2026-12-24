@@ -74,10 +74,9 @@ export interface ReservesSectionProps {
   scoreAdmissionNote?: string | null;
   /**
    * Explicit score-use state for the live-feed comparison copy. `null` omits any
-   * claim while the report card is absent; omitting the prop preserves the legacy
-   * `scoreAdmissionNote == null` fallback for standalone component tests.
+   * claim while the report card is absent.
    */
-  reviewedDrivesScore?: boolean | null;
+  reviewedDrivesScore: boolean | null;
 }
 
 const FEED_STATUS_ANCHOR_ID = "reserve-feed-status";
@@ -853,7 +852,7 @@ export function ReservesSection({
                 datedLabel={footnote?.text ?? null}
                 note={buildReserveCompositionNote(reserves)}
                 relation={feedRelation}
-                reviewedDrivesScore={reviewedDrivesScore !== undefined ? reviewedDrivesScore : scoreAdmissionNote == null}
+                reviewedDrivesScore={reviewedDrivesScore}
               />
             ) : null}
             {feedStatus ? <FeedStatusDetail status={feedStatus} onRetry={onRetry} isFetching={isFetching} /> : null}

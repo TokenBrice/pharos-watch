@@ -1,0 +1,64 @@
+{
+  "overlays": [
+    {
+      "_order": 189,
+      "assetId": "zsd-zephyr-protocol",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Zephyr Protocol whitepaper: Minimal-Djed design, 400% minimum / 800% maximum reserve ratio gates, dual spot+MA ratios, always-permitted stable redemption, below-100% pro-rata haircut rule, ZRS reserve-share equity tranche with PminRC floor",
+          "url": "https://zephyrprotocol.com/docs/zephyr_whitepaper.pdf"
+        },
+        {
+          "label": "Zephyr protocol reserve snapshot API: measured reserve, circulation, prices and reserve ratios at reserve_height 822991 (captured 2026-07-19T23:46:28Z)",
+          "url": "https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc"
+        },
+        {
+          "label": "Zephyr protocol documentation: post-audit hardfork v11 asset types (ZPH/ZSD/ZRS/ZYS), conversion-based mint/redeem between asset types",
+          "url": "https://zephyrprotocol.com/documentation"
+        },
+        {
+          "label": "Zephyr reserve snapshot height 935087, captured 2026-12-23T00:16:45Z: reserve_ratio 1.241714, moving average 1.267257",
+          "url": "https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc"
+        }
+      ],
+      "notes": "2026-07-20 review. Zephyr Protocol is a Monero-fork chain running a Minimal-Djed reserve design: ZSD is minted and redeemed directly against the ZEPH base coin held in the on-chain protocol reserve, and ZRS reserve shares form the equity/first-loss tranche. There are no borrowing positions and no liquidations in the design — peg defense is mint gating plus an always-permitted redemption path — so the liquidationMechanics component and the liquidationCapacityRatio metric are structurally not-applicable. Whitepaper rules: new ZSD cannot be minted when the reserve ratio is below 400% (dual spot and moving-average ratios must both pass, an anti-manipulation variation on stock Djed); ZRS minting halts above 800% to prevent dilution; the ZRS price falls toward PminRC below 400% to incentivize recapitalization; redeem_stable is always permitted, paying oracle value while the reserve ratio is >= 1 and a pro-rata share of the reserve if it ever falls below 1 (stable-holder haircut as the terminal bad-debt rule). Post-audit hardfork v11 renamed asset types to ZPH/ZSD/ZRS/ZYS per the protocol documentation. MEASUREMENT from the protocol's own reserve snapshot API (captured 2026-07-19T23:46:28Z at reserve_height 822991): ZEPH reserve 4,450,016.09, ZSD circulation 422,029.10, ZRS circulation 2,632,087.36, spot price $0.46573515 per ZEPH; reserve assets = 4,450,016.09 x 0.46573515 = $2,072,528.91 against $422,029.10 ZSD liabilities (equity $1,650,499.79) giving the protocol-reported reserve_ratio of 4.910867 on spot and 4.537806 on the moving average. In that snapshot the spot reserve ratio was 4.910867 and the moving average 4.537806. NOT ESTABLISHED: the snapshot API is the protocol's own self-reported scanner and no independent third-party attestation of the reserve was found; the oracle operator set and its decentralization were not established; ZRS secondary-market depth (real recapitalization capacity) was not established; no shutdown or wind-down mechanism exists in the design. Update 2026-12-23: the same API at reserve_height 935087, captured 2026-12-23T00:16:45Z, reported reserve_ratio 1.241714 on spot and 1.267257 on the moving average. collateralizationRatio now records the spot value. Both ratios are far below the 400% minimum, so the protocol does not allow new ZSD to be minted.",
+      "metrics": {
+        "collateralizationRatio": 1.241714,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Djed-style reserve design with no borrowing positions and no liquidation engine: ZSD is minted and redeemed directly against the protocol reserve under reserve-ratio gates (400% min mint, 800% max), so there is no liquidation pool whose capacity could be measured.",
+          "sourceUrl": "https://zephyrprotocol.com/docs/zephyr_whitepaper.pdf"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "No liquidation mechanism exists in the Djed-style design: there are no loans or margin positions; stability is enforced by reserve-ratio mint gates and always-permitted redemption against the protocol reserve.",
+          "sourceUrl": "https://zephyrprotocol.com/docs/zephyr_whitepaper.pdf"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "Single-collateral (ZEPH-only), single-reserve Djed design: there are no branches or isolated markets to segregate.",
+          "sourceUrl": "https://zephyrprotocol.com/docs/zephyr_whitepaper.pdf"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

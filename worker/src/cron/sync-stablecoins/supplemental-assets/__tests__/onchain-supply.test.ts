@@ -150,8 +150,8 @@ describe("joined EVM supply observations", () => {
     const read = vi.spyOn(nativeSupply, "observeSolanaTokenSupply").mockResolvedValue({
       rawSupply: 100n * 10n ** BigInt(solana.decimals), slot: 456, observedAt: at,
     });
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 3000)).resolves.toMatchObject({ mcap: 900000, nativeSupply: 300, observedAt: at });
-    expect(vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls.map(([chain]) => chain)).toEqual(["ethereum", "base"]);
+    await expect(fetchCuratedAggregateOnChainMcap(meta, 3000)).resolves.toMatchObject({ mcap: 1200000, nativeSupply: 400, observedAt: at });
+    expect(vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls.map(([chain]) => chain)).toEqual(["ethereum", "base", "robinhood"]);
     read.mockResolvedValue(null);
     await expect(fetchCuratedAggregateOnChainMcap(meta, 3000)).resolves.toBeNull();
   });
@@ -238,7 +238,7 @@ const SUSDE_OFT = "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2";
 const SUSDE_REPRESENTATION_CHAINS = [
   "plasma", "linea", "fraxtal", "hyperevm", "berachain", "zircuit", "metis", "xlayer",
   "base", "bsc", "morph-l2", "scroll", "kava", "swellchain", "mode", "mantle",
-  "arbitrum", "manta", "blast", "optimism", "zksync", "avalanche", "solana", "monad",
+  "arbitrum", "manta", "optimism", "zksync", "avalanche", "solana", "monad", "ink",
 ];
 const makeSusdeMeta = () => makeMeta({ id: "susde-ethena", name: "Staked USDe", symbol: "sUSDe", flags: YIELD_NAV_FLAGS, contracts: [
   { chain: "ethereum", address: "0x9d39a5de30e57443bff2a8307a4256c8797a3497", decimals: 18 },
@@ -452,9 +452,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
 
   it("splits sUSDe's canonical row into free float and an unattributed escrow remainder", async () => {
     mockSusdeLegs();
-    // The OFT adapter escrows 300, but only 240 of it is claimed by configured
-    // representation legs (including Monad): TON, Aptos and unmatched escrow are
-    // the remaining 60.
+    // 24 live representations consume 240 of 300. Stranded Blast stock stays in escrow.
     fetchOnchainUint256Mock.mockResolvedValue(300n * 10n ** 18n);
 
     const result = await fetchCuratedAggregateOnChainMcap(makeSusdeMeta(), 1);
@@ -462,6 +460,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(result?.mcap).toBe(1_000);
     expect(result?.chainCirculating?.Ethereum?.current).toBe(700);
     expect(result?.chainCirculating?.Monad?.current).toBe(10);
+    expect(result?.chainCirculating).not.toHaveProperty("Blast");
     expect(result?.chainCirculating?.["sUSDe unattributed OFT escrow"]?.current).toBe(60);
     const published = Object.values(result?.chainCirculating ?? {}).reduce((sum, value) => sum + value.current, 0);
     expect(published).toBeCloseTo(1_000, 6);
@@ -639,14 +638,15 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
 describe("curation-expanded complete supply rosters", () => {
   const cases: { id: string; canonical?: string; supplies: Record<string, number> }[] = [
     { id: "susdt-spark", supplies: { ethereum: 100, arbitrum: 10, xlayer: 20 } },
-    { id: "syrupusdc-maple", canonical: "ethereum", supplies: { ethereum: 100, base: 10, arbitrum: 10, solana: 10, ink: 10, monad: 10, robinhood: 10, tempo: 10, arc: 10 } },
+    { id: "syrupusdc-maple", canonical: "ethereum", supplies: { ethereum: 100, base: 10, arbitrum: 10, solana: 10, ink: 10, monad: 10, robinhood: 10, tempo: 10, arc: 10, xlayer: 10 } },
     { id: "syzusd-yuzu", canonical: "plasma", supplies: { plasma: 100, ethereum: 10, monad: 10, hyperevm: 10, sei: 10, pharos: 10, berachain: 10, aptos: 0.25, base: 10 } },
     { id: "susdc-spark-v1", supplies: { ethereum: 100, arbitrum: 10, base: 20, optimism: 30, unichain: 40 } },
     { id: "susn-noon", canonical: "ethereum", supplies: { ethereum: 100, zksync: 5, starknet: 5, hyperevm: 5, base: 5, citrea: 5, berachain: 5, tac: 5, solana: 5, bsc: 0 } },
     { id: "apyusd-apyx", canonical: "ethereum", supplies: { ethereum: 100, base: 10, bsc: 10, monad: 10, solana: 10 } },
     { id: "uty-xsy", canonical: "base", supplies: { base: 100, avalanche: 10, katana: 20 } },
-    { id: "mxne-real-mxn", supplies: { base: 100, solana: 10, stellar: 0 } },
-    { id: "strusd-tori", canonical: "ethereum", supplies: { ethereum: 100, monad: 10, pharos: 5 } },
+    { id: "mxne-real-mxn", supplies: { base: 100, celo: 20, polygon: 5, solana: 10, stellar: 0 } },
+    { id: "strusd-tori", canonical: "ethereum", supplies: { ethereum: 100, monad: 10, pharos: 5, arbitrum: 0, solana: 0 } },
+    { id: "yusd-yieldfi", canonical: "ethereum", supplies: { ethereum: 100, arbitrum: 5, base: 5, optimism: 5, sonic: 5, plume: 5, katana: 5, bsc: 5, avalanche: 5, plasma: 5 } },
   ];
 
   beforeEach(() => {
@@ -673,6 +673,10 @@ describe("curation-expanded complete supply rosters", () => {
     );
     fetchErc20TotalSupplyMock.mockImplementation(async (input) => raw(input.chain));
     fetchSolanaTokenSupplyMock.mockImplementation(async () => raw("solana"));
+    vi.spyOn(nativeSupply, "observeSolanaTokenSupply").mockImplementation(async () => {
+      const rawSupply = raw("solana");
+      return rawSupply == null ? null : { rawSupply, slot: 456, observedAt: Math.floor(Date.now() / 1000) };
+    });
     fetchStarknetTotalSupplyMock.mockImplementation(async () => raw("starknet"));
     fetchStellarSupplyMock.mockImplementation(async () => raw("stellar"));
     if (CURATED_AGGREGATE_ESCROW_RESIDUALS[meta.id]) {
@@ -784,8 +788,9 @@ describe("curation-expanded complete supply rosters", () => {
   // At $1, 0.1 + 0.2 priced separately exceeds 0.3 in IEEE-754; raw stock is exactly conserved.
   it.each(["uty-xsy", "strusd-tori"])("admits %s when escrow exactly equals the represented remote stock", async (id) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
-    const [canonical, first, second] = Object.keys(cases.find((entry) => entry.id === id)!.supplies);
-    installSupplyReads(meta, { [canonical]: 100, [first]: 0.1, [second]: 0.2 });
+    const supplies = cases.find((entry) => entry.id === id)!.supplies;
+    const [canonical, first, second] = Object.keys(supplies);
+    installSupplyReads(meta, { ...supplies, [canonical]: 100, [first]: 0.1, [second]: 0.2 });
     fetchOnchainUint256Mock.mockResolvedValue(3n * 10n ** 17n);
     const result = await fetchCuratedAggregateOnChainMcap(meta, 1, buildChainRpcs());
     expect(result?.mcap).toBe(100);
@@ -975,7 +980,7 @@ describe("discovery native supply aggregates", () => {
     await expect(fetchCuratedAggregateOnChainMcap(meta, 1.1, buildChainRpcs())).resolves.toBeNull();
   });
 
-  it("reads EURC's 9 native chains with atomic Solana pre-mint exclusion, R6 clocks, and restore continuity", async () => {
+  it("reads EURC's 10 native chains with atomic Solana pre-mint exclusion, R6 clocks, and restore continuity", async () => {
     const meta = TRACKED_META_BY_ID.get("eurc-circle")!;
     const nowSec = Math.floor(Date.now() / 1000);
     const mintAddr = "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr";
@@ -1001,6 +1006,7 @@ describe("discovery native supply aggregates", () => {
     const evmSupplies: Record<string, bigint> = {
       ethereum: 320_000_000_000_000n, base: 48_000_000_000_000n, avalanche: 3_600_000_000_000n,
       worldchain: 400_000_000_000n, cronos: 270_000_000_000n, plasma: 230_000_000_000n, arc: 10_500_000_000_000n,
+      ink: 20_000_000_000_000n,
     };
     vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain) => (chain ? evmSupplies[chain] ?? null : null));
     observeStellarSupplyMock.mockReset().mockResolvedValue({ rawSupply: 4_500_000n * 10n ** 7n, observedAt: nowSec - 40 });
@@ -1013,11 +1019,11 @@ describe("discovery native supply aggregates", () => {
     const result = await fetchCuratedAggregateOnChainMcap(meta, 1.1, buildChainRpcs());
     expect(result?.supplySource).toBe("onchain-circulating-supply");
     expect(result?.observedAt).toBe(nowSec - 40);
-    // 320 + 48 + 3.6 + 0.4 + 0.27 + 0.23 + 10.5 (EVM = 383) + 4.5 (Stellar) + 70 (Solana net) = 457.5M EURC
-    expect(result?.nativeSupply).toBeCloseTo(457_500_000, 6);
-    expect(result?.mcap).toBeCloseTo(457_500_000 * 1.1, 4);
+    // 320 + 48 + 3.6 + 0.4 + 0.27 + 0.23 + 10.5 + 20 (EVM = 403) + 4.5 (Stellar) + 70 (Solana net) = 477.5M EURC
+    expect(result?.nativeSupply).toBeCloseTo(477_500_000, 6);
+    expect(result?.mcap).toBeCloseTo(477_500_000 * 1.1, 4);
     expect(Object.keys(result?.chainCirculating ?? {}).sort()).toEqual([
-      "Arc", "Avalanche", "Base", "Cronos", "Ethereum", "Plasma", "Solana", "Stellar", "World Chain",
+      "Arc", "Avalanche", "Base", "Cronos", "Ethereum", "Ink", "Plasma", "Solana", "Stellar", "World Chain",
     ]);
     expect(result?.chainCirculating?.Solana?.current).toBeCloseTo(70_000_000 * 1.1, 4);
 

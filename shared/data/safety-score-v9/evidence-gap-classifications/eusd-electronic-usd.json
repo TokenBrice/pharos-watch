@@ -1,0 +1,400 @@
+{
+  "entries": [
+    {
+      "_order": 436,
+      "id": "uw-eusd-electronic-usd-24d73ae24ec06687",
+      "assetId": "eusd-electronic-usd",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:337b1d4c58ef181ab8ca9810",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:33Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R32)",
+      "sourcesRefs": [
+        "source:5aede4590029e9c334ab7338",
+        "source:272711e21bab91a3906566ba",
+        "source:376e07c582e803f6cdefecab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f34121cecc5813268da38a4d",
+        "surface:7776af84c364b8dca04567a6",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:e2a426f4ad15b733e40bd262",
+        "surface:9d4bc9425b839680f9468725",
+        "surface:59ac2f42e44eeedd687d2ff8",
+        "surface:8053c17a526ff3fc63deb9fd"
+      ],
+      "rationale": "The exact missing liquidityHorizon is for each entire held wcUSDCv3, wcUSDTv3 and saEthUSDC position. Reserve in-kind redemption and permissionless unwrap functions do not bound conversion of the whole lending receipt into liquid collateral. Verified wrappers and lending withdrawal docs disclose conditional available-liquidity exits and receipt transfers, but no finite maximum wait under utilization or pause constraints. No arbitrary immediate horizon is inferred."
+    },
+    {
+      "_order": 437,
+      "id": "uw-eusd-electronic-usd-b5e1e7810a31f17f",
+      "assetId": "eusd-electronic-usd",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3a4d62271b96a43a1200b56c",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:33Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R32)",
+      "sourcesRefs": [
+        "source:5aede4590029e9c334ab7338",
+        "source:272711e21bab91a3906566ba",
+        "source:376e07c582e803f6cdefecab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f34121cecc5813268da38a4d",
+        "surface:7776af84c364b8dca04567a6",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:e2a426f4ad15b733e40bd262",
+        "surface:9d4bc9425b839680f9468725",
+        "surface:59ac2f42e44eeedd687d2ff8",
+        "surface:8053c17a526ff3fc63deb9fd"
+      ],
+      "rationale": "The exact missing liquidityHorizon is for each entire held wcUSDCv3, wcUSDTv3 and saEthUSDC position. Reserve in-kind redemption and permissionless unwrap functions do not bound conversion of the whole lending receipt into liquid collateral. Verified wrappers and lending withdrawal docs disclose conditional available-liquidity exits and receipt transfers, but no finite maximum wait under utilization or pause constraints. No arbitrary immediate horizon is inferred."
+    },
+    {
+      "_order": 438,
+      "id": "uw-eusd-electronic-usd-5e0b8dc1e37857f7",
+      "assetId": "eusd-electronic-usd",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7938b9c429cf9f6f53783296",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:33Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R32)",
+      "sourcesRefs": [
+        "source:5aede4590029e9c334ab7338",
+        "source:272711e21bab91a3906566ba",
+        "source:376e07c582e803f6cdefecab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f34121cecc5813268da38a4d",
+        "surface:7776af84c364b8dca04567a6",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:e2a426f4ad15b733e40bd262",
+        "surface:9d4bc9425b839680f9468725",
+        "surface:59ac2f42e44eeedd687d2ff8",
+        "surface:8053c17a526ff3fc63deb9fd"
+      ],
+      "rationale": "The exact missing liquidityHorizon is for each entire held wcUSDCv3, wcUSDTv3 and saEthUSDC position. Reserve in-kind redemption and permissionless unwrap functions do not bound conversion of the whole lending receipt into liquid collateral. Verified wrappers and lending withdrawal docs disclose conditional available-liquidity exits and receipt transfers, but no finite maximum wait under utilization or pause constraints. No arbitrary immediate horizon is inferred."
+    },
+    {
+      "_order": 1560,
+      "id": "rs085-eusd-senpyusdmain-liquidity-20261029",
+      "assetId": "eusd-electronic-usd",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:01a23d19b6c2e7256753c42b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "SprintRS085 research sprint 2026-10-29 (RS-085)",
+      "sourcesRefs": [
+        "source:7f4c7ddd5db40a9e548654b0",
+        "source:6312f794be9a2b1d63660abc",
+        "source:c9a22d663bbb6d3bae7d810c",
+        "source:a338b6722ee7355f2efce02b",
+        "source:ac15e8fc1ae2999487744ede"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:affdc0fdf272181b4a8f8ac6",
+        "surface:51e94afe04e2ba9cd5f2d164",
+        "surface:55703e65d0cd3744c62644a0",
+        "surface:505976a9ce9f791aabf4a5a4",
+        "surface:320609826de39d5ef564700f",
+        "surface:9906b0517f047b5681bcda31",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:4811b6cf111b3a6abe47def9"
+      ],
+      "rationale": "Re-opened 2026-10-29 for the senPYUSDmain slice (10.004% of eUSD): Reserve publishes no maximum interval for realizing a whole held lending receipt as liquid collateral. DTF redemption returns the exact basket of collateral receipts in kind, a published redemption throttle can split a whole-position exit across sequential windows whose configured eUSD values are not published, and the issuer's risks page discloses delay and inaccessibility on dependency failure. The held receipt is a Sentora-curated Morpho Vault V2 position whose guaranteed exit transfers illiquid underlying positions, and the curator's terms disclose only conditional, time-locked withdrawal. No arbitrary immediate or multi-day horizon is inferred, so liquidityHorizon stays unknown and the slice percentage is unchanged."
+    },
+    {
+      "_order": 1561,
+      "id": "rs085-eusd-gtusdcp-liquidity-20261029",
+      "assetId": "eusd-electronic-usd",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:6fc82692c3fc75afd2b8868d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "SprintRS085 research sprint 2026-10-29 (RS-085)",
+      "sourcesRefs": [
+        "source:7f4c7ddd5db40a9e548654b0",
+        "source:6312f794be9a2b1d63660abc",
+        "source:c9a22d663bbb6d3bae7d810c",
+        "source:cfede7bc71144b2f54b23e9b",
+        "source:a338b6722ee7355f2efce02b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:affdc0fdf272181b4a8f8ac6",
+        "surface:51e94afe04e2ba9cd5f2d164",
+        "surface:55703e65d0cd3744c62644a0",
+        "surface:505976a9ce9f791aabf4a5a4",
+        "surface:320609826de39d5ef564700f",
+        "surface:9906b0517f047b5681bcda31",
+        "surface:22ca0481148a072c72c6b069"
+      ],
+      "rationale": "Re-opened 2026-10-29 for the Gauntlet USDC Prime vault slice (30.007% of eUSD): the issuer publishes in-kind basket redemption, a per-DTF redemption throttle and dependency-failure delay, but no maximum interval for converting this held Morpho Vault V2 receipt into liquid USDC. Vault V2 covers ordinary withdrawals only from idle assets plus the configured liquidity adapter market, and its noncustodial guarantee is an in-kind transfer of the underlying illiquid positions. The 30% slice therefore keeps liquidityHorizon unknown rather than an inferred immediate or days horizon."
+    },
+    {
+      "_order": 1562,
+      "id": "rs085-eusd-gtusdcf-liquidity-20261029",
+      "assetId": "eusd-electronic-usd",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:b5391513090732cf862a2b8b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "SprintRS085 research sprint 2026-10-29 (RS-085)",
+      "sourcesRefs": [
+        "source:7f4c7ddd5db40a9e548654b0",
+        "source:6312f794be9a2b1d63660abc",
+        "source:c9a22d663bbb6d3bae7d810c",
+        "source:cfede7bc71144b2f54b23e9b",
+        "source:a338b6722ee7355f2efce02b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:affdc0fdf272181b4a8f8ac6",
+        "surface:51e94afe04e2ba9cd5f2d164",
+        "surface:55703e65d0cd3744c62644a0",
+        "surface:505976a9ce9f791aabf4a5a4",
+        "surface:320609826de39d5ef564700f",
+        "surface:9906b0517f047b5681bcda31",
+        "surface:22ca0481148a072c72c6b069"
+      ],
+      "rationale": "Re-opened 2026-10-29 for the Gauntlet USDC Frontier vault slice (10.002% of eUSD): the curated sidecar records a verified Morpho Vault V2 source for this position, whose withdrawal path is idle assets plus the liquidity-adapter market and whose guaranteed exit is an in-kind transfer of illiquid underlying positions. Reserve publishes in-kind basket redemption, an unpublished per-DTF redemption throttle and dependency-failure delay, so no maximum interval for liquid realisation is disclosed. liquidityHorizon stays unknown; no horizon is inferred from the ERC-4626 conversion path."
+    },
+    {
+      "_order": 1563,
+      "id": "rs085-eusd-saethusdt-liquidity-20261029",
+      "assetId": "eusd-electronic-usd",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:f52861da9bd1d5e3c607778f",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "SprintRS085 research sprint 2026-10-29 (RS-085)",
+      "sourcesRefs": [
+        "source:7f4c7ddd5db40a9e548654b0",
+        "source:6312f794be9a2b1d63660abc",
+        "source:c9a22d663bbb6d3bae7d810c",
+        "source:fb4ae599d1651f777b6ae69f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:affdc0fdf272181b4a8f8ac6",
+        "surface:51e94afe04e2ba9cd5f2d164",
+        "surface:55703e65d0cd3744c62644a0",
+        "surface:505976a9ce9f791aabf4a5a4",
+        "surface:320609826de39d5ef564700f",
+        "surface:9906b0517f047b5681bcda31",
+        "surface:9e1cacf57cefca7fda976372"
+      ],
+      "rationale": "Re-opened 2026-10-29 for the Static Aave USDT slice (24.983% of eUSD): the held receipt is an Aave supplied-position wrapper whose realisation is conditional on unused pool liquidity, and Reserve delivers that receipt in kind on redemption behind an unpublished redemption throttle. Neither the DTF issuer nor the lending protocol publishes a maximum wait to convert the entire position into liquid USDT, so the 24.98% slice keeps liquidityHorizon unknown rather than an inferred immediate horizon."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 491,
+      "id": "source:5aede4590029e9c334ab7338",
+      "value": {
+        "url": "https://aave.com/help/supplying/withdraw-tokens",
+        "observedAt": "2026-10-03T22:52:33Z",
+        "datumAsOf": "2024-08-09",
+        "location": "Withdrawal availability",
+        "excerpt": "provided there is sufficient liquidity in the pool",
+        "assertion": "Immediate withdrawal is conditional on available pool liquidity, not a maximum realizability horizon for the entire receipt position."
+      }
+    },
+    {
+      "_order": 492,
+      "id": "source:272711e21bab91a3906566ba",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0adc69041a2b086f8772acce2a754f410f211bed",
+        "observedAt": "2026-10-03T22:52:33Z",
+        "datumAsOf": null,
+        "location": "Verified StaticATokenV3LM source, maxRedeem",
+        "excerpt": "// otherwise users can withdraw up to the available amount",
+        "assertion": "Exact held Aave receipt gates redemption by underlying liquidity and paused/active flags; it supplies no maximum wait for whole-position liquidity."
+      }
+    },
+    {
+      "_order": 493,
+      "id": "source:376e07c582e803f6cdefecab",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xeb74ec1d4c1dab412d5d6674f6833fd19d3118ce",
+        "observedAt": "2026-10-03T22:52:33Z",
+        "datumAsOf": null,
+        "location": "Verified CFiatV3Wrapper source, _withdraw",
+        "excerpt": "IERC20(address(underlyingComet)).safeTransfer(dst, (amount / 10) * 10);",
+        "assertion": "Exact held USDT wrapper transfers Comet receipts, not guaranteed liquid USDT; the corresponding USDC wrapper uses the same receipt-only exit."
+      }
+    },
+    {
+      "_order": 2179,
+      "id": "source:7f4c7ddd5db40a9e548654b0",
+      "value": {
+        "url": "https://docs.reserve.org/core-components/yield-dtfs/protocol-operations.md",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Issuance & redemption",
+        "excerpt": "Anyone can also bring the protocol Y DTF tokens and receive Y worth of collateral baskets in return.",
+        "assertion": "eUSD redemption settles in the exact held collateral receipts, not liquid underlying, so the issuer publishes no interval for turning a lending receipt into liquid collateral."
+      }
+    },
+    {
+      "_order": 2180,
+      "id": "source:6312f794be9a2b1d63660abc",
+      "value": {
+        "url": "https://docs.reserve.org/core-components/yield-dtfs/protocol-operations.md",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Redemption throttle",
+        "excerpt": "The idea is to ensure net redemption for a DTF never exceeds some bounds per unit time (hour). Limits can be set as a fixed amount of DTF tokens (e.g., 2,500,000 tokens) and/or as a percentage of token supply (e.g., 12.5% as default).",
+        "assertion": "eUSD's configured redemption throttle is not published, so a whole-position exit can require repeated throttled redemptions with no published maximum interval."
+      }
+    },
+    {
+      "_order": 2181,
+      "id": "source:c9a22d663bbb6d3bae7d810c",
+      "value": {
+        "url": "https://docs.reserve.org/risks.md",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Underlying protocol risk",
+        "excerpt": "Failures in any such underlying protocol or integration may directly or indirectly cause loss, delay, impairment, or inaccessibility of collateral assets of DTFs or DTFs themselves.",
+        "assertion": "The issuer discloses delay and inaccessibility of collateral on dependency failure and sets no maximum realization interval."
+      }
+    },
+    {
+      "_order": 2182,
+      "id": "source:a338b6722ee7355f2efce02b",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": null,
+        "location": "In-Kind Redemptions with forceDeallocate",
+        "excerpt": "In-kind redemption in Morpho Vault V2 transfers a user’s position from the vault itself to one of its underlying adapters. It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "The guaranteed exit from this vault receipt delivers illiquid lending positions rather than liquid collateral, so no maximum interval to liquid output is published."
+      }
+    },
+    {
+      "_order": 2183,
+      "id": "source:ac15e8fc1ae2999487744ede",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Vault withdrawal terms",
+        "excerpt": "The sole mechanism available to you to reduce exposure to a Sentora Vault is to initiate a withdrawal transaction, subject to applicable smart contract logic, protocol constraints, and potential time-lock requirements.",
+        "assertion": "The vault curator discloses conditional, time-locked withdrawal with no maximum realization interval."
+      }
+    },
+    {
+      "_order": 2184,
+      "id": "source:cfede7bc71144b2f54b23e9b",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Advanced Liquidity Curation",
+        "excerpt": "If idle assets are insufficient to cover a withdrawal, the vault will automatically pull assets from this market.",
+        "assertion": "Ordinary withdrawal depends on idle plus pullable market liquidity, which is a runtime state rather than a published realization bound."
+      }
+    },
+    {
+      "_order": 2185,
+      "id": "source:fb4ae599d1651f777b6ae69f",
+      "value": {
+        "url": "https://aave.com/help/supplying/withdraw-tokens",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Introduction",
+        "excerpt": "Withdrawing tokens from the Aave Protocol transfers underlying supplied assets along with any accrued interest, provided there is sufficient liquidity in the pool.",
+        "assertion": "The exact held Aave receipt realises only against available pool liquidity, so no finite maximum wait for the whole position is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1277,
+      "id": "surface:f34121cecc5813268da38a4d",
+      "value": "https://docs.reserve.org/core-components/yield-dtfs/minting-and-redeeming"
+    },
+    {
+      "_order": 1278,
+      "id": "surface:7776af84c364b8dca04567a6",
+      "value": "https://docs.reserve.org/risks"
+    },
+    {
+      "_order": 1279,
+      "id": "surface:e2a426f4ad15b733e40bd262",
+      "value": "https://docs.compound.finance/collateral-and-borrowing"
+    },
+    {
+      "_order": 1280,
+      "id": "surface:9d4bc9425b839680f9468725",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x0adc69041a2b086f8772acce2a754f410f211bed"
+    },
+    {
+      "_order": 1281,
+      "id": "surface:59ac2f42e44eeedd687d2ff8",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xeb74ec1d4c1dab412d5d6674f6833fd19d3118ce"
+    },
+    {
+      "_order": 1282,
+      "id": "surface:8053c17a526ff3fc63deb9fd",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x27f2f159fe990ba83d57f39fd69661764bebf37a"
+    },
+    {
+      "_order": 3211,
+      "id": "surface:505976a9ce9f791aabf4a5a4",
+      "value": "https://docs.reserve.org/risks.md"
+    },
+    {
+      "_order": 3212,
+      "id": "surface:9906b0517f047b5681bcda31",
+      "value": "https://app.reserve.org/ethereum/token/0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f/overview"
+    }
+  ]
+}

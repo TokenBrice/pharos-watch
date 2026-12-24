@@ -1,0 +1,183 @@
+{
+  "entries": [
+    {
+      "_order": 690,
+      "id": "uw-aid-gaib-335fdbd69be631ff",
+      "assetId": "aid-gaib",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:10Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R83)",
+      "sourcesRefs": [
+        "source:fcea5c490515c79ff830c9a2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81fbcc24ffb17b0cb7f53484",
+        "surface:3367623537b1ffde17cf338f",
+        "surface:fdc9ba07ff449f10901f4c85",
+        "surface:37bdd40c56f0b2507d627cd7",
+        "surface:0a700705b3ba34d515908b09",
+        "surface:ae3988e06cabd931bf15113c",
+        "surface:b1cb0c520b15e55907acfc82",
+        "surface:abf1d55e856c6a39e065535c",
+        "surface:258cd60a7b45dcac438ef1d2",
+        "surface:15a2564d5fb952f0f1cddb9d",
+        "surface:9106c594bc6dfb3473e55daa"
+      ],
+      "rationale": "No dated whole-issued-AID supply-to-backing reconciliation and actual cadence is published. September 1 Spiceflow limited assurance covers deployed financing assets, not AID mint/burn liabilities or every chain. Dashboard separates circulating AID cash from staked AID; NAV/public API counters and deployment report do not establish the required whole-supply procedure."
+    },
+    {
+      "_order": 691,
+      "id": "rs045-aid-gaib-reserve-composition-20261029",
+      "assetId": "aid-gaib",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:46Z",
+      "reviewer": "Sprint RS-045 issuer-surface review (aid-gaib)",
+      "sourcesRefs": [
+        "source:0f56455b243c6378ca5bd19a",
+        "source:46e8e76c6bad176b7fabc5a8",
+        "source:838459f674fd2bff18471954",
+        "source:dc04913400676c460db4e692",
+        "source:fe4b0abddf7f21392e1c2210",
+        "source:639c545df2490e8df9dcea51"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3367623537b1ffde17cf338f",
+        "surface:4163cecde423370812cff0c3",
+        "surface:ae3988e06cabd931bf15113c",
+        "surface:b1cb0c520b15e55907acfc82",
+        "surface:18ba9ce2cb5ec199f3e642c6",
+        "surface:57ba757044144e54639984ce",
+        "surface:ab2bb86a318dffe34a1e4a9a",
+        "surface:258cd60a7b45dcac438ef1d2",
+        "surface:0a700705b3ba34d515908b09"
+      ],
+      "rationale": "Reviewed 2026-10-29 against the issuer's complete documentation index and every surface that could carry a whole-issued-AID composition. The AID product page publishes broad backing classes only; the transparency policy promises per-deal fields and quarterly audits; the newly indexed Flow of Funds page renders only its heading; the transparency dashboard's served document carries metadata but no composition rows; the protocol public API exposes a single AID balance; and the Terms disclaim custodian status without any reserve or reconciliation obligation. No itemized current composition, slice weights, or denominator covering all issued AID is published, so the curated 2026-09-30 facility-principal plus measured-balance envelope cannot be normalized to a whole-issued-AID composition. Cause stays C and no composition figure is authored. Replaces uw-aid-gaib-2a98f8015ffcf1aa."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 737,
+      "id": "source:fcea5c490515c79ff830c9a2",
+      "value": {
+        "url": "https://drive.google.com/file/d/17Uy4SCY9-D-R3kf-4-atUn_9nR4HeGeC/preview",
+        "observedAt": "2026-10-03T23:16:10Z",
+        "datumAsOf": "2026-09-01",
+        "location": "McMillan Woods limited-assurance report, pages 1–3, rendered Drive preview",
+        "excerpt": "Total Assets Reviewed: USD 18.7 million",
+        "assertion": "McMillan Woods report p.2 totals deployed GPU assets; p.3 recalculates deployed capital, not minted AID liabilities/backing on a common clock."
+      }
+    },
+    {
+      "_order": 1936,
+      "id": "source:0f56455b243c6378ca5bd19a",
+      "value": {
+        "url": "https://docs.gaib.ai/products/gaib-products/ai-dollar-aid.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "What is AID?",
+        "excerpt": "AI Dollar (AID) is a **synthetic dollar** fully backed by the U.S. Treasuries and stable assets and minted 1:1 by depositing USDC, USDT and other accepted stablecoins.",
+        "assertion": "The product page names broad backing classes and the minting path only; it publishes no itemized current reserve composition, slice weights, or a denominator covering all issued AID."
+      }
+    },
+    {
+      "_order": 1937,
+      "id": "source:46e8e76c6bad176b7fabc5a8",
+      "value": {
+        "url": "https://docs.gaib.ai/products/gaib-products/transparency.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Transparency / deal-level disclosure policy",
+        "excerpt": "The key information of each financing deals executed with off-chain AI infrastructure operators will be disclosed, including: Project, Core business (e.g., AI clouds, robotics), Operating location, Underlying collateral (e.g., physical GPUs, customer contracts), Estimated APR.",
+        "assertion": "The transparency policy commits to per-deal fields and quarterly third-party audits; it publishes no whole-issued-AID itemized composition or reserve-to-liability reconciliation, and defers live figures to the dashboard."
+      }
+    },
+    {
+      "_order": 1938,
+      "id": "source:838459f674fd2bff18471954",
+      "value": {
+        "url": "https://docs.gaib.ai/transparency/flow-of-funds.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Flow of Funds page body",
+        "excerpt": "# Flow of Funds",
+        "assertion": "The Flow of Funds page listed in the issuer's documentation index renders only its heading, so the issuer's own promised funds-flow disclosure carries no composition, weights, or denominator."
+      }
+    },
+    {
+      "_order": 1939,
+      "id": "source:dc04913400676c460db4e692",
+      "value": {
+        "url": "https://aid.gaib.ai/transparency",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Served HTML document (metadata only)",
+        "excerpt": "Reserve attestations, backing composition, and deal-level reporting for AID and sAID.",
+        "assertion": "The served document contains only metadata asserting that a backing composition exists; it publishes no itemized composition, slice weights, or denominator, and the body is client-rendered."
+      }
+    },
+    {
+      "_order": 1940,
+      "id": "source:fe4b0abddf7f21392e1c2210",
+      "value": {
+        "url": "https://docs.gaib.ai/legal/terms-of-use.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "11. No Fiduciary Duties",
+        "excerpt": "Due to the non-custodial and decentralised nature of our Platform, products and services, we are not intermediaries, agents, advisors, or custodians, and we do not have a fiduciary relationship or obligation to you or any third-party regarding any other decisions or activities that you affect when using our Platform, products or services.",
+        "assertion": "The Terms disclaim custodian status and define no reserve claim, custody arrangement, or reserve-composition and reconciliation obligation for AID holders."
+      }
+    },
+    {
+      "_order": 1941,
+      "id": "source:639c545df2490e8df9dcea51",
+      "value": {
+        "url": "https://docs.gaib.ai/products/gaib-products/protocol-public-api.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Response shape / tvl",
+        "excerpt": "`total` is the current on-chain AID balance (live), while `avg30d` is the 30-day rolling average.",
+        "assertion": "The public protocol API exposes one AID balance TVL series plus cumulative sAID counters, with no reserve composition, slice weights, or liability reconciliation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3054,
+      "id": "surface:4163cecde423370812cff0c3",
+      "value": "https://docs.gaib.ai/products/gaib-products/ai-dollar-aid.md"
+    },
+    {
+      "_order": 3055,
+      "id": "surface:18ba9ce2cb5ec199f3e642c6",
+      "value": "https://docs.gaib.ai/transparency/flow-of-funds.md"
+    },
+    {
+      "_order": 3056,
+      "id": "surface:57ba757044144e54639984ce",
+      "value": "https://docs.gaib.ai/transparency/protocol-fees.md"
+    },
+    {
+      "_order": 3057,
+      "id": "surface:ab2bb86a318dffe34a1e4a9a",
+      "value": "https://docs.gaib.ai/legal/terms-of-use.md"
+    }
+  ]
+}

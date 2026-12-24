@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "none-resolved-mint",
     "confidence": "verified",
-    "summary": "steakUSDC is an immutable Morpho Vault V2 ERC-4626 vault. User shares mint against USDC deposits, and interest accrual can mint fee shares; both fee rates were zero at the observed block. VaultV2Supervisor owns the vault and is owned by the observed Steakhouse 5-of-10 Safe. Base USDC issuance remains inherited from Circle.",
+    "summary": "steakUSDC is an immutable Morpho Vault V2 ERC-4626 vault. User shares mint against USDC deposits, and interest accrual can mint fee shares; both fee rates were zero at the observed block. VaultV2Supervisor owns the vault and is owned by the observed Steakhouse 5-of-9 Safe. Base USDC issuance remains inherited from Circle.",
     "inheritedFrom": "usdc-circle",
     "economicCapSemantics": "bounded",
     "reconciliation": "not-applicable",
@@ -53,36 +53,36 @@
       {
         "chain": "ethereum",
         "address": "0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd",
-        "label": "Steakhouse vault owner chain — 5-of-10 Safe (parameter control)",
+        "label": "Steakhouse vault owner chain: 5-of-9 Safe (parameter control)",
         "role": "governor",
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "threshold": 5,
-        "signerCount": 10,
+        "signerCount": 9,
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
-            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e",
             "0x005398827d00c2951ffb52bd91164ef402bcf105",
-            "0x2e8c25a6f7f7f34666b998813abf97d8b617f111",
-            "0x5571a6fef340a9d26f1428684b9e893ea84b46ac",
-            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
             "0x21c1e5be991bf1544ca9759a601f66dc60083f7d",
-            "0x9a86713145f38cd688969c0ecc87b314b23254b2",
-            "0xbc27046213d34d4a153cf57a48c74d74239e8968",
+            "0x2e8c25a6f7f7f34666b998813abf97d8b617f111",
+            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
             "0x394e6ef80c6f4ad14a891a3987d8bd1387afa0b1",
-            "0x86bd534a95fb2cc36d526ba149464c4477315c32"
+            "0x5571a6fef340a9d26f1428684b9e893ea84b46ac",
+            "0x86bd534a95fb2cc36d526ba149464c4477315c32",
+            "0x9a86713145f38cd688969c0ecc87b314b23254b2",
+            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e"
           ],
           "threshold": 5,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26095798,
-          "observedAt": "2026-10-01",
-          "source": "onchain"
+          "observedBlock": 26688800,
+          "observedAt": "2026-12-22",
+          "source": "onchain",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095798,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "failureDomainKeys": [
           "ethereum:0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd"
         ],
@@ -98,9 +98,66 @@
           {
             "label": "Ethereum PublicNode RPC",
             "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26095798, VaultV2Supervisor.owner() returned this Safe. getOwners() returned the listed 10 owners, including nine replacements relative to the previous observation, and getThreshold() returned 5. getModulesPaginated(0x1,100) returned an empty list; the Safe guard storage slot was zero. Vault governance remains parameter control rather than discretionary creation of USDC."
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), VaultV2Supervisor.owner() returns this Safe, getOwners() returns the listed 9 owners (0xbc27046213d34d4a153cf57a48c74d74239e8968 was removed on 2026-12-08) and getThreshold() returns 5. getModulesPaginated(0x1,100) returned an empty list; the Safe guard storage slot was zero. Vault governance remains parameter control rather than discretionary creation of USDC."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x827e86072b06674a077f592a531dce4590adecdb",
+        "deploymentRefs": [
+          "ethereum:0xbeef088055857739c12cd3765f20b7679def0f51"
+        ],
+        "label": "steakUSDC curator",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "threshold": 3,
+        "signerCount": 8,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x1710932cf538f38e7bcfc30aaae389b24dd004f6",
+            "0x1936552b58be97ffd9c7c1dd28e675b7b022f16d",
+            "0x44e6e4152a60d594c175bfed42e68ad62ffb5871",
+            "0x4c23e86a9d8506a43046c15be1b7fa0b6f3427de",
+            "0x5868aaa8d66023137365adae9634a9d8834d488d",
+            "0x7307bf07641a794fdbc2391d0983a7f1cfa36e4b",
+            "0xd824031d4a115590e6ff26e4e23fc346ab4cb2db",
+            "0xfb3e98b5d59505ceb259e9874b4553fd27fcce3c"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 26691988,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691988,
+        "failureDomainKeys": [
+          "ethereum:0x827e86072b06674a077f592a531dce4590adecdb"
+        ],
+        "sources": [
+          {
+            "label": "Steakhouse curator Safe",
+            "url": "https://etherscan.io/address/0x827e86072b06674a077f592a531dce4590adecdb"
+          },
+          {
+            "label": "steakUSDC Morpho Vault V2",
+            "url": "https://etherscan.io/address/0xbeef088055857739c12cd3765f20b7679def0f51"
+          },
+          {
+            "label": "Ethereum block 26691988, 2026-12-23T08:45:47Z; vault role and Safe reads",
+            "url": "https://etherscan.io/block/26691988"
+          }
+        ],
+        "evidence": "curator() returns this Safe. At Ethereum block 26691988 (2026-12-23T08:45:47Z) it is a Safe 1.4.1 with threshold 3 and 8 owners, no enabled modules and a zero guard. The curator schedules adapters, allocation caps, fees and allocators: adding an adapter or raising a cap waits 604,800 seconds, while fee and allocator changes have zero delay. Both fees were zero. Six allocators were active at block 26691920 and can move assets only between enabled adapters within the caps. Parameter authority cannot create native USDC; human signer independence and key custody remain unestablished."
       }
     ],
     "review": {
@@ -112,9 +169,13 @@
         {
           "label": "Ethereum Blockscout - VaultV2Supervisor",
           "url": "https://eth.blockscout.com/address/0x4d7bd498bb24098ca281c05519629c605407f71d"
+        },
+        {
+          "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+          "url": "https://etherscan.io/block/26688800"
         }
       ],
-      "evidence": "At Ethereum block 26095798, the exact deployed code was immutable Morpho Vault V2, with zero EIP-1967 implementation, corrected admin, and beacon slots. The USDC asset and VaultV2Supervisor-to-5-of-10-Safe owner chain were reconfirmed, with current owners, empty modules, and zero guard. User minting is asset-backed; interest accrual can mint fee shares. Durable USDC issuance remains inherited from Circle.",
+      "evidence": "At Ethereum block 26095798, the exact deployed code was immutable Morpho Vault V2, with zero EIP-1967 implementation, corrected admin, and beacon slots. The USDC asset and VaultV2Supervisor-to-5-of-9-Safe owner chain were reconfirmed at Ethereum block 26688800, with current owners, empty modules, and zero guard. User minting is asset-backed; interest accrual can mint fee shares. Durable USDC issuance remains inherited from Circle.",
       "reviewer": "Sol curation pass 2026-10-01 (CurA13BUIDL)",
       "reviewedAt": "2026-10-01",
       "disposition": "scoreable"

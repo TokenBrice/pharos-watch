@@ -122,7 +122,6 @@ function stablecoinStatusBucket(status) {
 
 function parseBrandPattern(value) {
   try {
-    // eslint-disable-next-line security/detect-non-literal-regexp -- operator-supplied pattern for a local read-only report
     return new RegExp(String(value), "i");
   } catch {
     throw new Error(`Invalid --brand-pattern regular expression: ${value}`);

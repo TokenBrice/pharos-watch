@@ -160,7 +160,7 @@ export async function loadStatusForCoin(db: D1Database, stablecoinId: string): P
   const isMintBurnTracked = getMintBurnConfigsForStablecoin(stablecoinId).length > 0;
   const [dewsRow, safetyState, depegRow, liquidityRow, yieldState, stablecoinsCache, flowCache] =
     await Promise.all([
-      loadStressSignalCurrentRowForCoin(db, stablecoinId, nowSec, { staleAfterSec: 30 * 60 }),
+      loadStressSignalCurrentRowForCoin(db, stablecoinId, nowSec),
       loadTelegramSafetyState(db),
       db
         .prepare(

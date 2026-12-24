@@ -3,10 +3,10 @@ import { batchExecute, D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
 import { throwIfAborted } from "../../lib/abort";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { runCappedPruneFamily } from "../shared/capped-delete";
-import { CG_CHAIN_MAP, DS_CHAIN_MAP, GT_CHAIN_MAP } from "@shared/lib/chains";
+import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { HOUR_SECONDS } from "@shared/lib/time-constants";
 import {
-  CURVE_NATIVE_DISCOVERY_CHAINS,
+  getDexDiscoveryProviders,
   type DexDeploymentOutcome,
 } from "@shared/lib/dex-deployment-coverage";
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
@@ -16,7 +16,8 @@ import { tryParseJson } from "../../lib/json-parse";
 import {
   STAGED_POOL_CONFIDENCE_HORIZON_HOURS,
   TEZOS_POOL_IDENTITY_REVIEW_VERSION,
-  SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION,
+  CG_POOL_REVIEW_VERSION,
+  DIRECT_POOL_REVIEW_VERSION,
   STAGED_POOL_MAX_TVL_USD,
   type DiscoveryMeta,
   type DiscoveryRunCheckpoint,
@@ -104,9 +105,11 @@ const STAGING_EVIDENCE_ENVELOPE_SQL = `CASE WHEN json_valid(raw_json) THEN
     WHEN (SELECT COUNT(*) FROM json_each(raw_json) WHERE key = 'identityReviewVersion') <> 1 THEN NULL
     WHEN source = 'tezos' AND json_extract(raw_json, '$.identityReviewVersion') = '${TEZOS_POOL_IDENTITY_REVIEW_VERSION}'
       THEN json_object('identityReviewVersion', '${TEZOS_POOL_IDENTITY_REVIEW_VERSION}')
-    WHEN source = 'direct_api' AND instr(pool_type, 'slipstream') > 0
-      AND json_extract(raw_json, '$.identityReviewVersion') = '${SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION}'
-      THEN json_object('identityReviewVersion', '${SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION}')
+    WHEN source = 'direct_api' AND (instr(pool_type, 'slipstream') > 0 OR pool_type GLOB 'raydium-*' OR pool_type GLOB 'aero-*')
+      AND json_extract(raw_json, '$.identityReviewVersion') = '${DIRECT_POOL_REVIEW_VERSION}'
+      THEN json_object('identityReviewVersion', '${DIRECT_POOL_REVIEW_VERSION}')
+    WHEN source = 'cg_onchain' AND json_extract(raw_json, '$.identityReviewVersion') = '${CG_POOL_REVIEW_VERSION}'
+      THEN json_object('identityReviewVersion', '${CG_POOL_REVIEW_VERSION}')
     ELSE NULL END
   ELSE NULL END`;
 const RUN_SEQ_KEY = "discovery_run_seq";
@@ -121,21 +124,13 @@ const ORDERBOOK_POOL_ID_PREFIX = "orderbook:";
  * Chains outside this set have no registered provider: the static writer
  * re-asserts their rows every run, so those rows never go stale.
  */
-const REMAPPABLE_UNSUPPORTED_CHAIN: Readonly<Record<string, true>> = Object.fromEntries(
-  [
-    ...Object.keys(CG_CHAIN_MAP),
-    ...Object.keys(GT_CHAIN_MAP),
-    ...Object.keys(DS_CHAIN_MAP),
-    ...CURVE_NATIVE_DISCOVERY_CHAINS,
-    // Native single-deployment adapters outside the provider network-slug maps.
-    "stellar",
-    "tezos",
-    "icon",
-    "osmosis",
-    "noble",
-  ].map((chain) => [chain, true as const]),
-);
-const REMAPPABLE_UNSUPPORTED_CHAIN_IDS = Object.keys(REMAPPABLE_UNSUPPORTED_CHAIN).sort();
+const remappableChains = new Set<string>();
+for (const coin of WORKER_TRACKED_STABLECOINS) {
+  for (const { chain, address } of [...(coin.contracts ?? []), ...(coin.tradedContracts ?? [])]) {
+    if (!remappableChains.has(chain) && getDexDiscoveryProviders(chain, address).length > 0) remappableChains.add(chain);
+  }
+}
+const REMAPPABLE_UNSUPPORTED_CHAIN_IDS = JSON.stringify([...remappableChains].sort());
 
 // Canonical pool_id shapes observed in dex_pool_registry:
 //   "chain:0xhex"                 (EVM, lowercased)
@@ -503,12 +498,12 @@ export async function readDiscoveryCensusSummaries(
                   SUM(CASE WHEN outcome = 'provider_inaccessible' AND provider_set_json <> '[]' THEN 1 ELSE 0 END)
                     AS provider_supported_inaccessible,
                   SUM(CASE WHEN outcome = 'provider_inaccessible' AND provider_set_json = '[]'
-                            AND chain IN (${REMAPPABLE_UNSUPPORTED_CHAIN_IDS.map(() => "?").join(", ")}) THEN 1 ELSE 0 END)
+                            AND chain IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END)
                     AS remapped_unsupported
              FROM dex_deployment_outcomes
             GROUP BY stablecoin_id`,
         )
-        .bind(...REMAPPABLE_UNSUPPORTED_CHAIN_IDS)
+        .bind(REMAPPABLE_UNSUPPORTED_CHAIN_IDS)
         .all<{
           stablecoin_id: string;
           verified_no_pools: number | null;

@@ -1,0 +1,99 @@
+{
+  "overlays": [
+    {
+      "_order": 418,
+      "assetId": "usdhl-felix",
+      "archetype": "tbill",
+      "reviewedAt": "2026-11-27T10:49:26Z",
+      "sources": [
+        {
+          "label": "Felix USDhl architecture documentation reviewed 2026-11-27",
+          "url": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
+        },
+        {
+          "label": "Felix USDhl sunsetting documentation reviewed 2026-11-27",
+          "url": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl"
+        },
+        {
+          "label": "Verified USDHL MExtension implementation on HyperEVMScan",
+          "url": "https://hyperevmscan.io/address/0xdb170bfe627a39145147e6ff9b258bdb59e6b4e8#code"
+        },
+        {
+          "label": "M0 minting and burning collateral documentation",
+          "url": "https://docs.m0.org/protocol/minting-burning"
+        },
+        {
+          "label": "Pinned HyperEVM JSON-RPC read at block 52378224 (2026-11-27T10:49:26Z)",
+          "url": "https://rpc.hyperliquid.xyz/evm"
+        }
+      ],
+      "notes": "Reviewed Felix USDhl documentation, verified HyperEVM USDHL/MExtension implementation 0xdb170bfe627a39145147e6ff9b258bdb59e6b4e8, and pinned HyperEVM JSON-RPC state at block 52378224 (2026-11-27T10:49:26Z). At that block, M.balanceOf(USDhl 0xb50a96253abdf803d85efcdce07ad8becbc52bd5) read 327,843.601117 M against 327,573.275619 USDhl totalSupply() (1.000825x coverage), with the exact 270.325498 M surplus matching USDHL.yield(). Verified wrap() and unwrap() conserve M 1:1 with zero protocol fee for non-blacklisted holders, supporting limited fundClaimAndSeniority: holders hold a deterministic contract claim on local HyperEVM M, not direct legal seniority, bankruptcy remoteness, or segregation over M0's off-chain SPV Treasury collateral, and the Transparent Proxy remains upgradeable without delay by Felix's 3-of-6 Safe. Accessible Felix materials do not publish an independently administered USDhl-specific valuation/reconciliation method, a current portfolio maturity/liquidity schedule, or an enforceable USDhl holder loss waterfall, so navValuation, durationAndLiquidity, and lossRecoveryDesign remain sourced unavailable. 2026-12-07 typed-review date repair (W4A-MECH-PARTIAL): Re-checked Felix USDhl GitBook docs (usdhl-architecture and sunsetting-usdhl) on 2026-12-07; USDhl remains in sunset/maintenance status with no new USDhl-specific NAV engagement, maturity schedule, or loss waterfall published. Attached explicit calendar-date component reviews pinned to the original 2026-11-27 review day (without date-bumping or altering the whole-overlay 2026-11-27T10:49:26Z clock on fundClaimAndSeniority) so V9TypedReviewGapClassificationSchema admits all three unavailable dispositions as researched nondisclosure (cause C) instead of failing UTC-instant parsing.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "Felix USDhl wraps M0 M at a 1:1 quantity ratio on HyperEVM without an independently administered USDhl-specific NAV or whole-book reserve-to-liability valuation engagement. The pinned on-chain M.balanceOf(USDhl) read is local contract evidence, not independent financial valuation of off-chain SPV collateral.",
+          "sourceUrl": "https://usefelix.gitbook.io/usdhl/usdhl-architecture",
+          "review": {
+            "reviewedAt": "2026-11-27",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07 (original 2026-11-27 calendar date preserved)",
+            "rationale": "Original 2026-11-27 nondisclosure review re-verified unchanged on 2026-12-07: Felix USDhl documentation publishes no independently administered USDhl-specific NAV or whole-book reserve-to-liability valuation engagement. Calendar-date pin satisfies StrictIsoDateSchema for typed-review cause-C admission without date-bumping.",
+            "sources": [
+              {
+                "label": "Felix USDhl architecture documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
+              },
+              {
+                "label": "Felix USDhl sunsetting documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl"
+              }
+            ]
+          }
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "Felix USDhl documentation describes short-term U.S. Treasury backing through M0 without publishing a USDhl-specific current holdings maturity ladder, hard maturity maximum, or whole-reserve cash-realization deadline. Local on-chain M balance and HyperEVM DEX pools do not establish those terms.",
+          "sourceUrl": "https://usefelix.gitbook.io/usdhl/usdhl-architecture",
+          "review": {
+            "reviewedAt": "2026-11-27",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07 (original 2026-11-27 calendar date preserved)",
+            "rationale": "Original 2026-11-27 nondisclosure review re-verified unchanged on 2026-12-07: Felix USDhl documentation publishes no USDhl-specific current holdings maturity ladder, hard maturity maximum, or whole-reserve cash-realization deadline. Calendar-date pin satisfies StrictIsoDateSchema for typed-review cause-C admission without date-bumping.",
+            "sources": [
+              {
+                "label": "Felix USDhl architecture documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
+              },
+              {
+                "label": "Felix USDhl sunsetting documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl"
+              }
+            ]
+          }
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "Felix USDhl disclosures describe M0 backing and sunset maintenance status without publishing an enforceable USDhl holder loss waterfall, insolvency priority over upstream SPV collateral, or recapitalization commitment. No USDhl-specific independent financial assurance report was established.",
+          "sourceUrl": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl",
+          "review": {
+            "reviewedAt": "2026-11-27",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07 (original 2026-11-27 calendar date preserved)",
+            "rationale": "Original 2026-11-27 nondisclosure review re-verified unchanged on 2026-12-07: Felix USDhl remains in sunset maintenance status with no published enforceable USDhl holder loss waterfall, insolvency priority over upstream M0 SPV collateral, recapitalization commitment, or USDhl-specific independent assurance report. Calendar-date pin satisfies StrictIsoDateSchema for typed-review cause-C admission without date-bumping.",
+            "sources": [
+              {
+                "label": "Felix USDhl sunsetting documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl"
+              },
+              {
+                "label": "Felix USDhl architecture documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

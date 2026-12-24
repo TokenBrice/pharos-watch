@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   mean,
   median,
-  pct,
   percentileLinear,
   percentileNearestRank,
   ratio,
@@ -105,18 +104,6 @@ describe("finite order statistics", () => {
     const values = [30, NaN, 10, Infinity, 20, -Infinity];
     expect(calculate(values)).toBe(expected);
     expect(values).toEqual([30, NaN, 10, Infinity, 20, -Infinity]);
-  });
-});
-
-describe("pct", () => {
-  it("returns numerator over denominator as a percentage", () => {
-    expect(pct(1, 4)).toBe(25);
-  });
-
-  it("returns null for non-finite input or zero denominator", () => {
-    expect(pct(1, 0)).toBeNull();
-    expect(pct(NaN, 1)).toBeNull();
-    expect(pct(1, Infinity)).toBeNull();
   });
 });
 

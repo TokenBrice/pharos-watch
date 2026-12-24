@@ -178,7 +178,8 @@ describe("weekly recap canonical candidate aggregation", () => {
     expect(buildWeeklyPrompt(weekly)).not.toContain("max ALERT+ mcap $");
   });
   it("keeps unavailable outcomes separate from resolved weekly accountability", () => {
-    const statuses = ["hit", "missed", "expired", "pending", "unavailable"] as const;
+    // A trigger pending on earlier days counts once, from the latest edition only.
+    const statuses = ["pending", "hit", "missed", "expired", "unavailable", "pending"] as const;
     const weekly = buildWeeklyInputData(statuses.map((status, index) => row(index, {
       forwardLookOutcomes: [{ id: `outcome:${index}`, triggerId: "depeg", label: "Depeg", status, detail: "Evidence result" }],
     })));
@@ -203,6 +204,12 @@ describe("weekly recap canonical candidate aggregation", () => {
     expect(weekly?.mcapRange).toEqual({ start: 0, end: 4_000_000, netChange: 4_000_000, pctChange: null });
     expect(buildWeeklyPrompt(weekly!)).toContain("(N/A)");
     expect(buildWeeklyPrompt(weekly!)).not.toContain("Infinity");
+  });
+
+  it("withholds a dominant PSI band from both weekly comparisons with only two observations", () => {
+    const rows = Array.from({ length: 5 }, (_, index) => row(index, index < 2 ? {} : { stabilityIndex: null }));
+    const weekly = buildWeeklyInputData(rows, rows)!;
+    expect(weekly.weekOverWeekDeltas?.psiDominantBand).toEqual({ current: null, prior: null });
   });
 
   it("computes prior-week deltas from independent daily values", () => {
@@ -366,14 +373,14 @@ describe("weekly recap canonical candidate aggregation", () => {
     expect(weekly?.gradeTransitionCount).toBeNull(); // Legacy display rows cannot establish a full census.
   });
 
-  it("ranks fresh criticals first but makes carried criticals compete on severity ahead of suppressed signals", () => {
+  it.each([true, false])("ranks fresh criticals first, then corroborated (%s) severity ahead of suppressed signals", (corroborated) => {
     const chronicStartedAt = START_SEC - 30 * 86_400;
     const freshStartedAt = START_SEC + 86_400;
     const rows = Array.from({ length: 5 }, (_, index) => row(index));
     rows[2] = row(2, {
       editorialCandidates: [
         { ...candidate("liquidity:suppressed", "liquidity", 1_000_000_000, "SUP"), suppressReason: "known bad upstream quote" },
-        candidate("liquidity:large", "liquidity", 100_000_000, "BIG"),
+        { ...candidate("liquidity:large", "liquidity", 100_000_000, "BIG"), headlineFacts: [corroborated ? "corroborated by DEX depth" : "one venue"] },
       ],
       activeDepegCount: 2,
       topDepegs: [
@@ -382,13 +389,10 @@ describe("weekly recap canonical candidate aggregation", () => {
       ],
     });
     const weekly = buildWeeklyInputData(rows);
-    expect(weekly?.weeklySignals.riskLeaderboard.map((entry) => entry.id)).toEqual([
-      `weekly:depeg:fresh:${freshStartedAt}`,
-      "weekly:liquidity:large",
-      `weekly:depeg:chronic:${chronicStartedAt}`,
-      "weekly:liquidity:suppressed",
-    ]);
-    expect(weekly?.weeklySignals.riskLeaderboard[2]).toMatchObject({ critical: true, carriedOver: true });
+    const ids = [`weekly:depeg:fresh:${freshStartedAt}`, "weekly:liquidity:large", `weekly:depeg:chronic:${chronicStartedAt}`];
+    if (!corroborated) ids.splice(1, 2, ids[2]!, ids[1]!); // Single-source yield/liquidity never tops the week.
+    expect(weekly?.weeklySignals.riskLeaderboard.map((entry) => entry.id)).toEqual([...ids, "weekly:liquidity:suppressed"]);
+    expect(weekly?.weeklySignals.riskLeaderboard.find((entry) => entry.critical)).toMatchObject({ id: ids[0] });
   });
 
   it("orders depeg competitors by suppression, fresh criticality, severity, and impact", () => {
@@ -407,6 +411,20 @@ describe("weekly recap canonical candidate aggregation", () => {
       `weekly:depeg:noncritical-large:${startedAt}`,
       `weekly:depeg:suppressed-critical:${startedAt}`,
     ]);
+  });
+
+  it("keeps a fresh critical in the leaderboard when seven older criticals have greater impact", () => {
+    const rows = Array.from({ length: 5 }, (_, index) => row(index));
+    const carried = Array.from({ length: 7 }, (_, index) => ({
+      stablecoinId: String(index), symbol: "OLD", bps: -2500, mcapUsd: 1e9,
+      startedAt: START_SEC - 86400, ...currentDepegQuote(-2500, 2),
+    }));
+    rows[2] = row(2, { topDepegs: [...carried, {
+      ...carried[0], stablecoinId: "fresh", symbol: "NEW", mcapUsd: 60e6, startedAt: START_SEC + 86400,
+    }] });
+    expect(buildWeeklyInputData(rows)?.weeklySignals.riskLeaderboard[0]).toMatchObject({
+      symbols: ["NEW"], critical: true, artifactRisk: "low",
+    });
   });
 
   it("deduplicates repeated observations by stable depeg event identity", () => {
@@ -448,7 +466,8 @@ describe("weekly recap canonical candidate aggregation", () => {
   it("uses persisted daily candidate impact units for weekly yield and liquidity ranking", () => {
     const rows = Array.from({ length: 5 }, (_, index) => row(index, {
       editorialCandidates: [
-        candidate("yield:coin", "yield", 321, "YLD"),
+        index === 0 ? { ...candidate("yield:coin", "yield", 900, "YLD"), suppressReason: "artifact" }
+          : candidate("yield:coin", "yield", 321, "YLD"),
         candidate("liquidity:coin", "liquidity", 654, "LIQ"),
       ],
     }));
@@ -922,10 +941,10 @@ describe("weekly recap safety identity", () => {
   };
 
   it("places the latest capture-matched census and grade movers in one dated safety desk", () => {
-    const rows = [0, 1, 2, 3, 4].map((index) => safetyRow(index, [], v9Identity));
-    const latestInput = JSON.parse(rows[4]!.input_data) as DigestInputData;
+    const rows = [0, 1, 2, 3, 4, 5, 6].map((index) => safetyRow(index, [], v9Identity));
+    const latestInput = JSON.parse(rows[6]!.input_data) as DigestInputData;
     latestInput.safetyMap = censusCapture;
-    rows[4] = { ...rows[4]!, input_data: JSON.stringify(latestInput) };
+    rows[6] = { ...rows[6]!, input_data: JSON.stringify(latestInput) };
 
     const weekly = buildWeeklyInputData(rows, [], available(v9Identity), SAFETY_PERIODS);
     const prompt = buildWeeklyPrompt(weekly!);
@@ -1118,8 +1137,17 @@ describe("weekly recap empty risk leaderboard", () => {
       digest_text: "Bad row",
       input_data: JSON.stringify({ ...digestInput(), editorialCandidates: [{ id: "x", kind: "yield" }] }),
     };
+    const badNested = [
+      { standingConditions: {} },
+      { mintBurnFlows: { topContributors: [null] } },
+      { mintBurnFlows: { topPressure: [{ symbol: "USDM" }] } },
+      { topDepegs: [{ symbol: "USDM", bps: 100, mcapUsd: 1e8, currentPriceUsd: "1" }] },
+    ].map((fields, index) => ({ ...row(-index - 1), input_data: JSON.stringify({ ...digestInput(), ...fields }) }));
     const sixValidRows = [row(3), row(4), row(5), row(6), row(7), row(8)];
-    const weekly = buildWeeklyInputData([malformedContainer, malformedElement, malformedCandidate, ...sixValidRows])!;
+    const weekly = buildWeeklyInputData([...badNested, malformedContainer, malformedElement, malformedCandidate, ...sixValidRows])!;
     expect(weekly.dailyDigests).toHaveLength(6);
+    for (const bad of badNested) expect(weekly.degradedSources).toContain(
+      `weekly-daily-row-malformed:${new Date(bad.generated_at * 1000).toISOString().slice(0, 10)}`,
+    );
   });
 });

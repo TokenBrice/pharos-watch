@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: "45 5 * * 2"
   workflow_dispatch:
+    inputs:
+      renewal_horizon:
+        description: "Exclusive UTC date (YYYY-MM-DD), defaults to 45 days from today"
+        required: false
+        type: string
 
 concurrency: {group: curation-expiry-sweep-publication, cancel-in-progress: false}
 
@@ -146,19 +151,17 @@ jobs:
           status=${PIPESTATUS[0]}
           echo "status=$status" >> "$GITHUB_OUTPUT"
           exit "$status"
-      - name: Generate the renewal calendar through the program horizon (by UTC week)
+      - name: Generate the rolling renewal calendar (by UTC week)
         id: calendar
-        # RENEWAL_HORIZON is the plan's "renewed before" gate date and the single
-        # maintenance point: the queue reads it as an exclusive UTC start and exits
-        # non-zero once it is no longer after the capture clock, so a stale horizon
-        # fails the run loudly instead of publishing an empty calendar.
         if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 10
         env:
-          RENEWAL_HORIZON: "2027-01-19"
+          RENEWAL_HORIZON: ${{ inputs.renewal_horizon }}
         shell: bash
         run: |
+          # The CLI validates real dates and rejects horizons at or before the capture.
+          RENEWAL_HORIZON=${RENEWAL_HORIZON:-$(date -u -d '+45 days' +%F)}
           set +e
           npm run safety-score-v9:expiry-queue -- \
             --replay agents/sweep/replay.json \
@@ -205,21 +208,82 @@ jobs:
           echo "renewals_status=$renewals_status" >> "$GITHUB_OUTPUT"
           echo "calendar_status=$calendar_status" >> "$GITHUB_OUTPUT"
           echo "sentinels_status=$sentinels_status" >> "$GITHUB_OUTPUT"
-      - name: Retain complete sweep reports and logs
-        id: snapshots
+      - name: Build compact review queues
+        id: compact
         if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from collections import Counter
+          import json
+          from pathlib import Path
+
+          source = Path("agents/sweep")
+          out = Path("agents/curation-queues")
+          out.mkdir(parents=True, exist_ok=True)
+          registry = source / "missing-data-registry.json"
+          if registry.exists():
+              data = json.loads(registry.read_bytes())
+              coins = [
+                  {"assetId": coin["assetId"], "domains": Counter(row["ownerDomain"] for row in coin["missingItems"])}
+                  for coin in data["stablecoins"] if coin["missingItems"]
+              ]
+              queue = {"snapshot": data["snapshot"], "summary": data["summary"], "coins": coins}
+              (out / "missing-data-queue.json").write_text(json.dumps(queue, separators=(",", ":")))
+          sentinels = source / "sentinel-resolutions.json"
+          if sentinels.exists():
+              data = json.loads(sentinels.read_bytes())
+              summary = {key: data[key] for key in ("inputs", "summary")}
+              (out / "sentinel-summary.json").write_text(json.dumps(summary, separators=(",", ":")))
+
+          # Short reports leave more room for larger ones. Reserve 50 KB for ZIP overhead.
+          remaining = 1_950_000 - sum(path.stat().st_size for path in out.iterdir())
+          reports = sorted(source.glob("*.md"), key=lambda path: path.stat().st_size)
+          note = b"\n\n_Excerpt only. See curation-replay-raw for the full report._\n"
+          if remaining < len(reports) * len(note):
+              raise SystemExit("Compact queue JSON exceeds the artifact budget")
+          for index, report in enumerate(reports):
+              limit = remaining // (len(reports) - index)
+              content = report.read_bytes()
+              if len(content) > limit:
+                  content = content[:limit - len(note)].decode("utf-8", errors="ignore").encode() + note
+              (out / report.name).write_bytes(content)
+              remaining -= len(content)
+          PY
+      - name: Retain compact queues and summaries
+        id: snapshots
+        if: always() && steps.compact.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: safety-score-v9-curation-sweep-${{ github.run_id }}-${{ github.run_attempt }}
-          path: agents/sweep/
+          name: curation-queues
+          path: agents/curation-queues/
           if-no-files-found: error
           retention-days: 30
+      - name: Compress complete reports, capture, replay and logs
+        id: archive
+        if: always()
+        shell: bash
+        run: tar -czf agents/curation-replay-raw.tar.gz -C agents/sweep .
+      - name: Retain raw replay archive
+        id: raw
+        if: always() && steps.archive.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: curation-replay-raw
+          path: agents/curation-replay-raw.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - name: Open or update the sweep issue
+        id: publication
         if: always() && steps.generate.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           SNAPSHOT_URL: ${{ steps.snapshots.outputs.artifact-url }}
           SNAPSHOT_STATUS: ${{ steps.snapshots.outcome }}
+          RAW_URL: ${{ steps.raw.outputs.artifact-url }}
+          RAW_STATUS: ${{ steps.raw.outcome }}
           REPLAY_STATUS: ${{ steps.generate.outputs.replay_status }}
           WORKLIST_STATUS: ${{ steps.generate.outputs.worklist_status }}
           QUEUE_STATUS: ${{ steps.generate.outputs.queue_status }}
@@ -239,26 +303,54 @@ jobs:
             echo "Generated from commit \`${GITHUB_SHA}\` on $(date -u +%F). Read-only review queues; no product data was changed. Drain per docs/process/safety-score-curation-expiry-sweep.md."
             echo
             echo "## Summary"
-            if [ -f agents/sweep/missing-data-registry.json ]; then
-              jq -r '"- Open task rows: **\(.summary.openItemCount)**\n- Claim groups: **\(.summary.claimGroupCount)**\n- Compiled-fact tasks: **\(.summary.compiledFactItemCount)**\n- Score-projection supplements: **\(.summary.supplementalScoreItemCount)**\n- Affected stablecoins: **\(.summary.affectedStablecoinCount)**"' agents/sweep/missing-data-registry.json
+            if [ -f agents/curation-queues/missing-data-queue.json ]; then
+              jq -r '"- Open task rows: **\(.summary.openItemCount)**\n- Claim groups: **\(.summary.claimGroupCount)**\n- Compiled-fact tasks: **\(.summary.compiledFactItemCount)**\n- Score-projection supplements: **\(.summary.supplementalScoreItemCount)**\n- Affected stablecoins: **\(.summary.affectedStablecoinCount)**"' agents/curation-queues/missing-data-queue.json
               echo
-              echo "These are routing counts, not mechanically closable facts. Download the full workflow artifact and drain by typed workType/claimGroupId."
+              echo "These are routing counts, not mechanically closable facts. Download the raw registry and drain by typed workType/claimGroupId."
             else
-              echo "Registry unavailable."
+              echo "Registry summary unavailable."
             fi
             echo
             echo "Command status: replay=${REPLAY_STATUS}, worklist=${WORKLIST_STATUS}, expiry queue=${QUEUE_STATUS}, live-withheld=${LIVE_WITHHELD_STATUS}, missing-data registry=${REGISTRY_STATUS}."
             echo "Process status: renewals (next 14 days)=${RENEWALS_STATUS}, renewal calendar=${CALENDAR_STATUS}, ledger sentinels=${SENTINELS_STATUS}."
             echo
-            echo "Full downloadable reports, capture, replay, and logs: ${SNAPSHOT_URL:-artifact upload unavailable}. Retained for 30 days; the excerpts below are not the backlog."
-            echo "Snapshot upload: ${SNAPSHOT_STATUS}."
+            echo "- Compact queues and summaries (30 days, ${SNAPSHOT_STATUS}) — ${SNAPSHOT_URL:-artifact upload unavailable}"
+            echo "- Full downloadable reports, registry, capture, replay and logs (7 days, ${RAW_STATUS:-unavailable}) — ${RAW_URL:-artifact upload unavailable}"
+            if [ -f agents/curation-queues/missing-data-queue.json ]; then
+              echo
+              echo "### Open tasks by asset and owner domain (up to 60 assets in registry order)"
+              echo
+              jq -r '.coins[:60][] | "- \(.assetId) — \(.domains | to_entries | map("\(.key) ×\(.value)") | join(", "))"' agents/curation-queues/missing-data-queue.json
+            fi
             echo
             echo "## Renewals due next 14 days (by UTC week)"
             echo
-            echo "Re-author or renew each row from current primary sources before its \`Renew by\` date; a renewal never re-dates an unchanged fact. The full week-by-week calendar through the program horizon is \`expiry-queue-calendar.md\` in the artifact."
+            echo "Re-author or renew each row from current primary sources before its \`Renew by\` date; a renewal never re-dates an unchanged fact. The full week-by-week calendar through the selected horizon is \`expiry-queue-calendar.md\` in the raw archive."
             echo '```text'
             if [ -f agents/sweep/renewals-next-14-days.md ]; then
-              awk 'NR <= 120 {print} NR == 121 {print "... output truncated after 120 lines ..."}' agents/sweep/renewals-next-14-days.md
+              # The weekly table follows the per-scope list. Group its leading
+              # columns only (scope can contain escaped pipes), in deadline order.
+              awk -F' [|] ' '
+                /^Report status:/ {print}
+                /^No upcoming rows to group/ {print}
+                /^\| Week \(Mon\) \| Boundary/ {weekly = 1; next}
+                weekly && /^$/ {weekly = 0}
+                weekly && /^\| [0-9]/ {
+                  key = $1 " | " $6 " | " $5
+                  if (!count[key]++) {
+                    order[++n] = key
+                    earliest[key] = $2 " | " $3
+                  }
+                }
+                END {
+                  if (n) print "| Week (Mon) | Asset | Family | Earliest boundary | Earliest renew by | Rows |"
+                  for (i = 1; i <= n && i <= 120; i++) {
+                    key = order[i]
+                    print key " | " earliest[key] " | " count[key] " |"
+                  }
+                  if (n > 120) print "... showing 120 of " n " groups ..."
+                }
+              ' agents/sweep/renewals-next-14-days.md
             else
               echo "Renewal view unavailable."
             fi
@@ -266,16 +358,16 @@ jobs:
             echo
             echo "## Ledger sentinel check"
             echo
-            if [ -f agents/sweep/sentinel-resolutions.json ]; then
-              jq -r '"- Closure-bookable claim groups: **\(.summary.verdictCounts["closed"])** (\(.summary.closure.groupsWithOpenItems) still carry open items; \(.summary.closure.derivedFactsClosed) decision task ids are absent from the registry)\n- Verdicts: still-open \(.summary.verdictCounts["still-open"]), replaced-adversely \(.summary.verdictCounts["replaced-adversely"]), unverifiable \(.summary.verdictCounts.unverifiable)\n- Structured-pending-production admission: verified \(.summary.admissionCounts.verified), failed \(.summary.admissionCounts.failed), unverifiable \(.summary.admissionCounts.unverifiable)\n- Missing-data registry fingerprint: \(.inputs.registry.missingDataRegistryFingerprint) at \(.inputs.registry.binding.asOfIso // "unavailable"); closure evidence \(.inputs.closureEvidence)"' agents/sweep/sentinel-resolutions.json
+            if [ -f agents/curation-queues/sentinel-summary.json ]; then
+              jq -r '"- Closure-bookable claim groups: **\(.summary.verdictCounts["closed"])** (\(.summary.closure.groupsWithOpenItems) still carry open items; \(.summary.closure.derivedFactsClosed) decision task ids are absent from the registry)\n- Verdicts: still-open \(.summary.verdictCounts["still-open"]), replaced-adversely \(.summary.verdictCounts["replaced-adversely"]), unverifiable \(.summary.verdictCounts.unverifiable)\n- Structured-pending-production admission: verified \(.summary.admissionCounts.verified), failed \(.summary.admissionCounts.failed), unverifiable \(.summary.admissionCounts.unverifiable)\n- Missing-data registry fingerprint: \(.inputs.registry.missingDataRegistryFingerprint) at \(.inputs.registry.binding.asOfIso // "unavailable"); closure evidence \(.inputs.closureEvidence)"' agents/curation-queues/sentinel-summary.json
               echo
               echo "Verdicts are findings, not bookings: nothing is appended to the ledger here. Book \`closed\` groups only through the sentinel-closure applier PR, copying the row's registry fingerprint, capture clock, and derived task ids."
             else
-              echo "Sentinel check unavailable."
+              echo "Sentinel summary unavailable."
             fi
             echo '```text'
             if [ -f agents/sweep/sentinel-resolutions.md ]; then
-              awk 'NR <= 100 {print} NR == 101 {print "... output truncated after 100 lines ..."}' agents/sweep/sentinel-resolutions.md
+              awk 'NR <= 30 {print} NR == 31 {print "... output truncated after 30 lines ..."}' agents/sweep/sentinel-resolutions.md
             else
               echo "Sentinel report unavailable."
             fi
@@ -293,7 +385,10 @@ jobs:
             echo "## Evidence pre-expiry queue"
             echo '```text'
             if [ -f agents/sweep/expiry-queue.md ]; then
-              awk 'NR <= 160 {print} NR == 161 {print "... output truncated after 160 lines ..."}' agents/sweep/expiry-queue.md
+              # Family deadlines also appear in the 14-day view. Keep the
+              # distinct 10-day reserve queue and diagnostics here.
+              awk '/^## Upcoming active evidence deadlines/ {print; exit}
+                NR <= 80 {print} NR == 81 {print "... output truncated after 80 lines ..."}' agents/sweep/expiry-queue.md
             else
               echo "Queue unavailable."
             fi
@@ -302,11 +397,11 @@ jobs:
             echo "## Dependency and backing worklist streams"
             echo '```text'
             if [ -f agents/sweep/worklist.md ]; then
-              awk '
-                /^## / {keep = ($0 ~ /Dependencies|Backing/)}
-                keep {
-                  if (shown < 200) { print; shown++ }
-                  else if (!truncated) { print "... output truncated after 200 lines ..."; truncated = 1 }
+              awk -F' [|] ' '
+                /^## / {keep = ($0 ~ /^## (DEP|RESV) /); if (keep) print}
+                keep && /^\| ☐ / {
+                  if (++shown <= 200) print $2 " | " $3 " | " $4 " | " $5
+                  else if (shown == 201) print "... output truncated after 200 rows ..."
                 }
               ' agents/sweep/worklist.md
             else
@@ -359,12 +454,7 @@ jobs:
           assert path.stat().st_size <= limit
           PY
 
-          issue_number=$(gh issue list --state open --search 'in:title "Safety Score curation expiry sweep" author:app/github-actions' --json number,title,author,body --jq '.[] | select(.title == "Safety Score curation expiry sweep" and .author.login == "app/github-actions" and (.body | contains("<!-- curation-expiry-sweep -->"))) | .number' | head -1)
-          if [ -n "$issue_number" ]; then
-            gh issue edit "$issue_number" --body-file "$body"
-          else
-            gh issue create --title "Safety Score curation expiry sweep" --body-file "$body"
-          fi
+          echo "body=$body" >> "$GITHUB_OUTPUT"
 
           # Fail the run, not just the issue body, when any generator broke —
           # same rationale as agent-maintenance-candidates: a green run must
@@ -373,3 +463,11 @@ jobs:
             echo "::error title=Curation sweep incomplete::See the sweep issue for command status and available output."
             exit 1
           fi
+      - name: Reconcile Safety Score curation expiry sweep issue
+        if: always() && steps.publication.outputs.body != ''
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: curation-expiry-sweep
+          title: Safety Score curation expiry sweep
+          outcome: failure
+          body-file: ${{ steps.publication.outputs.body }}

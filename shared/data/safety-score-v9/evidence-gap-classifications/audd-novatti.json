@@ -1,0 +1,478 @@
+{
+  "entries": [
+    {
+      "_order": 646,
+      "id": "w1b01-20261206-audd-novatti-offchain-issuer-exit-cost",
+      "assetId": "audd-novatti",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:audd-novatti:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
+      "sourcesRefs": [
+        "source:64a13eafc56226feaa601856",
+        "source:86e99611cfce45a6d34af224",
+        "source:3b520efcf0634e72001bba65",
+        "source:0ae6b4cbaf39094e0ba0059f",
+        "source:1bf297778acb326388f07c58",
+        "source:ff451a055d33bd3cb533acdc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4803a322938b3e9990ac5c46",
+        "surface:293be4f865c27e31a98c5be6",
+        "surface:9558c7764d51245b187316a0",
+        "surface:14696d77643205d0b20d7315",
+        "surface:3b95818fe863d7b44c3e04f2",
+        "surface:50896bd0219190403703cbf7"
+      ],
+      "rationale": "Live AUDC primary documents read 2026-12-06 publish redemption fee components but no all-in cost ceiling for redemption:audd-novatti:offchain-issuer. The AUDD PDS (dated 2026-02-10) section 3.1(b) states that redemptions via AUDD Digital or directly from AUDC to an external bank account range from 0.10% to 1.00%, that Distributors may charge the holder fees depending on their own terms, and that fees are at AUDC's discretion and may change at any time with 30 days' notice. The current AUDD Digital fee schedule referenced by the 2026-05-11 Digital PDS publishes a conditional 'Standard withdrawal fee: $5 equivalent where applicable' and states that transaction limits and fees may be updated from time to time. AUDD Digital Terms 6.8(h) disclaims third-party bank, intermediary and counterparty fees and 6.8(i) puts foreign currency conversion fees on the client. The two issuer surfaces therefore differ on the applicable fee shape (percentage range versus conditional flat), neither is a committed ceiling, and third-party charges are unbounded; the catalog's documentedVariableFee without feeBpsMax remains correct. The 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
+    },
+    {
+      "_order": 1289,
+      "id": "lane50-audd-banking-circle-maturity-20261009",
+      "assetId": "audd-novatti",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:e343fc697b79738c069c01d8",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:44Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane50Tori)",
+      "sourcesRefs": [
+        "source:997bf35365a95e2513b4f5b0",
+        "source:17f6409d8b6c7f6c542974f9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:aff4982aa05e6cd1049a191f",
+        "surface:887d25ed93e7a0a760c9ceab",
+        "surface:4803a322938b3e9990ac5c46",
+        "surface:914d37850ab67a887fcfe007"
+      ],
+      "rationale": "The new September report identifies Banking Circle cash reserves but publishes no contractual deposit maturity. The current reserve mandate, terms and monthly report do not supply account-term or maximum-tenor schedules. Immediate cash access is not proof of a zero-day contractual maturity. This incidental new report justifies new exact source-keyed scope research, not redating the superseded August exposure."
+    },
+    {
+      "_order": 1290,
+      "id": "lane50-audd-westpac-maturity-20261009",
+      "assetId": "audd-novatti",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:19e4cfff6383525745e77564",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:44Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane50Tori)",
+      "sourcesRefs": [
+        "source:4561840e99abbda17e0a5097",
+        "source:17f6409d8b6c7f6c542974f9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:aff4982aa05e6cd1049a191f",
+        "surface:887d25ed93e7a0a760c9ceab",
+        "surface:4803a322938b3e9990ac5c46",
+        "surface:914d37850ab67a887fcfe007"
+      ],
+      "rationale": "The new September report identifies Westpac/AMAL Bare Trust cash reserves but publishes no contractual deposit maturity. The current reserve mandate, terms and monthly report do not supply account-term or maximum-tenor schedules. Immediate cash access is not proof of a zero-day contractual maturity. This incidental new report justifies new exact source-keyed scope research, not redating the superseded August exposure."
+    },
+    {
+      "_order": 1814,
+      "id": "rs2017-audd-eth-mint-quorum-execution-scope-20261030",
+      "assetId": "audd-novatti",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:audd-novatti:42c042bcadd810c2a183",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-30T11:04:16Z",
+      "reviewer": "RS2-017 open-evidence research 2026-10-30",
+      "sourcesRefs": [
+        "source:658d2f5f7a50307b820720c1",
+        "source:e456383bbd662b6ffd026e30",
+        "source:5c2f9b00002e92b36331ba88"
+      ]
+    },
+    {
+      "_order": 1815,
+      "id": "rs2017-audd-base-mint-quorum-execution-scope-20261030",
+      "assetId": "audd-novatti",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:audd-novatti:80f39107ff53b629df7b",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-30T11:04:16Z",
+      "reviewer": "RS2-017 open-evidence research 2026-10-30",
+      "sourcesRefs": [
+        "source:039a91767cfd9d81e821e0a0",
+        "source:c7984097dab13741dcd8b972"
+      ]
+    },
+    {
+      "_order": 1816,
+      "id": "rs2017-audd-xdc-mint-quorum-execution-scope-20261030",
+      "assetId": "audd-novatti",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:audd-novatti:7a4649f333a06db858bd",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-30T11:04:16Z",
+      "reviewer": "RS2-017 open-evidence research 2026-10-30",
+      "sourcesRefs": [
+        "source:562f3777196e82525d35e4af",
+        "source:819cad29105e5c5b6843e7af"
+      ]
+    },
+    {
+      "_order": 1990,
+      "id": "xnd-20261106-audd-novatti-capacity",
+      "assetId": "audd-novatti",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:audd-novatti:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:9408b69e950bfe532f4be6d0",
+        "source:e347ab46bbb36862068f225c",
+        "source:df06a15afaa90ba303ef2b97"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4bc39a476ee0a7c625859b32",
+        "surface:42899dc7ede1d8ccc79cb5d0",
+        "surface:5b705b214611d9aad406e1e3"
+      ],
+      "rationale": "AUDD terms document conversion to AUD and withdrawal, while the Company Pro AUD Withdrawal table publishes \"10,000,000\" without a reset period. This account-tier ceiling and acceptance-conditioned conversion timing do not quantify issuer-wide funded executable AUDD payout capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1434,
+      "id": "source:997bf35365a95e2513b4f5b0",
+      "value": {
+        "url": "https://www.audd.digital/wp-content/uploads/2026/10/AUDC-Agreed-upon-procedures-report-Sep26_.pdf",
+        "observedAt": "2026-10-09T10:36:44Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Page4 complete cash reserve schedule and pages2-3 procedures",
+        "excerpt": "100% cash",
+        "assertion": "The complete Banking Circle cash-account balance is reported, but its contractual deposit maturity or maximum tenor is not supplied."
+      }
+    },
+    {
+      "_order": 1435,
+      "id": "source:17f6409d8b6c7f6c542974f9",
+      "value": {
+        "url": "https://www.audd.digital/wp-content/uploads/2026/02/202602_AUDD-PDS.pdf",
+        "observedAt": "2026-10-09T10:36:44Z",
+        "datumAsOf": "2026-02-10",
+        "location": "Section2.2 reserve mandate",
+        "excerpt": "cash in Australian dollars (in bank accounts with Australian authorised deposit-taking institutions or foreign banks) or cash equivalents denominated in Australian dollars",
+        "assertion": "Permitted asset categories and liquid reserves do not establish a maximum contractual bank-deposit tenor."
+      }
+    },
+    {
+      "_order": 1436,
+      "id": "source:4561840e99abbda17e0a5097",
+      "value": {
+        "url": "https://www.audd.digital/wp-content/uploads/2026/10/AUDC-Agreed-upon-procedures-report-Sep26_.pdf",
+        "observedAt": "2026-10-09T10:36:44Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Page4 complete cash reserve schedule and pages2-3 procedures",
+        "excerpt": "100% cash",
+        "assertion": "The complete Westpac/AMAL Bare Trust cash-account balance is reported, but its contractual deposit maturity or maximum tenor is not supplied."
+      }
+    },
+    {
+      "_order": 2480,
+      "id": "source:658d2f5f7a50307b820720c1",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc6114a25f69c8115b1778c1c301efa9bd7154e72",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "StableCoin.sol (verified implementation of ethereum:0x4cce605ed955295432958d8951d0b176c10720d5), swap() and onlySignatory",
+        "excerpt": "function swap(address user_, uint256 amount_) external nonReentrant {\n    require(msg.sender == _governanceTokenAddress, 'UNAUTHORIZED!');\n    _mint(user_, amount_);\n  } ... modifier onlySignatory() {\n    require(isSignatory[msg.sender], 'UNAUTHORIZED!');\n    _;\n  }",
+        "assertion": "The verified Ethereum implementation publishes a governance-token-gated swap mint and the signatory gate; the mint entrypoint inventory is public, not issuer-disclosed prose."
+      }
+    },
+    {
+      "_order": 2481,
+      "id": "source:e456383bbd662b6ffd026e30",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc6114a25f69c8115b1778c1c301efa9bd7154e72",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "StableCoin.sol, execute() TOKEN_SUPPLY_CONTROL branch",
+        "excerpt": "function execute(RequestType reqType_, uint256 id_) external {\n    if (reqType_ == RequestType.TOKEN_SUPPLY_CONTROL) {\n      _isExecutable(tokenSupplyControlRequests[id_].owner, tokenSupplyControlRequests[id_].status);\n\n      if (TokenSupplyControlRequestType.MINT == tokenSupplyControlRequests[id_].subType) {\n        _mint(tokenSupplyControlRequests[id_].wallet, tokenSupplyControlRequests[id_].amount);",
+        "assertion": "The quorum mint path (create/vote/execute of a token-supply-control request) is fully published in the verified source, together with getSignatoryList/getThresholds; the required execution inventory is transcribable from public code."
+      }
+    },
+    {
+      "_order": 2482,
+      "id": "source:5c2f9b00002e92b36331ba88",
+      "value": {
+        "url": "https://eth.blockscout.com/address/0x4cce605ed955295432958d8951d0b176c10720d5",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "ethereum:0x4cce605ed955295432958d8951d0b176c10720d5, proxy metadata",
+        "excerpt": "name: Australian Digital Dollar; proxy_type: eip1967; implementations: [{\"address_hash\": \"0xC6114A25F69C8115b1778c1c301efa9Bd7154e72\", \"name\": \"StableCoin\"}]",
+        "assertion": "The controller is an EIP-1967 proxy to the verified StableCoin implementation, so its upgrade path and proxy admin are public on-chain state rather than an undisclosed fact."
+      }
+    },
+    {
+      "_order": 2483,
+      "id": "source:039a91767cfd9d81e821e0a0",
+      "value": {
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x3c9EAD9Ac7732b76bEAC828Ea4ab92D8b758383b",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "StableCoin.sol verified on Base (implementation of base:0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65)",
+        "excerpt": "function swap(address user_, uint256 amount_) external nonReentrant {\n    require(msg.sender == _governanceTokenAddress, 'UNAUTHORIZED!');\n    _mint(user_, amount_);\n  } ... function execute(RequestType reqType_, uint256 id_) external { ... if (TokenSupplyControlRequestType.MINT == tokenSupplyControlRequests[id_].subType) { _mint(tokenSupplyControlRequests[id_].wallet, tokenSupplyControlRequests[id_].amount);",
+        "assertion": "Base publishes the same StableCoin.sol (75,534 bytes, compiler 0.8.21) verified at 2026-01-04; both the governance-token swap mint and the quorum execute mint are public on this chain."
+      }
+    },
+    {
+      "_order": 2484,
+      "id": "source:c7984097dab13741dcd8b972",
+      "value": {
+        "url": "https://base.blockscout.com/address/0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "base:0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65, proxy metadata",
+        "excerpt": "name: AdminUpgradeabilityProxy; proxy_type: eip1967; implementations: [{\"address_hash\": \"0x3c9EAD9Ac7732b76bEAC828Ea4ab92D8b758383b\", \"name\": \"StableCoin\"}]",
+        "assertion": "The Base controller resolves through an EIP-1967 AdminUpgradeabilityProxy to the verified StableCoin implementation; the upgrade path is public state."
+      }
+    },
+    {
+      "_order": 2485,
+      "id": "source:562f3777196e82525d35e4af",
+      "value": {
+        "url": "https://api.xdcscan.io/api?module=contract&action=getsourcecode&address=xdc9fe4e6321eeb7c4bc537570f015e4734b15002b8",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "XDCScan verified-contract record for xdc:0x9fe4e6321eeb7c4bc537570f015e4734b15002b8",
+        "excerpt": "status: 1, message: OK; ContractName: StableCoin; CompilerVersion: v0.8.21+commit.d9974bed; SourceCode length 75,534 with swap(), execute(RequestType,uint256), vote(), getSignatoryList(), _governanceTokenAddress",
+        "assertion": "XDC publishes the same verified StableCoin source for the XDC controller, so the quorum and swap mint entrypoints are public on the XDC deployment too."
+      }
+    },
+    {
+      "_order": 2486,
+      "id": "source:819cad29105e5c5b6843e7af",
+      "value": {
+        "url": "https://xdcscan.io/address/0x9fe4e6321eeb7c4bc537570f015e4734b15002b8#code",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "XDCScan contract code tab",
+        "excerpt": "function swap(address user_, uint256 amount_) external nonReentrant {\n    require(msg.sender == _governanceTokenAddress, 'UNAUTHORIZED!');\n    _mint(user_, amount_);\n  }",
+        "assertion": "The explorer page for the XDC controller exposes the same verified source, making the entrypoint inventory independently readable without any issuer disclosure."
+      }
+    },
+    {
+      "_order": 2879,
+      "id": "source:9408b69e950bfe532f4be6d0",
+      "value": {
+        "url": "https://audddigital.tawk.help/article/what-are-my-account-limits",
+        "observedAt": "2026-11-06T19:27:19Z",
+        "datumAsOf": null,
+        "location": "Transactions in AUD / Company Pro / AUD Withdrawal",
+        "excerpt": "Pro $1,000,000 10,000,000",
+        "assertion": "The AUD withdrawal table publishes 10,000,000 for Company Pro, without a reset period or funded aggregate payout amount."
+      }
+    },
+    {
+      "_order": 2880,
+      "id": "source:e347ab46bbb36862068f225c",
+      "value": {
+        "url": "https://www.audd.digital/audd-digital-terms-and-conditions/",
+        "observedAt": "2026-11-06T19:27:21Z",
+        "datumAsOf": "2026-06-01",
+        "location": "AUDD Digital terms / approved services",
+        "excerpt": "convert AUDD into AUD, withdraw AUD following conversion of AUDD into AUD",
+        "assertion": "Approved AUDD Digital services include AUDD conversion and AUD withdrawal; account and service approval remain required."
+      }
+    },
+    {
+      "_order": 2881,
+      "id": "source:df06a15afaa90ba303ef2b97",
+      "value": {
+        "url": "https://www.audd.digital/audd-mint-terms-conditions/",
+        "observedAt": "2026-11-06T19:27:21Z",
+        "datumAsOf": "2026-06-01",
+        "location": "AUDD Mint terms / AUDD Conversion",
+        "excerpt": "immediately upon acceptance by AUDC of the request to enter into an AUDD Conversion.",
+        "assertion": "The Mint conversion timing is acceptance-conditioned; it does not quantify an issuer-wide funded AUD withdrawal buffer."
+      }
+    },
+    {
+      "_order": 3250,
+      "id": "source:64a13eafc56226feaa601856",
+      "value": {
+        "url": "https://www.audd.digital/documents/legal/2026-02-product-disclosure-statement.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-02-10",
+        "location": "PDS section 3.1(b) Redemption Fees",
+        "excerpt": "For redemptions via AUDD Digital (or directly from AUDC when redemption via a Distributor is unavailable), redemption fees to an external bank account will range from 0.10% to 1.00%.",
+        "assertion": "The issuer PDS publishes a variable 0.10% to 1.00% external-bank redemption range, not a single fixed fee or committed all-in ceiling."
+      }
+    },
+    {
+      "_order": 3251,
+      "id": "source:86e99611cfce45a6d34af224",
+      "value": {
+        "url": "https://www.audd.digital/documents/legal/2026-02-product-disclosure-statement.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-02-10",
+        "location": "PDS section 3.1 AUDC Fees and costs",
+        "excerpt": "The following fees and costs associated with AUDD are at AUDC's discretion and may be changed at any time. Currently, AUDC charges the fees outlined below; however, fees may change between the date you read this PDS and the date you acquire the product.",
+        "assertion": "Fees are discretionary and changeable, so the published range is not a durable ceiling."
+      }
+    },
+    {
+      "_order": 3252,
+      "id": "source:3b520efcf0634e72001bba65",
+      "value": {
+        "url": "https://www.audd.digital/documents/legal/2026-02-product-disclosure-statement.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-02-10",
+        "location": "PDS section 3.1(b) Redemption Fees",
+        "excerpt": "When an AUDD Holder requests redemption via a Distributor, AUDC will not charge the AUDD Holder a fee but may charge the Distributor a fee. The Distributor may charge the AUDD Holder fees.",
+        "assertion": "Distributor fees depend on each Distributor's own terms and are not bounded by the issuer."
+      }
+    },
+    {
+      "_order": 3253,
+      "id": "source:0ae6b4cbaf39094e0ba0059f",
+      "value": {
+        "url": "https://audddigital.tawk.help/article/fee-schedule",
+        "observedAt": "2026-12-06T15:53:50Z",
+        "datumAsOf": null,
+        "location": "Fee Schedule; Withdrawal Fees",
+        "excerpt": "Standard withdrawal fee: $5 equivalent where applicable",
+        "assertion": "The current AUDD Digital fee schedule publishes a conditional flat withdrawal fee ('where applicable') rather than a committed ceiling, and does not reconcile to the PDS percentage range."
+      }
+    },
+    {
+      "_order": 3254,
+      "id": "source:1bf297778acb326388f07c58",
+      "value": {
+        "url": "https://audddigital.tawk.help/article/fee-schedule",
+        "observedAt": "2026-12-06T15:53:50Z",
+        "datumAsOf": null,
+        "location": "Fee Schedule; note",
+        "excerpt": "Transaction limits and fees may be updated from time to time.",
+        "assertion": "Fees may be updated at any time, so neither published shape is a durable ceiling."
+      }
+    },
+    {
+      "_order": 3255,
+      "id": "source:ff451a055d33bd3cb533acdc",
+      "value": {
+        "url": "https://www.audd.digital/digital-terms/",
+        "observedAt": "2026-12-06T15:53:33Z",
+        "datumAsOf": null,
+        "location": "AUDD Digital Terms section 6.8(h)",
+        "excerpt": "AUDC is not responsible for any fees or charges imposed by third party banks, intermediaries or other counterparties, which are incurred by you in connection with the use of AUDC’s Services.",
+        "assertion": "Third-party bank, intermediary and counterparty fees are outside the issuer schedule and unbounded."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2760,
+      "id": "surface:aff4982aa05e6cd1049a191f",
+      "value": "https://www.audd.digital/wp-content/uploads/2026/10/AUDC-Agreed-upon-procedures-report-Sep26_.pdf"
+    },
+    {
+      "_order": 2761,
+      "id": "surface:887d25ed93e7a0a760c9ceab",
+      "value": "https://www.audd.digital/transparency/"
+    },
+    {
+      "_order": 2762,
+      "id": "surface:4803a322938b3e9990ac5c46",
+      "value": "https://www.audd.digital/wp-content/uploads/2026/02/202602_AUDD-PDS.pdf"
+    },
+    {
+      "_order": 2763,
+      "id": "surface:914d37850ab67a887fcfe007",
+      "value": "https://www.audd.digital/audd-terms-of-service/"
+    },
+    {
+      "_order": 3583,
+      "id": "surface:4bc39a476ee0a7c625859b32",
+      "value": "https://audddigital.tawk.help/article/what-are-my-account-limits"
+    },
+    {
+      "_order": 3584,
+      "id": "surface:42899dc7ede1d8ccc79cb5d0",
+      "value": "https://www.audd.digital/audd-digital-terms-and-conditions/"
+    },
+    {
+      "_order": 3585,
+      "id": "surface:5b705b214611d9aad406e1e3",
+      "value": "https://www.audd.digital/audd-mint-terms-conditions/"
+    },
+    {
+      "_order": 3879,
+      "id": "surface:293be4f865c27e31a98c5be6",
+      "value": "https://www.audd.digital/documents/legal/2026-02-product-disclosure-statement.pdf"
+    },
+    {
+      "_order": 3880,
+      "id": "surface:9558c7764d51245b187316a0",
+      "value": "https://www.audd.digital/"
+    },
+    {
+      "_order": 3881,
+      "id": "surface:14696d77643205d0b20d7315",
+      "value": "https://www.audd.digital/digital-terms/"
+    },
+    {
+      "_order": 3882,
+      "id": "surface:3b95818fe863d7b44c3e04f2",
+      "value": "https://www.audd.digital/digital-product-disclosure-statement/"
+    },
+    {
+      "_order": 3883,
+      "id": "surface:50896bd0219190403703cbf7",
+      "value": "https://audddigital.tawk.help/article/fee-schedule"
+    }
+  ]
+}

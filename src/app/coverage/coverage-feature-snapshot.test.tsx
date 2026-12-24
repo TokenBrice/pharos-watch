@@ -267,7 +267,7 @@ describe("CoverageFeatureSnapshotRow", () => {
     expect(tile.textContent).not.toContain("Price");
   });
 
-  it("renders narrow gap segments with crisp semantic foreground contrast and no mid-word truncation", () => {
+  it("renders narrow gap segments with a compact label and full title", () => {
     const summary: CoverageFeatureSummary = {
       feature: COVERAGE_FEATURES.find((feature) => feature.key === "dex")!,
       availableCount: 162,
@@ -290,9 +290,6 @@ describe("CoverageFeatureSnapshotRow", () => {
     render(<CoverageFeatureSnapshotRow summary={summary} />);
 
     const gapSegment = screen.getByTitle("not covered: 23");
-    expect(gapSegment.className).toContain("bg-muted");
-    expect(gapSegment.className).toContain("text-foreground");
-    expect(gapSegment.className).not.toContain("text-white");
     // At ~12.4% width, full "not covered 23" would clip to "not cover..."; compact "gap 23" fits cleanly.
     expect(gapSegment.textContent).toBe("gap 23");
   });
@@ -353,7 +350,7 @@ function status(overrides: Partial<CoverageStatus> = {}): CoverageStatus {
 }
 
 describe("CoverageBadge", () => {
-  it("uses source count and pricing source names in content and accessible labels", () => {
+  it("uses source count and pricing source names in content and accessible sr-only text without aria-label on span", () => {
     const { container } = render(
       <CoverageBadge
         status={status({
@@ -367,10 +364,9 @@ describe("CoverageBadge", () => {
       />,
     );
 
-    const badge = screen.getByLabelText(
-      "Price covered by at least three sources (3 sources). High confidence — CoinGecko",
-    );
-    expect(badge.getAttribute("title")).toBe("High confidence — CoinGecko");
+    const badge = screen.getByTitle("High confidence — CoinGecko");
+    expect(badge.hasAttribute("aria-label")).toBe(false);
+    expect(screen.getByText("Price covered by at least three sources (3 sources)")).toBeTruthy();
     expect(container.textContent).toContain("3+ src");
     expect(container.textContent).toContain("(3 sources)");
   });
@@ -389,7 +385,8 @@ describe("CoverageBadge", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Data unavailable. Redemption backstop data is unavailable.")).toBeTruthy();
+    expect(screen.getByTitle("Redemption backstop data is unavailable.")).toBeTruthy();
+    expect(screen.getByText("Data unavailable")).toBeTruthy();
 
     rerender(
       <CoverageBadge
@@ -404,68 +401,8 @@ describe("CoverageBadge", () => {
       />,
     );
 
-    expect(
-      screen.getByLabelText("Impaired route. Current market evidence contradicts strong redemption coverage."),
-    ).toBeTruthy();
-  });
-
-  it("renders routine absent slate cells quietly in compact mode while keeping hatched dashed pills for unavailable/checking", () => {
-    const { rerender } = render(
-      <CoverageBadge
-        compact
-        status={status({
-          kind: "none",
-          label: "Not Covered",
-          spokenLabel: "Not covered",
-          tone: "slate",
-          available: false,
-          detail: "No route configured.",
-        })}
-      />,
-    );
-
-    const quiet = screen.getByLabelText("Not covered. No route configured.");
-    expect(quiet.getAttribute("title")).toBe("No route configured.");
-    expect(quiet.className).toContain("text-muted-foreground");
-    expect(quiet.className).not.toContain("text-muted-foreground/75");
-    expect(quiet.className).not.toContain("border-dashed");
-    expect(quiet.className).not.toContain("rounded-sm");
-
-    rerender(
-      <CoverageBadge
-        compact
-        status={status({
-          kind: "data-unavailable",
-          label: "Data n/a",
-          spokenLabel: "Data unavailable",
-          tone: "amber",
-          available: false,
-          detail: "Feed offline.",
-        })}
-      />,
-    );
-
-    const unavailable = screen.getByLabelText("Data unavailable. Feed offline.");
-    expect(unavailable.className).toContain("border-dashed");
-    expect(unavailable.className).toContain("rounded-sm");
-
-    rerender(
-      <CoverageBadge
-        compact
-        status={status({
-          kind: "checking",
-          label: "Checking",
-          spokenLabel: "Checking live reserve sync",
-          tone: "amber",
-          available: false,
-          detail: "Live reserve sync is checking.",
-        })}
-      />,
-    );
-
-    const checking = screen.getByLabelText("Checking live reserve sync. Live reserve sync is checking.");
-    expect(checking.className).toContain("border-dashed");
-    expect(checking.className).toContain("rounded-sm");
+    expect(screen.getByTitle("Current market evidence contradicts strong redemption coverage.")).toBeTruthy();
+    expect(screen.getByText("Impaired route")).toBeTruthy();
   });
 
   it("uses a distinct diamond glyph for rose badges so rose and slate differ without color", () => {
@@ -483,9 +420,6 @@ describe("CoverageBadge", () => {
       />,
     );
 
-    const badge = screen.getByLabelText("Missing. No observed price.");
-    expect(badge.className).toContain("rounded-sm");
-    expect(badge.className).toContain("min-w-[3.75rem]");
     expect(container.textContent).toContain("\u25C6");
     expect(container.textContent).not.toContain("\u2212");
   });

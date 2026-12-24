@@ -769,6 +769,7 @@ export function createSafetyScoreV9BaselineExtensionSource(
           allocationScopeIdentityReview: buildAllocationScopeIdentityReview(meta, clockSec),
           wrapperCustodyReview:
             (meta.variantKind === "savings-passthrough" ||
+              meta.variantKind === "senior-tranche" ||
               meta.variantKind === "risk-absorption" ||
               meta.variantKind === "strategy-vault") &&
             meta.custodyProfile

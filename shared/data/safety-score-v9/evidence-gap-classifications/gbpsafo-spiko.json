@@ -1,0 +1,140 @@
+{
+  "entries": [
+    {
+      "_order": 49,
+      "id": "uw-gbpsafo-spiko-c050d1f5df76d4f7",
+      "assetId": "gbpsafo-spiko",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:50bcd115a5fef0083dafcaee",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R12)",
+      "sourcesRefs": [
+        "source:750fb77c351e6e0c18871d88",
+        "source:390d8166a0f003e3b9a1d82b",
+        "source:405cdc415900cc947acbc960"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:231ecc83d423efe034a05ee8",
+        "surface:bd2c842daefe6790d628462f",
+        "surface:266c2934a67914266cc7835e",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:60009c22602246967d0ecb6e",
+        "surface:a785d4b04106cea5b9d62c68",
+        "surface:54b03a3013714e08b67ebf73",
+        "surface:75b4c2838905966b65d88418",
+        "surface:a514114eb541f5d2c83d82fc",
+        "surface:df58878cfb40c64e44467750",
+        "surface:a024f6104027ca9a06020aee",
+        "surface:eaa8e6c4786f5dee286bd0e6"
+      ],
+      "rationale": "No binding maturityDaysMax for the entire EURSAFO/GBPSAFO fund-share claim is published. The KIDs give a 99-year product term and the Articles permit extension. The one-month rule limits only unhedged exposure; the mandate admits perpetual bonds/equities and hedged longer-duration instruments. Overnight yield and ordinary D+1 redemption are not instrument maturity. Public signed holdings do not supply a share-level maximum; no numeric maximum is extrapolated."
+    },
+    {
+      "_order": 1299,
+      "id": "campaign-lane53-v9g-85165d4c3e25a02f",
+      "assetId": "gbpsafo-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:gbpsafo-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane53Spiko)",
+      "sourcesRefs": [
+        "source:9935aa1b6cd24993bb7bf666",
+        "source:a884b573c03adf2cefea0bfc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:768a180b1dab4b2bde4f7eeb",
+        "surface:534d697f5afeeaf143850af3",
+        "surface:df58878cfb40c64e44467750"
+      ],
+      "rationale": "The exact SAFO share-class entitlement is eventual NAV redemption. Prospectus gates are shared across classes and do not establish a live reserve/committed buffer, executable capacity at the scoring horizon or a stress-notional guarantee. The public order API accepts total withdrawals but does not publish that capacity. No AUM, portfolio liquidity minimum, 25% gate or investor-scoped instant amount is substituted for route capacity."
+    },
+    {
+      "_order": 1300,
+      "id": "campaign-lane53-v9g-9c83f6b1525e9ca1",
+      "assetId": "gbpsafo-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:gbpsafo-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane53Spiko)",
+      "sourcesRefs": [
+        "source:51c15a881ab69a94937ba6fc",
+        "source:7c150eec2a29d703f88dfa01"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:df58878cfb40c64e44467750",
+        "surface:534d697f5afeeaf143850af3"
+      ],
+      "rationale": "Reviewed exact share-class API and the September prospectus. Zero issuer redemptionFees excludes investor-borne DLT transaction charges; conditional swing pricing up to 0.50% is a separate NAV adjustment, not a complete all-in fee cap. No current maximum including relevant bank/network/operational costs is disclosed. Preserve the existing bounded-cost terms rather than fabricate zero all-in cost."
+    },
+    {
+      "_order": 1301,
+      "id": "campaign-lane53-v9g-1c7402aa32e5e060",
+      "assetId": "gbpsafo-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:gbpsafo-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane53Spiko)",
+      "sourcesRefs": [
+        "source:5000382423eaa52489b35699",
+        "source:73483aafd72cfbf9699579a1",
+        "source:8a68161d025594a390820257"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:768a180b1dab4b2bde4f7eeb",
+        "surface:534d697f5afeeaf143850af3",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Reviewed the exact fund prospectus section SAFO pages 60–63, current withdrawal recipe and standard/instant documentation. Normal order execution and NAV settlement remain business-calendar-, gate- and suspension-dependent. No unconditional elapsed-second maximum to completed same-notional final bank receipt is published. No conversion of D/D+1 business-day operation into seconds is admitted."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1453,
+      "id": "source:7c150eec2a29d703f88dfa01",
+      "value": {
+        "url": "https://public-api.spiko.io/share-classes/gbpSAFO",
+        "observedAt": "2026-10-09T10:37:27Z",
+        "datumAsOf": null,
+        "location": "Exact share-class redemptionFees field",
+        "excerpt": "\"redemptionFees\": \"0\"",
+        "assertion": "Zero fund redemption fee is not zero all-in same-notional exit cost."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

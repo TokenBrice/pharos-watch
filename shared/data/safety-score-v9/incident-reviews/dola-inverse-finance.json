@@ -1,0 +1,804 @@
+{
+  "incidents": [
+    {
+      "_order": 30,
+      "incidentId": "i37dolab-dola-inverse-finance-424f5ffaf576193ac12c-multichain-20261029",
+      "assetId": "dola-inverse-finance",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2023-07-06",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:dola-inverse-finance:424f5ffaf576193ac12c"
+      },
+      "reviewedAt": "2026-10-29",
+      "reviewer": "DOLA Inverse follow-up 2026-10-29 (M5/V7 legacy-bridge incident review)",
+      "primarySources": [
+        {
+          "label": "Inverse Multichain-DOLA Exploit FAQ published July 15 2023: anyDOLA IOUs (Q2), paused bridge exits (Q3/Q4), avoidance guidance (Q11), no approved compensation (Q13)",
+          "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+          "publishedAt": "2023-07-15"
+        },
+        {
+          "label": "Fantom block 123871772 pin (2026-10-29T07:29:40Z): vault, owner and sole enabled minter of DOLA receipt 0x3129662808bec728a27ab6a6b9afd3cbaca8a43c is 0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe with no deployed code",
+          "url": "https://ftmscan.com/block/123871772",
+          "publishedAt": "2026-10-29"
+        },
+        {
+          "label": "Ethereum block 26296822 common pin (2026-10-29T07:12:23Z): 465779.919424981030734007 canonical DOLA held at the Fantom-labelled bridge custody 0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe",
+          "url": "https://etherscan.io/block/26296822",
+          "publishedAt": "2026-10-29"
+        }
+      ],
+      "finding": "incident / active supply-integrity-failure: legacy Multichain/Anyswap Fantom representation of DOLA stranded with blocked exits after the July 2023 Multichain bridge collapse. The Multichain-DOLA Exploit FAQ (published 2023-07-15) records that following Multichain's 2023-07-06 unusual-activity announcement all bridge transfers were paused and anyDOLA holders on BNB, Avalanche and Fantom cannot bridge back (Q3/Q4), advises avoiding Multichain-bridged DOLA while unresolved (Q11), and records that no DAO compensation had been approved at publication (Q13). At Fantom block 123871772 (hash 0x00057257000019e389da25a1a1fa7c9d4f192e2e809bdfbee61f9aed499200d3) the vault, owner and sole enabled minter of token 0x3129662808bec728a27ab6a6b9afd3cbaca8a43c is 0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe (eth_getCode 0x; DELAY() reverts, so no delay bound is claimed); outstanding receipts total 463779.427823982489795324, about 0.4102% of provider-counted supply (2.0519% combined across the three legacy chains). At the common Ethereum pin block 26296822 that same address holds 465779.919424981030734007 canonical DOLA; this identifies custody location only and is not proof of recoverable, claim-specific or par-redeemable backing. Inverse confirmed on 2026-10-28 that only canonical Ethereum DOLA is issuer supply and that this representation is an unsupported bridge IOU with no Inverse backing or DAO redemption guarantee. No DOLA-specific MPC-key compromise or theft of DOLA backing is asserted; current custody of the minter key is unverifiable. No historical exposureShare is established or authored. This does not fan the event to sibling DOLA controls or the root claim. Reviewed at 2026-10-29T07:44:49Z.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-10-29",
+        "summary": "No Multichain service restoration, legacy bridge redemption or lane reopening is evidenced: the FAQ's blocked-exit and avoidance guidance still stands, the issuer restated on 2026-10-28 that the representation is unsupported, and the Fantom block 123871772 pin still shows the code-empty bridge vault as sole enabled minter with no DAO compensation approved at FAQ publication and no later compensation vote evidenced. The July 2023 FAQ remains the latest dated public remediation statement.",
+        "sources": [
+          {
+            "label": "Inverse Multichain-DOLA Exploit FAQ published July 15 2023: anyDOLA IOUs (Q2), paused bridge exits (Q3/Q4), avoidance guidance (Q11), no approved compensation (Q13)",
+            "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+            "publishedAt": "2023-07-15"
+          },
+          {
+            "label": "Fantom block 123871772 pin (2026-10-29T07:29:40Z): vault, owner and sole enabled minter of DOLA receipt 0x3129662808bec728a27ab6a6b9afd3cbaca8a43c is 0xc564ee9f21ed8a2d8e7e76c085740d5e4c5fafbe with no deployed code",
+            "url": "https://ftmscan.com/block/123871772",
+            "publishedAt": "2026-10-29"
+          }
+        ]
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "active"
+      }
+    },
+    {
+      "_order": 31,
+      "incidentId": "i37dolab-dola-inverse-finance-bf2ca152af8adc16b4b7-multichain-20261029",
+      "assetId": "dola-inverse-finance",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2023-07-06",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:dola-inverse-finance:bf2ca152af8adc16b4b7"
+      },
+      "reviewedAt": "2026-10-29",
+      "reviewer": "DOLA Inverse follow-up 2026-10-29 (M5/V7 legacy-bridge incident review)",
+      "primarySources": [
+        {
+          "label": "Inverse Multichain-DOLA Exploit FAQ published July 15 2023: anyDOLA IOUs (Q2), paused bridge exits (Q3/Q4), avoidance guidance (Q11), no approved compensation (Q13)",
+          "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+          "publishedAt": "2023-07-15"
+        },
+        {
+          "label": "BSC block 130434507 pin (2026-10-29T07:38:12Z): sole enabled minter of DOLA receipt 0x2f29bc0ffaf9bff337b31cbe6cb5fb3bf12e5840 is Anyswap/Multichain router 0x58892974758a4013377a45fad698d2ff1f08d98e; router mpc() 0xd7adbfc92d0250f9b1a08e0a32a84137b68a9964 with no deployed code",
+          "url": "https://bscscan.com/block/130434507",
+          "publishedAt": "2026-10-29"
+        }
+      ],
+      "finding": "incident / active supply-integrity-failure: legacy Multichain/Anyswap BSC representation of DOLA stranded with blocked exits after the July 2023 Multichain bridge collapse. The Multichain-DOLA Exploit FAQ (published 2023-07-15) records that following Multichain's 2023-07-06 unusual-activity announcement all bridge transfers were paused and anyDOLA holders on BNB, Avalanche and Fantom cannot bridge back (Q3/Q4), advises avoiding Multichain-bridged DOLA while unresolved (Q11), and records that no DAO compensation had been approved at publication (Q13). At BSC block 130434507 (hash 0xb0bcdffd86b692e6463ac682588b49d39793be61588accaa3abbcce0e1219309) the sole enabled minter of token 0x2f29bc0ffaf9bff337b31cbe6cb5fb3bf12e5840 is Anyswap/Multichain router 0x58892974758a4013377a45fad698d2ff1f08d98e whose mpc() is 0xd7adbfc92d0250f9b1a08e0a32a84137b68a9964 (eth_getCode 0x); outstanding receipts total 1793864.391064841026826353, about 1.5867% of provider-counted supply (2.0519% combined across the three legacy chains). Inverse confirmed on 2026-10-28 that only canonical Ethereum DOLA is issuer supply and that this representation is an unsupported bridge IOU with no Inverse backing or DAO redemption guarantee. No DOLA-specific MPC-key compromise or theft of DOLA backing is asserted; current human custody of the MPC is unverifiable. No historical exposureShare is established or authored. This does not fan the event to sibling DOLA controls or the root claim. Reviewed at 2026-10-29T07:38:24Z.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-10-29",
+        "summary": "No Multichain service restoration, legacy bridge redemption or lane reopening is evidenced: the FAQ's blocked-exit and avoidance guidance still stands, the issuer restated on 2026-10-28 that the representation is unsupported, and the BSC block 130434507 pin still shows the Multichain router as sole enabled minter with no DAO compensation approved at FAQ publication and no later compensation vote evidenced. The July 2023 FAQ remains the latest dated public remediation statement.",
+        "sources": [
+          {
+            "label": "Inverse Multichain-DOLA Exploit FAQ published July 15 2023: anyDOLA IOUs (Q2), paused bridge exits (Q3/Q4), avoidance guidance (Q11), no approved compensation (Q13)",
+            "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+            "publishedAt": "2023-07-15"
+          },
+          {
+            "label": "BSC block 130434507 pin (2026-10-29T07:38:12Z): sole enabled minter of DOLA receipt 0x2f29bc0ffaf9bff337b31cbe6cb5fb3bf12e5840 is Anyswap/Multichain router 0x58892974758a4013377a45fad698d2ff1f08d98e; router mpc() 0xd7adbfc92d0250f9b1a08e0a32a84137b68a9964 with no deployed code",
+            "url": "https://bscscan.com/block/130434507",
+            "publishedAt": "2026-10-29"
+          }
+        ]
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "active"
+      }
+    },
+    {
+      "_order": 32,
+      "incidentId": "i37dolab-dola-inverse-finance-f5781deaca8ba13824b3-multichain-20261029",
+      "assetId": "dola-inverse-finance",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2023-07-06",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:dola-inverse-finance:f5781deaca8ba13824b3"
+      },
+      "reviewedAt": "2026-10-29",
+      "reviewer": "DOLA Inverse follow-up 2026-10-29 (M5/V7 legacy-bridge incident review)",
+      "primarySources": [
+        {
+          "label": "Inverse Multichain-DOLA Exploit FAQ published July 15 2023: anyDOLA IOUs (Q2), paused bridge exits (Q3/Q4), avoidance guidance (Q11), no approved compensation (Q13)",
+          "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+          "publishedAt": "2023-07-15"
+        },
+        {
+          "label": "Avalanche block 98845745 pin (2026-10-29T07:35:07Z): sole enabled minter of DOLA receipt 0x221743dc9e954be4f86844649bf19b43d6f8366d is AnyswapV6 router 0xd86eee98e7d6726a1701f004f747e5ce3e48e87c; router mpc() 0xd7adbfc92d0250f9b1a08e0a32a84137b68a9964 with no deployed code",
+          "url": "https://snowtrace.io/block/98845745",
+          "publishedAt": "2026-10-29"
+        }
+      ],
+      "finding": "incident / active supply-integrity-failure: legacy Multichain/Anyswap Avalanche representation of DOLA stranded with blocked exits after the July 2023 Multichain bridge collapse. The Multichain-DOLA Exploit FAQ (published 2023-07-15) records that following Multichain's 2023-07-06 unusual-activity announcement all bridge transfers were paused and anyDOLA holders on BNB, Avalanche and Fantom cannot bridge back (Q3/Q4), advises avoiding Multichain-bridged DOLA while unresolved (Q11), and records that no DAO compensation had been approved at publication (Q13). At Avalanche block 98845745 (hash 0xa9266778ffa7b9441a5245711efa69d75ed325e133fdac20780d92c9f581fe41) the sole enabled minter of token 0x221743dc9e954be4f86844649bf19b43d6f8366d is AnyswapV6 router 0xd86eee98e7d6726a1701f004f747e5ce3e48e87c whose mpc() is 0xd7adbfc92d0250f9b1a08e0a32a84137b68a9964 (eth_getCode 0x; explorer-verified AnyswapV6ERC20/AnyswapV6Router sources); outstanding receipts total 62151.849195458360689521, about 0.0550% of provider-counted supply (2.0519% combined across the three legacy chains). Inverse confirmed on 2026-10-28 that only canonical Ethereum DOLA is issuer supply and that this representation is an unsupported bridge IOU with no Inverse backing or DAO redemption guarantee. No DOLA-specific MPC-key compromise or theft of DOLA backing is asserted; current human custody of the MPC is unverifiable. No historical exposureShare is established or authored. This does not fan the event to sibling DOLA controls or the root claim. Reviewed at 2026-10-29T07:37:40Z.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-10-29",
+        "summary": "No Multichain service restoration, legacy bridge redemption or lane reopening is evidenced: the FAQ's blocked-exit and avoidance guidance still stands, the issuer restated on 2026-10-28 that the representation is unsupported, and the Avalanche block 98845745 pin still shows the Multichain router as sole enabled minter with no DAO compensation approved at FAQ publication and no later compensation vote evidenced. The July 2023 FAQ remains the latest dated public remediation statement.",
+        "sources": [
+          {
+            "label": "Inverse Multichain-DOLA Exploit FAQ published July 15 2023: anyDOLA IOUs (Q2), paused bridge exits (Q3/Q4), avoidance guidance (Q11), no approved compensation (Q13)",
+            "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+            "publishedAt": "2023-07-15"
+          },
+          {
+            "label": "Avalanche block 98845745 pin (2026-10-29T07:35:07Z): sole enabled minter of DOLA receipt 0x221743dc9e954be4f86844649bf19b43d6f8366d is AnyswapV6 router 0xd86eee98e7d6726a1701f004f747e5ce3e48e87c; router mpc() 0xd7adbfc92d0250f9b1a08e0a32a84137b68a9964 with no deployed code",
+            "url": "https://snowtrace.io/block/98845745",
+            "publishedAt": "2026-10-29"
+          }
+        ]
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "active"
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 73,
+      "reviewId": "i37dolab-dola-inverse-finance-103240b5158ae01da82f-20261011",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x4621b7a9c75199271f773ebd9a499dbd165c3191",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:33:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I37DOLAb)",
+      "windowStartSec": 1691469783,
+      "windowEndSec": 1791696788,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9f07401f02ca2c73d8d3d865",
+        "surface:5af2594cb390f947f6dc65b5",
+        "surface:d8e943ef4eb9938fbf217732",
+        "surface:94d6e2375ce5de06ca279412",
+        "surface:c0017e1b652c67d478192078",
+        "surface:529db1d72f844eb4fee3c0ae"
+      ],
+      "sourcesRefs": [
+        "source:b5579a1be5210c9a08e5104d",
+        "source:f7ed9338c40cb7722dec5e58",
+        "source:eeb14490a9d2d129b4eae00a",
+        "source:b89192499b32543dabdfc89e",
+        "source:c4d25f6c3206f09aa2d366d0",
+        "source:2f82470bb535996ee6980a37",
+        "source:0c7c4e6f993f7ac3daf609f2",
+        "source:7f134eaa50a6c4708134d8c0",
+        "source:340c57c3d29f65f9c63b173f",
+        "source:d915da71cd80c631e3fd6099",
+        "source:739f443094f47391a5f3fe82"
+      ]
+    },
+    {
+      "_order": 74,
+      "reviewId": "i37dolab-dola-inverse-finance-3d282cdd49c1bf39c750-20261011",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x6a7661795c374c0bfc635934efaddff3a7ee23b6",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:33:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I37DOLAb)",
+      "windowStartSec": 1691469538,
+      "windowEndSec": 1791696788,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9f07401f02ca2c73d8d3d865",
+        "surface:5af2594cb390f947f6dc65b5",
+        "surface:d8e943ef4eb9938fbf217732",
+        "surface:228da5b1686c7114ddec2121",
+        "surface:95f3ca2ac888a479aeb88d13"
+      ],
+      "sourcesRefs": [
+        "source:b5579a1be5210c9a08e5104d",
+        "source:1e52095170e0f2f36768510e",
+        "source:2ca1a121b3c5fb9c63e44ddd",
+        "source:87c4c8051a1b48fce270a936",
+        "source:340c57c3d29f65f9c63b173f",
+        "source:d915da71cd80c631e3fd6099",
+        "source:739f443094f47391a5f3fe82",
+        "source:a15bd9012d7171d21dc8ccde"
+      ]
+    },
+    {
+      "_order": 75,
+      "reviewId": "i37dolab-dola-inverse-finance-9ee10896e9796f4a60c3-20261011",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x8ae125e8653821e851f12a49f7765db9a9ce7384",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:33:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I37DOLAb)",
+      "windowStartSec": 1653683914,
+      "windowEndSec": 1791696788,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9f07401f02ca2c73d8d3d865",
+        "surface:5af2594cb390f947f6dc65b5",
+        "surface:d8e943ef4eb9938fbf217732",
+        "surface:08618beb521ba7b99d0ba5fd",
+        "surface:7298e925d57a05a262a0b540",
+        "surface:421bcb40ac5061524b412553"
+      ],
+      "sourcesRefs": [
+        "source:b5579a1be5210c9a08e5104d",
+        "source:340c57c3d29f65f9c63b173f",
+        "source:d915da71cd80c631e3fd6099",
+        "source:7ab742e38b48fb6c4ca0abfe",
+        "source:dd183b9910b3cd8f945e9157",
+        "source:223da20dab0c5e1450e82069",
+        "source:ef525a244a3bc04f2d5157ca",
+        "source:739f443094f47391a5f3fe82",
+        "source:50ba451567f2681d9c70307a"
+      ]
+    },
+    {
+      "_order": 529,
+      "reviewId": "j31satusd-dola-inverse-finance-5d162e1a88d85d55ba09-20261011",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xbc2b48bc930ddc4e5cfb2e87a45c379aab3aac5c",
+        "controlId": "*"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J31SatUSD)",
+      "windowStartSec": 1677340030,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a14ae40281ed72aa8101b597",
+        "surface:7e0703eaaa8e43a54459e4f6",
+        "surface:df67053120da036296002806",
+        "surface:01cbe75463d259294d8ea05b",
+        "surface:5effd4df7187ee557f0690ca",
+        "surface:e8471498f3068d5cabfe83d3",
+        "surface:7cbee9c16f65db82cfb020a6"
+      ],
+      "sourcesRefs": [
+        "source:e97b264996eff6ed1b9c15af",
+        "source:f29f44512c75071d0f8a60ea",
+        "source:54b567ca549f6e71e1e03f86",
+        "source:62ae89a9add517f161342ed7",
+        "source:19a77b11818ccd4eb8cb03ac",
+        "source:98d286f583d90fff235a3695",
+        "source:8ab0e500b09329424ffc9905",
+        "source:27c9a88ac5507a7bfa33d5f8",
+        "source:a965232f1cf21491d212ed52",
+        "source:21a6ea91e961659b2d632f1c"
+      ],
+      "reviewedAt": "2026-10-11T07:44:09Z",
+      "windowEndSec": 1791704649
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 215,
+      "id": "source:b5579a1be5210c9a08e5104d",
+      "value": {
+        "label": "DefiLlama full hacks API",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Entire retrieved JSON, issuer/asset/rail/chain name search",
+        "excerpt": "Inverse Finance Frontier records classify oracle manipulation. Multichain records are distinct. No exact native-DOLA bridge incident identified by the name search."
+      }
+    },
+    {
+      "_order": 216,
+      "id": "source:f7ed9338c40cb7722dec5e58",
+      "value": {
+        "label": "Base resolved mainnet proposal halt",
+        "url": "https://base-l2.statuspage.io/incidents/3sryt3zgjxxk",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "October 9 2026 bridge status incident",
+        "excerpt": "Proposals resumed 14:21 UTC; resolved 19:15 UTC. Investigation stated the stall would slow in-flight withdrawals."
+      }
+    },
+    {
+      "_order": 217,
+      "id": "source:eeb14490a9d2d129b4eae00a",
+      "value": {
+        "label": "Base pinned attempted bridge emergency read",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:30:31.726Z",
+        "location": "eth_call paused() on 0x4200000000000000000000000000000000000010 at block 52452850, hash 0x71d385a6cd1c3fc847e00aa1b48f4026662291741b57154c94e319c1084e6474, timestamp 2026-10-11T05:04:07Z",
+        "excerpt": "Result null, state error, execution reverted; no unpaused/safety claim derived. Retained I37DOLAb-base-bridge-paused.json."
+      }
+    },
+    {
+      "_order": 218,
+      "id": "source:b89192499b32543dabdfc89e",
+      "value": {
+        "label": "Base exact DOLA decoded events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x4621b7a9c75199271f773ebd9a499dbd165c3191/logs",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "First public decoded logs page",
+        "excerpt": "Exact DOLA event records returned; bounded event view, not a deployment-lifetime census."
+      }
+    },
+    {
+      "_order": 219,
+      "id": "source:c4d25f6c3206f09aa2d366d0",
+      "value": {
+        "label": "Base exact DOLA verified ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x4621b7a9c75199271f773ebd9a499dbd165c3191",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "OptimismMintableERC20 verified source/ABI",
+        "excerpt": "Immutable BRIDGE is 0x4200000000000000000000000000000000000010; only bridge can mint/burn; no paused/frozen getter."
+      }
+    },
+    {
+      "_order": 220,
+      "id": "source:2f82470bb535996ee6980a37",
+      "value": {
+        "label": "Base L2StandardBridge implementation ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Verified L2StandardBridge 1.1.0 ABI",
+        "excerpt": "Retrieved ABI includes bridge/withdraw/finalize functions but no paused getter; failed paused call is not interpreted as an unpaused state."
+      }
+    },
+    {
+      "_order": 221,
+      "id": "source:0c7c4e6f993f7ac3daf609f2",
+      "value": {
+        "label": "Base exact DOLA explorer address/events",
+        "url": "https://basescan.org/address/0x4621b7a9c75199271f773ebd9a499dbd165c3191#events",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Address/events tab and embedded address-events page",
+        "excerpt": "Exact verified DOLA address retrieved; embedded events remain Loading/Please refresh rather than an absence result."
+      }
+    },
+    {
+      "_order": 222,
+      "id": "source:7f134eaa50a6c4708134d8c0",
+      "value": {
+        "label": "Base DOLA creation transaction",
+        "url": "https://basescan.org/tx/0xca9375bbe64f8183fc65bf5191af133dd02401a0f512f9437184b3952fb3441",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Contract Created / timestamp",
+        "excerpt": "DOLA token 0x4621b7a9c75199271f773ebd9a499dbd165c3191 created August 8 2023 at 04:43:03 UTC."
+      }
+    },
+    {
+      "_order": 223,
+      "id": "source:340c57c3d29f65f9c63b173f",
+      "value": {
+        "label": "Inverse Multichain-DOLA Exploit FAQ",
+        "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "July 15/16 2023 FAQ, questions 3-5 and 11",
+        "excerpt": "Multichain paused bridge transfers of anyDOLA on BNB/Avalanche/Fantom; DOLA on Ethereum, OP Mainnet and Arbitrum is safe, and the exploit does not affect DOLA on Ethereum, Arbitrum, Optimism and Polygon."
+      }
+    },
+    {
+      "_order": 224,
+      "id": "source:d915da71cd80c631e3fd6099",
+      "value": {
+        "label": "Inverse current DOLA cross-chain guide",
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/dola-cross-chain-guide.md",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "DOLA Cross-Chain Guide / historical CCIP lanes",
+        "excerpt": "Mill 396 executed August 11 2026 shut down sDOLA CCIP lanes; DOLA on L2s still exists via DEX and organic liquidity."
+      }
+    },
+    {
+      "_order": 225,
+      "id": "source:739f443094f47391a5f3fe82",
+      "value": {
+        "label": "Rekt incident tracker",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Retrieved homepage and site-restricted Inverse/DOLA/bridge discovery",
+        "excerpt": "Inverse 2022 search results concern lending-market/oracle manipulation, not an exact native-DOLA bridge control; search non-discovery is not lifetime proof."
+      }
+    },
+    {
+      "_order": 226,
+      "id": "source:1e52095170e0f2f36768510e",
+      "value": {
+        "label": "Arbitrum exact DOLA decoded events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x6a7661795c374c0bfc635934efaddff3a7ee23b6/logs",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "First decoded explorer logs page",
+        "excerpt": "BeaconProxy implements StandardArbERC20; bounded page shows Approval/Transfer events, including block 512617201 at 2026-10-07T16:21:35Z."
+      }
+    },
+    {
+      "_order": 227,
+      "id": "source:2ca1a121b3c5fb9c63e44ddd",
+      "value": {
+        "label": "Arbitrum exact DOLA implementation ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x3f770ac673856f105b586bb393d122721265ad46",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Verified StandardArbERC20 ABI",
+        "excerpt": "ABI exposes bridgeBurn/bridgeInit/bridgeMint/l2Gateway; no paused/frozen/rate-limit getter in this token implementation."
+      }
+    },
+    {
+      "_order": 228,
+      "id": "source:87c4c8051a1b48fce270a936",
+      "value": {
+        "label": "Arbitrum exact DOLA creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x69f737974fb3e531546f0bd41e5a47dd3726569688fc77b1372c41b279062c48",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Successful creation transaction / block 67797452",
+        "excerpt": "Timestamp 2023-08-08T04:38:58Z; exact DOLA token deployment 0x6a7661795c374c0bfc635934efaddff3a7ee23b6."
+      }
+    },
+    {
+      "_order": 229,
+      "id": "source:a15bd9012d7171d21dc8ccde",
+      "value": {
+        "label": "Arbitrum official status",
+        "url": "https://status.arbitrum.io/",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Current status / recent seven-day notices",
+        "excerpt": "All systems operational; no notices reported for past seven days. Bounded view, not a lifetime incident census."
+      }
+    },
+    {
+      "_order": 230,
+      "id": "source:7ab742e38b48fb6c4ca0abfe",
+      "value": {
+        "label": "Optimism canonical bridge pinned pause state",
+        "url": "https://opt-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:30:32.336Z",
+        "location": "eth_call paused() at 0x4200000000000000000000000000000000000010, block 158048836, hash 0xcdc131775c36fec4ad20433ac831429cb1a89e048eba2980be99826339b8d857, timestamp 2026-10-11T05:27:29Z",
+        "excerpt": "RPC state ok; paused() returned 0x0000000000000000000000000000000000000000000000000000000000000000 (false). Proof I37DOLAb-optimism-bridge-paused.json."
+      }
+    },
+    {
+      "_order": 231,
+      "id": "source:dd183b9910b3cd8f945e9157",
+      "value": {
+        "label": "Optimism exact DOLA decoded events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x8ae125e8653821e851f12a49f7765db9a9ce7384/logs",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "First decoded explorer logs page",
+        "excerpt": "Exact L2 DOLA address event records retrieved; bounded token page, not complete controller history."
+      }
+    },
+    {
+      "_order": 232,
+      "id": "source:223da20dab0c5e1450e82069",
+      "value": {
+        "label": "Optimism DOLA verified ABI",
+        "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x8ae125e8653821e851f12a49f7765db9a9ce7384",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Verified L2StandardERC20 source/ABI",
+        "excerpt": "Exact DOLA token is L2StandardERC20 with bridge-controlled mint/burn; no token-level paused/frozen getter."
+      }
+    },
+    {
+      "_order": 233,
+      "id": "source:ef525a244a3bc04f2d5157ca",
+      "value": {
+        "label": "Optimism exact DOLA creation",
+        "url": "https://optimism.blockscout.com/api/v2/transactions/0x37056601e7d6d4cca6465f1f0c4110f9d6dae922b62a450cdb5beb95093961d2",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Successful creation / block 9158985",
+        "excerpt": "Timestamp 2022-05-27T20:38:34Z; createStandardL2Token remote token is Ethereum DOLA, symbol DOLA."
+      }
+    },
+    {
+      "_order": 234,
+      "id": "source:50ba451567f2681d9c70307a",
+      "value": {
+        "label": "Optimism official provider status",
+        "url": "https://status.optimism.io/",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Mainnet deposits/withdrawals and recent notices",
+        "excerpt": "Current mainnet systems operational; no notices reported for past seven days. Bounded status view."
+      }
+    },
+    {
+      "_order": 2833,
+      "id": "source:e97b264996eff6ed1b9c15af",
+      "value": {
+        "label": "Full independent incident tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "All1299 serialized records; issuer/asset/rail/chain and exact-address search",
+        "excerpt": "Two Inverse Finance Frontier oracle-manipulation records; four Multichain records; no DOLA/FxPortal/exact token or manager-address match."
+      }
+    },
+    {
+      "_order": 2834,
+      "id": "source:f29f44512c75071d0f8a60ea",
+      "value": {
+        "label": "Inverse exact-chain Multichain scope",
+        "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "Questions4,5,11",
+        "excerpt": "The DOLA bridged through Multichain is the only DOLA directly affected. The exploit does not affect DOLA on Ethereum, Arbitrum, Optimism and Polygon."
+      }
+    },
+    {
+      "_order": 2835,
+      "id": "source:54b567ca549f6e71e1e03f86",
+      "value": {
+        "label": "Inverse current DOLA and distinct sDOLA shutdown",
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/dola-cross-chain-guide.md",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "CCIP Shutdown and Moving DOLA Cross-Chain",
+        "excerpt": "sDOLA CCIP lanes were shut down by mill396; this is a separate historical receipt route from Polygon FxPortal DOLA."
+      }
+    },
+    {
+      "_order": 2836,
+      "id": "source:62ae89a9add517f161342ed7",
+      "value": {
+        "label": "Polygon restored historical state-sync bridge outage",
+        "url": "https://forum.polygon.technology/t/postmortem-polygon-pos-outage-learnings/2745",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "Actions Taken;March28 2022",
+        "excerpt": "The bridges were now active and web wallet deposits were turned back on;normal functionality returned."
+      }
+    },
+    {
+      "_order": 2837,
+      "id": "source:19a77b11818ccd4eb8cb03ac",
+      "value": {
+        "label": "Exact numbered-block FxPortal identity",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "J31SatUSD-dola-polygon-alchemy-manager-identity.json;block95327549/hash0x353413d8247c58ff5b3cb0a89fa5531617c6c76d877145e7d6cb95066bca747c;timestamp2026-10-11T05:29:35Z",
+        "excerpt": "fxManager()=0xd531cf2142d9b9dc8b077df3c4e93b46e7cf879a;connectedToken()=0x865377367054516e17014ccded1e7d814edc9ce4;successful archive pin observed2026-10-11T07:18:51.763Z."
+      }
+    },
+    {
+      "_order": 2838,
+      "id": "source:98d286f583d90fff235a3695",
+      "value": {
+        "label": "Exact Polygon displayed token events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xbc2b48bc930ddc4e5cfb2e87a45c379aab3aac5c/logs",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "Bounded API page;next_page_params retained",
+        "excerpt": "50 decoded Transfer/Approval events, newest95313708 at2026-10-10T23:43:31Z; continuation94406272/index533."
+      }
+    },
+    {
+      "_order": 2839,
+      "id": "source:8ab0e500b09329424ffc9905",
+      "value": {
+        "label": "Exact Polygon clone implementation ABI",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xAd87e3b217c66B0D45dEaFBC540330d300811b94",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "Verified FxERC20 source,complete ABI",
+        "excerpt": "fxManager,connectedToken,initialize,mint,burn and ordinary ERC20 methods; only Transfer/Approval events, no pause/frozen/rate-limit getter."
+      }
+    },
+    {
+      "_order": 2840,
+      "id": "source:27c9a88ac5507a7bfa33d5f8",
+      "value": {
+        "label": "Exact Polygon child manager verified source",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xd531cf2142d9b9dc8b077df3c4e93b46e7cf879a",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "FxERC20ChildTunnel._mapToken and complete ABI",
+        "excerpt": "createClone(salt,tokenTemplate); initialize(...); rootToChildToken[rootToken]=childToken; emit TokenMapped(rootToken,childToken). No pause/frozen/rate-limit getter."
+      }
+    },
+    {
+      "_order": 2841,
+      "id": "source:a965232f1cf21491d212ed52",
+      "value": {
+        "label": "Exact Polygon child creation/mapping receipt events",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0xa4516d86a356e70b119864463c8589027cb315537f50d4709507dc39f17c9393/logs",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "TokenMapped event index731 in state-sync block39699248",
+        "excerpt": "2023-02-25T15:47:10Z;rootToken0x865377367054516e17014ccded1e7d814edc9ce4;childToken0xbc2b48bc930ddc4e5cfb2e87a45c379aab3aac5c."
+      }
+    },
+    {
+      "_order": 2842,
+      "id": "source:21a6ea91e961659b2d632f1c",
+      "value": {
+        "label": "Independent incident index and scoped discovery",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:20:39Z",
+        "location": "Current index and DOLA+Polygon+bridge indexed search",
+        "excerpt": "Inverse lending/oracle2022 articles and Polygon Burning Bridges strategy are not exact FxPortal child-control incidents."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 121,
+      "id": "surface:9f07401f02ca2c73d8d3d865",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+        "finding": "Reviewed the issuer Multichain-DOLA Exploit FAQ and current cross-chain guide for DOLA plus the named native chain/bridge. The FAQ explicitly excludes native Ethereum/Optimism/Arbitrum/Polygon DOLA from the 2023 anyDOLA incident; current guide distinguishes historical sDOLA CCIP shutdown from native DOLA L2 rails. No exact native-DOLA bridge compromise, unbacked mint, theft or unresolved supply impairment was found on these searched issuer surfaces. This is a practical no-known-incident conclusion, not a lifetime event census."
+      }
+    },
+    {
+      "_order": 122,
+      "id": "surface:5af2594cb390f947f6dc65b5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full retrieved hacks JSON searched case-insensitively for Inverse/DOLA and canonical rail/chain names including Arbitrum, Optimism and Base. Inverse Finance Frontier records are lending/oracle manipulation, not these bridge controls; Multichain incidents apply to the separately impaired anyDOLA representations. No exact native-DOLA bridge incident identified. Name non-discovery is not a proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 123,
+      "id": "surface:d8e943ef4eb9938fbf217732",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Reviewed Rekt home and site-restricted Inverse/DOLA/bridge search results. The April/June 2022 Inverse records concern lending/oracle manipulation; unrelated Socket/Meter/Orbit and later Resolv lending contagion were not attributed to native DOLA bridge controls. Search is bounded to retrieved pages/results."
+      }
+    },
+    {
+      "_order": 124,
+      "id": "surface:94d6e2375ce5de06ca279412",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://base-l2.statuspage.io/incidents/3sryt3zgjxxk",
+        "finding": "Base provider reports October 9 2026 mainnet proposal stall slowing in-flight withdrawals; proposals resumed at 14:21 UTC and incident resolved 19:15 UTC. This resolved rail-liveness notice does not disclose a DOLA mint/supply-integrity failure; no active suspension is asserted. Other feed links were not treated as a complete incident census."
+      }
+    },
+    {
+      "_order": 125,
+      "id": "surface:c0017e1b652c67d478192078",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://basescan.org/address/0x4621b7a9c75199271f773ebd9a499dbd165c3191#events",
+        "finding": "Exact Base DOLA address/events tab was retrieved, but its embedded events table remained Loading/Please refresh in reader mode. Used successful alternate Blockscout exact-address decoded logs first page, showing ordinary token events; this is a bounded explorer view, not all history. Verified OptimismMintableERC20 token ABI and retrieved L2StandardBridge implementation ABI expose no paused/frozen/rate-limit getter. Attempted bridge paused() at numeric block 52452850 (2026-10-11T05:04:07Z) reverted; the retained null/error result is not false, zero or evidence of safety."
+      }
+    },
+    {
+      "_order": 126,
+      "id": "surface:529db1d72f844eb4fee3c0ae",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x4621b7a9c75199271f773ebd9a499dbd165c3191/logs",
+        "finding": "Retrieved alternate explorer decoded event page for this exact deployment. Reviewed bounded visible recent token events; no Pause/EmergencyStop event identified on the page, without claiming completeness. Exact token and retrieved current bridge implementation ABI do not expose emergency-state getters."
+      }
+    },
+    {
+      "_order": 127,
+      "id": "surface:228da5b1686c7114ddec2121",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.arbitrum.io/",
+        "finding": "Retrieved official Arbitrum provider status: current systems operational and no notices in displayed recent seven-day window. This is a bounded provider surface, not lifetime absence. No exact DOLA bridge supply/mint failure found on searched issuer/tracker/provider surfaces."
+      }
+    },
+    {
+      "_order": 128,
+      "id": "surface:95f3ca2ac888a479aeb88d13",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x6a7661795c374c0bfc635934efaddff3a7ee23b6/logs",
+        "finding": "Arbiscan exact-address events page returned HTTP 403; successful alternate Blockscout explorer decoded events page for this exact StandardArbERC20 deployment was inspected. First page includes Approval/Transfer events, with latest visible event block 512617201, October 7 2026 16:21:35 UTC. No Pause/EmergencyStop event identified in bounded page. Retrieved exact implementation ABI exposes no paused/frozen/rate-limit getter, so no false or fabricated emergency state was supplied."
+      }
+    },
+    {
+      "_order": 129,
+      "id": "surface:08618beb521ba7b99d0ba5fd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.optimism.io/",
+        "finding": "Retrieved official Optimism provider status: mainnet deposits/withdrawals currently operational and no notices in displayed recent seven-day window. This bounded provider surface and searched issuer/tracker pages disclose no exact native DOLA mint/supply-integrity incident; not a lifetime rail census."
+      }
+    },
+    {
+      "_order": 130,
+      "id": "surface:7298e925d57a05a262a0b540",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x8ae125e8653821e851f12a49f7765db9a9ce7384/logs",
+        "finding": "Original Optimistic Etherscan address/events URL returned HTTP 403; successful alternate Blockscout exact DOLA decoded logs first page inspected. No Pause/EmergencyStop event identified in the bounded token page. Exact L2StandardERC20 ABI has no token-level emergency getter; additional canonical L2 bridge paused() read returns false at numeric block 158048836, timestamp 2026-10-11T05:27:29Z, using keyless Alchemy endpoint. This is current pinned state, not historical absence."
+      }
+    },
+    {
+      "_order": 131,
+      "id": "surface:421bcb40ac5061524b412553",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://opt-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned eth_call paused() (0x5c975abb) at bridge 0x4200000000000000000000000000000000000010, block 158048836 / 0xcdc131775c36fec4ad20433ac831429cb1a89e048eba2980be99826339b8d857 / 2026-10-11T05:27:29Z returned a 32-byte zero word, decoded false. Retained proof I37DOLAb-optimism-bridge-paused.json; no inference about deployment-lifetime pauses."
+      }
+    },
+    {
+      "_order": 1392,
+      "id": "surface:a14ae40281ed72aa8101b597",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.google.com/document/d/1Q5ew52Z8VwxcgkTapHNsBHoCtKqkyqYWRhwzjwRj40M/export?format=txt",
+        "finding": "Reviewed issuer DOLA+Polygon+FxPortal bridge incident/pause/exploit disclosures and current guide. The Multichain FAQ explicitly excludes Polygon DOLA and says only Multichain-bridged DOLA was directly affected; no scoped fxDOLA adverse disclosure located. Frontier lending/oracle failures and sDOLA CCIP shutdown are distinct controls, not excluded from asset history or silently attributed to this FxPortal token."
+      }
+    },
+    {
+      "_order": 1393,
+      "id": "surface:7e0703eaaa8e43a54459e4f6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full fetched 1299-row JSON searched across all fields for Inverse, DOLA, Multichain, FxPortal, Polygon, Ethereum and exact token/manager addresses. Two Inverse Finance Frontier oracle incidents and four Multichain records are known; neither establishes this exact FxPortal child-control incident. Polygon native-token access-control incident in2021 predates this child token creation; no exact fxDOLA incident lead found. Search non-match is not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 1394,
+      "id": "surface:df67053120da036296002806",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved Rekt current index and site-restricted DOLA/Polygon/bridge search. Inverse2022 lending/oracle articles and Polygon Burning Bridges yield-strategy article do not bind this2023-created exact fxDOLA bridge control; no exact-control adverse report found."
+      }
+    },
+    {
+      "_order": 1395,
+      "id": "surface:01cbe75463d259294d8ea05b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.polygon.technology/t/postmortem-polygon-pos-outage-learnings/2745",
+        "finding": "Provider primary report states March2022 state-sync/bridge stoppage was restored: bridges became active and web wallet deposits were turned back on. This predates the exact child creation2023-02-25 and is not an unresolved supply/mint-integrity failure for this control."
+      }
+    },
+    {
+      "_order": 1396,
+      "id": "surface:5effd4df7187ee557f0690ca",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xbc2b48bc930ddc4e5cfb2e87a45c379aab3aac5c/logs",
+        "finding": "Exact Polygon explorer JSON API supplied50 decoded recent rows, only Transfer/Approval, newest block95313708 at2026-10-10T23:43:31Z; continuation at94406272/index533 remains. No pause/emergency event displayed in this bounded page; not a lifetime census. Exact verified FxERC20 clone implementation and bound FxERC20ChildTunnel ABI expose no pause/frozen/rate-limit emergency getter. No nonexistent paused() read or zero-loss inference used."
+      }
+    },
+    {
+      "_order": 1397,
+      "id": "surface:e8471498f3068d5cabfe83d3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0xa4516d86a356e70b119864463c8589027cb315537f50d4709507dc39f17c9393/logs",
+        "finding": "Exact state-sync creation transaction0xa4516d86a356e70b119864463c8589027cb315537f50d4709507dc39f17c9393 has TokenMapped(root DOLA0x865377367054516e17014ccded1e7d814edc9ce4,child0xbc2b48bc930ddc4e5cfb2e87a45c379aab3aac5c) at block39699248,2023-02-25T15:47:10Z,index731. Verified manager _mapToken deploys and initializes the clone before this event, establishing local first activity despite null top-level created_contract. v1 duplicates mapping rows are one system transaction, not two deployments."
+      }
+    },
+    {
+      "_order": 1398,
+      "id": "surface:7cbee9c16f65db82cfb020a6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "finding": "At exact Polygon95327549,hash0x353413d8247c58ff5b3cb0a89fa5531617c6c76d877145e7d6cb95066bca747c,timestamp2026-10-11T05:29:35Z,token fxManager()=0xd531cf2142d9b9dc8b077df3c4e93b46e7cf879a and connectedToken()=0x865377367054516e17014ccded1e7d814edc9ce4. This binds the verified local manager/root identity, not an emergency-state absence assertion. Dwellir historical-state failure is retained; Alchemy archive succeeds without changing pin."
+      }
+    }
+  ]
+}

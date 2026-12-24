@@ -1,3 +1,5 @@
+import { degradedResult, errorResult, failedResult, okResult } from "./canary-check-results";
+import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { getCache, setCache } from "./db-cache";
 import { tryParseJson } from "./json-parse";
 import { readRecord as asRecord } from "@shared/lib/type-guards";
@@ -13,38 +15,6 @@ const MINT_BURN_ROSTER_REGRESSION_RATIO = 0.8;
 const BLACKLIST_EVENT_REGRESSION_RATIO = 0.9;
 export const MINT_BURN_PUBLICATION_BASELINE_KEY = "canary:mint-burn-publication-baseline:v1";
 export const BLACKLIST_ROSTER_BASELINE_KEY = "canary:blacklist-roster-baseline:v1";
-
-type CanaryResult = {
-  status: "ok" | "degraded" | "error";
-  severity: "info" | "warning" | "error";
-  executionStatus: "completed" | "failed";
-  executionFailureReason: string | null;
-  error?: string;
-  metadata?: Record<string, unknown>;
-};
-
-function okResult(metadata: Record<string, unknown>): CanaryResult {
-  return { status: "ok", severity: "info", executionStatus: "completed", executionFailureReason: null, metadata };
-}
-
-function degradedResult(error: string, metadata: Record<string, unknown>): CanaryResult {
-  return { status: "degraded", severity: "warning", executionStatus: "completed", executionFailureReason: null, error, metadata };
-}
-
-function errorResult(error: string, metadata: Record<string, unknown>): CanaryResult {
-  return { status: "error", severity: "error", executionStatus: "completed", executionFailureReason: null, error, metadata };
-}
-
-function failedResult(reason: string, metadata?: Record<string, unknown>): CanaryResult {
-  return {
-    status: "error",
-    severity: "error",
-    executionStatus: "failed",
-    executionFailureReason: reason,
-    error: reason,
-    ...(metadata ? { metadata } : {}),
-  };
-}
 
 function asNonNegativeInt(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
@@ -71,8 +41,10 @@ async function readBaseline(
     const parsed = asRecord(tryParseJson(cached.value));
     const count = asNonNegativeInt(parsed?.[countField]);
     const storedAt = asNonNegativeInt(parsed?.observedAt);
-    if (count == null || storedAt == null || storedAt > observedAt
-      || observedAt - storedAt > BASELINE_MAX_AGE_SEC) {
+    if (count == null || storedAt == null || storedAt > observedAt) {
+      return { baseline: null, readFailed: true };
+    }
+    if (observedAt - storedAt > BASELINE_MAX_AGE_SEC) {
       return { baseline: null, readFailed: false };
     }
     return { baseline: { count, observedAt: storedAt }, readFailed: false };
@@ -161,14 +133,15 @@ export async function checkMintBurnPublicationCoverage(
         `admission counts ${admittedCount}+${pendingAdmissionCount}+${disabledCount} do not equal legCount ${legCount}`,
       );
     }
-    if (admittedCount === 0 && legCount > 0) {
+    if (admittedCount === 0 || admittedPairs.length === 0) {
       errors.push("published aggregate has no admitted mint/burn legs");
     }
 
+    if (admittedPairs.length > admittedCount) errors.push("published admitted pair count exceeds admitted leg count");
     const admittedCoinIds = new Set<string>();
     let admittedPairShapeInvalid = false;
     for (const pair of admittedPairs) {
-      if (!Array.isArray(pair) || typeof pair[0] !== "string" || typeof pair[1] !== "string") {
+      if (!Array.isArray(pair) || typeof pair[0] !== "string" || typeof pair[1] !== "string" || pair.length !== 2 || !pair[0] || !pair[1]) {
         admittedPairShapeInvalid = true;
         break;
       }
@@ -181,7 +154,7 @@ export async function checkMintBurnPublicationCoverage(
         const id = asRecord(coin)?.stablecoinId;
         return typeof id === "string" ? [id] : [];
       }));
-      if (coinIds.size !== admittedCoinIds.size) {
+      if (coinIds.size !== coins.length || coinIds.size !== admittedCoinIds.size || [...coinIds].some((id) => !admittedCoinIds.has(id))) {
         errors.push(
           `published coins ${coinIds.size} do not match admitted coin scope ${admittedCoinIds.size}`,
         );
@@ -189,16 +162,17 @@ export async function checkMintBurnPublicationCoverage(
       metadata.admittedCoinCount = admittedCoinIds.size;
     }
 
-    if (gauge.score == null && admittedCount > 0) {
+    if (asFiniteNumber(gauge.score) == null && admittedCount > 0) {
       warnings.push("published gauge score is unavailable for admitted coins");
     }
 
     const watermark = asRecord(window?.watermark);
     const watermarkAgeSec = asFiniteNumber(watermark?.ageSec);
     const watermarkTimestamp = asFiniteNumber(watermark?.timestamp);
-    const effectiveWatermarkAgeSec = watermarkAgeSec == null
-      ? watermarkTimestamp == null ? null : Math.max(0, observedAt - watermarkTimestamp)
-      : Math.max(watermarkAgeSec, watermarkTimestamp == null ? 0 : observedAt - watermarkTimestamp);
+    const clock = assessFreshnessTimestamp(observedAt, watermarkTimestamp);
+    const effectiveWatermarkAgeSec = clock.reason == null
+      ? Math.max(clock.ageSeconds, watermarkAgeSec ?? 0)
+      : null;
     metadata.watermarkAgeSec = effectiveWatermarkAgeSec;
     if (!watermark || effectiveWatermarkAgeSec == null) {
       warnings.push("published watermark is unavailable");
@@ -234,6 +208,8 @@ export async function checkMintBurnPublicationCoverage(
         `admitted roster fell from ${baseline.count} to ${admittedCount} (baseline ${Math.floor((observedAt - baseline.observedAt) / 3600)}h old)`,
       );
     }
+    if (errors.length > 0) return errorResult(errors.join("; "), metadata);
+    if (warnings.length > 0) return degradedResult(warnings.join("; "), metadata);
     const nextHighWater = Math.max(baseline?.count ?? 0, admittedCount);
     // Renew the clock only when the high-water mark advances so the baseline
     // still expires after BASELINE_MAX_AGE_SEC instead of vetoing the roster forever.
@@ -242,8 +218,6 @@ export async function checkMintBurnPublicationCoverage(
       return failedResult("mint-burn-publication-baseline-persist-failed", metadata);
     }
 
-    if (errors.length > 0) return errorResult(errors.join("; "), metadata);
-    if (warnings.length > 0) return degradedResult(warnings.join("; "), metadata);
     return okResult(metadata);
   } catch {
     return failedResult("mint-burn-publication-canary-unavailable");
@@ -304,15 +278,14 @@ export async function checkBlacklistRosterCoverage(
         `blacklist event population fell from ${baseline.count} to ${totalEvents} (baseline ${Math.floor((observedAt - baseline.observedAt) / 3600)}h old)`,
       );
     }
+    if (problems.length > 0) return errorResult(problems.join("; "), metadata);
     const nextHighWater = Math.max(baseline?.count ?? 0, totalEvents);
     const highWaterObservedAt = baseline && nextHighWater === baseline.count ? baseline.observedAt : observedAt;
     if (!await writeBaseline(db, BLACKLIST_ROSTER_BASELINE_KEY, "totalEvents", nextHighWater, highWaterObservedAt)) {
       return failedResult("blacklist-roster-baseline-persist-failed", metadata);
     }
 
-    return problems.length > 0
-      ? errorResult(problems.join("; "), metadata)
-      : okResult(metadata);
+    return okResult(metadata);
   } catch {
     return failedResult("blacklist-roster-canary-unavailable");
   }

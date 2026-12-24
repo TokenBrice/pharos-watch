@@ -10,7 +10,7 @@ import { decodeSuiClmmSnapshot, suiObject, type SuiClmmCapture, type SuiRpc } fr
 import { quoteSuiClmmExactIn } from "../sui/clmm-quote";
 import { createSuiTransactionCheckpointResolver } from "../sui/archival-checkpoints";
 import { decodeSuiClmmInspectResults } from "../sui/independent-quote";
-import { buildPoolIdentity } from "../pool-identity";
+import { buildPoolIdentity } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { buildSuiClmmRegisteredExecutionTarget } from "../execution-targets/sui-clmm";
 import { collectSuiClmmShadowQuotes, selectSuiShadowPools, observeSuiClmmShadowPool } from "../sui/shadow";
@@ -346,6 +346,17 @@ describe("Sui shadow diagnostic price preflight and reasons", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(summary.reason).toMatch(/^sui-/);
     expect(summary.reason).not.toBe("sui-trusted-input-reference-unavailable");
+  });
+
+  it.each([
+    ["dwellir-routing-disabled", { DWELLIR_ROUTING_DISABLED_CHAINS: "base, SUI" }, null],
+    ["dwellir-circuit-open", {}, { state: "half-open", consecutiveFailures: 3, lastFailureAt: nowSec - 60, lastSuccessAt: null, openedAt: nowSec - 60 }],
+  ] as const)("skips %s before gRPC", async (reason, rollback, circuit) => {
+    const fetcher = vi.spyOn(globalThis, "fetch");
+    const db = mockD1([{ match: "FROM cache WHERE key = ?", matchBinds: ["circuit:dwellir-evm"], rows: circuit ? [{ value: JSON.stringify(circuit), updated_at: nowSec }] : [] }, { match: "", rows: [] }]);
+    expect(await collectSuiClmmShadowQuotes({ db, env: { ...env, ...rollback } })).toMatchObject({ attempted: 0, requests: 0, reason, skipped: { [reason]: 1 } });
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(db.getHistory().some(({ sql }) => sql.includes("INSERT INTO cache"))).toBe(false);
   });
 
   it.each([

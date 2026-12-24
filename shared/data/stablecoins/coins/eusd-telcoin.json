@@ -9,7 +9,7 @@
     "governance": "centralized"
   },
   "collateral": "Cash and high-quality liquid dollar reserves managed by Telcoin Digital Asset Bank for the eUSD issued token",
-  "pegMechanism": "Bank-issued dollar token; 1:1 mint/redeem for KYC-verified U.S.-resident TDAB accounts",
+  "pegMechanism": "Bank-issued dollar token; 1:1 mint/redeem for KYC-verified U.S.-resident TDAB accounts. On Ethereum and Base, a Telcoin Peg Stability Vault also swaps eUSD for USDC at 1:1 with no current fee while it holds USDC.",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

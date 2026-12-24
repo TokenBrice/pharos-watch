@@ -5,7 +5,7 @@ import {
   DDR_V2_EFFECTIVE_AT,
 } from "@shared/lib/methodology-versions/depeg-resolver";
 import { DdrrResponseSchema } from "@shared/types/depeg-resolver-review";
-import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { buildDepegResolverReviewSnapshot, computeAndStoreDepegResolverReview } from "../compute-depeg-resolver-review";
 import { buildEmptyDdrrSummary } from "../../lib/depeg-resolver-review-response";
 import type { DdrV2StoreContracts } from "../compute-depeg-resolver";
@@ -471,17 +471,11 @@ describe("buildDepegResolverReviewSnapshot", () => {
       eventRow({ ended_at: ELIGIBLE_AT + 3_600, recovery_price: 1 }),
       unfinishedEvent(43, "lusd-liquity", STARTED_AT + 3_600),
     ], [
-      {
-      match: "FROM depeg_resolver_incident_event_links",
-      rows: [{
+      matchRows("FROM depeg_resolver_incident_event_links", [{
         incident_key: autoRepairedIncident.incidentKey,
         repair_sources: "ddr-worker:repair-task-runner-v1,ddr-worker:auto-sealed-tail",
-      }],
-    },
-      {
-      match: "FROM depeg_resolver_incident_lineage",
-      rows: [{ incident_key: splitIncident.incidentKey, parent_incident_key: "ddr2:split-parent-lineage" }],
-    },
+      }]),
+      matchRows("FROM depeg_resolver_incident_lineage", [{ incident_key: splitIncident.incidentKey, parent_incident_key: "ddr2:split-parent-lineage" }]),
     ]);
     const batch = vi.spyOn(db, "batch");
     const stores = publishedStores([autoRepairedIncident, splitIncident], {}, { snapshotGeneration: 3 });
@@ -507,11 +501,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   it("marks the reviewer snapshot degraded when lineage reads fail", async () => {
     const lineageIncident = makeReviewIncident({ incidentKey: "ddr2:lineage-read-failure" });
     const db = reviewDb([eventRow()], [
-      {
-      match: "FROM depeg_resolver_incident_event_links",
-      rows: [],
-      throwError: new Error("D1_ERROR: lineage query unavailable"),
-    },
+      matchRows("FROM depeg_resolver_incident_event_links", [], { throwError: new Error("D1_ERROR: lineage query unavailable") }),
     ]);
     const stores = storesFor([lineageIncident]);
 
@@ -857,13 +847,10 @@ describe("buildDepegResolverReviewSnapshot", () => {
       eventRow({ id: 208, stablecoin_id: "matrix-system-deferral" }),
       eventRow({ id: 209, stablecoin_id: "matrix-cron-gap" }),
     ], [
-      {
-        match: "FROM tape_events",
-        rows: [
-          freezeRow("matrix-terminal-before", terminalBeforeAt),
-          freezeRow("matrix-terminal-after", terminalAfterAt),
-        ],
-      },
+      matchRows("FROM tape_events", [
+        freezeRow("matrix-terminal-before", terminalBeforeAt),
+        freezeRow("matrix-terminal-after", terminalAfterAt),
+      ]),
     ]);
     const stores = storesFor(incidents);
 
@@ -984,7 +971,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     expect(snapshot.summary.headline.terminalBeforePredictionCount).toBe(1);
   });
 
-  it("reuses cached tape terminal evidence when the tape token is unchanged", async () => {
+  it.each([true, false])("checks cached terminal evidence before reusing its token (valid=%s)", async (valid) => {
     const incident = incidentFor("tape-terminal-cache-hit", 96);
     const terminalTs = STARTED_AT + 3600;
     const token = { rowCount: 1, maxTs: terminalTs * 1000, maxId: 7 };
@@ -993,9 +980,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       match: "COUNT(*) as row_count",
       rows: [{ row_count: token.rowCount, max_ts: token.maxTs, max_id: token.maxId }],
     },
-      {
-      match: "FROM cache WHERE key = ?",
-      rows: [
+      matchCacheLookup([
         {
           key: "depeg-resolver-review:terminal-evidence:v1",
           value: JSON.stringify({
@@ -1003,35 +988,28 @@ describe("buildDepegResolverReviewSnapshot", () => {
             token,
             checkedStablecoinIds: ["lusd-liquity"],
             evidenceByStablecoinId: {
-              "lusd-liquity": {
+              "lusd-liquity": valid ? {
                 terminalEvidenceAt: terminalTs,
                 terminalEvidenceInterval: null,
                 terminalEvidencePrecision: "unknown",
                 terminalEvidenceSourceDate: null,
-              },
+              } : {},
             },
           }),
         },
-      ],
-    },
-      {
-      match: "SELECT coin_id, type, ts, payload_json",
-      rows: [],
-      throwError: new Error("unexpected tape row query"),
-    },
+      ]),
+      matchRows("SELECT coin_id, type, ts, payload_json"),
     ]);
     const stores = storesWithIncident(incident);
 
     const snapshot = await reviewAfterHour(db, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
-      kind: "coverage",
-      incidentKey: incident.incidentKey,
-      sourceEventState: "terminal",
-      predictionState: "terminal_before_prediction",
-      terminalEvidenceAt: terminalTs,
+      kind: "coverage", incidentKey: incident.incidentKey,
+      ...(valid ? { sourceEventState: "terminal", predictionState: "terminal_before_prediction", terminalEvidenceAt: terminalTs }
+        : { sourceEventState: "active", terminalEvidenceAt: null }),
     });
-    expect(db.getHistory().some((entry) => entry.sql.includes("SELECT coin_id, type, ts, payload_json"))).toBe(false);
+    expect(db.getHistory().some((entry) => entry.sql.includes("SELECT coin_id, type, ts, payload_json"))).toBe(!valid);
   });
 
   it("rejects YYYY-MM source date with year 0000 and falls back to tape timestamp (ddr-5 regression)", async () => {

@@ -7,7 +7,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Overcollateralized basket of correlated USD stablecoins and yield-bearing wrappers routed through the Parallelizer Module: frxUSD, sfrxUSD, USDe, sUSDe on Ethereum; USDS, sUSDS on Base; USDe, sUSDe on HyperEVM; USDC and ygamiUSDC on Avalanche. Composition and exposure limits set by sPRL holders via DAO vote.",
+  "collateral": "Overcollateralized basket of correlated USD stablecoins and yield-bearing wrappers routed through the Parallelizer Module: frxUSD, sfrxUSD, USDe, sUSDe on Ethereum; USDS, sUSDS, USDC on Base; USDe, sUSDe on HyperEVM; USDC and ygamiUSDC on Avalanche. Composition and exposure limits set by sPRL holders via DAO vote.",
   "pegMechanism": "Parallelizer Module (a licensed fork of Angle Protocol's Transmuter) lets users mint and burn USDp at oracle value against a whitelisted overcollateralized basket, with adaptive fees that widen on depeg. Yield is delivered through a separate Savings Module wrapper (sUSDp); liquid USDp itself does not accrue yield.",
   "mechanismArchetype": "cdp",
   "mechanismArchetypeReview": {
@@ -186,7 +186,7 @@
           "vaultAddress": "0x6efeDDF9269c3683Ba516cb0e2124FE335F262a2",
           "expectedTokenP": "0x9B3a8f7CEC208e247d97dEE13313690977e24459",
           "rpcUrl": "https://ethereum-rpc.publicnode.com",
-          "fallbackRpcUrl": "https://eth.llamarpc.com",
+          "fallbackRpcUrl": "https://eth.drpc.org",
           "assets": [
             {
               "address": "0xcacd6fd266af91b8aed52accc382b4e165586e29",

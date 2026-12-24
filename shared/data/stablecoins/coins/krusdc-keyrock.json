@@ -12,8 +12,8 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
-  "collateral": "USDC lender positions in a single Morpho market secured by cirBTC on Arc",
-  "pegMechanism": "ERC-4626 shares accrue lending interest and bear losses against USDC. Redemption uses idle USDC and the configured liquidity adapter, subject to market liquidity. Force-deallocation currently charges 0.5%; in-kind exit retains lending-position exposure. VaultV2 maxWithdraw and maxRedeem deliberately return zero, not measured exit capacity.",
+  "collateral": "USDC held idle in the vault or lent into a single Morpho market secured by cirBTC on Arc",
+  "pegMechanism": "ERC-4626 shares accrue lending interest and bear losses against USDC, net of a 1% annual management fee. Redemption uses idle USDC and the configured liquidity adapter, subject to market liquidity. Force-deallocation currently charges 0.5%; in-kind exit retains lending-position exposure. VaultV2 maxWithdraw and maxRedeem deliberately return zero, not measured exit capacity.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,
   "mechanismArchetypeReview": {

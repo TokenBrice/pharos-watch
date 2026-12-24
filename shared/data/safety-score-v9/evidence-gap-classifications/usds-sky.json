@@ -1,0 +1,414 @@
+{
+  "entries": [
+    {
+      "_order": 141,
+      "id": "uw-usds-sky-cbe26bf5314220d5",
+      "assetId": "usds-sky",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:16c5cf3193785f3eb47874d4",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
+      "sourcesRefs": [
+        "source:4c196a13c667fa90a2eb653a",
+        "source:71aa6fcc120675c23a194f5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a23aa66128ee483f50f97583",
+        "surface:67153ba2f7b0d566a3bdca33",
+        "surface:8dcc118b72154bc5ffa3d847",
+        "surface:df9371591528f1286f4e68ce"
+      ],
+      "rationale": "Exact whole-position liquidityHorizon for Core and Staking Engine is not disclosed as a guaranteed realization bound. Published auctions depend on collateralization, debt limits, market bidders and repeated resets; staking vaults are nontransferable. Individual atomic auction fills or SKY transferability do not prove the entire scoped collateral position immediately realizable. No zero, immediate or guessed timing is authored."
+    },
+    {
+      "_order": 142,
+      "id": "uw-usds-sky-282884c3630996a3",
+      "assetId": "usds-sky",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fe73e9b2f087ad25048db4f0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
+      "sourcesRefs": [
+        "source:4c196a13c667fa90a2eb653a",
+        "source:71aa6fcc120675c23a194f5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a23aa66128ee483f50f97583",
+        "surface:67153ba2f7b0d566a3bdca33",
+        "surface:8dcc118b72154bc5ffa3d847",
+        "surface:df9371591528f1286f4e68ce"
+      ],
+      "rationale": "Exact whole-position liquidityHorizon for Core and Staking Engine is not disclosed as a guaranteed realization bound. Published auctions depend on collateralization, debt limits, market bidders and repeated resets; staking vaults are nontransferable. Individual atomic auction fills or SKY transferability do not prove the entire scoped collateral position immediately realizable. No zero, immediate or guessed timing is authored."
+    },
+    {
+      "_order": 143,
+      "id": "uw-usds-sky-73670c1a11e22586",
+      "assetId": "usds-sky",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2ac96ffab56545ea876874df",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
+      "sourcesRefs": [
+        "source:beb1b5a56f098df0a8f5e08f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3a48f1ac48ea1216b69522ab",
+        "surface:27c15462f1875d7847606256",
+        "surface:fc9ab0326f026ae6916f25f6",
+        "surface:92138f8d9951e4b085d85025",
+        "surface:8c0a706db5015c0c64a84007"
+      ],
+      "rationale": "The exact liquidityHorizon of the whole Sky Spark allocator slice is not disclosed. Spark documents DeFi/CeFi/RWA allocations, rate limits, cooldowns, withdrawal queues and a bounded backstop, not a maximum time to realize every in-scope position. Savings-user exit marketing and an unlimited route withdrawal rate limit are not whole-allocator liquidity evidence."
+    },
+    {
+      "_order": 144,
+      "id": "uw-usds-sky-caf36df58a9b29f3",
+      "assetId": "usds-sky",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d0aadc60647b8aacd6456c7b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
+      "sourcesRefs": [
+        "source:dc6c5804e230bfd96a9058a6",
+        "source:c379e6fceb8e255abb1f0c32"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ad11422a29b168f1b1378ff9",
+        "surface:bf4bf7c08f6b184f69073754",
+        "surface:af514be709d61f33b5d46f2c",
+        "surface:15bf3706be1fe6fc5d8d1972"
+      ],
+      "rationale": "The exact whole-slice liquidityHorizon for Grove is not disclosed. Public portfolio/FAQ describe on/offchain credit holdings and conditional Basin liquidity. Individual underlying Treasury settlement, fund terms or eligible Basin sales cannot establish a common whole-allocator realization maximum; no immediate or guessed horizon is curated."
+    },
+    {
+      "_order": 145,
+      "id": "uw-usds-sky-199653fd74622eca",
+      "assetId": "usds-sky",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fa2bea35037a93f29b8b7b6a",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
+      "sourcesRefs": [
+        "source:fb3fe4b9f590472d2984c6fd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b8dc11c0ac6405a9cd4b5919",
+        "surface:ff2082114c6d88e8a0df9830",
+        "surface:033d5fd6bfaac6d13b574266",
+        "surface:eecde4f2c009ae4a154e7531",
+        "surface:4662f2f90f0f8800952dd0b8"
+      ],
+      "rationale": "Exact liquidityHorizon for the Sky Obex allocator position is not disclosed. Issuer mandate, FAQ, legal terms and disclosures describe incubation/investment exposure but publish no whole-position withdrawal or liquidation maximum. Public debt size and governance ceilings do not prove realizability timing."
+    },
+    {
+      "_order": 146,
+      "id": "uw-usds-sky-a009d9154d2ed32b",
+      "assetId": "usds-sky",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:aaecefd6d7d0cd29188c03fa",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
+      "sourcesRefs": [
+        "source:ebe5f17b040595642047f470",
+        "source:a1ed4a9a881ef2d40e653b6f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:98a99447ebd3f0cdf53e2d00",
+        "surface:8924efb251106b72221fbe5b",
+        "surface:8f67d8d9eeaf3e32eaf837c9",
+        "surface:ac80952d1502580b53b89713",
+        "surface:34f8073252fa8dfb1011b484",
+        "surface:015cde6a89c9f5dadf2aab8e"
+      ],
+      "rationale": "Exact maximum maturity and whole-position liquidityHorizon of the Legacy RWA bucket are not disclosed as hard all-in bounds. Current dashboard identifies HVB, New Silver, Fortunafi and Harbor claims. New Silver permits further extensions beyond ordinary terms; Tinlake redemptions depend on liquidity. Original facility/loan maturities and minimum epochs cannot serve as current exhaustive bucket maxima. No WAM, 30-month extrapolation, or instantaneous liquidation claim is used."
+    },
+    {
+      "_order": 147,
+      "id": "uw-usds-sky-2ea4f284a23a5e68",
+      "assetId": "usds-sky",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:aaecefd6d7d0cd29188c03fa",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R02)",
+      "sourcesRefs": [
+        "source:ebe5f17b040595642047f470",
+        "source:a1ed4a9a881ef2d40e653b6f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:98a99447ebd3f0cdf53e2d00",
+        "surface:8924efb251106b72221fbe5b",
+        "surface:8f67d8d9eeaf3e32eaf837c9",
+        "surface:ac80952d1502580b53b89713",
+        "surface:34f8073252fa8dfb1011b484",
+        "surface:015cde6a89c9f5dadf2aab8e"
+      ],
+      "rationale": "Exact maximum maturity and whole-position liquidityHorizon of the Legacy RWA bucket are not disclosed as hard all-in bounds. Current dashboard identifies HVB, New Silver, Fortunafi and Harbor claims. New Silver permits further extensions beyond ordinary terms; Tinlake redemptions depend on liquidity. Original facility/loan maturities and minimum epochs cannot serve as current exhaustive bucket maxima. No WAM, 30-month extrapolation, or instantaneous liquidation claim is used."
+    },
+    {
+      "_order": 1655,
+      "id": "rs2-005-usds-sky-osero-reserve-liquidity-20261030",
+      "assetId": "usds-sky",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:337884c28780a4bd7e641cba",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:c0f657f4545087f38b720192",
+        "source:fe999697554073b27a3b2f9e",
+        "source:213335f860b4031ebaec3ae0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:61fb99a6959b156fa3087514",
+        "surface:1fbd184f2ddd94c7f8cb6ddc",
+        "surface:ecc600e6500b2b296db53843",
+        "surface:9bec20d88774ecdf08652d72",
+        "surface:f603ab1f3881abb16a2e792b"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum calendar interval in which the whole sky-makercore Osero module slice (Osero allocator vault, ALMProxy and deployed strategy counterparties) can be realised as cash. Osero's transparency page states that its liquidity base may not be available at the same speed or price and that execution times, prices and routes vary with conditions; the Sky Atlas bounds the allocator's illiquid share through a 90% Encumbrance Ratio and sets unlimited withdrawal rate-limit headroom on the SparkLend USDS conduit, but neither publishes a maximum time to convert the deployed slice to cash. The Osero Earn 'withdraw anytime' claim describes the retail savings product, not a whole-allocator realisation bound. The datum therefore remains researched nondisclosure of a bound, not measured zero or instant liquidity; no zero, immediate or guessed timing is authored."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 183,
+      "id": "source:4c196a13c667fa90a2eb653a",
+      "value": {
+        "url": "https://developers.skyeco.com/protocol/vaults/collateral-liquidation/",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "Resetting an Auction",
+        "excerpt": "This process will repeat until all collateral has been sold or the whole debt has been collected",
+        "assertion": "Auction reset time is not a guaranteed whole-vault realization maximum."
+      }
+    },
+    {
+      "_order": 184,
+      "id": "source:71aa6fcc120675c23a194f5e",
+      "value": {
+        "url": "https://developers.skyeco.com/protocol/rewards/staking-engine/",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "Deployments",
+        "excerpt": "Users cannot transfer their SKY vault (urn) to another address.",
+        "assertion": "Staked collateral is not freely realizable by the protocol as a whole position."
+      }
+    },
+    {
+      "_order": 185,
+      "id": "source:beb1b5a56f098df0a8f5e08f",
+      "value": {
+        "url": "https://docs.spark.finance/products/spark-liquidity-layer",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "Risk Architecture",
+        "excerpt": "The automation wallets can only move funds between these pre-approved venues at the defined rate limits.",
+        "assertion": "Venue rate limits and backstops do not disclose one whole-allocator realization horizon."
+      }
+    },
+    {
+      "_order": 186,
+      "id": "source:dc6c5804e230bfd96a9058a6",
+      "value": {
+        "url": "https://docs.grove.finance/faqs",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "What is Grove?",
+        "excerpt": "including AAA-rated CLO tranches, private credit, and tokenized Treasury bills.",
+        "assertion": "Diverse credit claims are disclosed without one guaranteed whole-position liquidity bound."
+      }
+    },
+    {
+      "_order": 187,
+      "id": "source:c379e6fceb8e255abb1f0c32",
+      "value": {
+        "url": "https://docs.grove.finance/faqs",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "What problem does Grove Basin solve?",
+        "excerpt": "Availability is governed by eligibility requirements, liquidity parameters, platform availability, fund documentation, and law.",
+        "assertion": "Selected Basin liquidity is conditional and not a guarantee for Grove whole allocation."
+      }
+    },
+    {
+      "_order": 188,
+      "id": "source:fb3fe4b9f590472d2984c6fd",
+      "value": {
+        "url": "https://obex.xyz/",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": null,
+        "location": "Mandate",
+        "excerpt": "Obex has a $2.5B mandate to incubate institutional grade stablecoin projects",
+        "assertion": "An incubation mandate is disclosed, not a contractual whole-position redemption horizon."
+      }
+    },
+    {
+      "_order": 189,
+      "id": "source:ebe5f17b040595642047f470",
+      "value": {
+        "url": "https://gov.centrifuge.io/t/update-on-new-silver-pool-fix-and-flip-loans-explained/5077",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": "2023-01-30",
+        "location": "New Silver issuer explanation",
+        "excerpt": "and reserve the right, in rare circumstance, to offer an additional extension",
+        "assertion": "Ordinary 12–24 month loan terms are not an all-in hard maturity maximum."
+      }
+    },
+    {
+      "_order": 190,
+      "id": "source:a1ed4a9a881ef2d40e653b6f",
+      "value": {
+        "url": "https://gov.centrifuge.io/t/understanding-liquidity-management-for-investors-and-issuers/4258",
+        "observedAt": "2026-10-03T22:56:30Z",
+        "datumAsOf": "2022-06-23",
+        "location": "Epoch liquidity",
+        "excerpt": "In times of no available liquidity in a pool, locked redemption requests remain locked until liquidity becomes available.",
+        "assertion": "Redemption depends on pool liquidity, not a guaranteed maximum settlement time."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 418,
+      "id": "surface:8dcc118b72154bc5ffa3d847",
+      "value": "https://info.skyeco.com/collateral/core"
+    },
+    {
+      "_order": 419,
+      "id": "surface:df9371591528f1286f4e68ce",
+      "value": "https://info.skyeco.com/collateral/staking-engine"
+    },
+    {
+      "_order": 421,
+      "id": "surface:27c15462f1875d7847606256",
+      "value": "https://docs.spark.finance/"
+    },
+    {
+      "_order": 422,
+      "id": "surface:fc9ab0326f026ae6916f25f6",
+      "value": "https://spark.finance/terms-of-use"
+    },
+    {
+      "_order": 423,
+      "id": "surface:92138f8d9951e4b085d85025",
+      "value": "https://info.skyeco.com/collateral/spark"
+    },
+    {
+      "_order": 426,
+      "id": "surface:bf4bf7c08f6b184f69073754",
+      "value": "https://data.grove.finance/"
+    },
+    {
+      "_order": 427,
+      "id": "surface:af514be709d61f33b5d46f2c",
+      "value": "https://grove.finance/terms"
+    },
+    {
+      "_order": 428,
+      "id": "surface:15bf3706be1fe6fc5d8d1972",
+      "value": "https://info.skyeco.com/collateral/grove"
+    },
+    {
+      "_order": 430,
+      "id": "surface:ff2082114c6d88e8a0df9830",
+      "value": "https://obex.xyz/faq"
+    },
+    {
+      "_order": 433,
+      "id": "surface:4662f2f90f0f8800952dd0b8",
+      "value": "https://info.skyeco.com/collateral/obex"
+    },
+    {
+      "_order": 434,
+      "id": "surface:98a99447ebd3f0cdf53e2d00",
+      "value": "https://info.skyeco.com/collateral/legacy-rwa"
+    },
+    {
+      "_order": 435,
+      "id": "surface:8924efb251106b72221fbe5b",
+      "value": "https://info.skyeco.com/collateral/legacy-rwa/RWA009-A"
+    },
+    {
+      "_order": 436,
+      "id": "surface:8f67d8d9eeaf3e32eaf837c9",
+      "value": "https://info.skyeco.com/collateral/legacy-rwa/RWA002-A"
+    },
+    {
+      "_order": 437,
+      "id": "surface:ac80952d1502580b53b89713",
+      "value": "https://gov.centrifuge.io/t/update-on-new-silver-pool-fix-and-flip-loans-explained/5077"
+    },
+    {
+      "_order": 438,
+      "id": "surface:34f8073252fa8dfb1011b484",
+      "value": "https://gov.centrifuge.io/t/understanding-liquidity-management-for-investors-and-issuers/4258"
+    },
+    {
+      "_order": 439,
+      "id": "surface:015cde6a89c9f5dadf2aab8e",
+      "value": "https://forum.makerdao.com/t/huntingdon-valley-bank-transaction-documents-on-permaweb/16264"
+    }
+  ]
+}

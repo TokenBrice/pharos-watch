@@ -1,10 +1,9 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import { addValueToBucket } from "./classification";
 import {
   buildUnknownExposureWarning,
@@ -33,23 +32,23 @@ type BtcfiHandlerRow = z.output<typeof BtcfiHandlerRowSchema>;
 const UNMAPPED_BTC_SLICE_NAME = "Unmapped BTC variants";
 
 /**
+ * The BtcUSD debt handler (token 0x6906ccda405926fc3f04240187dd4fad5df6d555),
+ * the only market row that is not collateral. The registry also flags the JPYC
+ * collateral handler as `isStable`, so that flag cannot identify debt.
+ */
+const BTCUSD_DEBT_HANDLER_ID = 2;
+
+/**
  * Reviewed collateral identities for market rows whose `token_handler_id`
  * the supported-handler registry has not published yet — the market endpoint
  * can lead the registry. A pin is admitted only after verifying the
  * handler's Bifrost (3068) collateral token on-chain, and the registry row
- * always wins once it exists. Current pin:
- *
- * - 5 → "JPYC" (verified 2026-09-22): Bifrost's Unified JPYC ERC-20
- *   0x84122a4a75Bfe65eF455dBA5F6d43D61359ca77e returns symbol "JPYC" with
- *   18 decimals, its totalSupply matches the handler-5 market row's
- *   deposit_amount, and the row's token_price 0.00634833 is the JPYC/USD
- *   rate, not a BTC-variant price.
+ * always wins once it exists. No pin is current: the registry publishes
+ * every market handler id.
  *
  * Delete an entry here once `getAvailableBtcfiHandlers` publishes the id.
  */
-const REVIEWED_HANDLER_SYMBOL_PINS: Readonly<Record<number, string>> = {
-  5: "JPYC",
-};
+const REVIEWED_HANDLER_SYMBOL_PINS: Readonly<Record<number, string>> = {};
 
 /**
  * Reviewed risk tiers for collateral symbols the canonical reserve-asset
@@ -70,8 +69,8 @@ export function adaptBtcfi(market: BtcfiMarketRow[], handlers: BtcfiHandlerRow[]
   let total = 0;
 
   for (const row of market) {
+    if (row.token_handler_id === BTCUSD_DEBT_HANDLER_ID) continue;
     const handler = handlerMap.get(row.token_handler_id);
-    if (handler?.isStable) continue;
     const value = typeof row.deposit_value === "string" && row.deposit_value.trim()
       ? Number(row.deposit_value)
       : NaN;
@@ -166,12 +165,7 @@ export function adaptBtcfi(market: BtcfiMarketRow[], handlers: BtcfiHandlerRow[]
   };
 }
 
-export async function fetchBtcfiReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchBtcfiReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "btcfi");
   const params = parseLiveReserveAdapterParams("btcfi", config.params);
   const timeout = 12_000;
@@ -185,4 +179,4 @@ export async function fetchBtcfiReserves(
   if (!handlers.success) throw new Error(`btcfi handler payload failed schema validation: ${handlers.error.issues[0]?.message}`);
 
   return adaptBtcfi(market.data, handlers.data);
-}
+};

@@ -34,6 +34,15 @@ vi.mock("../safety-score-v9/xaut-supply-observer", async (importOriginal) => ({
 
 import { captureSafetyScoreV9SupplyAttribution as captureAttribution } from "../safety-score-v9/supply-attribution-capture";
 import {
+  hasAttributionClockSkew,
+  isAttributionClockCurrent,
+  isValidEvmBlockHash,
+  isValidUint256String,
+  resolveAttributionEvmRpcUrl,
+  runBoundedAttributionProbe,
+  validateAttributionObservation,
+} from "../safety-score-v9/attribution-evidence-primitives";
+import {
   safetyScoreV9SupplyAttributionExpectedAssetIds as expectedAssetIds,
   safetyScoreV9ChainRows as chainRows,
   safetyScoreV9ChainSupplyMaxAgeSec,
@@ -47,7 +56,7 @@ import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID as PROVIDER_SOURCE } from "@shared/types/safety-score-v9";
 import { createSafetyScoreV9SupplyAttributionGeneration } from "../safety-score-v9/supply-attribution-generation";
-import { buildSafetyScoreV9SupplyReview } from "../safety-score-v9/extension-supply";
+import { buildSafetyScoreV9SupplyAdmission } from "../safety-score-v9/extension-supply";
 import {
   deriveXautRepresentationGroupSupplyAttribution,
   XAUT_SUPPLY_ATTRIBUTION_CARRY_FORWARD_MAX_AGE_SEC,
@@ -56,6 +65,7 @@ import {
 import { makeXautObservation } from "../../test-helpers/v9-fixed-input";
 import { createSupplyAttributionPerformance, emitSupplyAttributionDiagnostic } from "../safety-score-v9/supply-attribution-diagnostics";
 import { compactCronMetadataForPersistence } from "../cron-metadata-persistence";
+const supplyReview = (...args: Parameters<typeof buildSafetyScoreV9SupplyAdmission>) => buildSafetyScoreV9SupplyAdmission(...args).review;
 
 const supplyPolicy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
 const XAUT_USD = 2_480_000_000;
@@ -379,7 +389,7 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
     expectSingleJournal(res, {
       assetId: "wm-m0", admissionCode, fallbackCode: AGGREGATE_FALLBACK, rejectionCode, failedRouteId, contentSha256: null,
     });
-    expect(buildSafetyScoreV9SupplyReview(
+    expect(supplyReview(
       withCapture(fixedInput, res),
       "wm-m0",
       wmRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile,
@@ -428,7 +438,7 @@ describe("Safety Score V9 Centrifuge burn/mint supply attribution", () => {
     expect(res.journalRecords).toEqual([expect.objectContaining({ assetId, rejectionCode: "deployment-state-unavailable", fallbackCode: AGGREGATE_FALLBACK })]);
     expect(input).toEqual(before);
     expect(rpcMocks.centrifuge).toHaveBeenCalledOnce();
-    expect(buildSafetyScoreV9SupplyReview(
+    expect(supplyReview(
       withCapture(input, res),
       assetId,
       ACTIVE_META_BY_ID.get(assetId)!.bridgeRouteRisk,
@@ -595,5 +605,34 @@ describe("Supply attribution complete-provider precedence", () => {
       mutate(copy);
       expect(expectedAssetIds(copy)).toEqual([assetId]);
     }
+  });
+
+  it("enforces attribution-evidence primitive clock, format, probe, and observation invariants", async () => {
+    expect(isAttributionClockCurrent(1000, 950, 60)).toBe(true);
+    expect(isAttributionClockCurrent(1000, 1001, 60)).toBe(false);
+    expect(hasAttributionClockSkew([100, 170], 60)).toBe(true);
+    expect(isValidUint256String("0") && !isValidUint256String("-1")).toBe(true);
+    expect(isValidEvmBlockHash(`0x${"a".repeat(64)}`) && !isValidEvmBlockHash("0x1234")).toBe(true);
+    expect(resolveAttributionEvmRpcUrl("ethereum", { ethereum: "https://rpc.example" })).toBe("https://rpc.example");
+    expect(resolveAttributionEvmRpcUrl("hyperevm")).toBeTruthy();
+
+    const blockers = new Set<string>();
+    const sources: string[] = [];
+    const ac = new AbortController();
+    expect(await runBoundedAttributionProbe({
+      chain: "ethereum", url: "https://rpc.example", signal: ac.signal, timeoutMs: 500, sources, blockers,
+      read: async () => null,
+    })).toBeNull();
+    expect(sources).toEqual(["https://rpc.example"]);
+    expect([...blockers]).toEqual(["ethereum-pin-or-identity-unverified"]);
+
+    const baseRow = {
+      status: "accepted" as const, observedAtSec: 1000, rawTokenUnits: "1000", blockNumber: "10",
+      decimals: 6, blockHash: `0x${"b".repeat(64)}`,
+    } as never;
+    expect(validateAttributionObservation({ rows: [], decimals: 6, requireEvmBlockHash: true, clockSec: 1000, maxAgeSec: 60 }).issue).toBe("missing");
+    expect(validateAttributionObservation({ rows: [baseRow, baseRow], decimals: 6, requireEvmBlockHash: true, clockSec: 1000, maxAgeSec: 60 }).issue).toBe("duplicate");
+    expect(validateAttributionObservation({ rows: [baseRow], decimals: 6, requireEvmBlockHash: true, clockSec: 1000, maxAgeSec: 60 }).issue).toBeNull();
+    expect(validateAttributionObservation({ rows: [baseRow], decimals: 6, requireEvmBlockHash: true, clockSec: 1200, maxAgeSec: 60 }).issue).toBe("stale");
   });
 });

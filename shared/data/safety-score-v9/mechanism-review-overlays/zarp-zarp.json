@@ -1,0 +1,30 @@
+{
+  "overlays": [
+    {
+      "_order": 119,
+      "assetId": "zarp-zarp",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "ZARP Stablecoin documentation (one ZARP represents one rand; treasury reserve of rand currency equivalents managed by Old Mutual Wealth)",
+          "url": "https://docs.zarpstablecoin.com/zarp-stablecoin"
+        },
+        {
+          "label": "Kempen Audit agreed-upon-procedures report on ZARP tokens as of 27 February 2026 (ZAR collateral in Call Deposit and Current accounts of ZARP Stablecoin (Pty) Ltd and Old Mutual Wealth Trust Company JHB (Pty) Ltd)",
+          "url": "https://kempengroup.co.za/wp-content/uploads/2026/03/ZARP-Stablecoin-Pty-Ltd-Agreed-upon-procedures-report-2026-02-27-1773397665324.pdf"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      },
+      "notes": "ZARP's documentation states that each token represents one rand supported by a treasury reserve of rand currency equivalents managed by Old Mutual Wealth, and the issuer describes reserves as usable only for redemption. Kempen Audit's ISRS 4400 agreed-upon-procedures report as of 27 February 2026 states that for every ZARP issued a corresponding ZAR collateral is held in the Call Deposit and Current accounts of ZARP Stablecoin (Pty) Ltd and Old Mutual Wealth Trust Company JHB (Pty) Ltd, and records a verified balance with Old Mutual Wealth. Claim and segregation is limited: the documentation and AUP establish a collateral arrangement but no reviewed instrument gives token holders beneficial ownership, a trust interest, or bankruptcy-remote segregation of the reserve accounts. Custody continuity is limited: the AUP names the reserve account holders (the issuer and Old Mutual Wealth Trust Company JHB, with an Investec account referenced), which is stronger than an unnamed-bank disclosure, but it is an agreed-upon-procedures engagement rather than an assurance attestation, the arrangement concentrates at one trust company, and no custodian-failure replacement or anti-rehypothecation terms were established. Assurance and reconciliation is not overlaid here: the built proof-of-reserves path already carries the Kempen AUP. Not established: holder-level legal claim terms, account-level segregation from the issuer's estate, and any post-February 2026 reserve report."
+    }
+  ]
+}

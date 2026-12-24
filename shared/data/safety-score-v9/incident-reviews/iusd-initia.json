@@ -1,0 +1,102 @@
+{
+  "incidents": [
+    {
+      "_order": 33,
+      "incidentId": "initia-iusd-2026-10-23-script-cache-unbacked-mint",
+      "assetId": "iusd-initia",
+      "domain": "control",
+      "kind": "mint-control-failure",
+      "occurredAt": "2026-10-23",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "root-claim"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "mint"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-12-23",
+      "reviewer": "Pharos iUSD incident review 2026-12-23",
+      "primarySources": [
+        {
+          "label": "Le Coin report quoting Initia's 2026-10-24 statement: MoveVM script-cache exploit credited unbacked WETH, iUSD and USDC; roughly 1.4M AUSD0 bridged out via LayerZero; L1 and rollups halted",
+          "url": "https://lecoin.news/protocols-policy/2026-10-24-initia-official-exploit-statement/",
+          "publishedAt": "2026-10-24"
+        }
+      ],
+      "finding": "Unbacked issuance of the asset on its own chain. Initia's statement (2026-10-24) reports that on 2026-10-23 an attacker exploited a bug in MoveVM script caching, 'artificially spoofed the MoveVM state' and received unbacked WETH, iUSD and USDC 'without changing the corresponding token's total supply'; before the L1 and rollups were halted the attacker bridged out roughly $2.7 million, including about 1.4 million AUSD0 over LayerZero and about 1.08 million USDC over Noble CCTP. Initia states that no native INIT was minted and that INIT supply is unaffected. Root-claim scope on the mint control is used because the integrity failure is the asset's issuance path, not a bridge verification failure; this row therefore does not assert that the asset's single Initia/AUSD0 route failed as a bridge control. The halt left that route suspended at the October 30, 2026 review (a Ruling 1.3 removal handled by the issuer-surface review, not by this row). No loss amount attributable to iUSD, no per-holder figure and no exposure share is published, so none is asserted. Unresolved at that review: the fix was described as expected 'in a few days', recovery was ongoing and the chain remained halted as of the statement.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-12-23",
+        "summary": "Initia said on November 20, 2026 that the L1 and rollups were back online and that it had covered verified shortfalls from a November 9 security incident. The chain halted again on December 16 after a new exploit. The reviewed statements do not date a closure of the October 23 incident for iUSD holders.",
+        "sources": [
+          {
+            "label": "Initia official exploit statement, quoted by Le Coin (2026-10-24)",
+            "url": "https://lecoin.news/protocols-policy/2026-10-24-initia-official-exploit-statement/",
+            "publishedAt": "2026-10-24"
+          },
+          {
+            "label": "Initia: November 20 relaunch",
+            "url": "https://x.com/initia/status/2123806230296858754",
+            "publishedAt": "2026-11-20"
+          }
+        ]
+      }
+    },
+    {
+      "_order": 60,
+      "incidentId": "initia-iusd-2026-12-16-vault-drain",
+      "assetId": "iusd-initia",
+      "domain": "operational",
+      "kind": "material-operational-outage",
+      "occurredAt": "2026-12-16",
+      "status": "active",
+      "scope": {
+        "kind": "root-claim"
+      },
+      "posture": {
+        "category": "reserve",
+        "blocker": "active-material-incident"
+      },
+      "reviewedAt": "2026-12-23",
+      "reviewer": "Pharos iUSD incident review 2026-12-23",
+      "primarySources": [
+        {
+          "label": "Initia: December 16 halt and MoveVM vulnerability statement",
+          "url": "https://x.com/initia/status/2133209890445463918",
+          "publishedAt": "2026-12-16"
+        },
+        {
+          "label": "Initia RPC: halt block 24692814",
+          "url": "https://rpc.initia.xyz/block?height=24692814",
+          "publishedAt": "2026-12-16"
+        }
+      ],
+      "finding": "On December 16, 2026 an exploit moved 1,449,025 USDC.inj out of the iUSD vault at Initia block 24,692,571, and the chain halted at block 24,692,814. At the halt block the vault held 589.999349 USDC.inj against 1,449,615.039066 iUSD, about 0.04% coverage. Initia says an attacker used a MoveVM vulnerability to impersonate addresses. This is a loss of vault collateral and a halt of redemption. The evidence does not show a compromised vault admin key, and no holder loss percentage has been published.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-12-23",
+        "summary": "On December 23, 2026 two Initia nodes still reported halt block 24,692,814 as the latest block. The reviewed statement gives no restart date, refill of the vault or compensation plan.",
+        "sources": [
+          {
+            "label": "Initia: December 16 halt and MoveVM vulnerability statement",
+            "url": "https://x.com/initia/status/2133209890445463918",
+            "publishedAt": "2026-12-16"
+          },
+          {
+            "label": "Polkachu: Initia node status",
+            "url": "https://initia-rpc.polkachu.com/status",
+            "publishedAt": "2026-12-23"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

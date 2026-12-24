@@ -1,0 +1,511 @@
+{
+  "entries": [
+    {
+      "_order": 1503,
+      "id": "rs044-xusd-reserve-liquidity-usdtes-20261029",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:0071382cbe6b829f358cb76e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "Research sprint RS-044 (2026-10-29)",
+      "sourcesRefs": [
+        "source:b56c53ea7f8c764f988b79e5",
+        "source:1bd0d782359d0f2b62ce3ce7",
+        "source:f4c402ce5bb275eb7593b642",
+        "source:051932e0c5941d26edfa0c93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ba5dcc2e4393f1f01f956e4",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:86880cb2ca69a47c3c2b92bf",
+        "surface:54d7995598567c24d545664d",
+        "surface:c0acb767541678d4cf078283",
+        "surface:f76e7fe93beb9f5193de0fd8",
+        "surface:51ee872b2cb83956963a6795"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole Ethereum-bridged USDT holding (USDTes, 0xD9665EA8F5fF70Cf97E1b1Cd1B4Cd0317b0976e8) that the issuer lists under \"Ethereum aggregated stablecoins\" with a 10% target weight. Every issuer surface read this run refuses the datum: the statistics page is offline and defers to raw manager balances (\"stablecoin composition and other statistics\"), the balancing-curve page publishes roster, addresses and target weights only, and the bridge documentation describes permissionless smart-contract transfers with no withdrawal queue, processing window or operator timetable (\"Everything is done on the Smart Contracts level\"). The same page identifies the origin-chain leg as Ethereum-mainnet USDT 0xdac17f958d2ee523a2206206994597c13d831ec7, so realization also depends on a cross-chain claim the issuer documents no processing interval for. No searched issuer surface states the maximum time needed to convert this bridged position to cash, so the horizon is unpublished rather than zero or immediate."
+    },
+    {
+      "_order": 1504,
+      "id": "rs044-xusd-reserve-liquidity-daibs-20261029",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:2d5f1f8585a953d0349f6440",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "Research sprint RS-044 (2026-10-29)",
+      "sourcesRefs": [
+        "source:b56c53ea7f8c764f988b79e5",
+        "source:1bd0d782359d0f2b62ce3ce7",
+        "source:f4c402ce5bb275eb7593b642",
+        "source:051932e0c5941d26edfa0c93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ba5dcc2e4393f1f01f956e4",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:86880cb2ca69a47c3c2b92bf",
+        "surface:54d7995598567c24d545664d",
+        "surface:c0acb767541678d4cf078283",
+        "surface:f76e7fe93beb9f5193de0fd8",
+        "surface:51ee872b2cb83956963a6795"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole BNB Smart Chain-bridged DAI holding (DAIbs, 0x6A42Ff12215a90f50866A5cE43A9c9C870116e76) that the issuer lists under \"BNB Smart Chain aggregated stablecoins\" with a 6% target weight. Every issuer surface read this run refuses the datum: the statistics page is offline and defers to raw manager balances (\"stablecoin composition and other statistics\"), the balancing-curve page publishes roster, addresses and target weights only, and the bridge documentation describes permissionless smart-contract transfers with no withdrawal queue, processing window or operator timetable (\"Everything is done on the Smart Contracts level\"). The same page identifies the origin-chain leg as Binance-Peg USDT on BSC 0x55d398326f99059ff775485246999027b3197955 and DAI on BSC 0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3, so realization also depends on a cross-chain claim the issuer documents no processing interval for. No searched issuer surface states the maximum time needed to convert this bridged position to cash, so the horizon is unpublished rather than zero or immediate."
+    },
+    {
+      "_order": 1505,
+      "id": "rs044-xusd-reserve-liquidity-rusdt-20261029",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:79307d3bd3ce21fb36e14f49",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "Research sprint RS-044 (2026-10-29)",
+      "sourcesRefs": [
+        "source:b56c53ea7f8c764f988b79e5",
+        "source:1bd0d782359d0f2b62ce3ce7",
+        "source:f4c402ce5bb275eb7593b642",
+        "source:051932e0c5941d26edfa0c93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ba5dcc2e4393f1f01f956e4",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:86880cb2ca69a47c3c2b92bf",
+        "surface:54d7995598567c24d545664d",
+        "surface:c0acb767541678d4cf078283",
+        "surface:f76e7fe93beb9f5193de0fd8",
+        "surface:51ee872b2cb83956963a6795"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole Rootstock bridged USDT holding (rUSDT, 0xEf213441a85DF4d7acBdAe0Cf78004E1e486BB96) that the issuer lists under \"Stablecoin bridged and used in Rootstock ecosystem\" with a 5% target weight. Every issuer surface read this run refuses the datum: the statistics page is offline and defers to raw manager balances (\"stablecoin composition and other statistics\"), the balancing-curve page publishes roster, addresses and target weights only, and the bridge documentation describes permissionless smart-contract transfers with no withdrawal queue, processing window or operator timetable (\"Everything is done on the Smart Contracts level\"). The Rootstock section lists rUSDT only as a bridged stablecoin supported for swaps, naming no issuing party, redemption terms or processing interval. No searched issuer surface states the maximum time needed to convert this bridged position to cash, so the horizon is unpublished rather than zero or immediate."
+    },
+    {
+      "_order": 1506,
+      "id": "rs044-xusd-reserve-liquidity-usdtbs-20261029",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:839f61bd92f11065ac173a17",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "Research sprint RS-044 (2026-10-29)",
+      "sourcesRefs": [
+        "source:b56c53ea7f8c764f988b79e5",
+        "source:1bd0d782359d0f2b62ce3ce7",
+        "source:f4c402ce5bb275eb7593b642",
+        "source:051932e0c5941d26edfa0c93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ba5dcc2e4393f1f01f956e4",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:86880cb2ca69a47c3c2b92bf",
+        "surface:54d7995598567c24d545664d",
+        "surface:c0acb767541678d4cf078283",
+        "surface:f76e7fe93beb9f5193de0fd8",
+        "surface:51ee872b2cb83956963a6795"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole BNB Smart Chain-bridged USDT holding (USDTbs, 0xFf4299bCA0313C20A61dc5eD597739743BEf3f6d) that the issuer lists under \"BNB Smart Chain aggregated stablecoins\" with a 18% target weight. Every issuer surface read this run refuses the datum: the statistics page is offline and defers to raw manager balances (\"stablecoin composition and other statistics\"), the balancing-curve page publishes roster, addresses and target weights only, and the bridge documentation describes permissionless smart-contract transfers with no withdrawal queue, processing window or operator timetable (\"Everything is done on the Smart Contracts level\"). The same page identifies the origin-chain leg as Binance-Peg USDT on BSC 0x55d398326f99059ff775485246999027b3197955, so realization also depends on a cross-chain claim the issuer documents no processing interval for. No searched issuer surface states the maximum time needed to convert this bridged position to cash, so the horizon is unpublished rather than zero or immediate."
+    },
+    {
+      "_order": 1507,
+      "id": "rs044-xusd-reserve-liquidity-daies-20261029",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:91be5904ea57b4ed344e3f93",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "Research sprint RS-044 (2026-10-29)",
+      "sourcesRefs": [
+        "source:b56c53ea7f8c764f988b79e5",
+        "source:1bd0d782359d0f2b62ce3ce7",
+        "source:f4c402ce5bb275eb7593b642",
+        "source:051932e0c5941d26edfa0c93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ba5dcc2e4393f1f01f956e4",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:86880cb2ca69a47c3c2b92bf",
+        "surface:54d7995598567c24d545664d",
+        "surface:c0acb767541678d4cf078283",
+        "surface:f76e7fe93beb9f5193de0fd8",
+        "surface:51ee872b2cb83956963a6795"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole Ethereum-bridged DAI holding (DAIes, 0x1A37c482465e78E6DAbE1Ec77B9a24D4236D2A11) that the issuer lists under \"Ethereum aggregated stablecoins\" with a 6% target weight. Every issuer surface read this run refuses the datum: the statistics page is offline and defers to raw manager balances (\"stablecoin composition and other statistics\"), the balancing-curve page publishes roster, addresses and target weights only, and the bridge documentation describes permissionless smart-contract transfers with no withdrawal queue, processing window or operator timetable (\"Everything is done on the Smart Contracts level\"). The same page identifies the origin-chain leg as Ethereum-mainnet DAI 0x6b175474e89094c44da98b954eedeac495271d0f, so realization also depends on a cross-chain claim the issuer documents no processing interval for. No searched issuer surface states the maximum time needed to convert this bridged position to cash, so the horizon is unpublished rather than zero or immediate."
+    },
+    {
+      "_order": 1508,
+      "id": "rs044-xusd-reserve-liquidity-usdcbs-20261029",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d101bf3a90a14488ac81a154",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "Research sprint RS-044 (2026-10-29)",
+      "sourcesRefs": [
+        "source:b56c53ea7f8c764f988b79e5",
+        "source:1bd0d782359d0f2b62ce3ce7",
+        "source:f4c402ce5bb275eb7593b642",
+        "source:051932e0c5941d26edfa0c93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ba5dcc2e4393f1f01f956e4",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:86880cb2ca69a47c3c2b92bf",
+        "surface:54d7995598567c24d545664d",
+        "surface:c0acb767541678d4cf078283",
+        "surface:f76e7fe93beb9f5193de0fd8",
+        "surface:51ee872b2cb83956963a6795"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole BNB Smart Chain-bridged USDC holding (USDCbs, 0x91EDceE9567cd5612c9DEDeaAE24D5e574820af1) that the issuer lists under \"BNB Smart Chain aggregated stablecoins\" with a 7.5% target weight. Every issuer surface read this run refuses the datum: the statistics page is offline and defers to raw manager balances (\"stablecoin composition and other statistics\"), the balancing-curve page publishes roster, addresses and target weights only, and the bridge documentation describes permissionless smart-contract transfers with no withdrawal queue, processing window or operator timetable (\"Everything is done on the Smart Contracts level\"). The same page identifies the origin-chain leg as USDC on BSC 0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d, so realization also depends on a cross-chain claim the issuer documents no processing interval for. No searched issuer surface states the maximum time needed to convert this bridged position to cash, so the horizon is unpublished rather than zero or immediate."
+    },
+    {
+      "_order": 1509,
+      "id": "rs044-xusd-reserve-liquidity-usdces-20261029",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:ffd8db5f1fce7db905e5d430",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "Research sprint RS-044 (2026-10-29)",
+      "sourcesRefs": [
+        "source:b56c53ea7f8c764f988b79e5",
+        "source:1bd0d782359d0f2b62ce3ce7",
+        "source:f4c402ce5bb275eb7593b642",
+        "source:051932e0c5941d26edfa0c93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ba5dcc2e4393f1f01f956e4",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:86880cb2ca69a47c3c2b92bf",
+        "surface:54d7995598567c24d545664d",
+        "surface:c0acb767541678d4cf078283",
+        "surface:f76e7fe93beb9f5193de0fd8",
+        "surface:51ee872b2cb83956963a6795"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole Ethereum-bridged USDC holding (USDCes, 0x8D1f7CbC6391D95E2774380e80A666FEbf655D6b) that the issuer lists under \"Ethereum aggregated stablecoins\" with a 7% target weight. Every issuer surface read this run refuses the datum: the statistics page is offline and defers to raw manager balances (\"stablecoin composition and other statistics\"), the balancing-curve page publishes roster, addresses and target weights only, and the bridge documentation describes permissionless smart-contract transfers with no withdrawal queue, processing window or operator timetable (\"Everything is done on the Smart Contracts level\"). The same page identifies the origin-chain leg as Ethereum-mainnet USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, so realization also depends on a cross-chain claim the issuer documents no processing interval for. No searched issuer surface states the maximum time needed to convert this bridged position to cash, so the horizon is unpublished rather than zero or immediate."
+    },
+    {
+      "_order": 1510,
+      "id": "rs044-xusd-reserve-liquidity-dllr-20261029",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:2bbf62a49fd9e3c83537ce5d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "Research sprint RS-044 (2026-10-29)",
+      "sourcesRefs": [
+        "source:b56c53ea7f8c764f988b79e5",
+        "source:1bd0d782359d0f2b62ce3ce7",
+        "source:a28fed38adb362acf4aef81a",
+        "source:d632236a24f91998e6f386e7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ba5dcc2e4393f1f01f956e4",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:86880cb2ca69a47c3c2b92bf",
+        "surface:54d7995598567c24d545664d",
+        "surface:c0acb767541678d4cf078283",
+        "surface:f76e7fe93beb9f5193de0fd8",
+        "surface:51ee872b2cb83956963a6795",
+        "surface:e4ccfcdb30c3d70f0149ad9a",
+        "surface:856f69b113b8486b62306239"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole DLLR holding (0xc1411567D2670E24D9c4Daaa7CdA95686E1250Aa), the issuer's largest aggregated Rootstock stablecoin at a 40% target weight. The issuer publishes no reserve-liquidity profile: the statistics surface is offline (\"stablecoin composition and other statistics\") and the balancing-curve page lists roster, addresses and weights only. DLLR realization runs through Mynt masset redemption into DOC or ZUSD (\"The meta-asset token can be converted back to any of its backing assets\") and ZUSD redemption is blocked while the system collateral ratio is below 110% (\"Redemptions are blocked when TCR < 110%\"), so recovery depends on protocol state. Fees are currently disabled, but no surface promises a maximum time to realize a whole DLLR position."
+    },
+    {
+      "_order": 1511,
+      "id": "rs044-xusd-reserve-liquidity-doc-20261029",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:83521cb4493c397f293848af",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "Research sprint RS-044 (2026-10-29)",
+      "sourcesRefs": [
+        "source:b56c53ea7f8c764f988b79e5",
+        "source:1bd0d782359d0f2b62ce3ce7",
+        "source:94626ec9e9c57bd190a0802f",
+        "source:a28fed38adb362acf4aef81a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ba5dcc2e4393f1f01f956e4",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:86880cb2ca69a47c3c2b92bf",
+        "surface:54d7995598567c24d545664d",
+        "surface:c0acb767541678d4cf078283",
+        "surface:f76e7fe93beb9f5193de0fd8",
+        "surface:51ee872b2cb83956963a6795",
+        "surface:0350b5e97113d959fa37f787",
+        "surface:e4ccfcdb30c3d70f0149ad9a"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole DOC holding (0xE700691Da7B9851F2F35f8b8182C69C53ccad9DB), the Money on Chain dollar that the issuer lists under native Rootstock stablecoins with a 0.5% target weight. Money on Chain states DOC redemption is a time-based recurring settlement process that may reject requests (\"Settlements is a time based recurring process that allows or rejects the processing of DOC redeem requests\"), and DOC is itself one of the bAssets that DLLR redeems into. The issuer statistics surface is offline and publishes no tenor or liquidity profile, so no maximum DOC realization interval is published."
+    },
+    {
+      "_order": 2188,
+      "id": "resv0-20261123-xusd-babelfish-rdoc-liquidity",
+      "assetId": "xusd-babelfish",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:477a15f3f1608d4d577bca9e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:30:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+      "sourcesRefs": [
+        "source:d0bbeaf2325b3f9860f9bbc9",
+        "source:beb97afb9e166eb4b2a9df92",
+        "source:94626ec9e9c57bd190a0802f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3e13aa1951ff6daa483297fd",
+        "surface:0350b5e97113d959fa37f787",
+        "surface:5b918f7ce7fb3fd8e4f0dfa2",
+        "surface:d04571395ac89c6372e0e5a8",
+        "surface:5eb4ed3946f8cdec21fdb89b"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the Legacy RIF Dollar RDOC holding (0x2d919f19d4892381d58edebeca66d5642cef1a1f, 0.962 RDOC at Rootstock block 9437737). Money on Chain uses recurring settlement processes that may reject redemptions, BabelFish XUSD statistics remain offline and conversions are halted since 2026-11-04; no maximum RDOC realization horizon is published."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1929,
+      "id": "source:051932e0c5941d26edfa0c93",
+      "value": {
+        "url": "https://babelfish.gitbook.io/the-babelfish-gitbook/tutorials-and-guides/using-babelfish-bridge",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Using BabelFish Bridge / WARNING",
+        "excerpt": "BabelFish has no access to user funds. Everything is done on the Smart Contracts level.",
+        "assertion": "The operational guide documents only the wallet-and-contract user flow; it publishes no counterparty-side processing schedule or maximum time to realize a converted position."
+      }
+    },
+    {
+      "_order": 1930,
+      "id": "source:1bd0d782359d0f2b62ce3ce7",
+      "value": {
+        "url": "https://babelfish.gitbook.io/the-babelfish-gitbook/getting-started/balancing-curves",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Balancing Curves Technical Components / Target weights",
+        "excerpt": "Currently aggregated stablecoins … Stablecoin bridged and used in Rootstock ecosystem: rUSDT: 5% … BNB Smart Chain aggregated stablecoins: USDTbs: 18% DAIbs: 6% USDCbs: 7.5% … Ethereum aggregated stablecoins: USDTes: 10% DAIes: 6% USDCes: 7%",
+        "assertion": "The balancing-curve page publishes the aggregated roster, token addresses and target weights only; it states no per-asset liquidity horizon, maturity or maximum realization interval."
+      }
+    },
+    {
+      "_order": 1931,
+      "id": "source:94626ec9e9c57bd190a0802f",
+      "value": {
+        "url": "https://docs.moneyonchain.com/main-rbtc-contract/integration-with-moc-platform/getting-docs/redeeming-docs",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Redeeming DoCs / Settlements",
+        "excerpt": "Settlements is a time based recurring process that allows or rejects the processing of DOC redeem requests.",
+        "assertion": "DOC redemption is a recurring settlement process that may reject requests; no maximum processing interval for a whole DOC position is published."
+      }
+    },
+    {
+      "_order": 1932,
+      "id": "source:a28fed38adb362acf4aef81a",
+      "value": {
+        "url": "https://build.sovryn.com/builder-portal/smart-contracts/mynt",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Mynt & DLLR / sections 2 and 4",
+        "excerpt": "The meta-asset token can be converted back to any of its backing assets; currently the \"Dollar-on-Chain\" from the Money on Chain protocol, and the \"ZUSD\" from Sovryn's ZERO protocol, through a \"redeem\" funtion. … Fees are currently disabled.",
+        "assertion": "DLLR realization is a masset redemption into DOC or ZUSD at pool state, with fees currently disabled; the page states no maximum time to realize a whole DLLR position."
+      }
+    },
+    {
+      "_order": 1933,
+      "id": "source:b56c53ea7f8c764f988b79e5",
+      "value": {
+        "url": "https://babelfish.gitbook.io/the-babelfish-gitbook/tutorials-and-guides/xusd-statistics",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "XUSD Statistics",
+        "excerpt": "XUSD dashboard (temporary offline) - stablecoin composition and other statistics. You can check the details of the XUSD actual composition HERE",
+        "assertion": "The issuer's only statistics surface is offline and points readers to raw manager token balances; it publishes no tenor, liquidity-horizon or realization-interval data for XUSD reserve positions."
+      }
+    },
+    {
+      "_order": 1934,
+      "id": "source:d632236a24f91998e6f386e7",
+      "value": {
+        "url": "https://build.sovryn.com/builder-portal/smart-contracts/zero",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "ZUSD Redemption",
+        "excerpt": "Redemptions are blocked when TCR < 110% (there is no need to restrict ICR < TCR).",
+        "assertion": "ZUSD redemption is state-gated on the system collateral ratio and carries no deadline for restoring a whole-position redemption path."
+      }
+    },
+    {
+      "_order": 1935,
+      "id": "source:f4c402ce5bb275eb7593b642",
+      "value": {
+        "url": "https://babelfish.gitbook.io/the-babelfish-gitbook/tutorials-and-guides/bridges",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Bridge / Ethereum, Binance Smart Chain (BSC), Rootstock (RSK)",
+        "excerpt": "The BabelFish Cross-Chain Stablecoin Bridge allows easy and permissionless transfers of your stablecoins from one chain/sidechain to another.",
+        "assertion": "The bridge page lists supported chains, origin-chain stablecoin addresses, Rootstock-wrapped token addresses and swap support, but publishes no withdrawal queue, processing window, operator timetable or maximum completion time for a bridged position."
+      }
+    },
+    {
+      "_order": 3112,
+      "id": "source:d0bbeaf2325b3f9860f9bbc9",
+      "value": {
+        "url": "https://github.com/money-on-chain/RDOC-Contract",
+        "observedAt": "2026-11-23T23:27:05Z",
+        "datumAsOf": null,
+        "location": "Repository overview",
+        "excerpt": "RoC - RIF on Chain - Stablecoin contract collateralized in RIF token.",
+        "assertion": "Identifies RDOC as Money on Chain RIF-collateralized stablecoin on Rootstock without publishing a contractual maximum full-position cash realization interval."
+      }
+    },
+    {
+      "_order": 3113,
+      "id": "source:beb97afb9e166eb4b2a9df92",
+      "value": {
+        "url": "https://public-node.rsk.co",
+        "observedAt": "2026-11-23T23:19:47Z",
+        "datumAsOf": "2026-11-23T23:19:47Z",
+        "location": "Rootstock pinned block 9437737 (hash 0x333d41547680b2a8e5327a96d5cb35036a69f9dce3355d80844868a2606d27cf), RDOC 0x2d919f19d4892381d58edebeca66d5642cef1a1f",
+        "excerpt": "name() = RIF Dollar on Chain, symbol() = RDOC, balanceOf(BabelFish 0x1440d19436bEEaf8517896bffB957A88ec95a00F) = 0.9620017253309172 RDOC against XUSD totalSupply 761,359.4966534296.",
+        "assertion": "Confirms exact RDOC token identity and dust holding in the BabelFish reserve manager; on-chain balances establish no maximum cash realization horizon."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3045,
+      "id": "surface:51ee872b2cb83956963a6795",
+      "value": "https://github.com/BabelFishProtocol/BIPS"
+    },
+    {
+      "_order": 3046,
+      "id": "surface:54d7995598567c24d545664d",
+      "value": "https://babelfish.gitbook.io/the-babelfish-gitbook/tutorials-and-guides/using-babelfish-bridge"
+    },
+    {
+      "_order": 3047,
+      "id": "surface:5b918f7ce7fb3fd8e4f0dfa2",
+      "value": "https://babelfish.gitbook.io/the-babelfish-gitbook/tutorials-and-guides/xusd-statistics"
+    },
+    {
+      "_order": 3048,
+      "id": "surface:6ba5dcc2e4393f1f01f956e4",
+      "value": "https://babelfish.gitbook.io/the-babelfish-gitbook/llms.txt"
+    },
+    {
+      "_order": 3049,
+      "id": "surface:86880cb2ca69a47c3c2b92bf",
+      "value": "https://babelfish.gitbook.io/the-babelfish-gitbook/tutorials-and-guides/bridges"
+    },
+    {
+      "_order": 3050,
+      "id": "surface:c0acb767541678d4cf078283",
+      "value": "https://babelfish.gitbook.io/the-babelfish-gitbook/getting-started/faq"
+    },
+    {
+      "_order": 3051,
+      "id": "surface:d04571395ac89c6372e0e5a8",
+      "value": "https://babelfish.gitbook.io/the-babelfish-gitbook/getting-started/balancing-curves"
+    },
+    {
+      "_order": 3052,
+      "id": "surface:e4ccfcdb30c3d70f0149ad9a",
+      "value": "https://build.sovryn.com/builder-portal/smart-contracts/mynt"
+    },
+    {
+      "_order": 3053,
+      "id": "surface:f76e7fe93beb9f5193de0fd8",
+      "value": "https://babelfish.gitbook.io/the-babelfish-gitbook/getting-started/risk"
+    },
+    {
+      "_order": 3718,
+      "id": "surface:5eb4ed3946f8cdec21fdb89b",
+      "value": "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611"
+    },
+    {
+      "_order": 3747,
+      "id": "surface:3e13aa1951ff6daa483297fd",
+      "value": "https://github.com/money-on-chain/RDOC-Contract"
+    }
+  ]
+}

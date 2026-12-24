@@ -1,0 +1,69 @@
+{
+  "overlays": [
+    {
+      "_order": 150,
+      "assetId": "mim-abracadabra",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Abracadabra developer architecture overview (DegenBox, isolated cauldron markets, per-market oracles, liquidator entry point, CauldronOwner parameter and deprecation powers)",
+          "url": "https://dev.abracadabra.money/getting-started/architecture-overview"
+        },
+        {
+          "label": "Abracadabra Ethereum BentoBox verified contract read page (balanceOf/toAmount collateral reads)",
+          "url": "https://etherscan.io/address/0xd96f48665a1410c0cd669a88898eca36b9fc2cce#readContract"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the cauldron exchangeRate, totalBorrow, COLLATERIZATION_RATE, and BentoBox balance reads at block 25572098",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Halborn write-up of the October 2025 Abracadabra exploit (deprecated CauldronV4 cook() sequencing flaw; DAO buyback of about 1.79M MIM)",
+          "url": "https://www.halborn.com/blog/post/explained-the-abracadabra-hack-october-2025"
+        },
+        {
+          "label": "Abracadabra documentation portal",
+          "url": "https://docs.abracadabra.money/"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. Measured at finalized Ethereum block 25572098 via eth_call across the four cauldrons that the 2026-07-15 Pharos reserve review found holding positive Ethereum cauldron collateral (yvDAI V2 0x7Ce7D9ED62B9A6c5aCe1c6Ec9aeb115FA3064757, WBTC V2 0x5ec47EE69BEde0b6C2A2fC0D9d094dF16C192498, yvWETH V4 0xed510639E1b07c9145CD570F8Dd0CA885F760E09, WETH V2 0x390Db10e65b5ab920C19149C919D970ad9d18A41): per-cauldron exchangeRate(), totalBorrow() and BentoBox balanceOf/toAmount collateral amounts give collateral values of 239,105.47 (yvDAI), 204,139.84 (WBTC), 39,713.19 (yvWETH), and 15,200.74 (WETH) MIM-units against outstanding borrows of 209,568.93, 31,063.44, 6,387.61, and 13,645.60 MIM. The aggregate active-cauldron collateralizationRatio is 1.911105, with per-cauldron ratios from 1.11 to 6.57 kept in analogousMetrics. This is a reading of the ACTIVE cauldron book only: Ethereum MIM totalSupply() is 174,903,370.23 at the same block, overwhelmingly legacy float minted against repaid or deprecated cauldrons, and that legacy float is NOT backed by the active book; the resulting peg impairment is tracked by Pharos outside the CDP mechanism components. Per-cauldron parameters are documented in the developer architecture overview and verified on-chain: measured COLLATERIZATION_RATE values of 98000/90000/85000/80000 BPS (maximum LTV 98%/90%/85%/80%, i.e. minimum ratios of about 102%/111%/118%/125%), per-market oracles, and per-market borrow limits under CauldronOwner, supporting adequate collateralizationParameters. Cauldrons are documented isolated markets (one minimal-proxy clone per collateral with per-cauldron debt and collateral accounting), supporting adequate branchIsolation. Liquidation is documented as external liquidators repaying borrows and seizing collateral through the cauldron entry point with no MIM-dedicated pool contractually committed to debt offset, so liquidationCapacityRatio is not applicable; liquidationMechanics is limited rather than adequate because of a recurring documented exploit history in borrow and liquidation logic (January 2024 borrow-logic exploit, March 2025 gmCauldron collateral-accounting exploit, October 2025 deprecated CauldronV4 sequencing flaw after which the DAO bought back about 1.79M MIM), a material unresolved caveat even though the vulnerable versions were deprecated. There is no documented shutdown or contractual bad-debt facility: bad debt remains inside its own cauldron and deprecation plus discretionary DAO buybacks are the only observed remedies, supporting limited shutdownAndBadDebt. NOT established (left bounded): backstop, because no capital pool is contractually committed to cover bad debt (fee flows to sSPELL and the treasury are documented but not committed); structuralRedemption, because no holder redemption facility exists in the documentation; the current DAO treasury size and the unexplained July 2026 treasury transfers noted in the Pharos coin file; and collateral in deprecated or non-Ethereum cauldrons, which was not re-enumerated beyond the 2026-07-15 reserve review's finding of no other positive Ethereum balances.",
+      "metrics": {
+        "collateralizationRatio": 1.911105,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Abracadabra liquidations are executed by external liquidators repaying borrows through the cauldron entry point; no MIM-dedicated pool is contractually committed to debt-offset liquidation, so there is no committed liquidation capacity to measure.",
+          "sourceUrl": "https://dev.abracadabra.money/getting-started/architecture-overview"
+        }
+      },
+      "analogousMetrics": {
+        "activeCauldronCollateralMim": 498159.23,
+        "activeCauldronDebtMim": 260665.58,
+        "yvDaiCauldronRatio": 1.14094,
+        "wbtcCauldronRatio": 6.571707,
+        "yvWethCauldronRatio": 6.217219,
+        "wethCauldronRatio": 1.113966
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

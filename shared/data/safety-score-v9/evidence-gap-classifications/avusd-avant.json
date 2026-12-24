@@ -1,0 +1,309 @@
+{
+  "entries": [
+    {
+      "_order": 38,
+      "id": "uw-avusd-avant-426038f745ffca82",
+      "assetId": "avusd-avant",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:48Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R35)",
+      "sourcesRefs": [
+        "source:75aa9fd98fcb7fde3abdfb25",
+        "source:ffaa0906f10301cfdca8ceee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e0aaea3e6ba1a962be0f4730",
+        "surface:7ecef3b6b8d5d1689806ae6a",
+        "surface:f087e5ecf2eac5e78249e1bd",
+        "surface:90cd15566cccb3ca80d1a6c1",
+        "surface:2141d1632cd4e51bed1fe489",
+        "surface:f8bf48ce9c4336e367856364",
+        "surface:b97a7391f3e71e021ddeb81e",
+        "surface:72b06682ded5265f31e2d932"
+      ],
+      "rationale": "Whole-supply avUSD token liabilities versus reserve/hedge backing on a common clock and its actual reconciliation cadence remain undisclosed. Weekly NAV, security/OPSEC audits, strategy-wallet lists and mint architecture are nearby disclosures, not proof that every native/bridged liability, mint/burn and financing position is reconciled."
+    },
+    {
+      "_order": 39,
+      "id": "uw-avusd-avant-f86080d6c50377d6",
+      "assetId": "avusd-avant",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "SprintRS085 research sprint 2026-10-29 (RS-085)",
+      "sourcesRefs": [
+        "source:7e0dc8740a14007e685e47cb",
+        "source:24ae2b7c7fdaaef9562fead1",
+        "source:a629c2f0542a3b74b2259986",
+        "source:7874e0daf2c41d8ea45dc93d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:90cd15566cccb3ca80d1a6c1",
+        "surface:f087e5ecf2eac5e78249e1bd",
+        "surface:86b3dfe9c2bd39f39f057792",
+        "surface:2d9426c90e708dc719ffdbae",
+        "surface:0b1b7217e1dcfb759e60e037"
+      ],
+      "rationale": "Re-opened 2026-10-29 against the current issuer API checkpoint (2026-10-27) in place of the 2026-09-29 checkpoint. The transparency endpoint reports assetsUsd 871,739,336.26 against liabilitiesUsd 754,730,078.11 and six net signed categories that sum to 117,009,261.76 against a reported netNav of 117,009,273.47, including an unnamed Other bucket of 24,846,336.23 and a negative Perpetuals row of -24,828,805.84. Gross positions and net signed buckets cannot be normalised into a disjoint positive holder-level 100% reserve mix, and the governing terms disclose only beneficial ownership of the Reserves without token-level composition or receipt identity. No invented normalisation or USDC-only composition is used, so the 100% unknown whole-token slice is retained."
+    },
+    {
+      "_order": 1148,
+      "id": "campaign-lane14-avusd-avant-settlement",
+      "assetId": "avusd-avant",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:avusd-avant:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:26Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane14Avant)",
+      "sourcesRefs": [
+        "source:bf8826746a6c158d58b56715",
+        "source:6af762caab611170451a16b0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2d9426c90e708dc719ffdbae",
+        "surface:86b3dfe9c2bd39f39f057792"
+      ],
+      "rationale": "The issuer describes conditional redemptions and a separate completion action when redeemable; its seven-day waiting period depends on market liquidity and other conditions. No binding upper bound from this exact avUSD request to completed USDC receipt is published in the searched redemption guide or governing terms. Preserve bounded settlement uncertainty, not a seven-day guarantee."
+    },
+    {
+      "_order": 1995,
+      "id": "xnd-20261106-avusd-avant-capacity",
+      "assetId": "avusd-avant",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:avusd-avant:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:723222d8ff60e705564ee5ad",
+        "source:c982da467342a211b1797974"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2d9426c90e708dc719ffdbae",
+        "surface:2801082b15f9d6beaaa729eb",
+        "surface:55a31c7ddcee47e46c975b13"
+      ],
+      "rationale": "Avant documents redemption of avUSD into underlying USDC through a request completed when redeemable. The seven-day language depends on liquidity and other conditions, and the risk page permits additional processing time for very large redemptions. No quantitative limit, funded payout facility size or committed completion bound is published in the reviewed docs; NAV and reserves are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 54,
+      "id": "source:75aa9fd98fcb7fde3abdfb25",
+      "value": {
+        "url": "https://docs.avantprotocol.com/security/contract-and-opsec-audits",
+        "observedAt": "2026-10-03T22:52:48Z",
+        "datumAsOf": null,
+        "location": "Audit strategy",
+        "excerpt": "Our audit strategy covers two critical domains:",
+        "assertion": "Disclosed audits are smart-contract and operational-security reviews, not a whole-supply backing reconciliation cadence."
+      }
+    },
+    {
+      "_order": 55,
+      "id": "source:ffaa0906f10301cfdca8ceee",
+      "value": {
+        "url": "https://app.avantprotocol.com/api/metrics/avusd",
+        "observedAt": "2026-10-03T22:52:48Z",
+        "datumAsOf": "2026-09-29",
+        "location": "transparency.nav",
+        "excerpt": "\"netNav\": 126041395.5232356",
+        "assertion": "Dated portfolio NAV and leveraged assets/debts are disclosed; no all-chain token-liability reconciliation procedure or cadence is supplied."
+      }
+    },
+    {
+      "_order": 1191,
+      "id": "source:bf8826746a6c158d58b56715",
+      "value": {
+        "url": "https://docs.avantprotocol.com/overview/using-avant-protocol/redeeming-avassets.md",
+        "observedAt": "2026-10-09T10:36:26Z",
+        "datumAsOf": null,
+        "location": "Additional Information / Waiting Period",
+        "excerpt": "Redemptions can take up to 7 days depending on market liquidity and other conditions.",
+        "assertion": "The stated seven-day window is conditional and does not establish an unconditional maximum to completed USDC receipt."
+      }
+    },
+    {
+      "_order": 1192,
+      "id": "source:6af762caab611170451a16b0",
+      "value": {
+        "url": "https://docs.avantprotocol.com/legal-and-risk/terms-of-use.md",
+        "observedAt": "2026-10-09T10:36:26Z",
+        "datumAsOf": null,
+        "location": "1.2 Interaction with the Site and Protocol",
+        "excerpt": "WE MAKE NO WARRANTY THAT THE SITE OR PROTOCOL WILL MEET YOUR REQUIREMENTS OR BE AVAILABLE ON AN UNINTERRUPTED, SECURE, OR ERROR-FREE BASIS.",
+        "assertion": "The governing terms do not add an unconditional settlement guarantee."
+      }
+    },
+    {
+      "_order": 2175,
+      "id": "source:7e0dc8740a14007e685e47cb",
+      "value": {
+        "url": "https://app.avantprotocol.com/api/metrics/avusd",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": "2026-10-27",
+        "location": "transparency.breakdown.rows",
+        "excerpt": "{\"label\":\"Stablecoins\",\"valueUsd\":116983871.8024569},{\"label\":\"Other\",\"valueUsd\":24846336.23319405}",
+        "assertion": "The published buckets mix a stablecoin bucket with an unnamed Other bucket, so holdings are not itemised into disjoint asset classes."
+      }
+    },
+    {
+      "_order": 2176,
+      "id": "source:24ae2b7c7fdaaef9562fead1",
+      "value": {
+        "url": "https://app.avantprotocol.com/api/metrics/avusd",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": "2026-10-27",
+        "location": "transparency.breakdown.rows (Perpetuals)",
+        "excerpt": "{\"label\":\"Perpetuals\",\"valueUsd\":-24828805.837123}",
+        "assertion": "Net signed categories include a negative perpetuals row, so they cannot serve as positive holder-level reserve weights."
+      }
+    },
+    {
+      "_order": 2177,
+      "id": "source:a629c2f0542a3b74b2259986",
+      "value": {
+        "url": "https://app.avantprotocol.com/api/metrics/avusd",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": "2026-10-27",
+        "location": "transparency.leverage",
+        "excerpt": "\"assetsUsd\":871739336.2596374,\"liabilitiesUsd\":754730078.1126196",
+        "assertion": "Gross long assets and financing liabilities are reported without a netting rule that would convert them into a holder-level composition."
+      }
+    },
+    {
+      "_order": 2178,
+      "id": "source:7874e0daf2c41d8ea45dc93d",
+      "value": {
+        "url": "https://docs.avantprotocol.com/legal-and-risk/terms-of-use.md",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": null,
+        "location": "1.1 Interaction with the Site and Protocol",
+        "excerpt": "the Protocol-Accepted Assets exchanged for Protocol-Generated Assets become part of the Reserves and are beneficially owned by the Foundation",
+        "assertion": "Legal reserve ownership is disclosed, but not exact receipt or escrow identities, debt-netting allocation or token-level reserve weights."
+      }
+    },
+    {
+      "_order": 2712,
+      "id": "source:723222d8ff60e705564ee5ad",
+      "value": {
+        "url": "https://docs.avantprotocol.com/overview/using-avant-protocol/redeeming-avassets",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "Additional Information, Waiting Period (Redeem Path)",
+        "excerpt": "Redemptions can take up to 7 days depending on market liquidity and other conditions.",
+        "assertion": "The avUSD redemption guide provides a conditional estimate and request/claim flow into underlying USDC, without quantitative executable allowance."
+      }
+    },
+    {
+      "_order": 2713,
+      "id": "source:c982da467342a211b1797974",
+      "value": {
+        "url": "https://docs.avantprotocol.com/legal-and-risk/risks.md",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "Liquidity & Redemption Risk",
+        "excerpt": "very large redemptions may require additional processing time",
+        "assertion": "The issuer risk disclosure allows extra sourcing/transfer time for large redemptions, so the seven-day estimate is not a committed completion bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 90,
+      "id": "surface:e0aaea3e6ba1a962be0f4730",
+      "value": "https://www.avantprotocol.com/"
+    },
+    {
+      "_order": 91,
+      "id": "surface:7ecef3b6b8d5d1689806ae6a",
+      "value": "https://docs.avantprotocol.com/llms.txt"
+    },
+    {
+      "_order": 92,
+      "id": "surface:f087e5ecf2eac5e78249e1bd",
+      "value": "https://app.avantprotocol.com/transparency"
+    },
+    {
+      "_order": 93,
+      "id": "surface:90cd15566cccb3ca80d1a6c1",
+      "value": "https://app.avantprotocol.com/api/metrics/avusd"
+    },
+    {
+      "_order": 94,
+      "id": "surface:2141d1632cd4e51bed1fe489",
+      "value": "https://docs.avantprotocol.com/yield-strategies-and-revenue/strategy-addresses"
+    },
+    {
+      "_order": 95,
+      "id": "surface:f8bf48ce9c4336e367856364",
+      "value": "https://docs.avantprotocol.com/security/contract-and-opsec-audits"
+    },
+    {
+      "_order": 96,
+      "id": "surface:b97a7391f3e71e021ddeb81e",
+      "value": "https://docs.avantprotocol.com/legal-and-risk/terms-of-use"
+    },
+    {
+      "_order": 97,
+      "id": "surface:72b06682ded5265f31e2d932",
+      "value": "https://docs.avantprotocol.com/security/contract-addresses"
+    },
+    {
+      "_order": 2672,
+      "id": "surface:0b1b7217e1dcfb759e60e037",
+      "value": "https://docs.avantprotocol.com/yield-strategies-and-revenue/protocol-revenue-and-fees.md"
+    },
+    {
+      "_order": 2673,
+      "id": "surface:86b3dfe9c2bd39f39f057792",
+      "value": "https://docs.avantprotocol.com/legal-and-risk/terms-of-use.md"
+    },
+    {
+      "_order": 2674,
+      "id": "surface:2d9426c90e708dc719ffdbae",
+      "value": "https://docs.avantprotocol.com/overview/using-avant-protocol/redeeming-avassets.md"
+    },
+    {
+      "_order": 3486,
+      "id": "surface:2801082b15f9d6beaaa729eb",
+      "value": "https://docs.avantprotocol.com/overview/using-avant-protocol/redeeming-avassets"
+    },
+    {
+      "_order": 3487,
+      "id": "surface:55a31c7ddcee47e46c975b13",
+      "value": "https://docs.avantprotocol.com/legal-and-risk/risks.md"
+    }
+  ]
+}

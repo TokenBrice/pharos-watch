@@ -619,6 +619,7 @@ describe("runScheduledSlotWithFence", () => {
   });
 
   it("uses a 60-second default scheduled-slot heartbeat cadence", async () => {
+    const warnSpy = vi.spyOn(console, "warn");
     const slotStartedAt = nowSec();
     const db = makeLeaseDb();
     const { fn, finish } = deferredSlotWork();
@@ -630,6 +631,9 @@ describe("runScheduledSlotWithFence", () => {
     expect(db.getSlot("daily0800Utc", slotStartedAt)?.updated_at).toBe(slotStartedAt);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(db.getSlot("daily0800Utc", slotStartedAt)?.updated_at).toBe(slotStartedAt + 60);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(db.getSlot("daily0800Utc", slotStartedAt)?.updated_at).toBe(slotStartedAt + 120);
+    expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining("heartbeat still in flight"));
 
     finish();
     await runPromise;

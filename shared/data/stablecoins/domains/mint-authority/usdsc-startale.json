@@ -129,17 +129,17 @@
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
-            "0x98627380e05fdac375e1e9a004a9bb95ccc48d29",
+            "0x15bf9a283e5f490f6be645e4d86c9597a33d9d33",
             "0x45f191a82707954f8aecff98f7068c83baecd72c",
             "0x9798deb1164a2a6797c8e1994222f9daf975ed04",
-            "0xf3a8cbf63b115a56681cce4740005b4bcd5520d7",
-            "0x15bf9a283e5f490f6be645e4d86c9597a33d9d33"
+            "0xb893fc8c123f0447e577e3b69265365bf38c6427",
+            "0xf3a8cbf63b115a56681cce4740005b4bcd5520d7"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-08-16",
-          "observedBlock": 25771196,
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688430,
           "source": "onchain"
         },
         "observedAt": "2026-08-16",

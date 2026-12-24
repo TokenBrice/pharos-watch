@@ -1,0 +1,45 @@
+{
+  "overlays": [
+    {
+      "_order": 54,
+      "assetId": "jpyc-jpyc",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "JPYC pre-contract disclosure document for funds-transfer business (statutory performance-guarantee, bankruptcy-isolation, and redemption terms)",
+          "url": "https://jpyc.co.jp/legal/pre-contract-disclosure.pdf"
+        },
+        {
+          "label": "JPYC terms of use for funds-transfer business (holder return right under Payment Services Act Article 59)",
+          "url": "https://jpyc.co.jp/legal/terms.pdf"
+        },
+        {
+          "label": "FSA registered funds transfer service providers list (JPYC Co. registration)",
+          "url": "https://www.fsa.go.jp/menkyo/menkyoj/shikin_idou.pdf"
+        },
+        {
+          "label": "JPYC EX launch and reserve disclosure dated 2025-10-24",
+          "url": "https://corporate.jpyc.co.jp/news/posts/jpyc-ex-launch"
+        },
+        {
+          "label": "JPYC Payment Services Act statutory disclosure page (title verified; body client-rendered)",
+          "url": "https://corporate.jpyc.co.jp/terms/kessaiho"
+        }
+      ],
+      "notes": "JPYC's statutory pre-contract disclosure (read in full 2026-07-20) states the issuer is registered as a Type II Funds Transfer Service Provider under Payment Services Act Article 37, that JPYC is an 'electronic payment instrument' (denshi kessai shudan), and that to return user funds in full upon issuer failure the company preserves an amount equal to or exceeding the maximum required performance guarantee by depositing it with the Tokyo Legal Affairs Bureau (koutaku, PSA Art. 43) or entrusting it under a performance-guarantee trust agreement (PSA Art. 45), computed weekly over outstanding obligations and topped up within three business days. Its 'user property management and bankruptcy isolation' section repeats both statutory preservation methods, and its redemption section names the issuer as the redemption debtor with 1:1 JPY redemption through a JPYC account. The terms of use confirm that any holder of JPYC can receive return of the performance guarantee under PSA Article 59 - a statutory holder claim on the segregated guarantee that is not conditioned on maintaining an account. The FSA's registered funds-transfer-provider list (as of 2026-06-30, read this session) independently confirms JPYC Co., Ltd. as Kanto Local Finance Bureau registration No. 00099 dated 2025-08-18, and the launch disclosure states backing is preserved at no less than 100% of issued balance in JPY deposits and Japanese government bonds. This regulator-registered statutory performance-guarantee structure with an explicit holder return right supports strong claimAndSegregation; direct redemption remains conditioned on opening a KYC'd JPYC account, which is noted but does not dilute the statutory Art. 59 return right. custodyContinuity is newly curated limited: the disclosure documents statutory preservation via government deposit or trust but does not disclose which method is actually used, names no trustee, custodian bank, or JGB safekeeping agent, and gives no failure-succession or allocation detail - self-reported statutory language with material gaps. assuranceAndReconciliation stays weak: the issuer still publishes no dated assets-and-liabilities balance, no independent examination, and no reproducible reconciliation method; only the self-reported >=100% preservation commitment was found. The corporate statutory-disclosure page (kessaiho) was re-fetched and its title verified as the Payment Services Act disclosure, but its body is client-rendered and its text could not be read, so no claim rests on it. NOT established: the actual statutory preservation route in use, trustee or custodian identities, custody-failure continuity, and an independently reconciled assets-and-liabilities balance.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

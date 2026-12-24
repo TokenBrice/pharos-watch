@@ -1,7 +1,9 @@
 import { encodeFunctionData, keccak256, parseAbi } from "viem";
 import {
-  memoizeRead, requireScenarioChain, scenarioSourceAddress,
-  type ScenarioCheck, type ScenarioCheckContext, type ScenarioCheckValue, type ScenarioCheckVerdict,
+  compareEvidence, isExecutionRevert, memoizeRead, readScenarioCodeBytes, readScenarioCodeHash,
+  requireScenarioChain, scenarioFalsifierBlock, scenarioRecordedFigure, scenarioSourceAddress,
+  scenarioStageTargetAddress,
+  type ScenarioCheck, type ScenarioCheckContext, type ScenarioCheckValue,
 } from "./context";
 
 const ABI = parseAbi([
@@ -48,50 +50,12 @@ const PEGKEEPER_COUNT = 5n;
 /** Aragon Voting's percentage base (100% = 1e18). */
 const PCT_BASE = 10n ** 18n;
 
-function baselineBlock(context: ScenarioCheckContext, id: string): bigint {
-  const block = context.record.falsifiers.find((entry) => entry.id === id)?.checkedAtBlock;
-  if (block === undefined) throw new Error(`No recorded baseline block for ${id}`);
-  return BigInt(block);
-}
-
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string): ScenarioCheckVerdict {
-  return { verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" : "changed", observed, recorded, ...(reason ? { reason } : {}) };
-}
-
-function target(context: ScenarioCheckContext, label: string): `0x${string}` {
-  const address = context.record.stages.flatMap((stage) => stage.targets ?? []).find((entry) => entry.label === label)?.address;
-  if (!address) throw new Error(`Recorded ${label} target is missing`);
-  return address;
-}
-
-function keyFigure(context: ScenarioCheckContext, label: string): string {
-  const figure = context.record.keyFigures.find((entry) => entry.label === label);
-  if (!figure) throw new Error(`Recorded key figure ${label} is missing`);
-  return figure.value;
-}
-
 const lower = (address: string) => address.toLowerCase();
 
-/** Name/code walk, not instanceof: viem's CJS and ESM builds can both be loaded. */
-function isExecutionRevert(error: unknown): boolean {
-  let current: unknown = error;
-  const visited = new Set<unknown>();
-  while (current && typeof current === "object" && !visited.has(current)) {
-    visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; cause?: unknown };
-    if (entry.name === "ExecutionRevertedError" || entry.code === 3 || /execution reverted/i.test(entry.details ?? "")) return true;
-    current = entry.cause;
-  }
-  return false;
-}
-
 async function codeHashes(context: ScenarioCheckContext, addresses: Record<string, `0x${string}`>, blockNumber: bigint): Promise<Record<string, string>> {
-  const { client } = requireScenarioChain(context);
   const hashes: Record<string, string> = {};
   for (const [id, address] of Object.entries(addresses)) {
-    const code = await client.getBytecode({ address, blockNumber });
-    if (!code || code === "0x") throw new Error(`No deployed code for ${id} at block ${blockNumber}`);
-    hashes[id] = keccak256(code);
+    hashes[id] = await readScenarioCodeHash(context, 1, address, blockNumber, keccak256);
   }
   return hashes;
 }
@@ -149,7 +113,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const owner = await client.readContract({ address: scenarioSourceAddress(context.record, "extension"), abi: ABI, functionName: "owner", blockNumber });
-      return compare(lower(owner), lower(scenarioSourceAddress(context.record, "safe")),
+      return compareEvidence(lower(owner), lower(scenarioSourceAddress(context.record, "safe")),
         "A different owner needs maintainer review: it breaks the path only if it delays or conditions setDaoOperator and revertControl.");
     },
   },
@@ -185,6 +149,9 @@ const checks: readonly ScenarioCheck[] = [
     label: "Convex Safe threshold at most 3 and no transaction guard",
     async run(context) {
       const safe = await readSafe(context, "safe", requireScenarioChain(context).blockNumber);
+      if (safe.threshold < 1 || safe.owners.length < safe.threshold) {
+        return { verdict: "unavailable", reason: "Convex Safe reported an invalid signing threshold" };
+      }
       return {
         verdict: safe.threshold <= 3 && safe.guard === ZERO_SLOT ? "holds" : "changed",
         observed: { threshold: safe.threshold, owners: safe.owners.length, guard: safe.guard },
@@ -205,7 +172,7 @@ const checks: readonly ScenarioCheck[] = [
       return {
         verdict: balance * PCT_BASE / supply > support ? "holds" : "changed",
         observed: { sharePct: percent(balance, supply), supportRequiredPct: support.toString(), balance: balance.toString(), totalSupply: supply.toString(), block: blockNumber.toString() },
-        recorded: { boundary: "strictly above supportRequiredPct", block: baselineBlock(context, "convex-vecrv-share").toString() },
+        recorded: { boundary: "strictly above supportRequiredPct", block: scenarioFalsifierBlock(context, "convex-vecrv-share").toString() },
         reason: "Head-state share and threshold are not a future vote snapshot; a share at or below the required support (a falling share or a raised threshold) breaks the outright-pass premise. The 51% constant itself is the voting-rules re-pin.",
       };
     },
@@ -216,19 +183,19 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const factory = scenarioSourceAddress(context.record, "factory");
-      const [probeCode, residual] = await Promise.all([
-        client.getBytecode({ address: MINT_PROBE, blockNumber }),
+      const [probeCodeBytes, residual] = await Promise.all([
+        readScenarioCodeBytes(context, 1, MINT_PROBE, blockNumber),
         client.readContract({ address: factory, abi: ABI, functionName: "debt_ceiling_residual", args: [MINT_PROBE], blockNumber }),
       ]);
-      if ((probeCode && probeCode !== "0x") || residual !== 0n) throw new Error("Mint probe address is no longer a fresh plain address; choose a new probe");
+      if (probeCodeBytes !== 0 || residual !== 0n) throw new Error("Mint probe address is no longer a fresh plain address; choose a new probe");
       const ceiling = encodeFunctionData({ abi: ABI, functionName: "set_debt_ceiling", args: [MINT_PROBE, PROBE_CEILING] });
       const viaProxy = encodeFunctionData({ abi: ABI, functionName: "execute", args: [factory, ceiling] });
       const viaAgent = encodeFunctionData({ abi: ABI, functionName: "execute", args: [scenarioSourceAddress(context.record, "lending-owner-proxy"), 0n, viaProxy] });
-      const recorded = { from: lower(scenarioSourceAddress(context.record, "voting")), to: lower(target(context, "DAO Agent")), reverts: false };
+      const recorded = { from: lower(scenarioSourceAddress(context.record, "voting")), to: lower(scenarioStageTargetAddress(context, "DAO Agent")), reverts: false };
       try {
         // Read-only eth_call with Ownership Voting as sender: exercises the Agent's EXECUTE_ROLE,
         // LendingOwnerProxy's DAO-only execute, the Factory's admin check and crvUSD's minter check.
-        await client.call({ account: scenarioSourceAddress(context.record, "voting"), to: target(context, "DAO Agent"), data: viaAgent, blockNumber });
+        await client.call({ account: scenarioSourceAddress(context.record, "voting"), to: scenarioStageTargetAddress(context, "DAO Agent"), data: viaAgent, blockNumber });
       } catch (error) {
         if (!isExecutionRevert(error)) throw error;
         const message = (error as { shortMessage?: string }).shortMessage ?? String(error);
@@ -244,9 +211,9 @@ const checks: readonly ScenarioCheck[] = [
       const { blockNumber } = requireScenarioChain(context);
       const [current, baseline] = await Promise.all([
         readSafe(context, "safe", blockNumber),
-        readSafe(context, "safe", baselineBlock(context, "safe-signers")),
+        readSafe(context, "safe", scenarioFalsifierBlock(context, "safe-signers")),
       ]);
-      return compare(
+      return compareEvidence(
         { owners: current.owners, singleton: current.singleton, modules: current.modules, nextModule: current.nextModule, thresholdAtLeast3: current.threshold >= 3 },
         { owners: baseline.owners, singleton: baseline.singleton, modules: [], nextModule: SENTINEL, thresholdAtLeast3: true },
         "Signer rotation, a lower threshold or an enabled module leaves the path standing but outdates the record.",
@@ -268,10 +235,10 @@ const checks: readonly ScenarioCheck[] = [
         client.readContract({ address: extension, abi: ABI, functionName: "daoOperator", blockNumber }),
         client.readContract({ address: extension, abi: ABI, functionName: "voteOwnership", blockNumber }),
       ]);
-      return compare(
+      return compareEvidence(
         { codeHashes: await codeHashes(context, contracts, blockNumber), caster: lower(caster), voteOwnership: lower(voteOwnership) },
         {
-          codeHashes: await codeHashes(context, contracts, baselineBlock(context, "caster-chain-identity")),
+          codeHashes: await codeHashes(context, contracts, scenarioFalsifierBlock(context, "caster-chain-identity")),
           caster: lower(scenarioSourceAddress(context.record, "executor")), voteOwnership: lower(scenarioSourceAddress(context.record, "voting")),
         },
       );
@@ -284,8 +251,8 @@ const checks: readonly ScenarioCheck[] = [
       const { client } = requireScenarioChain(context);
       const factory = scenarioSourceAddress(context.record, "factory");
       const proxy = scenarioSourceAddress(context.record, "lending-owner-proxy");
-      const token = target(context, "crvUSD");
-      const agent = target(context, "DAO Agent");
+      const token = scenarioStageTargetAddress(context, "crvUSD");
+      const agent = scenarioStageTargetAddress(context, "DAO Agent");
       const read = async (pin: bigint) => {
         const [admin, dao, emergencyDao, stablecoin, minter, agentImplementation] = await Promise.all([
           client.readContract({ address: factory, abi: ABI, functionName: "admin", blockNumber: pin }),
@@ -300,9 +267,9 @@ const checks: readonly ScenarioCheck[] = [
           codeHashes: await codeHashes(context, { factory, "lending-owner-proxy": proxy, crvusd: token }, pin),
         };
       };
-      const baseline = await read(baselineBlock(context, "mint-chain-identity"));
+      const baseline = await read(scenarioFalsifierBlock(context, "mint-chain-identity"));
       const observed = await read(requireScenarioChain(context).blockNumber);
-      return compare(observed, {
+      return compareEvidence(observed, {
         pointers: {
           ...baseline.pointers,
           admin: lower(proxy), dao: lower(agent), emergencyDao: lower(scenarioSourceAddress(context.record, "emergency-dao-safe")),
@@ -325,7 +292,7 @@ const checks: readonly ScenarioCheck[] = [
         client.readContract({ address: voting, abi: ABI, functionName: "minAcceptQuorumPct", blockNumber }),
       ]);
       // Recorded values: the verified implementation source and the 7-day, 51% and 30% rules in the record text.
-      return compare(
+      return compareEvidence(
         { implementation: lower(implementation), voteTime: voteTime.toString(), supportRequiredPct: support.toString(), minAcceptQuorumPct: quorum.toString() },
         { implementation: lower(scenarioSourceAddress(context.record, "voting-impl")), voteTime: "604800", supportRequiredPct: "510000000000000000", minAcceptQuorumPct: "300000000000000000" },
       );
@@ -342,7 +309,7 @@ const checks: readonly ScenarioCheck[] = [
         client.readContract({ address: scenarioSourceAddress(context.record, "pegkeeper-regulator"), abi: ABI, functionName: "emergency_admin", blockNumber }),
       ]);
       const safe = lower(scenarioSourceAddress(context.record, "emergency-dao-safe"));
-      return compare(
+      return compareEvidence(
         { threshold: edao.threshold, owners: edao.owners.length, proxyEmergencyDao: lower(proxyEmergency), regulatorEmergencyAdmin: lower(regulatorEmergency) },
         { threshold: 5, owners: 9, proxyEmergencyDao: safe, regulatorEmergencyAdmin: safe },
         "Individual signer rotation is routine and not compared.",
@@ -363,7 +330,7 @@ const checks: readonly ScenarioCheck[] = [
         if (!enabled) throw new Error(`Operator array/mapping disagree for ${operator} at block ${blockNumber}`);
         operators.push(lower(operator));
       }
-      return compare(operators.sort(), [lower(scenarioSourceAddress(context.record, "safe")), lower(scenarioSourceAddress(context.record, "fx-gauge-executor"))].sort(),
+      return compareEvidence(operators.sort(), [lower(scenarioSourceAddress(context.record, "safe")), lower(scenarioSourceAddress(context.record, "fx-gauge-executor"))].sort(),
         "A new operator leaves the Safe route standing but could drive CurveVoteExecutor through the turnout-dependent vlCVX poll, a lower-key route this record does not describe.");
     },
   },
@@ -374,7 +341,7 @@ const checks: readonly ScenarioCheck[] = [
     recordField: { collection: "keyFigures", label: "Convex Safe signature threshold" },
     async run(context) {
       const safe = await readSafe(context, "safe", requireScenarioChain(context).blockNumber);
-      return compare(`${safe.threshold} of ${safe.owners.length}`, keyFigure(context, "Convex Safe signature threshold"));
+      return compareEvidence(`${safe.threshold} of ${safe.owners.length}`, scenarioRecordedFigure(context, "Convex Safe signature threshold"));
     },
   },
   {
@@ -384,7 +351,7 @@ const checks: readonly ScenarioCheck[] = [
     recordField: { collection: "keyFigures", label: "Convex share of veCRV at the review block" },
     async run(context) {
       const { balance, supply } = await readVeCrvShare(context);
-      return compare(percent(balance, supply), keyFigure(context, "Convex share of veCRV at the review block"));
+      return compareEvidence(percent(balance, supply), scenarioRecordedFigure(context, "Convex share of veCRV at the review block"));
     },
   },
   {
@@ -396,7 +363,7 @@ const checks: readonly ScenarioCheck[] = [
       const { client, blockNumber } = requireScenarioChain(context);
       const voteTime = await client.readContract({ address: scenarioSourceAddress(context.record, "voting"), abi: ABI, functionName: "voteTime", blockNumber });
       const days = Number(voteTime) / 86_400;
-      return compare(`${days} day${days === 1 ? "" : "s"}`, keyFigure(context, "Vote period, no shortcut"));
+      return compareEvidence(`${days} day${days === 1 ? "" : "s"}`, scenarioRecordedFigure(context, "Vote period, no shortcut"));
     },
   },
   {
@@ -407,7 +374,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const regulator = scenarioSourceAddress(context.record, "pegkeeper-regulator");
-      const token = lower(target(context, "crvUSD"));
+      const token = lower(scenarioStageTargetAddress(context, "crvUSD"));
       let sum = 0n;
       const pools: ScenarioCheckValue[] = [];
       for (let index = 0n; index < PEGKEEPER_COUNT; index++) {
@@ -426,8 +393,8 @@ const checks: readonly ScenarioCheck[] = [
         pools.push({ pool: lower(pool), counterReserve: reserve.toString(), crvusdInput: high.toString() });
       }
       const observed = `${millions(sum)} crvUSD`;
-      const recorded = keyFigure(context, "Static quotes across five PegKeeper pairs");
-      return { ...compare(observed, recorded), observed: { value: observed, pools } };
+      const recorded = scenarioRecordedFigure(context, "Static quotes across five PegKeeper pairs");
+      return { ...compareEvidence(observed, recorded), observed: { value: observed, pools } };
     },
   },
   {
@@ -442,7 +409,7 @@ const checks: readonly ScenarioCheck[] = [
       const detail = context.record.exposure.find((entry) => entry.label === "scrvUSD depositors")?.detail;
       const recorded = detail?.match(/held ([\d.]+M) crvUSD/)?.[1];
       if (!recorded) throw new Error("Recorded scrvUSD figure missing from exposure text");
-      return compare(millions(assets / 10n ** 18n), recorded);
+      return compareEvidence(millions(assets / 10n ** 18n), recorded);
     },
   },
 ];

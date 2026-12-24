@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockD1 as baseMockD1 } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, mockD1 as baseMockD1 } from "@shared/test-utils/mock-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { makeYieldRanking, makeYieldProvenance } from "@shared/test-utils/yield-ranking-fixtures";
 import { buildStatusMessage } from "../telegram-webhook-messages";
@@ -169,14 +169,11 @@ describe("loadStatusForCoin", () => {
       updated_at: 1_700_000_000,
     };
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?", matchBinds: ["dews:published-generation"],
-        rows: [{
-          value: JSON.stringify({ updatedAt: 1700000000, source: "compute-dews", publishStatus: "published" }),
-          updated_at: 1700000000,
-        }],
-      },
-      { match: "FROM stress_signals", rows: [{ band: "ALERT", score: 42, computed_at: 1700000000 }] },
+      matchCacheLookup([{
+        value: JSON.stringify({ updatedAt: 1700000000, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdc-circle"]) }),
+        updated_at: 1700000000,
+      }], { matchBinds: ["dews:published-generation"] }),
+      { match: "FROM stress_signal_publication_rows", rows: [{ band: "ALERT", score: 42, computed_at: 1700000000 }] },
       { match: "FROM safety_grade_history", rows: [{ grade: "B+", score: 66, recorded_at: 1700000000 }] },
       { match: "FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL", rows: [] },
       { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [stablecoinsRow], first: stablecoinsRow },
@@ -208,17 +205,7 @@ describe("loadStatusForCoin", () => {
       updated_at: publishedAt,
     };
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: ["dews:published-generation"],
-        rows: [pointer],
-        first: pointer,
-      },
-      {
-        match: "pharos:stress-signals:latest-one",
-        matchBinds: ["usdc-circle", publishedAt],
-        rows: [{ band: "CALM", score: 5, signals_json: "{}", computed_at: publishedAt - 60 }],
-      },
+      matchCacheLookup([pointer], { matchBinds: ["dews:published-generation"], first: pointer }),
       {
         match: "pharos:stress-signals:published-exact-one",
         matchBinds: ["usdc-circle", publishedAt],
@@ -278,7 +265,7 @@ describe("loadStatusForCoin", () => {
 
   it("handles a fully unseeded coin gracefully (null everywhere)", async () => {
     const db = mockD1([
-      { match: "FROM stress_signals", rows: [] },
+      { match: "FROM stress_signal_publication_rows", rows: [] },
       { match: "FROM safety_grade_history", rows: [] },
       { match: "FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL", rows: [] },
     ]);
@@ -299,7 +286,7 @@ describe("loadStatusForCoin", () => {
       snapshot: null,
     });
     const db = mockD1([
-      { match: "FROM stress_signals", rows: [] },
+      { match: "FROM stress_signal_publication_rows", rows: [] },
       { match: "FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL", rows: [] },
     ]);
 
@@ -320,7 +307,7 @@ describe("loadStatusForCoin", () => {
     };
     const liquidityRow = { liquidity_score: 91, total_tvl_usd: 123_000_000, updated_at: nowSec - 30 * 86_400 };
     const db = mockD1([
-      { match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [stablecoinsRow], first: stablecoinsRow },
+      matchCacheLookup([stablecoinsRow], { matchBinds: ["stablecoins"], first: stablecoinsRow }),
       { match: "FROM dex_liquidity", rows: [liquidityRow], first: liquidityRow },
     ]);
 
@@ -340,7 +327,7 @@ describe("loadStatusForCoin", () => {
       updated_at: nowSec - 60,
     };
     const db = mockD1([
-      { match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [stablecoinsRow], first: stablecoinsRow },
+      matchCacheLookup([stablecoinsRow], { matchBinds: ["stablecoins"], first: stablecoinsRow }),
     ]);
 
     const status = await loadStatusForCoin(db, "usdc-circle");

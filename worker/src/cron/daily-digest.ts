@@ -8,9 +8,7 @@ import { HOUR_SECONDS } from "@shared/lib/time-constants";
 import { formatIsoDate } from "@shared/lib/format";
 import { setCache } from "../lib/db-cache";
 import { DEPEG_LIFECYCLE_FLAGS_CACHE_KEY } from "../lib/depeg-lifecycle";
-import { prepareTelegramDigestAppendices, type PreparedTelegramDigestAppendices } from "../telegram/digest/digest-appendices";
 import { buildDailyDigestInput, buildDigestSafetyMapCapture } from "./daily-digest/input";
-import { formatStandingConditionsLine } from "./daily-digest/cause-context";
 import { buildUserPrompt, SYSTEM_PROMPT } from "./daily-digest/prompt";
 import { reportCronProgress } from "../lib/cron-progress";
 import { logDailyDigestLlmCall } from "./daily-digest/runtime-helpers";
@@ -20,26 +18,20 @@ import { attachDigestEditorialAudit } from "./daily-digest/digest-intelligence";
 import { comparableDepegs } from "./daily-digest/digest-evidence";
 import { logWorkerEvent } from "../lib/structured-log";
 import {
-  buildDigestSafetyMapCaptions,
   resolveDigestSafetyMap,
   type DigestSafetyMapResolution,
 } from "../lib/digest-safety-map";
-import { safeJsonParse } from "../lib/api-cache-read";
-import type { DigestInputData } from "@shared/types/digest";
 import {
-  buildDigestTelegramPublication,
+  buildDailyTelegramPublication,
   buildDigestTwitterPublication,
-  deliverDigestEdition,
+  recoverDigestEdition,
   publishDigestEdition,
-  resolveDailyDigestEditionNumber,
-  readDigestTelegramOutboxState,
+  readStoredDigest,
   type DigestCredentialDiagnostics,
 } from "./digest/publish";
 import {
   buildDigestQualityAssessment,
-  classifyDigestChannelStatus,
   finalizeDigestCronResult,
-  hasNonDeliveringDisposition,
   reportDigestCircuitOpen,
   reportDigestGenerationComplete,
   reportDigestLlmAttempt,
@@ -50,53 +42,8 @@ import { requestDigestCopy, resolveDigestLlmConfig } from "./digest/llm-request"
 import { DAILY_DIGEST_LLM_CONFIG, type DigestLlmConfig } from "./digest/llm-config";
 import { resolveDigestStyleGateMode } from "../lib/digest-style-gate";
 import { resolveDigestLlmProfile } from "../lib/digest-llm-profile";
-import { readTwitterDigestDeliveryStatus } from "../lib/twitter-digest-ledger";
-
-export { classifyRegime } from "./daily-digest/prompt";
-
-const TWITTER_SENT_MARKER_PREFIX = "daily-digest:twitter-sent:";
-
-function getTwitterSentMarkerKey(date: string): string {
-  return `${TWITTER_SENT_MARKER_PREFIX}${date}`;
-}
-
-async function buildDailyTelegramPublication(
-  db: D1Database,
-  digestDate: string,
-  input: Partial<DigestInputData> | null,
-  safetyMap: DigestSafetyMapResolution | null,
-  creds: TelegramCreds | null,
-  missingCredentialNames: readonly string[] | undefined,
-  degradedReasons: string[],
-) {
-  let appendices: PreparedTelegramDigestAppendices | null = null;
-  if (creds) {
-    try {
-      appendices = await prepareTelegramDigestAppendices(db);
-    } catch (error) {
-      degradedReasons.push("telegram-appendix-state");
-      logWorkerEventArgs("handler", "error", "[daily-digest] Failed to prepare Telegram digest appendices:", error);
-    }
-  }
-  const mapCaptions = safetyMap?.kind === "available" && input?.safetyContext?.status === "available"
-    ? buildDigestSafetyMapCaptions(safetyMap.manifest.mapSummary, safetyMap.freshness, safetyMap.ageDays)
-    : null;
-  const standingLine = formatStandingConditionsLine(input?.standingConditions);
-  const appendixSuffix = appendices?.metadata.hasAppendix
-    ? `+appendix(cemetery=${appendices.metadata.cemeteryDetected},tracked=${appendices.metadata.trackedDetected},prelaunch=${appendices.metadata.preLaunchDetected},launched=${appendices.metadata.launchedDetected})`
-    : "";
-  return buildDigestTelegramPublication(creds, missingCredentialNames, {
-    editionKey: `daily:${digestDate}`,
-    appendixHtml: appendices?.appendixHtml ?? null,
-    extraSections: [
-      ...(standingLine ? [{ kind: "text" as const, content: standingLine }] : []),
-      ...(mapCaptions?.telegramAppendixHtml ? [{ kind: "html" as const, content: mapCaptions.telegramAppendixHtml }] : []),
-    ],
-    successActions: appendices?.successActions ?? [],
-    successStatus: `ok${appendixSuffix}`,
-    alreadySentStatus: "skipped: already-sent",
-  });
-}
+import { dailyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
+import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 
 export async function generateDailyDigest(
   db: D1Database,
@@ -202,7 +149,7 @@ export async function generateDailyDigest(
   });
   const styleGateMode = await resolveDigestStyleGateMode(db, "daily", signal);
   const llmProfile = await resolveDigestLlmProfile(db, "daily", signal);
-  const userPromptContent = buildUserPrompt(inputData, recentMeta, { leadRequirements, recentLeadSignalIds });
+  const userPromptContent = buildUserPrompt(inputData, recentMeta, { leadRequirements, recentLeadSignalIds, regime: digestInput.regime });
   await reportCronProgress(reportProgress, {
     stage: "input-collected",
     message: "Collected daily digest context",
@@ -310,7 +257,7 @@ export async function generateDailyDigest(
   });
   const qualityGateStatus = hasBlockingQualityIssues ? "skipped: quality-gate" : null;
   const telegram = qualityGateStatus ? null : await buildDailyTelegramPublication(
-    db, digestDate, inputData, safetyMap, telegramCreds, credentialDiagnostics.telegramMissing, degradedReasons,
+    db, digestDate, telegramCreds, credentialDiagnostics.telegramMissing, degradedReasons,
   );
   const delivery = await publishDigestEdition({
     db,
@@ -331,7 +278,7 @@ export async function generateDailyDigest(
     safetyMap,
     twitter: buildDigestTwitterPublication(
       twitterCreds,
-      getTwitterSentMarkerKey(digestDate),
+      dailyTwitterMarkerKey(digestDate),
       credentialDiagnostics.twitterMissing,
     ),
     telegram,
@@ -405,7 +352,7 @@ export async function generateDailyDigest(
 }
 
 export type ResumeDailyDigestDeliveryOutcome =
-  | { kind: "resumed"; tweetStatus: string; telegramStatus: string; deliveryComplete: boolean }
+  | ({ kind: "resumed" } & Awaited<ReturnType<typeof recoverDigestEdition>>)
   | { kind: "no-publishable-digest" };
 
 /**
@@ -425,104 +372,13 @@ export async function resumeDailyDigestDelivery(
   reportProgress?: CronProgressReporter,
   credentialDiagnostics: DigestCredentialDiagnostics = {},
 ): Promise<ResumeDailyDigestDeliveryOutcome> {
-  const nowSec = Math.floor(Date.now() / 1000);
-  const digestDate = formatIsoDate(nowSec);
-  const dayStartSec = Math.floor(Date.parse(`${digestDate}T00:00:00Z`) / 1000);
-  // SAFETY: the digest SQL filters are hardcoded fragments, not user input.
-  const row = await db
-    .prepare(
-      `SELECT generated_at, digest_text, digest_title, digest_extended, digest_meta, input_data FROM daily_digest
-       WHERE generated_at >= ? AND (${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-       ORDER BY generated_at DESC LIMIT 1`,
-    )
-    .bind(dayStartSec)
-    .first<{ generated_at: number; digest_text: string; digest_title: string | null; digest_extended: string | null; digest_meta: string | null; input_data: string | null }>();
+  const row = await readStoredDigest(db, "daily", bucketUnixSecondsToUtcDay(Math.floor(Date.now() / 1000)));
   throwIfAborted(signal);
   if (!row) return { kind: "no-publishable-digest" };
-  const editionNumber = await resolveDailyDigestEditionNumber(db);
-  throwIfAborted(signal);
-  // Self-produced round trip: input_data was serialized from DigestInputData
-  // by insertDigestRecord in this module; delivery tolerates absent fields.
-  const storedInput = row.input_data
-    ? safeJsonParse<Partial<DigestInputData> | null>(row.input_data, null, "daily-digest:resume:input_data")
-    : null;
-  const markerKey = getTwitterSentMarkerKey(digestDate);
-  const twitterStatus = twitterCreds ? await readTwitterDigestDeliveryStatus(db, markerKey) : null;
-  const editionKey = `daily:${digestDate}`;
-  const outboxState = telegramCreds ? await readDigestTelegramOutboxState(db, editionKey) : null;
-  const alreadyEnqueued = outboxState != null;
-  if (outboxState === "execution_unknown" || outboxState === "failed_permanent") {
-    // The drain deliberately never retries these states (a blind resend could
-    // double-post), so the retry loop cannot make progress either. Escalate
-    // loudly for manual outbox reconciliation instead of retrying a send that
-    // may already have reached the audience.
-    logWorkerEvent({
-      scope: "handler",
-      level: "error",
-      event: "daily_digest_telegram_edition_unrecoverable",
-      job: "daily-digest",
-      message: "Today's Telegram digest edition is in a terminal non-sent outbox state; manual reconciliation required",
-      metadata: { date: digestDate, outboxState },
-    });
-  }
-  throwIfAborted(signal);
-  const degradedReasons: string[] = [];
-  const telegram = alreadyEnqueued ? null : await buildDailyTelegramPublication(
-    db, digestDate, storedInput, safetyMap, telegramCreds, credentialDiagnostics.telegramMissing, degradedReasons,
-  );
-  const outcome = await deliverDigestEdition({
-    db,
-    kind: "daily",
-    generatedAt: row.generated_at,
-    deliveryAt: nowSec,
-    digestDate,
-    editionNumber,
-    copy: {
-      title: row.digest_title ?? "",
-      text: row.digest_text,
-      extended: row.digest_extended ?? "",
-      // Carried so a resumed delivery picks the same subject-aware cashtag the
-      // original send would have: without it, resume falls back to first-match.
-      meta: row.digest_meta,
-    },
-    safetyContext: storedInput?.safetyContext ?? null,
-    qualityGateStatus: null,
-    degradedReasons,
-    safetyMap,
-    twitter: twitterStatus == null
-      ? buildDigestTwitterPublication(twitterCreds, markerKey, credentialDiagnostics.twitterMissing)
-      : null,
-    telegram,
-    signal,
-    reportProgress,
-  });
-  const tweetStatus = twitterStatus ?? outcome.tweetStatus;
-  const finalOutboxState = alreadyEnqueued ? await readDigestTelegramOutboxState(db, editionKey) : null;
-  const telegramStatus = alreadyEnqueued ? `outbox-${finalOutboxState ?? "execution_unknown"}` : outcome.telegramStatus;
-  const dispositions = {
-    ...outcome.dispositions,
-    twitter: twitterStatus == null ? outcome.dispositions.twitter : classifyDigestChannelStatus(tweetStatus),
-    telegram: alreadyEnqueued ? classifyDigestChannelStatus(telegramStatus) : outcome.dispositions.telegram,
-  };
-  const deliveryComplete = !hasNonDeliveringDisposition(dispositions);
-  logWorkerEvent({
-    scope: "handler",
-    level: deliveryComplete ? "info" : "warn",
-    event: "daily_digest_delivery_resumed",
-    job: "daily-digest",
-    message: "Resumed daily digest delivery from the stored edition",
-    metadata: {
-      date: digestDate,
-      tweetStatus,
-      telegramStatus,
-      deliveryComplete,
-      degradedReasons,
-    },
-  });
   return {
     kind: "resumed",
-    tweetStatus,
-    telegramStatus,
-    deliveryComplete,
+    ...await recoverDigestEdition({
+      db, kind: "daily", row, twitterCreds, telegramCreds, safetyMap, signal, reportProgress, credentialDiagnostics,
+    }),
   };
 }

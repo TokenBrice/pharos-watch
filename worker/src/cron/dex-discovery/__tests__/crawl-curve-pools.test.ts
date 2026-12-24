@@ -22,7 +22,7 @@ describe("Curve discovery pool fetching", () => {
   });
 
   it("serializes larger census responses while preserving chain order", async () => {
-    const chains = [...CURVE_NATIVE_DISCOVERY_CHAINS].slice(0, 4).concat("monad");
+    const chains = [...CURVE_NATIVE_DISCOVERY_CHAINS].slice(0, 4).concat("monad", "plasma");
     let activeRequests = 0;
     let maxActiveRequests = 0;
     const requestOrder: string[] = [];
@@ -57,6 +57,7 @@ describe("Curve discovery pool fetching", () => {
     expect(vi.mocked(fetchJsonWithRetry).mock.calls[0]?.[3]).toEqual({
       timeoutMs: 8_000,
       maxResponseBytes: 8 * 1024 * 1024,
+      returnFinalResponse: true,
     });
   });
 
@@ -103,7 +104,7 @@ describe("Curve discovery pool fetching", () => {
   ])("keeps a %s retryable instead of recording a provider outage", async (_label, fetchResult) => {
     const deployment = target("ethereum", 1);
     vi.mocked(fetchJsonWithRetry).mockReset().mockImplementationOnce(fetchResult as never)
-      .mockResolvedValue({ body: { data: { poolData: [] } } } as never);
+      .mockResolvedValue({ response: new Response(), body: { data: { poolData: [] } } } as never);
     const censusCache = new Map();
     const crawl = () => crawlCurvePoolsStage({
       coinTargets: [deployment], censusCache,

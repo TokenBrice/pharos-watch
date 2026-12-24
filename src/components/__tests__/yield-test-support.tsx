@@ -2,16 +2,13 @@ import { render } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { YieldMobileCard } from "@/components/yield/yield-leaderboard";
+import { installNoopResizeObserver } from "@/test-utils/frontend";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
-import type { YieldBenchmarkRegistry } from "@shared/types/yield";
-import type { YieldRankingProvenance } from "@shared/types/yield";
+import type { YieldBenchmarkRegistry, YieldRankingProvenance } from "@shared/types/yield";
+import { makeYieldBenchmarks } from "@shared/test-utils/yield-ranking-fixtures";
 
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  });
+  installNoopResizeObserver();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -107,31 +104,6 @@ export function renderYieldMobileCard(
 }
 
 /** Two-currency benchmark registry for zone-chip resolution tests (ZONE-CHIP). */
-export const REGISTRY_WITH_EUR: YieldBenchmarkRegistry = {
-  USD: {
-    key: "USD",
-    label: "USD 3M T-Bill",
-    currency: "USD",
-    rate: 4.25,
-    recordDate: "2026-09-01",
-    fetchedAt: 1_783_632_600,
-    ageSeconds: 1_800,
-    source: "fred-dgs3mo",
-    isFallback: false,
-    fallbackMode: null,
-    isProxy: false,
-  },
-  EUR: {
-    key: "EUR",
-    label: "EUR 3M compounded €STR",
-    currency: "EUR",
-    rate: 1.94,
-    recordDate: "2026-09-01",
-    fetchedAt: 1_783_632_600,
-    ageSeconds: 1_800,
-    source: "ecb-estr-3m",
-    isFallback: false,
-    fallbackMode: null,
-    isProxy: false,
-  },
-};
+export const REGISTRY_WITH_EUR: YieldBenchmarkRegistry = makeYieldBenchmarks({
+  recordDate: "2026-09-01", fetchedAt: 1_783_632_600, ageSeconds: 1_800,
+});

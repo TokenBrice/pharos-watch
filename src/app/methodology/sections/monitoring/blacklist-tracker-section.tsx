@@ -104,6 +104,7 @@ export function BlacklistTrackerMethodologySection() {
           clocks or publish a fresh summary. Budget-skipped and order-withheld snapshots are retried from
           durable maintenance debt. Lifecycle and amount ordering require numeric local positions and proven
           cross-transaction order; RPC event timestamps require matching block hashes. A wholly unobserved freeze-exposed population is unavailable, never $0.
+          Every explorer or TronGrid event scan also reads the 24 hours before its saved position again, so an event the index listed late is still recorded.
         </p>
         <p>
           Reviews measure each deployment against the Safety Score material-supply threshold (currently 10%),

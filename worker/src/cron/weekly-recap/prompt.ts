@@ -1,12 +1,31 @@
 import { buildEditorialPrompt } from "@shared/lib/editorial-style";
 import { formatCurrency } from "@shared/lib/format";
 import { round1 } from "@shared/lib/math";
-import { ALLOWED_TONES, type DigestValidationProfile } from "../daily-digest/response";
-import { buildSafetyMapCensusLines } from "../daily-digest/prompt";
-import { SUPPLY_ACCOUNTING_RULES } from "../daily-digest/prompt/policy";
+import { ALLOWED_LEADS, ALLOWED_TONES, type DigestValidationProfile } from "../daily-digest/response";
+import { buildSafetyMapCensusLines, isUsdAiSymbol, sanitizeLegacyHistoryText } from "../daily-digest/prompt";
+import { SUPPLY_ACCOUNTING_RULES, USDAI_ACCOUNTING_NOTE } from "../daily-digest/prompt/policy";
 import { WEEKLY_ROLLUP_EXPECTED_DAYS } from "../daily-digest/collectors-shared";
 import { WEEKLY_BLACKLIST_QUERY_UNAVAILABLE, type WeeklyBlacklistObservation } from "./blacklist";
 import type { WeeklyInputData } from "./types";
+
+function weeklyMentionsUsdAi(data: WeeklyInputData): boolean {
+  const signals = data.weeklySignals;
+  return (
+    signals.riskLeaderboard.some((entry) => entry.symbols.some(isUsdAiSymbol))
+    || signals.topDepegSignals.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topSupplySignals.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topDewsChanges.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topPressureSignals.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topGradeTransitions.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topYieldAnomalies.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topLiquidityShifts.some((entry) => isUsdAiSymbol(entry.symbol))
+  );
+}
+
+function formatSignalMcap(mcapUsd: number | null | undefined): string {
+  if (mcapUsd == null || !Number.isFinite(mcapUsd) || mcapUsd <= 0) return "mcap unavailable";
+  return `${formatCurrency(mcapUsd)} mcap`;
+}
 
 export const WEEKLY_SYSTEM_PROMPT = [
   buildEditorialPrompt("weekly"),
@@ -16,7 +35,7 @@ export const WEEKLY_SYSTEM_PROMPT = [
   "You receive a week of daily digest data, pre-aggregated weekly signal leaderboards, and week-over-week delta summaries.",
   "Use the Weekly Risk Leaderboard and Weekly Signals block as the source of truth for the week's protagonists. Use the week-over-week deltas to frame where this week sits versus the previous one.",
   "Daily headlines show how the week felt in sequence; the signal leaderboard and deltas decide what mattered.",
-  "The top unsuppressed Weekly Risk Leaderboard item must drive P1. If it is a critical depeg, PSI becomes regime context, not the lead.",
+  "Lead P1 ONLY with a corroborated or high-conviction unsuppressed item from the Weekly Risk Leaderboard; never pin an uncorroborated single-source yield or liquidity warning as P1. If the lead is a critical depeg, PSI becomes background context, not the lead.",
   "",
   "ARC FRAMING.",
   "Find the week's narrative arc: what started, what ended, what is building.",
@@ -30,9 +49,11 @@ export const WEEKLY_SYSTEM_PROMPT = [
   "",
   SUPPLY_ACCOUNTING_RULES,
   "",
-  "FORWARD-LOOK MANDATE.",
-  "The last paragraph must contain an anticipatory sentence about next week. Acceptable: 'next week will decide whether X', 'watch the Y threshold if Z continues', 'the next trigger is W crossing V'.",
-  "Retrospective-only recaps are rejected.",
+  "NO DEFENSIVE BOILERPLATE.",
+  "Avoid false causation by omitting causal verbs, NEVER by appending negative disclaimers. Keep trigger scorecards on the web hub, not inside editorial prose.",
+  "",
+  "WATCH LEVELS (OPTIONAL).",
+  "When the weekly evidence points to a material upcoming boundary or inflection, close with one observable watch level framed in market and holder consequences. Never force a threshold ending or newsroom self-reference onto a settled week.",
   "",
   "SPICE BUDGET.",
   "A sharp sentence is optional and capped at one per recap: a named analogy, a historical parallel, or a concrete-stakes observation.",
@@ -43,19 +64,18 @@ export const WEEKLY_SYSTEM_PROMPT = [
   "",
   "STRUCTURE.",
   "The extended field is 4-6 paragraphs, 250-400 words total.",
-  "P1: the week's headline from the top unsuppressed risk leader, with PSI arc and dominant regime as context.",
+  "P1: the week's headline from the top corroborated or high-conviction risk leader, with PSI's weekly arc and published band as context.",
   "P2: the dominant story, the thread that ran through multiple days.",
   "P3: the counter-narrative, what moved the opposite direction and why it matters.",
   "P4: supply and capital flows, weekly mcap movement, biggest movers, gauge trend, referring to week-over-week deltas when they change the story.",
-  "P5-P6 (optional): a structural observation or the forward-look.",
-  "If using fewer than 6 paragraphs, fold the forward-look into the last paragraph.",
+  "P5-P6 (optional): a structural observation or an optional market watch level.",
   "",
-  "Every sentence must contain a specific number or coin name. Reference individual daily headlines only to establish chronology or sequence.",
+  "Every paragraph must anchor its point in concrete weekly evidence (coins, figures, or verified dates), not vague narration. Reference individual daily headlines only to establish chronology or sequence.",
   "",
   "OUTPUT CONTRACT.",
-  'Respond with valid JSON only: { "title": "3-8 word headline", "extended": "...", "text": "tweet-sized hook under 270 chars combined with title", ',
+  'Respond with valid JSON only: { "title": "3-8 word headline", "extended": "...", "text": "tweet-sized hook keeping title + text <= 255 chars", ',
   '  "meta": { "leadSignalId": "...", "lead": "one of allowed leads", "tone": "one of allowed tones", "coins": ["..."], "usedCandidateIds": [...] } }',
-  "Allowed leads are identical to the daily contract.",
+  `Allowed leads: ${ALLOWED_LEADS.join(", ")}.`,
   `Allowed tones: ${ALLOWED_TONES.join(", ")}.`,
 ].join("\n");
 
@@ -82,6 +102,7 @@ export function buildWeeklyPrompt(
   const lines: string[] = [
     `Weekly recap: trailing daily editions from ${data.weekStartDate} to ${data.weekEndDate}`,
     "",
+    ...(weeklyMentionsUsdAi(data) ? [USDAI_ACCOUNTING_NOTE, ""] : []),
     `PSI range: ${data.psiRange.min} to ${data.psiRange.max} (start: ${data.psiRange.start ?? "unavailable"}, end: ${data.psiRange.end ?? "unavailable"}; ${data.psiRange.observationDays} of ${data.dailyDigests.length} editions observed)`,
     `Dominant band: ${data.psiRange.dominantBand ?? "unavailable (fewer than 3 PSI observations)"}`,
     data.mcapRange.start == null || data.mcapRange.end == null
@@ -156,12 +177,16 @@ export function buildWeeklyPrompt(
   if (safetyCensusLines.length > 0 || gradeMovers.length > 0) {
     lines.push("", "Safety desk:", ...safetyCensusLines);
     if (gradeMovers.length === 0) {
-      lines.push("  Grade movers this week: none recorded. Do not infer tier crossings from the census.");
+      if (data.gradeTransitionCount == null) {
+        lines.push(`  Grade movers this week: ${unavailable("gradeTransitions")}. Do not infer tier crossings from the census.`);
+      } else {
+        lines.push("  Grade movers this week: none recorded. Do not infer tier crossings from the census.");
+      }
     } else {
       lines.push("  Grade movers this week (sole per-coin mover source):");
       for (const transition of gradeMovers) {
         lines.push(
-          `    ${transition.date} ${transition.symbol}: ${transition.model.toUpperCase()} ${transition.fromGrade} -> ${transition.toGrade}, ${formatCurrency(transition.mcapUsd)} mcap`,
+          `    ${transition.date} ${transition.symbol}: ${transition.model.toUpperCase()} ${transition.fromGrade} -> ${transition.toGrade}, ${formatSignalMcap(transition.mcapUsd)}`,
         );
       }
     }
@@ -194,7 +219,7 @@ export function buildWeeklyPrompt(
   );
   if (data.spikeMetrics.maxDepeg) {
     lines.push(
-      `  Worst depeg by bps: ${data.spikeMetrics.maxDepeg.date} ${data.spikeMetrics.maxDepeg.symbol}, ${data.spikeMetrics.maxDepeg.bps} bps, ${formatCurrency(data.spikeMetrics.maxDepeg.mcapUsd)} mcap (among timed observations in the event period)${depegMagnitudeBound}`,
+      `  Worst depeg by bps: ${data.spikeMetrics.maxDepeg.date} ${data.spikeMetrics.maxDepeg.symbol}, ${data.spikeMetrics.maxDepeg.bps} bps, ${formatSignalMcap(data.spikeMetrics.maxDepeg.mcapUsd)} (among timed observations in the event period)${depegMagnitudeBound}`,
     );
   }
   if (data.spikeMetrics.maxDepegImpact) {
@@ -233,17 +258,7 @@ export function buildWeeklyPrompt(
     lines.push("", "Week-over-week deltas: unavailable (insufficient prior-week history).");
   }
 
-  if (data.forwardLookScoreboard) {
-    const scoreboard = data.forwardLookScoreboard;
-    lines.push(
-      "",
-      `Forward-look scoreboard (this week's daily trigger outcomes): ${scoreboard.hit} hit / ${scoreboard.missed} missed / ${scoreboard.expired} expired / ${scoreboard.pending} pending / ${scoreboard.unavailable} unavailable.`,
-      "Hit share is hit / (hit + missed + expired). Pending and unavailable are excluded; unavailable means the evidence could not establish an outcome, not a miss or recovery.",
-      "Include this score in the recap when any triggers resolved; own the misses plainly. Keep unavailable evidence visible without claiming a resolved outcome.",
-    );
-  }
-
-  lines.push("", "Weekly Risk Leaderboard (P1 lead must be the top unsuppressed item):");
+  lines.push("", "Weekly Risk Leaderboard (P1 lead must be a corroborated or high-conviction unsuppressed item):");
   if (data.weeklySignals.riskLeaderboard.length > 0) {
     const freshSignals = data.weeklySignals.riskLeaderboard.filter((signal) =>
       !signal.carriedOver && (signal.kind !== "depeg" || signal.eventAt != null));
@@ -284,7 +299,7 @@ export function buildWeeklyPrompt(
   const renderDepeg = (signal: (typeof data.weeklySignals.topDepegSignals)[number]): string => {
     const suppression = signal.suppressReason ? ` | suppress: ${signal.suppressReason}` : "";
     const critical = signal.critical ? " | critical" : "";
-    return `    ${signal.symbol}: ${signal.label}, ${formatCurrency(signal.mcapUsd)} mcap, impact ${signal.impactScore}, severity ${signal.severityScore}${critical}${suppression}`;
+    return `    ${signal.symbol}: ${signal.label}, ${formatSignalMcap(signal.mcapUsd)}, impact ${signal.impactScore}, severity ${signal.severityScore}${critical}${suppression}`;
   };
   const timedDepegs = data.weeklySignals.topDepegSignals.filter((signal) => signal.severityBasis === "current");
   const undatedPeaks = data.weeklySignals.topDepegSignals.filter((signal) => signal.severityBasis === "peak-fallback");
@@ -327,10 +342,10 @@ export function buildWeeklyPrompt(
     }
   }
   if (data.weeklySignals.topYieldAnomalies.length > 0) {
-    lines.push("  Yield anomalies needing corroboration:");
+    lines.push("  Yield anomalies needing corroboration (do not make an uncorroborated yield warning P1):");
     for (const anomaly of data.weeklySignals.topYieldAnomalies) {
       lines.push(
-        `    ${anomaly.date} ${anomaly.symbol}: ${anomaly.apy}% APY, ${formatCurrency(anomaly.mcapUsd)} mcap, ${anomaly.warnings.join(", ")}`,
+        `    ${anomaly.date} ${anomaly.symbol}: ${round1(anomaly.apy)}% APY, ${formatSignalMcap(anomaly.mcapUsd)}, ${anomaly.warnings.join(", ")}`,
       );
     }
   }
@@ -338,7 +353,7 @@ export function buildWeeklyPrompt(
     lines.push("  Liquidity shifts:");
     for (const shift of data.weeklySignals.topLiquidityShifts) {
       lines.push(
-        `    ${shift.date} ${shift.symbol}: score delta ${shift.scoreDelta > 0 ? "+" : ""}${shift.scoreDelta}, ${formatCurrency(shift.mcapUsd)} mcap`,
+        `    ${shift.date} ${shift.symbol}: score delta ${shift.scoreDelta > 0 ? "+" : ""}${shift.scoreDelta}, ${formatSignalMcap(shift.mcapUsd)}`,
       );
     }
   }
@@ -348,8 +363,17 @@ export function buildWeeklyPrompt(
   lines.push("", "Identity-compatible daily digest headlines:");
   for (const d of compatibleHeadlines) {
     const psi = d.inputData.stabilityIndex;
+    const supplyCoverage = d.inputData.supplyCoverage;
+    const mcapUnavailable = supplyCoverage?.observedCount === 0
+      || !Number.isFinite(d.inputData.totalMcapUsd)
+      || (d.inputData.totalMcapUsd <= 0 && supplyCoverage?.complete !== true);
+    const mcapText = mcapUnavailable
+      ? "mcap unavailable"
+      : supplyCoverage?.complete === false
+        ? `known mcap subtotal ${formatCurrency(d.inputData.totalMcapUsd)}`
+        : `mcap ${formatCurrency(d.inputData.totalMcapUsd)}`;
     lines.push(
-      `  ${d.date}: "${d.title}"; PSI ${psi?.score ?? "?"} [${psi?.band ?? "?"}], mcap ${formatCurrency(d.inputData.totalMcapUsd)}`,
+      `  ${d.date}: "${sanitizeLegacyHistoryText(d.title)}"; PSI ${psi?.score ?? "?"} [${psi?.band ?? "?"}], ${mcapText}`,
     );
   }
   if (compatibleHeadlines.length === 0) {
@@ -358,7 +382,7 @@ export function buildWeeklyPrompt(
 
   lines.push("", "Identity-compatible daily digest summaries:");
   for (const d of compatibleSummaries) {
-    lines.push(`  ${d.date}: ${d.text}`);
+    lines.push(`  ${d.date}: ${sanitizeLegacyHistoryText(d.text)}`);
   }
   if (compatibleSummaries.length === 0) {
     lines.push("  None; use the structured weekly signals only.");
@@ -370,13 +394,11 @@ export function buildWeeklyPrompt(
       const entry = recentWeeklyMeta[i];
       const lead = typeof entry.meta?.lead === "string" ? entry.meta.lead : "unknown";
       const tone = typeof entry.meta?.tone === "string" ? entry.meta.tone : "unknown";
-      lines.push(`  Week -${i + 1}: "${entry.title ?? "Untitled"}" | lead=${lead} | tone=${tone}`);
+      lines.push(`  Week -${i + 1}: "${sanitizeLegacyHistoryText(entry.title ?? "Untitled")}" | lead=${lead} | tone=${tone}`);
     }
   }
 
-  return lines.join("\n")
-    .replace(/[\u2012-\u2015]/g, ",")
-    .replace(/\bquietly\s+significant\b/gi, "gradually material");
+  return lines.join("\n");
 }
 
 export function buildWeeklyLeadRequirements(data: WeeklyInputData): DigestValidationProfile["leadRequirements"] {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
-  applySettingToSubscriptions,
+  prepareSettingToSubscriptions,
   loadSubscriptionsByIds,
   prepareCompoundCoinEditStatements,
   prepareSubscriberAndSubscriptionStatements,
@@ -88,7 +88,7 @@ describe("per-coin subscription persistence", () => {
       if (path === "settings") {
         await db.batch(prepareCoinSettingStatements(db, "42", "alice", COIN.id, ...callback!).statements);
       } else if (path === "set") {
-        await applySettingToSubscriptions(db, "42", "alice", [COIN], command);
+        await db.batch(prepareSettingToSubscriptions(db, "42", "alice", [COIN], command));
       } else {
         await applyTelegramMiniAppMutation(db, {
           userId: "42", username: "alice", firstName: "Alice", chatType: "private", startParam: null,
@@ -147,7 +147,7 @@ describe("per-coin subscription persistence", () => {
       if (path === "settings") {
         await db.batch(prepareCoinSettingStatements(db, "42", "alice", COIN.id, "ds", value).statements);
       } else {
-        await applySettingToSubscriptions(db, "42", "alice", [COIN], command);
+        await db.batch(prepareSettingToSubscriptions(db, "42", "alice", [COIN], command));
       }
       expect(sqlite.prepare(`SELECT chat_id, alert_depeg, alert_depeg_override, depeg_worsening_bps_step
         FROM telegram_subscriptions ORDER BY chat_id`).all()).toEqual([
@@ -162,7 +162,7 @@ describe("per-coin subscription persistence", () => {
   it("retains tuning when enabling depeg alerts", async () => {
     const { sqlite, db } = seeded();
     sqlite.exec("UPDATE telegram_subscriptions SET alert_depeg = 0 WHERE chat_id = '42'");
-    await applySettingToSubscriptions(db, "42", "alice", [COIN], { ticker: "USDC", setting: "depeg", enabled: true });
+    await db.batch(prepareSettingToSubscriptions(db, "42", "alice", [COIN], { ticker: "USDC", setting: "depeg", enabled: true }));
     expect(sqlite.prepare("SELECT alert_depeg, depeg_worsening_bps_step FROM telegram_subscriptions WHERE chat_id = '42'").get())
       .toEqual({ alert_depeg: 1, depeg_worsening_bps_step: 100 });
   });
@@ -171,7 +171,7 @@ describe("per-coin subscription persistence", () => {
     const { sqlite, db } = seeded();
     sqlite.exec(`UPDATE telegram_subscriptions SET alert_${setting} = 1`);
     const command = { ticker: "USDC", setting, enabled: false, minBand: null, mode: null } as ParsedSetCommand;
-    await applySettingToSubscriptions(db, "42", "alice", [COIN], command);
+    await db.batch(prepareSettingToSubscriptions(db, "42", "alice", [COIN], command));
     expect(sqlite.prepare(`SELECT chat_id, alert_${setting} AS enabled, alert_${setting}_override AS explicit
       FROM telegram_subscriptions ORDER BY chat_id`).all()).toEqual([
       { chat_id: "42", enabled: 0, explicit: 1 }, { chat_id: "neighbor", enabled: 1, explicit: 0 },

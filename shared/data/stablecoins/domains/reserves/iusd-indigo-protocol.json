@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "ADA-backed Indigo V3 iUSD CDP debt",
-      "pct": 49.816286,
+      "pct": 46.48059,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Cardano ADA and Indigo Protocol",
@@ -17,7 +17,7 @@
     },
     {
       "name": "NIGHT-backed Indigo V3 iUSD CDP debt",
-      "pct": 9.275255,
+      "pct": 11.11509,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "NIGHT token and Indigo Protocol",
@@ -30,22 +30,39 @@
       "liquidityHorizon": "immediate"
     },
     {
-      "name": "USDrf/USDCx PSM collateral and other indexer-uncovered issuance",
-      "pct": 40.908459,
+      "name": "USDCx held in the Indigo iUSD peg-stability module",
+      "pct": 40.800044,
       "risk": "high",
-      "assetClass": "other",
-      "issuerOrObligor": "USDrf (RealFi), USDCx (IOG xReserve bridge of Circle USDC), and Indigo PSM",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "IOG xReserve bridge of Circle USDC (USDCx)",
       "riskFactors": [
         "smart-contract",
         "counterparty",
         "liquidity"
       ],
-      "liquidityHorizon": "unknown"
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "name": "RealFi USDrf held in the Indigo iUSD peg-stability module",
+      "pct": 1.604276,
+      "risk": "high",
+      "coinId": "usdrf-realfi",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "RealFi (USDrf)",
+      "riskFactors": [
+        "smart-contract",
+        "counterparty",
+        "liquidity"
+      ],
+      "liquidityHorizon": "immediate"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-06",
-    "reviewer": "W2B-RESV-EXP-4 reserve renewal 2026-12-06 (Indigo indexer recompute)",
+    "reviewedAt": "2026-12-22",
+    "reviewer": "Pharos on-chain re-read 2026-12-22",
     "confidence": "verified",
     "sources": [
       {
@@ -67,35 +84,36 @@
       {
         "label": "Indigo V3 mainnet system parameters (HTTP 200, fetched 2026-12-06)",
         "url": "https://config.indigoprotocol.io/mainnet/mainnet-system-params-v3.json"
+      },
+      {
+        "label": "Indigo analytics assets endpoint (peg-stability pool balances)",
+        "url": "https://analytics.indigoprotocol.io/api/v3/assets"
+      },
+      {
+        "label": "Circle xReserve supported blockchains (Cardano USDCx asset id, read 2026-12-23)",
+        "url": "https://developers.circle.com/xreserve/references/supported-blockchains-and-domains"
       }
     ],
-    "rationale": "Re-opened 2026-12-06. Indigo's public analytics endpoint returned 680,151.727667 iUSD of indexed CDP debt: 573,392.273970 iUSD on the native ADA branch (the API's empty collateral_asset denotes ADA) across 172 CDPs and 106,759.453697 iUSD on the NIGHT branch across 33 CDPs. Koios asset_info reported total iUSD supply of 1,151,013.685130. Indexed CDP debt therefore covers 680,151.727667 iUSD, represented as 49.816286% ADA and 9.275255% NIGHT after rounding; the 470,861.957463 iUSD residual is 40.908459%. The residual grew materially from 3.3796% on 2026-10-29: indexed CDP debt roughly halved (1,297,485.67 to 680,151.73) while supply fell by about a seventh (1,342,868.81 to 1,151,013.69). Indigo's V3 documentation describes Peg Stabilization Module swaps (for example unlimited USDCx to iUSD) as a non-CDP minting path, but the analytics index exposes no PSM balances, and the API responses do not expose one shared historical ledger point for CDP debt and supply. The residual therefore remains explicitly unresolved rather than normalized away or attributed to PSM stablecoin collateral by inference; its growth is not explained by the reviewed sources.",
-    "compositionBasis": "Indigo analytics iUSD CDP index and Koios iUSD supply fetched 2026-12-06; indexed minted debt attributed by collateral branch, with the residual retained",
-    "compositionAsOf": "2026-12-06",
+    "rationale": "Read on 2026-12-22 at Cardano block 14364099. Iterating the live CDP script outputs gives 591,460.058749 iUSD of debt on the ADA branch across 184 CDPs and 141,438.211929 iUSD on the NIGHT branch across 32 CDPs. The two peg-stability pools hold 519,175.775078 USDCx and 20,414.240590 USDrf. CDP debt plus pool balances equals the Koios total supply of 1,272,488.286346 iUSD to within 0.001 iUSD, so no issuance is left unattributed. An earlier review on 2026-12-06 left 40.908459% unattributed because it read only the CDP index.",
+    "compositionBasis": "Cardano block 14364099 (2026-12-22): minted debt by CDP collateral branch and stablecoin balances of the two iUSD peg-stability pools, as a share of total iUSD supply",
+    "compositionAsOf": "2026-12-22",
     "scope": "full-composition",
-    "knownUnknownExposure": "The 470,861.957463 iUSD residual (40.908459%) is not attributed to individual CDPs; Indigo's PSM is a documented non-CDP minting path for stable pairs such as USDCx, but the analytics index exposes no PSM balances and the residual's composition is unverified.",
-    "knownUnknownExposurePct": 40.908459,
+    "knownUnknownExposure": "No issuance is unattributed at Cardano block 14364099: the USDCx and USDrf pool balances are measured. USDCx is Circle USDC held in xReserve, and USDrf is linked to its tracked RealFi issuer.",
+    "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "ADA-backed Indigo V3 iUSD CDP debt",
-        "pct": 49.816286,
+        "pct": 46.48059,
         "disposition": "untracked-exogenous-asset",
         "rationale": "ADA is the external Cardano collateral asset rather than a Pharos-tracked stablecoin reserve dependency."
       },
       {
         "reserveIndex": 1,
         "reserveName": "NIGHT-backed Indigo V3 iUSD CDP debt",
-        "pct": 9.275255,
+        "pct": 11.11509,
         "disposition": "untracked-exogenous-asset",
         "rationale": "NIGHT is the external Cardano collateral asset rather than a Pharos-tracked stablecoin reserve dependency."
-      },
-      {
-        "reserveIndex": 2,
-        "reserveName": "USDrf/USDCx PSM collateral and other indexer-uncovered issuance",
-        "pct": 40.908459,
-        "disposition": "basket-needs-split",
-        "rationale": "Indigo's PSM is the documented non-CDP minting path for stable pairs, but the indexer exposes no PSM balances and does not attribute the residual to individual positions, so no constituent link is asserted."
       }
     ]
   }

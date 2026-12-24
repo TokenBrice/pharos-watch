@@ -1,3 +1,4 @@
+import { escapeXml } from "./markup-escape";
 import { GRADE_ON_LIGHT_HEX } from "./classification/grade-light-hex";
 import { GRADE_ON_DARK_HEX, GRADE_RADAR_COLORS } from "./classification/grades";
 import { DARK, FROST, PAPER } from "./social-card/tokens";
@@ -53,14 +54,6 @@ export function formatSafetyBadgeIsoDate(isoDate: string): string | undefined {
   return `${day} ${MONTHS[monthIdx]} ${year}`;
 }
 
-function escapeXml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
 
 function gradeToRange(grade: string): ReportCardGradeRange {
   const upper = grade.trim().toUpperCase();

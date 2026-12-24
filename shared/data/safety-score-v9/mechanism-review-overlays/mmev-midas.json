@@ -1,0 +1,91 @@
+{
+  "overlays": [
+    {
+      "_order": 324,
+      "assetId": "mmev-midas",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Midas mMEV product page",
+          "url": "https://midas.app/mmev"
+        },
+        {
+          "label": "Midas docs llms index (transparency/risk entries listed; body CF-walled)",
+          "url": "https://docs.midas.app/llms.txt"
+        },
+        {
+          "label": "CoinGecko product listing",
+          "url": "https://www.coingecko.com/en/coins/midas-mmev"
+        },
+        {
+          "label": "Midas mMEV Final Terms dated 13 February / 17 July 2025 (ISIN CH1423036644)",
+          "url": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/uu3D8USyAPPyq1a6Qy7k/Midas_Final_Terms_mMEV_Update_2025.pdf"
+        },
+        {
+          "label": "Midas mMEV Key Information Document dated 2 February 2026",
+          "url": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/ExalrROLjCG6HOXvhzhn/KID_mMEV.pdf"
+        },
+        {
+          "label": "Midas Issuance & Redemption (instant mode and 1-7 business-day standard queue)",
+          "url": "https://midas-docs.gitbook.io/midas-docs/how-does-it-work/issuance-and-redemption"
+        },
+        {
+          "label": "Midas mMEV token documentation",
+          "url": "https://docs.midas.app/tokens/mmev"
+        }
+      ],
+      "notes": "mMEV: binding Final Terms (13 February / 17 July 2025, ISIN CH1423036644) and KID (2 February 2026) establish a qualified-subordinated holder claim, no deposit protection and no named security-agent layer; lossAbsorption remains weak on that affirmative legal evidence. Source-scoped correction: venueAndCustody was weak solely because Custodian, Security Agent and Token Trustee are n/a with no product-specific account-control evidence. Those clauses do not measure operational custody deficiency; this component is unavailable without favorable quality or renewal of the original August 8 review start. unwindCapacity retains limited contractual/operational posture; hedge reconciliation, funding stress, margin/liquidation and all required metrics remain unavailable.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "mMEV is a Midas NAV liquid-yield token tracking a market-neutral/manager strategy. No reconciled hedge notional or net-delta inventory is public; the Final Terms track NAV of referenced wallet addresses minus a 100bps tracking error and 20% performance fee. Searched: Final Terms (2025-07-17), KID (2026-02-02), docs.midas.app/tokens/mmev (live 2026-07-30), midas.app product page (HTTP 403 Cloudflare at research time). Do not invent policy-1 coverage.",
+          "sourceUrl": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/uu3D8USyAPPyq1a6Qy7k/Midas_Final_Terms_mMEV_Update_2025.pdf"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "No product-specific published excess-margin or overcollateralization figure (NAV feed is not excess collateral). Same search surfaces; Final Terms and KID publish no margin buffer.",
+          "sourceUrl": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/uu3D8USyAPPyq1a6Qy7k/Midas_Final_Terms_mMEV_Update_2025.pdf"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Metric applies to the market-neutral strategy. The recovered Final Terms list Collateral, Security Agent, and Token Trustee as n/a, and neither the terms nor the 2026-02-02 KID publish any insurance fund, junior tranche, funded reserve, or other quantified first-loss pool relative to token supply. The qualified-subordinated holder claim and absent security-agent layer are affirmative adverse evidence for the weak lossAbsorption component; they do not establish a numeric lossAbsorptionShare, so no zero is inferred.",
+          "sourceUrl": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/uu3D8USyAPPyq1a6Qy7k/Midas_Final_Terms_mMEV_Update_2025.pdf"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. The cited mMEV Final Terms identify legal Custodian, Security Agent and Token Trustee as n/a. They do not measure operational venue custody, account-control failure or a custody loss. The prior weak quality inferred a deficiency from absent account-control disclosure. Current whole-book custody controls remain unestablished; retain unavailable without favorable quality or renewal of the original review start.",
+          "sourceUrl": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/uu3D8USyAPPyq1a6Qy7k/Midas_Final_Terms_mMEV_Update_2025.pdf"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The mMEV Final Terms, 2026 KID, token documentation, and product page publish no position-level hedge notionals, long/short inventory, or net-delta reconciliation.",
+          "sourceUrl": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/uu3D8USyAPPyq1a6Qy7k/Midas_Final_Terms_mMEV_Update_2025.pdf"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed mMEV legal and product disclosures contain no funding-rate history, basis-stress scenario, break-even horizon, or quantified adverse-carry test.",
+          "sourceUrl": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/ExalrROLjCG6HOXvhzhn/KID_mMEV.pdf"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed mMEV Final Terms, KID, and token documentation publish no venue-level margin balances, maintenance requirements, liquidation thresholds, or excess-margin calculation.",
+          "sourceUrl": "https://docs.midas.app/tokens/mmev"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

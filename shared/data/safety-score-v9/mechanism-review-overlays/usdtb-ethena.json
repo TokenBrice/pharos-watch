@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 36,
+      "assetId": "usdtb-ethena",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Anchorage Digital Bank Covered Stablecoin Terms (issuer obligation and service-provider asset rights)",
+          "url": "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms"
+        },
+        {
+          "label": "Ethena USDtb documentation (BUIDL-backed stablecoin structure)",
+          "url": "https://docs.usdtb.money/"
+        },
+        {
+          "label": "Anchorage USDtb Reserve Report for May 2026 (Deloitte-examined reserve composition and valuation)",
+          "url": "https://learn.anchorage.com/05.31.26_USDtb_Stablecoin_Attestation_Report_signed.pdf"
+        },
+        {
+          "label": "USDtb mint and redeem documentation (Anchorage-customer-only issuance and redemption)",
+          "url": "https://docs.usdtb.money/mint-and-redeem"
+        }
+      ],
+      "notes": "Merged full entry: preserves the existing weak fund claim and seniority and adds NAV valuation and duration and liquidity. USDtb is an Anchorage Digital Bank N.A. (OCC-chartered national trust bank) stablecoin obligation whose reserves are ~99% BUIDL; it is not itself a BUIDL fund share. Fund claim and seniority stays weak: the Covered Stablecoin Terms state the reserve is held in a South Dakota express trust with ADB as trustee owing fiduciary duties, but expressly deny holders any additional right, title, interest, lien, or claim against any account, asset, or agreement maintained by a service provider, and grant redemption at par only to Clients under the Master Account Agreement. NEW NAV valuation is adequate: the May 31, 2026 USDtb Reserve Report (examined by Deloitte under the AICPA 2025 stablecoin reporting criteria, opinion dated June 26, 2026) values reserves at fair value — $8,697,465 cash plus $1,097,795,395 BUIDL 'at fair value' based on BUIDL's daily fund net asset value — against 1,104,319,744 redeemable tokens ($1,106,492,860 total, $2,173,096 surplus), so the reserve valuation method (third-party fund daily NAV plus cash) and monthly independent examination cadence are documented and independently examined rather than self-asserted. NEW duration and liquidity is adequate: the same examined report establishes that the dominant reserve asset, BUIDL (a tokenized money market fund holding U.S. Treasury bills/notes, cash, and repos), is 'redeemable at NAV through Securitize on a daily basis' and that cash sits in demand deposit accounts at FDIC-insured major commercial banks, a one-day liquidity horizon on effectively the whole reserve, consistent with the terms' par redemption processed with commercially reasonable efforts and the docs' described stablecoin reserve for rapid redemptions. What was NOT established: no WAM or maturity table for BUIDL's underlying portfolio is published in the USDtb report (bounded — only the daily-redemption liquidity horizon is evidenced); no documented loss waterfall for a reserve shortfall, so lossRecoveryDesign remains uncurated; the commercial banks holding cash are unnamed.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "weak"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

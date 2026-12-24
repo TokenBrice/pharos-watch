@@ -1,0 +1,200 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 324,
+      "reviewId": "i25utyb-uty-xsy-6cb88d460d332b773e18-20261011",
+      "assetId": "uty-xsy",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xba515304d8153c4b162dc79f867e152df9c127eb",
+        "controlIds": [
+          "uty-avalanche-base-send-uln",
+          "uty-base-avalanche-send-uln",
+          "uty-base-katana-send-uln",
+          "uty-base-shareoft-adapter-lockbox",
+          "uty-bridge-common-safe",
+          "uty-katana-base-send-uln"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1773327557,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:cbdaa8c11e08206e7cc58546",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:f6ba3d9926e96b81e5a7af4c",
+        "surface:9319e0c0272b031047b9c8ee"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:12d6ea7fe9ac4bf66471f36a",
+        "source:155468842ab94b2bbe104ca5",
+        "source:b560656edcf9df170ce3712e",
+        "source:f9048b780110fd0d2462c53f",
+        "source:46cddd09d596ac96f6a52209",
+        "source:3d4cb90a9f0e3a72c03d1e19",
+        "source:7d1f3664d06b8cd01c785ed6"
+      ]
+    },
+    {
+      "_order": 325,
+      "reviewId": "i25utyb-uty-xsy-e13f49703f3c2f00dccd-20261011",
+      "assetId": "uty-xsy",
+      "scope": {
+        "kind": "control",
+        "routeId": "katana:0xba515304d8153c4b162dc79f867e152df9c127eb",
+        "controlIds": [
+          "uty-base-katana-send-uln",
+          "uty-base-shareoft-adapter-lockbox",
+          "uty-bridge-common-safe",
+          "uty-katana-base-send-uln",
+          "uty-katana-oft-spoke"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1773329316,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:cbdaa8c11e08206e7cc58546",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:f6ba3d9926e96b81e5a7af4c",
+        "surface:1a5b111ec49af67a76155d21"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:46cddd09d596ac96f6a52209",
+        "source:d876207ffe77d82acea96393",
+        "source:b549c01fbf029ed1c449374b",
+        "source:20fe08d9921c47139a982ca6",
+        "source:3d4cb90a9f0e3a72c03d1e19",
+        "source:7d1f3664d06b8cd01c785ed6"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1627,
+      "id": "source:12d6ea7fe9ac4bf66471f36a",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:26:57.300Z",
+        "location": "I25UTYb-uty-vault-paused.json; block 52453554; hash 0xb761e6ccf30c01ca2dda2273f4e489d916dc01d83b20533a3ac19c95a8f62994; timestamp 2026-10-11T05:27:35.000Z; method eth_call; I25UTYb-uty-bridge-paused.json; block 52453554; hash 0xb761e6ccf30c01ca2dda2273f4e489d916dc01d83b20533a3ac19c95a8f62994; timestamp 2026-10-11T05:27:35.000Z; method eth_call",
+        "excerpt": "Exact UTY token paused() false; separate from adapter. Exact ShareOFTAdapter bridgePaused() false; not token vault getter."
+      }
+    },
+    {
+      "_order": 1628,
+      "id": "source:155468842ab94b2bbe104ca5",
+      "value": {
+        "label": "Exact UTY Base displayed logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xba515304d8153c4b162dc79f867e152df9c127eb/logs",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "Recent decoded rows; bounded pagination",
+        "excerpt": "Blockscout explorer address/log tab returned shell; displayed logs API supplies recent Deposit/Transfer rows at block52437287 (2026-10-10T20:25:21Z), bounded page with pagination, not zero historic pause events. Current token paused() false and separate ShareOFTAdapter bridgePaused() false at Base block52453554 (2026-10-11T05:27:35Z) via separate direct successful calls. Combined failed paused batch was not used as a false-state answer. No known exact-control exploit/unbacked mint/theft/stuck/lost supply or unresolved adverse disclosure in named searches; LayerZero provider excludes other OApps from Kelp loss."
+      }
+    },
+    {
+      "_order": 1629,
+      "id": "source:b560656edcf9df170ce3712e",
+      "value": {
+        "label": "Exact adapter emergency ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8b6d04b43b908c5deaa7637c29ab0fbe6e00cc7d",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "ShareOFTAdapter implementation source",
+        "excerpt": "PausableWithPauserAuth exposes bridgePaused(), independently of vault pause."
+      }
+    },
+    {
+      "_order": 1630,
+      "id": "source:f9048b780110fd0d2462c53f",
+      "value": {
+        "label": "Exact UTY proxy first activity",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x8663e9868cb53650fdd9b86e6c21868d0dc386c90e42c1bcef0415e1a2a68e22",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "CreateX deployCreate3; Initialized/Upgraded at block43269105",
+        "excerpt": "2026-03-12T14:59:17Z exact current proxy first activity; null metadata creation hash not used as inception."
+      }
+    },
+    {
+      "_order": 1631,
+      "id": "source:46cddd09d596ac96f6a52209",
+      "value": {
+        "label": "YieldPoint bridge announcements",
+        "url": "https://docs.yieldpoint.io/protocol/integration/bridge-operations",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "Official bridge integration page; searched YieldPoint/X/Paragraph UTY+bridge+Base+Avalanche+Katana announcements",
+        "excerpt": "Official docs describe Base ShareOFTAdapter lockbox and Avalanche/Katana OFTExtended spokes, independent bridge/vault pause controls. Retrieved YieldPoint announcements and predecessor X/blog searches identify no UTY-specific exploit/pause notice; no exhaustive archive assertion."
+      }
+    },
+    {
+      "_order": 1633,
+      "id": "source:d876207ffe77d82acea96393",
+      "value": {
+        "label": "Exact verified Katana emergency ABI",
+        "url": "https://katanascan.com/address/0x4ef498786e9c7dd58ccdd04e8ed0aebd1c764f72#code",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "Verified OFTExtended implementation ABI/source; as displayed06:19:22UTC",
+        "excerpt": "Owner/peer/delegate/upgrade interfaces; neither paused() nor bridgePaused() exists; no exposed pause state required to pin."
+      }
+    },
+    {
+      "_order": 1634,
+      "id": "source:b549c01fbf029ed1c449374b",
+      "value": {
+        "label": "Exact Katana displayed activity",
+        "url": "https://katanascan.com/address/0xba515304d8153c4b162dc79f867e152df9c127eb",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "All25 displayed transactions; #events rendering caveat retained",
+        "excerpt": "Exact Katana address page as displayed Oct11 06:12:55 UTC lists25 total ordinary delegate/ownership/send/transfer transactions. #events returned same transaction listing, not event-topic table, so no zero-emergency-event or lifetime census assertion. Verified OFTExtended implementation ABI at 0x4ef498786e9c7dd58ccdd04e8ed0aebd1c764f72 exposes no paused()/bridgePaused() getter; failed cached paused() call is a revert, not a false result. No exposed emergency boolean to fabricate; source includes ordinary configurable peers/upgrades. Named issuer/tracker/provider searches identify no exact-control known incident or active suspension; LayerZero Kelp report excludes other OApps/channels."
+      }
+    },
+    {
+      "_order": 1635,
+      "id": "source:20fe08d9921c47139a982ca6",
+      "value": {
+        "label": "Exact Katana first activity",
+        "url": "https://katanascan.com/tx/0xb7768902efed52a37e7e2d316a041b8421f36fa4e2192f6f0b6422df5355bd52",
+        "observedAt": "2026-10-11T01:46:20Z",
+        "location": "Successful creation; block26586505 lists exact UTY contract",
+        "excerpt": "2026-03-12T15:28:36Z"
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 846,
+      "id": "surface:cbdaa8c11e08206e7cc58546",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.yieldpoint.io/protocol/integration/bridge-operations",
+        "finding": "Official docs describe Base ShareOFTAdapter lockbox and Avalanche/Katana OFTExtended spokes, independent bridge/vault pause controls. Retrieved YieldPoint announcements and predecessor X/blog searches identify no UTY-specific exploit/pause notice; no exhaustive archive assertion."
+      }
+    },
+    {
+      "_order": 848,
+      "id": "surface:9319e0c0272b031047b9c8ee",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xba515304d8153c4b162dc79f867e152df9c127eb/logs",
+        "finding": "Blockscout explorer address/log tab returned shell; displayed logs API supplies recent Deposit/Transfer rows at block52437287 (2026-10-10T20:25:21Z), bounded page with pagination, not zero historic pause events. Current token paused() false and separate ShareOFTAdapter bridgePaused() false at Base block52453554 (2026-10-11T05:27:35Z) via separate direct successful calls. Combined failed paused batch was not used as a false-state answer. No known exact-control exploit/unbacked mint/theft/stuck/lost supply or unresolved adverse disclosure in named searches; LayerZero provider excludes other OApps from Kelp loss."
+      }
+    },
+    {
+      "_order": 849,
+      "id": "surface:1a5b111ec49af67a76155d21",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://katanascan.com/address/0xba515304d8153c4b162dc79f867e152df9c127eb",
+        "finding": "Exact Katana address page as displayed Oct11 06:12:55 UTC lists25 total ordinary delegate/ownership/send/transfer transactions. #events returned same transaction listing, not event-topic table, so no zero-emergency-event or lifetime census assertion. Verified OFTExtended implementation ABI at 0x4ef498786e9c7dd58ccdd04e8ed0aebd1c764f72 exposes no paused()/bridgePaused() getter; failed cached paused() call is a revert, not a false result. No exposed emergency boolean to fabricate; source includes ordinary configurable peers/upgrades. Named issuer/tracker/provider searches identify no exact-control known incident or active suspension; LayerZero Kelp report excludes other OApps/channels."
+      }
+    }
+  ]
+}

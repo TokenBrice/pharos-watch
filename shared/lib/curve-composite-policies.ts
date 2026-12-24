@@ -671,10 +671,6 @@ export const CURVE_R3_METAPOOL_POLICIES = [
   CURVE_TUSD_AM3CRV_METAPOOL_POLICY,
 ] as const satisfies readonly CurveMetapoolPolicy[];
 
-export const CURVE_R3_METAPOOL_POOL_IDENTITIES = CURVE_R3_METAPOOL_POLICIES.map(
-  (policy) => [policy.chain, policy.poolAddress] as const,
-);
-
 const POLICIES: readonly CurveCompositePoolPolicy[] = [
   CURVE_DOLA_SUSDE_RATE_BEARING_POLICY,
   CURVE_USD1_METAPOOL_POLICY,

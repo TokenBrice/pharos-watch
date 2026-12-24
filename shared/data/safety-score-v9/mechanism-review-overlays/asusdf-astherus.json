@@ -1,0 +1,83 @@
+{
+  "overlays": [
+    {
+      "_order": 320,
+      "assetId": "asusdf-astherus",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Aster 'mint asUSDF' documentation (asUSDF is the staking wrapper of USDF on Aster Earn; no separate strategy layer)",
+          "url": "https://docs.asterdex.com/product/aster-earn/mint-asusdf"
+        },
+        {
+          "label": "Aster USDF FAQs (withdrawals subject to a T+1 hour waiting period)",
+          "url": "https://docs.asterdex.com/usdf-stablecoin/overview/faqs.md"
+        },
+        {
+          "label": "Aster official smart-contract inventory (asUSDF token 0x917af46b... and asUSDF minting contract 0xdb57a53c...)",
+          "url": "https://docs.asterdex.com/overview/smart-contracts"
+        },
+        {
+          "label": "Pinned Astherus asUSDFEarn reference source (deposit-USDF-then-mint-shares path; no free-mint route)",
+          "url": "https://github.com/astherus-contract/ass-usdf-earn-contract/blob/752903309d775b12d6583c879d1f64db88e051ee/contracts/asUSDFEarn.sol"
+        },
+        {
+          "label": "Pinned eth_call reads of the asUSDFEarn wrapper USDF balance, asUSDF totalSupply, and upstream USDF totalSupply at BSC block 112517992 via this public RPC endpoint",
+          "url": "https://bsc-rpc.publicnode.com"
+        },
+        {
+          "label": "Aster Fund Custody & Risk Management (Ceffu, MirrorX/Binance, T+1 settlement, funding and liquidation risks)",
+          "url": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        }
+      ],
+      "notes": "Measured on BNB Chain at pinned block 112517992 (2026-07-27T22:57:31Z, hash 0xc68417d2a0ff3b2bb6fe650832259fd0e1f3cc1f8fdc6a062f14a3fae31e429d) via bsc-rpc.publicnode.com; journaled in the wave-8 packet draft journal 2026-07-27-asusdf-wrapper-block-112517992.json. The asUSDFEarn wrapper contract (0xdb57a53c..., itemized in Aster's official contract inventory) held 3,480,167.37079955 USDF against asUSDF totalSupply() of 3,268,199.9317093217, an implied wrapper NAV of 1.064858 USDF per asUSDF (>= 1, consistent with the documented NAV-accreting design); ERC-4626 convertToAssets(1e18) and totalAssets() reverted, so the wrapper is not ERC-4626 and the NAV is derived from the pinned balance/supply reads. Upstream USDF totalSupply at the same block was 111,986,088.07905471. The wrapper itself runs no hedge, posts no margin, and maintains no loss-absorption pool: those layers exist only at the upstream USDF mechanism, whose issuer publishes no reconciled hedge notionals, margin figures, or insurance/reserve fund (see the usdf-astherus review), so all three sdn metrics are honestly recorded as unavailable rather than not-applicable, keeping the nondisclosure signal attributed to the Aster evidence gap. venueAndCustody is graded limited under D3 at the wrapper layer: Aster's official contract inventory itemizes the wrapper contract, the issuer-pinned exact-match source shows shares mint only against deposited USDF, and the pinned on-chain reads verify the wrapper holds the full USDF backing of outstanding shares at NAV >= 1; the grade does not go higher because no independent attestation exists and the wrapper's UUPS admin (six-hour timelock behind a 4-of-7 Safe) can change custody logic. All other components are omitted (bounded-unknown) for lack of itemized evidence. The current Aster risk page names Ceffu custody and Binance execution through MirrorX, states 1:1 delegated balances remain at Ceffu, documents T+1 settlement, and expressly discusses negative funding and liquidation monitoring. Those affirmative but issuer-only controls support limited funding/basis stress, margin/liquidation, and unwind capacity. Hedge reconciliation remains unavailable because no position-level notionals or net delta are published; loss absorption remains unavailable because no funded first-loss layer is disclosed. The reviewed sources do not disclose a funded wrapper or upstream USDF insurance reserve or quantified first-loss layer; nondisclosure does not establish that none exists.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "asUSDF is a pure staking wrapper over USDF; the delta-neutral hedge exists only at the upstream USDF layer, whose issuer publishes no reconciled hedge notionals or net delta (searched the Aster USDF/asUSDF documentation set and product surface; no transparency or attestation API exists).",
+          "sourceUrl": "https://docs.asterdex.com/product/aster-earn/mint-asusdf"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The wrapper posts no margin of its own; margin for the upstream Binance delta-neutral positions is an Aster/Ceffu-layer quantity for which no balances or maintenance requirements are published anywhere in the Aster documentation set.",
+          "sourceUrl": "https://docs.asterdex.com/product/aster-earn/mint-asusdf"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "The reviewed sources do not disclose a funded wrapper or upstream USDF insurance reserve or quantified first-loss layer; nondisclosure does not establish that none exists.",
+          "sourceUrl": "https://docs.asterdex.com/product/aster-earn/mint-asusdf"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Aster describes matched spot and perpetual positions but publishes no pinned position notionals, asset-by-asset long/short inventory, or net-delta reconciliation for USDF/asUSDF.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Aster USDF/asUSDF custody, risk, FAQ, and minting documentation does not identify a funded insurance reserve, junior tranche, binding treasury backstop, or other quantified first-loss layer.",
+          "sourceUrl": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management"
+        }
+      }
+    }
+  ]
+}

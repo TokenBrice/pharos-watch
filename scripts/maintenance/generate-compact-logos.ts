@@ -27,7 +27,7 @@ import {
 } from "node:fs";
 import { basename, dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "../..");
@@ -292,9 +292,11 @@ export async function checkCompactLogos(
 }
 
 async function main(): Promise<void> {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { check: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, "Usage: npm run logos:compact -- [--check]")) return;
   const paths = defaultCompactLogoPaths();
 
-  if (process.argv.includes("--check")) {
+  if (values.check) {
     const result = await checkCompactLogos(paths);
     if (!result.ok) {
       for (const problem of result.problems) {
@@ -328,6 +330,4 @@ async function main(): Promise<void> {
   console.log(`Map written to: ${paths.mapPath}`);
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void main();
-}
+runDirectCli(import.meta.url, main);

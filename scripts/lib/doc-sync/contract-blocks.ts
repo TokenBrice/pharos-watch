@@ -29,9 +29,25 @@ import {
 } from "@shared/lib/liquidity-score-weights";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { PSI_COMPONENT_LIMITS } from "@shared/lib/psi-policy";
+import {
+  PYS_APY_SANITY_MAX,
+  PYS_BENCHMARK_SPREAD_WEIGHT,
+  PYS_DEFAULT_SAFETY_SCORE,
+  PYS_MAX_SOURCE_RISK_PENALTY,
+  PYS_RISK_PENALTY_EXPONENT,
+  PYS_RISK_PENALTY_FLOOR,
+  PYS_SUSTAINABILITY_FLOOR,
+} from "@shared/lib/yield-scoring";
+import { EXIT_ROUTE_SCORING_TABLES } from "@shared/lib/exit-route-scoring";
+import { ENDPOINT_DEFINITIONS } from "@shared/lib/api-endpoints/definitions";
+import { DYNAMIC_ENDPOINT_DESCRIPTORS } from "@shared/lib/api-endpoints/dynamic";
+import { DYNAMIC_API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { QUALITY_MULTIPLIERS } from "@shared/lib/dex-quality-multipliers";
 import { FRESHNESS_RATIOS, getCacheHealthyMaxRatio, getCacheRatioThresholds, STATUS_BLACKLIST_THRESHOLDS } from "@shared/lib/status-thresholds";
 import { METHODOLOGY_MANIFEST } from "./methodology-manifest";
 import { read } from "./shared";
+import { parseMarkdownSections } from "../doc-markdown.mts";
 import { assignmentKey, buildAssignmentMap, parseAssignments } from "../wrangler-toml.mjs";
 
 export interface DocContractBlock {
@@ -89,18 +105,181 @@ const methodologyBlocks: readonly DocContractBlock[] = METHODOLOGY_MANIFEST.map(
   value: `\`${entry.expectedLabel}\``,
 }));
 
+const v10Policy = V9_CANDIDATE_POLICY_V1.policy.semantic;
+const v10Formula = v10Policy.formula;
+const pillarOrder = ["backing", "exit", "control"] as const;
+const displayGrade = (grade: string) => grade.replace("-", "−");
+const percentOfBps = (value: number) => `${value / 100}%`;
+
+function gradeBands(): string {
+  const thresholds = [...v10Formula.gradeThresholds].sort((left, right) => right.minScore - left.minScore);
+  return `**${thresholds.map(({ grade, minScore }, index) =>
+    `${displayGrade(grade)} ${minScore}–${index === 0 ? 100 : thresholds[index - 1].minScore - 1}`).join("; ")}**`;
+}
+
+function onlyTrackRecordCeiling(): { maxMonthsExclusive: number; limit: number } {
+  if (v10Formula.trackRecordCeilings.length !== 1) throw new Error("report-cards: expected one track-record ceiling");
+  return v10Formula.trackRecordCeilings[0];
+}
+
 const reportCardBlocks: readonly DocContractBlock[] = [
   {
     id: "report-cards-active-model",
     file: "docs/report-cards.md",
     value: `\`v${SAFETY_SCORE_METHODOLOGY_VERSION.split(".")[0]}\``,
   },
-  ...Object.entries(V9_CANDIDATE_POLICY_V1.policy.semantic.formula.pillarWeights).map(([pillar, weight]) => ({
+  ...Object.entries(v10Formula.pillarWeights).map(([pillar, weight]) => ({
     id: `report-cards-${pillar}-pillar-weight`,
     file: "docs/report-cards.md",
     value: percentage(weight),
   })),
+  ...([
+    ["report-cards-unknown-quality-c", pillarOrder.map((pillar) => v10Policy.unknownQuality[pillar].C).join("/")],
+    ["report-cards-unknown-quality-u", pillarOrder.map((pillar) => v10Policy.unknownQuality[pillar].U).join("/")],
+    ["report-cards-pillar-weight-triplet", pillarOrder.map((pillar) => Math.round(v10Formula.pillarWeights[pillar] * 100)).join("/")],
+    ["report-cards-compensability", `\`Q = m + ${v10Formula.compensabilityHeadroom} × tanh((M − m)/${v10Formula.compensabilityHeadroom})\``],
+    ["report-cards-peg-exponent", String(v10Formula.pegExponent).replace(/^0\./, ".")],
+    ["report-cards-grade-bands", gradeBands()],
+    ["report-cards-active-depeg-caps", [...v10Formula.activeDepegCaps]
+      .sort((left, right) => left.minimumBps - right.minimumBps)
+      .map(({ minimumBps, limit }) => `≥${percentOfBps(minimumBps)}→${limit}`).join("/")],
+    ["report-cards-track-record-ceiling", `known age<${onlyTrackRecordCeiling().maxMonthsExclusive}m→${onlyTrackRecordCeiling().limit}`],
+    ["report-cards-speculative-credit-limit", `speculative-credit→${v10Formula.speculativeCreditResidualLimit}`],
+    ["report-cards-realized-loss-limits", `≥25%→${v10Formula.realizedHolderLoss.initialLimits.severe}, ≥1%→${v10Formula.realizedHolderLoss.initialLimits.offPeg}`],
+    ["report-cards-realized-loss-window", `held${v10Formula.realizedHolderLoss.holdDays}d then relaxing to100 at${v10Formula.realizedHolderLoss.holdDays + v10Formula.realizedHolderLoss.recoveryDays}d`],
+  ] as const).map(([id, value]) => ({ id, file: "docs/report-cards.md", value })),
 ];
+
+const psiBlocks: readonly DocContractBlock[] = [
+  ["psi-severity-range", `0–${PSI_COMPONENT_LIMITS.severity}`],
+  ["psi-breadth-range", `0–${PSI_COMPONENT_LIMITS.breadth}`],
+  ["psi-stress-breadth-range", `0–${PSI_COMPONENT_LIMITS.stressBreadth}`],
+  ["psi-trend-range", `−${PSI_COMPONENT_LIMITS.trend} to +${PSI_COMPONENT_LIMITS.trend}`],
+].map(([id, value]) => ({ id, file: "docs/stability-index.md", value }));
+
+const yieldBlocks: readonly DocContractBlock[] = [
+  {
+    id: "yield-pys-formula",
+    file: "docs/yield-intelligence.md",
+    value: [
+      "\n```",
+      "benchmarkSpread     = apy30d - benchmarkRate",
+      "hurdleRebase        = usdBenchmarkRate - benchmarkRate          (0 for USD-currency rows or either missing rate)",
+      `effectiveYield      = max(0, apy30d + benchmarkSpread * ${PYS_BENCHMARK_SPREAD_WEIGHT} + hurdleRebase)`,
+      `sourceRiskPenalty   = clamp(sourceRisk.sourceRiskPenalty ?? 1, 1, ${PYS_MAX_SOURCE_RISK_PENALTY})`,
+      "rowUtility          = effectiveYield / sourceRiskPenalty",
+      `riskPenalty         = max(${PYS_RISK_PENALTY_FLOOR}, (101 - safetyScore) / 20)`,
+      `yieldEfficiency     = rowUtility / (riskPenalty ^ ${PYS_RISK_PENALTY_EXPONENT})`,
+      `sustainabilityMult  = max(${PYS_SUSTAINABILITY_FLOOR}, 1.0 - apyVarianceScore)           (unavailable when variance is unmeasured)`,
+      "PYS                 = clamp(round(yieldEfficiency * sustainabilityMult * scalingFactor), 0, 100)",
+      "```\n",
+    ].join("\n"),
+  },
+  { id: "yield-pys-apy-sanity-max", file: "docs/yield-intelligence.md", value: `\`PYS_APY_SANITY_MAX\` (${PYS_APY_SANITY_MAX})` },
+  { id: "yield-pys-default-safety", file: "docs/yield-intelligence.md", value: `\`PYS_DEFAULT_SAFETY_SCORE\` (${PYS_DEFAULT_SAFETY_SCORE})` },
+];
+
+const titleCase = (key: string) => key.replace(/([A-Z])/g, " $1").replace(/^./, (first) => first.toUpperCase());
+
+const exitBlocks: readonly DocContractBlock[] = [{
+  id: "exit-route-scoring-constants",
+  file: "docs/redemption-backstops.md",
+  value: [
+    "\n| Component | Weight |",
+    "| --- | ---: |",
+    ...Object.entries(EXIT_ROUTE_SCORING_TABLES.componentWeights).map(([key, weight]) => `| ${titleCase(key)} | ${percentage(weight)} |`),
+    "",
+    `Same-notional requests use the $${EXIT_ROUTE_SCORING_TABLES.request.notionalGridUsd.map((usd) => usd >= 1_000_000 ? `${usd / 1_000_000}M` : `${usd / 1_000}K`).join("/$")} grid `
+      + `(reference $${EXIT_ROUTE_SCORING_TABLES.request.referenceNotionalUsd / 1_000_000}M), at most ${EXIT_ROUTE_SCORING_TABLES.request.maxCostBps} bps all-in cost `
+      + `and a ${EXIT_ROUTE_SCORING_TABLES.request.settlementHorizonSec}-second settlement horizon. `
+      + `Route-family caps: ${Object.entries(EXIT_ROUTE_SCORING_TABLES.routeFamilyCaps).map(([family, cap]) => `\`${family.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}\` ${cap}`).join(", ")}; `
+      + `unbounded physical delivery caps at ${EXIT_ROUTE_SCORING_TABLES.unboundedDeliveryCap}.\n`,
+  ].join("\n"),
+}];
+
+/** Each documented multiplier row binds to one or more equal-valued source keys. */
+const QUALITY_MULTIPLIER_ROWS: readonly (readonly [id: string, keys: readonly string[]])[] = [
+  ["curve-stableswap-high-a", ["curve-stableswap-high-a"]],
+  ["curve-stableswap", ["curve-stableswap"]],
+  ["curve-cryptoswap", ["curve-cryptoswap"]],
+  ["uniswap-v3-1bp", ["uniswap-v3-1bp"]],
+  ["uniswap-v3-5bp", ["uniswap-v3-5bp"]],
+  ["uniswap-v3-30bp", ["uniswap-v3-30bp"]],
+  ["fluid-dex", ["fluid-dex"]],
+  ["aerodrome-stable", ["aerodrome-stable", "aero-stable"]],
+  ["aerodrome-volatile", ["aerodrome-volatile", "aero-volatile"]],
+  ["balancer-stable", ["balancer-stable"]],
+  ["balancer-weighted", ["balancer-weighted"]],
+  ["raydium-clmm", ["raydium-clmm"]],
+  ["raydium-amm", ["raydium-amm"]],
+  ["orca-whirlpool", ["orca-whirlpool"]],
+  ["meteora-dlmm", ["meteora-dlmm"]],
+  ["pancakeswap-v3-1bp", ["pancakeswap-v3-1bp"]],
+  ["pancakeswap-v3-5bp", ["pancakeswap-v3-5bp"]],
+  ["pancakeswap-v3-25bp", ["pancakeswap-v3-25bp"]],
+  ["pancakeswap-v3-30bp", ["pancakeswap-v3-30bp"]],
+  ["pancakeswap-v3-100bp", ["pancakeswap-v3-100bp"]],
+  ["aerodrome-slipstream-1bp", ["aerodrome-slipstream-1bp", "aero-slipstream-1bp"]],
+  ["aerodrome-slipstream-5bp", ["aerodrome-slipstream-5bp", "aero-slipstream-5bp"]],
+  ["aerodrome-slipstream-30bp", ["aerodrome-slipstream-30bp", "aerodrome-slipstream-100bp", "aero-slipstream-30bp", "aero-slipstream-100bp"]],
+  ["velodrome-slipstream-1bp", ["velodrome-slipstream-1bp"]],
+  ["velodrome-slipstream-5bp", ["velodrome-slipstream-5bp"]],
+  ["velodrome-slipstream-30bp", ["velodrome-slipstream-30bp", "velodrome-slipstream-100bp"]],
+  ["generic", ["generic"]],
+];
+
+function qualityMultiplier(keys: readonly string[]): string {
+  const values = new Set(keys.map((key) => {
+    const value = QUALITY_MULTIPLIERS[key];
+    if (value === undefined) throw new Error(`QUALITY_MULTIPLIERS: missing ${key}`);
+    return value;
+  }));
+  if (values.size !== 1) throw new Error(`QUALITY_MULTIPLIERS: documented row ${keys.join(", ")} has diverging values`);
+  const [value] = values;
+  return `${Number.isInteger(value) ? value.toFixed(1) : value}x`;
+}
+
+const qualityMultiplierBlocks: readonly DocContractBlock[] = QUALITY_MULTIPLIER_ROWS.map(([id, keys]) => ({
+  id: `liquidity-quality-${id}`,
+  file: "docs/dex-liquidity.md",
+  value: qualityMultiplier(keys),
+}));
+
+const ADMIN_REFERENCE = "docs/api-reference-admin.md";
+
+function dynamicAdminRoutes(): string[] {
+  return DYNAMIC_ENDPOINT_DESCRIPTORS.filter((descriptor) => descriptor.adminRequired).flatMap((descriptor) => {
+    const template = Object.values(DYNAMIC_API_PATHS).find(({ pattern }) => pattern.source === descriptor.pattern.source)?.template;
+    if (!template) throw new Error(`admin route index: no path template for ${descriptor.key}`);
+    return descriptor.methods.map((method) => `${method} ${template}`);
+  });
+}
+
+/** Every admin route links to its documented heading; an undocumented route fails generation. */
+const adminRouteIndexCache = new Map<string, string>();
+
+function renderAdminRouteIndex(document: string): string {
+  const cached = adminRouteIndexCache.get(document);
+  if (cached !== undefined) return cached;
+  const { lines, sections } = parseMarkdownSections(document);
+  const headings = [...sections].flatMap(([id, range]) => {
+    const route = /^###\s+`([A-Z]+ \/[^`]*)`\s*$/.exec(lines[range.startLine])?.[1];
+    return route ? [[route, id] as const] : [];
+  });
+  const routes = [
+    ...ENDPOINT_DEFINITIONS.filter((endpoint) => endpoint.adminRequired)
+      .flatMap((endpoint) => endpoint.methods.map((method) => `${method} ${endpoint.path}`)),
+    ...dynamicAdminRoutes(),
+  ].sort((left, right) => left.split(" ")[1].localeCompare(right.split(" ")[1]) || left.localeCompare(right));
+  const index = `\n${routes.map((route) => {
+    const matches = headings.filter(([heading]) => heading === route || heading.startsWith(`${route}?`));
+    if (matches.length === 0) throw new Error(`${ADMIN_REFERENCE}: no ### \`${route}\` heading for admin route`);
+    return `- ${matches.map(([heading, id]) => `[${heading}](#${id})`).join(" · ")}`;
+  }).join("\n")}\n`;
+  adminRouteIndexCache.set(document, index);
+  return index;
+}
+
 
 const depegBlocks: readonly DocContractBlock[] = [
   ["depeg-threshold-usd", bps(DEPEG_THRESHOLD_BPS)],
@@ -192,7 +371,7 @@ const safetyProducer = getPublicProducerGraceBudget(PUBLIC_PRODUCER_INTERVAL_SEC
 const freshnessBlocks: readonly DocContractBlock[] = [
   {
     id: "yield-publication-freshness-bands",
-    file: "docs/yield-intelligence.md",
+    file: "docs/process/yield-intelligence-appendix.md",
     value: `fresh through ${integer(yieldBudget * yieldBands.degraded)} seconds, degraded through ${integer(yieldBudget * yieldBands.stale)} seconds, then stale.`,
   },
   {
@@ -251,6 +430,10 @@ const freshnessBlocks: readonly DocContractBlock[] = [
 export const DOC_CONTRACT_BLOCKS: readonly DocContractBlock[] = [
   ...methodologyBlocks,
   ...reportCardBlocks,
+  ...psiBlocks,
+  ...yieldBlocks,
+  ...exitBlocks,
+  ...qualityMultiplierBlocks,
   ...depegBlocks,
   ...dewsSignalBlocks,
   ...dewsThreatBandBlocks,
@@ -299,6 +482,10 @@ export function getDocContractRegions(readDocument: typeof read = read): DocCont
     id: "worker-runtime-limits",
     file: "docs/worker-infrastructure.md",
     value: renderWorkerRuntimeSnippet(readDocument("worker/wrangler.toml")),
+  }, {
+    id: "admin-route-index",
+    file: ADMIN_REFERENCE,
+    value: renderAdminRouteIndex(readDocument(ADMIN_REFERENCE)),
   }].map((block) => ({
     id: block.id,
     file: block.file,

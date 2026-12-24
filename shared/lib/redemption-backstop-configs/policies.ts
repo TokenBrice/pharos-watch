@@ -235,6 +235,14 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
+    stablecoinId: "ousd-origin-protocol",
+    reason:
+      "The Origin vault producer reports the Vault's idle USDC balance with no settlement delay. OUSD redemption is an asynchronous withdrawal queue funded from strategies, and idle USDC is reserved for earlier requests first, so the balance is reserve evidence and not immediate capacity for the configured queued route.",
+    owner: POLICY_OWNER,
+    reviewedAt: "2026-12-22",
+  },
+  {
+    kind: "unused-live-redemption-telemetry",
     stablecoinId: "usdat-saturn",
     reason:
       "USDat's MultiMint hub measures PYUSDx and USDC collateral. Hub balances cannot establish same-notional throughput, fees or availability on the separate USDC holder order rail. Reject unbound telemetry while retaining adverse pause signals.",

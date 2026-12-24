@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { DEPENDENCY_ROLE_LABELS } from "@shared/lib/classification";
 import { formatCurrency } from "@shared/lib/format";
+import { pluralize } from "@shared/lib/plural";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
@@ -20,10 +21,6 @@ import { ShowAllToggle } from "./disclosure-toggles";
 import { DETAIL_MODULE_TITLE_CLASS } from "./section-title-class";
 
 const PREVIEW_COUNT = 6;
-
-function plural(count: number, noun: string): string {
-  return `${count} ${count === 1 ? noun : `${noun}s`}`;
-}
 
 function isoDate(epochSec: number | null): string | null {
   return epochSec === null ? null : new Date(epochSec * 1000).toISOString().slice(0, 10);
@@ -77,9 +74,9 @@ interface SummaryCell {
 /** How each relationship reads in the dependents breakdown ("46 as collateral · 35 wrappers"). */
 const RELATIONSHIP_BREAKDOWN: Readonly<Record<PublishedCollateralUsageEntry["relationshipType"], (count: number) => string>> = {
   collateral: (count) => `${count} as collateral`,
-  wrapper: (count) => plural(count, "wrapper"),
+  wrapper: (count) => pluralize(count, "wrapper"),
   mechanism: (count) => `${count} via mechanism`,
-  "serial-claim": (count) => plural(count, "serial claim"),
+  "serial-claim": (count) => pluralize(count, "serial claim"),
 };
 
 /**
@@ -114,7 +111,7 @@ export function DependencySummary({ symbol, context, usage, marketCapAsOf }: {
       key: "dependents",
       label: `Depend on ${symbol}`,
       value: String(dependentCount),
-      sub: breakdown || plural(dependentCount, "direct dependent"),
+      sub: breakdown || pluralize(dependentCount, "direct dependent"),
     }, {
       key: "exposure",
       label: "Known direct exposure",
@@ -142,8 +139,8 @@ export function DependencySummary({ symbol, context, usage, marketCapAsOf }: {
         : null;
   const caveats = [
     // When no dependent has a market cap the "unavailable" cell already says so.
-    exposureKnown && excludedCount > 0 ? `${plural(excludedCount, "dependent")} without a market cap ${excludedCount === 1 ? "is" : "are"} left out of the exposure total.` : null,
-    exposureKnown && direct!.unknownShareEdgeCount > 0 ? `${plural(direct!.unknownShareEdgeCount, "link")} ${direct!.unknownShareEdgeCount === 1 ? "has" : "have"} an unknown share, so the exposure total is incomplete.` : null,
+    exposureKnown && excludedCount > 0 ? `${pluralize(excludedCount, "dependent")} without a market cap ${excludedCount === 1 ? "is" : "are"} left out of the exposure total.` : null,
+    exposureKnown && direct!.unknownShareEdgeCount > 0 ? `${pluralize(direct!.unknownShareEdgeCount, "link")} ${direct!.unknownShareEdgeCount === 1 ? "has" : "have"} an unknown share, so the exposure total is incomplete.` : null,
     direct?.integrityFlag ? "A dependent's published backing shares add up to more than 100%, so the exposure total is incomplete." : null,
     absence,
   ].filter((line): line is string => line !== null);

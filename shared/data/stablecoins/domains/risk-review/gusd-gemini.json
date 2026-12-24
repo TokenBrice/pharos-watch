@@ -8,7 +8,7 @@
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x056fd409e1d7a124bd7017459dfea2f387b6d5cd"
       },
       {
-        "label": "Active GUSD implementation verified source: delegated sweep",
+        "label": "Pre-V1.1 GUSD implementation verified source (replaced 2026-10-20): delegated sweep",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6704ba24b8640bccee6bf2fd276a6a1b8edf4ade"
       },
       {
@@ -82,7 +82,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Canonical home deployment: GUSD is issued by Gemini on Ethereum (verified mint-authority review 2026-07-15: limited-printer EOA plus 2-of-3 issuance/upgrade custodians).",
+        "reviewNote": "Canonical home deployment: GUSD is issued by Gemini on Ethereum. A limited-printer EOA mints up to the on-chain ceiling, and single issuance and upgrade custodian EOAs can raise it or replace the token logic with no delay.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [

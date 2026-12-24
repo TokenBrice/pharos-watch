@@ -24,7 +24,7 @@ import { deriveSyncBlacklistStatus } from "./blacklist/sync-support";
 import { shouldAttemptFetch } from "../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../lib/constants";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import { getOldestBlacklistSuccessAt } from "./blacklist/state";
+import { getOldestBlacklistSuccessAt } from "../lib/blacklist/state";
 import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS, scanBlacklistConfigs } from "./blacklist/config-scan";
 import type { DwellirNativeCapability } from "../lib/dwellir-native";
 import { refreshBlacklistAmountRepairQueue } from "../lib/blacklist/amount-repair-queue";

@@ -80,6 +80,18 @@ jobs:
           SITE_SESSION_SIGNING_KEY: ${{ secrets.SITE_SESSION_SIGNING_KEY }}
         run: node scripts/ci/check-live-api-cache-policy.mjs
 
+      - name: Compare public Worker bindings and archive locks
+        if: ${{ !cancelled() }}
+        env:
+          CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN: ${{ secrets.CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [[ -n "$CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            npm run check:worker-config -- --execute
+          else
+            echo "::notice::Account state unavailable (missing read credentials)"
+          fi
+
   page-performance:
     name: Live page performance and polling
     if: ${{ github.ref == 'refs/heads/main' }}
@@ -111,3 +123,43 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
+
+  incident:
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    needs: [api-contracts, pages-assets, transport, page-performance]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare canary diagnosis summary
+        env:
+          API_CONTRACTS_RESULT: ${{ needs.api-contracts.result }}
+          PAGES_ASSETS_RESULT: ${{ needs.pages-assets.result }}
+          TRANSPORT_RESULT: ${{ needs.transport.result }}
+          PAGE_PERF_RESULT: ${{ needs.page-performance.result }}
+        shell: bash
+        run: |
+          {
+            echo "Production canaries reported a failure on [run ${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+            echo ""
+            echo "| Canary Job | Result |"
+            echo "| --- | --- |"
+            echo "| API contracts & OG images | \`${API_CONTRACTS_RESULT}\` |"
+            echo "| Live Pages assets | \`${PAGES_ASSETS_RESULT}\` |"
+            echo "| HTTPS transport & cache policy | \`${TRANSPORT_RESULT}\` |"
+            echo "| Live page performance | \`${PAGE_PERF_RESULT}\` |"
+            echo ""
+            echo "Runbook: [workflow-incidents.md](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/docs/runbooks/workflow-incidents.md)"
+          } > "${RUNNER_TEMP}/production-canaries-incident.md"
+      - uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: production-canaries
+          title: Production canary incident
+          outcome: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped')) && 'failure' || 'success' }}
+          body-file: ${{ runner.temp }}/production-canaries-incident.md
+          runbook: docs/runbooks/workflow-incidents.md

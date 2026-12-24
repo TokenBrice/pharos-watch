@@ -1,4 +1,5 @@
 import {
+  buildInClause,
   chunkArray,
   D1_MAX_BOUND_PARAMETERS,
   D1_SAFE_IN_CLAUSE_BIND_LIMIT,
@@ -567,18 +568,6 @@ export function prepareCompoundCoinEditStatements(
   ];
 }
 
-export async function applySettingToSubscriptions(
-  db: D1Database,
-  chatId: string,
-  username: string | null,
-  coins: ResolvedCoin[],
-  command: ParsedSetCommand,
-  options: TelegramOperationBatchOptions = {},
-): Promise<void> {
-  const statements = prepareSettingToSubscriptions(db, chatId, username, coins, command);
-  await executeAtomicBatch(db, appendTelegramOperationStatements(statements, options));
-}
-
 export async function setGlobalDepegWorseningStep(
   db: D1Database,
   chatId: string,
@@ -617,7 +606,7 @@ export function prepareRemoveSubscriptionStatements(
   if (options.touchSubscriber === false) return deletes;
   return [
     ...deletes,
-    prepareTouchSubscriberStatement(db, chatId),
+    preparePreferenceGenerationBump(db, chatId),
   ];
 }
 
@@ -630,18 +619,11 @@ function prepareRemoveSubscriptionRowStatements(
   if (uniqueIds.length === 0) return [];
 
   return chunkArray(uniqueIds, D1_SAFE_IN_CLAUSE_BIND_LIMIT - 1).map((idChunk) => {
-    const placeholders = idChunk.map(() => "?").join(", ");
+    const placeholders = buildInClause(idChunk).sql;
     return db.prepare(
       `DELETE FROM telegram_subscriptions WHERE chat_id = ? AND stablecoin_id IN (${placeholders})`,
     ).bind(chatId, ...idChunk);
   });
-}
-
-function prepareTouchSubscriberStatement(
-  db: D1Database,
-  chatId: string,
-): D1PreparedStatement {
-  return preparePreferenceGenerationBump(db, chatId);
 }
 
 export async function removeSubscriptions(
@@ -667,7 +649,7 @@ export async function loadSubscriptionsByIds(
   // Bound one chat id plus the ids: an unchunked list overflows D1's
   // bound-parameter ceiling once a chat follows 100 coins.
   for (const idChunk of chunkArray(uniqueIds, D1_SAFE_IN_CLAUSE_BIND_LIMIT - 1)) {
-    const placeholders = idChunk.map(() => "?").join(", ");
+    const placeholders = buildInClause(idChunk).sql;
     const result = await db
       .prepare(
         `SELECT stablecoin_id, alert_dews, alert_depeg, alert_safety, alert_launch, alert_reserve, alert_freeze,

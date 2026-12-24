@@ -9,7 +9,7 @@ import {
   getScheduledTaskDescriptor,
   SCHEDULED_TASK_DESCRIPTORS,
   flattenScheduledSlotPlanJobs,
-  getScheduledWorkerRoleForExpression,
+  SCHEDULED_SLOT_PLANS_BY_SCHEDULE,
   listScheduledExpressionsForWorker,
   getScheduledSlotPlanBudgetEntries,
   isScheduledTaskDueAt,
@@ -112,12 +112,12 @@ describe("scheduled runner contract", () => {
     ]);
     for (const role of ["public", "heavy"] as const) {
       for (const expression of listScheduledExpressionsForWorker(role)) {
-        expect(getScheduledWorkerRoleForExpression(expression)).toBe(role);
+        expect(SCHEDULED_SLOT_PLANS_BY_SCHEDULE[expression]?.worker).toBe(role);
       }
     }
-    expect(getScheduledWorkerRoleForExpression("11 */4 * * *")).toBe("public");
-    expect(getScheduledWorkerRoleForExpression("1,6,11,16,21,26,31,36,41,46,51,56 * * * *")).toBe("public");
-    expect(() => getScheduledWorkerRoleForExpression("unknown")).toThrow("Unknown");
+    expect(SCHEDULED_SLOT_PLANS_BY_SCHEDULE["11 */4 * * *"]?.worker).toBe("public");
+    expect(SCHEDULED_SLOT_PLANS_BY_SCHEDULE["1,6,11,16,21,26,31,36,41,46,51,56 * * * *"]?.worker).toBe("public");
+    expect(SCHEDULED_SLOT_PLANS_BY_SCHEDULE["unknown"]).toBeUndefined();
   });
 
   it("shares the measured job lease and three-connection budget across active opportunities", () => {
@@ -125,8 +125,8 @@ describe("scheduled runner contract", () => {
       expect(SCHEDULED_SLOT_PLANS[scheduleKey].worker).toBe("public");
       expect(SCHEDULED_SLOT_PLANS[scheduleKey].jobChains).toEqual([["sync-cl-exit-depth"]]);
     }
-    expect(getScheduledWorkerRoleForExpression("20 * * * *")).toBe("public");
-    expect(getScheduledWorkerRoleForExpression("50 * * * *")).toBe("public");
+    expect(SCHEDULED_SLOT_PLANS_BY_SCHEDULE["20 * * * *"]?.worker).toBe("public");
+    expect(SCHEDULED_SLOT_PLANS_BY_SCHEDULE["50 * * * *"]?.worker).toBe("public");
     expect(SHARED_SCHEDULED_JOB_IDENTITIES["sync-cl-exit-depth"]).toEqual([
       "halfHourlyMeasuredExecution", "halfHourlyMeasuredExecutionSupplemental", "daily0810Utc",
     ]);

@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_NEW_TEST_FILES,
@@ -17,26 +16,22 @@ import {
 } from "../ci/check-test-corpus-budget";
 import { checkTestTier, collectTestTierViolations } from "../ci/check-test-tier";
 import { collectNightlyTestFiles, NIGHTLY_TEST_TAG } from "../lib/nightly-test-tier.mts";
-import { withTempRepo } from "./helpers/test-state";
+import { createTempRepoTracker, withTempRepo } from "./helpers/test-state";
 import { assertionDurations, mergeTestTimings } from "../maintenance/build-test-timings.ts";
 import FileTimingsReporter from "../test/vitest-file-timings-reporter.mts";
 
-const roots: string[] = [];
 const testFile = (name: string) => `shared/lib/__tests__/${name}.test.ts`;
+const gitRepos = createTempRepoTracker("pharos-test-corpus");
 
-function createRepo(): { root: string; git: (...args: string[]) => void; write: (path: string, content: string) => void; commit: (message: string) => void } {
-  const root = mkdtempSync(join(tmpdir(), "pharos-test-corpus-"));
-  roots.push(root);
+function createRepo() {
+  const root = gitRepos.makeRoot();
   const git = (...args: string[]) => {
     execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" });
   };
   git("init", "-q", "-b", "main");
   git("config", "user.name", "Fixture");
   git("config", "user.email", "fixture@example.test");
-  const write = (path: string, content: string) => {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), content);
-  };
+  const write = (path: string, content: string) => gitRepos.writeText(root, path, content);
   const commit = (message: string) => {
     git("add", "-A");
     git("commit", "-qm", message);
@@ -52,7 +47,7 @@ function capture() {
   return { text: "", write(value: string) { this.text += value; return true; } };
 }
 
-function check(root: string, argv: string[], stdout = capture(), stderr = stdout, env?: NodeJS.ProcessEnv): number {
+function check(root: string, argv: string[], stdout = capture(), stderr = stdout, env: NodeJS.ProcessEnv = { NODE_ENV: "test" }): number {
   return runTestCorpusBudgetCheck({ root, argv, stdout, stderr, env });
 }
 
@@ -63,7 +58,7 @@ function metrics(overrides: Partial<TestCorpusMetrics> = {}): TestCorpusMetrics 
 const BUDGET: TestCorpusMetrics = metrics({ testFiles: 1, testBytes: 10, testSupportFiles: 1, testSupportBytes: 10, fixtureBytes: 10 });
 
 function evaluateBudget(overrides: Partial<Parameters<typeof evaluateTestCorpusBudget>[0]>) {
-  return evaluateTestCorpusBudget({ metrics: BUDGET, budget: BUDGET, addedTestFiles: [], override: false, ...overrides });
+  return evaluateTestCorpusBudget({ metrics: BUDGET, budget: BUDGET, addedTestFiles: [], ...overrides });
 }
 
 describe("test corpus metric classification", () => {
@@ -136,7 +131,6 @@ describe("test corpus budget", () => {
     expect(findings[1].detail).toContain("testBytes: 20 > budget 10 (+10)");
     expect(findings[2].detail).toContain(`3 net new test files > cap ${MAX_NEW_TEST_FILES}`);
     expect(findings[2].detail).toContain("(3 added, 0 deleted)");
-    expect(findings[2].detail).toContain("Test justification");
   });
 
   it("counts net new test files so a move or consolidation is not a new file", () => {
@@ -167,18 +161,21 @@ describe("test corpus budget", () => {
     expect(deleted[0].detail).toContain(TEST_CORPUS_BUDGET_PATH);
   });
 
-  it("admits the cap exactly and suppresses every finding under the owner override", () => {
-    const atCap = Array.from({ length: MAX_NEW_TEST_FILES }, (_, index) => `new-${index}.test.ts`);
-    expect(evaluateBudget({ addedTestFiles: atCap })).toEqual([]);
-    const everything: TestCorpusMetrics = metrics({ testFiles: 99, testBytes: 99, testSupportFiles: 99, testSupportBytes: 99, fixtureBytes: 99 });
-    expect(evaluateBudget({ metrics: everything, baseMetrics: BUDGET, baseBudget: BUDGET, budgetDeleted: true, addedTestFiles: atCap, removedTestFiles: 0, override: true })).toEqual([]);
+  it("limits net PR growth independently of nightly slack and support limits", () => {
+    const metrics = { ...BUDGET, testBytes: BUDGET.testBytes + 10_240 };
+    expect(evaluateBudget({ metrics, baseMetrics: BUDGET })).toEqual([]);
+    const over = evaluateBudget({
+      metrics: { ...metrics, testBytes: metrics.testBytes + 1, testSupportFiles: 2 },
+      budget: { ...BUDGET, testBytes: 99_999 }, baseMetrics: BUDGET,
+    });
+    expect(over.map(({ detail }) => detail)).toEqual([
+      expect.stringContaining("+10241 > PR allowance +10240"), expect.stringContaining("testSupportFiles"),
+    ]);
   });
 });
 
 describe("test corpus budget CLI", () => {
-  afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-  });
+  afterEach(gitRepos.cleanup);
 
   it("seeds with per-metric slack, ignores untracked copies and never raises a ceiling", () => {
     const { root, write, commit } = createRepo();
@@ -243,11 +240,10 @@ describe("test corpus budget CLI", () => {
     expect(grown.text).toContain("added test files: not evaluated (--metrics-only");
     expect(grownErr.text).toContain("[budget] testFiles: 1 > budget 0 (+1)");
 
-    expect(() => check(root, [], capture(), capture(), { NODE_ENV: "test" }))
-      .toThrow("need the frozen PR base");
+    expect(() => check(root, [])).toThrow("need the frozen PR base");
   });
 
-  it("caps net added test files against the frozen base and admits them only with the override", () => {
+  it("requires a justified override above the net file cap", () => {
     const { root, write, commit } = createRepo();
     write(testFile("owner"), "x");
     write(testFile("retired"), "x");
@@ -271,23 +267,27 @@ describe("test corpus budget CLI", () => {
 
     const capped = capture();
     const cappedErr = capture();
-    expect(check(root, [`--base=${base}`], capped, cappedErr, { NODE_ENV: "test" })).toBe(0);
+    expect(check(root, [`--base=${base}`], capped, cappedErr)).toBe(0);
     expect(capped.text).toContain("added test files: net 2/2");
     expect(capped.text).toContain("(3 added, 1 deleted)");
     expect(cappedErr.text).toBe("");
 
-    const overCap = capture();
     const overCapErr = capture();
     write(testFile("four"), "4");
     commit("add a fourth test file");
-    expect(check(root, [`--base=${base}`], overCap, overCapErr, { NODE_ENV: "test" })).toBe(1);
+    expect(check(root, [`--base=${base}`], overCapErr)).toBe(1);
     expect(overCapErr.text).toContain("[new-test-files] 3 net new test files > cap 2 (4 added, 1 deleted)");
 
-    const budgetBefore = readFileSync(join(root, TEST_CORPUS_BUDGET_PATH), "utf8");
+    expect(overCapErr.text).toMatch(/cross-model review.*test-budget-override.*Test-Budget-Justification:/);
+    const budgetBefore = readBudget(root);
     const overridden = capture();
-    expect(check(root, [`--base=${base}`, "--override"], overridden, capture(), { NODE_ENV: "test" })).toBe(0);
-    expect(overridden.text).toContain("test-budget-override: growth, a ceiling raise and the new-file cap admitted");
-    expect(readFileSync(join(root, TEST_CORPUS_BUDGET_PATH), "utf8")).toBe(budgetBefore);
+    const args = [`--base=${base}`, "--override"];
+    expect(check(root, args)).toBe(1);
+    const waive = (body: string) => check(root, args, overridden, capture(), { NODE_ENV: "test", TEST_BUDGET_PR_BODY: body });
+    expect(waive("Test-Budget-Justification:  \r\nUnrelated")).toBe(1);
+    expect(waive("Summary\nTest-Budget-Justification: Separate runtimes")).toBe(0);
+    expect(overridden.text).toContain("1 justified waiver");
+    expect(readBudget(root)).toEqual(budgetBefore);
   });
 
   it("holds a PR to the frozen base's ceilings and sizes, not to its own tree", () => {
@@ -299,37 +299,63 @@ describe("test corpus budget CLI", () => {
     const base = headOf(root);
 
     const flat = capture();
-    expect(check(root, [`--base=${base}`], flat, capture(), { NODE_ENV: "test" })).toBe(0);
+    expect(check(root, [`--base=${base}`], flat, capture())).toBe(0);
     expect(flat.text).toContain(`frozen base ${base}:`);
     expect(flat.text).toContain("test corpus budget: OK");
 
-    // Raising the ceiling in the PR tree fails without the owner label.
+    // Raising the ceiling in the PR tree fails without the override label.
     seedBudget(root, metrics({ testFiles: 5, testBytes: 500 }));
     commit("raise the ceiling");
-    const raised = capture();
     const raisedErr = capture();
-    expect(check(root, [`--base=${base}`], raised, raisedErr, { NODE_ENV: "test" })).toBe(1);
+    expect(check(root, [`--base=${base}`], raisedErr)).toBe(1);
     expect(raisedErr.text).toContain("[ceiling-raise] testFiles: ceiling raised 0 → 5");
 
-    const labelled = capture();
-    expect(check(root, [`--base=${base}`, "--override"], labelled, capture(), { NODE_ENV: "test" })).toBe(0);
+    expect(check(root, [`--base=${base}`, "--override"], capture(), capture(), {
+      NODE_ENV: "test", TEST_BUDGET_JUSTIFICATION: "Approved reset",
+    })).toBe(0);
   });
 
   it("sizes the frozen base from Git objects, not from the worktree", () => {
     const { root, write, commit } = createRepo();
     write(testFile("a"), "x".repeat(40));
-    const generous: TestCorpusMetrics = metrics({ testFiles: 1, testBytes: 100_000 });
-    seedBudget(root, generous);
+    seedBudget(root, metrics({ testFiles: 1, testBytes: 100_000 }));
     commit("base");
-    const base = headOf(root);
-    // Uncommitted growth: the base measurement must stay the committed 40 bytes.
     write(testFile("a"), "y".repeat(4_000));
 
     const out = capture();
-    expect(check(root, [`--base=${base}`], out, capture(), { NODE_ENV: "test" })).toBe(0);
+    expect(check(root, ["--base=HEAD"], out)).toBe(0);
     expect(out.text).toContain("testBytes 4000");
-    expect(out.text).toContain("frozen base");
+    expect(out.text).toContain("PR delta +3960 bytes, PR headroom 6280 bytes");
     expect(out.text).toContain("testBytes 40");
+  });
+
+  it("checks recorded durations for added and modified PR tests only", () => {
+    const { root, write, commit } = createRepo();
+    const files = { [OWNER]: 10001, [SWEEP]: 20000, [testFile("new")]: 12000, [testFile("same")]: 13000, [testFile("tag")]: 14000 };
+    seedBudget(root, metrics({ testFiles: 5 }));
+    for (const path of [OWNER, SWEEP, testFile("same"), testFile("tag")]) write(path, "base");
+    commit("base");
+    write(OWNER, "edited");
+    write(SWEEP, "edited");
+    write(testFile("tag"), `it("slow", { tags: ["${NIGHTLY_TEST_TAG}"] }, fn)`);
+    write(testFile("new"), "new");
+    commit("head");
+    const args = ["--base=HEAD~1"];
+    const record = (prFiles?: Record<string, number>) => write(".tmp/test-timings.json", JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), files, prFiles }));
+    record();
+    const out = capture();
+    expect(check(root, args, out)).toBe(1);
+    expect(out.text).toContain(`${OWNER}: 10001 ms`);
+    expect(out.text).toContain("new.test.ts: 12000 ms");
+    expect(out.text).toContain("tag.test.ts: PR-tier duration unavailable");
+    files[OWNER] = 10000;
+    files[testFile("new")] = 10000;
+    record({ [testFile("tag")]: 10_000 });
+    expect(check(root, args)).toBe(0);
+    record({ [testFile("tag")]: 10_001 });
+    const mixed = capture();
+    expect(check(root, args, mixed)).toBe(1);
+    expect(mixed.text).toContain("tag.test.ts: 10001 ms");
   });
 
   it("fails when the PR deletes the committed budget file", () => {
@@ -337,14 +363,12 @@ describe("test corpus budget CLI", () => {
     write(testFile("a"), "x".repeat(40));
     seedBudget(root, metrics({ testFiles: 1, testBytes: 40 }));
     commit("base");
-    const base = headOf(root);
     rmSync(join(root, TEST_CORPUS_BUDGET_PATH));
     write(testFile("b"), "y");
     commit("delete the budget");
 
-    const deleted = capture();
     const deletedErr = capture();
-    expect(check(root, [`--base=${base}`], deleted, deletedErr, { NODE_ENV: "test" })).toBe(1);
+    expect(check(root, ["--base=HEAD~1"], deletedErr)).toBe(1);
     expect(deletedErr.text).toContain("[budget-deleted]");
     expect(deletedErr.text).toContain("is deleted here");
   });
@@ -367,9 +391,7 @@ function readBudget(root: string) {
 }
 
 function seedBudget(root: string, metrics: TestCorpusMetrics): void {
-  const path = join(root, TEST_CORPUS_BUDGET_PATH);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify({ version: 2, note: "fixture budget", metrics }, null, 2)}\n`);
+  gitRepos.writeJson(root, TEST_CORPUS_BUDGET_PATH, { version: 2, note: "fixture budget", metrics });
 }
 
 const OWNER = "scripts/__tests__/owner.test.ts";
@@ -396,11 +418,16 @@ describe("nightly test tier guard", () => {
   it.each([
     ["no header", "it(\"sweep\", () => {});\n", "missing-pr-pointer"],
     ["self-referential header", `${HEADER} ${SWEEP}\nit(\"sweep\", () => {});\n`, "nightly-pr-pointer"],
+    ...["docs/guide.md", "scripts/__tests__", "scripts/ci/unregistered.ts", "docs/outside.test.ts"]
+      .map((path) => [path, `${HEADER} ${path}\n`, "invalid-pr-pointer-target"]),
     ["unknown PR-tier owner", `${HEADER} scripts/__tests__/absent.test.ts\nit(\"sweep\", () => {});\n`, "missing-pr-pointer-target"],
   ])("rejects a nightly file with %s", (_label, source, kind) => {
     const violations = withTempRepo("pharos-test-tier", {
       [OWNER]: "it(\"owner\", () => {});\n",
       [SWEEP]: source,
+      "docs/guide.md": "guide",
+      "docs/outside.test.ts": "",
+      "scripts/ci/unregistered.ts": "",
     }, (cwd) => collectTestTierViolations({ cwd, nightlyFiles: [SWEEP], safetyNet: [] }));
     expect(violations.map((violation) => violation.kind)).toEqual([kind]);
   });
@@ -438,15 +465,12 @@ describe("nightly test tier guard", () => {
   });
 });
 
-const temporary: string[] = [];
+const timingReports = createTempRepoTracker("pharos-test-timings");
 
 function reports(files: Record<string, unknown>): string {
-  const directory = mkdtempSync(join(tmpdir(), "pharos-test-timings-"));
-  temporary.push(directory);
+  const directory = timingReports.makeRoot();
   for (const [name, contents] of Object.entries(files)) {
-    const path = join(directory, name);
-    mkdirSync(join(path, ".."), { recursive: true });
-    writeFileSync(path, typeof contents === "string" ? contents : JSON.stringify(contents));
+    timingReports.writeText(directory, name, typeof contents === "string" ? contents : JSON.stringify(contents));
   }
   return directory;
 }
@@ -465,24 +489,27 @@ function vitestReport(entries: readonly (readonly [string, readonly number[]])[]
 describe("nightly test timing extraction", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
-    for (const directory of temporary.splice(0)) rmSync(directory, { recursive: true, force: true });
+    timingReports.cleanup();
   });
 
   it("sums assertion durations per file and rounds to 100 ms", () => {
     const directory = reports({
       "shard-1.json": vitestReport([["/repo/src/a.test.ts", [1_234, 566]], ["/repo/worker/b.test.ts", []]]),
-      "shard-2.json": vitestReport([["/repo/scripts/c.test.ts", [95]]]),
+      "shard-2.json": { testResults: [{ name: "/repo/scripts/c.test.ts", assertionResults: [
+        { duration: 95, tags: [] }, { duration: 505, tags: [NIGHTLY_TEST_TAG] },
+      ] }] },
       "nested/shard-3.json": vitestReport([["/repo/src/d.test.ts", [1_049]]]),
     });
     const { timings, skipped } = mergeTestTimings([join(directory, "shard-1.json"), join(directory, "shard-2.json"), join(directory, "nested/shard-3.json")], { cwd: "/repo" });
     expect(timings.version).toBe(1);
     expect(Number.isFinite(Date.parse(timings.generatedAt))).toBe(true);
     expect(timings.files).toEqual({
-      "scripts/c.test.ts": 100,
+      "scripts/c.test.ts": 600,
       "src/a.test.ts": 1_800,
       "src/d.test.ts": 1_000,
       "worker/b.test.ts": 0,
     });
+    expect(timings.prFiles).toEqual({ "scripts/c.test.ts": 100 });
     expect(skipped).toEqual([]);
   });
 
@@ -510,11 +537,11 @@ describe("nightly test timing extraction", () => {
     reporter.onTestModuleEnd(fakeModule(join(process.cwd(), "src/a.test.ts"), { prepareDuration: 40, environmentSetupDuration: 10, setupDuration: 50, collectDuration: 2_400, duration: 330 }));
     reporter.onTestModuleEnd(fakeModule(join(process.cwd(), "src/b.test.ts"), { collectDuration: 60 }));
     reporter.onTestRunEnd();
-    writeFileSync(join(directory, "vitest-file-timings-2.json"), JSON.stringify({
+    timingReports.writeText(directory, "vitest-file-timings-2.json", JSON.stringify({
       kind: "pharos-vitest-file-timings",
       files: { "src/a.test.ts": 900, "src/c.test.ts": 1_250, "src/bad.test.ts": -1, "src/nan.test.ts": "slow" },
     }));
-    writeFileSync(join(directory, "shard-1.json"), JSON.stringify(vitestReport([["src/a.test.ts", [300]]])));
+    timingReports.writeText(directory, "shard-1.json", JSON.stringify(vitestReport([["src/a.test.ts", [300]]])));
     const { timings, skipped } = mergeTestTimings(
       ["nested/vitest-file-timings-1.json", "vitest-file-timings-2.json", "shard-1.json"].map((name) => join(directory, name)),
     );

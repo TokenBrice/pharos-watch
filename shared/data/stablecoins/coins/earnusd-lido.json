@@ -2,7 +2,7 @@
   "id": "earnusd-lido",
   "name": "Lido EarnUSD",
   "symbol": "earnUSD",
-  "oneLiner": "earnUSD is Lido's Mellow-curated dollar-strategy share; returns compound into NAV, with queued USDC withdrawals and a conditional instant USDC rail.",
+  "oneLiner": "earnUSD is Lido's Mellow-curated dollar-strategy share; returns compound into NAV. USDC exits are queued; the instant rail's limit has been zero since Dec 2026.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -13,7 +13,7 @@
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
   "collateral": "Lido/Mellow earnUSD MetaVault allocates across earnUSDc (conservative) and earnUSDe (experimental) underlying vaults. The official interface discloses lending, structured positions, liquidity provision and leverage risk. USDC, USDT and USDe are registered deposit assets, not measured reserve weights; current whole-book holdings, gearing and encumbrances remain unreconciled.",
-  "pegMechanism": "Returns compound into vault shares through privileged oracle reports. Ordinary USDC withdrawals use a non-cancellable request-and-claim queue, typically about three days. A separate synchronous USDC rail is conditional on usable oracle pricing, liquidity and rolling-limit headroom. Neither the typical wait nor the interface's 'instant or up to 72 hours' description establishes guaranteed completion under stress.",
+  "pegMechanism": "Returns compound into vault shares through privileged oracle reports. Ordinary USDC withdrawals use a non-cancellable request-and-claim queue, typically about three days. A separate synchronous USDC queue exists, but its rolling daily limit was set to zero on December 3, 2026, so instant withdrawals revert unless the limit is raised. Neither the typical wait nor the interface's 'instant or up to 72 hours' description establishes guaranteed completion under stress.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,
   "mechanismArchetypeReview": {

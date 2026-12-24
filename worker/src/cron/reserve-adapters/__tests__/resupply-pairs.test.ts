@@ -9,6 +9,8 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adaptResupplyPairSnapshots } from "../resupply-pairs";
 import {
+  expectedSlice,
+  expectAdapterWarning,
   installAdapterNetwork,
   runAdapter,
   type AdapterNetwork,
@@ -422,9 +424,7 @@ describe("resupply-pairs adapter", () => {
     ]);
     expect(result.metadata?.totalCollateralAssetsUsd).toBe(100);
     expect(result.metadata?.redemption).toBeUndefined();
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "resupply-redemption-telemetry-failed", effect: "degraded",
-    }));
+    expectAdapterWarning(result, "resupply-redemption-telemetry-failed", "degraded");
     expect(network.rpcCalls).toHaveLength(17);
     expect(network.rpcCalls.every((call) => call.viaMulticall)).toBe(true);
   });
@@ -890,7 +890,7 @@ describe("adaptYamatoStates", () => {
       },
     );
 
-    expect(result.slices).toEqual([{ sourceKey: "yamato:eth", name: "ETH", pct: 100, risk: "very-low" }]);
+    expect(result.slices).toEqual([expectedSlice("yamato:eth", "ETH", 100, "very-low")]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
       details: {
@@ -990,7 +990,7 @@ describe("fetchYamatoReserves", () => {
     const result = await fetchYamatoFixture();
 
     expect(result.metadata?.observedBlock).toEqual({ chain: "ethereum", number: BLOCK.number, timestamp: BLOCK.timestamp });
-    expect(result.slices).toEqual([{ sourceKey: "yamato:eth", name: "ETH", pct: 100, risk: "very-low" }]);
+    expect(result.slices).toEqual([expectedSlice("yamato:eth", "ETH", 100, "very-low")]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
       totalCollateralEth: 100,
@@ -1372,7 +1372,10 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
     const { result } = await fetchPool();
 
     expect(result.slices).toEqual([
-      { sourceKey: "liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", name: "BTC collateral in Mezo ActivePool", pct: 100, risk: "medium" },
+      expectedSlice(
+        "liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool (Trove collateral only)",
+        100, "medium",
+      ),
     ]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
@@ -1453,7 +1456,7 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
 
   it("keeps valid reserves without inventing an unavailable optional fee", async () => {
     const { result } = await fetchPool(networkFor(undefined, { selector: REDEMPTION_SELECTOR, value: null }));
-    expect(result.slices).toEqual([{ sourceKey: "liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", name: "BTC collateral in Mezo ActivePool", pct: 100, risk: "medium" }]);
+    expect(result.slices).toEqual([expectedSlice("liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool (Trove collateral only)", 100, "medium")]);
     expect(result.metadata?.redemption?.routeStatus).toBe("open");
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
     expectNoRedemptionFields(result, "feeBps");
@@ -1545,8 +1548,8 @@ describe("fx", () => {
 
     expect(network.requests.map((request) => request.url)).toContain(ONCHAIN_PRICE_ENDPOINT);
     expect(result.slices).toEqual([
-      { sourceKey: "fx:wbtc", name: "WBTC", pct: expect.closeTo(85.9999881601067, 8), risk: "medium" },
-      { sourceKey: "fx:wsteth", name: "wstETH (Lido)", pct: expect.closeTo(14.000011839893311, 8), risk: "low" },
+      expectedSlice("fx:wbtc", "WBTC", expect.closeTo(85.9999881601067, 8), "medium"),
+      expectedSlice("fx:wsteth", "wstETH (Lido)", expect.closeTo(14.000011839893311, 8), "low"),
     ]);
 
     const totalDebtUsd = (Number(wstEthPoolDebt) + Number(wbtcPoolDebt)) / 1e18;

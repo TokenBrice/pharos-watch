@@ -1,0 +1,90 @@
+{
+  "overlays": [
+    {
+      "_order": 230,
+      "assetId": "pht-pht",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "APACX Multi-Collateral System documentation (overcollateralization, per-ilk risk parameters, liquidation workflow with externally bid auctions, reserves-then-debt-auction shortfall waterfall, team/LP-only beta positions)",
+          "url": "https://docs.apacx.io/what-is-pht/multi-collateral-system.md"
+        },
+        {
+          "label": "APACX System Architecture documentation (MakerDAO-MCD module set Vat/Spot/Jug/Dog/Clip/Flap/Flop/End, Clip Dutch auctions, separate ilks with independent risk parameters in a global Vat ledger)",
+          "url": "https://docs.apacx.io/technical-references/system-architecture.md"
+        },
+        {
+          "label": "APACX deployed contract address registry (Vat, Dog, Flop, End, ESM, Spotter, ILK Registry addresses matching the contracts read on-chain)",
+          "url": "https://docs.apacx.io/technical-references/contract-addresses.md"
+        },
+        {
+          "label": "APACX Mint, Redeem & Bridge PHT guide (beta apcxUSDT-only minting; redeem = repay own vault debt; LayerZero OFT bridging)",
+          "url": "https://docs.apacx.io/user-guides/mint-redeem-and-bridge-pht.md"
+        },
+        {
+          "label": "APACX Transparency page (apcxUSDT custodial reserve wallet TCRjE31cgksHetFLQd6JENAfBfXhHjMEFU, 1:1 USDT backing claim)",
+          "url": "https://docs.apacx.io/transparency.md"
+        },
+        {
+          "label": "APACX Smart Contract Audits page (direct fork of MakerDAO MCD; SlowMist configuration audits)",
+          "url": "https://docs.apacx.io/technical-references/smart-contract-audits.md"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the journaled eth_call reads at finalized block 25572002",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "TronGrid API used for the apcxUSDT reserve-wallet USDT balance read at 2026-07-20T06:20Z",
+          "url": "https://api.trongrid.io"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. On-chain reads via eth_call to https://ethereum-rpc.publicnode.com at finalized Ethereum block 25572002 (2026-07-20T06:01:59Z); Tron read via https://api.trongrid.io/wallet/triggerconstantcontract at ~2026-07-20T06:20Z. Docs establish: PHT is an overcollateralized MakerDAO-MCD-fork CDP (Vat/Spot/Jug/Dog/Clip/Flap/Flop/End per the architecture page; the audits page states it is a direct MCD fork with SlowMist configuration audits); each collateral is a separate ilk with independent risk parameters inside one global Vat ledger; liquidation is keeper-triggered and settles through collateral auctions whose PHT bids come from external bidders; shortfalls are covered first by protocol reserves, then by a governance-token debt auction; during beta only team/known-LP positions are opened and the only documented 'redeem' flow is repaying one's own vault debt; the transparency page claims apcxUSDT is backed 1:1 by USDT in reserve wallet TCRjE31cgksHetFLQd6JENAfBfXhHjMEFU. MEASUREMENTS at block 25572002: Vat.debt() = 225,012,041.053953 PHT (vice = 0). The ILK Registry (0xC2BD6a0985A66885ef187B9A6c91be34E89C6be9) enumerates 7 ilks; valuing each debt-bearing ilk's GemJoin balance at its own feed (USDT-A and ApcxUSDT-A ratio feeds answer 55.51458999 PHP, USDC-A 55.54862333 PHP, both Chainlink stablecoin numerator over owner-set APACX PHP/USD denominator 0.018 USD/PHP; legacy owner-set feeds answer 1.00 for cPHP and 47.00 for demoUSDT): USDT 138.626633, apcxUSDT 4,859,951.400583, USDC 21.600658, cPHP 3,479.908607, demoUSDT 25.52766 units => total 269,811,784.77 PHP. collateralizationRatio = 269,811,784.77 / 225,012,041.05 = 1.199099 (excluding the two legacy owner-set-feed branches, 1.199079). Parameters verified on-chain: Spotter mat = 105% for USDT-A, ApcxUSDT-A, demoUSDT-A, USDC-A and 101% for cPHP-A; Dog chop = 1% penalty, per-ilk hole 5,000,000 PHT, Hole 45,000,000 PHT, dirt = 0; USDT-A Clip buf = 120%, tail = 7,200 s, cusp = 75%. Backstop state: Vow 0x62206318C99f03A93e091FedD39f324069834498 holds 41,292,651.83 PHT of surplus (Vat.dai(Vow)) = 0.183514 of system debt, Sin = 0; Flop is live and Vow-connected with sump = 50 PHT, wait = 561,600 s, dump = 250, gem = APCX 0xC0F4789c77392a040E12673A58130E7E076220a1 whose totalSupply is 0; ESM min = 10 APCX but Sum = 0, so no holder-funded shutdown trigger exists. QUALITY RATIONALE: collateralizationParameters adequate (documented per-ilk parameter framework plus on-chain-verified mat/chop/hole; note the multi-collateral page's illustrative 13% penalty and two-phase-auction text describe a not-yet-activated 'Full V1' design and diverge from the deployed 1% Dutch-auction config, which governs). liquidationMechanics adequate (permissionless bark into Clip Dutch auctions verified on-chain and corroborated by the architecture page; real-world liveness is untested - dirt = 0 and no liquidation history was assessed - and APACX says it runs its own keepers initially). backstop adequate (a verified 41.29M PHT Vow surplus equal to 18.35% of debt is real first-loss capital, with a contractually live Flop behind it; the APCX recapitalization leg is untested because APCX supply is zero, which keeps this below strong). branchIsolation limited (per-ilk parameter independence is documented and verified, but a single shared Vat/Vow socializes bad debt across branches, and two legacy zero-ceiling branches - cPHP-A with 2,999.53 residual Art and demoUSDT-A with 1,000.00 residual Art against a demo token priced by an owner-set feed - keep residual risk inside the shared ledger). shutdownAndBadDebt limited (the documented MCD End/ESM/Vow/Flop path is deployed and live, but the ESM is unfunded because APCX total supply is zero, so holder-triggered emergency shutdown capacity does not exist today; bad-debt handling via Vow queue, surplus heal, then Flop is contractually present). structuralRedemption weak (no permissionless PHT-for-collateral redemption exists; the documented redeem flow only repays one's own vault, beta positions are restricted to team/known LPs, and MCD-style collateral claims arise only through emergency settlement). liquidationCapacityRatio is null: Clip Dutch auctions are funded by external bidders placing PHT bids (multi-collateral-system doc auction phases), not by a PHT-dedicated pool contractually committed to debt offset; the measured Vow surplus is loss-absorption capital evidenced in backstop, not committed liquidation capacity. MATERIAL CAVEAT: apcxUSDT constitutes 99.998% of measured collateral value and is valued at USDT parity per the protocol's own feed; the published Tron reserve wallet held 800,002.000009 USDT against 5,000,000.00 apcxUSDT total supply (0.160000 coverage) at ~2026-07-20T06:20Z, so if the wrapper were marked to its single published reserve wallet the system ratio would fall to roughly 0.19; additional unpublished reserve wallets cannot be ruled out but none are documented. NOT ESTABLISHED: individual vault collateralization distributions; any executed liquidation, flap, or flop history; APCX token distribution or market viability; independence of the keeper set; contract-enforced freshness of the owner-set PHP/USD denominator (docs cite a 24h update policy that is not enforced in the Pip).",
+      "metrics": {
+        "collateralizationRatio": 1.199099,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "APACX Clip liquidations are Dutch auctions whose PHT bids come from external bidders, not from a PHT-dedicated pool contractually committed to debt offset; the measured Vow surplus (0.183514 of debt) is loss-absorption capital evidenced in the backstop component, not committed liquidation capacity.",
+          "sourceUrl": "https://docs.apacx.io/what-is-pht/multi-collateral-system.md"
+        }
+      },
+      "analogousMetrics": {
+        "vowSurplusBufferShare": 0.183514,
+        "apcxWrapperReserveCoverageRatio": 0.16,
+        "debtPht": 225012041.053953
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "overlays": [
+    {
+      "_order": 195,
+      "assetId": "usda-anzens",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Anzens homepage/FAQ: USDA designed to be redeemable 1:1 with USD, 100% reserves backed by dollars and dollar equivalents (US Treasuries); Anzens is a FinCEN MSB with 17 US state no-objection letters; mint/burn after KYC/KYB",
+          "url": "https://www.anzens.com/"
+        },
+        {
+          "label": "Anzens terms: Reserves = cash, cash equivalents, US Treasury bills and Treasury-focused money market funds; redemption credited within 2 business days; 'segregated accounts' referenced; BitGo Trust Company account required for all custody and transaction execution; reserves not FDIC-insured",
+          "url": "https://www.anzens.com/landing/terms-and-conditions"
+        },
+        {
+          "label": "Historical January31 USDA reserve examination recovered from issuer RSS; publishedFeb18, not current assurance",
+          "url": "https://anzensofficial.medium.com/feed"
+        },
+        {
+          "label": "Anzens June 24 2026 publication: Network Firm examination as of May 31, signed June 22",
+          "url": "https://www.linkedin.com/posts/anzens-usda_attestation-report-activity-7475533327001821184-awG3"
+        }
+      ],
+      "notes": "Original August 8 review start and limited claimAndSegregation grade are retained without renewal. Research on October 20 recovered the issuer's June 24 publication of The Network Firm LLP's AICPA USDA examination as of May 31, signed June 22; this supersedes the old assertion that no USDA examination exists and the narrower January-only discovery. It reconciles 8,481,698 USDA to $8,946,628 reserves, comprising direct Superstate fund book-entry shares and BitGo-custodied fiat. The report is historical, 142 days old, and grants no current assurance or reserve allocation credit. The assurance override is removed so latestReport's original period and the compiler's 100-day expiry govern the fallback. Source-scoped correction: withdraw unsupported favorable custodyContinuity limited. Its original basis conflated BitGo customer-account services with whole-reserve custody and inferred trust-style holder segregation. The actual examination identifies two historical reserve layers, does not examine compliance with holder contracts, and establishes no current whole-book provider-continuity, successor, rehypothecation or insolvency safeguards. Custody is unavailable, not weak. The dated reserve sidecar records historical weights only; current terms still do not bound complete exit cost or final settlement.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The original limited custody grade inferred whole-book reserve custody and holder safeguards from BitGo customer-account services. The recovered May 31 examination instead identifies BitGo fiat custody and Superstate book-entry fund shares held directly by Anzens; it does not examine compliance with client contracts. Current issuer terms and report disclosure do not establish current whole-book provider allocation, anti-rehypothecation, insolvency or provider-failure/successor safeguards. This is researched non-disclosure, not measured custody failure; the original review start is unchanged.",
+          "sourceUrl": "https://www.anzens.com/landing/terms-and-conditions"
+        }
+      }
+    }
+  ]
+}

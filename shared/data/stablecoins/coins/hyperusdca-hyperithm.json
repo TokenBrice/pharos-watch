@@ -13,7 +13,7 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
-  "collateral": "USDC held idle or lent through the Hyperithm-curated Morpho Vault V2 on Monad. Its sole MorphoMarketV1AdapterV2 holds nine lender positions, led by aHYPER and PT-USDat collateral; borrower credit and collateral risks remain local strategy exposure.",
+  "collateral": "USDC held idle or lent through the Hyperithm-curated Morpho Vault V2 on Monad. Its sole MorphoMarketV1AdapterV2 holds lender positions led by aHYPER and PT-USDat collateral; borrower credit and collateral risks remain local strategy exposure.",
   "pegMechanism": "ERC-4626 shares accrue net USDC lending interest and realize losses at NAV. No liquidity adapter is configured at the reviewed block, so ordinary withdraw/redeem uses idle USDC. Permissionless force-deallocation and in-kind exits are separate routes, not guaranteed dollar settlement. VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity. At the reviewed pin, the current adapter's force-deallocation penalty is 0% of assets deallocated; this separate route still requires market liquidity and is not an ordinary withdrawal fee.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,

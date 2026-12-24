@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 
 import {
   fetchTronHeadBlock,
@@ -40,10 +41,6 @@ function providerContext(overrides: Partial<TronReplayProviderContext> = {}): Tr
     pagesFetched: { count: 0 },
     ...overrides,
   };
-}
-
-function jsonResponse(payload: unknown, status = 200): Response {
-  return new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });
 }
 
 function transferPage(data: Array<Record<string, unknown>>, next?: string): Response {

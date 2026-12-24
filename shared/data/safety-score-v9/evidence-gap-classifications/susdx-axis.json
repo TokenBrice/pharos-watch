@@ -1,0 +1,264 @@
+{
+  "entries": [
+    {
+      "_order": 534,
+      "id": "uw-susdx-axis-3da1afa3285e23be",
+      "assetId": "susdx-axis",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:c8e853c98ec70d22716c60f6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:685b9c6acd9b56809a140a1c",
+        "surface:b7c04d62daf53874abe3c8a7",
+        "surface:db73e9ed80693b4c91fd2339",
+        "surface:98e9e5aff5dac29998955cfb",
+        "surface:02e9faa967c81baee7ca7d46",
+        "surface:017fd7c87e4d7a73a2792b51",
+        "surface:ac9cdc74a9572eb427b139f9",
+        "surface:bd47fbaa81e801ebfdc3662b"
+      ],
+      "rationale": "Issuer terms identify BVI Coordinate Origin and Singapore platform operator Coordinate Labs, but disclose no licence/regulator/activity for either stablecoin claim. Exact-name official-domain searches found no matching disclosure. BVI direct register access failed; that failure is not proof of absence. Reviewed issuer legal/compliance, documentation and transparency surfaces do not establish the exact applicable supervision identity/scope; leave supervision unknown, not none."
+    },
+    {
+      "_order": 1029,
+      "id": "uw-susdx-axis-9aa5c813b420b416",
+      "assetId": "susdx-axis",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:susdx-axis:864501393457810a6a6e",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:35:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L67USDx)",
+      "sourcesRefs": [
+        "source:25907caf4bc4c2a0dd93d361",
+        "source:f94feff454a575fa04fb20f4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0aac0568ebdf0db5a9dbb389",
+        "surface:577f99d34a9aeccc10001a7e"
+      ],
+      "rationale": "The prior B proof establishes ordinary cold hardware-wallet custody, not the required independently attested MPC/HSM key-custody datum for the exact StakedUSDx governance Safe. The current schema admits only MPC or HSM attestations; hardware wallets are neither, and separate operator KMS use must not be attributed to the Safe. Replace the unsupported public-data exclusion with researched non-disclosure. Preserve the sidecar scoped question and all on-chain quorum/controller facts without re-dating."
+    },
+    {
+      "_order": 1329,
+      "id": "w4c01-susdx-axis-withdrawal-terms",
+      "assetId": "susdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "withdrawalTerms",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "withdrawalTerms"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T14:20:01Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C01Aave)",
+      "sourcesRefs": [
+        "source:ec8a777b4de3f87981d2a164",
+        "source:55ce740b188bddcf075d3aeb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:685b9c6acd9b56809a140a1c",
+        "surface:4534500ae71236185f333303",
+        "surface:42fad9cf0455b4a5989be01a"
+      ],
+      "rationale": "The exact canonical V2 vault has a documented ERC-7540 request/service/claim flow. Seven days, and the maximum configurable 90-day cooldown, establish eligibility only. Neither the technical reference nor binding terms commit to a finite privileged-servicing completion bound; the terms also permit service fees without a complete holder fee commitment. No finite liquidity horizon, zero-fee commitment or fully known withdrawal-terms assessment is authored."
+    },
+    {
+      "_order": 1330,
+      "id": "rs005-susdx-axis-reserve-liquidity-20261029",
+      "assetId": "susdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:55e0da1c02332e0a2e50bb54",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:10:00Z",
+      "reviewer": "RS-005 research sprint 2026-10-29 (verified issuer surfaces)",
+      "sourcesRefs": [
+        "source:a192544f97254a65281eae1e",
+        "source:e176aba9ee836536364481ea"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:685b9c6acd9b56809a140a1c",
+        "surface:4534500ae71236185f333303",
+        "surface:42fad9cf0455b4a5989be01a",
+        "surface:8cee0c860a53a9724d64a9cc",
+        "surface:2ec70fd10634dce674f6d3f9",
+        "surface:98e9e5aff5dac29998955cfb"
+      ],
+      "rationale": "The required liquidityHorizon is the maximum cash-realization interval for the 100% USDx claim held in the StakedUSDx vault (reserve:55e0da1c02332e0a2e50bb54). Axis publishes a 7-day cooldown, configurable up to 90 days, that establishes request eligibility only: an account holding REDEMPTION_SERVICER_ROLE must service the request before the holder can claim, and binding Terms of Service clause 5.3 disclaims any particular processing timeframe. The primary-market fee and capacity table describes USDx redemption, not the sUSDx queue. The transparency dashboard publishes capital-location shares and illustrative scenarios described as not guarantees or redemption SLAs, and no realization maximum. No finite horizon is published, so the datum remains undisclosed rather than a converted average of the cooldown."
+    },
+    {
+      "_order": 2059,
+      "id": "xnd-20261106-susdx-axis-capacity",
+      "assetId": "susdx-axis",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:susdx-axis:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:43Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:132a1951e6b85b7009c7b342",
+        "source:b00fa5201bbf334239c5f549"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:42fad9cf0455b4a5989be01a",
+        "surface:685b9c6acd9b56809a140a1c"
+      ],
+      "rationale": "The exact sUSDx-to-USDx asynchronous queue is documented. The cooldown only determines eligibility, while privileged servicing remains unbounded. Neither reviewed source publishes an executable amount, funded redemption facility or committed completion bound; reserved liabilities and accounting balances are not new-request capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1077,
+      "id": "source:25907caf4bc4c2a0dd93d361",
+      "value": {
+        "url": "https://docs.axis.to/backing-reserves-and-transparency/security.md",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": null,
+        "location": "Access, key management, and operational security / Key management",
+        "excerpt": "Multisig signer keys are held in cold storage on hardware wallets.",
+        "assertion": "The governance multisig hardware-wallet policy is disclosed, but no independent MPC/HSM custody attestation, operator-identity mapping, or signing/recovery-policy certificate is supplied."
+      }
+    },
+    {
+      "_order": 1078,
+      "id": "source:f94feff454a575fa04fb20f4",
+      "value": {
+        "url": "https://docs.axis.to/reference/contract-addresses.md",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": null,
+        "location": "Governance, upgrade authority & operators",
+        "excerpt": "Governance Safe 0xdeB538917b1C1AE6B81550a6C42A66d818cc6d6D; mint and redeem orders are settled by KMS-secured operator wallets.",
+        "assertion": "The governance Safe and KMS operator wallets are separate controls. An operator KMS statement does not attest custody of the governance Safe signer keys."
+      }
+    },
+    {
+      "_order": 1490,
+      "id": "source:ec8a777b4de3f87981d2a164",
+      "value": {
+        "url": "https://www.axis.to/terms-of-service",
+        "observedAt": "2026-10-09T14:20:01Z",
+        "datumAsOf": "2026-07-26",
+        "location": "5.3 Processing of Requests; 6.1 Fees and 6.4 Changes to Fees",
+        "excerpt": "The Company does not represent or warrant that any request will be accepted, processed or completed within any particular timeframe. The Company may charge fees in connection with your access to or use of certain Services, including the minting, redemption, staking or other functionality made available through the Platform.",
+        "assertion": "Binding issuer terms do not provide an unconditional completion deadline or complete fixed/bounded holder redemption fee commitment."
+      }
+    },
+    {
+      "_order": 1491,
+      "id": "source:55ce740b188bddcf075d3aeb",
+      "value": {
+        "url": "https://docs.axis.to/reference/staking-contracts.md",
+        "observedAt": "2026-10-09T14:20:01Z",
+        "datumAsOf": null,
+        "location": "Async redemption lifecycle (ERC-7540); Redemption controls & policies",
+        "excerpt": "A REDEMPTION_SERVICER_ROLE holder moves eligible pending requests to CLAIMABLE. The cooldown is configurable up to MAX_COOLDOWN_DURATION (90 days); the current value is 7 days.",
+        "assertion": "Cooldown is an eligibility wait. Permissioned servicing remains necessary before USDx is claimable; the cooldown cap does not bound total completion."
+      }
+    },
+    {
+      "_order": 1742,
+      "id": "source:a192544f97254a65281eae1e",
+      "value": {
+        "url": "https://www.axis.to/terms-of-service",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": "2026-07-26",
+        "location": "Clause 5.3 Processing of Requests",
+        "excerpt": "The Company does not represent or warrant that any request will be accepted, processed or completed within any particular timeframe. ... The duration of any such period may vary from time to time, and the Company does not guarantee that unstaking or redemption requests will be processed immediately.",
+        "assertion": "Binding issuer terms disclaim any maximum processing timeframe for unstaking or redemption requests."
+      }
+    },
+    {
+      "_order": 1743,
+      "id": "source:e176aba9ee836536364481ea",
+      "value": {
+        "url": "https://docs.axis.to/reference/staking-contracts.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Redemption controls & policies",
+        "excerpt": "The cooldown is configurable up to MAX_COOLDOWN_DURATION (90 days); the current value is 7 days. ... A REDEMPTION_SERVICER_ROLE holder moves eligible pending requests to CLAIMABLE.",
+        "assertion": "The cooldown establishes request eligibility only; a privileged servicer must act and no completion maximum is published."
+      }
+    },
+    {
+      "_order": 2819,
+      "id": "source:132a1951e6b85b7009c7b342",
+      "value": {
+        "url": "https://docs.axis.to/susdx-the-rewards-vault/stake-and-unstake.md",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": null,
+        "location": "How to Redeem; Step 2: Wait for Cooldown, Then Servicing",
+        "excerpt": "Servicing is performed by the protocol, not by the user.",
+        "assertion": "sUSDx shares burn on request; the seven-day eligibility cooldown precedes privileged servicing and a separate USDx claim."
+      }
+    },
+    {
+      "_order": 2820,
+      "id": "source:b00fa5201bbf334239c5f549",
+      "value": {
+        "url": "https://www.axis.to/terms-of-service",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2026-07-26",
+        "location": "Sections 1.1 and 5.3",
+        "excerpt": "The Company does not represent or warrant that any request will be accepted, processed or completed within any particular timeframe.",
+        "assertion": "Axis terms identify Coordinate Labs and Coordinate Origin and disclaim a guaranteed processing or completion timeframe."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2791,
+      "id": "surface:4534500ae71236185f333303",
+      "value": "https://docs.axis.to/reference/staking-contracts.md"
+    },
+    {
+      "_order": 2792,
+      "id": "surface:42fad9cf0455b4a5989be01a",
+      "value": "https://docs.axis.to/susdx-the-rewards-vault/stake-and-unstake.md"
+    },
+    {
+      "_order": 2934,
+      "id": "surface:8cee0c860a53a9724d64a9cc",
+      "value": "https://docs.axis.to/risk/custody-liquidity-risk.md"
+    },
+    {
+      "_order": 2935,
+      "id": "surface:2ec70fd10634dce674f6d3f9",
+      "value": "https://docs.axis.to/usdx-the-synthetic-dollar/mint-and-redeem.md"
+    }
+  ]
+}

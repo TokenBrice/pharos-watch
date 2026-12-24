@@ -13,7 +13,7 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "collateral": "USDC deposited into the yUSD ERC-4626 vault and allocated by YieldFi's manager across Pendle principal tokens, Morpho and Silo lending vaults, private-credit positions, and market-neutral/delta-neutral strategies (private LP deals, hedged carry, basis, and funding-rate spreads across whitelisted protocols)",
-  "pegMechanism": "ERC-4626 share over USDC priced at NAV ((Series Assets - Series Liabilities) / tokens outstanding), valued at least twice weekly using Chainlink oracles; value tracks the dollar through delta-neutral strategy returns rather than direct redemption against fiat reserves",
+  "pegMechanism": "ERC-4626 share over USDC priced at the vault's stored NAV ((Series Assets - Series Liabilities) / tokens outstanding). The issuer's terms call for valuation at least twice weekly using Chainlink or equivalent oracles, but the on-chain share price has not been updated since 1 February 2026 and minting and redemption are paused. Value was designed to track the dollar through delta-neutral strategy returns rather than direct redemption against fiat reserves",
   "mechanismArchetype": "synthetic-delta-neutral",
   "archetypeOverride": true,
   "detailProvider": "coingecko",
@@ -89,7 +89,7 @@
   ],
   "collateralQuality": "exotic",
   "custodyModel": "unknown",
-  "governanceQuality": "multisig",
+  "governanceQuality": "single-entity",
   "yieldConfig": {
     "yieldSource": "YieldFi yUSD strategies",
     "yieldType": "nav-appreciation"

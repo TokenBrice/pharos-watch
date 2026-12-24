@@ -255,6 +255,16 @@
           "law": "paired-supply-zero-transfers-v1",
           "mintEvidence": "source-only"
         },
+        "receiptEvent": {
+          "emitter": "0x9759a6ac90977b93b58547b4a71c78317f391a28",
+          "signature": "LogNote(bytes4,address,bytes32,bytes32,bytes)[join(address,uint256)]",
+          "topicHash": "0x3b4da69f00000000000000000000000000000000000000000000000000000000",
+          "topicArity": 4,
+          "dataWords": 9,
+          "accountTopic": 1,
+          "amountTopic": 3,
+          "adjacency": "next-log"
+        },
         "directCalls": [
           {
             "signature": "burn(address,uint256)",

@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "Unity USD (UUSD) is an upgradeable Ownable proxy ERC-20 on BSC operated by Anything Labs; live reads resolve the token owner to a 4/7 Safe that can mint/burn directly and controls the proxy-admin ownership chain.",
+    "summary": "Unity USD (UUSD) is an Ownable token behind a transparent proxy on BNB Chain and Robinhood Chain, operated by Anything Labs. Safe 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4 owns both deployments (5-of-7 on BNB Chain, 4-of-7 on Robinhood Chain) and can mint directly and grant minters; no minter has been added. A separate admin Safe 0xFF7657EEEdf48d2D16597da367390f823B1110a0 can freeze and pause but cannot mint. The proxy-admin chain is one ProxyAdmin owned by another, which cannot drive it, so the implementation cannot be replaced.",
     "controls": [
       {
         "label": "UUSD owner Safe",
@@ -15,6 +15,92 @@
         "address": "0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4",
         "deploymentRefs": [
           "bsc:0x61a10e8556bed032ea176330e7f17d6a12a10000"
+        ],
+        "threshold": 5,
+        "signerCount": 7,
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "threshold": 5,
+          "owners": [
+            "0x1b4C84aC3e37CaD6aACc582E54BACb083a3b156F",
+            "0xf23c4a49e0a95ec9b0283D997C43958dc1db0C1c",
+            "0x887818A767C2B3cE9FEfF05e81236cA4a02F5AFD",
+            "0x2Cc89432315D20FfC6973ec4fcB9DC97cc8812Ac",
+            "0x8E86D58BC9455c1439cAB2F9c37a95bA1837Ae3e",
+            "0x06D08a182bc72719392f8C608750eD7ba355B984",
+            "0x5eEEba8d2c335c479f748AA71d5E639C13Aa4404"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
+          "source": "onchain",
+          "observedBlock": 140927836,
+          "observedAt": "2026-12-22"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 140927836,
+        "evidence": "BSC owner() returned this Safe at block 103627514. RPC getOwners() decoded 7 owners (matching stored list); storage slot 4 returned threshold 4. No enabled modules; zero guard confirmed. The owner can mint/burn directly under the UUSD implementation. At pinned BSC block 125056528 on 2026-10-01, token owner(), getOwners(), and getThreshold() reconfirmed the same seven owners and threshold four; this new observation does not refresh the historical modules/guard observation. The Safe raised its threshold to five at BSC block 130223667. At BSC block 140927836 on 2026-12-22, owner() still returned this Safe with the same seven owners, threshold five, no enabled modules, zero guard and the same fallback handler."
+      },
+      {
+        "label": "UUSD proxy-admin chain (inoperable)",
+        "role": "proxy-admin",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "chain": "bsc",
+        "address": "0x61108af7de820cAce912F6AEf863c19d1Dc2b7FE",
+        "deploymentRefs": [
+          "bsc:0x61a10e8556bed032ea176330e7f17d6a12a10000"
+        ],
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140927836,
+        "evidence": "EIP-1967 proxy-admin slot returns ProxyAdmin 0x61108af7de820cAce912F6AEf863c19d1Dc2b7FE; its owner() is a second ProxyAdmin 0x2D49CB4194dFa42d711699a87C10C6BbC05d94b6, whose owner() is Safe 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4. A ProxyAdmin can only send upgradeToAndCall, which the first ProxyAdmin does not implement, so the token implementation cannot be upgraded (simulated at BSC block 140927836)."
+      },
+      {
+        "label": "UUSD admin Safe (freeze and pause)",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "none",
+        "chain": "bsc",
+        "address": "0xFF7657EEEdf48d2D16597da367390f823B1110a0",
+        "deploymentRefs": [
+          "bsc:0x61a10e8556bed032ea176330e7f17d6a12a10000"
+        ],
+        "threshold": 3,
+        "signerCount": 6,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x06D08a182bc72719392f8C608750eD7ba355B984",
+            "0x1371d3f07c570dca2e24bdccb01e14118a228853",
+            "0x1b4C84aC3e37CaD6aACc582E54BACb083a3b156F",
+            "0x4bc41b6e4a6de9d08b185578f05b861df438d402",
+            "0x5ad16c9582b9f44ebcb8c0d66c2746706c6ed4c7",
+            "0x65498cd49714b02a243395f2e700e838dab167dd"
+          ],
+          "enabledModules": [],
+          "guard": "0xb34cafe183ee41a288f925a08cab93780ef8e718",
+          "source": "onchain",
+          "observedBlock": 140927836,
+          "observedAt": "2026-12-22"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 140927836,
+        "evidence": "At BSC block 140927836, admin() returned this 3-of-6 Safe with no timelock. It can freeze, unfreeze, pause and unpause but cannot mint. Per the guard source, 3 of 6 signatures (including three automation keys) can only call freeze(address); everything else needs the three manual owners 0x06D08a182bc72719392f8C608750eD7ba355B984, 0x1b4C84aC3e37CaD6aACc582E54BACb083a3b156F and 0x4bc41b6e4a6de9d08b185578f05b861df438d402."
+      },
+      {
+        "label": "UUSD owner Safe (Robinhood)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "chain": "robinhood",
+        "address": "0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4",
+        "deploymentRefs": [
+          "robinhood:0x61a10e8556bed032ea176330e7f17d6a12a10000"
         ],
         "threshold": 4,
         "signerCount": 7,
@@ -32,37 +118,54 @@
             "0x5eEEba8d2c335c479f748AA71d5E639C13Aa4404"
           ],
           "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
-          "source": "safe-api",
-          "observedBlock": 103627514
+          "guard": null,
+          "source": "onchain",
+          "observedBlock": 144499909,
+          "observedAt": "2026-12-22"
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 125056528,
-        "evidence": "BSC owner() returned this Safe at block 103627514. RPC getOwners() decoded 7 owners (matching stored list); storage slot 4 returned threshold 4. No enabled modules; zero guard confirmed. The owner can mint/burn directly under the UUSD implementation. At pinned BSC block 125056528 on 2026-10-01, token owner(), getOwners(), and getThreshold() reconfirmed the same seven owners and threshold four; this new observation does not refresh the historical modules/guard observation."
+        "observedAt": "2026-12-22",
+        "observedBlock": 144499909,
+        "evidence": "At Robinhood Chain block 144499909, owner() returned this Safe, 4-of-7 with the same seven owners as on BNB Chain, no modules and a zero guard."
       },
       {
-        "label": "UUSD proxy-admin ownership chain",
-        "role": "proxy-admin",
-        "authorityType": "contract",
-        "directMintAbility": "upgrade-only",
-        "chain": "bsc",
-        "address": "0x61108af7de820cAce912F6AEf863c19d1Dc2b7FE",
+        "label": "UUSD admin Safe (Robinhood, freeze and pause)",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "none",
+        "chain": "robinhood",
+        "address": "0xFF7657EEEdf48d2D16597da367390f823B1110a0",
         "deploymentRefs": [
-          "bsc:0x61a10e8556bed032ea176330e7f17d6a12a10000"
+          "robinhood:0x61a10e8556bed032ea176330e7f17d6a12a10000"
         ],
-        "canRaiseCap": "unknown",
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 125056528,
-        "evidence": "EIP-1967 proxy-admin slot returned this contract; owner() returned 0x2D49CB4194dFa42d711699a87C10C6BbC05d94b6 (reconfirmed at BSC block 103627514), whose owner() resolves to the same 4/7 Safe (0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4). ProxyAdmin is a non-multisig upgrader contract; modules not applicable. At pinned BSC block 125056528 on 2026-10-01, the corrected EIP-1967 admin slot and both owner() calls reconfirmed the same ownership chain."
+        "threshold": 3,
+        "signerCount": 5,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "threshold": 3,
+          "owners": [
+            "0x06D08a182bc72719392f8C608750eD7ba355B984",
+            "0x1b4C84aC3e37CaD6aACc582E54BACb083a3b156F",
+            "0x2Cc89432315D20FfC6973ec4fcB9DC97cc8812Ac",
+            "0x887818A767C2B3cE9FEfF05e81236cA4a02F5AFD",
+            "0xD6d3375456Dd057b77082bdf58c79f14BFE24bef"
+          ],
+          "enabledModules": [],
+          "guard": null,
+          "source": "onchain",
+          "observedBlock": 144499909,
+          "observedAt": "2026-12-22"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 144499909,
+        "evidence": "At Robinhood Chain block 144499909, admin() returned this 3-of-5 Safe with no modules and a zero guard. It can freeze, unfreeze, pause and unpause but cannot mint."
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "unknown",
     "supervision": "none",
     "review": {
-      "evidence": "BSC block 103627514: token owner() = 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4 (4/7 Safe, 7 owners confirmed via RPC getOwners, threshold 4 via storage slot 4); proxy-admin chain confirmed (EIP-1967 slot → 0x61108af7…, owner → 0x2D49CB4…, owner → same Safe). All mint-capable surfaces on-chain confirmed. Reserve backing is undisclosed by issuer but does not affect mint-path verification. UUSD (Anything Labs) is a BSC protocol with no disclosed registered entity or jurisdiction; its site, whitepaper and GitHub disclose no reserve composition, custodian, or independent attestation (only smart-contract security scanners such as SlowMist and GoPlus), so reconciliation is unknown. No financial regulator or licence for Anything Labs or UUSD was found, so supervision is none. Economic-posture fields reviewed 2026-08-15: the issuer Safe can mint directly and upgrade mint logic without an evidenced bound, while reserve reconciliation remains undisclosed. Re-opened the Anything Labs UUSD site, issuance/developer pages, whitepaper, and smart-contract repository: these describe audited contracts and verifiable on-chain issuance but provide no dated reserve snapshot, reserve-liability reconciliation, named attestor, or recurring reserve report, so reconciliation remains unknown.",
+      "evidence": "BSC block 103627514: token owner() = 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4 (4/7 Safe, 7 owners confirmed via RPC getOwners, threshold 4 via storage slot 4); proxy-admin chain confirmed (EIP-1967 slot → 0x61108af7…, owner → 0x2D49CB4…, owner → same Safe). All mint-capable surfaces on-chain confirmed. Reserve backing is undisclosed by issuer but does not affect mint-path verification. UUSD (Anything Labs) is a BSC protocol with no disclosed registered entity or jurisdiction; its site, whitepaper and GitHub disclose no reserve composition, custodian, or independent attestation (only smart-contract security scanners such as SlowMist and GoPlus), so reconciliation is unknown. No financial regulator or licence for Anything Labs or UUSD was found, so supervision is none. Economic-posture fields reviewed 2026-08-15: the issuer Safe can mint directly and grant minter allowances without an evidenced bound, while reserve reconciliation remains undisclosed. Re-opened the Anything Labs UUSD site, issuance/developer pages, whitepaper, and smart-contract repository: these describe audited contracts and verifiable on-chain issuance but provide no dated reserve snapshot, reserve-liability reconciliation, named attestor, or recurring reserve report, so reconciliation remains unknown.",
       "reviewer": "Claude Phase 0c continuation; Claude SOL-V mint-tier mop-up; Sol economic-posture batch 2026-08-15; Codex reconciliation wave 1 2026-08-15",
       "reviewedAt": "2026-08-15",
       "sources": [
@@ -94,12 +197,12 @@
         "0x61108af7de820cAce912F6AEf863c19d1Dc2b7FE"
       ],
       "deploymentRefs": [
-        "bsc:0x61a10e8556bed032ea176330e7f17d6a12a10000"
+        "bsc:0x61a10e8556bed032ea176330e7f17d6a12a10000",
+        "robinhood:0x61a10e8556bed032ea176330e7f17d6a12a10000"
       ],
-      "canChangeMintLogic": true,
-      "controlRef": "UUSD proxy-admin ownership chain",
-      "observedAt": "2026-10-01",
-      "observedBlock": 125056528,
+      "canChangeMintLogic": false,
+      "observedAt": "2026-12-22",
+      "observedBlock": 140927836,
       "sources": [
         {
           "label": "UUSD contract (BscScan)",

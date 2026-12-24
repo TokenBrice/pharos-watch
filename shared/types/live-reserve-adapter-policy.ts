@@ -136,12 +136,6 @@ export const DASHBOARD_VERIFIED_NO_UNKNOWN_VALIDATION = {
   allowedFreshnessModes: VERIFIED_ONLY_FRESHNESS,
 } as const satisfies LiveReserveAdapterValidationPolicy;
 
-/** Dated issuer NAV or holdings published on a business-day cadence. */
-export const BUSINESS_DAY_VERIFIED_VALIDATION = {
-  maxSourceAgeSec: BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC,
-  allowedFreshnessModes: VERIFIED_ONLY_FRESHNESS,
-} as const satisfies LiveReserveAdapterValidationPolicy;
-
 /** Weekly issuer disclosure feed. */
 export const DISCLOSURE_VALIDATION = {
   maxSourceAgeSec: DISCLOSURE_SOURCE_MAX_AGE_SEC,

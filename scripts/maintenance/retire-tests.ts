@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { existsSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { basename, posix, resolve, win32 } from "node:path";
 import ts from "typescript";
 import {
   assertCliUsage,
@@ -172,7 +172,11 @@ export interface AppliedRetirement {
 }
 
 function normalizeRepoPath(path: string): string {
-  return path.replaceAll("\\", "/").replace(/^\.\//, "");
+  const normalized = posix.normalize(path.replaceAll("\\", "/"));
+  if (win32.parse(normalized).root || normalized === ".." || normalized.startsWith("../")) {
+    throw new Error(`Expected a repository-relative path: ${path}`);
+  }
+  return normalized === "." ? "" : normalized;
 }
 
 function isFile(path: string): boolean {

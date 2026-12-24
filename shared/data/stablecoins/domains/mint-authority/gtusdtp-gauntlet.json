@@ -77,8 +77,8 @@
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197394,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688798,
         "sources": [
           {
             "label": "Exact Gauntlet USDT Prime V2 Morpho Vault V2 deployment",
@@ -121,10 +121,10 @@
             "url": "https://security.gauntlet.xyz/"
           }
         ],
-        "evidence": "At Ethereum block 26197394, exact Safe getOwners/getThreshold proves 4-of-6. Complete getModulesPaginated(0x1,100) returns no modules and terminates at 0x1; guard is zero; fallback handler is 0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4. The owner, curator and sentinel Safes share the same six-address signer set, so different Safe addresses do not establish independent people. Gauntlet publishes a company-level multiple-party production signing policy, but exact signer identities, custody technology and role-specific approval boundaries remain unestablished. The empty module/guard census is not an execution-complete fallback noninterference certificate. owner() resolves to this Safe. setOwner, setCurator and setIsSentinel require the owner directly and have no timelock-enforced execution delay.",
-        "capDescription": "At the current pin, addAdapter/removeAdapter/abdicate/setIsAllocator and all gate setters have 604800-second timelocks; allocation-cap increases and both fee-rate setters have 259200 seconds. Both fee rates are zero; source hard bounds are 50% of performance yield and 5% annualized management fee. Current adapter force-deallocation penalty is 100000000000000 WAD (0.01%); its setter has 86400 seconds. Fee recipients and maxRate are not covered by a blanket delay. The adapter burnShares setter has a separate 259200-second delay; it can write off tracked lender shares, not arbitrarily mint vault shares. Current risk-ID caps and selector-by-selector observations are recorded in the pinned review.",
+        "evidence": "At Ethereum block 26688798 (2026-12-22T22:02:23Z), owner Safe 0xc684c6587712e5e7bdf9fd64415f23bd2b05faec is 4-of-7 with no modules, zero guard and fallback handler 0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4. The owner, curator and sentinel Safes share the same seven-address signer set, so different Safe addresses do not establish independent people. Gauntlet publishes a company-level multiple-party production signing policy, but exact signer identities, custody technology and role-specific approval boundaries remain unestablished. The empty module/guard census is not an execution-complete fallback noninterference certificate. owner() resolves to this Safe. setOwner, setCurator and setIsSentinel require the owner directly and have no timelock-enforced execution delay.",
+        "capDescription": "At Ethereum block 26688900 (2026-12-22), addAdapter/removeAdapter/abdicate/setIsAllocator, allocation-cap increases and all gate setters have 604800-second timelocks; both fee-rate setters and the force-deallocation penalty setter have 259200 seconds. Both fee rates are zero; source hard bounds are 50% of performance yield and 5% annualized management fee. Current adapter force-deallocation penalty is 100000000000000 WAD (0.01%). Fee recipients and maxRate are not covered by a blanket delay. The adapter burnShares setter has a separate 259200-second delay; it can write off tracked lender shares, not arbitrarily mint vault shares. Risk-ID caps and selector-by-selector observations are recorded in the pinned October 15 review.",
         "threshold": 4,
-        "signerCount": 6,
+        "signerCount": 7,
         "safe": {
           "owners": [
             "0x6c8038257c618fd7d25269fc97c04de8a5b2b843",
@@ -132,12 +132,13 @@
             "0xa3a845fcde05ea884ea033b150300f0f8bdfa01d",
             "0x1f6da8198fe51236e279009b325f107ddce4d2b6",
             "0x1d8e0b8f4ced9262c9ac0c0870bf8b45d74ad9d9",
-            "0xd0644e17c6ad2b34932cb6d8dc6026000da5ff2e"
+            "0xd0644e17c6ad2b34932cb6d8dc6026000da5ff2e",
+            "0x61e532dd50eea5cd3f7148753a399df71e70cd0a"
           ],
           "threshold": 4,
           "enabledModules": [],
-          "observedBlock": 26197394,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688798,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4"
@@ -155,8 +156,8 @@
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197394,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688798,
         "sources": [
           {
             "label": "Exact Gauntlet USDT Prime V2 Morpho Vault V2 deployment",
@@ -199,10 +200,10 @@
             "url": "https://security.gauntlet.xyz/"
           }
         ],
-        "evidence": "At Ethereum block 26197394, exact Safe getOwners/getThreshold proves 3-of-6. Complete getModulesPaginated(0x1,100) returns no modules and terminates at 0x1; guard is zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The owner, curator and sentinel Safes share the same six-address signer set, so different Safe addresses do not establish independent people. Gauntlet publishes a company-level multiple-party production signing policy, but exact signer identities, custody technology and role-specific approval boundaries remain unestablished. The empty module/guard census is not an execution-complete fallback noninterference certificate. curator() resolves to this Safe and isAllocator is true. It submits parameter actions and can allocate within current caps; allocation-cap changes do not authorize unbacked share minting.",
-        "capDescription": "At the current pin, addAdapter/removeAdapter/abdicate/setIsAllocator and all gate setters have 604800-second timelocks; allocation-cap increases and both fee-rate setters have 259200 seconds. Both fee rates are zero; source hard bounds are 50% of performance yield and 5% annualized management fee. Current adapter force-deallocation penalty is 100000000000000 WAD (0.01%); its setter has 86400 seconds. Fee recipients and maxRate are not covered by a blanket delay. The adapter burnShares setter has a separate 259200-second delay; it can write off tracked lender shares, not arbitrarily mint vault shares. Current risk-ID caps and selector-by-selector observations are recorded in the pinned review.",
+        "evidence": "At Ethereum block 26688798 (2026-12-22T22:02:23Z), curator Safe 0x9e33faae38ff641094fa68c65c2ce600b3410585 is 3-of-7 with no modules, zero guard and fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The owner, curator and sentinel Safes share the same seven-address signer set, so different Safe addresses do not establish independent people. Gauntlet publishes a company-level multiple-party production signing policy, but exact signer identities, custody technology and role-specific approval boundaries remain unestablished. The empty module/guard census is not an execution-complete fallback noninterference certificate. curator() resolves to this Safe and isAllocator is true. It submits parameter actions and can allocate within current caps; allocation-cap changes do not authorize unbacked share minting.",
+        "capDescription": "At Ethereum block 26688900 (2026-12-22), addAdapter/removeAdapter/abdicate/setIsAllocator, allocation-cap increases and all gate setters have 604800-second timelocks; both fee-rate setters and the force-deallocation penalty setter have 259200 seconds. Both fee rates are zero; source hard bounds are 50% of performance yield and 5% annualized management fee. Current adapter force-deallocation penalty is 100000000000000 WAD (0.01%). Fee recipients and maxRate are not covered by a blanket delay. The adapter burnShares setter has a separate 259200-second delay; it can write off tracked lender shares, not arbitrarily mint vault shares. Risk-ID caps and selector-by-selector observations are recorded in the pinned October 15 review.",
         "threshold": 3,
-        "signerCount": 6,
+        "signerCount": 7,
         "safe": {
           "owners": [
             "0x6c8038257c618fd7d25269fc97c04de8a5b2b843",
@@ -210,12 +211,13 @@
             "0xa3a845fcde05ea884ea033b150300f0f8bdfa01d",
             "0xd0644e17c6ad2b34932cb6d8dc6026000da5ff2e",
             "0x1f6da8198fe51236e279009b325f107ddce4d2b6",
-            "0x1d8e0b8f4ced9262c9ac0c0870bf8b45d74ad9d9"
+            "0x1d8e0b8f4ced9262c9ac0c0870bf8b45d74ad9d9",
+            "0x61e532dd50eea5cd3f7148753a399df71e70cd0a"
           ],
           "threshold": 3,
           "enabledModules": [],
-          "observedBlock": 26197394,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688798,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
@@ -318,8 +320,8 @@
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197394,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688798,
         "sources": [
           {
             "label": "Exact ethereum block 26107704; independent role, Safe, gate and market census re-read 2026-10-03",
@@ -346,9 +348,9 @@
             "url": "https://security.gauntlet.xyz/"
           }
         ],
-        "evidence": "At Ethereum block 26197394, exact Safe getOwners/getThreshold proves 3-of-6. Complete getModulesPaginated(0x1,100) returns no modules and terminates at 0x1; guard is zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The owner, curator and sentinel Safes share the same six-address signer set, so different Safe addresses do not establish independent people. Gauntlet publishes a company-level multiple-party production signing policy, but exact signer identities, custody technology and role-specific approval boundaries remain unestablished. The empty module/guard census is not an execution-complete fallback noninterference certificate. Complete sentinel event candidates and current isSentinel mapping prove this active protective role. Sentinels can revoke pending curator actions, deallocate and reduce allocation caps, but cannot raise caps or mint shares.",
+        "evidence": "At Ethereum block 26688798 (2026-12-22T22:02:23Z), sentinel Safe 0x7084bf4db6c21e1834dd6482f6056a39a33584cd is 3-of-7 with no modules, zero guard and fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The owner, curator and sentinel Safes share the same seven-address signer set, so different Safe addresses do not establish independent people. Gauntlet publishes a company-level multiple-party production signing policy, but exact signer identities, custody technology and role-specific approval boundaries remain unestablished. The empty module/guard census is not an execution-complete fallback noninterference certificate. Complete sentinel event candidates and current isSentinel mapping prove this active protective role. Sentinels can revoke pending curator actions, deallocate and reduce allocation caps, but cannot raise caps or mint shares.",
         "threshold": 3,
-        "signerCount": 6,
+        "signerCount": 7,
         "safe": {
           "owners": [
             "0x59520256bfd073d131da8c8f58c4eef979bc64c7",
@@ -356,13 +358,14 @@
             "0x1f6da8198fe51236e279009b325f107ddce4d2b6",
             "0x1d8e0b8f4ced9262c9ac0c0870bf8b45d74ad9d9",
             "0x6c8038257c618fd7d25269fc97c04de8a5b2b843",
-            "0xa3a845fcde05ea884ea033b150300f0f8bdfa01d"
+            "0xa3a845fcde05ea884ea033b150300f0f8bdfa01d",
+            "0x61e532dd50eea5cd3f7148753a399df71e70cd0a"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26197394,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688798,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         }

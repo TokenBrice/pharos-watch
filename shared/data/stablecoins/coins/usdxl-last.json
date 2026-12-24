@@ -7,8 +7,8 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Position-backed synthetic dollar minted against blue-chip overcollateralized positions on HypurrFi's Aave V3 fork on HyperEVM, with protocol-owned liquidity and stablecoin reserves including USDT0 supporting secondary liquidity. Eligible borrow collateral includes HYPE and HYPE LSTs, bridged BTC, and ETH.",
-  "pegMechanism": "Users open overcollateralized CDP-style borrows on HypurrFi and mint USDXL against their position; repayment burns it. The HyperEVM GSM is two-way at the configured rate: depositing USDT0 mints USDXL and burning USDXL returns USDT0, subject to liquidity, fees and swap-freeze or seizure controls; no full-supply redemption guarantee.",
+  "collateral": "USDXL is minted two ways on HyperEVM: against overcollateralized borrow positions on HypurrFi's Aave V3 fork (collateral includes HYPE and HYPE LSTs, bridged BTC, and ETH; new USDXL borrows are frozen), and against USDT0 deposited into the GSM, which supplies it to the HypurrFi pool and holds the hyUSDT0 receipt.",
+  "pegMechanism": "New USDXL borrows on HypurrFi are frozen; existing overcollateralized CDP-style positions remain open and repayment burns USDXL. The HyperEVM GSM is two-way at the configured rate: depositing USDT0 mints USDXL and burning USDXL returns USDT0, subject to liquidity, fees and swap-freeze or seizure controls; no full-supply redemption guarantee.",
   "mechanismArchetype": "cdp",
   "implementationLaunchDate": "2025-03-22",
   "mechanismArchetypeReview": {
@@ -292,8 +292,8 @@
     {
       "type": "warning",
       "title": "Exit limited to GSM liquidity after wind-down",
-      "message": "HypurrFi wound down its Legacy and Pooled markets after its May 2026 closure notice, leaving USDXL in run-off with no general 1:1 public redemption rail. Direct exits through the GSM contract are capped by available USDT0 liquidity, which sits below circulating USDXL supply.",
-      "asOf": "2026-11-26",
+      "message": "HypurrFi announced a wind-down of its Legacy and Pooled markets in May 2026 and froze new USDXL borrowing, leaving USDXL in run-off with no general 1:1 public redemption rail. Direct exits through the GSM contract are capped by available USDT0 liquidity, which sits below circulating USDXL supply.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "HypurrFi: USDXL interface",

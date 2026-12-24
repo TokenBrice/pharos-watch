@@ -35,7 +35,7 @@ export const OPEN_DEPEG_EVENTS_BASE_SELECT = `SELECT open_event.*, COALESCE(prov
     THEN CASE WHEN instr('+' || open_event.pending_reason || '+', '+native-origin+') > 0 THEN 'native-peg' ELSE 'usd' END
   END) AS quote_mode
   FROM (
-    SELECT * FROM depeg_events WHERE ended_at IS NULL AND id > ? ORDER BY id LIMIT ?
+    SELECT * FROM depeg_events WHERE ended_at IS NULL AND +id > ? ORDER BY +id LIMIT ?
   ) AS open_event
   LEFT JOIN depeg_event_provenance AS provenance ON provenance.event_id = open_event.id`;
 
@@ -52,7 +52,7 @@ export const OPEN_DEPEG_EVENTS_HYDRATION_SELECT = `SELECT open_event.*, COALESCE
   ${linkedOpenIncidentJsonFragment("open_event")} AS linked_incident_json,
   ${reopenPredecessorJsonFragment("open_event")} AS reopen_predecessor_json
   FROM (
-    SELECT * FROM depeg_events WHERE ended_at IS NULL AND id > ? ORDER BY id LIMIT ?
+    SELECT * FROM depeg_events WHERE ended_at IS NULL AND +id > ? ORDER BY +id LIMIT ?
   ) AS open_event
   LEFT JOIN depeg_event_provenance AS provenance ON provenance.event_id = open_event.id`;
 

@@ -67,13 +67,9 @@ Existing-but-unavailable history is distinct from successful no-history bootstra
 
 The peak seen-map checkpoint commits atomically with the final bounded event batch (or alone for a baseline-only scan). Larger scans can commit earlier batches before a later failure; the error propagates, the checkpoint remains unchanged, and source-key replay preserves every already-committed observation.
 
-### Freeze Chain Repair
+### Freeze chain identity
 
-Canonical chain IDs belong in persisted freeze rows; display labels remain public titles/payloads. Migration `0266` and recurring repair share exact source/type/display-name predicate. Each non-dry invocation scans at most 500 existing rows per freeze type, including when no new event exists, through `idx_tape_type_ts` with persisted `(ts,id)` cursor `tape-projector:freeze-chain-repair:<type>` and wraparound. Filter after bounded page read, not full clean-archive scan. Guarded updates change chain only: no identity, payload, clock or Telegram replay.
-
-Structured logs report scanned/repaired/continuing; settled pages repair zero. Cursor advances only after successful whole batch, including clean pages; failed pages retry. Repair failure is isolated/logged as `freeze-chain-repair-failed`, not a fresh-projection failure. Dry runs write neither chains nor cursor.
-
-After old writers drain, retain a full sweep's counts and verify zero remaining exact-predicate rows before declaring completion. Activation alone is not completion. Old-Worker rollback can restore legacy names and suspends repair; roll forward and observe another sweep. Inserts ahead of cursor are found on the next pass regardless of watermark/event age. Operator backfills share this path.
+Canonical chain IDs belong in persisted freeze rows. Display labels remain in public titles and payloads. Migration `0266` normalized historical rows.
 
 ### Published-Generation Proof
 
@@ -89,11 +85,13 @@ The Currently open strip reads the complete canonical `GET /api/depeg-events?act
 
 Loading layout: before the browser clock exists the route server-renders a shell sharing the mounted summary (two reserved rows), filter and feed slots, never `null`, a build-time time or a fabricated count; data states swap content inside those slots, late open-incident counts trail the stable summary slots, and the feed keeps a static `min-h-[100svh]` floor (minimum, never clipping). The tape slot keeps the shell skeleton until the active-incidents census's first read settles — only an in-flight first attempt waits; a failed attempt with retries pending, or a failed, retained, incomplete or empty cohort, settles immediately — and then mounts once at its final offset. When the first read succeeds, the census rows and the tape land in one commit, so no painted feed moves. When the first attempt fails, the tape paints at once instead of waiting through the retries (up to about 33 s), and accepts a later shift: rows from a retry or refetch that succeeds, or the switch to the unavailable notice, push it down, as does a cohort still incomplete past its first page. The client latches the settled state, so a later census refetch (Retry, reconnect, polling) never remounts the tape. CLS is verified in a browser, not jsdom.
 
-Yield-warning events whose new signals are all operational advisories (ADR-42) are projected out by `projectTapeEventsForReader()` before digesting, the homepage strip, coin teasers and the permalink buffer; mixed events are rebuilt from their investment signals and malformed structured signals read "Signal details unavailable.". Raw cursors drive pagination, so a filtered-empty page keeps Load more; visible counts exclude suppressed rows and the visible total stays unknown until the raw traversal ends. A linked event that is suppressed is not reported as missing. First Load more enables sentinel auto-loading; a failed next-page request stops the sentinel until the reader retries. Exhausted cursors get an explicit terminal footer. Empty-state widening takes the smallest applicable step: clear active filters, then lower floor, then all-time. Shared freshness/error notices retain retry and producer clocks; feed availability is an admitted response page, so a successful empty page is observed data (only the empty-filter state, no waiting notice) while a missing response or unknown producer clock stays unavailable. CRT treatment is dark-only presentation, not data state.
+Yield-warning events whose new signals are all operational advisories (ADR-42) are projected out by `projectTapeEventsForReader()` before digesting, the homepage strip, coin teasers and the permalink buffer; mixed events are rebuilt from their investment signals and malformed structured signals read "Signal details unavailable.".
+
+Raw cursors drive pagination, so a filtered-empty page keeps Load more; visible counts exclude suppressed rows and the visible total stays unknown until the raw traversal ends, and while a next page exists the oldest loaded day prints its count as a floor (`N+ EVT`) and never collapses as a quiet day. A linked event that is suppressed is not reported as missing. First Load more enables sentinel auto-loading; a failed next-page request stops the sentinel until the reader retries. Exhausted cursors get an explicit terminal footer. Empty-state widening takes the smallest applicable step: clear active filters, then lower floor, then all-time. Shared freshness/error notices retain retry and producer clocks; feed availability is an admitted response page, so a successful empty page is observed data (only the empty-filter state, no waiting notice) while a missing response or unknown producer clock stays unavailable. CRT treatment is dark-only presentation, not data state.
 
 ## SEO And Crawlability
 
-Noindex is deliberate; do not re-add this client mount to sitemap merely because the shell emits CollectionPage and projector-class ItemList schema. Keep canonical per-class See all on Timeline links on trackers.
+Noindex is deliberate; do not re-add this client mount to sitemap. The shell emits no structured data (2026-12-21): a noindex route gains nothing from CollectionPage or projector-class ItemList schema, so neither is rendered. Keep canonical per-class See all on Timeline links on trackers.
 
 ## Homepage Integration
 

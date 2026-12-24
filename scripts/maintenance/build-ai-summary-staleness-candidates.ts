@@ -1,5 +1,4 @@
 #!/usr/bin/env tsx
-/* eslint-disable security/detect-non-literal-regexp, security/detect-unsafe-regex */
 /**
  * Detects AI editorial summaries whose baked-in scores/grades have drifted
  * away from live Pharos data, and writes an editorial refresh queue.
@@ -365,9 +364,9 @@ export function extractFindings(text: string, cur: Current): Finding[] {
 
   // Static adoption and balance-sheet figures require a dated, displayed
   // source even when no current producer can compare like-for-like values.
-  const volatileUsdRe = /\$([\d,.]+)\s*([KMB])?\s+(?:in\s+)?(circulation|market\s+cap|TVL)\b/gi;
+  const volatileUsdRe = /\$([\d,.]+)(?: ([KMB])|([KMB]))? (?:in )?(circulation|market cap|TVL)\b/gi;
   for (const match of t.matchAll(volatileUsdRe)) {
-    const claimed = parseUsdAmount(match[1], match[2]);
+    const claimed = parseUsdAmount(match[1], match[2] ?? match[3]);
     push({
       kind: "volatile-dollar-claim",
       claim: match[0],
@@ -375,7 +374,7 @@ export function extractFindings(text: string, cur: Current): Finding[] {
       current: "manual dated/source review required",
       severity: "medium",
     });
-    if (claimed == null || cur.circulatingUsd == null || !/circulation|market\s+cap/i.test(match[3])) continue;
+    if (claimed == null || cur.circulatingUsd == null || !/circulation|market cap/i.test(match[4])) continue;
     const ratio = Math.abs(claimed - cur.circulatingUsd) / Math.max(cur.circulatingUsd, 1);
     if (ratio < 0.1) continue;
     push({
@@ -449,7 +448,7 @@ export function extractFindings(text: string, cur: Current): Finding[] {
   const dims: Array<[RegExp, string | null, string]> = [
     [/backing/i, cur.backingGrade, "backing"],
     [/exit(?:ability)?/i, cur.exitGrade, "exit"],
-    [/(?:economic\s+)?control/i, cur.controlGrade, "control"],
+    [/(?:economic )?control/i, cur.controlGrade, "control"],
     [/peg\s+stability/i, cur.pegGrade, "peg-stability"],
   ];
   for (const [dimRe, grade, label] of dims) {
@@ -462,7 +461,7 @@ export function extractFindings(text: string, cur: Current): Finding[] {
   // V8 dimensions have no like-for-like current value. Flag precise legacy
   // grade claims for editorial removal instead of mapping them onto a V9 pillar.
   const legacyDims: Array<[RegExp, string]> = [
-    [/dependency(?:\s+risk)?/i, "dependency"],
+    [/dependency(?: risk)?/i, "dependency"],
     [/decentrali\w+/i, "decentralization"],
     [/resilience/i, "resilience"],
     [/liquidity/i, "liquidity"],
@@ -505,14 +504,14 @@ export function extractFindings(text: string, cur: Current): Finding[] {
   const pillarScores: Array<[RegExp, number | null, string]> = [
     [/\bbacking\s+score\s+(?:of|at|is)\s+(\d{1,3})\b/gi, cur.backingScore, "backing"],
     [/\bexit\s+score\s+(?:of|at|is)\s+(\d{1,3})\b/gi, cur.exitScore, "exit"],
-    [/\b(?:economic\s+)?control\s+score\s+(?:of|at|is)\s+(\d{1,3})\b/gi, cur.controlScore, "control"],
+    [/\b(?:economic )?control score (?:of|at|is) (\d{1,3})\b/gi, cur.controlScore, "control"],
   ];
   for (const [pattern, current, label] of pillarScores) {
     for (const m of t.matchAll(pattern)) push(scoreFinding(`${label}-score`, m[0], Number(m[1]), current));
   }
 
   const legacyScoreRe =
-    /\b(liquidity|resilience|decentralization|dependency(?:\s+risk)?)\s+score\s+(?:of|at|is)\s+(\d{1,3})\b/gi;
+    /\b(liquidity|resilience|decentralization|dependency(?: risk)?) score (?:of|at|is) (\d{1,3})\b/gi;
   for (const m of t.matchAll(legacyScoreRe)) {
     if (m[1].toLowerCase() === "liquidity") {
       push(liquidityFinding(t, m, m[2], "score"));
@@ -528,7 +527,7 @@ export function extractFindings(text: string, cur: Current): Finding[] {
   }
 
   // 8. Depeg-event count: "294 lifetime depeg events", "Four depeg events".
-  const depegRe = /\b([\d,]+|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:lifetime\s+|recorded\s+)?depeg\s+events?\b/gi;
+  const depegRe = /\b([\d,]+|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?:lifetime |recorded )?depeg events?\b/gi;
   for (const m of t.matchAll(depegRe)) {
     const claimed = parseCount(m[1]);
     if (claimed == null || cur.depegCount == null) continue;

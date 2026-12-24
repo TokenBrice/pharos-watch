@@ -593,7 +593,7 @@ function matchesMeasuredMarketMark(
     left.source === right.source && left.observedAtSec === right.observedAtSec && left.observedAtSec <= capturedAt;
 }
 
-function rawAmountToUsd(rawAmount: string, decimals: number, referencePriceUsd: number): number | null {
+export function rawAmountToUsdOrNull(rawAmount: bigint | string, decimals: number, referencePriceUsd: number): number | null {
   try {
     const amount = BigInt(rawAmount);
     if (amount < 0n || !Number.isInteger(decimals) || decimals < 0 || decimals > 255) return null;
@@ -793,8 +793,8 @@ export function validateDexMeasuredExecutionProfile(input: {
   if (!currentIdentityMatches || !currentPoolOrderMatches) issues.add("identity-mismatch");
 
   const recomputedProof = profile.quoteProof.map((point) => {
-    const inputUsd = rawAmountToUsd(point.amountInRaw, profile.tokenIn.decimals, profile.tokenIn.referencePriceUsd);
-    const outputUsd = rawAmountToUsd(point.amountOutRaw, profile.tokenOut.decimals, profile.tokenOut.referencePriceUsd);
+    const inputUsd = rawAmountToUsdOrNull(point.amountInRaw, profile.tokenIn.decimals, profile.tokenIn.referencePriceUsd);
+    const outputUsd = rawAmountToUsdOrNull(point.amountOutRaw, profile.tokenOut.decimals, profile.tokenOut.referencePriceUsd);
     if (inputUsd == null || outputUsd == null || inputUsd <= 0) return null;
     const cost = dexMeasuredQuoteCost(inputUsd, outputUsd);
     if (cost == null) return null;

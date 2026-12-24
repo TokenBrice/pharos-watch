@@ -7,7 +7,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Crypto assets backing USDf and the USDf Earn strategy, with delta-neutral hedging on centralized exchanges; the reviewed composition is ~94% BTC alongside USDC and USDT cash-equivalents, an insurance fund, and a ~2% long-tail of other crypto and tokenized assets. Falcon additionally accepts tokenized real-world assets (USTB, JAAA, JTRSY, tokenized gold and equities, and Etherfuse CETES) as mintable collateral, though no individual tokenized-RWA balance is present in the reviewed reserve composition.",
+  "collateral": "Crypto assets backing USDf and the USDf Earn strategy, with delta-neutral hedging on centralized exchanges; the reserve is overwhelmingly BTC and wrapped BTC, alongside USDC and USDT cash-equivalents, an insurance fund, and a small long tail of other crypto and tokenized assets. Falcon also accepts tokenized real-world assets (USTB, Tether Gold and tokenized equities) as mintable collateral, though tokenized-RWA balances are a negligible part of the reserve.",
   "pegMechanism": "Overcollateralized synthetic dollar; liquidation mechanisms and arbitrage maintain the $1 peg; delta-neutral strategies power sUSDf yield",
   "mechanismArchetype": "synthetic-delta-neutral",
   "llamaId": "246",

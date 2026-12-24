@@ -1,0 +1,288 @@
+{
+  "entries": [
+    {
+      "_order": 2,
+      "id": "erc4626-deployed-liquidity-cscbusdc-clearstar",
+      "assetId": "cscbusdc-clearstar",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:def701b177942ce86d34f5af",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T12:56:15Z",
+      "reviewer": "IntEvidenceGaps, retained primary-evidence deployed-liquidity review",
+      "sourcesRefs": [
+        "source:dda71e95c984dfeb5e60826b",
+        "source:986b3c8d7d1a696407dba706",
+        "source:0396d0ed96e9bfbf4dbf7cbe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:b8ac8922178b7aa1e43307bc",
+        "surface:b586d526f74e7c6840e18313",
+        "surface:f5391166b869a0fa734d3ae3",
+        "surface:03ecaf1ec022062c49cef37b",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:b1e87746c2a42f2d2ebf60cf",
+        "surface:c9128c7785379ca0ec429b76",
+        "surface:5f67a64a277792696bf2eee0"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire deployed Morpho lender-claim slice of Clearstar cbAssets Vault. The retained exact-asset reserve review and numbered-block market census identify that slice but publish no full-position repayment deadline. Morpho terms make lender withdrawal conditional on market liquidity, and the reviewed vault-unwind instructions require incremental removal as liquidity returns without a fixed completion maximum. This classification binds only to the final deployed sourceKey erc4626-single-asset:base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c:deployed; separately identified idle underlying is outside its scope. Current market balances, executable withdrawal capacity and transaction speed do not establish a whole-slice timing guarantee or measured exhaustion. The review uses retained primary evidence and preserves every source's original observation clock; it does not claim a new on-chain read."
+    },
+    {
+      "_order": 1030,
+      "id": "uw-cscbusdc-clearstar-ff0a66fa3a9c69b1",
+      "assetId": "cscbusdc-clearstar",
+      "scope": {
+        "componentKey": "control:mint-meta:cscbusdc-clearstar:244260a3f59a9cfacdb7",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:15a2902e2445d8bee70d9410",
+        "source:2f5f29e7463cfa18a97a5084"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:69e1decc3edc4745e667cada",
+        "surface:cd66418ce1bcaa185eb74271",
+        "surface:c5a9178d5a20cc35a9503701",
+        "surface:9786a779a4e87a21762a3c1a",
+        "surface:cb52813c4aa0e1c3a57be049",
+        "surface:f5391166b869a0fa734d3ae3",
+        "surface:03ecaf1ec022062c49cef37b",
+        "surface:63692408be9dae9cef760ad6"
+      ],
+      "rationale": "The cbAssets owner, curator, sentinel and two allocator Safes are identified, but the issuer site, diligence framework, legal disclosures, exact vault, contract and protocol security surfaces publish no key-custody scheme, beneficial human independence or signing-policy boundary for those exact controllers. Public rosters/quorums and Clearstar’s review checklist do not establish off-chain safeguards. Exact-address and issuer custody/MPC/HSM/provider searches yielded no such attestation."
+    },
+    {
+      "_order": 1031,
+      "id": "uw-cscbusdc-clearstar-7f71af911ec8b68f",
+      "assetId": "cscbusdc-clearstar",
+      "scope": {
+        "componentKey": "control:mint-meta:cscbusdc-clearstar:51cff8b60925333f3cd9",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:15a2902e2445d8bee70d9410",
+        "source:2f5f29e7463cfa18a97a5084"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:69e1decc3edc4745e667cada",
+        "surface:cd66418ce1bcaa185eb74271",
+        "surface:c5a9178d5a20cc35a9503701",
+        "surface:9786a779a4e87a21762a3c1a",
+        "surface:cb52813c4aa0e1c3a57be049",
+        "surface:f5391166b869a0fa734d3ae3",
+        "surface:03ecaf1ec022062c49cef37b",
+        "surface:63692408be9dae9cef760ad6"
+      ],
+      "rationale": "The cbAssets owner, curator, sentinel and two allocator Safes are identified, but the issuer site, diligence framework, legal disclosures, exact vault, contract and protocol security surfaces publish no key-custody scheme, beneficial human independence or signing-policy boundary for those exact controllers. Public rosters/quorums and Clearstar’s review checklist do not establish off-chain safeguards. Exact-address and issuer custody/MPC/HSM/provider searches yielded no such attestation."
+    },
+    {
+      "_order": 1032,
+      "id": "uw-cscbusdc-clearstar-4465ae5fc0bd7f17",
+      "assetId": "cscbusdc-clearstar",
+      "scope": {
+        "componentKey": "control:mint-meta:cscbusdc-clearstar:3b05e05ea9fb0b7f54b9",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:15a2902e2445d8bee70d9410",
+        "source:2f5f29e7463cfa18a97a5084"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:69e1decc3edc4745e667cada",
+        "surface:cd66418ce1bcaa185eb74271",
+        "surface:c5a9178d5a20cc35a9503701",
+        "surface:9786a779a4e87a21762a3c1a",
+        "surface:cb52813c4aa0e1c3a57be049",
+        "surface:f5391166b869a0fa734d3ae3",
+        "surface:03ecaf1ec022062c49cef37b",
+        "surface:63692408be9dae9cef760ad6"
+      ],
+      "rationale": "The cbAssets owner, curator, sentinel and two allocator Safes are identified, but the issuer site, diligence framework, legal disclosures, exact vault, contract and protocol security surfaces publish no key-custody scheme, beneficial human independence or signing-policy boundary for those exact controllers. Public rosters/quorums and Clearstar’s review checklist do not establish off-chain safeguards. Exact-address and issuer custody/MPC/HSM/provider searches yielded no such attestation."
+    },
+    {
+      "_order": 1033,
+      "id": "uw-cscbusdc-clearstar-0809fe22f7e8fd71",
+      "assetId": "cscbusdc-clearstar",
+      "scope": {
+        "componentKey": "control:mint-meta:cscbusdc-clearstar:9041d7dcbb7a957e071d",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:15a2902e2445d8bee70d9410",
+        "source:2f5f29e7463cfa18a97a5084"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:69e1decc3edc4745e667cada",
+        "surface:cd66418ce1bcaa185eb74271",
+        "surface:c5a9178d5a20cc35a9503701",
+        "surface:9786a779a4e87a21762a3c1a",
+        "surface:cb52813c4aa0e1c3a57be049",
+        "surface:f5391166b869a0fa734d3ae3",
+        "surface:03ecaf1ec022062c49cef37b",
+        "surface:63692408be9dae9cef760ad6"
+      ],
+      "rationale": "The cbAssets owner, curator, sentinel and two allocator Safes are identified, but the issuer site, diligence framework, legal disclosures, exact vault, contract and protocol security surfaces publish no key-custody scheme, beneficial human independence or signing-policy boundary for those exact controllers. Public rosters/quorums and Clearstar’s review checklist do not establish off-chain safeguards. Exact-address and issuer custody/MPC/HSM/provider searches yielded no such attestation."
+    },
+    {
+      "_order": 1034,
+      "id": "uw-cscbusdc-clearstar-499393e43c140646",
+      "assetId": "cscbusdc-clearstar",
+      "scope": {
+        "componentKey": "control:mint-meta:cscbusdc-clearstar:b0df5b536c4824390a51",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:15a2902e2445d8bee70d9410",
+        "source:2f5f29e7463cfa18a97a5084"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:69e1decc3edc4745e667cada",
+        "surface:cd66418ce1bcaa185eb74271",
+        "surface:c5a9178d5a20cc35a9503701",
+        "surface:9786a779a4e87a21762a3c1a",
+        "surface:cb52813c4aa0e1c3a57be049",
+        "surface:f5391166b869a0fa734d3ae3",
+        "surface:03ecaf1ec022062c49cef37b",
+        "surface:63692408be9dae9cef760ad6"
+      ],
+      "rationale": "The cbAssets owner, curator, sentinel and two allocator Safes are identified, but the issuer site, diligence framework, legal disclosures, exact vault, contract and protocol security surfaces publish no key-custody scheme, beneficial human independence or signing-policy boundary for those exact controllers. Public rosters/quorums and Clearstar’s review checklist do not establish off-chain safeguards. Exact-address and issuer custody/MPC/HSM/provider searches yielded no such attestation."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 5,
+      "id": "source:0396d0ed96e9bfbf4dbf7cbe",
+      "value": {
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-15T10:46:17Z",
+        "datumAsOf": "2026-10-15T07:50:19Z",
+        "location": "base block 52630636, hash 0xd29b0a40afb66cf6503e9627bbb4546f867c64172fb6f01822879425dc73b8a5; retained exact-vault market observation agents/2026-10-15-batch64-review/cscbusdc-clearstar-roles-markets-pin.json",
+        "excerpt": "{\"requestedBlock\":\"52630636\",\"block\":{\"number\":\"52630636\",\"hash\":\"0xd29b0a40afb66cf6503e9627bbb4546f867c64172fb6f01822879425dc73b8a5\",\"timestamp\":\"2026-10-15T07:50:19.000Z\"}}",
+        "assertion": "The retained exact-deployment market census identifies the deployed Morpho lender claims at this pin. Current position accounting does not establish a contractual whole-slice repayment or cash-realization maximum; this source is not a new on-chain observation."
+      }
+    },
+    {
+      "_order": 1079,
+      "id": "source:15a2902e2445d8bee70d9410",
+      "value": {
+        "url": "https://www.clearstar.xyz/due-diligence/clearstar-due-diligence.html",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": null,
+        "location": "General Due Diligence / Governance and Access Control",
+        "excerpt": "Multisig configuration and signer verification",
+        "assertion": "This is Clearstar’s protocol assessment checklist, not custody/signing-policy assurance for its five exact cbAssets Safe controllers."
+      }
+    },
+    {
+      "_order": 1080,
+      "id": "source:2f5f29e7463cfa18a97a5084",
+      "value": {
+        "url": "https://www.clearstar.xyz/legal/legal-notice.html",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": null,
+        "location": "Company Information",
+        "excerpt": "Company disclosure for NovaFusion S.A. (Clearstar).",
+        "assertion": "Identifies the curator’s operator, but supplies no controller-specific custody, beneficial signer independence or signing approval policy."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 10,
+      "id": "surface:b586d526f74e7c6840e18313",
+      "value": "https://base-mainnet.g.alchemy.com/v2/"
+    },
+    {
+      "_order": 11,
+      "id": "surface:f5391166b869a0fa734d3ae3",
+      "value": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+    },
+    {
+      "_order": 12,
+      "id": "surface:03ecaf1ec022062c49cef37b",
+      "value": "https://base.blockscout.com/api/v2/smart-contracts/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+    },
+    {
+      "_order": 13,
+      "id": "surface:5f67a64a277792696bf2eee0",
+      "value": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+    },
+    {
+      "_order": 2603,
+      "id": "surface:69e1decc3edc4745e667cada",
+      "value": "https://www.clearstar.xyz/"
+    },
+    {
+      "_order": 2604,
+      "id": "surface:cd66418ce1bcaa185eb74271",
+      "value": "https://www.clearstar.xyz/due-diligence/clearstar-due-diligence.html"
+    },
+    {
+      "_order": 2605,
+      "id": "surface:c5a9178d5a20cc35a9503701",
+      "value": "https://www.clearstar.xyz/legal/terms-of-service.html"
+    },
+    {
+      "_order": 2606,
+      "id": "surface:9786a779a4e87a21762a3c1a",
+      "value": "https://www.clearstar.xyz/legal/legal-notice.html"
+    },
+    {
+      "_order": 2607,
+      "id": "surface:cb52813c4aa0e1c3a57be049",
+      "value": "https://app.morpho.org/curator/clearstar"
+    },
+    {
+      "_order": 2608,
+      "id": "surface:63692408be9dae9cef760ad6",
+      "value": "https://docs.morpho.org/curate/concepts/security-considerations/"
+    }
+  ]
+}

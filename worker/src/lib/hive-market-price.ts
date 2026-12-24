@@ -290,12 +290,12 @@ export async function fetchHiveNativeHbdPrice(parent: HiveUsdParent | undefined,
       asset(ticker.hive_volume, "HIVE", true);
       const trades = await rpc(METHODS[3], [HIVE_MARKET_POLICY.tradeLimit]);
       packet.postHead = readHead(await rpc(METHODS[4]), Date.now() / 1000);
+      if (packet.postHead.number < packet.preHead.number || packet.postHead.time < packet.preHead.time) reject("head_stale");
       inspectHiveTrades(trades, Date.now() / 1000, packet);
       // Separate reads need not agree exactly; ticker is diagnostic only, never
       // a substitute or a veto for the conservative non-self volume proof.
       packet.tickerVolumeDifferenceHbd = packet.tickerVolumeHbd - packet.volumeHbd!;
       packet.sampleDurationMs = Date.now() - sampleStarted;
-      if (packet.postHead.number < packet.preHead.number || packet.postHead.time < packet.preHead.time) reject("head_stale");
       if (packet.sampleDurationMs > HIVE_MARKET_POLICY.sampleMaxMs) reject("sample_expired");
       admitParent(parent, Date.now() / 1000, packet);
       const price = parent.price / packet.mid!;

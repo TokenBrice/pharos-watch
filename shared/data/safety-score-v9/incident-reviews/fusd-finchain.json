@@ -1,0 +1,1283 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 17,
+      "reviewId": "incident-a2-fusd-finchain-108ff9048988b11c6280-negative-20261007",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FinChain exSat token and gateway administrator EOA"
+      },
+      "reviewedAt": "2026-10-07T15:50:21.295Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_A2)",
+      "windowStartSec": 1769416531,
+      "windowEndSec": 1791386409,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2122607f7d5f2e03ae93018f",
+        "surface:8c70ca9bf03e42e2131832d9",
+        "surface:88c330744d9f4dd38fab4e81"
+      ],
+      "sourcesRefs": [
+        "source:fa2c74e60e75377e642fc422",
+        "source:61e1462996c69af984e99b8e",
+        "source:99c8fc5475b3d0b80a16f93d",
+        "source:f4fa5ad48af1e7f2cf0432ab"
+      ]
+    },
+    {
+      "_order": 18,
+      "reviewId": "incident-a2-fusd-finchain-f1460cfa02904fe5522d-negative-20261007",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FUSD exSat native mint gateway"
+      },
+      "reviewedAt": "2026-10-07T15:50:21.295Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_A2)",
+      "windowStartSec": 1769416531,
+      "windowEndSec": 1791386409,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2122607f7d5f2e03ae93018f",
+        "surface:8c70ca9bf03e42e2131832d9",
+        "surface:88c330744d9f4dd38fab4e81"
+      ],
+      "sourcesRefs": [
+        "source:fa2c74e60e75377e642fc422",
+        "source:61e1462996c69af984e99b8e",
+        "source:99c8fc5475b3d0b80a16f93d",
+        "source:f4fa5ad48af1e7f2cf0432ab"
+      ]
+    },
+    {
+      "_order": 19,
+      "reviewId": "incident-a2-fusd-finchain-78caabcda91e9f1d2c04-negative-20261007",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FUSD exSat native ProxyAdmin contract"
+      },
+      "reviewedAt": "2026-10-07T15:50:21.295Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_A2)",
+      "windowStartSec": 1769416531,
+      "windowEndSec": 1791386409,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2122607f7d5f2e03ae93018f",
+        "surface:8c70ca9bf03e42e2131832d9",
+        "surface:88c330744d9f4dd38fab4e81"
+      ],
+      "sourcesRefs": [
+        "source:fa2c74e60e75377e642fc422",
+        "source:61e1462996c69af984e99b8e",
+        "source:99c8fc5475b3d0b80a16f93d",
+        "source:f4fa5ad48af1e7f2cf0432ab"
+      ]
+    },
+    {
+      "_order": 36,
+      "reviewId": "incident-d-fusd-evm-14012ade7e0b40755324-20261007",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FinChain issuer-operated mint authority"
+      },
+      "reviewedAt": "2026-10-07T17:58:22.289Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_D)",
+      "windowStartSec": 1769415988,
+      "windowEndSec": 1790926522,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:026440342ad0c62d1d1dd85c",
+        "surface:2bcf030f627728659e930ef9",
+        "surface:7c6ade56e7869ee72b34390d"
+      ],
+      "sourcesRefs": [
+        "source:569b112da743770af2699c92",
+        "source:149ccc2b295012b649d871b0",
+        "source:b1fde31247adc1643179c2a9",
+        "source:7f5cdbd34a255a7eb2e29708",
+        "source:7c7e3b0e90804ea5df80a523",
+        "source:645fc5ad93bab25e63036842",
+        "source:66fb1ce969446d8a15b729ca",
+        "source:16d6fb6ff6d7d0497acffa10",
+        "source:e0204082f56e1a1f6cdf4b73",
+        "source:fe51533b56df5d626d93b788"
+      ]
+    },
+    {
+      "_order": 37,
+      "reviewId": "incident-d-fusd-evm-890998f14336957d141c-20261007",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FinChain token, gateway, pool, and ProxyAdmin owner EOA"
+      },
+      "reviewedAt": "2026-10-07T17:58:22.289Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_D)",
+      "windowStartSec": 1769415988,
+      "windowEndSec": 1790926522,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:026440342ad0c62d1d1dd85c",
+        "surface:2bcf030f627728659e930ef9",
+        "surface:7c6ade56e7869ee72b34390d"
+      ],
+      "sourcesRefs": [
+        "source:569b112da743770af2699c92",
+        "source:149ccc2b295012b649d871b0",
+        "source:b1fde31247adc1643179c2a9",
+        "source:7f5cdbd34a255a7eb2e29708",
+        "source:7c7e3b0e90804ea5df80a523",
+        "source:645fc5ad93bab25e63036842",
+        "source:66fb1ce969446d8a15b729ca",
+        "source:16d6fb6ff6d7d0497acffa10",
+        "source:e0204082f56e1a1f6cdf4b73",
+        "source:fe51533b56df5d626d93b788"
+      ]
+    },
+    {
+      "_order": 38,
+      "reviewId": "incident-d-fusd-evm-35c60072b4f2c919faed-20261007",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FUSD FinChain mint proxy (MINTER_ROLE)"
+      },
+      "reviewedAt": "2026-10-07T17:58:22.289Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_D)",
+      "windowStartSec": 1769415988,
+      "windowEndSec": 1790926522,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:026440342ad0c62d1d1dd85c",
+        "surface:2bcf030f627728659e930ef9",
+        "surface:7c6ade56e7869ee72b34390d"
+      ],
+      "sourcesRefs": [
+        "source:569b112da743770af2699c92",
+        "source:149ccc2b295012b649d871b0",
+        "source:b1fde31247adc1643179c2a9",
+        "source:7f5cdbd34a255a7eb2e29708",
+        "source:7c7e3b0e90804ea5df80a523",
+        "source:645fc5ad93bab25e63036842",
+        "source:66fb1ce969446d8a15b729ca",
+        "source:16d6fb6ff6d7d0497acffa10",
+        "source:e0204082f56e1a1f6cdf4b73",
+        "source:fe51533b56df5d626d93b788"
+      ]
+    },
+    {
+      "_order": 39,
+      "reviewId": "incident-d-fusd-evm-3719cb3eea62deec8814-20261007",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FUSD shared ProxyAdmin contract"
+      },
+      "reviewedAt": "2026-10-07T17:58:22.289Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_D)",
+      "windowStartSec": 1769415988,
+      "windowEndSec": 1790926522,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:026440342ad0c62d1d1dd85c",
+        "surface:2bcf030f627728659e930ef9",
+        "surface:7c6ade56e7869ee72b34390d"
+      ],
+      "sourcesRefs": [
+        "source:569b112da743770af2699c92",
+        "source:149ccc2b295012b649d871b0",
+        "source:b1fde31247adc1643179c2a9",
+        "source:7f5cdbd34a255a7eb2e29708",
+        "source:7c7e3b0e90804ea5df80a523",
+        "source:645fc5ad93bab25e63036842",
+        "source:66fb1ce969446d8a15b729ca",
+        "source:16d6fb6ff6d7d0497acffa10",
+        "source:e0204082f56e1a1f6cdf4b73",
+        "source:fe51533b56df5d626d93b788"
+      ]
+    },
+    {
+      "_order": 41,
+      "reviewId": "incident-f-fusd-exsat-41ae67214e531ed07feb-negative-20261007",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FinChain exSat gateway fresh-message-ID minter EOA"
+      },
+      "reviewedAt": "2026-10-07T18:39:27.051Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_F)",
+      "windowStartSec": 1769416531,
+      "windowEndSec": 1791386409,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2122607f7d5f2e03ae93018f",
+        "surface:1c248f406704ee4e7217a75d",
+        "surface:badf4f0ec617ce34164d1d3d",
+        "surface:d8b4b30b7a37aa4f32374d4c"
+      ],
+      "sourcesRefs": [
+        "source:49e6c767bff0b344d6595308",
+        "source:fa2c74e60e75377e642fc422",
+        "source:9e6b8476141b875d1bf30853",
+        "source:f4fa5ad48af1e7f2cf0432ab",
+        "source:681d9252fb532c71014b6155"
+      ]
+    },
+    {
+      "_order": 42,
+      "reviewId": "incident-f-fusd-siblings-9f2ae3fdc4f64d56e551-negative-20261007",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FinChain gateway message-ID minter EOA"
+      },
+      "reviewedAt": "2026-10-07T18:39:27.051Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_F)",
+      "windowStartSec": 1769415988,
+      "windowEndSec": 1790926522,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:026440342ad0c62d1d1dd85c",
+        "surface:2bcf030f627728659e930ef9",
+        "surface:7c6ade56e7869ee72b34390d",
+        "surface:937fec56a8e7bf96de22c0c9"
+      ],
+      "sourcesRefs": [
+        "source:000d6063ff240d25e78e7e72",
+        "source:2311fccbd4e19dcd8757baad",
+        "source:fe51533b56df5d626d93b788",
+        "source:7f5cdbd34a255a7eb2e29708",
+        "source:02ea03e2cb03536949f4fe1f",
+        "source:b1fde31247adc1643179c2a9",
+        "source:e0204082f56e1a1f6cdf4b73",
+        "source:569b112da743770af2699c92",
+        "source:149ccc2b295012b649d871b0",
+        "source:66fb1ce969446d8a15b729ca",
+        "source:c3f24d8bddaef557174d733b",
+        "source:16d6fb6ff6d7d0497acffa10",
+        "source:83c2a72c61512442d4963216"
+      ]
+    },
+    {
+      "_order": 321,
+      "reviewId": "i25utyb-fusd-finchain-fb58c7781c1cd8f9b313-20261011",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "controlIds": [
+          "fusd-avalanche-ccip-pool-chainlink",
+          "fusd-avalanche-ccip-pool-finchain",
+          "fusd-token-bridge-sender"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1769416117,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:91c222e4ccb09e580d425038",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:d3334100db242a09d1157bc8",
+        "surface:1dad7aea881eec9554dda17e"
+      ],
+      "sourcesRefs": [
+        "source:e5c647f4ead2d9a2a990eb00",
+        "source:647762c50a81764e1a10066a",
+        "source:0b611ae2a10b6a8d44d960d3",
+        "source:c71a52ed3bfa132c58f592c3",
+        "source:351921af5d0ec6aea7851da3",
+        "source:41036264a6c9e49efdce7805",
+        "source:b685efd8bed027ad56d83940",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:4c68027dc47c3da5299aaa36",
+        "source:4ad3d59d2a5a50623b461f64",
+        "source:953c0d21ef852592c364b9d6"
+      ]
+    },
+    {
+      "_order": 322,
+      "reviewId": "i25utyb-fusd-finchain-73de3b5b7fecf0037809-20261011",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "controlIds": [
+          "fusd-sonic-ccip-pool-chainlink",
+          "fusd-sonic-ccip-pool-finchain",
+          "fusd-token-bridge-sender"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1769416592,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:91c222e4ccb09e580d425038",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:d3334100db242a09d1157bc8",
+        "surface:ef48acaff7e295e8e76e5ade"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:41036264a6c9e49efdce7805",
+        "source:b685efd8bed027ad56d83940",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:45152d827a108fee374cbb17",
+        "source:482ed347b88439736c95184a",
+        "source:2f138cf5dd5cccbd96ae60f5",
+        "source:4ad3d59d2a5a50623b461f64",
+        "source:953c0d21ef852592c364b9d6"
+      ]
+    },
+    {
+      "_order": 323,
+      "reviewId": "i25utyb-fusd-finchain-c4300a0fa9166b49f358-20261011",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "controlIds": [
+          "fusd-monad-ccip-pool-finchain",
+          "fusd-token-bridge-sender"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1775633546,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:91c222e4ccb09e580d425038",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:d3334100db242a09d1157bc8",
+        "surface:1e7789d19fb0df61b52a841e"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:41036264a6c9e49efdce7805",
+        "source:b685efd8bed027ad56d83940",
+        "source:dc1ff8d00537cd4b33dd7d04",
+        "source:4fcfeb8e963d158ac10e0c7b",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:fe3b5feb4eae27a85e0ca025",
+        "source:4ad3d59d2a5a50623b461f64",
+        "source:953c0d21ef852592c364b9d6"
+      ]
+    },
+    {
+      "_order": 690,
+      "reviewId": "ir-iss-m-fusd-finchain-solana-mint-authority-20261030",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "controlId": "FUSD Solana SPL mint-authority multisig"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (fusd-finchain), 2026-10-30",
+      "windowStartSec": 1769416117,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:5eb7d327c50eb5d42ec6b457",
+        "source:9240a7161cc9d8b15b7048ee",
+        "source:fbfbb8c8408176b66ed90993",
+        "source:42d8308d678209cd61e34658",
+        "source:4efa2fa31bcd9f9945ac515d",
+        "source:e6ed79fce255fbe718f8c65f",
+        "source:f642347de56a7166759ec2f0",
+        "source:48b789eaf02a29d2cbc9fded",
+        "source:9933acb5afcaf8b9e3fb3f63",
+        "source:47fb0e07fb9a2f750c10b2b0",
+        "source:8a2c0752e692bbf39ad0c5f2",
+        "source:2361e200c02e551373165898"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:72bfa75e3b9adbc3db8f4ac3",
+        "surface:6895ba6601fc7481d0388f9b",
+        "surface:4697bbbc7d223c44e7ce3036",
+        "surface:20d01dffa87d58b05ee2827d"
+      ],
+      "retired": {
+        "reviewedAt": "2026-11-25",
+        "reviewer": "Pharos #2335 / Owner ruling D9 (2026-11-25)",
+        "reason": "Solana mint 51tpgun58apNKgrk96xAVUCN5yC7cDzt3EHov9UjBh3Q (on-chain Metaplex FinChain Dollar LP / FUSDLP and live DefiLlama FUSDLP LP NAV) and its SPL multisig control Ch1Z9TZK7hiX73HZnhGQygsZ3zr1Rjh8ifspDfAqVRgm were removed from fusd-finchain's catalog and Mint Authority controls on 2026-11-25 (#2335, owner ruling D9); retired to preserve provenance without live routing."
+      }
+    },
+    {
+      "_order": 788,
+      "reviewId": "inc7-fusd-finchain-ethereum-20261124",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "controlIds": [
+          "fusd-ethereum-ccip-pool-chainlink",
+          "fusd-ethereum-ccip-pool-finchain",
+          "fusd-token-bridge-sender"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1769416655,
+      "windowEndSec": 1795483991,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:52c77517bbe8ae0f7e988a60",
+        "surface:c3df2e21c311b97283d394c9",
+        "surface:890c55f50488c5944c03be30",
+        "surface:e5335fa81aaebec8d28706c5",
+        "surface:994d3ea98322b545773c7a47"
+      ],
+      "sourcesRefs": [
+        "source:3fd28144986dbcada1c68185",
+        "source:8bc0576b56921ea4b0ed7004",
+        "source:83be7e68468c35ce62140a19",
+        "source:5d48e48bdf4b87b6dd38a167",
+        "source:ed8354307b6d1979b24d9c61"
+      ]
+    },
+    {
+      "_order": 789,
+      "reviewId": "inc7-fusd-finchain-exsat-20261124",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "kind": "control",
+        "routeId": "exsat:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "controlIds": [
+          "fusd-exsat-bridge-proxy-admin",
+          "fusd-exsat-token-bridge-sender"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1769416531,
+      "windowEndSec": 1795485203,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:52c77517bbe8ae0f7e988a60",
+        "surface:c3df2e21c311b97283d394c9",
+        "surface:890c55f50488c5944c03be30",
+        "surface:8c302a047b9687ee3dd0598e"
+      ],
+      "sourcesRefs": [
+        "source:3fd28144986dbcada1c68185",
+        "source:8bc0576b56921ea4b0ed7004",
+        "source:83be7e68468c35ce62140a19",
+        "source:66a806cf81da722126d06139"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 31,
+      "id": "source:61e1462996c69af984e99b8e",
+      "value": {
+        "label": "Complete retained exsat exact-address event census",
+        "url": "https://evm.exsat.network/",
+        "observedAt": "2026-10-07T15:37:26.584Z",
+        "location": "exsat-fusd-token-lifetime.json; params [{\"address\":\"0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x3c02c68\"}]; pinned block62925928 hash0xa4bd2f0fefd55c61244e641d4beb1442bb5941c72aff410b45d61a4e5b2d45d7 timestamp1791386409; all topics; exsat-fusd-gateway-lifetime.json [{\"address\":\"0x561bc4f174e04d057c9ce7ae763bc18be7fa3107\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x3c02c68\"}]; exsat-fusd-proxyadmin-lifetime.json [{\"address\":\"0x29a48097055d6779e6832355680b7c7bf0d43c53\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x3c02c68\"}]; INCIDENT_A2/exsat-upgrade-transactions.json eth_getTransactionByHash batch verifies from/to for all9unique upgrades",
+        "excerpt": "{\"address\":\"0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c\",\"transactionHash\":\"0x39df848c8baf4c1801edd486793ccac4517fa18bdd6ac9ea5f5bded6d06c4132\",\"blockHash\":\"0xc96ea6f45787b4c3eef24071d8f44769c0dfbe877198afded5c493737307fadd\",\"blockNumber\":\"0x270f0dd\",\"transactionIndex\":\"0x0\",\"logIndex\":\"0x0\",\"data\":\"0x\",\"removed\":false,\"topics\":[\"0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b\",\"0x000000000000000000000000e220c7328f163e386bce2d62941a6797a22951b6\"]}\n{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"blockHash\":\"0x928510c9f317631f0e9e2c2a67490aa70ad007c4b6c48fafc8692fb55781088c\",\"blockNumber\":\"0x2879661\",\"chainId\":\"0x1c20\",\"from\":\"0xc61f22aa3a6469f4f90994421f4570459217c215\",\"gas\":\"0x97aa\",\"gasPrice\":\"0x7a120\",\"hash\":\"0x5ddf2bab1aa445dbd0d563713c59410b28b9468b76094a5d15ba7b623ee6bc9e\",\"input\":\"0x99a88ec40000000000000000000000009f6714c302ffe3c3bafaf2ccb44201ff64f6371c00000000000000000000000027d2f80fdb8102044897d006c921645c8da92de0\",\"nonce\":\"0x1e6\",\"r\":\"0x2f8a19cf61f29a1f4924136dcca72a0bae5b45e23bd293114e4aa482e2002407\",\"s\":\"0x5719e1cd7c5ea8dae4ce642d722f7250aa88fc5552ae13131e5446205c41d5f7\",\"to\":\"0x29a48097055d6779e6832355680b7c7bf0d43c53\",\"transactionIndex\":\"0x0\",\"type\":\"0x0\",\"v\":\"0x3864\",\"value\":\"0x0\"}}"
+      }
+    },
+    {
+      "_order": 32,
+      "id": "source:99c8fc5475b3d0b80a16f93d",
+      "value": {
+        "label": "Issuer exact FUSD chain deployment table",
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token",
+        "observedAt": "2026-10-07T15:50:21.294Z",
+        "location": "FUSD Token, exSat row in complete deployment table",
+        "excerpt": "0x9f6714C302ffe3c3bAFaf2Ccb44201fF64f6371C"
+      }
+    },
+    {
+      "_order": 33,
+      "id": "source:f4fa5ad48af1e7f2cf0432ab",
+      "value": {
+        "label": "Issuer FUSD product and reserve disclosures",
+        "url": "https://fusd.finchain.global/",
+        "observedAt": "2026-10-07T15:46:38.439Z",
+        "location": "Entire product page and FAQ, September2026 transparency section",
+        "excerpt": "FUSD is an over-collateralized (≥100%) stablecoin backed by tokenized U.S. Treasury bills and compliant money market funds—assets that also generate its native yield."
+      }
+    },
+    {
+      "_order": 72,
+      "id": "source:569b112da743770af2699c92",
+      "value": {
+        "label": "FinChain exact native deployment registry",
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token.md",
+        "observedAt": "2026-10-07T17:54:19.240Z",
+        "location": "FUSD Token mainnet deployment table, Ethereum/Avalanche/Sonic/Monad rows; INCIDENT_D/fusd-deployments.json",
+        "excerpt": "0x9f6714C302ffe3c3bAFaf2Ccb44201fF64f6371C"
+      }
+    },
+    {
+      "_order": 73,
+      "id": "source:149ccc2b295012b649d871b0",
+      "value": {
+        "label": "FinChain product and disclosure review",
+        "url": "https://fusd.finchain.global/",
+        "observedAt": "2026-10-07T17:54:16.179Z",
+        "location": "Full issuer product/transparency/FAQ surface retained INCIDENT_D/fusd-product.json",
+        "excerpt": "FUSD"
+      }
+    },
+    {
+      "_order": 74,
+      "id": "source:b1fde31247adc1643179c2a9",
+      "value": {
+        "label": "Ethereum pinned complete lifecycle and transactions",
+        "url": "https://eth-mainnet.g.alchemy.com",
+        "observedAt": "2026-10-07T17:56:58.226Z",
+        "location": "INCIDENT_D/fusd-ethereum-{complete-rpc,upgrade-authorizations,sibling-sender-pools,sibling-config-authorizations}.json and fusd-gateway-enable-authorization.json; block26141404",
+        "excerpt": "0x1969541af13eb412ff910b301b4cee88cd1d27bcaa058a83df09f2be7f2c457b"
+      }
+    },
+    {
+      "_order": 75,
+      "id": "source:7f5cdbd34a255a7eb2e29708",
+      "value": {
+        "label": "Avalanche terminal paginated native history",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api",
+        "observedAt": "2026-10-07T17:56:21.085Z",
+        "location": "INCIDENT_D/fusd-avalanche-component-{0,1,2}-page-{1,2}.json; sibling-{0,1}-page-{1,2}.json; native owner-pool116 logs and tx authorization archives; pin96586791 header in fusd-avalanche-pin.json",
+        "excerpt": "\"result\":[]"
+      }
+    },
+    {
+      "_order": 76,
+      "id": "source:7c7e3b0e90804ea5df80a523",
+      "value": {
+        "label": "Avalanche exact pin and owner-pool archival result",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "observedAt": "2026-10-07T17:56:58.778Z",
+        "location": "fusd-avalanche-pin.json hash/time; fusd-avalanche-sibling-native-rpc.json only successful id2 owner-pool116 logs; timeout ids0/1 replaced by terminal Routescan histories",
+        "excerpt": "0xcde04b3904fe84f58e2b25341dd864205e37ba784ee107b89b58025c35111261"
+      }
+    },
+    {
+      "_order": 77,
+      "id": "source:645fc5ad93bab25e63036842",
+      "value": {
+        "label": "Sonic complete native lifecycle and exact pin",
+        "url": "https://rpc.soniclabs.com",
+        "observedAt": "2026-10-07T17:56:58.358Z",
+        "location": "INCIDENT_D/fusd-sonic-{public-native-history,upgrade-authorizations,sibling-sender-pools,sibling-config-authorizations}.json, block80228511",
+        "excerpt": "0xdb07524112c29bfe2d85b33009d000c115a7b8be410072e1bd70e4694e8adef3"
+      }
+    },
+    {
+      "_order": 78,
+      "id": "source:66fb1ce969446d8a15b729ca",
+      "value": {
+        "label": "Monad complete archival lifecycle",
+        "url": "https://monad-mainnet.g.alchemy.com",
+        "observedAt": "2026-10-07T17:56:58.582Z",
+        "location": "INCIDENT_D/fusd-monad-{alchemy-history,upgrade-authorizations,sibling-sender-pools,sibling-config-authorizations}.json, block109835926; public RPC cap100 failed and not used as clean history",
+        "excerpt": "0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c"
+      }
+    },
+    {
+      "_order": 79,
+      "id": "source:16d6fb6ff6d7d0497acffa10",
+      "value": {
+        "label": "Monad exact finite pin header",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-10-07T17:52:28.349Z",
+        "location": "INCIDENT_D/fusd-monad-public-native-history.json id3 only, exact pin header109835926; ids0–2 error cap100",
+        "excerpt": "0x4354d2c8c9e46c04975bee8229005481c4778b396998e44508619a8d4c9e9c1e"
+      }
+    },
+    {
+      "_order": 80,
+      "id": "source:e0204082f56e1a1f6cdf4b73",
+      "value": {
+        "label": "Runtime-bound gateway event and authorization semantics",
+        "url": "https://etherscan.io/address/0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f#code",
+        "observedAt": "2026-10-07T15:38:20.827Z",
+        "location": "Retained INCIDENT_A2/fusd-gateway-verified-implementation.json source and ABI, MintWithCustomMessageId and setInstantOperationEnabled",
+        "excerpt": "InstantOperationStatusUpdated"
+      }
+    },
+    {
+      "_order": 81,
+      "id": "source:fe51533b56df5d626d93b788",
+      "value": {
+        "label": "Independent incident tracker full census",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-07T17:40:52.695Z",
+        "location": "INCIDENT_D/incident-tracker.json all1295rows; case-insensitive FinChain,FUSD,fusd-finchain,exactaddresses zero matches",
+        "excerpt": "Secured Finance Lending"
+      }
+    },
+    {
+      "_order": 93,
+      "id": "source:49e6c767bff0b344d6595308",
+      "value": {
+        "label": "Verified FUSD share-rounding source",
+        "url": "https://api.etherscan.io/v2/api?chainid=1&module=contract&action=getsourcecode&address=0xc3f0daa78781c4f991b605d8c10756deb5f216f7&apikey=[ETHERSCAN_API_KEY]",
+        "observedAt": "2026-10-07T18:33:10.976Z",
+        "location": "contracts/fusd/FUSD.sol _update; implementation0xc3f0daa78781c4f991b605d8c10756deb5f216f7 runtime equality exSat/Avalanche/Ethereum",
+        "excerpt": "uint256 shares = convertToShares(amount);\n        uint256 actualAmount = convertToTokens(shares);\n        emit Transfer(from, to, actualAmount);"
+      }
+    },
+    {
+      "_order": 94,
+      "id": "source:9e6b8476141b875d1bf30853",
+      "value": {
+        "label": "Complete retained exsat exact-address event census",
+        "url": "https://evm.exsat.network/",
+        "observedAt": "2026-10-07T18:33:54.575Z",
+        "location": "exsat-fusd-token-lifetime.json; params [{\"address\":\"0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x3c02c68\"}]; pinned block62925928 hash0xa4bd2f0fefd55c61244e641d4beb1442bb5941c72aff410b45d61a4e5b2d45d7 timestamp1791386409; all topics; exsat-fusd-gateway-lifetime.json [{\"address\":\"0x561bc4f174e04d057c9ce7ae763bc18be7fa3107\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x3c02c68\"}]; exsat-fusd-proxyadmin-lifetime.json [{\"address\":\"0x29a48097055d6779e6832355680b7c7bf0d43c53\",\"fromBlock\":\"0x0\",\"toBlock\":\"0x3c02c68\"}]; pin62925928 hash0xa4bd2f0fefd55c61244e641d4beb1442bb5941c72aff410b45d61a4e5b2d45d7 time1791386409; every receipt; mint-block getBonusMultiplier; same implementation runtime as verified Ethereum",
+        "excerpt": "{\"address\":\"0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c\",\"transactionHash\":\"0x39df848c8baf4c1801edd486793ccac4517fa18bdd6ac9ea5f5bded6d06c4132\",\"blockHash\":\"0xc96ea6f45787b4c3eef24071d8f44769c0dfbe877198afded5c493737307fadd\",\"blockNumber\":\"0x270f0dd\",\"transactionIndex\":\"0x0\",\"logIndex\":\"0x0\",\"data\":\"0x\",\"removed\":false,\"topics\":[\"0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b\",\"0x000000000000000000000000e220c7328f163e386bce2d62941a6797a22951b6\"]}\n\"status\": \"0x0\"\n\"result\": \"0xa\"\n\"result\": \"0x\""
+      }
+    },
+    {
+      "_order": 95,
+      "id": "source:681d9252fb532c71014b6155",
+      "value": {
+        "label": "Terminal own EOA sends",
+        "url": "https://scan.exsat.network/api/v2/addresses/0x88a7141a3dd011e85ce5e18e4c7b679a6d9cd647/transactions?filter=from",
+        "observedAt": "2026-10-07T18:23:46.018Z",
+        "location": "filter=from; all10rows, next_page_params:null; nonces0–9",
+        "excerpt": "{\"next_page_params\": null, \"hash\": \"0x6dab6bc6e13d864d990c5b032fa5330849d6db8b214d187046b027807df4497c\", \"result\": \"Reverted\"}"
+      }
+    },
+    {
+      "_order": 96,
+      "id": "source:000d6063ff240d25e78e7e72",
+      "value": {
+        "label": "Avalanche exact pin and owner-pool archival result",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "observedAt": "2026-10-07T18:28:06.837Z",
+        "location": "fusd-avalanche-pin.json hash/time; fusd-avalanche-sibling-native-rpc.json only successful id2 owner-pool116 logs; timeout ids0/1 replaced by terminal Routescan histories; eth_getTransactionCount/eth_getCode pin96586791 hash0xcde04b3904fe84f58e2b25341dd864205e37ba784ee107b89b58025c35111261 timestamp1790926524",
+        "excerpt": "0xcde04b3904fe84f58e2b25341dd864205e37ba784ee107b89b58025c35111261\n[{\"jsonrpc\": \"2.0\", \"id\": 0, \"result\": \"0x1\"}, {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": \"0x\"}]"
+      }
+    },
+    {
+      "_order": 97,
+      "id": "source:2311fccbd4e19dcd8757baad",
+      "value": {
+        "label": "Verified FUSD share-rounding source",
+        "url": "https://api.etherscan.io/v2/api?chainid=1&module=contract&action=getsourcecode&address=0xc3f0daa78781c4f991b605d8c10756deb5f216f7&apikey=[ETHERSCAN_API_KEY]",
+        "observedAt": "2026-10-07T18:33:10.976Z",
+        "location": "contracts/fusd/FUSD.sol _update; runtime identical on Avalanche/exSat/Ethereum",
+        "excerpt": "uint256 shares = convertToShares(amount);\n        uint256 actualAmount = convertToTokens(shares);"
+      }
+    },
+    {
+      "_order": 98,
+      "id": "source:02ea03e2cb03536949f4fe1f",
+      "value": {
+        "label": "Terminal Avalanche EOA and mint receipt",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=txlist&address=0x88a7141a3dd011e85ce5e18e4c7b679a6d9cd647&startblock=0&endblock=999999999&page=1&offset=1000&sort=asc",
+        "observedAt": "2026-10-07T18:24:29.012Z",
+        "location": "txlist page1 two rows/page2[] terminal; outgoing nonce0 0x5e997eddc44f88aa1a8138b70c86778a01cac601c6e55c7b8a984ed44bde12b9",
+        "excerpt": "0x599faaac73b5119d4c49c78d8aba47bb08cd983c0f6eb7d8c97bb92a4187641817106cb50000000000000000000000003a6aebacff79576bdc7214bb783acf21a5c95f8600000000000000000000000000000000000000000000000000038d7ea4c68000"
+      }
+    },
+    {
+      "_order": 99,
+      "id": "source:c3f24d8bddaef557174d733b",
+      "value": {
+        "label": "monad exact EOA nonce/code/header",
+        "url": "https://monad-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-07T18:28:14.407Z",
+        "location": "eth_getTransactionCount/eth_getCode pin109835926 hash0x4354d2c8c9e46c04975bee8229005481c4778b396998e44508619a8d4c9e9c1e timestamp1790926525",
+        "excerpt": "[{\"jsonrpc\": \"2.0\", \"result\": \"0x0\", \"id\": 0}, {\"jsonrpc\": \"2.0\", \"result\": \"0x\", \"id\": 1}]"
+      }
+    },
+    {
+      "_order": 100,
+      "id": "source:83c2a72c61512442d4963216",
+      "value": {
+        "label": "Sonic complete native lifecycle and exact pin",
+        "url": "https://rpc.soniclabs.com",
+        "observedAt": "2026-10-07T18:28:14.002Z",
+        "location": "INCIDENT_D/fusd-sonic-{public-native-history,upgrade-authorizations,sibling-sender-pools,sibling-config-authorizations}.json, block80228511; eth_getTransactionCount/eth_getCode pin80228511 hash0xdb07524112c29bfe2d85b33009d000c115a7b8be410072e1bd70e4694e8adef3 timestamp1790926522",
+        "excerpt": "0xdb07524112c29bfe2d85b33009d000c115a7b8be410072e1bd70e4694e8adef3\n[{\"jsonrpc\": \"2.0\", \"id\": 0, \"result\": \"0x0\"}, {\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": \"0x\"}]"
+      }
+    },
+    {
+      "_order": 1610,
+      "id": "source:e5c647f4ead2d9a2a990eb00",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T06:01:39.134Z",
+        "location": "I25UTYb-fusd-avalanche-paused.json; block 97256144; hash 0x6c13d1534ce06bb257e793538b2f115a8b2142e42cb11b90f28ed0d6c4c4949d; timestamp 2026-10-11T05:27:37.000Z; method batch; I25UTYb-avalanche-pool-emergency.json; block 97256144; hash 0x6c13d1534ce06bb257e793538b2f115a8b2142e42cb11b90f28ed0d6c4c4949d; timestamp 2026-10-11T05:27:37.000Z; method batch; I25UTYb-avalanche-current-pool-authorization.json; block 97256144; hash 0x6c13d1534ce06bb257e793538b2f115a8b2142e42cb11b90f28ed0d6c4c4949d; timestamp 2026-10-11T05:27:37.000Z; method eth_call",
+        "excerpt": "Token and TokenBridgeSender paused() false. Global and configured three RMN subjects uncursed; six pool limiters isEnabled=false. Exact configured current FUSD CCIP pool has token MINTER_ROLE=true, unlike revoked Ethereum pool; not fanned across chain controls."
+      }
+    },
+    {
+      "_order": 1612,
+      "id": "source:0b611ae2a10b6a8d44d960d3",
+      "value": {
+        "label": "Exact Avalanche sender events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&address=0x2f36c915af812ff06742468f206030fcad4c4242&fromBlock=0&toBlock=97256144&page=1&offset=25",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "10 returned emitted rows",
+        "excerpt": "Upgrade/admin/initialization/role/transfer-success topics; no identified pause event in returned rows."
+      }
+    },
+    {
+      "_order": 1613,
+      "id": "source:c71a52ed3bfa132c58f592c3",
+      "value": {
+        "label": "Exact Avalanche token emitted logs",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&address=0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c&fromBlock=0&toBlock=97256144&page=1&offset=25",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "First25 returned logs; pagination bounded",
+        "excerpt": "Exact Snowtrace page displays 60 transactions, including Approve/Transfer/Revoke Role/Mint. Retrieved Routescan token first25 emitted rows contain creation/initialization/role/Transfer/Approval; bounded page, not all-history census. Exact sender page contains10 upgrade/admin/role/initialization/transfer-success logs; exact FUSD pool first25 emitted rows include ChainAdded/RemotePoolAdded and transport events. No known pause/supply-integrity incident identified on these retrieved pages. Token and sender paused() false at block97256144 (2026-10-11T05:27:37Z); RMN isCursed global and all3 configured subjects false; all6 pool inbound/outbound limiters disabled (zero capacity/rate with isEnabled=false is not an emergency capacity=1 restriction). Legacy pool has zero configured lanes; no blanket rail-health or historical absence assertion."
+      }
+    },
+    {
+      "_order": 1614,
+      "id": "source:351921af5d0ec6aea7851da3",
+      "value": {
+        "label": "Exact Avalanche pool events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&address=0xc73a36ec9950530256c051b3740412a067f64589&fromBlock=0&toBlock=97256144&page=1&offset=25",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "First25 returned emitted rows",
+        "excerpt": "ChainAdded/RemotePoolAdded and inbound/outbound transport topics; observed configurations disabled, not emergency rate=capacity=1."
+      }
+    },
+    {
+      "_order": 1615,
+      "id": "source:41036264a6c9e49efdce7805",
+      "value": {
+        "label": "FinChain version announcements",
+        "url": "https://finchain.gitbook.io/finchain-docs/en/system-info/version-logs.md",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "Version Logs; issuer bridge/chain incident targeted search also completed",
+        "excerpt": "Comming Soon. This is a retrieved placeholder, not a lifetime no-incident declaration. No exact FUSD incident disclosure was found in retrieved issuer docs and asset+bridge+chain announcement searches."
+      }
+    },
+    {
+      "_order": 1616,
+      "id": "source:b685efd8bed027ad56d83940",
+      "value": {
+        "label": "Official CCIP advisories",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "Security overview",
+        "excerpt": "There aren’t any published security advisories; bounded to this repository surface, not proof of all rail history."
+      }
+    },
+    {
+      "_order": 1618,
+      "id": "source:4c68027dc47c3da5299aaa36",
+      "value": {
+        "label": "Exact Avalanche token creation",
+        "url": "https://snowtrace.io/tx/0x45f652b491d26e99986a0d8f1d6ed3c4ac397e314a6c652fb3ad175da5210a8b",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "Creation transaction; matched first emitted Upgraded/AdminChanged at block76570848",
+        "excerpt": "Jan-26-2026 8:28:37 AM UTC"
+      }
+    },
+    {
+      "_order": 1619,
+      "id": "source:4ad3d59d2a5a50623b461f64",
+      "value": {
+        "label": "Issuer-provided CCIP announcement",
+        "url": "https://www.prnewswire.com/apac/news-releases/finchain-adopts-chainlink-standard-to-accelerate-distribution-of-its-tokenized-assets-across-asia-302729446.html",
+        "observedAt": "2026-10-11T05:59:47Z",
+        "location": "31Mar2026 issuer-provided release; Interoperability Standard",
+        "excerpt": "FinChain has adopted Chainlink CCIP for cross-chain asset transfer support; announcement names FUSD proof-of-reserve and compliance integration. No exact adverse incident disclosure in this retrieved release. No reserve adequacy assertion imported."
+      }
+    },
+    {
+      "_order": 1620,
+      "id": "source:953c0d21ef852592c364b9d6",
+      "value": {
+        "label": "Issuer-provided announcement index",
+        "url": "https://www.prnewswire.com/news/finchain-holdings-%28cayman%29-limited/",
+        "observedAt": "2026-10-11T05:59:47Z",
+        "location": "Retrieved Latest list Dec2025–Sep2026; FUSD+CCIP+chain incident targeted search",
+        "excerpt": "Issuer-provided Finchain Holdings announcement list includes Chainlink/CCIP adoption, Avalanche partnership, KuCoin custody and event releases; no FUSD/bridge incident announcement identified in retrieved list. FinChain docs version log is placeholder, not complete lifetime coverage."
+      }
+    },
+    {
+      "_order": 1621,
+      "id": "source:45152d827a108fee374cbb17",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://rpc.soniclabs.com",
+        "observedAt": "2026-10-11T06:01:39.209Z",
+        "location": "I25UTYb-sonic-paused.json; block 80732740; hash 0x4434026375cc6e052eb25b36b44f8ffc30e3cc0031bf930d5dae262018262bf6; timestamp 2026-10-11T05:28:55.000Z; method batch; I25UTYb-sonic-pool-emergency.json; block 80732740; hash 0x4434026375cc6e052eb25b36b44f8ffc30e3cc0031bf930d5dae262018262bf6; timestamp 2026-10-11T05:28:55.000Z; method batch; I25UTYb-sonic-current-pool-authorization.json; block 80732740; hash 0x4434026375cc6e052eb25b36b44f8ffc30e3cc0031bf930d5dae262018262bf6; timestamp 2026-10-11T05:28:55.000Z; method eth_call",
+        "excerpt": "Exact token and TokenBridgeSender paused()=false. Current FUSD CCIP pool global/configured RMN subjects uncursed; six inbound/outbound limiter reads isEnabled=false. Exact configured current FUSD CCIP pool has token MINTER_ROLE=true, unlike revoked Ethereum pool; not fanned across chain controls."
+      }
+    },
+    {
+      "_order": 1622,
+      "id": "source:482ed347b88439736c95184a",
+      "value": {
+        "label": "Exact displayed deployment page",
+        "url": "https://sonicscan.org/address/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "Transaction list as actually displayed; bounded results",
+        "excerpt": "Exact explorer address page as displayed: 52 transactions, latest25 approve/mint/grant/revoke; no reported adverse event found on retrieved displayed page. Separate lazy events endpoint returns “Please refresh the parent page to validate data”, which is NOT asserted as zero events; no lifetime census claim. Exact token and TokenBridgeSender paused()=false at block80732740 (2026-10-11T05:28:55.000Z); current FUSD CCIP pool global/configured RMN subjects uncursed, all inbound/outbound rate limiters isEnabled=false rather than emergency rate=capacity=1. No known exact-control supply-integrity/compromise incident identified in searched issuer/tracker/provider surfaces."
+      }
+    },
+    {
+      "_order": 1623,
+      "id": "source:2f138cf5dd5cccbd96ae60f5",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://sonicscan.org/tx/0x9d067e70a83acb2d64b0e091db3c6501907c5223445a79505e19688c88faa507",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "Successful creation transaction",
+        "excerpt": "2026-01-26T08:36:32Z"
+      }
+    },
+    {
+      "_order": 1624,
+      "id": "source:dc1ff8d00537cd4b33dd7d04",
+      "value": {
+        "label": "Exact displayed deployment page",
+        "url": "https://monadscan.com/address/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "Transaction list as actually displayed; bounded results",
+        "excerpt": "Exact explorer address page as displayed: 6 transactions showing initialization/grant/approve; no reported adverse event found on retrieved displayed page. Separate lazy events endpoint returns “Please refresh the parent page to validate data”, which is NOT asserted as zero events; no lifetime census claim. Exact token and TokenBridgeSender paused()=false at block112386879 (2026-10-11T05:37:06.000Z); current FUSD CCIP pool global/configured RMN subjects uncursed, all inbound/outbound rate limiters isEnabled=false rather than emergency rate=capacity=1. No known exact-control supply-integrity/compromise incident identified in searched issuer/tracker/provider surfaces."
+      }
+    },
+    {
+      "_order": 1625,
+      "id": "source:4fcfeb8e963d158ac10e0c7b",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://monadscan.com/tx/0xc8fd03b5a2b70fc61e6916b8a5d3a06be508a486aeaeb88274e77153a5cc5c9a",
+        "observedAt": "2026-10-11T05:57:19Z",
+        "location": "Successful creation transaction",
+        "excerpt": "2026-04-08T07:32:26Z"
+      }
+    },
+    {
+      "_order": 1626,
+      "id": "source:fe3b5feb4eae27a85e0ca025",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-10-11T06:01:39.382Z",
+        "location": "I25UTYb-monad-state.json; block 112386879; hash 0x515dd87aaea150ba67b955dba7aafcda888aa2b92da48eb748ed872412f0ae87; timestamp 2026-10-11T05:37:06.000Z; method batch; I25UTYb-monad-pool-emergency.json; block 112386879; hash 0x515dd87aaea150ba67b955dba7aafcda888aa2b92da48eb748ed872412f0ae87; timestamp 2026-10-11T05:37:06.000Z; method batch; I25UTYb-monad-current-pool-authorization.json; block 112386879; hash 0x515dd87aaea150ba67b955dba7aafcda888aa2b92da48eb748ed872412f0ae87; timestamp 2026-10-11T05:37:06.000Z; method eth_call",
+        "excerpt": "Exact token and TokenBridgeSender paused()=false. Current FUSD CCIP pool global/configured RMN subjects uncursed; six inbound/outbound limiter reads isEnabled=false. Exact configured current FUSD CCIP pool has token MINTER_ROLE=true, unlike revoked Ethereum pool; not fanned across chain controls."
+      }
+    },
+    {
+      "_order": 3790,
+      "id": "source:5eb7d327c50eb5d42ec6b457",
+      "value": {
+        "label": "FinChain status surface (absent: DNS NXDOMAIN)",
+        "url": "https://status.finchain.global/",
+        "observedAt": "2026-10-29T21:09:14Z",
+        "location": "DNS resolution of status.finchain.global from this workstation, 2026-10-29",
+        "excerpt": "urllib URLError [Errno -2] Name or service not known"
+      }
+    },
+    {
+      "_order": 3791,
+      "id": "source:9240a7161cc9d8b15b7048ee",
+      "value": {
+        "label": "FinChain Dollar (FUSD) issuer product and transparency page",
+        "url": "https://fusd.finchain.global/",
+        "observedAt": "2026-10-29T21:09:14Z",
+        "location": "Reserve disclosure block, audit links and navigation; no status, notice or incident section",
+        "excerpt": "FUSD is an over-collateralized (≥100%) stablecoin backed by tokenized U.S. Treasury bills and compliant money market funds; reserve disclosure dated as of September 2026"
+      }
+    },
+    {
+      "_order": 3792,
+      "id": "source:fbfbb8c8408176b66ed90993",
+      "value": {
+        "label": "FinChain docs: FUSD smart-contract risks and audit list",
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/risks/smart-contract-risks",
+        "observedAt": "2026-10-29T21:09:14Z",
+        "location": "Smart Contract Risks section, audit references",
+        "excerpt": "the FUSD smart contract has undergone formal audits by CertiK and Beosin; Report published on Feb.25, 2026 and Report published on Jun.29, 2026"
+      }
+    },
+    {
+      "_order": 3793,
+      "id": "source:42d8308d678209cd61e34658",
+      "value": {
+        "label": "FUSD Avalanche token creation (earliest verified covered-lane first activity)",
+        "url": "https://snowtrace.io/tx/0x45f652b491d26e99986a0d8f1d6ed3c4ac397e314a6c652fb3ad175da5210a8b",
+        "observedAt": "2026-10-29T21:06:50Z",
+        "location": "creation tx 0x45f652b4...5210a8b, Avalanche block 76570848, pinned eth_getBlockByNumber (block hash 0x9a9e3284f402bf450d8d4b41e841f3497280d56a3d7fd795df84b20189b317e8)",
+        "excerpt": "block 76570848 timestamp 2026-01-26T08:28:37Z; contract creator 0xc61f22aa3a6469f4f90994421f4570459217c215"
+      }
+    },
+    {
+      "_order": 3794,
+      "id": "source:4efa2fa31bcd9f9945ac515d",
+      "value": {
+        "label": "FUSD Ethereum token proxy creation",
+        "url": "https://eth.blockscout.com/address/0x9f6714C302ffe3c3bAFaf2Ccb44201fF64f6371C",
+        "observedAt": "2026-10-29T21:09:14Z",
+        "location": "creation transaction 0x046e125880f6ff4d99773175ec698071bfddcf6b531d65c9283658d5902191d8, block 24317862",
+        "excerpt": "creation_status success; 2026-01-26T08:38:47Z, ten minutes after the Avalanche creation"
+      }
+    },
+    {
+      "_order": 3795,
+      "id": "source:e6ed79fce255fbe718f8c65f",
+      "value": {
+        "label": "Pinned canonical-deployment read (eth_getCode and unfiltered eth_getLogs)",
+        "url": "https://etherscan.io/address/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "observedAt": "2026-10-29T21:07:32Z",
+        "location": "Ethereum block 26300979 (hash 0x419cff4fe7449728ff29d08dab404a70000035671cff550e6a13779670215980, 2026-10-29T21:06:35Z); eth_getLogs blocks 26250980-26300979 (range start 2026-10-22T21:55:11Z)",
+        "excerpt": "eth_getCode state ok, 2,739 bytes; eth_getLogs state empty, 0 logs"
+      }
+    },
+    {
+      "_order": 3796,
+      "id": "source:f642347de56a7166759ec2f0",
+      "value": {
+        "label": "DefiLlama hacks feed, full-field search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-29T21:09:14Z",
+        "location": "1,328-row full-field case-insensitive search for finchain, fusd, fosun and wfiat",
+        "excerpt": "0 matching rows; feed date range 2011-06-19 to 2026-10-26"
+      }
+    },
+    {
+      "_order": 3797,
+      "id": "source:48b789eaf02a29d2cbc9fded",
+      "value": {
+        "label": "rekt.news front page, incident-tracker cross-check",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-29T21:09:14Z",
+        "location": "Front page, latest post dated 2026-10-28",
+        "excerpt": "no item names FinChain, FUSD or Fosun; the top item is Initia - Rekt (2026-10-28), an unrelated chain exploit"
+      }
+    },
+    {
+      "_order": 3798,
+      "id": "source:9933acb5afcaf8b9e3fb3f63",
+      "value": {
+        "label": "Rail-provider advisory index: chainlink-ccip security advisories",
+        "url": "https://api.github.com/repos/smartcontractkit/chainlink-ccip/security-advisories",
+        "observedAt": "2026-10-29T21:09:14Z",
+        "location": "Published security advisories for smartcontractkit/chainlink-ccip",
+        "excerpt": "[] - no published advisories"
+      }
+    },
+    {
+      "_order": 3799,
+      "id": "source:47fb0e07fb9a2f750c10b2b0",
+      "value": {
+        "label": "Chainlink status surface (absent: DNS NXDOMAIN)",
+        "url": "https://status.chain.link/",
+        "observedAt": "2026-10-29T21:09:14Z",
+        "location": "DNS resolution of status.chain.link from this workstation, 2026-10-29",
+        "excerpt": "urllib URLError [Errno -2] Name or service not known"
+      }
+    },
+    {
+      "_order": 3800,
+      "id": "source:8a2c0752e692bbf39ad0c5f2",
+      "value": {
+        "label": "FinChain issuer social profile (login-gated)",
+        "url": "https://x.com/FinChain_CN",
+        "observedAt": "2026-10-29T21:09:14Z",
+        "location": "Profile metadata returned without an authenticated session",
+        "excerpt": "FinChain_HK (@FinChain_CN) 7 posts; post bodies are not served to an unauthenticated client"
+      }
+    },
+    {
+      "_order": 3801,
+      "id": "source:2361e200c02e551373165898",
+      "value": {
+        "label": "Solana finalized FUSD mint and authority multisig read (this run)",
+        "url": "https://api.mainnet-beta.solana.com",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "location": "getAccountInfo at minContextSlot 463256733 (finalized context slot 463256903); mint 51tpgun58apNKgrk96xAVUCN5yC7cDzt3EHov9UjBh3Q, authority Ch1Z9TZK7hiX73HZnhGQygsZ3zr1Rjh8ifspDfAqVRgm; getSignaturesForAddress(authority, limit 1000)",
+        "excerpt": "mintAuthority Ch1Z9TZK7hiX73HZnhGQygsZ3zr1Rjh8ifspDfAqVRgm; supply 1999000000 (9 decimals; 1,999 FUSD); freezeAuthority E1wYYoH89zYz5vfXFoWBfuvPhzmHCMsJ4WceK4A1WP7C; SPL Token program. The authority is a 1-of-3 native multisig: numRequiredSigners 1, numValidSigners 3, signers DeSV2k6LkxEWTL4U4FFrd5na8LJWqAMEEy48KMqkkf3j, E1wYYoH89zYz5vfXFoWBfuvPhzmHCMsJ4WceK4A1WP7C and GmFB41nws8Egtb9mQAqR1i82XPcEJXAzBPZW2t3hsKVr. Authority signature page: 5 signatures, newest slot 411820456 (2026-04-08…), oldest slot 396018464 (2026-01-26…), 1 error; the mint's creation is older than the page, so the range is bounded."
+      }
+    },
+    {
+      "_order": 4318,
+      "id": "source:3fd28144986dbcada1c68185",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search for FinChain / FUSD (1,375 rows)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero FinChain Dollar (FUSD) incidents across all 1,375 records (Fortress Trust/Loans and Voltage Finance FUSD are unrelated protocols)."
+      }
+    },
+    {
+      "_order": 4319,
+      "id": "source:8bc0576b56921ea4b0ed7004",
+      "value": {
+        "label": "Rekt leaderboard incident screen for FinChain / FUSD (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero FinChain Dollar (FUSD) entries across 333 published rekt.news leaderboard entries (Fortress Protocol 2022 is unrelated)."
+      }
+    },
+    {
+      "_order": 4320,
+      "id": "source:83be7e68468c35ce62140a19",
+      "value": {
+        "label": "FinChain FUSD official site and token documentation",
+        "url": "https://fusd.finchain.global/",
+        "observedAt": "2026-11-24T01:51:00Z",
+        "location": "fusd.finchain.global and finchain-docs FUSD token page",
+        "excerpt": "FinChain FUSD site and documentation list Ethereum and exSat deployments with no bridge compromise, unbacked mint, or active emergency pause disclosed."
+      }
+    },
+    {
+      "_order": 4322,
+      "id": "source:ed8354307b6d1979b24d9c61",
+      "value": {
+        "label": "Pinned Ethereum FUSD token, CCIP pools, RMN isCursed, TokenBridgeSender, and 50k log scans",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:54:38Z",
+        "location": "Ethereum creation blocks 24317856/24317862/24317867/24318075, pin block 26481746, and logs [26431747, 26481746]",
+        "excerpt": "TokenBridgeSender 0x2f36c915af812ff06742468f206030fcad4c4242 created blk 24317856 (2026-01-26T08:37:35.000Z), FUSD token 0x9f6714c3... blk 24317862 (2026-01-26T08:38:47.000Z), CCIP pools 0x425da70e6fde7d5e7f9bd11898fc6c65bfda96c5 (blk 24317867) & 0x91febcfb698cc2e653f7e053205a347957f325d1 (blk 24318075). At finalized blk 26481746 (2026-11-24T01:33:11.000Z, hash 0x6af5694fed587dc3b6d10e7a9e75251fb607037845fe912094f1af4b33912237): token paused()=false, totalSupply=1,453,002.582881068508363361 FUSD, TokenBridgeSender paused()=false, both CCIP pools bind token 0x9f6714c3... and RMN 0x411de17f12d1a34ecc7f45f49844626267c75e81 with isCursed()=false; 0 admin logs in 50,000 blocks across all four contracts."
+      }
+    },
+    {
+      "_order": 4323,
+      "id": "source:66a806cf81da722126d06139",
+      "value": {
+        "label": "Pinned exSat FUSD token, TokenBridgeSender, ProxyAdmin, emergency pause state, and 50k log scans",
+        "url": "https://evm.exsat.network",
+        "observedAt": "2026-11-24T01:54:27Z",
+        "location": "exSat creation block 40956125, pin block 67024722, and logs [66974723, 67024722]",
+        "excerpt": "exSat FUSD 0x9f6714c3... created blk 40956125 (2026-01-26T08:36:46.000Z, hash 0xc96ea6f45787b4c3eef24071d8f44769c0dfbe877198afded5c493737307fadd). At pinned block 67024722 (2026-11-24T01:53:23.000Z, hash 0xa1b60a4087514a20a4d969070b2af5d240d5c5d5af1ede48c721b3726c5871ff): token paused()=false, totalSupply=0.285160830322350246 FUSD, TokenBridgeSender 0x2f36c915... paused()=false, ProxyAdmin 0x29a48097... owner()=0xc61f22aa3a6469f4f90994421f4570459217c215; 50,000-block eth_getLogs [66974723, 67024722] returned 0 admin/pause/upgrade/role events on token, sender, and ProxyAdmin."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 30,
+      "id": "surface:2122607f7d5f2e03ae93018f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://fusd.finchain.global/",
+        "finding": "Reviewed full current issuer product/reserve disclosures and FinChain GitBook welcome; no exact exSat exploit/compromise/unauthorized mint disclosure found. Current roles are not used as proof of clean history. Solana FUSD/FUSDLP identity unresolved and excluded. No dedicated governance/status chronology exists on reviewed pages; private/social reports are not claimed exhaustive."
+      }
+    },
+    {
+      "_order": 31,
+      "id": "surface:8c70ca9bf03e42e2131832d9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://evm.exsat.network/",
+        "finding": "Creation-to-pin incident research, window1769416531–1791386409; exsat pin62925928 hash0xa4bd2f0fefd55c61244e641d4beb1442bb5941c72aff410b45d61a4e5b2d45d7. All nine post/bootstrap upgrade transactions researched separately: postcreation calls are from authorized c61f22... issuer EOA to existing ProxyAdmin29a480... normal path. Token5/gateway4Upgraded includes their creation events; later upgrades and role grants/revokes are ordinary privileged operation, not incidents. Verified gateway event family c038cf... is MintWithCustomMessageId, not emergency pause; no Paused/Unpaused event. 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c: all-topic block0–62925928, 35logs; privileged/bootstrap/mint events [40956125:0x39df848c8baf4c1801edd486793ccac4517fa18bdd6ac9ea5f5bded6d06c4132:Upgraded(address); 40956125:0x39df848c8baf4c1801edd486793ccac4517fa18bdd6ac9ea5f5bded6d06c4132:AdminChanged(address,address); 40956128:0x68aae327c2f156e2e2774a13316f3a74014c9e8ff0847a317364891349dda241:RoleGranted(bytes32,address,address); 40956128:0x68aae327c2f156e2e2774a13316f3a74014c9e8ff0847a317364891349dda241:Initialized(uint64); 40956197:0xba6e4ab51665102c555b518a18f74c630dd19d0bca73ad7495843083a3868a74:RoleGranted(bytes32,address,address); 40956200:0x25d6aedb927548398f928cef978c77fffbfa6047f42cbea7a771a9081d44fd25:RoleGranted(bytes32,address,address); 40956204:0x38a7a81274e2a7d7d99622eb2344c60aedf9b4ed4429b451019e1d7b6bf52ed5:RoleGranted(bytes32,address,address); 42440289:0x5ddf2bab1aa445dbd0d563713c59410b28b9468b76094a5d15ba7b623ee6bc9e:Upgraded(address); 47368166:0x017b99fa9d941a958024609684b1b377c68acc1dcad5d31ee184644958ab6412:RoleGranted(bytes32,address,address); 47368202:0x61ea944882613da4df30b16a578adb124026662af694e080a0bb7cbf379bcd3d:RoleRevoked(bytes32,address,address); 60044749:0x289a84776b3a8a9f241c0af3a297095a3cec072ad014d87cce9010e415581494:Upgraded(address); 60044869:0xfdd30203e73ea5fc8a660e7fdb03fe371c88b008c0a6cbbfd5866f81d9f4b77d:Upgraded(address); 60047235:0x9c0f1c5aa53614143a57bcc7ed64504c8a7ced201f000da42bc7de6e6be53f64:Upgraded(address)] | 0x561bc4f174e04d057c9ce7ae763bc18be7fa3107: all-topic block0–62925928, 17logs; privileged/bootstrap/mint events [40956140:0x06f63fb6fad2759312b34fed2b9167159399afba9853e31d67a78b9e092e7156:Upgraded(address); 40956140:0x06f63fb6fad2759312b34fed2b9167159399afba9853e31d67a78b9e092e7156:AdminChanged(address,address); 40956144:0xf8d6ff575fac205ae67e16872585ca351d8b46d1d5b7b0828313d1c53670e39f:RoleGranted(bytes32,address,address); 40956144:0xf8d6ff575fac205ae67e16872585ca351d8b46d1d5b7b0828313d1c53670e39f:Initialized(uint64); 40956207:0x5e16297408482a00921c3e3c1e61e36996f1e3a6b04e2f552e2715be81e14533:RoleGranted(bytes32,address,address); 40956211:0x86c15ea79f4e4a42178c00842285ec213fe3e7c3702c686511edc0b6ab46777b:RoleGranted(bytes32,address,address); 43616865:0x6fef7eb686fc93d00607a6bdb3edd76cc95b00b65898788d6a1ec8ac2546d5a0:MintWithCustomMessageId(bytes32,address,uint256); 43955586:0xcfa586e7736935b02309e6ebb5dc2b64ec6ed222293f0401576380b06d762069:MintWithCustomMessageId(bytes32,address,uint256); 43982301:0x368bac5751a525811f9485308f5c1f4a54e2dbea797d56fd0198856650abb76c:MintWithCustomMessageId(bytes32,address,uint256); 43984584:0xfc6287f92f713729a4d4729724a52d72286bf2f8d434e85170e0a297ad3c0ee0:MintWithCustomMessageId(bytes32,address,uint256); 43986578:0x5962f7822c41b1ecc42267255ec11eb2bf3394c57d942a9ab546385baffbe73f:MintWithCustomMessageId(bytes32,address,uint256); 43986930:0xf7d0816f5f47ff6736776baffc3825a9a8936927e51fb3ff5a561c65af596f6a:MintWithCustomMessageId(bytes32,address,uint256); 44337369:0x50f7cb9d26105df358344bdd885c613dfbd111b0cd47bc828306297d453011d0:MintWithCustomMessageId(bytes32,address,uint256); 44843033:0xac0a5d26ea8f702c9ec846203aa48151c6a81fbb92f70667aeb7b0840c5358d0:MintWithCustomMessageId(bytes32,address,uint256); 47271786:0x42170c3d02c379c81f95ec3c398693e9512efc70df02cf71a1ac1aeced3d96cc:Upgraded(address); 60045068:0xd96a326fcce6639907f74e5f5553f057b14208c593a50edab26f6b85b9e8776a:Upgraded(address); 60047242:0xcd710a36d9b85efa6f4243fabb8bd495091048bc5de7668806521db95150188a:Upgraded(address)] | 0x29a48097055d6779e6832355680b7c7bf0d43c53: all-topic block0–62925928, 1logs; privileged/bootstrap/mint events [40956050:0x68db383460a67380cf494bc351646b8284fdbec85ad6f9e5e940a31157e756cd:OwnershipTransferred(address,address)]"
+      }
+    },
+    {
+      "_order": 54,
+      "id": "surface:026440342ad0c62d1d1dd85c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://fusd.finchain.global/",
+        "finding": "Reviewed full FinChain FUSD product/transparency/FAQ and exact issuer FUSD/FUSDLP deployment tables. No reported exact EVM native-control exploit,compromise,key loss,security-emergency pause,unexpected/unbacked mint or unresolved incident controversy located on reviewed surfaces. No dedicated exhaustive issuer status/governance chronology identified. Ordinary authorized upgrades/grants/configuration need no issuer incident explanation. Solana contradictory liability excluded."
+      }
+    },
+    {
+      "_order": 55,
+      "id": "surface:2bcf030f627728659e930ef9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "finding": "Finite aggregate window1769415988–1790926522; window end is earliest sibling pin, not later Ethereum pin or current time. Full histories retained beyond that end on later-pinned chains, not inferred equal observation times. Native plus shared owner sender/pool perimeter included. ethereum creation-to-pin block0–26141404, hash0x1969541af13eb412ff910b301b4cee88cd1d27bcaa058a83df09f2be7f2c457b, timestamp1791386903. Native token/gateway/ProxyAdmin all-topic complete response counts[387, 55, 1]; sender and recorded CCIP pools counts[51, 0, 127] at addresses['0x2f36c915af812ff06742468f206030fcad4c4242', '0x425da70e6fde7d5e7f9bd11898fc6c65bfda96c5', '0x91febcfb698cc2e653f7e053205a347957f325d1']. Uncapped full-range eth_getLogs responses completed for each address; no truncated array or error. Empty Chainlink-owned pool responses are supplementary indexed observations, not standalone proof of no incident. Upgraded/bootstrap records from issuer c61f22... follow creation factory914d7... or existing ProxyAdmin29a480...; all postcreation upgrades go through issuer-owned normal ProxyAdmin. Sender/pool configuration transaction sends were also retrieved; every retained actor is c61f22.... Exact block/tx/address/event inventory of routine privileged changes (NOT incidents): [24317862:0x046e125880f6ff4d99773175ec698071bfddcf6b531d65c9283658d5902191d8:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 24317862:0x046e125880f6ff4d99773175ec698071bfddcf6b531d65c9283658d5902191d8:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:AdminChanged(address,address); 24317863:0x06fa19ec05c2d45f4ed48f04a82a0d5758453006319c3c3a3af57680d852c5a8:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 24317863:0x06fa19ec05c2d45f4ed48f04a82a0d5758453006319c3c3a3af57680d852c5a8:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Initialized(uint64); 24317894:0xf40c7601c56ed4660dc2d2b074590884350ea05e62bb5a7a41759dbdc34adabd:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 24317895:0x7c3664129592d8c2cfc147b1838de41ce142634b31ee1707137a091f6698159c:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 24317896:0xfdfc2f832c004dc79142c3212f496c3a3d08d244ed203f77d16ba0cd70ec0859:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 24317897:0x17718f7673e5b8367be23df6d3bee48c93c8107663c7441dedc5d970c3df0fd1:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 24318078:0x2e1d369f6be945d73a93e8d68825c4ead53f88e3a7f575f71fa5761c21cd5584:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 24444500:0x375bdf8bdef97279dbad103a87cf669a51ae37a427a2bdc60bd0ffec8f34d036:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 24849762:0x3e389911e8991f7541abf317641dee8760923fc2523fdbe0e2d7c50e1bf1163c:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 24849774:0x1f459c6bcfc576558d3579aa2ac4218b505bfb53b1112d43a9896e590ccffef9:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleRevoked(bytes32,address,address); 25902316:0x81925daf222767bb9250fe0e34099783916ff92c20b13b3d4270cce3de38cf81:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 25902327:0xc7101b53512152dec8cc4a04cda0a4cbc886fc6adde3f6c10c9261273dd54117:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 25902498:0xfe7ab835705bb632a7105a402fa39104a33c374e285ed81978bd905854a532d7:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 25902545:0xc7729ba835568b4a2d6be2d2ae3378e4e71b5e0e42227e67e25e98b4141b8a0a:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 25903103:0xace568488f2df6b9dd507437f6eb056f030ad41b3d3ed919b77f3d02592617d8:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 25903124:0x58549224d9d5459aaf55e19c56e130a549abce5d2dbbef8aad7e50131e7ba2a0:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleRevoked(bytes32,address,address); 25903133:0xa0feb3392cf479806943a79f40a5fb2553b36b1b64bd308770d968306366ed87:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 25903134:0xa5a8a0cbd7b9bc5751d98d9e6f9e0dc9b4e2f9580cc1ea964c7947dd60b3cd3c:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleRevoked(bytes32,address,address); 25903138:0x75e3891cdf54d4c23adb8ec9ba2a08beacf649007195c65c50a6ca5832eb6a0d:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleRevoked(bytes32,address,address); 24317865:0xb96571ae65f6530efec2dc533c2a279bd5c524a2a49316f3c88fc9dbdaff2979:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 24317865:0xb96571ae65f6530efec2dc533c2a279bd5c524a2a49316f3c88fc9dbdaff2979:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:AdminChanged(address,address); 24317866:0xb69fa2d2103d15af807fe883fa7007aa7642b4885bc34b9a50110f9915ed4361:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 24317866:0xb69fa2d2103d15af807fe883fa7007aa7642b4885bc34b9a50110f9915ed4361:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Initialized(uint64); 24317898:0xa77ae1d158c7439bb413ef73116398dbd2d0a5b24f17f71a768525116eba612f:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 24317899:0xb1b59676cf9a173929e3f0b9152d0db81f33c0fc00477dcec5ee201097e0ccab:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 24841709:0x77ae91ab5d44cbfec65336daf9b91137151bceb85a3b6c85b2e8a7865938bff3:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 25902343:0xa367ec9334806bc3c385392e7ec0fd1f3b1d3f795599d93a615f2016e561c294:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 25902361:0xac9008e6112aa181c71ecb2507ef00bd577cfc497e9b6e2a2c4bf7699242662b:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:InstantOperationStatusUpdated(bool,bool); 25902499:0x33d804202eec93c32bf97baba243a00e4544b7d9e74467a0b46729070fafff9d:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 25902546:0xc7e71b83b67c87794e2beee98c7f08e58210f82e23e35dd585a9b6619be190fb:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 25903287:0xbe8df44ba7b3d3e450567b84a3e8fc2ae84748f8ff8a8d2daf9dd03643711949:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleRevoked(bytes32,address,address); 24317847:0x7d38ec7a1a9f3d21f4d6d3ce7c3e6bc584c1a0d3b1dcbe2151ea8ad14a044599:0x29a48097055d6779e6832355680b7c7bf0d43c53:OwnershipTransferred(address,address); 24317856:0xeef7a41cbcba0807058bbad73573079aedf2ab70560cd38974ca8382c2a42d9a:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 24317856:0xeef7a41cbcba0807058bbad73573079aedf2ab70560cd38974ca8382c2a42d9a:0x2f36c915af812ff06742468f206030fcad4c4242:AdminChanged(address,address); 24317857:0xab437ba4e649d9bd46b6df4c01f1ba6abbf4df92786a63317b6cca5d937e18c3:0x2f36c915af812ff06742468f206030fcad4c4242:RoleGranted(bytes32,address,address); 24317857:0xab437ba4e649d9bd46b6df4c01f1ba6abbf4df92786a63317b6cca5d937e18c3:0x2f36c915af812ff06742468f206030fcad4c4242:Initialized(uint64); 24317900:0xbd17a1dd48e64efad0d2fa028da90a727b221004bc803e4388d49ee99ad18cc1:0x2f36c915af812ff06742468f206030fcad4c4242:RoleGranted(bytes32,address,address); 24440842:0x7f6ae6955cd6b1f81a83df52cabf47d923d6db9c5ff28099355d917830d082eb:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 25902495:0x8e4d8f38314ffdaa81c2320d56dd41a1a350a86f93e1a480454e48f91c178f6f:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 25902542:0xb3d4d32ce8f24ebc942274369ad3333c17082dd8387256e188446826af7cbfa7:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 24318110:0x412d296d0f547feb8abe30f0684ce453d70a9b93e623dd1285317237549edfb1:0x91febcfb698cc2e653f7e053205a347957f325d1:RemotePoolAdded(uint64,bytes); 24318110:0x412d296d0f547feb8abe30f0684ce453d70a9b93e623dd1285317237549edfb1:0x91febcfb698cc2e653f7e053205a347957f325d1:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 24318110:0x412d296d0f547feb8abe30f0684ce453d70a9b93e623dd1285317237549edfb1:0x91febcfb698cc2e653f7e053205a347957f325d1:RemotePoolAdded(uint64,bytes); 24318110:0x412d296d0f547feb8abe30f0684ce453d70a9b93e623dd1285317237549edfb1:0x91febcfb698cc2e653f7e053205a347957f325d1:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 24833687:0x664b3b5bc7a05385a6c7549e906c9acd8a0288d8ac5c134cfa98ea720a1e5b21:0x91febcfb698cc2e653f7e053205a347957f325d1:ChainRemoved(uint64); 24833687:0x664b3b5bc7a05385a6c7549e906c9acd8a0288d8ac5c134cfa98ea720a1e5b21:0x91febcfb698cc2e653f7e053205a347957f325d1:ChainRemoved(uint64); 24833687:0x664b3b5bc7a05385a6c7549e906c9acd8a0288d8ac5c134cfa98ea720a1e5b21:0x91febcfb698cc2e653f7e053205a347957f325d1:RemotePoolAdded(uint64,bytes); 24833687:0x664b3b5bc7a05385a6c7549e906c9acd8a0288d8ac5c134cfa98ea720a1e5b21:0x91febcfb698cc2e653f7e053205a347957f325d1:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 24833687:0x664b3b5bc7a05385a6c7549e906c9acd8a0288d8ac5c134cfa98ea720a1e5b21:0x91febcfb698cc2e653f7e053205a347957f325d1:RemotePoolAdded(uint64,bytes); 24833687:0x664b3b5bc7a05385a6c7549e906c9acd8a0288d8ac5c134cfa98ea720a1e5b21:0x91febcfb698cc2e653f7e053205a347957f325d1:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 24833687:0x664b3b5bc7a05385a6c7549e906c9acd8a0288d8ac5c134cfa98ea720a1e5b21:0x91febcfb698cc2e653f7e053205a347957f325d1:RemotePoolAdded(uint64,bytes); 24833687:0x664b3b5bc7a05385a6c7549e906c9acd8a0288d8ac5c134cfa98ea720a1e5b21:0x91febcfb698cc2e653f7e053205a347957f325d1:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128))]. No Paused/Unpaused or unknown event family found. | avalanche creation-to-pin block0–96586791, hash0xcde04b3904fe84f58e2b25341dd864205e37ba784ee107b89b58025c35111261, timestamp1790926524. Native token/gateway/ProxyAdmin all-topic complete response counts[129, 12, 1]; sender and recorded CCIP pools counts[10, 0, 116] at addresses['0x2f36c915af812ff06742468f206030fcad4c4242', '0xa2b31f91fd83efa022bb79934c6c3d24d044b0f1', '0xc73a36ec9950530256c051b3740412a067f64589']. Routescan token/gateway/admin and sender/Chainlink-owned pool pages1+2 are explicitly terminal empty; FinChain-owned pool full native RPC returns116 logs. Upgraded/bootstrap records from issuer c61f22... follow creation factory914d7... or existing ProxyAdmin29a480...; all postcreation upgrades go through issuer-owned normal ProxyAdmin. Sender/pool configuration transaction sends were also retrieved; every retained actor is c61f22.... Exact block/tx/address/event inventory of routine privileged changes (NOT incidents): [76570848:0x45f652b491d26e99986a0d8f1d6ed3c4ac397e314a6c652fb3ad175da5210a8b:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 76570848:0x45f652b491d26e99986a0d8f1d6ed3c4ac397e314a6c652fb3ad175da5210a8b:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:AdminChanged(address,address); 76570855:0xcd278bc1d9a85a55f3651164419fd67b19ed743261b2a0418d2b11a86a71f639:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 76570855:0xcd278bc1d9a85a55f3651164419fd67b19ed743261b2a0418d2b11a86a71f639:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Initialized(uint64); 76571021:0xb23ff914811aac64c4d5e90c32bb68aab90e5f01f2de379fc79ede75e91ba2c2:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 76571027:0x75c7491c592e49fbb9ff4adb470aeab2acf22ba87f1df4c6011e56f99a814361:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 76571033:0x3dc4d251d6179d20878c4b7f96d72d5f9cb1403368fbf65da500b2e295563d43:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 76571040:0xacb5c77ac0b82f574c5a8644c85d020149e82eedcf5c44cce3053145ade0ce0f:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 76573276:0xb6cd83f61eeeabba0f54e9e7fdcf235869eed45316864cd073f884a500ff997f:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 77890178:0xe0a2d82a388899ee8eafcb0052312940f7091dd03fca193fed2f61d4e197ea0f:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 82591425:0xfa4245be7ddf1f7ee93cdabdebdd3e02f6ba6f3c6c47586cba867b014237ccea:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 82591547:0x2394a4a20cd173ca43925f4d6df27a6748220321830682c5354ed7370d475d85:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleRevoked(bytes32,address,address); 94428993:0x57fcc2967e5f423c0a04e48ce2888675ae1987186122d6da1426ed62a423841e:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 94429111:0x26a6adbd3c114117730339be6c165e6dab35bd9572852add5a8b196c3711de69:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 94430555:0xe915deeed388258a616039b04a6a6cda7133ca6f22d4012c5e64e7195e0e1857:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 94430845:0xcddb89305d51d25ae444351ebcd85d62ec006328276664eeb774fcb7f878556d:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 94431755:0x94fd223882b9b6ade0bdb23e5cf86e7c34bb39ad812058ab7ebee5cddf76bf6e:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 76570862:0xda541085d5bd901d63e4cc863e4b3af977b71fb32083e671730ad638ce763778:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 76570862:0xda541085d5bd901d63e4cc863e4b3af977b71fb32083e671730ad638ce763778:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:AdminChanged(address,address); 76570867:0x53596fdd482c20a23221095587ccf7f2e9eeef77911faab579010689eb30e29d:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 76570867:0x53596fdd482c20a23221095587ccf7f2e9eeef77911faab579010689eb30e29d:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Initialized(uint64); 76571045:0xd3544193742429f5f301ab1ef006cc2281da3281b1fd7656193da4fccc1c5180:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 76571061:0xa66246a58a1823e98aa28678efd7bee516727c550e0dcac2383311d0781a5425:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 82500147:0xe7f1cd0f6809cd54f8aea5bdfa39953dcd80917982c21941162ef7b5cf2eef74:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 94429310:0xc2646befccec7f5287c318474fd2beaa3a80046c9156bbef99d4fa65b1dd4298:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 94430559:0x17ca8c5c8efa4801b6e337dfdef1965d61b5e26d68cb5cb4f8f492c9f909de79:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 94430849:0xcdeca65a40b18864756202a094706e8acdd05bb02ab2e20ac7d3bf9994834da2:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 94431760:0xd583ca3e95c76dd5473690a2b466a1f6dca58c6bc7892553511b707d3f1bfb2c:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 76570738:0x31e078655792f77a9006e2b075791dd91d394d7182eb563e984e83a021a621cb:0x29a48097055d6779e6832355680b7c7bf0d43c53:OwnershipTransferred(address,address); 76570782:0x13a34e4369dbe9f7c0858943d2eaab46a3dca900f77c41fad15176f821a4653b:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 76570782:0x13a34e4369dbe9f7c0858943d2eaab46a3dca900f77c41fad15176f821a4653b:0x2f36c915af812ff06742468f206030fcad4c4242:AdminChanged(address,address); 76570792:0x26958fe354572b5bc7731b76d8c42e5ead59ba3eb7808e8e736f7560840c1f62:0x2f36c915af812ff06742468f206030fcad4c4242:RoleGranted(bytes32,address,address); 76570792:0x26958fe354572b5bc7731b76d8c42e5ead59ba3eb7808e8e736f7560840c1f62:0x2f36c915af812ff06742468f206030fcad4c4242:Initialized(uint64); 76571065:0x4b2e955b2bb91c3e45fd46e612eb63735175b5c112a021e8e3ed5ca3af38021d:0x2f36c915af812ff06742468f206030fcad4c4242:RoleGranted(bytes32,address,address); 77890161:0x976851003d61187d8e7a0f8c2fa4664073a7af367462b7b34acfae7eeb2151f2:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 94430540:0x342bfefc8b2739e3fe511cfd023d046821b83009ce6a84fc5cdbdf70122cdd82:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 94430830:0x5803a1c96fa89ac0a76081e4deefe7606fd889cc9f56f99966b607559bcd7f8c:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 94431567:0xb49dae4be372160347d83df10f47583f76484b114fd212b3346c3f6747acecff:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 76573631:0x3e591283d35568f24497bddb9ea2c44986320bd3e0658b525a8e988d1fa484e3:0xc73a36ec9950530256c051b3740412a067f64589:RemotePoolAdded(uint64,bytes); 76573631:0x3e591283d35568f24497bddb9ea2c44986320bd3e0658b525a8e988d1fa484e3:0xc73a36ec9950530256c051b3740412a067f64589:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 76573631:0x3e591283d35568f24497bddb9ea2c44986320bd3e0658b525a8e988d1fa484e3:0xc73a36ec9950530256c051b3740412a067f64589:RemotePoolAdded(uint64,bytes); 76573631:0x3e591283d35568f24497bddb9ea2c44986320bd3e0658b525a8e988d1fa484e3:0xc73a36ec9950530256c051b3740412a067f64589:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 82408190:0x80b08cb568ddfeb8591d7096750486cd4ad07b534aeeeb4a3aa9702f684a13c4:0xc73a36ec9950530256c051b3740412a067f64589:ChainRemoved(uint64); 82408190:0x80b08cb568ddfeb8591d7096750486cd4ad07b534aeeeb4a3aa9702f684a13c4:0xc73a36ec9950530256c051b3740412a067f64589:ChainRemoved(uint64); 82408190:0x80b08cb568ddfeb8591d7096750486cd4ad07b534aeeeb4a3aa9702f684a13c4:0xc73a36ec9950530256c051b3740412a067f64589:RemotePoolAdded(uint64,bytes); 82408190:0x80b08cb568ddfeb8591d7096750486cd4ad07b534aeeeb4a3aa9702f684a13c4:0xc73a36ec9950530256c051b3740412a067f64589:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 82408190:0x80b08cb568ddfeb8591d7096750486cd4ad07b534aeeeb4a3aa9702f684a13c4:0xc73a36ec9950530256c051b3740412a067f64589:RemotePoolAdded(uint64,bytes); 82408190:0x80b08cb568ddfeb8591d7096750486cd4ad07b534aeeeb4a3aa9702f684a13c4:0xc73a36ec9950530256c051b3740412a067f64589:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 82408190:0x80b08cb568ddfeb8591d7096750486cd4ad07b534aeeeb4a3aa9702f684a13c4:0xc73a36ec9950530256c051b3740412a067f64589:RemotePoolAdded(uint64,bytes); 82408190:0x80b08cb568ddfeb8591d7096750486cd4ad07b534aeeeb4a3aa9702f684a13c4:0xc73a36ec9950530256c051b3740412a067f64589:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 94437622:0x0e92e9114c46fa2c528f2517ab6e63d320202ce51850acd68aa267699622b3d6:0xc73a36ec9950530256c051b3740412a067f64589:ChainRemoved(uint64); 94437622:0x0e92e9114c46fa2c528f2517ab6e63d320202ce51850acd68aa267699622b3d6:0xc73a36ec9950530256c051b3740412a067f64589:ChainRemoved(uint64); 94437622:0x0e92e9114c46fa2c528f2517ab6e63d320202ce51850acd68aa267699622b3d6:0xc73a36ec9950530256c051b3740412a067f64589:ChainRemoved(uint64); 94437622:0x0e92e9114c46fa2c528f2517ab6e63d320202ce51850acd68aa267699622b3d6:0xc73a36ec9950530256c051b3740412a067f64589:RemotePoolAdded(uint64,bytes); 94437622:0x0e92e9114c46fa2c528f2517ab6e63d320202ce51850acd68aa267699622b3d6:0xc73a36ec9950530256c051b3740412a067f64589:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 94437622:0x0e92e9114c46fa2c528f2517ab6e63d320202ce51850acd68aa267699622b3d6:0xc73a36ec9950530256c051b3740412a067f64589:RemotePoolAdded(uint64,bytes); 94437622:0x0e92e9114c46fa2c528f2517ab6e63d320202ce51850acd68aa267699622b3d6:0xc73a36ec9950530256c051b3740412a067f64589:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 94437622:0x0e92e9114c46fa2c528f2517ab6e63d320202ce51850acd68aa267699622b3d6:0xc73a36ec9950530256c051b3740412a067f64589:RemotePoolAdded(uint64,bytes); 94437622:0x0e92e9114c46fa2c528f2517ab6e63d320202ce51850acd68aa267699622b3d6:0xc73a36ec9950530256c051b3740412a067f64589:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128))]. No Paused/Unpaused or unknown event family found. | sonic creation-to-pin block0–80228511, hash0xdb07524112c29bfe2d85b33009d000c115a7b8be410072e1bd70e4694e8adef3, timestamp1790926522. Native token/gateway/ProxyAdmin all-topic complete response counts[99, 10, 1]; sender and recorded CCIP pools counts[9, 0, 123] at addresses['0x2f36c915af812ff06742468f206030fcad4c4242', '0xb074559749d57991708f403673c577d6967d2c2f', '0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd']. Uncapped full-range eth_getLogs responses completed for each address; no truncated array or error. Empty Chainlink-owned pool responses are supplementary indexed observations, not standalone proof of no incident. Upgraded/bootstrap records from issuer c61f22... follow creation factory914d7... or existing ProxyAdmin29a480...; all postcreation upgrades go through issuer-owned normal ProxyAdmin. Sender/pool configuration transaction sends were also retrieved; every retained actor is c61f22.... Exact block/tx/address/event inventory of routine privileged changes (NOT incidents): [61179250:0x9d067e70a83acb2d64b0e091db3c6501907c5223445a79505e19688c88faa507:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 61179250:0x9d067e70a83acb2d64b0e091db3c6501907c5223445a79505e19688c88faa507:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:AdminChanged(address,address); 61179254:0x66fcd3f71bda11bb2fa733e02dc48360bac64dd326dca0019712f647efac4a9c:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 61179254:0x66fcd3f71bda11bb2fa733e02dc48360bac64dd326dca0019712f647efac4a9c:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Initialized(uint64); 61179331:0x5ef10afc251bd147f48e090f92285866cb06d81a22f4576478763d3946242f89:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 61179332:0x11f89dc41f2d7bce87b20b36e635f852467fb2c813a0e70b2fc25eea32e5021b:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 61179334:0xbd65df0bf3f9815f728e9d1cd06e5749e34f29976e1f9b9e246eda6c592f4a01:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 61179338:0x9075bca629878529020a96d331a443e583d921519529404c163794706920a0c0:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 61181633:0x3af171ff4d6e65cb8710abfbe6f62d283642481f3aa129314c94a80d757af5fb:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 62706870:0x10b8ccfed49330272c2825b75f2f179d999a52b5e594df66037ade5a293b56a7:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 66972813:0x4a5f5d743874c3ad87fc6521f628ff09cf736c734b8b79c89c776486fb330811:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 66972857:0x3b46a64b77a0ea40674861166c46e38123a84bfb4ac40f0c00860f803cae96c6:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleRevoked(bytes32,address,address); 78672900:0x98e0f1e86f9b733e594b326badda534dbd9c67c6d63209f79f815d37ecc89dfd:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 78673726:0x04f42e42a97ecc4ca6f2882933f4bc33f156b9b7dad920c503f7cbe6e1fca652:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 78674612:0x9c12f75f4a15b4797c052d2419bd294994351ce83087cb1e72020779115344cd:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 61179266:0x3a91f76cc32e2337fd7e31edd1041f0cbca53715c253eadad6a409b4e5bf116f:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 61179266:0x3a91f76cc32e2337fd7e31edd1041f0cbca53715c253eadad6a409b4e5bf116f:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:AdminChanged(address,address); 61179272:0xd6642d6c9fa36f6222f1453ca18981cb813796fc1da1ce47db3503fb8167efbe:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 61179272:0xd6642d6c9fa36f6222f1453ca18981cb813796fc1da1ce47db3503fb8167efbe:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Initialized(uint64); 61179341:0xac19937173ad20b24ff5402a648b0d207362e9a626432b16c92eb80af26c58a7:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 61179345:0x4739d03535fd89b67654bbbb2dc70991a46cc5f03bb622b61bbd4ab728ea13fe:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 66911470:0xf4140e8f60eac95e298199311969d5d8b2bb8c0724ff728eb7832998d59e0622:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 78673084:0x22a874ad310e571c4b45fd93181022b09ced537658e830ffd689229eb4743e56:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 78673728:0x5d6f9dea4058fd27b5c22686836f8d93c5d04bebc75dcbbe3219f89264c52090:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 78674617:0x96d2214a0a0758f2c52f04fd5230768513fc4a2ab3731cd9a0a6fe738d69423c:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 61179189:0xd4fa6da4c4d9ac8e8c5b0efcea42aa304c3a39e95ae7eee5d7f09df57863a9e5:0x29a48097055d6779e6832355680b7c7bf0d43c53:OwnershipTransferred(address,address); 61179225:0xa6f77a3b4f0ac22cdbac5fd2e11857673390c52f21b5abba07520069381f4cc0:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 61179225:0xa6f77a3b4f0ac22cdbac5fd2e11857673390c52f21b5abba07520069381f4cc0:0x2f36c915af812ff06742468f206030fcad4c4242:AdminChanged(address,address); 61179230:0xd7e1cb19e06e8aa0e424c6ea633cc869806616c849a5a7fc819ae0c4d9dbe9b4:0x2f36c915af812ff06742468f206030fcad4c4242:RoleGranted(bytes32,address,address); 61179230:0xd7e1cb19e06e8aa0e424c6ea633cc869806616c849a5a7fc819ae0c4d9dbe9b4:0x2f36c915af812ff06742468f206030fcad4c4242:Initialized(uint64); 61179346:0xa4d0bd227f91f07bcc9f582c54cd15244ae07c07c9c61775e0d618b3e6c5e372:0x2f36c915af812ff06742468f206030fcad4c4242:RoleGranted(bytes32,address,address); 62706859:0x6ae9c81610324ce97841815293d7d96d79594185815a4a7ff21784b61cd3a4de:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 78673714:0xabfc94e15b16ec9969514d700e1a98fb7e7e68a407c62bb2f4c274e52e277391:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 78674597:0x3cc38420d76df52d589588bb9e9381dff3c303c1ec7bb40505963cb8c5ec9396:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 61182150:0x01ad4914c3977a2ef43355f587486b52e0a1afc1a08a473d47bac2d8023956c7:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:RemotePoolAdded(uint64,bytes); 61182150:0x01ad4914c3977a2ef43355f587486b52e0a1afc1a08a473d47bac2d8023956c7:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 61182150:0x01ad4914c3977a2ef43355f587486b52e0a1afc1a08a473d47bac2d8023956c7:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:RemotePoolAdded(uint64,bytes); 61182150:0x01ad4914c3977a2ef43355f587486b52e0a1afc1a08a473d47bac2d8023956c7:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 66847766:0x1e0708c2eca20bc038a84d33c02ef024d18fb189852d18babc40e757ed452e75:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainRemoved(uint64); 66847766:0x1e0708c2eca20bc038a84d33c02ef024d18fb189852d18babc40e757ed452e75:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainRemoved(uint64); 66847766:0x1e0708c2eca20bc038a84d33c02ef024d18fb189852d18babc40e757ed452e75:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:RemotePoolAdded(uint64,bytes); 66847766:0x1e0708c2eca20bc038a84d33c02ef024d18fb189852d18babc40e757ed452e75:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 66847766:0x1e0708c2eca20bc038a84d33c02ef024d18fb189852d18babc40e757ed452e75:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:RemotePoolAdded(uint64,bytes); 66847766:0x1e0708c2eca20bc038a84d33c02ef024d18fb189852d18babc40e757ed452e75:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 66847766:0x1e0708c2eca20bc038a84d33c02ef024d18fb189852d18babc40e757ed452e75:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:RemotePoolAdded(uint64,bytes); 66847766:0x1e0708c2eca20bc038a84d33c02ef024d18fb189852d18babc40e757ed452e75:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 78680751:0xf39333dd117eb5dbd648accea96001f8b0560fd3b589172382aaa9dffa4ec36a:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainRemoved(uint64); 78680751:0xf39333dd117eb5dbd648accea96001f8b0560fd3b589172382aaa9dffa4ec36a:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainRemoved(uint64); 78680751:0xf39333dd117eb5dbd648accea96001f8b0560fd3b589172382aaa9dffa4ec36a:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainRemoved(uint64); 78680751:0xf39333dd117eb5dbd648accea96001f8b0560fd3b589172382aaa9dffa4ec36a:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:RemotePoolAdded(uint64,bytes); 78680751:0xf39333dd117eb5dbd648accea96001f8b0560fd3b589172382aaa9dffa4ec36a:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 78680751:0xf39333dd117eb5dbd648accea96001f8b0560fd3b589172382aaa9dffa4ec36a:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:RemotePoolAdded(uint64,bytes); 78680751:0xf39333dd117eb5dbd648accea96001f8b0560fd3b589172382aaa9dffa4ec36a:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 78680751:0xf39333dd117eb5dbd648accea96001f8b0560fd3b589172382aaa9dffa4ec36a:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:RemotePoolAdded(uint64,bytes); 78680751:0xf39333dd117eb5dbd648accea96001f8b0560fd3b589172382aaa9dffa4ec36a:0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128))]. No Paused/Unpaused or unknown event family found. | monad creation-to-pin block0–109835926, hash0x4354d2c8c9e46c04975bee8229005481c4778b396998e44508619a8d4c9e9c1e, timestamp1790926525. Native token/gateway/ProxyAdmin all-topic complete response counts[30, 9, 1]; sender and recorded CCIP pools counts[8, 26] at addresses['0x2f36c915af812ff06742468f206030fcad4c4242', '0xb496894fd559d7c923477246e384e7463c69060e']. Uncapped full-range eth_getLogs responses completed for each address; no truncated array or error. Empty Chainlink-owned pool responses are supplementary indexed observations, not standalone proof of no incident. Upgraded/bootstrap records from issuer c61f22... follow creation factory914d7... or existing ProxyAdmin29a480...; all postcreation upgrades go through issuer-owned normal ProxyAdmin. Sender/pool configuration transaction sends were also retrieved; every retained actor is c61f22.... Exact block/tx/address/event inventory of routine privileged changes (NOT incidents): [66722210:0xc8fd03b5a2b70fc61e6916b8a5d3a06be508a486aeaeb88274e77153a5cc5c9a:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 66722210:0xc8fd03b5a2b70fc61e6916b8a5d3a06be508a486aeaeb88274e77153a5cc5c9a:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:AdminChanged(address,address); 66722219:0x096aa46b30c8ce30882a799aef30fec21710b78b2f730f9c68b4ac8012baa06a:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 66722219:0x096aa46b30c8ce30882a799aef30fec21710b78b2f730f9c68b4ac8012baa06a:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Initialized(uint64); 66722385:0x479168e4612917785a2082d8c58034c568173b8e6fc119b0195aa91dd19ee832:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 66722391:0x48b10cfafafe6f82d322214ac296cf1a2097d425d6b6bdd8187b84ff7a8dc3be:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 66722396:0x5a76f0d1d3545761a03a955c67da8956bd8ef3fa5a0e59700607814193ef191b:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 66722403:0x3a312c3f58a2e353d04fba281c40b3e7033408d99412d5c78f478f195e3088ae:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:RoleGranted(bytes32,address,address); 66724355:0x43ccda8999384760eb657b18c24418ecabd2e0fd1737939fef4b1b37326062c1:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 101836118:0x466a5d7d2ddbefc195a94dd377e91d6a04c8776326e8a0a0a77d3b0edf53d936:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 101842615:0x074a2636e945aa254ec077db1f350b7dbfe5c95c0aa9873b00f47156c67e7f07:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c:Upgraded(address); 66722245:0xddf13732eed85e6ce2e12c79634ce7adc82524dc9d3b09ecddaff1bbddc08627:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 66722245:0xddf13732eed85e6ce2e12c79634ce7adc82524dc9d3b09ecddaff1bbddc08627:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:AdminChanged(address,address); 66722252:0x8702a258f96d2926a41dd27111e3c630cf48fd3bfcb3c3dcb083085b57614b5a:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 66722252:0x8702a258f96d2926a41dd27111e3c630cf48fd3bfcb3c3dcb083085b57614b5a:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Initialized(uint64); 66722408:0x65f2fa6df115310c95873b2dc985c960eaaff7ca18af981e5e0c66722d6cc845:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 66722415:0x592de0c48434a641c489ee8ed7d30840645cdda9c28b73149b033a4d4416bf40:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:RoleGranted(bytes32,address,address); 66724373:0x604d906d5759304405443d5868557d7c3189fe9d1bb905570bfa0a9d5278598b:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 101836752:0x3bb15260f6395658af3846ca953e3bb6d86cfa813b62387e9da38d1617659da8:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 101842622:0x8d8f9275fd3d28bc56531c4d50f41201f97b0e9897f180e06c00f0425a4bb441:0x561bc4f174e04d057c9ce7ae763bc18be7fa3107:Upgraded(address); 66722034:0x7719865509271dd9e309eaed05c54891e5b0b76a6c17117890c382f429754078:0x29a48097055d6779e6832355680b7c7bf0d43c53:OwnershipTransferred(address,address); 66722142:0x17a0d211e95de824595700663cdfd1926d2bb2969f278ad63a59a200c397ec26:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 66722142:0x17a0d211e95de824595700663cdfd1926d2bb2969f278ad63a59a200c397ec26:0x2f36c915af812ff06742468f206030fcad4c4242:AdminChanged(address,address); 66722148:0x2c6f322f739bf8158315e7ff123ece9af4015a63014bd73325e73c5cb8c86434:0x2f36c915af812ff06742468f206030fcad4c4242:RoleGranted(bytes32,address,address); 66722148:0x2c6f322f739bf8158315e7ff123ece9af4015a63014bd73325e73c5cb8c86434:0x2f36c915af812ff06742468f206030fcad4c4242:Initialized(uint64); 66722422:0x56377fcf73fd292a687b7b104ee60e1568daf4246897608215a2739eb948f96d:0x2f36c915af812ff06742468f206030fcad4c4242:RoleGranted(bytes32,address,address); 66724320:0x5d4e44cc6c61ad0bf0aaab40cd5a74608ca48600ee1c3d84864b73ca8275f86e:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 101842597:0xcd8cb76ca9888ab269f797aa5c417acc447abb2b6da4afc4254ba85bdb7d79da:0x2f36c915af812ff06742468f206030fcad4c4242:Upgraded(address); 66727748:0xd7b215b9da80d26ebbcf647b6a24b066002734125d9a53b202c4c6aca563df4b:0xb496894fd559d7c923477246e384e7463c69060e:RemotePoolAdded(uint64,bytes); 66727748:0xd7b215b9da80d26ebbcf647b6a24b066002734125d9a53b202c4c6aca563df4b:0xb496894fd559d7c923477246e384e7463c69060e:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 66727748:0xd7b215b9da80d26ebbcf647b6a24b066002734125d9a53b202c4c6aca563df4b:0xb496894fd559d7c923477246e384e7463c69060e:RemotePoolAdded(uint64,bytes); 66727748:0xd7b215b9da80d26ebbcf647b6a24b066002734125d9a53b202c4c6aca563df4b:0xb496894fd559d7c923477246e384e7463c69060e:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 66727748:0xd7b215b9da80d26ebbcf647b6a24b066002734125d9a53b202c4c6aca563df4b:0xb496894fd559d7c923477246e384e7463c69060e:RemotePoolAdded(uint64,bytes); 66727748:0xd7b215b9da80d26ebbcf647b6a24b066002734125d9a53b202c4c6aca563df4b:0xb496894fd559d7c923477246e384e7463c69060e:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 101865677:0xa78d6b921a58162e4fb903a9d61c20baf81cd72d8509019d8f0cb1dd38417797:0xb496894fd559d7c923477246e384e7463c69060e:ChainRemoved(uint64); 101865677:0xa78d6b921a58162e4fb903a9d61c20baf81cd72d8509019d8f0cb1dd38417797:0xb496894fd559d7c923477246e384e7463c69060e:ChainRemoved(uint64); 101865677:0xa78d6b921a58162e4fb903a9d61c20baf81cd72d8509019d8f0cb1dd38417797:0xb496894fd559d7c923477246e384e7463c69060e:ChainRemoved(uint64); 101865677:0xa78d6b921a58162e4fb903a9d61c20baf81cd72d8509019d8f0cb1dd38417797:0xb496894fd559d7c923477246e384e7463c69060e:RemotePoolAdded(uint64,bytes); 101865677:0xa78d6b921a58162e4fb903a9d61c20baf81cd72d8509019d8f0cb1dd38417797:0xb496894fd559d7c923477246e384e7463c69060e:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 101865677:0xa78d6b921a58162e4fb903a9d61c20baf81cd72d8509019d8f0cb1dd38417797:0xb496894fd559d7c923477246e384e7463c69060e:RemotePoolAdded(uint64,bytes); 101865677:0xa78d6b921a58162e4fb903a9d61c20baf81cd72d8509019d8f0cb1dd38417797:0xb496894fd559d7c923477246e384e7463c69060e:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128)); 101865677:0xa78d6b921a58162e4fb903a9d61c20baf81cd72d8509019d8f0cb1dd38417797:0xb496894fd559d7c923477246e384e7463c69060e:RemotePoolAdded(uint64,bytes); 101865677:0xa78d6b921a58162e4fb903a9d61c20baf81cd72d8509019d8f0cb1dd38417797:0xb496894fd559d7c923477246e384e7463c69060e:ChainAdded(uint64,bytes,(bool,uint128,uint128),(bool,uint128,uint128))]. No Paused/Unpaused or unknown event family found. Gateway ABI matches c038cf... as MintWithCustomMessageId(bytes32,address,uint256), not pause. Ethereum InstantOperationStatusUpdated at block25902361 tx0xac9008e6112aa181c71ecb2507ef00bd577cfc497e9b6e2a2c4bf7699242662b is false->true enabling instant operation under DEFAULT_ADMIN, fromc61f22... to gateway561bc4...; not an emergency security pause. No reported compromise/exploit/keyloss/unexpected issuance found in reviewed exact scope; absence finding is not a reserve reconciliation or backing attestation. Solana FUSD/FUSDLP liability contradiction excluded and stays open, exSat existing reviews not duplicated."
+      }
+    },
+    {
+      "_order": 56,
+      "id": "surface:7c6ade56e7869ee72b34390d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1295-row DefiLlama hacks dataset searched case-insensitively for FinChain,FUSD,finchain and exact reviewed native token,gateway,ProxyAdmin/issuer keys; zero matching records. Tracker silence is supplemental; no unrelated project incident is attributed."
+      }
+    },
+    {
+      "_order": 60,
+      "id": "surface:1c248f406704ee4e7217a75d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://evm.exsat.network/",
+        "finding": "Creation-to-pin incident research, window1769416531–1791386409; exsat pin62925928 hash0xa4bd2f0fefd55c61244e641d4beb1442bb5941c72aff410b45d61a4e5b2d45d7. All eight post/bootstrap upgrade transactions researched separately: postcreation calls are from authorized c61f22... issuer EOA to existing ProxyAdmin29a480... normal path. Token5/gateway4Upgraded includes their creation events; later upgrades and role grants/revokes are ordinary privileged operation, not incidents. Verified gateway event family c038cf... is MintWithCustomMessageId, not emergency pause; no Paused/Unpaused event. 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c: all-topic block0–62925928, 35logs; privileged/bootstrap/mint events [40956125:0x39df848c8baf4c1801edd486793ccac4517fa18bdd6ac9ea5f5bded6d06c4132:Upgraded(address); 40956125:0x39df848c8baf4c1801edd486793ccac4517fa18bdd6ac9ea5f5bded6d06c4132:AdminChanged(address,address); 40956128:0x68aae327c2f156e2e2774a13316f3a74014c9e8ff0847a317364891349dda241:RoleGranted(bytes32,address,address); 40956128:0x68aae327c2f156e2e2774a13316f3a74014c9e8ff0847a317364891349dda241:Initialized(uint64); 40956197:0xba6e4ab51665102c555b518a18f74c630dd19d0bca73ad7495843083a3868a74:RoleGranted(bytes32,address,address); 40956200:0x25d6aedb927548398f928cef978c77fffbfa6047f42cbea7a771a9081d44fd25:RoleGranted(bytes32,address,address); 40956204:0x38a7a81274e2a7d7d99622eb2344c60aedf9b4ed4429b451019e1d7b6bf52ed5:RoleGranted(bytes32,address,address); 42440289:0x5ddf2bab1aa445dbd0d563713c59410b28b9468b76094a5d15ba7b623ee6bc9e:Upgraded(address); 47368166:0x017b99fa9d941a958024609684b1b377c68acc1dcad5d31ee184644958ab6412:RoleGranted(bytes32,address,address); 47368202:0x61ea944882613da4df30b16a578adb124026662af694e080a0bb7cbf379bcd3d:RoleRevoked(bytes32,address,address); 60044749:0x289a84776b3a8a9f241c0af3a297095a3cec072ad014d87cce9010e415581494:Upgraded(address); 60044869:0xfdd30203e73ea5fc8a660e7fdb03fe371c88b008c0a6cbbfd5866f81d9f4b77d:Upgraded(address); 60047235:0x9c0f1c5aa53614143a57bcc7ed64504c8a7ced201f000da42bc7de6e6be53f64:Upgraded(address)] | 0x561bc4f174e04d057c9ce7ae763bc18be7fa3107: all-topic block0–62925928, 17logs; privileged/bootstrap/mint events [40956140:0x06f63fb6fad2759312b34fed2b9167159399afba9853e31d67a78b9e092e7156:Upgraded(address); 40956140:0x06f63fb6fad2759312b34fed2b9167159399afba9853e31d67a78b9e092e7156:AdminChanged(address,address); 40956144:0xf8d6ff575fac205ae67e16872585ca351d8b46d1d5b7b0828313d1c53670e39f:RoleGranted(bytes32,address,address); 40956144:0xf8d6ff575fac205ae67e16872585ca351d8b46d1d5b7b0828313d1c53670e39f:Initialized(uint64); 40956207:0x5e16297408482a00921c3e3c1e61e36996f1e3a6b04e2f552e2715be81e14533:RoleGranted(bytes32,address,address); 40956211:0x86c15ea79f4e4a42178c00842285ec213fe3e7c3702c686511edc0b6ab46777b:RoleGranted(bytes32,address,address); 43616865:0x6fef7eb686fc93d00607a6bdb3edd76cc95b00b65898788d6a1ec8ac2546d5a0:MintWithCustomMessageId(bytes32,address,uint256); 43955586:0xcfa586e7736935b02309e6ebb5dc2b64ec6ed222293f0401576380b06d762069:MintWithCustomMessageId(bytes32,address,uint256); 43982301:0x368bac5751a525811f9485308f5c1f4a54e2dbea797d56fd0198856650abb76c:MintWithCustomMessageId(bytes32,address,uint256); 43984584:0xfc6287f92f713729a4d4729724a52d72286bf2f8d434e85170e0a297ad3c0ee0:MintWithCustomMessageId(bytes32,address,uint256); 43986578:0x5962f7822c41b1ecc42267255ec11eb2bf3394c57d942a9ab546385baffbe73f:MintWithCustomMessageId(bytes32,address,uint256); 43986930:0xf7d0816f5f47ff6736776baffc3825a9a8936927e51fb3ff5a561c65af596f6a:MintWithCustomMessageId(bytes32,address,uint256); 44337369:0x50f7cb9d26105df358344bdd885c613dfbd111b0cd47bc828306297d453011d0:MintWithCustomMessageId(bytes32,address,uint256); 44843033:0xac0a5d26ea8f702c9ec846203aa48151c6a81fbb92f70667aeb7b0840c5358d0:MintWithCustomMessageId(bytes32,address,uint256); 47271786:0x42170c3d02c379c81f95ec3c398693e9512efc70df02cf71a1ac1aeced3d96cc:Upgraded(address); 60045068:0xd96a326fcce6639907f74e5f5553f057b14208c593a50edab26f6b85b9e8776a:Upgraded(address); 60047242:0xcd710a36d9b85efa6f4243fabb8bd495091048bc5de7668806521db95150188a:Upgraded(address)] | 0x29a48097055d6779e6832355680b7c7bf0d43c53: all-topic block0–62925928, 1logs; privileged/bootstrap/mint events [40956050:0x68db383460a67380cf494bc351646b8284fdbec85ad6f9e5e940a31157e756cd:OwnershipTransferred(address,address)]"
+      }
+    },
+    {
+      "_order": 61,
+      "id": "surface:badf4f0ec617ce34164d1d3d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reused complete1295-row DefiLlama hacks census observed2026-10-07T15:13:15.073Z, queried FinChain/Ripio/Sygnum plus exact product labels; no exact control/deployment matches. Secured Finance Lending record is unrelated here. Indexed supplemental Rekt/SlowMist/De.Fi search and current exact-name web search did not identify relevant exploit; tracker silence is supplementary, not proof of absence."
+      }
+    },
+    {
+      "_order": 62,
+      "id": "surface:d8b4b30b7a37aa4f32374d4c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://scan.exsat.network/api/v2/addresses/0x88a7141a3dd011e85ce5e18e4c7b679a6d9cd647/transactions?filter=from",
+        "finding": "EOA 0x88a7141a3dd011e85ce5e18e4c7b679a6d9cd647 own outgoing transaction list from genesis to exSat pin62925928 (hash0xa4bd2f0fefd55c61244e641d4beb1442bb5941c72aff410b45d61a4e5b2d45d7, timestamp1791386409): 10 sends, contiguous nonces0–9, next_page_params:null; pinned nonce0xa/code0x independently reconciles completeness. Native receipts supersede explorer status: nonce0 tx0x6dab6bc6e13d864d990c5b032fa5330849d6db8b214d187046b027807df4497c reverted, emitted no logs and minted nothing; its requested ID was retried successfully at nonce1. Nonces1–8 are eight successful authorized mintWithMessageId calls to gateway0x561bc4f174e04d057c9ce7ae763bc18be7fa3107; each calldata messageId/recipient/amount exactly matches MintWithCustomMessageId. Every native Transfer amount also matches the verified FUSD convertToTokens(convertToShares(amount)) share-rounding formula using that mint block’s bonusMultiplier. Nonce9 is normal mintWithCustomMessageId at separate FUSDLP token0x3fea1cb36d2c5523c062d0e060eac253608b4daf: name FinChain Dollar LP/symbol FUSDLP; its message ID/recipient/2e18 amount matches both events. Not a mint of canonical FUSD and not reassigned to its liability. No other sends, governance operations, emergency pause/freeze, exploit or key-loss indication. Full per-send IDs, recipients, values, rounding and failure retained in INCIDENT_F/fusd-exsat-every-send-attribution.json and fusd-rounding-reconciliation.json. Gateway IDs identify the authorized request path, not proof of off-chain Treasury settlement; no such proof is claimed. Prior complete token/gateway/ProxyAdmin histories and issuer/tracker searches remain applicable; Solana FUSD/FUSDLP identity contradiction stays outside this scope."
+      }
+    },
+    {
+      "_order": 63,
+      "id": "surface:937fec56a8e7bf96de22c0c9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api",
+        "finding": "Own message-ID EOA0x88a7141a3dd011e85ce5e18e4c7b679a6d9cd647 histories completed on the exact three refs: avalanche pin96586791 hash0xcde04b3904fe84f58e2b25341dd864205e37ba784ee107b89b58025c35111261 time1790926524; sonic pin80228511 hash0xdb07524112c29bfe2d85b33009d000c115a7b8be410072e1bd70e4694e8adef3 time1790926522; monad pin109835926 hash0x4354d2c8c9e46c04975bee8229005481c4778b396998e44508619a8d4c9e9c1e time1790926525. Avalanche account txlist includes one incoming funding transfer and exactly one outgoing nonce0; page2 result[] terminal; pinned nonce1/code0x. Its successful tx0x5e997eddc44f88aa1a8138b70c86778a01cac601c6e55c7b8a984ed44bde12b9 goes to authorized gateway0x561bc4f174e04d057c9ce7ae763bc18be7fa3107 with message ID0x73b5119d4c49c78d8aba47bb08cd983c0f6eb7d8c97bb92a4187641817106cb5, recipient0x3a6aebacff79576bdc7214bb783acf21a5c95f86, requested amount1000000000000000. Gateway emits exact ID/recipient/requested amount; FUSD native Transfer999999999999994 exactly matches verified share-rounding formula and historical bonusMultiplier. Sonic one incoming funding transfer but zero outgoing; page2[] terminal, pinned nonce0/code0x. Monad first account page[] terminal, pinned nonce0/code0x; no sends. Zero failed outgoing transactions on these chains; no other privileged operations by this EOA. Full genesis-to-pin own histories, not contract logs substituted for EOA histories. Request identity proves ordinary authorized gateway path, not undisclosed off-chain reserve receipt. Aggregate window ends at earliest pin1790926522. Other retained contract histories do not expand this key to exSat/Ethereum/Solana."
+      }
+    },
+    {
+      "_order": 839,
+      "id": "surface:91c222e4ccb09e580d425038",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.prnewswire.com/news/finchain-holdings-%28cayman%29-limited/",
+        "finding": "Issuer-provided Finchain Holdings announcement list includes Chainlink/CCIP adoption, Avalanche partnership, KuCoin custody and event releases; no FUSD/bridge incident announcement identified in retrieved list. FinChain docs version log is placeholder, not complete lifetime coverage."
+      }
+    },
+    {
+      "_order": 842,
+      "id": "surface:d3334100db242a09d1157bc8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "There aren’t any published security advisories; bounded to this repository surface, not proof of all rail history."
+      }
+    },
+    {
+      "_order": 843,
+      "id": "surface:1dad7aea881eec9554dda17e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&address=0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c&fromBlock=0&toBlock=97256144&page=1&offset=25",
+        "finding": "Exact Snowtrace page displays 60 transactions, including Approve/Transfer/Revoke Role/Mint. Retrieved Routescan token first25 emitted rows contain creation/initialization/role/Transfer/Approval; bounded page, not all-history census. Exact sender page contains10 upgrade/admin/role/initialization/transfer-success logs; exact FUSD pool first25 emitted rows include ChainAdded/RemotePoolAdded and transport events. No known pause/supply-integrity incident identified on these retrieved pages. Token and sender paused() false at block97256144 (2026-10-11T05:27:37Z); RMN isCursed global and all3 configured subjects false; all6 pool inbound/outbound limiters disabled (zero capacity/rate with isEnabled=false is not an emergency capacity=1 restriction). Legacy pool has zero configured lanes; no blanket rail-health or historical absence assertion. Exact configured current pool MINTER_ROLE=true at same pin."
+      }
+    },
+    {
+      "_order": 844,
+      "id": "surface:ef48acaff7e295e8e76e5ade",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/address/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "finding": "Exact explorer address page as displayed: 52 transactions, latest25 approve/mint/grant/revoke; no reported adverse event found on retrieved displayed page. Separate lazy events endpoint returns “Please refresh the parent page to validate data”, which is NOT asserted as zero events; no lifetime census claim. Exact token and TokenBridgeSender paused()=false at block80732740 (2026-10-11T05:28:55.000Z); current FUSD CCIP pool global/configured RMN subjects uncursed, all inbound/outbound rate limiters isEnabled=false rather than emergency rate=capacity=1. No known exact-control supply-integrity/compromise incident identified in searched issuer/tracker/provider surfaces. Exact configured current pool MINTER_ROLE=true at same pin."
+      }
+    },
+    {
+      "_order": 845,
+      "id": "surface:1e7789d19fb0df61b52a841e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "finding": "Exact explorer address page as displayed: 6 transactions showing initialization/grant/approve; no reported adverse event found on retrieved displayed page. Separate lazy events endpoint returns “Please refresh the parent page to validate data”, which is NOT asserted as zero events; no lifetime census claim. Exact token and TokenBridgeSender paused()=false at block112386879 (2026-10-11T05:37:06.000Z); current FUSD CCIP pool global/configured RMN subjects uncursed, all inbound/outbound rate limiters isEnabled=false rather than emergency rate=capacity=1. No known exact-control supply-integrity/compromise incident identified in searched issuer/tracker/provider surfaces. Exact configured current pool MINTER_ROLE=true at same pin."
+      }
+    },
+    {
+      "_order": 1890,
+      "id": "surface:72bfa75e3b9adbc3db8f4ac3",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.finchain.global/",
+        "finding": "Reused observation (2026-10-29T21:09:14Z): status.finchain.global does not resolve (DNS NXDOMAIN). FinChain publishes no status page, incident feed or service-health API on its own domains; recorded as absent, never clean."
+      }
+    },
+    {
+      "_order": 1891,
+      "id": "surface:6895ba6601fc7481d0388f9b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://fusd.finchain.global/",
+        "finding": "Reused observation (2026-10-29T21:09:14Z): the FUSD product/transparency page carries reserve disclosure dated September 2026, CertiK and Beosin audit reporting, and no incident, post-mortem, pause or restriction notice. The page is not a chronological incident archive. The Solana mint is issuer-operated (no bridge route for this control), so this issuer surface is the rail witness under OQ-2."
+      }
+    },
+    {
+      "_order": 1892,
+      "id": "surface:4697bbbc7d223c44e7ce3036",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Fetched 2026-10-30T10:55:00Z (HTTP 200); the full table was searched case-insensitively across every field for FinChain and FUSD. No row names the asset, its issuer or a reviewed control; the feed publishes no control-domain incident on this mint path. Tracker silence is supplementary, not proof of perpetual absence."
+      }
+    },
+    {
+      "_order": 1893,
+      "id": "surface:20d01dffa87d58b05ee2827d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solscan.io/token/51tpgun58apNKgrk96xAVUCN5yC7cDzt3EHov9UjBh3Q",
+        "finding": "Pinned chain-equivalent read at finalized slot 463,256,903: mint authority is the 1-of-3 native multisig Ch1Z9TZK7hiX73HZnhGQygsZ3zr1Rjh8ifspDfAqVRgm, the mint is initialized on the SPL Token program with supply 1,999 and freeze authority E1wYYoH89zYz5vfXFoWBfuvPhzmHCMsJ4WceK4A1WP7C. The authority's signature page holds 5 signatures (newest 2026-04-08, oldest 2026-01-26; one errored), a bounded recent page; no lifetime absence or creation-signature claim is made."
+      }
+    },
+    {
+      "_order": 2296,
+      "id": "surface:52c77517bbe8ae0f7e988a60",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://fusd.finchain.global/",
+        "finding": "FinChain official site (fusd.finchain.global) and GitBook docs (finchain.gitbook.io/finchain-docs/en/fusd/fusd-token) fetched on 2026-11-24. Zero Ethereum CCIP pool, TokenBridgeSender, or exSat bridge incidents or active pauses disclosed; public site is not a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2297,
+      "id": "surface:c3df2e21c311b97283d394c9",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 DefiLlama hacks records searched for FinChain, FUSD, exSat, and Chainlink CCIP. Zero FinChain/FUSD incidents (Fortress Trust/Loans and Voltage Finance FUSD are unrelated)."
+      }
+    },
+    {
+      "_order": 2298,
+      "id": "surface:890c55f50488c5944c03be30",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for FinChain and FUSD. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2299,
+      "id": "surface:e5335fa81aaebec8d28706c5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.github.com/repos/smartcontractkit/chainlink-ccip/security-advisories",
+        "finding": "Chainlink CCIP GitHub security advisories API returned [] (0 advisories); Ethereum RMN 0x411de17f... returned isCursed()=false at pinned block 26481746."
+      }
+    },
+    {
+      "_order": 2300,
+      "id": "surface:994d3ea98322b545773c7a47",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/token/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+        "finding": "Ethereum FUSD 0x9f6714c3... (cr blk 24317862), TokenBridgeSender 0x2f36c915... (cr blk 24317856, 2026-01-26T08:37:35.000Z), and CCIP pools 0x425da70e... / 0x91febcfb... pinned at finalized blk 26481746 (2026-11-24T01:33:11.000Z, hash 0x6af5694fed587dc3b6d10e7a9e75251fb607037845fe912094f1af4b33912237): token paused()=false, totalSupply=1,453,002.582881068508363361 FUSD, sender paused()=false, RMN 0x411de17f... isCursed()=false. Bounded 50,000-block eth_getLogs [26431747, 26481746] returned 0 admin/pause/upgrade/role events across all four contracts."
+      }
+    },
+    {
+      "_order": 2301,
+      "id": "surface:8c302a047b9687ee3dd0598e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://evm.exsat.network",
+        "finding": "exSat FUSD 0x9f6714c3... (cr blk 40956125, 2026-01-26T08:36:46.000Z), TokenBridgeSender 0x2f36c915..., and ProxyAdmin 0x29a48097... pinned at blk 67024722 (2026-11-24T01:53:23.000Z, hash 0xa1b60a4087514a20a4d969070b2af5d240d5c5d5af1ede48c721b3726c5871ff): token paused()=false, totalSupply=0.285160830322350246 FUSD, sender paused()=false, ProxyAdmin owner=0xc61f22aa.... Bounded 50,000-block eth_getLogs [66974723, 67024722] returned 0 admin/pause/upgrade/role events on all three contracts."
+      }
+    }
+  ]
+}

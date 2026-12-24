@@ -36,7 +36,6 @@ export function CoverageBadge({ status, compact = false }: CoverageBadgeProps) {
         : ` (${status.sourceCount} sources)`
       : "";
   const tooltip = buildSourceTooltip(status);
-  const ariaLabel = `${status.spokenLabel}${countSuffix}. ${tooltip}`;
   const isUnavailableOrChecking =
     status.kind === "data-unavailable" || status.kind === "checking";
   const isQuietCompactSlate =
@@ -45,7 +44,6 @@ export function CoverageBadge({ status, compact = false }: CoverageBadgeProps) {
   return (
     <span
       title={tooltip}
-      aria-label={ariaLabel}
       className={cn(
         "inline-flex items-center justify-center whitespace-nowrap text-2xs font-medium",
         isQuietCompactSlate

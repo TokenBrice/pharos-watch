@@ -1,0 +1,309 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 148,
+      "reviewId": "i42alusdb-usdx-hex-trust-0c3184234618a8b3b281-20261011",
+      "assetId": "usdx-hex-trust",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xf8750b54d86be7ae9e32b4a0c826811198d63313",
+        "controlIds": [
+          "usdx-ethereum-layerzero-oft-default-admin",
+          "usdx-ethereum-layerzero-oft-upgrade-admin",
+          "usdx-layerzero-v2-validation-domain"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:59:05Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I42AlUSDb)",
+      "windowStartSec": 1730101175,
+      "windowEndSec": 1791698345,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9fb2af32adb0c227d78ad761",
+        "surface:2d64fcb53d0959d0d8a3d94b",
+        "surface:8f0fab132e62198a747ad701",
+        "surface:6159aedc416ab645f6103001",
+        "surface:23a6aee21cfb1f947f09ee67",
+        "surface:60955e2ad0170bbcab93f665"
+      ],
+      "sourcesRefs": [
+        "source:2ecbd1ee8b983e2afda4859d",
+        "source:44494c99cf7e93df0c4bc233",
+        "source:8a128b78c58cb328d847d226",
+        "source:83b3860ddb21d522b83f0bde",
+        "source:b4dbfe32c4a2640932eef28d",
+        "source:f3c209989607fa88298849a1",
+        "source:47c539b725dcf10b8e1a54a8",
+        "source:3b77f3a645b1de308a0a5cee",
+        "source:cb6cae52ed2ab57798e21220"
+      ]
+    },
+    {
+      "_order": 638,
+      "reviewId": "fd20-usdx-flare-negative-20261020",
+      "assetId": "usdx-hex-trust",
+      "scope": {
+        "kind": "control",
+        "routeId": "flare:0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b",
+        "controlIds": [
+          "usdx-flare-layerzero-oft-default-admin",
+          "usdx-flare-layerzero-oft-upgrade-admin",
+          "usdx-layerzero-v2-validation-domain"
+        ]
+      },
+      "reviewedAt": "2026-10-20T22:19:40Z",
+      "reviewer": "FD20 bottom-up refinement 2026-10-21",
+      "windowStartSec": 1710739947,
+      "windowEndSec": 1792534780,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:065094981ba8c9aebcf23894",
+        "surface:26217a92e7981e2ad49b0b61",
+        "surface:c170a5e810002cb065954c5e"
+      ],
+      "sourcesRefs": [
+        "source:0b76fd463528eed411be032d",
+        "source:8164c6f2c3e54762ce23069f",
+        "source:ec474b688394d2e91252b359",
+        "source:6fe5b6133bcf4443f1ee0569",
+        "source:b0ac8cdcd465d4a02c6e33a7",
+        "source:7e41eba7d7c8aabcec2546ef",
+        "source:30861c65090aa029a9617eb9",
+        "source:1ee9f6a2f382b29b468d6da9"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 584,
+      "id": "source:2ecbd1ee8b983e2afda4859d",
+      "value": {
+        "label": "Pinned emergency state, keyless endpoint",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:32:56.482Z",
+        "location": "eth_call, requested block 26166530; block hash 0x0bf4466b94a8f19e71e10853f5f23c178e0260935470fdf3e8c2bdf336ca3dab",
+        "excerpt": "Exact Ethereum proxy explorer address/logs displayed 50 recent Approval/Transfer records, with further pagination; no emergency event shown on that bounded page. Verified HexTrustUSDV2 implementation 0x2cd107b6046e61a651484b4ee65023d89a42d7b exposes pause state. paused()=false on exact proxy at block 26166530, timestamp 2026-10-11T03:30:35Z; retained artifact I42AlUSDb-usdx-ethereum-paused.json."
+      }
+    },
+    {
+      "_order": 586,
+      "id": "source:8a128b78c58cb328d847d226",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xf8750b54d86be7ae9e32b4a0c826811198d63313/logs",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Exact Ethereum proxy explorer address/logs displayed 50 recent Approval/Transfer records, with further pagination; no emergency event shown on that bounded page. Verified HexTrustUSDV2 implementation 0x2cd107b6046e61a651484b4ee65023d89a42d7b exposes pause state. paused()=false on exact proxy at block 26166530, timestamp 2026-10-11T03:30:35Z; retained artifact I42AlUSDb-usdx-ethereum-paused.json."
+      }
+    },
+    {
+      "_order": 587,
+      "id": "source:83b3860ddb21d522b83f0bde",
+      "value": {
+        "label": "Exact HexTrustUSDV2 verified implementation",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2cd107b6046e61a651484b4ee65023d89a42d7b",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "HexTrustUSDV2 OFTUpgradeable implementation exposes token pausing; exact USDX proxy implementation resolved by explorer."
+      }
+    },
+    {
+      "_order": 588,
+      "id": "source:b4dbfe32c4a2640932eef28d",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xec030c1575cc46c95028a35ca7e1de0dcad87784cdf4ae9cb5eb366d8206f149",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Deployment creation timestamp 2024-10-28T07:39:35Z; identity bound to 0xf8750b54d86be7ae9e32b4a0c826811198d63313."
+      }
+    },
+    {
+      "_order": 590,
+      "id": "source:47c539b725dcf10b8e1a54a8",
+      "value": {
+        "label": "Rekt exact adverse-context disposition",
+        "url": "https://rekt.news/loop-contagion",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Rekt searches retrieved The Loop Contagion; its USDX/sUSDX references concern recursive yield/lending contagion and do not identify this Hex Trust OFT address or a bridge failure. No ticker collision is treated as an exact control incident."
+      }
+    },
+    {
+      "_order": 591,
+      "id": "source:3b77f3a645b1de308a0a5cee",
+      "value": {
+        "label": "Issuer announcements / bridge disclosure",
+        "url": "https://www.hextrust.com/resources-collection/april-in-review-navigating-tariffs",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Issuer April-in-review announcements retrieved; exact USDX/LayerZero Ethereum search did not surface an incident. This is a bounded named-surface search, not a lifetime archive certification."
+      }
+    },
+    {
+      "_order": 592,
+      "id": "source:cb6cae52ed2ab57798e21220",
+      "value": {
+        "label": "Issuer incident/status review",
+        "url": "https://www.hextrust.com/security-notice",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Hex Trust issuer security notice and asset-plus-Ethereum/LayerZero search retrieved. The notice concerns website impersonation/phishing, not this USDX deployment. No known exact-control compromise, unbacked mint, theft or stuck/lost supply found. Bridge audit pause-functionality risk recommendations are not exploited incidents."
+      }
+    },
+    {
+      "_order": 3635,
+      "id": "source:0b76fd463528eed411be032d",
+      "value": {
+        "label": "Exact Flare USDX current emergency and transport state",
+        "url": "https://flare-api.flare.network/ext/C/rpc",
+        "observedAt": "2026-10-20T22:18:40.214Z",
+        "location": "Flare block 72586628, hash 0xb45e76fde9620c10a0c3df3c40a899f2ea7a697007671363e2d87862286e4488, timestamp 2026-10-20T22:16:38Z; agents/2026-10-20-safety-refinement/results/FD20-usdx-flare-evidence.json",
+        "excerpt": "Explicit-block eth_call returns paused() false; EndpointV2 0x1a44076050125825900e736c501f859c50fe728c; peers(30101) equals Ethereum USDX 0xf8750b54d86be7ae9e32b4a0c826811198d63313; msgInspector and preCrime are zero; owner/defaultAdmin 0xb8ce31ad8bad26e88db17e68f695c64f67ad31eb. Before/after explicit-block headers match. Provider rejects a 50,001-block query with maximum 30, then succeeds for blocks 72586599-72586628 with no selected pause/unpause/upgrade/peer/role/blacklist events. This is bounded research, not lifetime absence or DVN configuration closure."
+      }
+    },
+    {
+      "_order": 3636,
+      "id": "source:8164c6f2c3e54762ce23069f",
+      "value": {
+        "label": "Exact Flare USDX creation transaction",
+        "url": "https://flare-explorer.flare.network/api/v2/transactions/0x65c41429f5d1b65243cc848b2014f4414c15692e1ed644c1b64771f233dc4cf2",
+        "observedAt": "2026-10-20T22:19:40Z",
+        "location": "created_contract.hash, block_number, timestamp and result",
+        "excerpt": "Successful creation of 0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b at Flare block 21190641, 2024-03-18T05:32:27Z. This begins the researched window, not the later public launch."
+      }
+    },
+    {
+      "_order": 3637,
+      "id": "source:ec474b688394d2e91252b359",
+      "value": {
+        "label": "Exact Flare USDX displayed explorer log page",
+        "url": "https://flare-explorer.flare.network/api/v2/addresses/0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b/logs",
+        "observedAt": "2026-10-20T22:18:40.214Z",
+        "location": "First 50 displayed items, with next_page_params retained in agents/2026-10-20-safety-refinement/results/FD20-usdx-flare-evidence.json",
+        "excerpt": "The displayed 50 items decode as 49 Transfer and one Approval event. Pagination remains available; no full historical event census is claimed. Combined with a fresh pinned paused() read and provider-maximum emergency-event filter."
+      }
+    },
+    {
+      "_order": 3638,
+      "id": "source:6fe5b6133bcf4443f1ee0569",
+      "value": {
+        "label": "Issuer current USDX disclosure and announcement search",
+        "url": "https://www.htdigitalassets.com/",
+        "observedAt": "2026-10-20T22:19:40Z",
+        "location": "October 2, 2026 published page; Trust and Transparency and Buy Hold and Redeem sections; targeted Hex Trust/USD X/Flare/LayerZero incident search",
+        "excerpt": "The current USDX page describes approved-party par redemption and ongoing supply/reserve display. It contains no known Flare USDX compromise or suspension announcement in the searched surface; regular-attestation marketing does not establish financial reconciliation."
+      }
+    },
+    {
+      "_order": 3639,
+      "id": "source:b0ac8cdcd465d4a02c6e33a7",
+      "value": {
+        "label": "Issuer security-notice scope",
+        "url": "https://www.hextrust.com/security-notice",
+        "observedAt": "2026-10-20T22:19:40Z",
+        "location": "Security Notice heading and body",
+        "excerpt": "Stay safe and beware of fraudulent links and websites impersonating Hex Trust. This is a phishing warning, not evidence of a USDX token/bridge compromise or a lifetime no-incident assurance."
+      }
+    },
+    {
+      "_order": 3640,
+      "id": "source:7e41eba7d7c8aabcec2546ef",
+      "value": {
+        "label": "Independent incident registry exact-name search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-20T22:18:40.214Z",
+        "location": "Complete 1,313-record response searched case-insensitively for Hex Trust, HTMI and USDX",
+        "excerpt": "No matching record was returned. The empty name search is only one independent searched surface, not proof of no incident."
+      }
+    },
+    {
+      "_order": 3641,
+      "id": "source:30861c65090aa029a9617eb9",
+      "value": {
+        "label": "Independent incident index and indexed exact-name search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-20T22:19:40Z",
+        "location": "Current index through October 16, 2026 and targeted site:rekt.news USDX/Hex Trust/Flare indexed search",
+        "excerpt": "The current index and targeted search identify no exact Hex Trust USDX Flare bridge incident. Unrelated HEX and TesseraDAO results are not this asset. No exhaustive archive claim."
+      }
+    },
+    {
+      "_order": 3642,
+      "id": "source:1ee9f6a2f382b29b468d6da9",
+      "value": {
+        "label": "LayerZero primary incident report and exact unaffected scope",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-20T22:19:40Z",
+        "location": "May 20, 2026 Executive Summary",
+        "excerpt": "The impact was made possible by the affected OApp’s single-verifier configuration. No other OApps, channels or transactions were compromised. The disclosed April 18 KelpDAO rsETH attack is not an incident in USDX’s Flare OApp; USDX DVN/quorum remains unresolved."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 310,
+      "id": "surface:9fb2af32adb0c227d78ad761",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.hextrust.com/security-notice",
+        "finding": "Hex Trust issuer security notice and asset-plus-Ethereum/LayerZero search retrieved. The notice concerns website impersonation/phishing, not this USDX deployment. No known exact-control compromise, unbacked mint, theft or stuck/lost supply found. Bridge audit pause-functionality risk recommendations are not exploited incidents."
+      }
+    },
+    {
+      "_order": 311,
+      "id": "surface:2d64fcb53d0959d0d8a3d94b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.hextrust.com/resources-collection/april-in-review-navigating-tariffs",
+        "finding": "Issuer April-in-review announcements retrieved; exact USDX/LayerZero Ethereum search did not surface an incident. This is a bounded named-surface search, not a lifetime archive certification."
+      }
+    },
+    {
+      "_order": 313,
+      "id": "surface:6159aedc416ab645f6103001",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/loop-contagion",
+        "finding": "Rekt searches retrieved The Loop Contagion; its USDX/sUSDX references concern recursive yield/lending contagion and do not identify this Hex Trust OFT address or a bridge failure. No ticker collision is treated as an exact control incident."
+      }
+    },
+    {
+      "_order": 315,
+      "id": "surface:60955e2ad0170bbcab93f665",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xf8750b54d86be7ae9e32b4a0c826811198d63313/logs",
+        "finding": "Exact Ethereum proxy explorer address/logs displayed 50 recent Approval/Transfer records, with further pagination; no emergency event shown on that bounded page. Verified HexTrustUSDV2 implementation 0x2cd107b6046e61a651484b4ee65023d89a42d7b exposes pause state. paused()=false on exact proxy at block 26166530, timestamp 2026-10-11T03:30:35Z; retained artifact I42AlUSDb-usdx-ethereum-paused.json."
+      }
+    },
+    {
+      "_order": 1748,
+      "id": "surface:065094981ba8c9aebcf23894",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.htdigitalassets.com/",
+        "finding": "Current issuer disclosure, Hex Trust security notice, Flare September 30 FCC announcement and targeted USDX/Hex Trust/Flare/LayerZero incident search reviewed. No exact Flare USDX compromise, unbacked mint or current suspension announcement found. Marketing or phishing warnings do not themselves prove absence."
+      }
+    },
+    {
+      "_order": 1749,
+      "id": "surface:26217a92e7981e2ad49b0b61",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://flare-explorer.flare.network/api/v2/addresses/0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b/logs",
+        "finding": "Exact creation starts 2024-03-18T05:32:27Z. First 50 displayed logs contain Transfer/Approval only; pagination is explicitly incomplete. Independently pinned Flare block 72586628, hash 0xb45e76fde9620c10a0c3df3c40a899f2ea7a697007671363e2d87862286e4488, 2026-10-20T22:16:38Z returns paused=false, current endpoint/peer/admin bindings, and no selected emergency events in the provider-stated 30-block maximum. No creation-to-now log completeness, zero blacklist population or resolved DVN scope is asserted."
+      }
+    },
+    {
+      "_order": 1750,
+      "id": "surface:c170a5e810002cb065954c5e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1,313-record DefiLlama hacks response has no Hex Trust/HTMI/USDX name match. Current Rekt index and targeted exact-name search yield no exact USDX Flare incident. LayerZero primary KelpDAO report expressly limits compromise to the affected rsETH OApp and says no other OApps/channels/transactions compromised; no USDX-specific adverse report found."
+      }
+    }
+  ]
+}

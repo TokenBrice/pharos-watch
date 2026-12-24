@@ -1,19 +1,16 @@
-import { decodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiParameters } from "viem/utils";
+import { decodeAbiParameters, encodeFunctionData, parseAbi, parseAbiParameters } from "viem/utils";
 import type { PeggedAsset } from "../pegged-asset";
-import { throwIfAborted } from "../abort";
 import { CIRCUIT_SOURCE } from "../constants";
-import { fetchEvmRpcBatch, type EvmRpcBatchCall } from "../evm-rpc";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
 import {
   buildParentDerivedLiveOverride,
-  ETHEREUM_CHAIN,
   PROTOCOL_REDEEM_SOURCE,
   resolveTrustedOverrideParent,
   type CurrentPriceOverride,
   type LivePriceContext,
   type PriceSourceProvider,
 } from "./helpers";
+import { ETHEREUM_HEX_WORD, fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
 
 const M_M0_ID = "m-m0";
 const MUSD_METAMASK_ID = "musd-metamask";
@@ -34,8 +31,6 @@ const REVIEWED_CODE_HASHES = [
 ] as const;
 const MIN_MUSD_SUPPLY_RAW = 1_000_000n * 10n ** 6n;
 const MAX_BLOCK_AGE_SEC = 5 * 60;
-const WORD = /^0x[0-9a-fA-F]{64}$/;
-const HEX_BYTES = /^0x[0-9a-fA-F]+$/;
 
 const ABI = parseAbi([
   "function mToken() view returns (address)",
@@ -83,60 +78,33 @@ async function fetchM0ExtensionPrice(
   );
   if (!parent) return null;
 
-  const options = {
+  const pinned = await fetchCanonicalPinnedEthereumState({
+    context,
+    reviewedCodeHashes: REVIEWED_CODE_HASHES,
+    maxBlockAgeSec: MAX_BLOCK_AGE_SEC,
+    buildCalls: (block, call) => [
+      { method: "eth_getStorageAt", params: [SWAP_FACILITY, IMPL_SLOT, block] },
+      { method: "eth_getStorageAt", params: [MUSD, IMPL_SLOT, block] },
+      call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "mToken" })),
+      call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "paused" })),
+      call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "isApprovedExtension", args: [MUSD] })),
+      call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "canSwapViaPath", args: [HUB_PORTAL, M_TOKEN, MUSD] })),
+      call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "canSwapViaPath", args: [HUB_PORTAL, MUSD, M_TOKEN] })),
+      call(MUSD, encodeFunctionData({ abi: ABI, functionName: "mToken" })),
+      call(MUSD, encodeFunctionData({ abi: ABI, functionName: "swapFacility" })),
+      call(MUSD, encodeFunctionData({ abi: ABI, functionName: "paused" })),
+      call(MUSD, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
+      call(M_TOKEN, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
+      call(MUSD, encodeFunctionData({ abi: ABI, functionName: "totalSupply" })),
+      call(M_TOKEN, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [MUSD] })),
+    ],
+    reject,
     signal,
-    extraRpcUrls: getPublicFallbackRpcUrls(ETHEREUM_CHAIN),
-    chainRpcs: context.chainRpcs,
-    maxRetries: 0,
-  };
-  const head = (await fetchEvmRpcBatch(ETHEREUM_CHAIN, [
-    { method: "eth_getBlockByNumber", params: ["latest", false] },
-  ], options))?.[0] as { number?: string; hash?: string; timestamp?: string } | undefined;
-  throwIfAborted(signal);
-  if (!head) return reject("head-unavailable");
-  if (!/^0x[0-9a-f]+$/i.test(head.number ?? "") || !WORD.test(head.hash ?? "") ||
-      !/^0x[0-9a-f]+$/i.test(head.timestamp ?? "")) return reject("head-invalid");
-  const blockNumber = Number(BigInt(head.number!));
-  const blockTs = Number(BigInt(head.timestamp!));
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (!Number.isSafeInteger(blockNumber) || blockNumber <= 0 || BigInt(head.hash!) === 0n) return reject("head-invalid");
-  if (!Number.isSafeInteger(blockTs) || blockTs <= 0 || blockTs > nowSec + 60 || nowSec - blockTs > MAX_BLOCK_AGE_SEC) {
-    return reject("head-stale-or-invalid");
-  }
+  });
+  if (!pinned) return null;
 
-  const block = { blockHash: head.hash, requireCanonical: true };
-  const call = (to: string, data: string): EvmRpcBatchCall => ({ method: "eth_call", params: [{ to, data }, block] });
-  const batch: EvmRpcBatchCall[] = [
-    ...REVIEWED_CODE_HASHES.map(([address]): EvmRpcBatchCall => ({ method: "eth_getCode", params: [address, block] })),
-    { method: "eth_getStorageAt", params: [SWAP_FACILITY, IMPL_SLOT, block] },
-    { method: "eth_getStorageAt", params: [MUSD, IMPL_SLOT, block] },
-    call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "mToken" })),
-    call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "paused" })),
-    call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "isApprovedExtension", args: [MUSD] })),
-    call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "canSwapViaPath", args: [HUB_PORTAL, M_TOKEN, MUSD] })),
-    call(SWAP_FACILITY, encodeFunctionData({ abi: ABI, functionName: "canSwapViaPath", args: [HUB_PORTAL, MUSD, M_TOKEN] })),
-    call(MUSD, encodeFunctionData({ abi: ABI, functionName: "mToken" })),
-    call(MUSD, encodeFunctionData({ abi: ABI, functionName: "swapFacility" })),
-    call(MUSD, encodeFunctionData({ abi: ABI, functionName: "paused" })),
-    call(MUSD, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
-    call(M_TOKEN, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
-    call(MUSD, encodeFunctionData({ abi: ABI, functionName: "totalSupply" })),
-    call(M_TOKEN, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [MUSD] })),
-  ];
-  const results = await fetchEvmRpcBatch(ETHEREUM_CHAIN, batch, options);
-  throwIfAborted(signal);
-  if (!results) return reject("state-unavailable");
-  if (results.length !== batch.length) return reject("state-invalid");
-
-  const codes = results.slice(0, REVIEWED_CODE_HASHES.length);
-  const words = results.slice(REVIEWED_CODE_HASHES.length);
-  if (
-    codes.some((code, i) =>
-      typeof code !== "string" || code.length % 2 !== 0 || !HEX_BYTES.test(code) ||
-      keccak256(code as `0x${string}`) !== REVIEWED_CODE_HASHES[i][1],
-    )
-  ) return reject("runtime-code");
-  if (!words.every((word): word is `0x${string}` => typeof word === "string" && WORD.test(word))) {
+  const words = pinned.callResults;
+  if (!words.every((word): word is `0x${string}` => typeof word === "string" && ETHEREUM_HEX_WORD.test(word))) {
     return reject("state-invalid");
   }
 
@@ -176,12 +144,7 @@ async function fetchM0ExtensionPrice(
   ) return reject("identity");
   if (sfPaused || musdPaused || !approved || !canSwapIn || !canSwapOut) return reject("swap-disabled");
   if (musdSupply < MIN_MUSD_SUPPLY_RAW || mHeld < musdSupply) return reject("backing-insufficient");
-
-  const closing = (await fetchEvmRpcBatch(ETHEREUM_CHAIN, [
-    { method: "eth_getBlockByNumber", params: [head.number, false] },
-  ], options))?.[0] as { hash?: string } | undefined;
-  throwIfAborted(signal);
-  if (closing?.hash !== head.hash) return reject("canonical-check");
+  if (!(await pinned.verifyCanonical())) return null;
 
   // Re-verify parent freshness after RPC work so an observation that expired
   // in flight cannot be published.
@@ -195,10 +158,10 @@ async function fetchM0ExtensionPrice(
 
   const override = buildParentDerivedLiveOverride(freshParent, 1);
   if (!override) return null;
-  const blockOlder = blockTs < freshParent.trustedParent.observedAt;
+  const blockOlder = pinned.blockTs < freshParent.trustedParent.observedAt;
   return {
     ...override,
-    observedAt: blockOlder ? blockTs : freshParent.trustedParent.observedAt,
+    observedAt: blockOlder ? pinned.blockTs : freshParent.trustedParent.observedAt,
     observedAtMode: blockOlder ? "upstream" : override.observedAtMode,
   };
 }

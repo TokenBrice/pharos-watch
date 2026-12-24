@@ -1,7 +1,5 @@
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   fetchJsonAdapterInput,
   parseDigitString,
@@ -100,15 +98,10 @@ export function adaptSolomonChanceryBacking(payload: unknown): AdapterResult {
   };
 }
 
-export async function fetchSolomonChanceryReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchSolomonChanceryReserves: AdapterFn = async (coin, config, signal, ctx) => {
   if (!coin.contracts?.some((contract) => contract.chain === "solana" && contract.address === USDV_MINT && contract.decimals === 6)) {
     throw new Error("solomon-chancery configured coin is not the replacement mint");
   }
   const payload = await fetchJsonAdapterInput<unknown>(config, "solomon-chancery", signal, 12_000, ctx);
   return adaptSolomonChanceryBacking(payload);
-}
+};

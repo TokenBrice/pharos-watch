@@ -1,0 +1,38 @@
+{
+  "overlays": [
+    {
+      "_order": 35,
+      "assetId": "usdgo-osl",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Anchorage Digital Bank Covered Stablecoin Terms (South Dakota reserve trust, client redemption, and non-client rights)",
+          "url": "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms"
+        },
+        {
+          "label": "Deloitte examination of the USDGO Reserve Report as of June 30, 2026",
+          "url": "https://learn.anchorage.com/06.30.26_USDGO-Stablecoin-Attestation-Report.pdf"
+        },
+        {
+          "label": "Anchorage USDGO monthly reserve-attestation index",
+          "url": "https://www.anchorage.com/platform/usdgo-reserve-attestations"
+        },
+        {
+          "label": "Anchorage Digital Bank comment letter on the OCC GENIUS Act NPRM (USDGO, OSL Group, reserve trusts, and successor fiduciary custody)",
+          "url": "https://learn.anchorage.com/Anchorage%20Digital%E2%80%99s%20Comment%20Letter%20on%20OCC%E2%80%99s%20NPRM%20for%20GENIUS%20Act.pdf"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-12 against Anchorage Digital Bank's effective 2025-10-13 Covered Stablecoin Terms, Deloitte's examination dated 2026-07-28 for 2026-06-30, and Anchorage's GENIUS Act comment letter. The terms place covered-stablecoin reserves in a South Dakota express trust and impose fiduciary duties on Anchorage as trustee. The examination reports $861,072,523 of reserves against 859,224,943 redeemable USDGO and states that the reserves are maintained in segregated, unencumbered fiduciary trust accounts for token holders. The same governing terms, however, expressly state that non-client holders have no contractual relationship or enforceable rights against Anchorage under the terms, that the conditional redemption right passes only if and when a recipient becomes a client, and that Anchorage redeems only for clients. The deficient non-client claim is explicit rather than inferred from silence, so claimAndSegregation remains weak despite strong segregation evidence. The comment letter expressly names USDGO as an ADB stablecoin issued for brand partner OSL Group, says each ADB stablecoin has a separate South Dakota express Stablecoin Reserve Trust, and states that on ADB failure fiduciary reserve assets bypass receivership and transfer to a successor fiduciary and custodian able to continue managing reserves and administering redemptions with minimal interruption. This supports limited custody continuity; the letter does not establish executed provider coverage or operational testing, so the quality remains capped at limited. assuranceAndReconciliation is intentionally omitted because the coin's verified proofOfReserves.latestReport automatically resolves the monthly AICPA assets-and-liabilities examination to strong.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

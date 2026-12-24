@@ -15,7 +15,6 @@ import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { reviewedScope, SCOPE_CLOCK, weightedQuorum } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
 import { assert, describe, expect, it, vi } from "vitest";
-import { compileSafetyScoreV9FactSetFromNormalizedInput as compileFacts } from "../safety-score-v9/fact-set";
 import { buildSafetyScoreV9BaselineExtension as buildExtension } from "../safety-score-v9/extension";
 import * as incidentAdapters from "../safety-score-v9/extension-incidents";
 import { V9NegativeIncidentReviewSchema, V9ReviewedIncidentSchema } from "@shared/types/safety-score-v9-incidents";
@@ -35,7 +34,8 @@ import {
   makeV9FixedInput,
   v9TestClockSec,
 } from "../../test-helpers/v9-fixed-input";
-import { reviewPin, reviewSource } from "./safety-score-v9-fact-builders.test-support";
+import { bridgeFixtures, reviewPin, reviewSource } from "./safety-score-v9-fact-builders.test-support";
+import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
 const AUTHORITY_LADDER = V9_CANDIDATE_POLICY_V1.policy.semantic.control.authorityLadder;
 const GLOBAL_SCOPE = { scope: "global", economicLossScope: "global-claim", materialSupplyShare: null };
@@ -46,28 +46,7 @@ const ARBITRUM_ROUTE = "arbitrum:0x2222222222222222222222222222222222222222";
 const BASE_ROUTE = "base:0x3333333333333333333333333333333333333333";
 const ETHEREUM_ROUTE = "ethereum:0x1111111111111111111111111111111111111111";
 
-function route(
-  id: string,
-  overrides: Partial<BridgeRouteDeployment> = {},
-): BridgeRouteDeployment {
-  const separator = id.indexOf(":");
-  const chain = id.slice(0, separator);
-  return {
-    id,
-    destinationChain: chain,
-    contractAddress: id.slice(separator + 1),
-    protocol: "Fixture transfer rail",
-    issuanceModel: "native-issuance",
-    routeClass: "native",
-    riskTier: "single-chain-or-native",
-    semantics: "native-mint",
-    scope: "canonical",
-    reviewDisposition: "reviewed",
-    observedAt: "1970-01-01",
-    sources: [SOURCE],
-    ...overrides,
-  };
-}
+const { route, bridgeControl, bridgeProfile } = bridgeFixtures("1970-01-01", SOURCE, BASE_ROUTE);
 
 function representationRoute(
   id: string,
@@ -127,38 +106,6 @@ function mintProfile(
       ...reviewPin("1970-01-01", [SOURCE]),
       evidence: "The fixture review identifies the native issuance authority.",
     },
-    ...overrides,
-  };
-}
-
-function bridgeControl(
-  overrides: Partial<BridgeRouteControl> = {},
-): BridgeRouteControl {
-  return {
-    id: "fixture-bridge-control",
-    label: "Fixture structured bridge controller",
-    routeRefs: [BASE_ROUTE],
-    capabilities: ["bridge-mint"],
-    controllerChain: "base",
-    controllerAddress: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    authorityType: "contract",
-    sources: [SOURCE],
-    ...overrides,
-  };
-}
-
-function bridgeProfile(
-  routes: BridgeRouteDeployment[],
-  overrides: Partial<BridgeRouteRiskProfile> = {},
-): BridgeRouteRiskProfile {
-  return {
-    tier: "issuer-native-burn-mint",
-    summary: "The fixture has reviewed native and transfer-rail deployments.",
-    reviewedAt: "1970-01-01",
-    reviewer: "Fixture reviewer",
-    confidence: "verified",
-    sources: [SOURCE],
-    routes,
     ...overrides,
   };
 }

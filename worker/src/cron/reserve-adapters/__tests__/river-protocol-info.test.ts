@@ -5,6 +5,8 @@ import { validateAdapterOutput } from "../validate";
 import { getReserveAdapter } from "../index";
 import type { AdapterContext } from "../types";
 import {
+  expectedSlice,
+  expectAdapterWarning,
   expectValidAdapterOutput,
   runAdapter,
   type AdapterNetworkSpec,
@@ -305,7 +307,7 @@ describe("fetchRiverProtocolInfoReserves branch redemption telemetry", () => {
     const { result, network } = await runRiver(spec);
     expect(result.metadata?.redemption?.capacityUsd).toBe(100_000);
     expect(result.metadata?.details).toMatchObject({ redeemRoute: { droppedChains: ["base"] } });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "river-redemption-partial-chain-coverage" }));
+    expectAdapterWarning(result, "river-redemption-partial-chain-coverage");
     expect(network.rpcCalls.every((call) => call.chain === "ethereum")).toBe(true);
     expect(result.metadata?.observedBlocks).toEqual([
       { chain: "ethereum", number: 23_000_000, timestamp: 1_757_000_000 },
@@ -483,11 +485,11 @@ describe("adaptBtcfi", () => {
     const result = adaptBtcfi(
       [
         { token_handler_id: 0, deposit_value: "5000" },
-        { token_handler_id: 1, deposit_value: "0", borrow_value: "7709211.347405107" },
+        { token_handler_id: 2, deposit_value: "0", borrow_value: "7709211.347405107" },
       ],
       [
         { id: 0, symbol: "WBTC", isStable: false },
-        { id: 1, symbol: "BtcUSD", isStable: true },
+        { id: 2, symbol: "BtcUSD", isStable: true },
       ],
     );
 
@@ -504,12 +506,12 @@ describe("adaptBtcfi", () => {
       [
         { token_handler_id: 0, deposit_value: "4000" },
         { token_handler_id: 1, deposit_value: "3000" },
-        { token_handler_id: 2, deposit_value: "3000" },
+        { token_handler_id: 4, deposit_value: "3000" },
       ],
       [
         { id: 0, symbol: "WBTC", isStable: false },
         { id: 1, symbol: "TBTC", isStable: false },
-        { id: 2, symbol: "CBBTC", isStable: false },
+        { id: 4, symbol: "CBBTC", isStable: false },
       ],
     );
     const sliceNames = result.slices.map((s) => s.name).sort();
@@ -532,12 +534,7 @@ describe("adaptBtcfi", () => {
       ],
     );
 
-    expect(result.slices).toEqual([{
-      sourceKey: "btcfi:unknown",
-      name: "Unmapped BTC variants",
-      pct: 100,
-      risk: "high",
-    }]);
+    expect(result.slices).toEqual([expectedSlice("btcfi:unknown", "Unmapped BTC variants", 100, "high")]);
     expect(result.metadata).toMatchObject({
       handlerCount: 1,
       unknownExposurePct: 100,
@@ -551,57 +548,57 @@ describe("adaptBtcfi", () => {
       [
         { token_handler_id: 0, deposit_value: "20" },
         { token_handler_id: 1, deposit_value: "40" },
-        { token_handler_id: 2, deposit_value: "30" },
+        { token_handler_id: 4, deposit_value: "30" },
         { token_handler_id: 3, deposit_value: "10" },
       ],
       [
         { id: 0, symbol: " wbtc ", isStable: false },
         { id: 1, symbol: "WBTC", isStable: false },
-        { id: 2, symbol: "TBTC", isStable: false },
+        { id: 4, symbol: "TBTC", isStable: false },
         { id: 3, symbol: "UNKNOWN", isStable: false },
       ],
     );
     expect(result.slices).toEqual([
-      { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 60, risk: "medium" },
-      { sourceKey: "btcfi:tbtc", name: "TBTC", pct: 30, risk: "medium" },
-      { sourceKey: "btcfi:unknown", name: "Unmapped BTC variants", pct: 10, risk: "high" },
+      expectedSlice("btcfi:wbtc", "WBTC", 60, "medium"),
+      expectedSlice("btcfi:tbtc", "TBTC", 30, "medium"),
+      expectedSlice("btcfi:unknown", "Unmapped BTC variants", 10, "high"),
     ]);
     expect(result.metadata?.unknownExposurePct).toBe(10);
   });
 
   it("retains unmatched positive deposits as explicitly unknown exposure", () => {
-    const handlers = [{ id: 0, symbol: "WBTC", isStable: false }, { id: 1, symbol: "USD", isStable: true }];
+    const handlers = [{ id: 0, symbol: "WBTC", isStable: false }, { id: 2, symbol: "BtcUSD", isStable: true }];
     const result = adaptBtcfi(
       [
         { token_handler_id: 7, deposit_value: "20" },
-        { token_handler_id: 1, deposit_value: "999" },
+        { token_handler_id: 2, deposit_value: "999" },
         { token_handler_id: 0, deposit_value: "80" },
       ],
       handlers,
     );
     expect(result.slices).toEqual([
-      { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 80, risk: "medium" },
-      { sourceKey: "btcfi:unknown", name: "Unmapped BTC variants", pct: 20, risk: "high" },
+      expectedSlice("btcfi:wbtc", "WBTC", 80, "medium"),
+      expectedSlice("btcfi:unknown", "Unmapped BTC variants", 20, "high"),
     ]);
     expect(result.metadata?.unknownExposurePct).toBe(20);
     expectWarningEffect(result, "unknown-handler", "degraded");
   });
 
-  it.each([false, true])("classifies bridged JPYC with registry handler present=%s", (published) => {
-    const handlers = [{ id: 0, symbol: "WBTC", isStable: false }, { id: 2, symbol: "BtcUSD", isStable: true }];
-    if (published) handlers.push({ id: 5, symbol: "JPYC", isStable: false });
+  it("counts bridged JPYC as collateral although the registry marks it stable", () => {
+    const handlers = [{ id: 0, symbol: "WBTC", isStable: false }, { id: 2, symbol: "BtcUSD", isStable: true },
+      { id: 5, symbol: "JPYC", isStable: true }];
     const result = adaptBtcfi([
       { token_handler_id: 0, deposit_value: "80" },
       { token_handler_id: 2, deposit_value: "0", borrow_value: "70" },
       { token_handler_id: 5, deposit_value: "20" },
     ], handlers);
     expect(result.slices).toEqual([
-      { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 80, risk: "medium" },
+      expectedSlice("btcfi:wbtc", "WBTC", 80, "medium"),
       { sourceKey: "btcfi:jpyc", name: "Unified JPYC (Bifrost JPYC representation)", pct: 20,
         risk: "high", coinId: "jpyc-jpyc", depType: "collateral", assetClass: "stablecoin" },
     ]);
     expect(result.metadata?.handlerCount).toBe(handlers.length);
-    expect(result.metadata?.details?.pinnedHandlerIds).toEqual(published ? undefined : [5]);
+    expect(result.metadata?.details).not.toHaveProperty("pinnedHandlerIds");
     expect(result.metadata).not.toHaveProperty("unknownExposurePct");
     expect(result.warnings).toBeUndefined();
   });
@@ -616,8 +613,8 @@ describe("adaptBtcfi", () => {
     );
 
     expect(result.slices).toEqual([
-      { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 98, risk: "medium" },
-      { sourceKey: "btcfi:unknown", name: "Unmapped BTC variants", pct: 2, risk: "high" },
+      expectedSlice("btcfi:wbtc", "WBTC", 98, "medium"),
+      expectedSlice("btcfi:unknown", "Unmapped BTC variants", 2, "high"),
     ]);
     expect(result.metadata?.unknownExposurePct).toBe(2);
     expectWarningEffect(result, "unknown-handler", "info");
@@ -661,7 +658,7 @@ describe("adaptBtcfi", () => {
         await expect(result).rejects.toThrow();
       } else {
         const output = await result;
-        expect(output.slices).toEqual([{ sourceKey: "btcfi:wbtc", name: "WBTC", pct: 100, risk: "medium" }]);
+        expect(output.slices).toEqual([expectedSlice("btcfi:wbtc", "WBTC", 100, "medium")]);
         expectValidAdapterOutput("btcfi", output);
       }
     }

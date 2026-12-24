@@ -1,0 +1,1309 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 135,
+      "reviewId": "i28crvusdb-scrvusd-curve-28cc1b8ab9cd7a48e2c6-20261011",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x289f635106d5b822a505b39ac237a0ae9189335b",
+        "controlId": "optimism-scrvusd-standardbridge"
+      },
+      "reviewedAt": "2026-10-11T05:58:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I28CrvUSDb)",
+      "windowStartSec": 1730422860,
+      "windowEndSec": 1791698310,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:edf9ed8cd70481af5038632d",
+        "surface:3b1162b39a80e1e145f267af",
+        "surface:f6436bde9a7abe4e12bc3f98",
+        "surface:e983f82518fba27bb1253f3e",
+        "surface:936ec332ef9d3e8967305183"
+      ],
+      "sourcesRefs": [
+        "source:9dd7fb4e0d16afffef33629b",
+        "source:06b7c42f4d6babc5530be540",
+        "source:5800a5bd34e8f414ea21ec5e",
+        "source:4838cca9f1a495aa985509c8",
+        "source:d9fb1a067acf3b12499ef814",
+        "source:2404d3a204b0fc40a97b0754",
+        "source:d39e31656de5b8cf82eeceea",
+        "source:f7c7913d731799dc6513e60e",
+        "source:5b9658080394cf5493b8c9b7",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:87604ca6f5bb67e351b38364",
+        "source:eb63e284d3266b884e037bb8",
+        "source:0caa2ba0c0e712a3c5fc50ab",
+        "source:039ce739dc4fae64aa3da470",
+        "source:d23934dcd6ea43c72430a2a4"
+      ]
+    },
+    {
+      "_order": 366,
+      "reviewId": "j26scrvusd-scrvusd-curve-ee492fb8f37b90fb137b-20261011",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "fraxtal:0xab94c721040b33aa8b0b4d159da9878e2a836ed0",
+        "controlId": "fraxtal-scrvusd-standardbridge"
+      },
+      "reviewedAt": "2026-10-11T07:19:40Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J26ScrvUSD)",
+      "windowStartSec": 1731063391,
+      "windowEndSec": 1791703180,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6ac8a1f957d48caaecc9f70e",
+        "surface:53483b2edee8cf649a6fcb85",
+        "surface:76d2e6d4173a64ef459818f6",
+        "surface:7eba581a37f2f257dd30776b",
+        "surface:5d261a57a4c22e652e782f95"
+      ],
+      "sourcesRefs": [
+        "source:a3e21150974629fb4fcbb5ff",
+        "source:f0b7ce69aacead2b38961cd9",
+        "source:3c27b3da31b05e641e166f86",
+        "source:d2f601eeaceb31656ea3fdcd",
+        "source:c1a5d30ca349c37c9f514f4d",
+        "source:6c5aa45213937e119d450296",
+        "source:af1a3575170b1bcc30b9d68e",
+        "source:bf091ec18094ec3342bdb34b",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:bc0bb0563648a2cf20641dbc",
+        "source:2c8b9f8a4b11670b930c0a92",
+        "source:0778d0b9d55281f682e3d775"
+      ]
+    },
+    {
+      "_order": 626,
+      "reviewId": "scrvusd-curve-etherlink-local-incident-review-20261014",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "etherlink:0xe35a879e5efb4f1bb7f70dcf3250f2e19f096bd8",
+        "controlId": "etherlink-scrvusd-minter-proxy"
+      },
+      "reviewedAt": "2026-10-14T08:14:24.641048Z",
+      "reviewer": "B_w1_s017 independent bounded public-source review",
+      "windowStartSec": 1753812508,
+      "windowEndSec": 1791965008,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:df933f4aba368333deee6af4",
+        "surface:67bf232eef9a3fed713f2de4",
+        "surface:a8d9bc3eb6689cec3a65468f",
+        "surface:3a421485816819375f6d6e5a",
+        "surface:b80aecc1986259e70d574cdb",
+        "surface:00de857285947ea2c14bd9d9",
+        "surface:c846fe3b5c2cd0e531d35693",
+        "surface:b000e8f6c42efb04d468f35f",
+        "surface:14e1f5675478161fb5a8ef6c",
+        "surface:3d286168f66c429a2a0a2331",
+        "surface:8edf18de7a174af3ead129c1"
+      ],
+      "sourcesRefs": [
+        "source:bfec6f4aa50919bf86452f37",
+        "source:fc2e77eea475fce389f06893",
+        "source:ab66dbcff4c25e16e6615cf0",
+        "source:e88f2ad43b0aaa396bb4d4ca",
+        "source:84b26a968b29fe52a1d1a816",
+        "source:def2219667163f9c5fbeacaa",
+        "source:149812065d9f4253fc5f01f5",
+        "source:56a528a1f649433432b1d699"
+      ]
+    },
+    {
+      "_order": 881,
+      "reviewId": "bridge-scrvusd-curve-avalanche-20261212",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0xa3ea433509f7941df3e33857d9c9f212ad4a4e64",
+        "controlId": "avalanche-scrvusd-minter-proxy"
+      },
+      "reviewedAt": "2026-12-12T11:56:10Z",
+      "reviewer": "Pharos incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1730977999,
+      "windowEndSec": 1797075868,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:85e668857269a839cbc13614",
+        "surface:47470bcd77293a64c38acd2d",
+        "surface:b0e9161f80a9dc9093990a08",
+        "surface:319a03ad4b35961ad655e716",
+        "surface:1e4c5796fe06ac6a46f71191",
+        "surface:e23f8940544db20d961c0977",
+        "surface:09397aed39475eb62affd4a7",
+        "surface:500af42685d70ae21b373f3f",
+        "surface:cd1ebc8bc42c22929b7671f4"
+      ],
+      "sourcesRefs": [
+        "source:533605a441e70917b435b5df",
+        "source:9973f0ee2d53d4ed6f5c5aaa",
+        "source:35c929345e3d8a5dda6a21f9",
+        "source:597f3107551daea04a1f1635",
+        "source:df102131fbc536460c3a29e2",
+        "source:12ff48ea5231dfca8796e351",
+        "source:e3e0eaa5ebabe5ea737c93a6",
+        "source:80babdf3e9aeac6268b29c4b",
+        "source:b71e6fc1ca15bb037a30cc62",
+        "source:c7fd28b023114bdea5f1968c",
+        "source:9efc25f456fc2bbf0666cb67",
+        "source:49b3ae0bde6f7dfb41fd3ecd",
+        "source:7ebf1376ebbcb24e1aec29eb",
+        "source:a72139e1e26ac4501a93ebc3",
+        "source:b73e8c245294b0197fe8cf14"
+      ]
+    },
+    {
+      "_order": 882,
+      "reviewId": "bridge-scrvusd-curve-base-20261212",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x646a737b9b6024e49f5908762b3ff73e65b5160c",
+        "controlId": "base-scrvusd-standardbridge"
+      },
+      "reviewedAt": "2026-12-12T11:56:10Z",
+      "reviewer": "Pharos incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1731057527,
+      "windowEndSec": 1797075920,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:85e668857269a839cbc13614",
+        "surface:47470bcd77293a64c38acd2d",
+        "surface:b0e9161f80a9dc9093990a08",
+        "surface:319a03ad4b35961ad655e716",
+        "surface:754a725db483b86774acdd2a",
+        "surface:714fb5df7d263a86f21e0ade",
+        "surface:92477a35ef3e8fe686b37cfe",
+        "surface:ee530365232dd91de47b0649",
+        "surface:2846e05457badef8a927cc7d",
+        "surface:d637f91f11660363b39b51eb"
+      ],
+      "sourcesRefs": [
+        "source:9973f0ee2d53d4ed6f5c5aaa",
+        "source:b79c5132abd2f04e52a7e994",
+        "source:047c8dfc5ab2728e29464387",
+        "source:4914cabf9a79c2fc6ba75119",
+        "source:cdfa9d0bad22c1eaa632b938",
+        "source:e3e0eaa5ebabe5ea737c93a6",
+        "source:b71e6fc1ca15bb037a30cc62",
+        "source:c7fd28b023114bdea5f1968c",
+        "source:517e194c3182588ffbcd7a55",
+        "source:89a4ff01f15956a256905fae",
+        "source:fcb29e12eb1dd8dd974cd669",
+        "source:f13ce627af5f44c2f35f4b71",
+        "source:cb9a5e9893cd60d38f37b7de"
+      ]
+    },
+    {
+      "_order": 883,
+      "reviewId": "bridge-scrvusd-curve-bsc-20261212",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x0094ad026643994c8fb2136ec912d508b15fe0e5",
+        "controlId": "bsc-scrvusd-minter-proxy"
+      },
+      "reviewedAt": "2026-12-12T11:56:10Z",
+      "reviewer": "Pharos incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1730909644,
+      "windowEndSec": 1797075907,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:85e668857269a839cbc13614",
+        "surface:47470bcd77293a64c38acd2d",
+        "surface:b0e9161f80a9dc9093990a08",
+        "surface:319a03ad4b35961ad655e716",
+        "surface:1e4c5796fe06ac6a46f71191",
+        "surface:e23f8940544db20d961c0977",
+        "surface:6002e62633bb68e98db10c1c",
+        "surface:37bf9ce06123d691b42d31f1"
+      ],
+      "sourcesRefs": [
+        "source:9973f0ee2d53d4ed6f5c5aaa",
+        "source:4b2d4b5fb64b4d669f863b9b",
+        "source:3ed962d41d44619cd60e54dd",
+        "source:597f3107551daea04a1f1635",
+        "source:40b0f8def896c77af29b7492",
+        "source:12ff48ea5231dfca8796e351",
+        "source:e3e0eaa5ebabe5ea737c93a6",
+        "source:80babdf3e9aeac6268b29c4b",
+        "source:b71e6fc1ca15bb037a30cc62",
+        "source:c7fd28b023114bdea5f1968c",
+        "source:926fc649ff20e11023156258",
+        "source:1b450e156101a1998782b8c7",
+        "source:5fb5270be629ec087bf9edef",
+        "source:b73e8c245294b0197fe8cf14"
+      ]
+    },
+    {
+      "_order": 884,
+      "reviewId": "bridge-scrvusd-curve-fantom-20261212",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "fantom:0x5191946500e75f0a74476f146df7d386e52961d9",
+        "controlId": "fantom-scrvusd-minter-proxy"
+      },
+      "reviewedAt": "2026-12-12T11:56:10Z",
+      "reviewer": "Pharos incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1730972529,
+      "windowEndSec": 1797075689,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:85e668857269a839cbc13614",
+        "surface:47470bcd77293a64c38acd2d",
+        "surface:b0e9161f80a9dc9093990a08",
+        "surface:319a03ad4b35961ad655e716",
+        "surface:1e4c5796fe06ac6a46f71191",
+        "surface:e23f8940544db20d961c0977",
+        "surface:435617681c3d430b06ceac7f",
+        "surface:9c694a22d17d76110a5bb6f4",
+        "surface:6670ec3ecb6f7180eeb5a67b"
+      ],
+      "sourcesRefs": [
+        "source:9973f0ee2d53d4ed6f5c5aaa",
+        "source:597f3107551daea04a1f1635",
+        "source:278e6e791e480d752ac99e59",
+        "source:12ff48ea5231dfca8796e351",
+        "source:e3e0eaa5ebabe5ea737c93a6",
+        "source:80babdf3e9aeac6268b29c4b",
+        "source:b71e6fc1ca15bb037a30cc62",
+        "source:c7fd28b023114bdea5f1968c",
+        "source:5a3f11cff40725fb3965be1b",
+        "source:37323cf5d6d360937e7f39e7",
+        "source:b90f818bc499a5fef50650bc",
+        "source:38265ed3a7d655861f821d07",
+        "source:b73e8c245294b0197fe8cf14",
+        "source:249fac72a6fac4af18a62e6f"
+      ]
+    },
+    {
+      "_order": 885,
+      "reviewId": "bridge-scrvusd-curve-sonic-20261212",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0x8fb3ec8f2d1dc089e70cd61f1e49496d443b2124",
+        "controlId": "sonic-scrvusd-minter-proxy"
+      },
+      "reviewedAt": "2026-12-12T11:56:10Z",
+      "reviewer": "Pharos incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1735149352,
+      "windowEndSec": 1797075777,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:85e668857269a839cbc13614",
+        "surface:47470bcd77293a64c38acd2d",
+        "surface:b0e9161f80a9dc9093990a08",
+        "surface:319a03ad4b35961ad655e716",
+        "surface:1e4c5796fe06ac6a46f71191",
+        "surface:e23f8940544db20d961c0977",
+        "surface:c062476ade0bf66bc6f6c6c3",
+        "surface:b280e91e770471abe65764c2"
+      ],
+      "sourcesRefs": [
+        "source:9973f0ee2d53d4ed6f5c5aaa",
+        "source:597f3107551daea04a1f1635",
+        "source:46893956372d6624ab706437",
+        "source:12ff48ea5231dfca8796e351",
+        "source:e3e0eaa5ebabe5ea737c93a6",
+        "source:80babdf3e9aeac6268b29c4b",
+        "source:b71e6fc1ca15bb037a30cc62",
+        "source:c7fd28b023114bdea5f1968c",
+        "source:080dcf9dc041ff21566c779e",
+        "source:926fc649ff20e11023156258",
+        "source:1b450e156101a1998782b8c7",
+        "source:5fb5270be629ec087bf9edef",
+        "source:b73e8c245294b0197fe8cf14"
+      ]
+    },
+    {
+      "_order": 886,
+      "reviewId": "bridge-scrvusd-curve-xdc-20261212",
+      "assetId": "scrvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "xdc:0x3d8eadb739d1ef95dd53d718e4810721837c69c1",
+        "controlId": "xdc-scrvusd-minter-proxy"
+      },
+      "reviewedAt": "2026-12-12T11:56:10Z",
+      "reviewer": "Pharos incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1752001810,
+      "windowEndSec": 1797076095,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:85e668857269a839cbc13614",
+        "surface:47470bcd77293a64c38acd2d",
+        "surface:b0e9161f80a9dc9093990a08",
+        "surface:319a03ad4b35961ad655e716",
+        "surface:1e4c5796fe06ac6a46f71191",
+        "surface:e23f8940544db20d961c0977",
+        "surface:9da75f7fb6d16cb38e7983c6",
+        "surface:21cce8c2a59cfadb036d0d7e",
+        "surface:5a8c833c1be9363b0252f805"
+      ],
+      "sourcesRefs": [
+        "source:9973f0ee2d53d4ed6f5c5aaa",
+        "source:4937a28980b9f298acabe868",
+        "source:597f3107551daea04a1f1635",
+        "source:3707103c59cefd9260878254",
+        "source:3ffa83df92c60cd3c9b304e6",
+        "source:12ff48ea5231dfca8796e351",
+        "source:e3e0eaa5ebabe5ea737c93a6",
+        "source:80babdf3e9aeac6268b29c4b",
+        "source:b71e6fc1ca15bb037a30cc62",
+        "source:c7fd28b023114bdea5f1968c",
+        "source:1bc7a069bd0861acb8435c42",
+        "source:926fc649ff20e11023156258",
+        "source:1b450e156101a1998782b8c7",
+        "source:5fb5270be629ec087bf9edef",
+        "source:b73e8c245294b0197fe8cf14"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 524,
+      "id": "source:4838cca9f1a495aa985509c8",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x289f635106d5b822a505b39ac237a0ae9189335b/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Bounded latest-50 entries",
+        "excerpt": "Exact optimism:0x289f635106d5b822a505b39ac237a0ae9189335b explorer event page displayed the latest 50 entries (Approval/Burn/Transfer); no Pause/Freeze/EmergencyStop appeared in that bounded page. This is not a lifetime log census. Verified token interface exposes no pause/freeze getter."
+      }
+    },
+    {
+      "_order": 525,
+      "id": "source:d9fb1a067acf3b12499ef814",
+      "value": {
+        "label": "Exact token verified source/interface",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0x289f635106d5b822a505b39ac237a0ae9189335b",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Exposed functions/events",
+        "excerpt": "Bridge-restricted mint/burn token; exposed token interface inspected for pause/freeze/emergency names and none found."
+      }
+    },
+    {
+      "_order": 526,
+      "id": "source:2404d3a204b0fc40a97b0754",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0xcd53683dbc8018319aae42d73735db7c84404db5f8feaa718634a23fdbe4851b",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Creation block 127732712",
+        "excerpt": "Successful creation transaction for 0x289f635106d5b822a505b39ac237a0ae9189335b, timestamp 2024-11-01T01:01:00Z; used as windowStartSec."
+      }
+    },
+    {
+      "_order": 1823,
+      "id": "source:a3e21150974629fb4fcbb5ff",
+      "value": {
+        "label": "Complete hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:17:20Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "All fields of 1299 records searched for Curve/crvUSD/scrvUSD/Fraxtal/Optimism; Curve five pool/frontend-related matches, scrvUSD/crvUSD/Fraxtal zero. Known Taiko crvUSD and Verus bridge theft are separately scoped and not fanned into this Fraxtal control."
+      }
+    },
+    {
+      "_order": 1824,
+      "id": "source:f0b7ce69aacead2b38961cd9",
+      "value": {
+        "label": "Frax native OP Stack bridge distinction",
+        "url": "https://docs.frax.com/fraxtal/tools/bridges",
+        "observedAt": "2026-10-11T07:19:40Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "Separates Fraxtal OP Stack bridge for all tokens from LayerZero Frax Mesh."
+      }
+    },
+    {
+      "_order": 1825,
+      "id": "source:3c27b3da31b05e641e166f86",
+      "value": {
+        "label": "Frax legacy LayerZero pauses disclosure",
+        "url": "https://docs.frax.com/protocol/crosschain/overview",
+        "observedAt": "2026-10-11T07:19:40Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "Provider disclosures searched. Legacy RemoteHop pauses/retired FPI concern LayerZero Frax OFT mesh, not exact native OP Stack scrvUSD deployment; separate Fraxtal tools/bridges document canonical OP Stack rail. OP July7 status reports resolved external-node stall with no reorg/finality violation/funds at risk, not Fraxtal incident."
+      }
+    },
+    {
+      "_order": 1826,
+      "id": "source:d2f601eeaceb31656ea3fdcd",
+      "value": {
+        "label": "Exact bridge proxy ABI",
+        "url": "https://fraxscan.com/address/0x4200000000000000000000000000000000000010#code",
+        "observedAt": "2026-10-11T07:19:40Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "Verified proxy ABI declares AdminChanged and Upgraded events; implementation pointer independently pinned."
+      }
+    },
+    {
+      "_order": 1827,
+      "id": "source:c1a5d30ca349c37c9f514f4d",
+      "value": {
+        "label": "Exact token verified ABI",
+        "url": "https://fraxscan.com/address/0xab94c721040b33aa8b0b4d159da9878e2a836ed0#events",
+        "observedAt": "2026-10-11T07:19:40Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "Exact-match OptimismMintablePermitERC20; no pause/freeze getter/event; displayed events panel remained Loading, not treated as empty. RPC substitute is used."
+      }
+    },
+    {
+      "_order": 1828,
+      "id": "source:6c5aa45213937e119d450296",
+      "value": {
+        "label": "Exact pinned implementation verified ABI",
+        "url": "https://fraxscan.com/address/0xf2c542d2f6bb8203bf0f1dc52b09f66a7a1a749c#code",
+        "observedAt": "2026-10-11T07:19:40Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "Verified L2StandardBridgeCGT ABI exposes paused() and Initialized(uint8); no separate pause/freeze event. Pinned paused() returned false."
+      }
+    },
+    {
+      "_order": 1829,
+      "id": "source:af1a3575170b1bcc30b9d68e",
+      "value": {
+        "label": "Exact token creation receipt",
+        "url": "https://fraxscan.com/tx/0x990fe0e575830f3bac7ddd2ed0a17667532bf7518361243c9592e09ce9e975cf",
+        "observedAt": "2026-10-11T07:19:40Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "Successful creation of exact scrvUSD token at block 12126340, 2024-11-08T10:56:31Z; receipt identifies canonical Ethereum token and exact local token."
+      }
+    },
+    {
+      "_order": 1830,
+      "id": "source:bf091ec18094ec3342bdb34b",
+      "value": {
+        "label": "Curve scoped precautionary pause recap",
+        "url": "https://news.curve.finance/curve-monthly-recap-may-june-2026/",
+        "observedAt": "2026-10-11T07:19:40Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "CRV bridges resumed on Sonic/Avalanche/Fantom/Etherlink after precautionary LayerZero pause; CRV scope is not scrvUSD blanket resumption."
+      }
+    },
+    {
+      "_order": 1831,
+      "id": "source:bc0bb0563648a2cf20641dbc",
+      "value": {
+        "label": "Rekt actual differently scoped scrvUSD theft",
+        "url": "https://rekt.news/veruscoin-rekt",
+        "observedAt": "2026-10-11T07:19:40Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "Targeted Rekt Curve/scrvUSD/Fraxtal bridge search reviewed. Verus article confirms real scrvUSD theft but identifies bridge 0x71518580f36feceffe0721f06ba4703218cd7f63, not this Fraxtal token/controller."
+      }
+    },
+    {
+      "_order": 1832,
+      "id": "source:2c8b9f8a4b11670b930c0a92",
+      "value": {
+        "label": "Fraxtal pinned exact control events and emergency state",
+        "url": "https://rpc.frax.com",
+        "observedAt": "2026-10-11T07:16:05.649Z",
+        "location": "J26ScrvUSD-fraxtal-recent-control-logs.json, -recent-all-logs.json and -emergency.json",
+        "excerpt": "Wave F pinned RPC substitute covers exact Fraxtal token 0xab94c721040b33aa8b0b4d159da9878e2a836ed0 + StandardBridge proxy 0x4200000000000000000000000000000000000010 over 42394793-42444792 inclusive (50,000 blocks). Verified proxy Upgraded/AdminChanged and implementation Initialized topics returned no matches; separate all-topic query returned ten ordinary bridge events for other token identities, none emitted by this scrvUSD token. Exact verified OptimismMintablePermitERC20 ABI exposes no pause/freeze getter/event; implementation L2StandardBridgeCGT exposes paused(). At pin 42444792/hash 0x7e99b8adfe42714994db825232becad6747791501b8ed15bfa68f154de063a49, block timestamp 2026-10-11T06:31:35.000Z, paused()=false and EIP1967 implementation slot is 0xf2c542d2f6bb8203bf0f1dc52b09f66a7a1a749c matching retrieved verified implementation. Token creation receipt explicitly binds Nov8 2024 first activity. Empty filtered sample is bounded, not lifetime absence; ordinary bridge activity for other assets does not certify scrvUSD claim completion."
+      }
+    },
+    {
+      "_order": 1833,
+      "id": "source:0778d0b9d55281f682e3d775",
+      "value": {
+        "label": "Resolved OP provider stall, not a Fraxtal exact-control incident",
+        "url": "https://status.optimism.io/cmrazrvph0am30rns9tzwb2oa",
+        "observedAt": "2026-10-11T07:19:40Z",
+        "location": "Retrieved exact primary surface",
+        "excerpt": "OP Mainnet July7 report explicitly resolved, no reorg/safe-head/finality violation/funds at risk; not asserted to describe Fraxtal deployment."
+      }
+    },
+    {
+      "_order": 3589,
+      "id": "source:bfec6f4aa50919bf86452f37",
+      "value": {
+        "label": "etherlink-token-minter-state",
+        "url": "https://api-etherlink-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-14T08:13:57.227Z",
+        "location": "Numbered pin 55559233 and separate token/minter/bridge birth receipts 22192703/22192715/22192741. All originals in operation evidenceIds.",
+        "excerpt": "Same numbered/hash pin confirms token.minter() equals 0x5bca7ddf1bcccb2ee8e46c56bfc9d3cdc77262bc and is_minter(0x2e16150df237f938cc70730895de33eb45594419)=true. Exact token runtime equals retrieved verified deployed bytecode. No complete eventless grant history or signer independence asserted. At the same numbered/hash pin 55559233, source/runtime-bound local LayerZero endpoint 0x2d61dcdd36f10b22176e0433b86f74567d529aaa has BLOCK_VERSION=65535, exact bridge receiveVersion=3 and sendVersion=2, neither blocking; receive library=0x282b3386571f7f794450d5789911a9804fa346b4 with matching verified runtime and no exposed pause getter. Owners/defaults remain mutable; no validator independence or global library safety is asserted. Same pin: hasStoredPayload on exact source chainId 101 and source path formed from the source-defined mirrored bridge address concatenated twice is false. issued(blockTimestamp/86400)=0 under the 125000-unit current limiter. These are actual local channel observations, not inferred zero pending economic liability or lifetime no-failure proof."
+      }
+    },
+    {
+      "_order": 3590,
+      "id": "source:fc2e77eea475fce389f06893",
+      "value": {
+        "label": "hacks-corpus",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-14T07:55:01.040164Z",
+        "location": "Original bytes agents/ssc-drain/cache/objects/fa/fa4d6db5c09b044eb922bc8e293c90e6d366801dcfd70a93817911ac67457582 SHA-256 fa4d6db5c09b044eb922bc8e293c90e6d366801dcfd70a93817911ac67457582",
+        "excerpt": "All 1,301 hacks corpus rows reviewed for Curve/scrvUSD/Etherlink/LayerZero/Kelp/Verus/Conic/UwU aliases. Related protocol and third-party asset losses remain leads, not incidents on this exact Etherlink representation; corpus source fields cannot independently prove a clean history."
+      }
+    },
+    {
+      "_order": 3591,
+      "id": "source:ab66dbcff4c25e16e6615cf0",
+      "value": {
+        "label": "etherlink-bridge-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0x2e16150df237f938cc70730895de33eb45594419/logs",
+        "observedAt": "2026-10-14T07:58:44.380654Z",
+        "location": "Original bytes agents/ssc-drain/cache/objects/f7/f7776b08996d27565f0c251d4f27758f7d32392c49ec4f99165388b2ba74b666 SHA-256 f7776b08996d27565f0c251d4f27758f7d32392c49ec4f99165388b2ba74b666",
+        "excerpt": "Exact LayerZeroBridge explorer JSON displays five logs: two Issued, one TransferOwnership, one SetLimit and one SetDelay. No broader lifetime/index completeness is claimed."
+      }
+    },
+    {
+      "_order": 3592,
+      "id": "source:e88f2ad43b0aaa396bb4d4ca",
+      "value": {
+        "label": "etherlink-minter-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0x5bca7ddf1bcccb2ee8e46c56bfc9d3cdc77262bc/logs",
+        "observedAt": "2026-10-14T07:59:53.961705Z",
+        "location": "Original bytes agents/ssc-drain/cache/objects/99/9977e4f930f374aa0a43f4eec210158912002204f9667d4fb40a72b1fb8fc575 SHA-256 9977e4f930f374aa0a43f4eec210158912002204f9667d4fb40a72b1fb8fc575",
+        "excerpt": "Exact MinterProxy explorer JSON displays zero logs and null next_page_params. Empty index is not proof of no minter activity: verified set_minter changes the grant mapping without an event, so mutable authority completeness remains unresolved."
+      }
+    },
+    {
+      "_order": 3593,
+      "id": "source:84b26a968b29fe52a1d1a816",
+      "value": {
+        "label": "etherlink-token-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0xe35a879e5efb4f1bb7f70dcf3250f2e19f096bd8/logs",
+        "observedAt": "2026-10-14T07:59:53.960458Z",
+        "location": "Original bytes agents/ssc-drain/cache/objects/9f/9f22d2362f817624f3c8dd3d23761a62f4d5c2c2b7b709e1b812f79081f85ea2 SHA-256 9f22d2362f817624f3c8dd3d23761a62f4d5c2c2b7b709e1b812f79081f85ea2",
+        "excerpt": "Exact token explorer JSON displays five logs including two Transfer and two SetMinter events; next_page_params is null. This is the displayed bounded explorer surface, not lifetime completeness or zero incident proof."
+      }
+    },
+    {
+      "_order": 3594,
+      "id": "source:def2219667163f9c5fbeacaa",
+      "value": {
+        "label": "layerzero-report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-14T07:55:00.936816Z",
+        "location": "Original bytes agents/ssc-drain/cache/objects/90/90e87cfd81a21c8d6a0f52efd5b6d036812397f484f6d1f53261ebeb7c49cfae SHA-256 90e87cfd81a21c8d6a0f52efd5b6d036812397f484f6d1f53261ebeb7c49cfae",
+        "excerpt": "Primary KelpDAO forensic disclosure was retrieved independently. Its other-OApp unaffected statement is event-specific; it is not blanket proof that Curve satellites never suffered any incident."
+      }
+    },
+    {
+      "_order": 3595,
+      "id": "source:149812065d9f4253fc5f01f5",
+      "value": {
+        "label": "curve-archive",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "observedAt": "2026-10-14T07:55:00.442914Z",
+        "location": "Original bytes agents/ssc-drain/cache/objects/bf/bf7fee51aeddb2cb019043dcfd13cf90aafd3b940658e9b70b91f67aa5f5328e SHA-256 bf7fee51aeddb2cb019043dcfd13cf90aafd3b940658e9b70b91f67aa5f5328e",
+        "excerpt": "Full 5,220,827-byte Curve publication archive searched independently for scrvUSD, Etherlink, LayerZero and rsETH. April pause history and later CRV-only bridge reopening were retained; CRV restoration is not transposed to scrvUSD. No retrieved issuer claim identifies a supply-integrity failure of this exact token/minter/bridge."
+      }
+    },
+    {
+      "_order": 3596,
+      "id": "source:56a528a1f649433432b1d699",
+      "value": {
+        "label": "verus-lead",
+        "url": "https://rekt.news/veruscoin-rekt",
+        "observedAt": "2026-10-14T07:55:01.102957Z",
+        "location": "Original bytes agents/ssc-drain/cache/objects/14/142c625de208fb400729d1be85fd6c9947f371ea1b7732834f698cfff008b6f5 SHA-256 142c625de208fb400729d1be85fd6c9947f371ea1b7732834f698cfff008b6f5",
+        "excerpt": "July 29 2026 report identifies Verus Ethereum bridge 0x71518580f36feceffe0721f06ba4703218cd7f63 and theft of 92,784 scrvUSD held in third-party reserves. It does not identify this Etherlink satellite/minter/Curve bridge; the adverse lead is retained, not reassigned or erased."
+      }
+    },
+    {
+      "_order": 4856,
+      "id": "source:533605a441e70917b435b5df",
+      "value": {
+        "label": "scrvUSD Avalanche on api.avax.network",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "observedAt": "2026-12-12T11:50:58.862Z",
+        "location": "Successful eth_getTransactionReceipt reads (observed 2026-12-12T11:45:31.785Z, 2026-12-12T11:50:58.587Z, 2026-12-12T11:50:58.862Z) / eth_getCode and eth_call at 102922168 (0x9a69b78076e32e501acc8b7711319e0223d62c3f57774873c5f17cc44254b420, 2026-12-12T11:44:28Z) (observed 2026-12-12T11:45:31.459Z) / LayerZero channel at 102922168 (0x9a69b78076e32e501acc8b7711319e0223d62c3f57774873c5f17cc44254b420, 2026-12-12T11:44:28Z) (observed 2026-12-12T11:50:07.736Z, 2026-12-12T11:50:08.012Z) / Delayed event and read-only retry (observed 2026-12-12T11:49:37.799Z, 2026-12-12T11:49:38.277Z, 2026-12-12T11:49:38.481Z)",
+        "excerpt": "Token 0xa3ea433509f7941df3e33857d9c9f212ad4a4e64 deployment receipt 0xed5fc3fc67c7387c6a349764aa08dd2363259ea06cda6e01005cfbc8d4f9c85e at 52769314 (0x0daf296e3b3cd92c856e2f4ab90c93e690cb00e79414f902bdc3413bdf021d5d, 2024-11-07T11:13:19Z). MinterProxy 0x47ca04ee05f167583122833abfb0f14ac5677ee4 created at 52769319 (0x82f56cc2b634f9ae226bb5d7687796efa38f690ec0294cf9dfb67785e33f558f, 2024-11-07T11:13:29Z) in 0x846e838ecc66f520b7812866a7cec5fa6375f926f2b88c50f0529f635fccf330. Bridge 0x26e91b1f142b9bf0bb37e82959ba79d2aa6b99b8 created at 52769327 (0x9682a44f32b349e1abe98ced3dd4da223215158613af1062a03c783324280678, 2024-11-07T11:13:48Z) in 0x914f8d1ebdd13c7f6b3a33aeadca762fa34136357fb88c6031543e50ce06420a with SetDelay, SetLimit and TransferOwnership. Token.minter and bridge MINTER agree, CRVUSD points to the token, is_minter(bridge) is true, totalSupply raw 0. is_killed=false, limit=125000 tokens and delay=86400 seconds. issued(day)=0. Endpoint 0x3c2269811836af69497e5f486a85d7316753cf62 hasStoredPayload(101, bridge || bridge)=false, receive/send versions 4/3 below BLOCK_VERSION 65535. Library 0xf85ed5489e6add01fec9e8d53cf8facfc70590bd getUlnConfig(bridge,101) requires 4 DVNs, 15 confirmations and no optional DVNs. Receipt 0x61907dfbe79b180d8be365aed83707eb75d1cbb0be99f3a933edcfb310e95361 at 52769614 (0xb752915ddfbc3c92912f7210e76051da3b1c25af886e900fa471be8787e0c5a8, 2024-11-07T11:24:21Z) emitted Delayed(1). delayed(1) matches the original timestamp 1730978661, receiver and 1100000000000000000 raw amount. At 102922168 retry with those fields returned normally (void ABI). Adding one second reverted."
+      }
+    },
+    {
+      "_order": 4857,
+      "id": "source:35c929345e3d8a5dda6a21f9",
+      "value": {
+        "label": "scrvUSD Avalanche on avalanche-c-chain-rpc.publicnode.com",
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:47:59.886Z",
+        "location": "eth_getLogs 102872169–102922168 ending at 102922168 (0x9a69b78076e32e501acc8b7711319e0223d62c3f57774873c5f17cc44254b420, 2026-12-12T11:44:28Z) (observed 2026-12-12T11:47:59.886Z)",
+        "excerpt": "Checked all topics at 0xa3ea433509f7941df3e33857d9c9f212ad4a4e64, 0x47ca04ee05f167583122833abfb0f14ac5677ee4 and 0x26e91b1f142b9bf0bb37e82959ba79d2aa6b99b8. No logs returned, including SetMinter, TransferOwnership, SetKilled, SetDelay, SetLimit, Delayed, Issued and Bridged. No separate freeze or upgrade event in these ABIs."
+      }
+    },
+    {
+      "_order": 4858,
+      "id": "source:df102131fbc536460c3a29e2",
+      "value": {
+        "label": "scrvUSD Avalanche on ethereum-rpc.publicnode.com",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:51:01.442Z",
+        "location": "Ethereum eth_call at 26613927 (0x37d3f815cbaa36dd260e75b01eefdb242a026f8113e144ad9b683fd0ebbca52d, 2026-12-12T11:42:59Z) (observed 2026-12-12T11:46:22.108Z, 2026-12-12T11:51:00.627Z, 2026-12-12T11:51:01.442Z)",
+        "excerpt": "Mirrored bridge 0x26e91b1f142b9bf0bb37e82959ba79d2aa6b99b8 is_killed=false, delay=86400, limit=125000 tokens, issued(day)=0. Endpoint receive/send versions 5/4, no stored payload for 106 and the doubled bridge path. getUlnConfig requires 4 DVNs, 12 confirmations, none optional. Historical verifier configurations and aggregate pending claims remain outside this check."
+      }
+    },
+    {
+      "_order": 4859,
+      "id": "source:c7fd28b023114bdea5f1968c",
+      "value": {
+        "label": "Rekt investigation of the Verus bridge loss",
+        "url": "https://rekt.news/veruscoin-rekt",
+        "observedAt": "2026-12-12T11:44:43Z",
+        "location": "July 2026, reserve assets and import path",
+        "excerpt": "The reported theft included 92,784 scrvUSD from Verus bridge reserves. That is a third-party custody loss and does not identify a failure of this Curve issuance path."
+      }
+    },
+    {
+      "_order": 4860,
+      "id": "source:9efc25f456fc2bbf0666cb67",
+      "value": {
+        "label": "LayerZero Scan, Avalanche scrvUSD nonce 1",
+        "url": "https://scan.layerzero-api.com/v1/messages/tx/0x5509de89dad5b89bb0bc358ea15c809d849e542a67f70a8a93127eeded69de13",
+        "observedAt": "2026-12-12T11:48:44Z",
+        "location": "Ethereum 21135440 to Avalanche 52769614",
+        "excerpt": "The 1.1-share payload to 0x71f718d3e4d1449d1502a6a7595eb84ebccb1683 reached the mirrored bridge. Message delivery alone does not prove issuance."
+      }
+    },
+    {
+      "_order": 4861,
+      "id": "source:49b3ae0bde6f7dfb41fd3ecd",
+      "value": {
+        "label": "Sourcify LayerZeroBridge verified ABI",
+        "url": "https://sourcify.dev/server/v2/contract/43114/0x26e91b1f142b9bf0bb37e82959ba79d2aa6b99b8?fields=abi,deployment,compilation,runtimeBytecode,sources",
+        "observedAt": "2026-12-12T11:44:43Z",
+        "location": "Vyper executable and immutable boundary at byte 3601",
+        "excerpt": "SetDelay, SetLimit, SetKilled, Bridged, Delayed, Issued, TransferOwnership. Compared the deployed executable through the compiler-reported immutable boundary. Deployment-specific values are read separately."
+      }
+    },
+    {
+      "_order": 4862,
+      "id": "source:7ebf1376ebbcb24e1aec29eb",
+      "value": {
+        "label": "Sourcify MinterProxy verified ABI",
+        "url": "https://sourcify.dev/server/v2/contract/43114/0x47ca04ee05f167583122833abfb0f14ac5677ee4?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:44:07Z",
+        "location": "Vyper executable and immutable boundary at byte 522",
+        "excerpt": "TransferOwnership. Compared the deployed executable through the compiler-reported immutable boundary. Deployment-specific values are read separately."
+      }
+    },
+    {
+      "_order": 4863,
+      "id": "source:a72139e1e26ac4501a93ebc3",
+      "value": {
+        "label": "Sourcify Token verified ABI",
+        "url": "https://sourcify.dev/server/v2/contract/43114/0xa3ea433509f7941df3e33857d9c9f212ad4a4e64?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:44:07Z",
+        "location": "Vyper executable and immutable boundary at byte 2744",
+        "excerpt": "Approval, Transfer, SetMinter. Compared the deployed executable through the compiler-reported immutable boundary. Deployment-specific values are read separately."
+      }
+    },
+    {
+      "_order": 4864,
+      "id": "source:b79c5132abd2f04e52a7e994",
+      "value": {
+        "label": "scrvUSD Base on base-rpc.publicnode.com",
+        "url": "https://base-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:51:46.580Z",
+        "location": "eth_getLogs 69377724–69427723 ending at 69427723 (0x1f97c1b77b077ed4d317cdf60cdd92ee6dfdb73132c62741ee0ee2d0afe248bb, 2026-12-12T11:45:20Z) (observed 2026-12-12T11:48:10.254Z, 2026-12-12T11:47:59.718Z, 2026-12-12T11:50:20.774Z, 2026-12-12T11:51:36.185Z, 2026-12-12T11:51:46.580Z)",
+        "excerpt": "All topics at 0x646a737b9b6024e49f5908762b3ff73e65b5160c returned one Approval in 0x3fa88d45ea20775be6c992f2b1830ad09e4760b5eeb4cc75bf9d716a64a9fef1. At 0x4200000000000000000000000000000000000010 no Upgraded, AdminChanged, Initialized, Paused or Unpaused and no ERC20BridgeInitiated/Finalized or legacy WithdrawalInitiated/DepositFinalized for the exact local and remote token pair."
+      }
+    },
+    {
+      "_order": 4865,
+      "id": "source:047c8dfc5ab2728e29464387",
+      "value": {
+        "label": "scrvUSD Base on ethereum-rpc.publicnode.com",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:55:17.041Z",
+        "location": "Ethereum eth_call at 26613927 (0x37d3f815cbaa36dd260e75b01eefdb242a026f8113e144ad9b683fd0ebbca52d, 2026-12-12T11:42:59Z) (observed 2026-12-12T11:46:58.544Z, 2026-12-12T11:55:17.041Z)",
+        "excerpt": "L1 StandardBridge 0x3154cf16ccdb4c6d922629664174b904d80f2c35 and portal 0x49048044d57e1c92a77f79988d21fa8faf74e97e both returned paused=false. The portal returned finalizedWithdrawals(0xe82f4dc9c3e05fd363fb6d8527a4db3776056e51858061f65bf63dbf72ba77be)=true. L1 messenger 0x866e82a600a1414e583f7f13623f1ac5d58b0afa returned successfulMessages=true and failedMessages=false for the relay calldata hash 0x209b8a12e5a8796cf5c4437642da23836724666965dd01608e0136cd5900a184."
+      }
+    },
+    {
+      "_order": 4866,
+      "id": "source:4914cabf9a79c2fc6ba75119",
+      "value": {
+        "label": "Optimism repository security advisories",
+        "url": "https://github.com/ethereum-optimism/optimism/security",
+        "observedAt": "2026-12-12T11:44:43Z",
+        "location": "Public GitHub advisory index",
+        "excerpt": "No published advisory in this index. Base network incidents and contract checks are separate."
+      }
+    },
+    {
+      "_order": 4867,
+      "id": "source:cdfa9d0bad22c1eaa632b938",
+      "value": {
+        "label": "scrvUSD Base on mainnet.base.org",
+        "url": "https://mainnet.base.org",
+        "observedAt": "2026-12-12T11:50:10.305Z",
+        "location": "Factory receipt, bridge storage and calls at 69427723 (0x1f97c1b77b077ed4d317cdf60cdd92ee6dfdb73132c62741ee0ee2d0afe248bb, 2026-12-12T11:45:20Z) (observed 2026-12-12T11:45:31.535Z, 2026-12-12T11:45:30.912Z, 2026-12-12T11:50:10.305Z, 2026-12-12T11:46:59.169Z, 2026-12-12T11:46:18.672Z)",
+        "excerpt": "Token 0x646a737b9b6024e49f5908762b3ff73e65b5160c deployment receipt 0x1f68b786b8f3e4300f1d99027976050acd8c2e5434d76513bb82b1bca70a847e at 22134090 (0x56be304b7a3c193de05af9e361228d0d078abae96454cfab6897c8e89b044b90, 2024-11-08T09:18:47Z). Factory log indexes remote token 0x0655977feb2f289a4ab78af67bab0d17aab84367 and the local token. BRIDGE=0x4200000000000000000000000000000000000010, EIP-1967 implementation 0xff312c3496f0848cd94d71dc06c434d487a46a10, paused=false. Burn 0x4b344a7ec9dd7751d4f41526a6945be3176c6dafe3b9b16593298e576e003484 at 52057825 (0x95a62dc8bf0ed09bbfcba0b8b850843b5d81f0c097296e15c63c7f66b075e734, 2026-10-02T01:36:37Z) for 9027.7 shares emitted MessagePassed hash 0xe82f4dc9c3e05fd363fb6d8527a4db3776056e51858061f65bf63dbf72ba77be."
+      }
+    },
+    {
+      "_order": 4868,
+      "id": "source:517e194c3182588ffbcd7a55",
+      "value": {
+        "label": "Sourcify Base StandardBridge proxy",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x4200000000000000000000000000000000000010?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:44:06Z",
+        "location": "Verified ABI and deployed bytecode",
+        "excerpt": "Verified runtime matched the pinned code. The proxy exposes Upgraded and AdminChanged."
+      }
+    },
+    {
+      "_order": 4869,
+      "id": "source:89a4ff01f15956a256905fae",
+      "value": {
+        "label": "Sourcify Base OptimismMintableERC20",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x646a737b9b6024e49f5908762b3ff73e65b5160c?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:44:06Z",
+        "location": "Verified ABI and deployed bytecode",
+        "excerpt": "Verified runtime matched the pinned code. Mint, Burn, Transfer and Approval. BRIDGE and REMOTE_TOKEN identify the representation."
+      }
+    },
+    {
+      "_order": 4870,
+      "id": "source:fcb29e12eb1dd8dd974cd669",
+      "value": {
+        "label": "Sourcify Base L2StandardBridge",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xff312c3496f0848cd94d71dc06c434d487a46a10?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:48:43Z",
+        "location": "Verified ABI and deployed bytecode",
+        "excerpt": "Verified runtime matched the pinned code. The implementation exposes paused, Initialized, legacy deposit and withdrawal events and ERC20BridgeInitiated/Finalized."
+      }
+    },
+    {
+      "_order": 4871,
+      "id": "source:f13ce627af5f44c2f35f4b71",
+      "value": {
+        "label": "Base incident history",
+        "url": "https://status.base.org/api/v2/incidents.json",
+        "observedAt": "2026-12-12T11:44:43Z",
+        "location": "50 returned notices including withdrawal delays in May and December 2026",
+        "excerpt": "Base marked the May withdrawal delay resolved on May 31 and the December delay resolved on December 9. Neither notice identifies unauthorized scrvUSD issuance or loss."
+      }
+    },
+    {
+      "_order": 4872,
+      "id": "source:cb9a5e9893cd60d38f37b7de",
+      "value": {
+        "label": "Base network status",
+        "url": "https://status.base.org/api/v2/summary.json",
+        "observedAt": "2026-12-12T11:48:44Z",
+        "location": "Current summary",
+        "excerpt": "All systems operational when retrieved. This general status does not establish withdrawal finality."
+      }
+    },
+    {
+      "_order": 4873,
+      "id": "source:4b2d4b5fb64b4d669f863b9b",
+      "value": {
+        "label": "scrvUSD BSC on bsc-dataseed.binance.org",
+        "url": "https://bsc-dataseed.binance.org",
+        "observedAt": "2026-12-12T11:50:58.288Z",
+        "location": "Successful eth_getTransactionReceipt reads (observed 2026-12-12T11:45:34.492Z, 2026-12-12T11:50:57.866Z, 2026-12-12T11:50:58.288Z) / eth_getCode and eth_call at 138908348 (0xeb081857d638e9faf767c6067ce5a4be945126296d26f56b222df652a4d991a0, 2026-12-12T11:45:07Z) (observed 2026-12-12T11:45:34.073Z)",
+        "excerpt": "Token 0x0094ad026643994c8fb2136ec912d508b15fe0e5 deployment receipt 0x277b6ab31f845f689ac6a66a6ac42249c0b05f131e0807a1969b47e31c9b5bd0 at 43776541 (0xe0a5b6f46d335347cb2962bca3cfd57b0d9b61f297ea7d372a94029a077d496d, 2024-11-06T16:14:04Z). MinterProxy 0x4c62ac3f6088e882c9b2a315056bc298d22128bd created at 43776547 (0x1f7bf2f72e28355aa7ec8a334116c09fac4a447f2b919dc46858e65ee6bd40af, 2024-11-06T16:14:22Z) in 0x90806bb501fe3c4d00e87cb5405dcf400a568d07f69e81fb9116c9699e2fd6cf. Bridge 0xae0666c978500f2c05784242b79b08c478dd999c created at 43776553 (0xe00cb257e6813b6fbd23d30a55dccd518c183c6ec3f18316dbb612b33f3e1f67, 2024-11-06T16:14:40Z) in 0x65e35259c398fba3abbc0c110ae299b7e4e47d9f5785e1ab81a3999f7b161e17 with SetDelay, SetLimit and TransferOwnership. Token.minter and bridge MINTER agree, CRVUSD points to the token, is_minter(bridge) is true, totalSupply raw 0. is_killed=false, limit=125000 tokens and delay=86400 seconds."
+      }
+    },
+    {
+      "_order": 4874,
+      "id": "source:3ed962d41d44619cd60e54dd",
+      "value": {
+        "label": "scrvUSD BSC on bsc-rpc.publicnode.com",
+        "url": "https://bsc-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:50:08.043Z",
+        "location": "eth_getLogs 138858349–138908348 ending at 138908348 (0xeb081857d638e9faf767c6067ce5a4be945126296d26f56b222df652a4d991a0, 2026-12-12T11:45:07Z) (observed 2026-12-12T11:48:21.980Z) / LayerZero channel at 138908348 (0xeb081857d638e9faf767c6067ce5a4be945126296d26f56b222df652a4d991a0, 2026-12-12T11:45:07Z) (observed 2026-12-12T11:50:07.754Z, 2026-12-12T11:50:08.043Z)",
+        "excerpt": "Checked all topics at 0x0094ad026643994c8fb2136ec912d508b15fe0e5, 0x4c62ac3f6088e882c9b2a315056bc298d22128bd and 0xae0666c978500f2c05784242b79b08c478dd999c. No logs returned, including SetMinter, TransferOwnership, SetKilled, SetDelay, SetLimit, Delayed, Issued and Bridged. No separate freeze or upgrade event in these ABIs. issued(day)=0. Endpoint 0x3c2269811836af69497e5f486a85d7316753cf62 hasStoredPayload(101, bridge || bridge)=false, receive/send versions 5/4 below BLOCK_VERSION 65535. Library 0xff3da3a1cd39bbaeb8d7cb2deb83efc065cbb38f getUlnConfig(bridge,101) requires 4 DVNs, 15 confirmations and no optional DVNs."
+      }
+    },
+    {
+      "_order": 4875,
+      "id": "source:40b0f8def896c77af29b7492",
+      "value": {
+        "label": "scrvUSD BSC on ethereum-rpc.publicnode.com",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:51:01.442Z",
+        "location": "Ethereum eth_call at 26613927 (0x37d3f815cbaa36dd260e75b01eefdb242a026f8113e144ad9b683fd0ebbca52d, 2026-12-12T11:42:59Z) (observed 2026-12-12T11:46:21.370Z, 2026-12-12T11:51:00.627Z, 2026-12-12T11:51:01.442Z)",
+        "excerpt": "Mirrored bridge 0xae0666c978500f2c05784242b79b08c478dd999c is_killed=false, delay=86400, limit=125000 tokens, issued(day)=0. Endpoint receive/send versions 5/4, no stored payload for 102 and the doubled bridge path. getUlnConfig requires 4 DVNs, 20 confirmations, none optional. Historical verifier configurations and aggregate pending claims remain outside this check."
+      }
+    },
+    {
+      "_order": 4876,
+      "id": "source:926fc649ff20e11023156258",
+      "value": {
+        "label": "Sourcify Token verified ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x0094ad026643994c8fb2136ec912d508b15fe0e5?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:44:07Z",
+        "location": "Vyper executable and immutable boundary at byte 2744",
+        "excerpt": "Approval, Transfer, SetMinter. Compared the deployed executable through the compiler-reported immutable boundary. Deployment-specific values are read separately."
+      }
+    },
+    {
+      "_order": 4877,
+      "id": "source:1b450e156101a1998782b8c7",
+      "value": {
+        "label": "Sourcify MinterProxy verified ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x4c62ac3f6088e882c9b2a315056bc298d22128bd?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:44:07Z",
+        "location": "Vyper executable and immutable boundary at byte 522",
+        "excerpt": "TransferOwnership. Compared the deployed executable through the compiler-reported immutable boundary. Deployment-specific values are read separately."
+      }
+    },
+    {
+      "_order": 4878,
+      "id": "source:5fb5270be629ec087bf9edef",
+      "value": {
+        "label": "Sourcify LayerZeroBridge verified ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xae0666c978500f2c05784242b79b08c478dd999c?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:48:44Z",
+        "location": "Vyper executable and immutable boundary at byte 3601",
+        "excerpt": "SetDelay, SetLimit, SetKilled, Bridged, Delayed, Issued, TransferOwnership. Compared the deployed executable through the compiler-reported immutable boundary. Deployment-specific values are read separately."
+      }
+    },
+    {
+      "_order": 4879,
+      "id": "source:278e6e791e480d752ac99e59",
+      "value": {
+        "label": "scrvUSD Fantom on ethereum-rpc.publicnode.com",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:51:01.442Z",
+        "location": "Ethereum eth_call at 26613927 (0x37d3f815cbaa36dd260e75b01eefdb242a026f8113e144ad9b683fd0ebbca52d, 2026-12-12T11:42:59Z) (observed 2026-12-12T11:46:21.987Z, 2026-12-12T11:51:00.627Z, 2026-12-12T11:51:01.442Z)",
+        "excerpt": "Mirrored bridge 0x08132ea9b02750e118cf5f5c640b7c46a8e638e8 is_killed=false, delay=86400, limit=125000 tokens, issued(day)=0. Endpoint receive/send versions 5/4, no stored payload for 112 and the doubled bridge path. getUlnConfig requires 3 DVNs, 5 confirmations, none optional. Historical verifier configurations and aggregate pending claims remain outside this check."
+      }
+    },
+    {
+      "_order": 4880,
+      "id": "source:5a3f11cff40725fb3965be1b",
+      "value": {
+        "label": "scrvUSD Fantom on rpcapi.fantom.network",
+        "url": "https://rpcapi.fantom.network",
+        "observedAt": "2026-12-12T11:51:27.805Z",
+        "location": "Successful eth_getTransactionReceipt reads (observed 2026-12-12T11:48:04.225Z, 2026-12-12T11:51:27.805Z, 2026-12-12T11:50:59.250Z) / eth_getCode and eth_call at 124406710 (0x0005747f000018fa8bf96fe6c1bbd09fc84c887907a3821517ddb76a2d6126b4, 2026-12-12T11:41:29Z) (observed 2026-12-12T11:48:03.228Z) / eth_getLogs 124356711–124406710 ending at 124406710 (0x0005747f000018fa8bf96fe6c1bbd09fc84c887907a3821517ddb76a2d6126b4, 2026-12-12T11:41:29Z) (observed 2026-12-12T11:48:14.739Z) / LayerZero channel at 124406710 (0x0005747f000018fa8bf96fe6c1bbd09fc84c887907a3821517ddb76a2d6126b4, 2026-12-12T11:41:29Z) (observed 2026-12-12T11:50:07.886Z, 2026-12-12T11:50:08.282Z)",
+        "excerpt": "Token 0x5191946500e75f0a74476f146df7d386e52961d9 deployment receipt 0x7945fe96fcc8e9af25313efc01b81272a3fdd040bdc56eb765bfb534ed4b98f7 at 96738642 (0x0004d06c00002140d299292e5d353eff7e847f6a711d925d8cc60dcf35cf2541, 2024-11-07T09:42:09Z). MinterProxy 0xf830b9e88f994bbb069ac884d40fa2e09d050bb8 created at 96738646 (0x0004d06c00002191c964314ce33703618b3e81ab824ccc70d057c331f192c259, 2024-11-07T09:42:13Z) in 0xe889418d092e52a8a34328058a7f71a2a9ec6143bb3e849bc2143d2d01823ebd. Bridge 0x08132ea9b02750e118cf5f5c640b7c46a8e638e8 created at 96738800 (0x0004d06c00002c6e271ea1dadc2469729daf68a4f6f8bf4f51f71fd823828301, 2024-11-07T09:44:36Z) in 0xd6683156c9b5d55a174980101624a8f2d6cca491dd586de11418dd7c84537055 with SetDelay, SetLimit and TransferOwnership. Token.minter and bridge MINTER agree, CRVUSD points to the token, is_minter(bridge) is true, totalSupply raw 0. is_killed=false, limit=125000 tokens and delay=86400 seconds. Checked all topics at 0x5191946500e75f0a74476f146df7d386e52961d9, 0xf830b9e88f994bbb069ac884d40fa2e09d050bb8 and 0x08132ea9b02750e118cf5f5c640b7c46a8e638e8. No logs returned, including SetMinter, TransferOwnership, SetKilled, SetDelay, SetLimit, Delayed, Issued and Bridged. No separate freeze or upgrade event in these ABIs. issued(day)=0. Endpoint 0xb6319cc6c8c27a8f5daf0dd3df91ea35c4720dd7 hasStoredPayload(101, bridge || bridge)=false, receive/send versions 5/4 below BLOCK_VERSION 65535. Library 0xa374a435f3068fdf51dbd03b931d03aa6f878da0 getUlnConfig(bridge,101) requires 3 DVNs, 15 confirmations and no optional DVNs."
+      }
+    },
+    {
+      "_order": 4881,
+      "id": "source:249fac72a6fac4af18a62e6f",
+      "value": {
+        "label": "Sonic Labs update on Fantom Opera",
+        "url": "https://www.soniclabs.com/blog/the-first-1/",
+        "observedAt": "2026-12-12T11:48:44Z",
+        "location": "23 June 2026, Fantom Opera is staying",
+        "excerpt": "Sonic Labs reversed the planned June shutdown and announced continued operation through at least year-end. Recent Opera headers corroborate continued production despite the retirement wording in the Curve recap."
+      }
+    },
+    {
+      "_order": 4882,
+      "id": "source:46893956372d6624ab706437",
+      "value": {
+        "label": "scrvUSD Sonic on ethereum-rpc.publicnode.com",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:51:01.442Z",
+        "location": "Ethereum eth_call at 26613927 (0x37d3f815cbaa36dd260e75b01eefdb242a026f8113e144ad9b683fd0ebbca52d, 2026-12-12T11:42:59Z) (observed 2026-12-12T11:46:22.025Z, 2026-12-12T11:51:00.627Z, 2026-12-12T11:51:01.442Z)",
+        "excerpt": "Mirrored bridge 0x6f8012b70ba1fb7f40873cd7f1b03c6fb5bf666c is_killed=false, delay=86400, limit=100000 tokens, issued(day)=0. Endpoint receive/send versions 5/4, no stored payload for 332 and the doubled bridge path. getUlnConfig requires 4 DVNs, 20 confirmations, none optional. Historical verifier configurations and aggregate pending claims remain outside this check."
+      }
+    },
+    {
+      "_order": 4883,
+      "id": "source:080dcf9dc041ff21566c779e",
+      "value": {
+        "label": "scrvUSD Sonic on rpc.soniclabs.com",
+        "url": "https://rpc.soniclabs.com",
+        "observedAt": "2026-12-12T11:51:27.627Z",
+        "location": "Successful eth_getTransactionReceipt reads (observed 2026-12-12T11:46:19.251Z, 2026-12-12T11:51:27.627Z, 2026-12-12T11:51:00.126Z) / eth_getCode and eth_call at 83999104 (0x7d36cd347843ce30c9bcea2670c5c2296b7c22c530b3808b98d6c4b07947ba4d, 2026-12-12T11:42:57Z) (observed 2026-12-12T11:45:37.009Z) / eth_getLogs 83949105–83999104 ending at 83999104 (0x7d36cd347843ce30c9bcea2670c5c2296b7c22c530b3808b98d6c4b07947ba4d, 2026-12-12T11:42:57Z) (observed 2026-12-12T11:45:47.566Z) / LayerZero channel at 83999104 (0x7d36cd347843ce30c9bcea2670c5c2296b7c22c530b3808b98d6c4b07947ba4d, 2026-12-12T11:42:57Z) (observed 2026-12-12T11:50:09.110Z, 2026-12-12T11:50:09.520Z)",
+        "excerpt": "Token 0x8fb3ec8f2d1dc089e70cd61f1e49496d443b2124 deployment receipt 0xa93e2c8c6366d2d73000b1319c1d58af976359464ac0d03df8dcf12778cbe8e6 at 1582987 (0x90e5ef4ee9668bdc604fc6b4d364a9b686edd3e39d7266da3d4d135016900e2f, 2024-12-25T17:55:52Z). MinterProxy 0xc0b338da0fdd43dc48539837594cf6363795feea created at 1582990 (0x2d34e6bc02974a3af2b6d16589fcfa20acc410d795a194f5d911d164f8fea77b, 2024-12-25T17:55:54Z) in 0x1be63d6cc1c925821a19d0f5c566e56c05c02d2f27341af5ebe390eeb8af23f7. Bridge 0x6f8012b70ba1fb7f40873cd7f1b03c6fb5bf666c created at 1583722 (0xcc26de9dac750bec771169a8c08819bdbd9c9615942cd6077e804a2103651d80, 2024-12-25T18:09:16Z) in 0x4bd7240270fae616b20dfda1443462d512fbfd5886233c641accd6b4b65f99eb with SetDelay, SetLimit and TransferOwnership. Token.minter and bridge MINTER agree, CRVUSD points to the token, is_minter(bridge) is true, totalSupply raw 100000000000000000. is_killed=false, limit=100000 tokens and delay=86400 seconds. Checked all topics at 0x8fb3ec8f2d1dc089e70cd61f1e49496d443b2124, 0xc0b338da0fdd43dc48539837594cf6363795feea and 0x6f8012b70ba1fb7f40873cd7f1b03c6fb5bf666c. No logs returned, including SetMinter, TransferOwnership, SetKilled, SetDelay, SetLimit, Delayed, Issued and Bridged. No separate freeze or upgrade event in these ABIs. issued(day)=0. Endpoint 0xb6319cc6c8c27a8f5daf0dd3df91ea35c4720dd7 hasStoredPayload(101, bridge || bridge)=false, receive/send versions 3/2 below BLOCK_VERSION 65535. Library 0x15e51701f245f6d5bd0fee87bcaf55b0841451b3 getUlnConfig(bridge,101) requires 4 DVNs, 15 confirmations and no optional DVNs."
+      }
+    },
+    {
+      "_order": 4884,
+      "id": "source:4937a28980b9f298acabe868",
+      "value": {
+        "label": "Routescan Ethereum receipt for XDC return 23",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api?module=proxy&action=eth_getTransactionReceipt&txhash=0xd25b42428ac8f47df7090c0fe59901bccd41bff197839ca625ed48f24557ac99",
+        "observedAt": "2026-12-12T11:49:38Z",
+        "location": "Ethereum receipt cross-checked against the pinned block header",
+        "excerpt": "The matching receipt on Routescan contains the bridge Delayed event for nonce 23. The public Ethereum RPC itself returned null for this historical receipt."
+      }
+    },
+    {
+      "_order": 4885,
+      "id": "source:3707103c59cefd9260878254",
+      "value": {
+        "label": "scrvUSD XDC on erpc.xinfin.network",
+        "url": "https://erpc.xinfin.network",
+        "observedAt": "2026-12-12T11:51:27.458Z",
+        "location": "Successful eth_getTransactionReceipt reads (observed 2026-12-12T11:49:00.091Z, 2026-12-12T11:51:27.458Z, 2026-12-12T11:51:00.666Z) / eth_getCode and eth_call at 110287033 (0x9d0484c18e4c5b5038803e0d7464049f77dde09633351fa75cd9870c8da786c6, 2026-12-12T11:48:15Z) (observed 2026-12-12T11:48:58.850Z) / eth_getLogs 110237034–110287033 ending at 110287033 (0x9d0484c18e4c5b5038803e0d7464049f77dde09633351fa75cd9870c8da786c6, 2026-12-12T11:48:15Z) (observed 2026-12-12T11:49:13.075Z) / LayerZero channel at 110287033 (0x9d0484c18e4c5b5038803e0d7464049f77dde09633351fa75cd9870c8da786c6, 2026-12-12T11:48:15Z) (observed 2026-12-12T11:50:09.515Z, 2026-12-12T11:50:09.868Z)",
+        "excerpt": "Token 0x3d8eadb739d1ef95dd53d718e4810721837c69c1 deployment receipt 0xd3635fbda4251c78e8832187c68c7f5fcfe91866e7c1c9db89d70fe915922e37 at 90846156 (0x69153f9164ec8a1518e2acf05a1de2e3f3b6dd33ffd275b93ae01c6a99fcfddb, 2025-07-08T19:10:10Z). MinterProxy 0x6a2691068c7cbda03292ba0f9c77a25f658baef5 created at 90846158 (0x0b0b9b38588c201585989daf5b8a09c03ae7a9791f24eb4bb960c47f75282619, 2025-07-08T19:10:14Z) in 0x14c39a66f588192d9d49313708263247ac7cf53afc0d6100ce5b8e62b4132ba4. Bridge 0x1ae4ab5274a96b75d6f55a696c9d550d218261b0 created at 90846163 (0x933aa4a64b9932447d7ea881d79d1e1db116da9145a4044eb4b5a018ec984c97, 2025-07-08T19:10:24Z) in 0x571428e959ae22936ff16cd5ed7d6b923ca136ae566e52b8b45d04ae1d553f50 with SetDelay, SetLimit and TransferOwnership. Token.minter and bridge MINTER agree, CRVUSD points to the token, is_minter(bridge) is true, totalSupply raw 53115961158583487888186. is_killed=false, limit=125000 tokens and delay=86400 seconds. Checked all topics at 0x3d8eadb739d1ef95dd53d718e4810721837c69c1, 0x6a2691068c7cbda03292ba0f9c77a25f658baef5 and 0x1ae4ab5274a96b75d6f55a696c9d550d218261b0. No logs returned, including SetMinter, TransferOwnership, SetKilled, SetDelay, SetLimit, Delayed, Issued and Bridged. No separate freeze or upgrade event in these ABIs. issued(day)=0. Endpoint 0xb6319cc6c8c27a8f5daf0dd3df91ea35c4720dd7 hasStoredPayload(101, bridge || bridge)=false, receive/send versions 3/2 below BLOCK_VERSION 65535. Library 0xfd76d9cb0bac839725ab79127e7411fe71b1e3ca getUlnConfig(bridge,101) requires 4 DVNs, 15 confirmations and no optional DVNs."
+      }
+    },
+    {
+      "_order": 4886,
+      "id": "source:3ffa83df92c60cd3c9b304e6",
+      "value": {
+        "label": "scrvUSD XDC on ethereum-rpc.publicnode.com",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:51:01.442Z",
+        "location": "Ethereum eth_call at 26613927 (0x37d3f815cbaa36dd260e75b01eefdb242a026f8113e144ad9b683fd0ebbca52d, 2026-12-12T11:42:59Z) (observed 2026-12-12T11:46:22.606Z, 2026-12-12T11:51:00.627Z, 2026-12-12T11:51:01.442Z) / Delayed return 23 (observed 2026-12-12T11:49:38.200Z, 2026-12-12T11:49:39.139Z, 2026-12-12T11:49:39.336Z) / Delayed return 40 (observed 2026-12-12T11:49:38.234Z, 2026-12-12T11:49:38.833Z, 2026-12-12T11:49:39.031Z)",
+        "excerpt": "Mirrored bridge 0x1ae4ab5274a96b75d6f55a696c9d550d218261b0 is_killed=false, delay=86400, limit=125000 tokens, issued(day)=0. Endpoint receive/send versions 5/4, no stored payload for 365 and the doubled bridge path. getUlnConfig requires 4 DVNs, 20 confirmations, none optional. Historical verifier configurations and aggregate pending claims remain outside this check. 0xd25b42428ac8f47df7090c0fe59901bccd41bff197839ca625ed48f24557ac99 at 24088870 (0xfe597b521d5d904557760e901568178c2aca8090e8a1c828cfb9153ec9c27d9e, 2025-12-25T09:53:47Z). Nonce 23 commitment matches retry(23,1766656427,0xf276d10b388e00b8a04b1362f66c6e2aad8a1960,1000000000000000000). failed=0 and this read-only retry returned normally (void ABI) at 26613927. Incrementing the timestamp reverted. 0x6561f325d749ce1d14dbb0015674158fadf66ba7f56d76e074cfa203e253df11 at 24100777 (0xe950898b06c96d3231e60197592f1cfc5e79da760cb0c2f7dc2ae858159f774a, 2025-12-27T01:46:59Z). Nonce 40 commitment matches retry(40,1766800019,0x99298b15b5dda538c67f08af804d85e82450ce39,10000000000000000000). failed=0 and this read-only retry returned normally (void ABI) at 26613927. Incrementing the timestamp reverted."
+      }
+    },
+    {
+      "_order": 4887,
+      "id": "source:1bc7a069bd0861acb8435c42",
+      "value": {
+        "label": "Verified Ethereum XDC scrvUSD bridge",
+        "url": "https://sourcify.dev/server/v2/contract/1/0x1ae4ab5274a96b75d6f55a696c9d550d218261b0?fields=abi,deployment,compilation,runtimeBytecode,sources",
+        "observedAt": "2026-12-12T11:48:44Z",
+        "location": "Sourcify ABI, runtime and retry source",
+        "excerpt": "The pinned canonical runtime matches this verified code. Retry checks the stored hash, delay and kill switch before release."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 276,
+      "id": "surface:edf9ed8cd70481af5038632d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Searched issuer archive and announcements for scrvUSD + bridge + optimism. No exact native OP Stack control incident identified. DNS/pool/lending disclosures are separately scoped; April 19 LayerZero suspension explicitly leaves slow L2 bridging working."
+      }
+    },
+    {
+      "_order": 277,
+      "id": "surface:e983f82518fba27bb1253f3e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x289f635106d5b822a505b39ac237a0ae9189335b/logs",
+        "finding": "Exact optimism:0x289f635106d5b822a505b39ac237a0ae9189335b explorer event page displayed the latest 50 entries (Approval/Burn/Transfer); no Pause/Freeze/EmergencyStop appeared in that bounded page. This is not a lifetime log census. Verified token interface exposes no pause/freeze getter. Pinned bridge controller 0x4200000000000000000000000000000000000010 paused()=false at Optimism block 158049040/hash 0x0a50b504d986c89e6d79880c6253afe67fd44869b6d6c76eb8458cb5e3c90e2d, block timestamp 2026-10-11T05:34:17Z. Successful pinned implementation slot identifies 0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1."
+      }
+    },
+    {
+      "_order": 932,
+      "id": "surface:6ac8a1f957d48caaecc9f70e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Reused retrieved complete Curve archive and searched issuer scrvUSD/Fraxtal bridge incident/pause disclosures. No exact native Fraxtal scrvUSD control incident found. April LayerZero precautionary pause concerns different machinery; issuer recap specifically describes CRV resumptions, not a blanket scrvUSD restoration."
+      }
+    },
+    {
+      "_order": 933,
+      "id": "surface:53483b2edee8cf649a6fcb85",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All fields of 1299 records searched for Curve/crvUSD/scrvUSD/Fraxtal/Optimism; Curve five pool/frontend-related matches, scrvUSD/crvUSD/Fraxtal zero. Known Taiko crvUSD and Verus bridge theft are separately scoped and not fanned into this Fraxtal control."
+      }
+    },
+    {
+      "_order": 934,
+      "id": "surface:76d2e6d4173a64ef459818f6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/veruscoin-rekt",
+        "finding": "Targeted Rekt Curve/scrvUSD/Fraxtal bridge search reviewed. Verus article confirms real scrvUSD theft but identifies bridge 0x71518580f36feceffe0721f06ba4703218cd7f63, not this Fraxtal token/controller."
+      }
+    },
+    {
+      "_order": 935,
+      "id": "surface:7eba581a37f2f257dd30776b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://docs.frax.com/protocol/crosschain/overview",
+        "finding": "Provider disclosures searched. Legacy RemoteHop pauses/retired FPI concern LayerZero Frax OFT mesh, not exact native OP Stack scrvUSD deployment; separate Fraxtal tools/bridges document canonical OP Stack rail. OP July7 status reports resolved external-node stall with no reorg/finality violation/funds at risk, not Fraxtal incident."
+      }
+    },
+    {
+      "_order": 936,
+      "id": "surface:5d261a57a4c22e652e782f95",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.frax.com",
+        "finding": "Wave F pinned RPC substitute covers exact Fraxtal token 0xab94c721040b33aa8b0b4d159da9878e2a836ed0 + StandardBridge proxy 0x4200000000000000000000000000000000000010 over 42394793-42444792 inclusive (50,000 blocks). Verified proxy Upgraded/AdminChanged and implementation Initialized topics returned no matches; separate all-topic query returned ten ordinary bridge events for other token identities, none emitted by this scrvUSD token. Exact verified OptimismMintablePermitERC20 ABI exposes no pause/freeze getter/event; implementation L2StandardBridgeCGT exposes paused(). At pin 42444792/hash 0x7e99b8adfe42714994db825232becad6747791501b8ed15bfa68f154de063a49, block timestamp 2026-10-11T06:31:35.000Z, paused()=false and EIP1967 implementation slot is 0xf2c542d2f6bb8203bf0f1dc52b09f66a7a1a749c matching retrieved verified implementation. Token creation receipt explicitly binds Nov8 2024 first activity. Empty filtered sample is bounded, not lifetime absence; ordinary bridge activity for other assets does not certify scrvUSD claim completion."
+      }
+    },
+    {
+      "_order": 1711,
+      "id": "surface:df933f4aba368333deee6af4",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Full 5,220,827-byte Curve publication archive searched independently for scrvUSD, Etherlink, LayerZero and rsETH. April pause history and later CRV-only bridge reopening were retained; CRV restoration is not transposed to scrvUSD. No retrieved issuer claim identifies a supply-integrity failure of this exact token/minter/bridge."
+      }
+    },
+    {
+      "_order": 1712,
+      "id": "surface:67bf232eef9a3fed713f2de4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,301 hacks corpus rows reviewed for Curve/scrvUSD/Etherlink/LayerZero/Kelp/Verus/Conic/UwU aliases. Related protocol and third-party asset losses remain leads, not incidents on this exact Etherlink representation; corpus source fields cannot independently prove a clean history."
+      }
+    },
+    {
+      "_order": 1713,
+      "id": "surface:a8d9bc3eb6689cec3a65468f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/veruscoin-rekt",
+        "finding": "July 29 2026 report identifies Verus Ethereum bridge 0x71518580f36feceffe0721f06ba4703218cd7f63 and theft of 92,784 scrvUSD held in third-party reserves. It does not identify this Etherlink satellite/minter/Curve bridge; the adverse lead is retained, not reassigned or erased."
+      }
+    },
+    {
+      "_order": 1714,
+      "id": "surface:3a421485816819375f6d6e5a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Primary KelpDAO forensic disclosure was retrieved independently. Its other-OApp unaffected statement is event-specific; it is not blanket proof that Curve satellites never suffered any incident."
+      }
+    },
+    {
+      "_order": 1715,
+      "id": "surface:b80aecc1986259e70d574cdb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0xe35a879e5efb4f1bb7f70dcf3250f2e19f096bd8/logs",
+        "finding": "Exact token explorer JSON displays five logs including two Transfer and two SetMinter events; next_page_params is null. This is the displayed bounded explorer surface, not lifetime completeness or zero incident proof."
+      }
+    },
+    {
+      "_order": 1716,
+      "id": "surface:00de857285947ea2c14bd9d9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0x5bca7ddf1bcccb2ee8e46c56bfc9d3cdc77262bc/logs",
+        "finding": "Exact MinterProxy explorer JSON displays zero logs and null next_page_params. Empty index is not proof of no minter activity: verified set_minter changes the grant mapping without an event, so mutable authority completeness remains unresolved."
+      }
+    },
+    {
+      "_order": 1717,
+      "id": "surface:c846fe3b5c2cd0e531d35693",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0x2e16150df237f938cc70730895de33eb45594419/logs",
+        "finding": "Exact LayerZeroBridge explorer JSON displays five logs: two Issued, one TransferOwnership, one SetLimit and one SetDelay. No broader lifetime/index completeness is claimed."
+      }
+    },
+    {
+      "_order": 1718,
+      "id": "surface:b000e8f6c42efb04d468f35f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-etherlink-mainnet.n.dwellir.com",
+        "finding": "At Etherlink numbered block 55559233, hash 0xa98b20277ef2b4a965914becef620c5ab4becb7efcaa0b021d1903f085d56870, timestamp 2026-10-14T07:58:43.000Z, exact source/runtime-bound bridge is_killed=false, limit=125000 raw-token-scaled shares, delay=86400 seconds; owner and committed future owner are nonzero. This current local emergency state is not global bridge safety or a supply-integrity guarantee."
+      }
+    },
+    {
+      "_order": 1719,
+      "id": "surface:14e1f5675478161fb5a8ef6c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-etherlink-mainnet.n.dwellir.com",
+        "finding": "Same numbered/hash pin confirms token.minter() equals 0x5bca7ddf1bcccb2ee8e46c56bfc9d3cdc77262bc and is_minter(0x2e16150df237f938cc70730895de33eb45594419)=true. Exact token runtime equals retrieved verified deployed bytecode. No complete eventless grant history or signer independence asserted."
+      }
+    },
+    {
+      "_order": 1720,
+      "id": "surface:3d286168f66c429a2a0a2331",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-etherlink-mainnet.n.dwellir.com",
+        "finding": "At the same numbered/hash pin 55559233, source/runtime-bound local LayerZero endpoint 0x2d61dcdd36f10b22176e0433b86f74567d529aaa has BLOCK_VERSION=65535, exact bridge receiveVersion=3 and sendVersion=2, neither blocking; receive library=0x282b3386571f7f794450d5789911a9804fa346b4 with matching verified runtime and no exposed pause getter. Owners/defaults remain mutable; no validator independence or global library safety is asserted."
+      }
+    },
+    {
+      "_order": 1721,
+      "id": "surface:8edf18de7a174af3ead129c1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-etherlink-mainnet.n.dwellir.com",
+        "finding": "Same pin: hasStoredPayload on exact source chainId 101 and source path formed from the source-defined mirrored bridge address concatenated twice is false. issued(blockTimestamp/86400)=0 under the 125000-unit current limiter. These are actual local channel observations, not inferred zero pending economic liability or lifetime no-failure proof."
+      }
+    },
+    {
+      "_order": 2618,
+      "id": "surface:319a03ad4b35961ad655e716",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/veruscoin-rekt",
+        "finding": "The reported theft included 92,784 scrvUSD from Verus bridge reserves. That is a third-party custody loss and does not identify a failure of this Curve issuance path."
+      }
+    },
+    {
+      "_order": 2619,
+      "id": "surface:09397aed39475eb62affd4a7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "finding": "The scrvUSD Avalanche token, proxy and bridge references agree at 102922168 (0x9a69b78076e32e501acc8b7711319e0223d62c3f57774873c5f17cc44254b420, 2026-12-12T11:44:28Z). The kill switch is off. Owner-controlled grants remain mutable and can change without an event."
+      }
+    },
+    {
+      "_order": 2620,
+      "id": "surface:500af42685d70ae21b373f3f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "finding": "scrvUSD Avalanche token, MinterProxy and bridge logs 102872169–102922168 returned no events. The bounded screen cannot show earlier events or enumerate silent grants."
+      }
+    },
+    {
+      "_order": 2621,
+      "id": "surface:cd1ebc8bc42c22929b7671f4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "finding": "The 1.1-share issuance remains pending. Its commitment matches and the exact read-only retry executed without reverting. No transaction was sent or actual payment inferred."
+      }
+    },
+    {
+      "_order": 2622,
+      "id": "surface:754a725db483b86774acdd2a",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.base.org/api/v2/incidents.json",
+        "finding": "Base marked the May withdrawal delay resolved on May 31 and the December delay resolved on December 9. Neither notice identifies unauthorized scrvUSD issuance or loss."
+      }
+    },
+    {
+      "_order": 2623,
+      "id": "surface:714fb5df7d263a86f21e0ade",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.base.org/api/v2/summary.json",
+        "finding": "All systems operational when retrieved. This general status does not establish withdrawal finality."
+      }
+    },
+    {
+      "_order": 2624,
+      "id": "surface:92477a35ef3e8fe686b37cfe",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/ethereum-optimism/optimism/security",
+        "finding": "No published advisory in this index. Base network incidents and contract checks are separate."
+      }
+    },
+    {
+      "_order": 2625,
+      "id": "surface:ee530365232dd91de47b0649",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.base.org",
+        "finding": "Base StandardBridge was unpaused at 69427723 (0x1f97c1b77b077ed4d317cdf60cdd92ee6dfdb73132c62741ee0ee2d0afe248bb, 2026-12-12T11:45:20Z). The exact local token, proxy and implementation matched their verified runtimes."
+      }
+    },
+    {
+      "_order": 2626,
+      "id": "surface:2846e05457badef8a927cc7d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-rpc.publicnode.com",
+        "finding": "Base 69377724–69427723 returned only one token approval. The reviewed bridge administration and token-pair filters returned no events. The search covers only this block range."
+      }
+    },
+    {
+      "_order": 2627,
+      "id": "surface:d637f91f11660363b39b51eb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "finding": "The October withdrawal now has both portal finalization and successful messenger relay. These reads address that specific withdrawal only."
+      }
+    },
+    {
+      "_order": 2628,
+      "id": "surface:6002e62633bb68e98db10c1c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bsc-dataseed.binance.org",
+        "finding": "The scrvUSD BSC token, proxy and bridge references agree at 138908348 (0xeb081857d638e9faf767c6067ce5a4be945126296d26f56b222df652a4d991a0, 2026-12-12T11:45:07Z). The kill switch is off. Owner-controlled grants remain mutable and can change without an event."
+      }
+    },
+    {
+      "_order": 2629,
+      "id": "surface:37bf9ce06123d691b42d31f1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bsc-rpc.publicnode.com",
+        "finding": "scrvUSD BSC token, MinterProxy and bridge logs 138858349–138908348 returned no events. The bounded screen cannot show earlier events or enumerate silent grants."
+      }
+    },
+    {
+      "_order": 2630,
+      "id": "surface:435617681c3d430b06ceac7f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.soniclabs.com/blog/the-first-1/",
+        "finding": "Sonic Labs reversed the planned June shutdown and announced continued operation through at least year-end. Recent Opera headers corroborate continued production despite the retirement wording in the Curve recap."
+      }
+    },
+    {
+      "_order": 2631,
+      "id": "surface:9c694a22d17d76110a5bb6f4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpcapi.fantom.network",
+        "finding": "The scrvUSD Fantom token, proxy and bridge references agree at 124406710 (0x0005747f000018fa8bf96fe6c1bbd09fc84c887907a3821517ddb76a2d6126b4, 2026-12-12T11:41:29Z). The kill switch is off. Owner-controlled grants remain mutable and can change without an event."
+      }
+    },
+    {
+      "_order": 2632,
+      "id": "surface:6670ec3ecb6f7180eeb5a67b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpcapi.fantom.network",
+        "finding": "scrvUSD Fantom token, MinterProxy and bridge logs 124356711–124406710 returned no events. The bounded screen cannot show earlier events or enumerate silent grants."
+      }
+    },
+    {
+      "_order": 2633,
+      "id": "surface:c062476ade0bf66bc6f6c6c3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.soniclabs.com",
+        "finding": "The scrvUSD Sonic token, proxy and bridge references agree at 83999104 (0x7d36cd347843ce30c9bcea2670c5c2296b7c22c530b3808b98d6c4b07947ba4d, 2026-12-12T11:42:57Z). The kill switch is off. Owner-controlled grants remain mutable and can change without an event."
+      }
+    },
+    {
+      "_order": 2634,
+      "id": "surface:b280e91e770471abe65764c2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.soniclabs.com",
+        "finding": "scrvUSD Sonic token, MinterProxy and bridge logs 83949105–83999104 returned no events. The bounded screen cannot show earlier events or enumerate silent grants."
+      }
+    },
+    {
+      "_order": 2635,
+      "id": "surface:9da75f7fb6d16cb38e7983c6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://erpc.xinfin.network",
+        "finding": "The scrvUSD XDC token, proxy and bridge references agree at 110287033 (0x9d0484c18e4c5b5038803e0d7464049f77dde09633351fa75cd9870c8da786c6, 2026-12-12T11:48:15Z). The kill switch is off. Owner-controlled grants remain mutable and can change without an event."
+      }
+    },
+    {
+      "_order": 2636,
+      "id": "surface:21cce8c2a59cfadb036d0d7e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://erpc.xinfin.network",
+        "finding": "scrvUSD XDC token, MinterProxy and bridge logs 110237034–110287033 returned no events. The bounded screen cannot show earlier events or enumerate silent grants."
+      }
+    },
+    {
+      "_order": 2637,
+      "id": "surface:5a8c833c1be9363b0252f805",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "finding": "Ethereum nonces 23 and 40 retain the one- and ten-share delayed claims. Each matched the original event and remained callable under a pinned simulation. They remain outstanding, with no claim of completed payment or aggregate liability reconciliation."
+      }
+    }
+  ]
+}

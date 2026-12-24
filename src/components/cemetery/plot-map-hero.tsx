@@ -29,6 +29,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { DAY_MS } from "@shared/lib/time-constants";
 import { CAUSE_META, type CauseOfDeath } from "@shared/lib/cause-of-death";
 import { useMediaQuery } from "@/hooks/use-is-mobile";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
@@ -38,7 +39,9 @@ import {
   PLOT_FRESH_DAYS,
   PLOT_LAYOUT,
   buildCemeteryPlotMap,
+  cemeteryDeathTime,
   fitSectionCamera,
+  zoomFocusBox,
   placeInspectorCard,
   placePlotTag,
   plotBoxToFrameRect,
@@ -102,26 +105,9 @@ interface ZoomState {
 /** After a pin: bring the grave (or, in flow, its card) into view; `focus` moves keyboard focus to the grave. */
 type ScrollRequest = { id: string; behavior: ScrollBehavior; target: "grave" | "card"; focus: boolean };
 
-/** UTC ms of a death date; month precision stands on the 15th (the model's rule). */
-function deathTime(deathDate: string): number {
-  const [y, m, d] = deathDate.split("-").map(Number);
-  return Date.UTC(y, (m || 1) - 1, d || 15);
-}
-
-/** Framing box for one grave inside a zoom band: tall lot-3 colossi anchor on podium + medallion. */
-function zoomFocusBox(g: DesktopPlotMap["graves"][number]): PlotBox {
-  if (g.lot !== 3) return g.screen.box;
-  return {
-    ...g.screen.box,
-    y0: Math.max(g.screen.box.y0, g.screen.medal.y - g.screen.medal.r - 14),
-  };
-}
-
 function formatZoomSpan(span: readonly [number, number]): string {
   return span[0] === span[1] ? String(span[0]) : `${span[0]}–${span[1]}`;
 }
-
-const DAY_MS = 864e5;
 
 /** Evaluates a legend lens against a register row directly when the desktop model is unmounted (portrait). */
 function rowMatchesLens(row: CemeteryRegisterRow, lens: PlotLens, asOfMs: number): boolean {
@@ -133,7 +119,7 @@ function rowMatchesLens(row: CemeteryRegisterRow, lens: PlotLens, asOfMs: number
     case "unrecorded":
       return plotPeakClassOf(row.peak) === null;
     case "fresh":
-      return asOfMs - deathTime(row.deathDate) <= PLOT_FRESH_DAYS * DAY_MS;
+      return asOfMs - cemeteryDeathTime(row.id, row.deathDate).t <= PLOT_FRESH_DAYS * DAY_MS;
     case "archived":
       return row.tracked;
     case "non-usd":
@@ -197,7 +183,7 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     const graves = new Map(map.graves.map((g) => [g.id, g]));
     const place = new Map<string, { section: number; index: number }>();
     map.keyboard.sections.forEach((s, section) => s.ids.forEach((id, index) => place.set(id, { section, index })));
-    const time = new Map(map.graves.map((g) => [g.id, deathTime(g.deathDate)]));
+    const time = new Map(map.graves.map((g) => [g.id, cemeteryDeathTime(g.id, g.deathDate).t]));
     return { graves, place, time };
   }, [map]);
   const [vbX, vbY, vbW] = map ? map.viewBox : [0, 0, 1];
@@ -1203,7 +1189,7 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
       const scopedCause = activeLens.kind === "cause" ? null : (zoom?.cause ?? null);
       return map.graves.filter((g) => (scopedCause ? g.cause === scopedCause : true) && matchesPlotLens(g, activeLens)).length;
     }
-    const asOfMs = deathTime(asOf);
+    const asOfMs = cemeteryDeathTime("asOf", asOf).t;
     const scopedCause = activeLens.kind === "cause" ? null : portraitCause;
     return rows.filter((r) => (scopedCause ? r.cause === scopedCause : true) && rowMatchesLens(r, activeLens, asOfMs)).length;
   }, [activeLens, map, zoom, asOf, portraitCause, rows]);

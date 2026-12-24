@@ -1,0 +1,445 @@
+{
+  "entries": [
+    {
+      "_order": 66,
+      "id": "uw-oned-gennius-a145877ca6d652d9",
+      "assetId": "oned-gennius",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:09Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R86)",
+      "sourcesRefs": [
+        "source:dcae99ca79b968b2122f4aab",
+        "source:7c0af42bcf424dc252a060ba"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ec23b5b1af4cffb296f85468",
+        "surface:fb25d282d6be7e646f2e02e8",
+        "surface:89896927b170322e18e71eee",
+        "surface:7a1bd39af8c65476df4c470a",
+        "surface:abb7701f16c2c222ad606330",
+        "surface:4cfcc6f9ef9144a6f51ae4b7",
+        "surface:c090dde0e947d520722d6aab",
+        "surface:62f6b9bc12912c651c3eb58c",
+        "surface:56324ac71718be396a9f3f91"
+      ],
+      "rationale": "The ONED dashboard compares USDC reserves and ONED token supply, but no dated operator procedure/cadence reconciling all mint/burn movements, custodial ledger obligations and reserves at a common clock is disclosed. A displayed snapshot, API balance and code-security audit are not whole-liability financial reconciliation. Preserve explicit unknown."
+    },
+    {
+      "_order": 67,
+      "id": "uw-oned-gennius-2a7484c20c688cdd",
+      "assetId": "oned-gennius",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:09Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R86)",
+      "sourcesRefs": [
+        "source:e0c647f5a8b7877225577408",
+        "source:bc9227325110ac7df6e277b0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ec23b5b1af4cffb296f85468",
+        "surface:fb25d282d6be7e646f2e02e8",
+        "surface:89896927b170322e18e71eee",
+        "surface:7a1bd39af8c65476df4c470a",
+        "surface:abb7701f16c2c222ad606330",
+        "surface:4cfcc6f9ef9144a6f51ae4b7",
+        "surface:c090dde0e947d520722d6aab",
+        "surface:62f6b9bc12912c651c3eb58c",
+        "surface:56324ac71718be396a9f3f91"
+      ],
+      "rationale": "The exact ONED issuer/claim prudential supervision remains undisclosed. Coinbase publishes money-transmitter/virtual-currency licences and a separately chartered custody affiliate; CCS terms permit issuance by Coinbase or affiliates without naming the ONED-specific licensed issuer or regime. Gennius platform terms name the operator, not a token issuer licence. The DFS roster confirms entity licences but does not establish ONED claim coverage; do not infer prudential supervision or none."
+    },
+    {
+      "_order": 68,
+      "id": "uw-oned-gennius-4c469a4d75416e9c",
+      "assetId": "oned-gennius",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:59c3fd913f4faed38451e14f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:03:18Z",
+      "reviewer": "Rev_OnedGennius",
+      "sourcesRefs": [
+        "source:2184ea18da52f14ecf5d819f",
+        "source:11fa7e873662caa85135e014"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d082014b359a5f95599d3f0",
+        "surface:f5d6db6ce85930bb4870ffe7",
+        "surface:89896927b170322e18e71eee",
+        "surface:7a1bd39af8c65476df4c470a",
+        "surface:abb7701f16c2c222ad606330"
+      ],
+      "rationale": "Re-reviewed native ONED, Gennius and Coinbase terms and current reserve disclosure on 2026-10-15. No whole-slice USDC realization or withdrawal maximum is published. CCS redemption may be delayed, paused or refused and Coinbase disclaims liquidity backstopping. A 1:1 conversion and transferable USDC do not prove immediate availability of the entire custodied reserve. Rebind this same researched non-disclosure to the current stable source-key identity; the old exposure key encoded depType collateral, whereas the reviewed dependency is a wrapper and the authored slice now matches the adapter sourceKey."
+    },
+    {
+      "_order": 1003,
+      "id": "uw-oned-gennius-6009a375b48eec9d",
+      "assetId": "oned-gennius",
+      "scope": {
+        "componentKey": "control:mint-meta:oned-gennius:08660fee3d8703c09c0c",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:153690a726e58c1b490efc83",
+        "source:a3ea91e3d05e80b5af1eb123",
+        "source:2255838702856a319aab076c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ec23b5b1af4cffb296f85468",
+        "surface:fb25d282d6be7e646f2e02e8",
+        "surface:89896927b170322e18e71eee",
+        "surface:4d082014b359a5f95599d3f0",
+        "surface:2f469cb2f6a4e2166c3560a3",
+        "surface:1b0902a3c1c11abd948a9786"
+      ],
+      "rationale": "keyCustody, beneficial signer identity/independence and approval policy for the exact ONED MINT_ROLE, MINT_RATE_LIMIT_ROLE, default-admin and beacon-owner keys are not published. Coinbase reserve custody, institutional branding and a code audit do not attest those role holders. User/legal wallet restrictions do not bind operational controller keys. Preserve typed questions and existing adverse powers; offchain custody is not inferable from no-code EOAs."
+    },
+    {
+      "_order": 1004,
+      "id": "uw-oned-gennius-5f9cff91f870279d",
+      "assetId": "oned-gennius",
+      "scope": {
+        "componentKey": "control:mint-meta:oned-gennius:84ef9af7826ba7d88787",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:153690a726e58c1b490efc83",
+        "source:a3ea91e3d05e80b5af1eb123",
+        "source:2255838702856a319aab076c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ec23b5b1af4cffb296f85468",
+        "surface:fb25d282d6be7e646f2e02e8",
+        "surface:89896927b170322e18e71eee",
+        "surface:4d082014b359a5f95599d3f0",
+        "surface:2f469cb2f6a4e2166c3560a3",
+        "surface:1b0902a3c1c11abd948a9786"
+      ],
+      "rationale": "keyCustody, beneficial signer identity/independence and approval policy for the exact ONED MINT_ROLE, MINT_RATE_LIMIT_ROLE, default-admin and beacon-owner keys are not published. Coinbase reserve custody, institutional branding and a code audit do not attest those role holders. User/legal wallet restrictions do not bind operational controller keys. Preserve typed questions and existing adverse powers; offchain custody is not inferable from no-code EOAs."
+    },
+    {
+      "_order": 1005,
+      "id": "uw-oned-gennius-3650c3eaabd0ff2f",
+      "assetId": "oned-gennius",
+      "scope": {
+        "componentKey": "control:mint-meta:oned-gennius:a4ede033062e32f146f0",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:153690a726e58c1b490efc83",
+        "source:a3ea91e3d05e80b5af1eb123",
+        "source:2255838702856a319aab076c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ec23b5b1af4cffb296f85468",
+        "surface:fb25d282d6be7e646f2e02e8",
+        "surface:89896927b170322e18e71eee",
+        "surface:4d082014b359a5f95599d3f0",
+        "surface:2f469cb2f6a4e2166c3560a3",
+        "surface:1b0902a3c1c11abd948a9786"
+      ],
+      "rationale": "keyCustody, beneficial signer identity/independence and approval policy for the exact ONED MINT_ROLE, MINT_RATE_LIMIT_ROLE, default-admin and beacon-owner keys are not published. Coinbase reserve custody, institutional branding and a code audit do not attest those role holders. User/legal wallet restrictions do not bind operational controller keys. Preserve typed questions and existing adverse powers; offchain custody is not inferable from no-code EOAs."
+    },
+    {
+      "_order": 1006,
+      "id": "uw-oned-gennius-92881206d8d55f9b",
+      "assetId": "oned-gennius",
+      "scope": {
+        "componentKey": "control:mint-meta:oned-gennius:dd3e94e3f6f140caa08f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:153690a726e58c1b490efc83",
+        "source:a3ea91e3d05e80b5af1eb123",
+        "source:2255838702856a319aab076c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ec23b5b1af4cffb296f85468",
+        "surface:fb25d282d6be7e646f2e02e8",
+        "surface:89896927b170322e18e71eee",
+        "surface:4d082014b359a5f95599d3f0",
+        "surface:2f469cb2f6a4e2166c3560a3",
+        "surface:1b0902a3c1c11abd948a9786"
+      ],
+      "rationale": "keyCustody, beneficial signer identity/independence and approval policy for the exact ONED MINT_ROLE, MINT_RATE_LIMIT_ROLE, default-admin and beacon-owner keys are not published. Coinbase reserve custody, institutional branding and a code audit do not attest those role holders. User/legal wallet restrictions do not bind operational controller keys. Preserve typed questions and existing adverse powers; offchain custody is not inferable from no-code EOAs."
+    },
+    {
+      "_order": 2042,
+      "id": "xnd-20261106-oned-gennius-capacity",
+      "assetId": "oned-gennius",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:oned-gennius:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:12:25Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:c09aeb67694da9f2c761f08d",
+        "source:950f86b1608f0bb694bfb50c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d082014b359a5f95599d3f0",
+        "surface:abb7701f16c2c222ad606330"
+      ],
+      "rationale": "Coinbase identifies ONED on Base and documents eligible-account redemption into USDC. The reviewed help page and custom-stablecoin legal terms publish no executable amount/limit, funded facility size or committed completion SLA. Custodied USDC backing and 1:1 entitlement are not redemption capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 92,
+      "id": "source:dcae99ca79b968b2122f4aab",
+      "value": {
+        "url": "https://www.coinbase.com/en-in/oned/proof-of-reserves",
+        "observedAt": "2026-10-03T23:08:04Z",
+        "datumAsOf": null,
+        "location": "ONED reserve dashboard",
+        "excerpt": "ONED is a Custom Stablecoin backed 1:1 by USDC held by Coinbase.",
+        "assertion": "Discloses reserve asset and reserve/supply comparison, not ledger reconciliation process."
+      }
+    },
+    {
+      "_order": 93,
+      "id": "source:7c0af42bcf424dc252a060ba",
+      "value": {
+        "url": "https://www.coinbase.com/legal/user_agreement/united_states",
+        "observedAt": "2026-10-03T23:08:06Z",
+        "datumAsOf": null,
+        "location": "Appendix 4 sections 13.1–13.4",
+        "excerpt": "The Reserve Asset backing a CCS is held by Coinbase as a custodial asset for the benefit of holders of such CCS, and ownership of and title to these assets shall remain with the holders and not transfer to Coinbase.",
+        "assertion": "Custom stablecoin liability and custody terms do not specify complete financial reconciliation cadence."
+      }
+    },
+    {
+      "_order": 94,
+      "id": "source:e0c647f5a8b7877225577408",
+      "value": {
+        "url": "https://www.coinbase.com/legal/licenses",
+        "observedAt": "2026-10-03T23:08:08Z",
+        "datumAsOf": null,
+        "location": "Licenses and disclosures",
+        "excerpt": "Coinbase, Inc. is licensed in the following US jurisdictions:",
+        "assertion": "Nearby legal-entity licences exist; generic Coinbase licences do not identify the ONED-specific prudential issuer regime."
+      }
+    },
+    {
+      "_order": 95,
+      "id": "source:bc9227325110ac7df6e277b0",
+      "value": {
+        "url": "https://www.coinbase.com/legal/user_agreement/united_states",
+        "observedAt": "2026-10-03T23:08:06Z",
+        "datumAsOf": null,
+        "location": "Appendix 4 sections 13.1–13.4",
+        "excerpt": "certain Digital Assets that are issued by Coinbase or its affiliates but bear the branding of third-party partners",
+        "assertion": "CCS issued by Coinbase or affiliates; no ONED-specific licensed entity/regulator is named."
+      }
+    },
+    {
+      "_order": 96,
+      "id": "source:2184ea18da52f14ecf5d819f",
+      "value": {
+        "url": "https://www.coinbase.com/legal/user_agreement/united_states",
+        "observedAt": "2026-10-15T11:03:18Z",
+        "datumAsOf": null,
+        "location": "Appendix 4 sections 13.1–13.4",
+        "excerpt": "Requests to redeem CCS (which, for the avoidance of doubt, will result in Coinbase converting such CCS and depositing the corresponding Reserve Asset to your Digital Asset Wallet on a 1:1 basis, minus any Coinbase fees) may not be processed immediately.",
+        "assertion": "CCS custody and redemption restrictions provide no bounded completion maximum."
+      }
+    },
+    {
+      "_order": 97,
+      "id": "source:11fa7e873662caa85135e014",
+      "value": {
+        "url": "https://www.coinbase.com/en-in/oned/proof-of-reserves",
+        "observedAt": "2026-10-15T11:03:18Z",
+        "datumAsOf": null,
+        "location": "ONED reserve dashboard",
+        "excerpt": "ONED is a Custom Stablecoin backed 1:1 by USDC held by Coinbase.",
+        "assertion": "Identifies USDC backing but supplies no entire-position availability horizon."
+      }
+    },
+    {
+      "_order": 1051,
+      "id": "source:153690a726e58c1b490efc83",
+      "value": {
+        "url": "https://oned.global/#/end-user-terms-and-conditions",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Upgrades and Freezes",
+        "excerpt": "The operator of the ONED smart contract reserves the right to “block” certain blockchain addresses and freeze ONED",
+        "assertion": "Terms disclose operator powers without naming custody/signing safeguards of ONED minter, rate-limit admin, default admin or beacon owner."
+      }
+    },
+    {
+      "_order": 1052,
+      "id": "source:a3ea91e3d05e80b5af1eb123",
+      "value": {
+        "url": "https://help.coinbase.com/en/coinbase/getting-started/crypto-education/cb-custom-stablecoins",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Coinbase Custom Stablecoins",
+        "excerpt": "Coinbase Custom Stablecoins are partner-branded tokens, backed 1:1 by USDC held in custody by Coinbase.",
+        "assertion": "Reserve custody is distinct from custody of the four identified ONED privileged signing keys."
+      }
+    },
+    {
+      "_order": 1053,
+      "id": "source:2255838702856a319aab076c",
+      "value": {
+        "url": "https://raw.githubusercontent.com/coinbase/custom-stablecoin/main/audits/cantina_coinbase_custom_stablecoin_mar2026.pdf",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": "2026-04-07",
+        "location": "Security Review Summary / scope",
+        "excerpt": "From Mar 30th to Apr 2nd the Cantina team conducted a review of custom-stablecoin on commit hash 8d1bee02.",
+        "assertion": "This is a Solidity code review, not an ONED controller-specific operational key-custody attestation."
+      }
+    },
+    {
+      "_order": 2789,
+      "id": "source:c09aeb67694da9f2c761f08d",
+      "value": {
+        "url": "https://help.coinbase.com/en/coinbase/getting-started/crypto-education/cb-custom-stablecoins",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Supported assets and networks; Conversions",
+        "excerpt": "Users convert Custom Stablecoins 1:1 with USDC on Coinbase.",
+        "assertion": "Lists ONED on Base and its Coinbase-account USDC conversion route without a published executable limit or payout facility size."
+      }
+    },
+    {
+      "_order": 2790,
+      "id": "source:950f86b1608f0bb694bfb50c",
+      "value": {
+        "url": "https://www.coinbase.com/legal/user_agreement/united_states",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Appendix 4, Section 13.3.1, Redemption of a CCS",
+        "excerpt": "may not be processed immediately.",
+        "assertion": "Custom-stablecoin redemption requires an eligible account and allows delayed processing without a quantitative capacity or committed completion maximum."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 198,
+      "id": "surface:ec23b5b1af4cffb296f85468",
+      "value": "https://oned.global/"
+    },
+    {
+      "_order": 199,
+      "id": "surface:fb25d282d6be7e646f2e02e8",
+      "value": "https://oned.global/#/end-user-terms-and-conditions"
+    },
+    {
+      "_order": 200,
+      "id": "surface:89896927b170322e18e71eee",
+      "value": "https://tc.oned.global/#/oned"
+    },
+    {
+      "_order": 201,
+      "id": "surface:7a1bd39af8c65476df4c470a",
+      "value": "https://www.coinbase.com/en-in/oned/proof-of-reserves"
+    },
+    {
+      "_order": 202,
+      "id": "surface:abb7701f16c2c222ad606330",
+      "value": "https://www.coinbase.com/legal/user_agreement/united_states"
+    },
+    {
+      "_order": 203,
+      "id": "surface:4cfcc6f9ef9144a6f51ae4b7",
+      "value": "https://docs.cdp.coinbase.com/custom-stablecoins/stablecoin-contract/reference"
+    },
+    {
+      "_order": 204,
+      "id": "surface:c090dde0e947d520722d6aab",
+      "value": "https://github.com/coinbase/custom-stablecoin"
+    },
+    {
+      "_order": 205,
+      "id": "surface:62f6b9bc12912c651c3eb58c",
+      "value": "https://www.coinbase.com/legal/licenses"
+    },
+    {
+      "_order": 207,
+      "id": "surface:4d082014b359a5f95599d3f0",
+      "value": "https://help.coinbase.com/en/coinbase/getting-started/crypto-education/cb-custom-stablecoins"
+    },
+    {
+      "_order": 208,
+      "id": "surface:f5d6db6ce85930bb4870ffe7",
+      "value": "https://oned.global/end-user-terms-and-conditions"
+    },
+    {
+      "_order": 2569,
+      "id": "surface:2f469cb2f6a4e2166c3560a3",
+      "value": "https://docs.cdp.coinbase.com/custom-stablecoins/stablecoin-contract/reference.md"
+    },
+    {
+      "_order": 2570,
+      "id": "surface:1b0902a3c1c11abd948a9786",
+      "value": "https://raw.githubusercontent.com/coinbase/custom-stablecoin/main/audits/cantina_coinbase_custom_stablecoin_mar2026.pdf"
+    }
+  ]
+}

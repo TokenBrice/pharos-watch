@@ -1,0 +1,406 @@
+{
+  "entries": [
+    {
+      "_order": 326,
+      "id": "uw-usda-anzens-d6029bc2b679afc5",
+      "assetId": "usda-anzens",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usda-anzens:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R77)",
+      "sourcesRefs": [
+        "source:a49d165d955ddf8e338f50dc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d11851dc6c4830f46eb6e3f",
+        "surface:70a44a98a30bc9ab2dd39b04",
+        "surface:80a658baa0bc0dc401f05d52"
+      ],
+      "rationale": "USDA-to-final-spendable-USD has no published maximum. Section 12 specifies two business days to Anzens account credit and aims for three business days for withdrawal processing, explicitly variable bank/payment timing and reasonable-efforts qualifications. Foreign account withdrawals use Encryptus. These are intermediate targets, not a final USD settlement guarantee."
+    },
+    {
+      "_order": 327,
+      "id": "w1b01-20261206-usda-anzens-offchain-issuer-exit-cost",
+      "assetId": "usda-anzens",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:usda-anzens:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
+      "sourcesRefs": [
+        "source:38e42e5aef2e7df0296f9236",
+        "source:26f2f8fc7abd8d175c7a135b",
+        "source:d9b3b2f791a214de54cd802d",
+        "source:06fad5e2f42d6a6e6d3501e3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d11851dc6c4830f46eb6e3f",
+        "surface:70a44a98a30bc9ab2dd39b04"
+      ],
+      "rationale": "Live Anzens Terms (revised 2025-04-14) read 2026-12-06 publish wire fees as flat components but no all-in cost ceiling for redemption:usda-anzens:offchain-issuer. Section 15(e) charges USD 30 for a US domestic wire and USD 70 for an international wire, expressly 'subject to change'. Section 15 lists gas, banking, custody, ACH, wire and third-party partner fees that the user must pay and reserves the right to charge flat or percentage service fees; section 15(b) states that a gas fee also applies when burning USDA; section 12 states that network fees vary with congestion and are outside Anzens's control. Redemption credits the Anzens account first and the bank withdrawal is a separate step, so bank-side timing and charges are not bounded by the wire fee. The catalog holds cost open under a bounded-terms-gap and carries no feeBpsMax. The 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
+    },
+    {
+      "_order": 1200,
+      "id": "campaign-lane27-usda-anzens-v9g-d4de8282938c192c",
+      "assetId": "usda-anzens",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:41:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane27Anzens)",
+      "sourcesRefs": [
+        "source:bb601491fb874895835d39d0",
+        "source:20a8073594f8363006677281"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d11851dc6c4830f46eb6e3f",
+        "surface:70a44a98a30bc9ab2dd39b04"
+      ],
+      "rationale": "Current issuer terms name eligible categories without current weights or a dated holdings denominator; the accessible homepage also lacks a composition table. Historical January 2026 report context is preserved, not refreshed. The inaccessible company feed is not treated as evidence of nondisclosure, and a recovered current report could supersede this limited-surface finding. No percentages are invented."
+    },
+    {
+      "_order": 1201,
+      "id": "campaign-lane27-usda-anzens-v9g-360812cfb33e074c",
+      "assetId": "usda-anzens",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:usda-anzens:db2a83cdb7394d19f377",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:usda-anzens:db2a83cdb7394d19f377"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:41:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane27Anzens)",
+      "sourcesRefs": [
+        "source:f26e9a9c6ad7ea4b93b0688b",
+        "source:7ee74361ee84296a9e5d517a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d11851dc6c4830f46eb6e3f",
+        "surface:80a658baa0bc0dc401f05d52"
+      ],
+      "rationale": "The readable issuer terms and technology-provider mint guide do not disclose an independently reproducible authorization/threshold/cap specification for policy fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae456. The existing October 1 pinned policy/reference-config observation remains unchanged: visible key hashes and constructor integers do not certify semantics or close the authority graph. This records the researched documentary omission, not a claim that the policy bytes are unavailable or immutable policy identity is unknown."
+    },
+    {
+      "_order": 1202,
+      "id": "campaign-lane27-usda-anzens-v9g-0e1b3fb6e1d82d62",
+      "assetId": "usda-anzens",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:41:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane27Anzens)",
+      "sourcesRefs": [
+        "source:f26e9a9c6ad7ea4b93b0688b",
+        "source:7ee74361ee84296a9e5d517a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d11851dc6c4830f46eb6e3f",
+        "surface:80a658baa0bc0dc401f05d52"
+      ],
+      "rationale": "The readable issuer terms and technology-provider mint guide do not disclose an independently reproducible authorization/threshold/cap specification for policy fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae456. The existing October 1 pinned policy/reference-config observation remains unchanged: visible key hashes and constructor integers do not certify semantics or close the authority graph. This records the researched documentary omission, not a claim that the policy bytes are unavailable or immutable policy identity is unknown."
+    },
+    {
+      "_order": 2066,
+      "id": "xnd-20261106-usda-anzens-capacity",
+      "assetId": "usda-anzens",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usda-anzens:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:43Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:12552d2affc03378b80b5ad2",
+        "source:66fb963eab13f9b6438368a0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d11851dc6c4830f46eb6e3f",
+        "surface:31dbbe3c3d257effcd390d15"
+      ],
+      "rationale": "Anzens USDA redemption credits the account before a separate USD withdrawal. Terms and issuer risk disclosures publish no route-wide executable payout capacity, committed facility size or completion SLA. The foreign-bank $100,000 threshold is a minimum; reserves and indicative processing times are not capacity. Corridor-specific partner limits found by the analyst have not been reverified and are not adopted."
+    },
+    {
+      "_order": 2096,
+      "id": "nd2-20261106-usda-anzens-mechanism-review-assuranceAndReconciliation-1",
+      "assetId": "usda-anzens",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:e1853d44aeeb0cd2536bbcec",
+        "source:1d6ffcd739d16c122bc2b774",
+        "source:ad61094e40cd443038986418",
+        "source:789203a89bb9ef089dd0d833"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0abb5a38b0b15721b0af52c3",
+        "surface:70a44a98a30bc9ab2dd39b04",
+        "surface:4d11851dc6c4830f46eb6e3f",
+        "surface:127819fc96bbf347802232de"
+      ],
+      "rationale": "The recovered original Network Firm LLP examination identifies Anzens USDA on Cardano and reconciles 8,481,698 USDA with $8,946,628 reserves at May 31, 2026 23:59 UTC, signed June 22. It expressly excludes activity outside that report point. That reporting point is older than the unchanged 100-day assurance budget on November 6. Successfully inspected current issuer homepage/terms and the issuer RSS feed provide backing claims and historical reporting but no current reserve-to-liability examination. This is a bounded current-datum nondisclosure finding on these public surfaces; it is not an adverse opinion or evidence of shortfall."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 385,
+      "id": "source:a49d165d955ddf8e338f50dc",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-10-03T23:16:31Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Sections 12 and 19",
+        "excerpt": "The time it takes for you to receive the funds may vary depending on your chosen withdrawal method and the processing times of your bank or payment provider.",
+        "assertion": "Two business days to account credit and three-day withdrawal aim do not bound final funds receipt."
+      }
+    },
+    {
+      "_order": 1285,
+      "id": "source:bb601491fb874895835d39d0",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-10-09T10:36:53Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 9 Stablecoins",
+        "excerpt": "cash, cash equivalents, U.S. Treasury Bills of different durations, and U.S. Treasury-focused money market funds",
+        "assertion": "The legal reserve categories are disclosed, but this reviewed current issuer surface supplies no dated whole-book allocation, category weights or holdings roster."
+      }
+    },
+    {
+      "_order": 1286,
+      "id": "source:20a8073594f8363006677281",
+      "value": {
+        "url": "https://www.anzens.com/",
+        "observedAt": "2026-10-09T10:36:53Z",
+        "datumAsOf": null,
+        "location": "USDA issuer homepage / FAQ",
+        "excerpt": "Backed By Reserves",
+        "assertion": "The accessible current homepage does not supply a dated full-composition table or reserve allocation weights."
+      }
+    },
+    {
+      "_order": 1287,
+      "id": "source:f26e9a9c6ad7ea4b93b0688b",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-10-09T10:36:53Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Sections 8 and 10 BitGo Trust Account / Minting and Burning",
+        "excerpt": "BitGo Trust is responsible for all final onboarding (including procedures commonly known as “KYC” and “AML”) and execution of transactions involving digital assets.",
+        "assertion": "These issuer terms establish a centralized customer process but do not disclose the USDA Plutus-policy authorization specification, independently reproducible threshold, or cap-change semantics."
+      }
+    },
+    {
+      "_order": 1288,
+      "id": "source:7ee74361ee84296a9e5d517a",
+      "value": {
+        "url": "https://www.emurgo.io/press-news/anzens-is-live-usda-stablecoin-minting-access-is-here-cardano/",
+        "observedAt": "2026-10-09T10:36:53Z",
+        "datumAsOf": "2025-03-21",
+        "location": "How Do I Mint? / Minting Pro Tip",
+        "excerpt": "certain parts of your wallet’s balance (UTXOs) are temporarily locked for verification",
+        "assertion": "The technology provider describes portal minting and intent-UTXO behavior, without a source-bound policy authorization or exhaustive authority/cap specification."
+      }
+    },
+    {
+      "_order": 2832,
+      "id": "source:12552d2affc03378b80b5ad2",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 12, USDA Redemption Processing; USD Withdrawal Processing",
+        "excerpt": "Processing times may vary due to factors beyond our control",
+        "assertion": "Anzens terms separate USDA redemption into account credit from later USD withdrawal, with qualified timings and no route-wide executable amount or funded facility."
+      }
+    },
+    {
+      "_order": 2833,
+      "id": "source:66fb963eab13f9b6438368a0",
+      "value": {
+        "url": "https://www.anzens.com/landing/risk-disclosure",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2025-03-05",
+        "location": "Stablecoin Risks",
+        "excerpt": "your attempt to redeem USDA for fiat currency could be delayed or unsuccessful",
+        "assertion": "Issuer risk disclosure warns that third parties funding USDA redemptions, technical failures and other risks may delay or prevent fiat redemption."
+      }
+    },
+    {
+      "_order": 2973,
+      "id": "source:e1853d44aeeb0cd2536bbcec",
+      "value": {
+        "url": "https://media.licdn.com/dms/document/media/v2/D561FAQHjBb-cNmmw-w/feedshare-document-pdf-analyzed/B56Z723v_nH4AY-/0/1782258271385?e=1795046400&v=beta&t=lMbadaTj_j-yglmIpNmSrt5pY1LbKGjJ13HnioJqUXM",
+        "observedAt": "2026-11-06T21:00:32Z",
+        "datumAsOf": "2026-05-31T23:59:00Z",
+        "location": "PDF pages 2–3; report period and temporal scope",
+        "excerpt": "The USDA Reserves Report refers to the supply of USDA Stablecoin as of May 31, 2026",
+        "assertion": "Original independent examination is tied to May 31, not the November retrieval date."
+      }
+    },
+    {
+      "_order": 2974,
+      "id": "source:1d6ffcd739d16c122bc2b774",
+      "value": {
+        "url": "https://www.anzens.com/",
+        "observedAt": "2026-11-06T21:00:32Z",
+        "datumAsOf": null,
+        "location": "FAQ: How is USDA backed?",
+        "excerpt": "USDA is backed by dollars and dollar equivalents, such as US government treasuries.",
+        "assertion": "Publishes intended backing categories without a current dated reserve-to-liability reconciliation."
+      }
+    },
+    {
+      "_order": 2975,
+      "id": "source:ad61094e40cd443038986418",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-11-06T21:00:32Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 9; revised April 14, 2025",
+        "excerpt": "U.S. Treasury Bills of different durations, and U.S. Treasury-focused money market funds",
+        "assertion": "Terms describe permitted reserves without a current assurance/reconciliation report."
+      }
+    },
+    {
+      "_order": 2976,
+      "id": "source:789203a89bb9ef089dd0d833",
+      "value": {
+        "url": "https://anzensofficial.medium.com/feed",
+        "observedAt": "2026-11-06T21:00:32Z",
+        "datumAsOf": "2026-02-18",
+        "location": "Entire ten-item issuer RSS feed; historical attestation entry",
+        "excerpt": "Anzens Attestation Report: January 2026",
+        "assertion": "The inspected issuer feed lists the January report and no later current-period reserve examination; its accessible coverage is partial."
+      }
+    },
+    {
+      "_order": 3263,
+      "id": "source:38e42e5aef2e7df0296f9236",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 15(e)",
+        "excerpt": "For US Domestic Wire, a Fee of $30 will apply and for International Wire, a Fee of $70 will apply (Please note that this is subject to change.)",
+        "assertion": "The published wire schedule is a flat component expressly subject to change, not a committed all-in ceiling."
+      }
+    },
+    {
+      "_order": 3264,
+      "id": "source:26f2f8fc7abd8d175c7a135b",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 15 (Service Fees)",
+        "excerpt": "During the course of accessing the Website, you may incur various fees including but not limited to gas fees, banking fees, custody fees, Automated Clearing House (ACH) fees, wire payment fees, and third party partner fees.",
+        "assertion": "Gas, banking, custody, ACH and third-party partner fees apply in addition to the wire fee and are not bounded."
+      }
+    },
+    {
+      "_order": 3265,
+      "id": "source:d9b3b2f791a214de54cd802d",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 15(b)",
+        "excerpt": "A gas fee of will also apply when burning USDA.",
+        "assertion": "Burning USDA incurs a variable gas fee with no published amount."
+      }
+    },
+    {
+      "_order": 3266,
+      "id": "source:06fad5e2f42d6a6e6d3501e3",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 12 (Withdrawals), Withdrawal Fees",
+        "excerpt": "Network Fees: Please note that network fees, which are charged by the blockchain network, may apply to your withdrawal transaction. These fees are outside of our control and can vary based on network congestion.",
+        "assertion": "Network fees vary with congestion and are outside the issuer's control, so they cannot be bounded by a published ceiling."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 945,
+      "id": "surface:4d11851dc6c4830f46eb6e3f",
+      "value": "https://www.anzens.com/landing/terms-and-conditions"
+    },
+    {
+      "_order": 946,
+      "id": "surface:70a44a98a30bc9ab2dd39b04",
+      "value": "https://www.anzens.com/"
+    },
+    {
+      "_order": 947,
+      "id": "surface:80a658baa0bc0dc401f05d52",
+      "value": "https://www.emurgo.io/press-news/anzens-is-live-usda-stablecoin-minting-access-is-here-cardano/"
+    },
+    {
+      "_order": 3558,
+      "id": "surface:31dbbe3c3d257effcd390d15",
+      "value": "https://www.anzens.com/landing/risk-disclosure"
+    },
+    {
+      "_order": 3636,
+      "id": "surface:0abb5a38b0b15721b0af52c3",
+      "value": "https://media.licdn.com/dms/document/media/v2/D561FAQHjBb-cNmmw-w/feedshare-document-pdf-analyzed/B56Z723v_nH4AY-/0/1782258271385?e=1795046400&v=beta&t=lMbadaTj_j-yglmIpNmSrt5pY1LbKGjJ13HnioJqUXM"
+    },
+    {
+      "_order": 3637,
+      "id": "surface:127819fc96bbf347802232de",
+      "value": "https://anzensofficial.medium.com/feed"
+    }
+  ]
+}

@@ -427,10 +427,12 @@ function m0SolanaNetwork(missingGlobal = false): AdapterNetworkSpec {
   const addresses = m0SolanaCapture.request.params[0] as string[];
   const captured = new Map(addresses.map((address, i) => [address, m0SolanaCapture.response.result.value[i]] as const));
   const respond = async (request: Request) => {
-    const rpc = await request.json() as { method: string; params: unknown[] };
-    if (rpc.method === "getBlockTime") return { result: m0SolanaCapture.block.timestamp };
+    const rpc = await request.json() as { id?: number; method: string; params: unknown[] };
+    if (rpc.method === "getBlockTime") return { jsonrpc: "2.0", id: rpc.id ?? 2, result: m0SolanaCapture.block.timestamp };
     if (rpc.method !== "getMultipleAccounts") throw new Error(`Unexpected captured Solana RPC: ${rpc.method}`);
     return {
+      jsonrpc: "2.0",
+      id: rpc.id ?? 1,
       result: {
         context: m0SolanaCapture.response.result.context,
         value: (rpc.params[0] as string[]).map((address) =>

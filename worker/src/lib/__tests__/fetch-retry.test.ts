@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { mockFetch, jsonResponse } from "@shared/test-utils/mock-fetch";
 import type * as AbortModule from "../abort";
 import { FetchRequestNotStartedError } from "../abort";
 
@@ -337,10 +337,7 @@ describe("fetchWithRetry", () => {
   });
 
   it("waits on Retry-After before returning passthrough 429 responses", async () => {
-    const rateLimitedResponse = new Response(JSON.stringify({ error: "slow down" }), {
-      status: 429,
-      headers: { "Retry-After": "2" },
-    });
+    const rateLimitedResponse = jsonResponse({ error: "slow down" }, 429, { "Retry-After": "2" });
     sleepWithSignalMock.mockImplementationOnce(async () => {
       expect(rateLimitedResponse.bodyUsed).toBe(true);
     });

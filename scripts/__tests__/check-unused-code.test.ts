@@ -13,7 +13,8 @@ import { createTempRepoTracker } from "./helpers/test-state";
 const CHECKER = resolve(process.cwd(), "scripts/ci/check-unused-code.ts");
 const TSX_LOADER = resolve(process.cwd(), "node_modules/tsx/dist/loader.mjs");
 
-let workspace: string | undefined;
+const unusedFixtures = createTempRepoTracker("pharos-unused-code");
+afterEach(unusedFixtures.cleanup);
 
 /** The scanner resolves aliases from `vitest.config.ts` and audits the allowlist, so fixtures supply both. */
 const SCAFFOLD: Record<string, string> = {
@@ -37,7 +38,7 @@ function writeFixture(
   files: Record<string, string>,
   scaffold: Record<string, string> = SCAFFOLD,
 ): string {
-  workspace = mkdtempSync(join(tmpdir(), "pharos-unused-code-"));
+  const workspace = unusedFixtures.makeRoot();
   for (const [relativePath, contents] of Object.entries({ ...scaffold, ...files })) {
     const absolute = join(workspace, relativePath);
     mkdirSync(resolve(absolute, ".."), { recursive: true });
@@ -125,6 +126,22 @@ describe("check-unused-code export resolution", () => {
 describe("check-unused-code production reachability", () => {
   const minimalScaffold = { "vitest.config.ts": SCAFFOLD["vitest.config.ts"] };
   const skipAudit = ["--skip-allowlist-audit"];
+
+  it("fails on stale headroom and keeps namespace details opt-in", () => {
+    const root = writeFixture({
+      "src/app/page.ts": 'import * as ns from "@/lib/a"; consume(ns);',
+      "src/lib/a.ts": "export const a = 1;",
+    }, minimalScaffold);
+    const scan = (testOnlyExportBaseline: number, ...args: string[]) => scanForUnusedCode({
+      root, testOnlyExportBaseline, argv: [...skipAudit, ...args], io: { out: vi.fn(), err: vi.fn() },
+    });
+    expect(scan(1)).toMatchObject({ status: 1, output: expect.stringContaining("Lower TEST_ONLY_EXPORT_BASELINE") });
+    expect(scan(0).output).not.toContain(" -> ");
+    expect(scan(0, "--verbose").output).toContain("src/app/page.ts -> src/lib/a.ts");
+    expect(JSON.parse(scan(0, "--json").output)).toMatchObject({ status: 0, testOnlyExportCount: 0 });
+    expect(scan(1, "--help")).toMatchObject({ status: 0, output: expect.stringContaining("Usage:") });
+    expect(() => scan(0, "--bogus")).toThrow();
+  });
 
   it("reports test-only modules and exports, narrowed opaque barrels and dead vendored UI", () => {
     // Tests are not consumers: a module whose only importers are test files is

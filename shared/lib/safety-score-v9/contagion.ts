@@ -36,11 +36,6 @@ interface PreparedV9ContagionBaseline {
 
 const dimensions = (asset: V9EvaluatedAsset) => ({ final: asset.trace.finalScore, backing: projectV9EffectiveBackingPillarScore(asset), exit: asset.scoreInput.pillars.exit.score, control: asset.scoreInput.pillars.control.score });
 
-/** A full production-engine rerun. No hypothetical facts or cards escape this boundary. */
-export function evaluateV9ContagionScenario(input: V9ContagionInput, definition: ContagionScenario): V9ContagionScenarioResult {
-  return createV9ContagionScenarioEvaluator(input)(definition);
-}
-
 /** Run-local immutable baseline; each shock still evaluates the complete cohort. */
 export function createV9ContagionScenarioEvaluator(input: V9ContagionInput): (definition: ContagionScenario) => V9ContagionScenarioResult {
   if (!input.publicationGenerationId || input.clock !== input.rawCompileInput.asOfSec) {
@@ -173,17 +168,41 @@ function evaluatePreparedV9ContagionScenario(
     projectEvaluatedUpstream(result) {
       let score = projectV9EffectiveBackingPillarScore(result);
       let inheritableScore = result.trace.inheritableScore;
+      let backingShockLimit: number | null = null;
       for (const shock of scenario.shocks) {
         if (shock.kind !== "score-limit" || shock.assetId !== result.assetId) continue;
         if (shock.dimension === "final" && inheritableScore !== null) {
           // Concentrated collateral reads the premium-free trace, unlike serial edges.
           inheritableScore = Math.min(inheritableScore, shock.limit);
-        } else if (shock.dimension === "backing" && score !== null) {
-          score = Math.min(score, shock.limit);
+        } else if (shock.dimension === "backing") {
+          backingShockLimit = backingShockLimit === null ? shock.limit : Math.min(backingShockLimit, shock.limit);
+          if (score !== null) {
+            score = Math.min(score, shock.limit);
+          }
         }
       }
+      let nextTrace = result.trace;
       if (inheritableScore !== result.trace.inheritableScore) {
-        result = { ...result, trace: { ...result.trace, inheritableScore } };
+        nextTrace = { ...nextTrace, inheritableScore };
+      }
+      if (
+        backingShockLimit !== null &&
+        nextTrace.aggregation?.pricedUnknownPillars.some(
+          (item) => item.pillar === "backing" && backingShockLimit! < item.score,
+        )
+      ) {
+        nextTrace = {
+          ...nextTrace,
+          aggregation: {
+            ...nextTrace.aggregation,
+            pricedUnknownPillars: nextTrace.aggregation.pricedUnknownPillars.map((item) =>
+              item.pillar === "backing" ? { ...item, score: Math.min(item.score, backingShockLimit!) } : item,
+            ),
+          },
+        };
+      }
+      if (nextTrace !== result.trace) {
+        result = { ...result, trace: nextTrace };
       }
       if (score === projectV9EffectiveBackingPillarScore(result)) return result;
       return { ...result, scoreInput: { ...result.scoreInput, pillars: {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import YieldDetailSection from "@/components/yield/yield-detail-section";
@@ -185,9 +186,9 @@ describe("YieldDetailSection", () => {
     mockRankingsQuery({ error: new Error("would retry"), isLoading: true });
     render(<YieldDetailSection stablecoinId={id} />);
     expect(useYieldRankingsMock.mock.calls.every(([, overrides]) => overrides?.enabled === false)).toBe(true);
-    expect(screen.getByText(/Pharos no longer collects new metrics for this asset/)).toBeTruthy();
-    expect(screen.queryByText(/latest ranking snapshot is not available yet/)).toBeNull();
-    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expectText(/Pharos no longer collects new metrics for this asset/);
+    expectNoText(/latest ranking snapshot is not available yet/);
+    expectNoRole("button", { name: /retry/i });
     // The independent historical read stays available to the archive.
     expect(useYieldHistoryMock).toHaveBeenCalledWith(id, { days: 30, mode: "best" });
   });
@@ -195,7 +196,7 @@ describe("YieldDetailSection", () => {
   it("keeps a retained ranking visible on a frozen archive", () => {
     mockRanking({ id: "buck-buck-assets", symbol: "BUCK", name: "BUCK" });
     render(<YieldDetailSection stablecoinId="buck-buck-assets" />);
-    expect(screen.queryByText(/Pharos no longer collects new metrics/)).toBeNull();
+    expectNoText(/Pharos no longer collects new metrics/);
     expect(screen.getByTestId("yield-history-chart")).toBeTruthy();
   });
 
@@ -220,10 +221,10 @@ describe("YieldDetailSection", () => {
     expect(container.textContent).toContain("part of the issuer's own protocol");
     expect(container.textContent).not.toContain("third-party venue");
     // The venue chain reads as a display name, and the slug venue key is not printed.
-    expect(screen.getByText("Ethereum", { selector: "span" })).toBeTruthy();
+    expectText("Ethereum", { selector: "span" });
     expect(container.textContent).not.toContain("Venue: Frankencoin");
-    expect(screen.queryByRole("link", { name: "Warning timeline" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "View yield opportunities" })).toBeNull();
+    expectNoRole("link", { name: "Warning timeline" });
+    expectNoRole("link", { name: "View yield opportunities" });
   });
 
   it("names a third-party venue as an external opportunity", () => {
@@ -239,7 +240,7 @@ describe("YieldDetailSection", () => {
   it("does not invent a destination or missing venue facts", () => {
     mockRanking({ yieldSource: "No published URL", yieldSourceUrl: null, sourceRole: "external-opportunity", sourceRisk: null });
     const { container } = renderUsdn();
-    expect(screen.queryByRole("link", { name: "No published URL" })).toBeNull();
+    expectNoRole("link", { name: "No published URL" });
     const identity = screen.getAllByText("No published URL").find((node) => !node.closest("details"));
     expect(identity?.closest("a")).toBeNull();
     expect(container.textContent).not.toContain("APY from depositing");
@@ -248,7 +249,7 @@ describe("YieldDetailSection", () => {
   it("keeps retained ranking visible without a reader notice after a failed refresh (ADR-42)", () => {
     mockRankingsQuery({ data: makeYieldDetailResponse([makeRanking()]), error: new Error("refresh failed") });
     renderUsdn();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
     expect(screen.getByTestId("yield-history-chart")).toBeTruthy();
   });
 
@@ -265,7 +266,7 @@ describe("YieldDetailSection", () => {
   ])("keeps %s out of the reader notice (ADR-42)", (_label, meta) => {
     mockRankings([makeRanking()], meta as ApiMeta);
     renderUsdn();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
     expect(document.body.textContent).not.toContain("safety-identity-missing");
   });
 
@@ -285,21 +286,21 @@ describe("YieldDetailSection", () => {
       data: undefined, meta: null, error: null, isLoading: true, dataUpdatedAt: 0, refetch: vi.fn(),
     });
     const { rerender } = renderUsdn();
-    expect(screen.queryByText(/Not enough data to attribute/)).toBeNull();
+    expectNoText(/Not enough data to attribute/);
 
     useYieldHistoryMock.mockReturnValue({
       data: undefined, meta: null, error: new Error("history failed"), isLoading: false, dataUpdatedAt: 0, refetch: vi.fn(),
     });
     rerender(usdn());
-    expect(screen.queryByText(/Not enough data to attribute/)).toBeNull();
-    expect(screen.queryByText("history failed")).toBeNull();
+    expectNoText(/Not enough data to attribute/);
+    expectNoText("history failed");
   });
 
   it("gates price appreciation explanation on the published calculation mode", () => {
     const row = makeRanking({ sourceRole: "fallback-proxy", provenance: makeYieldProvenance({ calculationMode: "benchmark-model", scoreQualification: "estimated" }) });
     mockRankings([row]);
     const { rerender } = renderUsdn();
-    expect(screen.queryByText(/not a quoted deposit rate/)).toBeNull();
+    expectNoText(/not a quoted deposit rate/);
     mockRankings([{ ...row, provenance: makeYieldProvenance({ calculationMode: "price-return", scoreQualification: "estimated" }) }]);
     rerender(usdn());
     expect(screen.getByText(/not a quoted deposit rate/).closest("details")).toBeNull();
@@ -338,7 +339,7 @@ describe("YieldDetailSection", () => {
     expect(labels()).toEqual(["Unknown TVL", "Zero TVL", "Small TVL", "Large TVL"]);
     fireEvent.click(within(table).getByRole("button", { name: "Sort alternate sources by APY 30d ascending" }));
     expect(labels()).toEqual(["Large TVL", "Small TVL", "Zero TVL", "Unknown TVL"]);
-    expect(screen.queryByRole("button", { name: /Show .* more source/ })).toBeNull();
+    expectNoRole("button", { name: /Show .* more source/ });
   });
 
   it("reads a native alternate with no venue TVL as Native, not unknown or a dash", () => {
@@ -398,7 +399,7 @@ describe("YieldDetailSection", () => {
     const { container } = renderUsdn();
     expect(screen.getByText("Not yield from simply holding USDN.").closest("details")).toBeNull();
     expect(container.textContent).not.toMatch(/· (Ethereum|ethereum)/);
-    expect(screen.queryByText(/APY from depositing/)).toBeNull();
+    expectNoText(/APY from depositing/);
   });
 
   it("separates a benchmark spread from its negative reference level", () => {
@@ -406,7 +407,7 @@ describe("YieldDetailSection", () => {
     renderUsdn();
     expect(screen.getByLabelText(/3.55 pp above CHF 3M compounded SARON \(-0.05%\)/).textContent?.replace(/\s+/g, " ")).toContain("+3.55 pp");
     // The lead sentence spells the spread unit out; a move up carries the glyph and the up tone.
-    expect(screen.getByText(/APY over 30 days, 3\.55 percentage points above CHF 3M compounded SARON \(-0\.05%\)\./)).toBeTruthy();
+    expectText(/APY over 30 days, 3\.55 percentage points above CHF 3M compounded SARON \(-0\.05%\)\./);
     expect(screen.getByLabelText(/3.55 pp above/).textContent).toContain("▲");
     expect(screen.getByLabelText(/3.55 pp above/).className).toContain("text-green-700");
   });
@@ -432,7 +433,7 @@ describe("YieldDetailSection", () => {
     renderUsdn();
     const unavailableScore = screen.getByLabelText(/Pharos Yield Score unavailable:.*opportunity.*missing/i);
     expect(unavailableScore.closest("details")).toBeNull();
-    expect(screen.queryByRole("group", { name: "PYS breakdown" })).toBeNull();
+    expectNoRole("group", { name: "PYS breakdown" });
   });
 
   it("withdraws delivery-only PYS at the batch deadline without a refetch", () => {
@@ -454,12 +455,12 @@ describe("YieldDetailSection", () => {
       } }) });
       renderUsdn();
       act(() => vi.advanceTimersByTime(1999));
-      expect(screen.getByLabelText(/Pharos Yield Score 64 out of 100/)).toBeTruthy();
-      expect(screen.getByText("Partial evidence")).toBeTruthy();
+      expectLabel(/Pharos Yield Score 64 out of 100/);
+      expectText("Partial evidence");
       act(() => vi.advanceTimersByTime(1));
-      expect(screen.getByLabelText(/Pharos Yield Score unavailable:.*scoring freshness window/i)).toBeTruthy();
-      expect(screen.getByText("Not rated")).toBeTruthy();
-      expect(screen.queryByLabelText(/Pharos Yield Score 64 out of 100/)).toBeNull();
+      expectLabel(/Pharos Yield Score unavailable:.*scoring freshness window/i);
+      expectText("Not rated");
+      expectNoLabel(/Pharos Yield Score 64 out of 100/);
     } finally {
       vi.useRealTimers();
     }
@@ -469,7 +470,7 @@ describe("YieldDetailSection", () => {
     mockRanking({ excessYield: -0.0000596 });
     renderUsdn();
     expect(screen.getByText("+0.00 pp vs benchmark").className).toContain("text-muted-foreground");
-    expect(screen.queryByText("-0.00 pp vs benchmark")).toBeNull();
+    expectNoText("-0.00 pp vs benchmark");
   });
 
   it("shows the unavailable-yet state when a yield-bearing asset has no ranking and no fetch error", () => {
@@ -477,12 +478,10 @@ describe("YieldDetailSection", () => {
 
     renderUsdn();
 
-    expect(
-      screen.getByText(
+    expectText(
         "Yield tracking is expected for this stablecoin, but the latest ranking snapshot is not available yet.",
-      ),
-    ).toBeTruthy();
-    expect(screen.queryByRole("status")).toBeNull();
+      );
+    expectNoRole("status");
   });
 
   it("shows the error notice when the ranking fetch fails for a tracked yield-bearing asset", () => {
@@ -490,8 +489,8 @@ describe("YieldDetailSection", () => {
 
     renderUsdn();
 
-    expect(screen.getByRole("status")).toBeTruthy();
-    expect(screen.getByText("yield rankings failed")).toBeTruthy();
+    expectRole("status");
+    expectText("yield rankings failed");
   });
 
   it("renders source-risk penalty in the PYS breakdown", () => {
@@ -501,7 +500,7 @@ describe("YieldDetailSection", () => {
 
     const { container } = renderUsdn();
 
-    expect(screen.getByText(/source-risk penalty/i)).toBeTruthy();
+    expectText(/source-risk penalty/i);
     expect(container.textContent ?? "").toContain("2.00×");
   });
 
@@ -516,7 +515,7 @@ describe("YieldDetailSection", () => {
       const { container } = renderUsdn();
       expect(screen.getAllByText("Not rated").length).toBeGreaterThan(0);
       expect(container.textContent).not.toMatch(/This estimated PYS|uses the conservative 40-point/);
-      expect(screen.getByLabelText(/Pharos Yield Score unavailable/)).toBeTruthy();
+      expectLabel(/Pharos Yield Score unavailable/);
     },
   );
 
@@ -528,8 +527,8 @@ describe("YieldDetailSection", () => {
       provenance: makeYieldProvenance({ scoreQualification: "NR", usedDefaultSafety: true }),
     });
     const { container } = render(<YieldDetailSection stablecoinId="buidl-blackrock" />);
-    expect(screen.getByText("Not graded")).toBeTruthy();
-    expect(screen.getByText("Not graded · tokenized fund")).toBeTruthy();
+    expectText("Not graded");
+    expectText("Not graded · tokenized fund");
     expect(container.textContent).not.toContain("Default safety inputs");
     expect(container.textContent).not.toContain("Safety Unrated");
   });
@@ -539,9 +538,9 @@ describe("YieldDetailSection", () => {
 
     renderUsdn();
 
-    expect(screen.getByText("Movement vs last publication")).toBeTruthy();
-    expect(screen.getByText("Current movement unavailable")).toBeTruthy();
-    expect(screen.queryByText("Stable: no movement since last publication.")).toBeNull();
+    expectText("Movement vs last publication");
+    expectText("Current movement unavailable");
+    expectNoText("Stable: no movement since last publication.");
   });
 
   it("renders stable for an explicitly unchanged publication comparison", () => {
@@ -551,7 +550,7 @@ describe("YieldDetailSection", () => {
 
     renderUsdn();
 
-    expect(screen.getByText("Stable: no movement since last publication.")).toBeTruthy();
+    expectText("Stable: no movement since last publication.");
   });
 
   it("withdraws cached movement when an unreturned peer's evidence expires", () => {
@@ -566,11 +565,11 @@ describe("YieldDetailSection", () => {
       mockRankingsQuery({ data });
       renderUsdn();
       act(() => vi.advanceTimersByTime(1999));
-      expect(screen.getByText("Stable: no movement since last publication.")).toBeTruthy();
+      expectText("Stable: no movement since last publication.");
       act(() => vi.advanceTimersByTime(1));
-      expect(screen.queryByText("Stable: no movement since last publication.")).toBeNull();
-      expect(screen.getByText("Current movement unavailable")).toBeTruthy();
-      expect(screen.getByLabelText(/Pharos Yield Score 72 out of 100/)).toBeTruthy();
+      expectNoText("Stable: no movement since last publication.");
+      expectText("Current movement unavailable");
+      expectLabel(/Pharos Yield Score 72 out of 100/);
     } finally {
       vi.useRealTimers();
     }
@@ -599,7 +598,7 @@ describe("YieldDetailSection", () => {
 
     const { container } = renderUsdn();
 
-    expect(screen.getByText("Movement vs last publication")).toBeTruthy();
+    expectText("Movement vs last publication");
     // Arrow + signed delta together: "▲ +3 places"
     expect(container.textContent ?? "").toMatch(/▲\s*\+3 places/);
     expect(container.textContent ?? "").toMatch(/\+4\.50\s+PYS/);

@@ -1,0 +1,380 @@
+{
+  "entries": [
+    {
+      "_order": 727,
+      "id": "uw-acred-apollo-securitize-895cf1a1ba7376ee",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:52:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:3fb5bcc586301e5e70dbf85d",
+        "source:1c9a9d13ef94efe1c5790444"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6abf615ae7f50f6969f8e6c",
+        "surface:91abd6f91a32dd7223eb8259",
+        "surface:de1811bee11eb4b99a179e4a",
+        "surface:dbd46e2837cdff9ab7362a7a",
+        "surface:4a2ee0793fe152070c76f58b",
+        "surface:bc1845452630f72b7e9eb6b2"
+      ],
+      "rationale": "No public whole-feeder supply-to-backing reconciliation procedure/cadence was located across exact-token launch, rendered offering, administrator material, DS-token integration and exact-feeder SEC filing index. Publicly disclosed daily AUM/NAV, transfer-agent records and parent Apollo fund accounts do not cover all on/offchain ACRED liabilities/mint-burn movements on a common clock. SEC reader returned issuer indexes, not claimed document text; no unsupported SEC financial finding is asserted."
+    },
+    {
+      "_order": 728,
+      "id": "uw-acred-apollo-securitize-23b47c791aef1f5b",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9b5a4f74be2a8a446477a5c1",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:52:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:04091bb3491a76e10f0752d6",
+        "source:80fbcb02afc4c5d061a75273"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6abf615ae7f50f6969f8e6c",
+        "surface:91abd6f91a32dd7223eb8259",
+        "surface:de1811bee11eb4b99a179e4a",
+        "surface:1cfec3489a0ca2ae7be65ce3"
+      ],
+      "rationale": "No finite contractual maturityDaysMax is published for the Apollo fund-share reserve claim in the exact feeder launch/offering and public filing index. Current rendered offering confirms quarterly redemptions, not a share maturity date. Underlying credit maturity schedules, feeder annual NAV performance and the parent fund's inception cannot supply that scalar. The open-ended share claim is not treated as zero-day cash."
+    },
+    {
+      "_order": 839,
+      "id": "uw-acred-apollo-securitize-1a30db3ee6d9bef1",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:acred-apollo-securitize:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:29:12Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R41)",
+      "sourcesRefs": [
+        "source:e7f070e35c55cce32d1fafcc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:91abd6f91a32dd7223eb8259",
+        "surface:f6abf615ae7f50f6969f8e6c",
+        "surface:2f341c6f6a373bfec411d92d",
+        "surface:988432dfce05a25d2517cdeb",
+        "surface:8a13ef8e479bbc0376017a59",
+        "surface:52efaffe88a81f70ef3fd7c5",
+        "surface:3561a9f0ce4d4cf76236b9d0",
+        "surface:de1811bee11eb4b99a179e4a"
+      ],
+      "rationale": "No ACRED-specific end-to-end maximum settlement time is published for the issuer queue to delivered USDC/USDG. The rendered offering lists quarterly frequency and monthly redemptions during a quarterly notice period, then expressly says full redemptions are not guaranteed and may be delayed. Client-rendered transfer-agent and broker terms contain no ACRED completion SLA. The SEC reader exposed the exact feeder filing index, not filing text; no filing-based timing claim is made. Underlying Apollo repurchase rules cannot guarantee this feeder's final payout."
+    },
+    {
+      "_order": 1714,
+      "id": "rs2-009-acred-solana-deployment-control-20261030",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:acred-apollo-securitize:304fae0405987dbe982e",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:acred-apollo-securitize:304fae0405987dbe982e"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:ece35c53a4063f3a84b34667",
+        "source:a5479a36df0c2bd8ed7e7149"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:574c5cd8b8ffdef5b24f40ce",
+        "surface:91abd6f91a32dd7223eb8259"
+      ],
+      "rationale": "The merged Solana control aggregates the issuer signer, Securitize on-ramp issuer PDA, on-ramp admin and shared program upgrade authority. Those identities are authored, but the issuer publishes neither the mint-authority policy behind them nor a deployment-scoped incident disposition; the launch notice and product page contain no control or incident detail. The residual authority/economic semantics are classified as issuer non-disclosure."
+    },
+    {
+      "_order": 1715,
+      "id": "rs2-009-acred-aptos-deployment-control-20261030",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:acred-apollo-securitize:6ceb66b9323272b3535f",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:acred-apollo-securitize:6ceb66b9323272b3535f"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:ece35c53a4063f3a84b34667",
+        "source:a5479a36df0c2bd8ed7e7149"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:574c5cd8b8ffdef5b24f40ce",
+        "surface:91abd6f91a32dd7223eb8259"
+      ],
+      "rationale": "The merged Aptos control aggregates two issuer EOAs and the master/package owner. The issuer publishes the network presence but no mint-authority policy, capability boundary or deployment-scoped incident disposition for Aptos, so the control's residual economic semantics stay unresolved by disclosure rather than by measurement."
+    },
+    {
+      "_order": 1716,
+      "id": "rs2-009-acred-deployment-controls-20261030",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:ece35c53a4063f3a84b34667",
+        "source:a5479a36df0c2bd8ed7e7149"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:574c5cd8b8ffdef5b24f40ce",
+        "surface:91abd6f91a32dd7223eb8259"
+      ],
+      "rationale": "Eleven controls are authored across seven deployments, but the issuer publishes no deployment-level reconciliation: no incident register, no authority policy behind the issuer EOAs and no complete execution-scope inventory. The component gap is therefore a disclosure gap, not an unmeasured one; no claim about control safety or incident history is implied."
+    },
+    {
+      "_order": 1988,
+      "id": "xnd-20261106-acred-apollo-securitize-capacity",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:acred-apollo-securitize:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:3c852ad6dec5be8d014ded43",
+        "source:63c6b4532cbfd951231f7459"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:91abd6f91a32dd7223eb8259",
+        "surface:574c5cd8b8ffdef5b24f40ce"
+      ],
+      "rationale": "The exact Securitize ACRED feeder advertises quarterly redemptions but pays only after underlying-fund receipts; its footnote also says full redemptions are not guaranteed. The disclosed underlying repurchase percentage does not reserve an ACRED holder allocation. No reviewed surface commits an executable ACRED amount, funded facility or completed-holder-payout deadline; AUM and NAV are not capacity."
+    },
+    {
+      "_order": 2257,
+      "id": "rs2-009-acred-solana-incident-state-20261030",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:acred-apollo-securitize:304fae0405987dbe982e",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:FubtUcvhSCr3VPXEcxouoQjKQ7NWTCzXyECe76B7L3f8",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:ece35c53a4063f3a84b34667",
+        "source:a5479a36df0c2bd8ed7e7149"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:574c5cd8b8ffdef5b24f40ce",
+        "surface:91abd6f91a32dd7223eb8259"
+      ],
+      "rationale": "The Solana ACRED lane is identified by the issuer launch announcement (six networks, daily-NAV native redemptions), and its signer/on-ramp controls are authored; what no retrieved issuer surface publishes is a deployment-scoped incident disposition for the Solana representation. The current product page is client-rendered and carries only fund copy. incidentState therefore stays unknown; no clean-control or incident finding is asserted."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 778,
+      "id": "source:3fb5bcc586301e5e70dbf85d",
+      "value": {
+        "url": "https://securitize.io/learn/press/apollo-and-securitize-announce-partnership-and-launch-tokenized-access-to-credit-fund",
+        "observedAt": "2026-10-03T23:52:54Z",
+        "datumAsOf": "2025-01-30",
+        "location": "January 30 2025 launch",
+        "excerpt": "Securitize also serves as ACRED’s digital transfer agent and fund administrator.",
+        "assertion": "Administrator identity and daily NAV are disclosed without common-clock whole-feeder reconciliation."
+      }
+    },
+    {
+      "_order": 779,
+      "id": "source:1c9a9d13ef94efe1c5790444",
+      "value": {
+        "url": "https://securitize.io/primary-market/apollo-diversified-credit-securitize-fund",
+        "observedAt": "2026-10-03T23:52:54Z",
+        "datumAsOf": "2026-10-01",
+        "location": "Fund profile and footnote 1",
+        "excerpt": "AUM is updated daily. As a result, this value may not reflect the actual AUM at a given time.",
+        "assertion": "AUM and 12-month NAV performance are not a reconciliation of all feeder liabilities to holdings."
+      }
+    },
+    {
+      "_order": 780,
+      "id": "source:04091bb3491a76e10f0752d6",
+      "value": {
+        "url": "https://securitize.io/learn/press/apollo-and-securitize-announce-partnership-and-launch-tokenized-access-to-credit-fund",
+        "observedAt": "2026-10-03T23:52:54Z",
+        "datumAsOf": "2025-01-30",
+        "location": "January 30 2025 launch, fund description",
+        "excerpt": "Apollo Diversified Credit Fund is a non-traded, closed-end interval fund",
+        "assertion": "Fund-share claim and periodic repurchases are disclosed, not a finite maturity of the ACRED-held shares."
+      }
+    },
+    {
+      "_order": 781,
+      "id": "source:80fbcb02afc4c5d061a75273",
+      "value": {
+        "url": "https://securitize.io/primary-market/apollo-diversified-credit-securitize-fund",
+        "observedAt": "2026-10-03T23:52:54Z",
+        "datumAsOf": "2026-10-01",
+        "location": "Redemptions",
+        "excerpt": "Frequency: Quarterly",
+        "assertion": "Quarterly repurchase is not maximum share maturity."
+      }
+    },
+    {
+      "_order": 944,
+      "id": "source:e7f070e35c55cce32d1fafcc",
+      "value": {
+        "url": "https://securitize.io/primary-market/apollo-diversified-credit-securitize-fund",
+        "observedAt": "2026-10-05T00:08:31Z",
+        "datumAsOf": null,
+        "location": "Rendered ACRED offering, Redemptions and footnote (7)",
+        "excerpt": "Full redemptions are not guaranteed and may be subject to delays due to market conditions or blockchain settlement mechanics.",
+        "assertion": "The exact ACRED feeder publishes redemption frequency and outputs but expressly withholds guaranteed full completion; it states no end-to-end maximum to delivered USDC/USDG."
+      }
+    },
+    {
+      "_order": 2392,
+      "id": "source:ece35c53a4063f3a84b34667",
+      "value": {
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "observedAt": "2026-10-30T00:00:00Z",
+        "datumAsOf": "2025-01-30",
+        "location": "Launch announcement summary",
+        "excerpt": "ACRED is initially available on the Aptos, Avalanche, Ethereum, Ink, Polygon, and Solana networks ... simplifying the operational process in an all-digital format through Securitize, including native redemptions at a daily net asset value",
+        "assertion": "The issuer's launch announcement names the six networks and daily-NAV native redemptions, but publishes no Solana or Aptos mint authority, issuer-signer policy, program/package upgrade control, execution scope or incident disposition for either deployment."
+      }
+    },
+    {
+      "_order": 2393,
+      "id": "source:a5479a36df0c2bd8ed7e7149",
+      "value": {
+        "url": "https://securitize.io/primary-market/apollo-diversified-credit-securitize-fund",
+        "observedAt": "2026-10-30T00:00:00Z",
+        "datumAsOf": null,
+        "location": "Retrieved product page metadata (client-rendered body)",
+        "excerpt": "Generate a return comprised of both current income and capital appreciation, emphasizing current income with low correlation to the broader markets.",
+        "assertion": "The currently retrievable issuer product surface exposes only fund positioning copy; no controller identity, execution path or incident history is present in the retrieved document for any ACRED deployment."
+      }
+    },
+    {
+      "_order": 2699,
+      "id": "source:3c852ad6dec5be8d014ded43",
+      "value": {
+        "url": "https://securitize.io/primary-market/apollo-diversified-credit-securitize-fund",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "Quarterly Repurchase Schedule, footnote 9",
+        "excerpt": "The Fund will pay repurchase proceeds once funds have been received from the underlying fund.",
+        "assertion": "The ACRED feeder payment depends on receipt from Apollo; quarterly frequency and underlying repurchase percentages do not allocate executable payout capacity to ACRED holders."
+      }
+    },
+    {
+      "_order": 2700,
+      "id": "source:63c6b4532cbfd951231f7459",
+      "value": {
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2025-01-30",
+        "location": "Launch description",
+        "excerpt": "native redemptions at a daily net asset value",
+        "assertion": "Identifies ACRED as Securitize’s feeder into Apollo Diversified Credit Fund and its redemption channel; daily valuation is not a payout-completion commitment."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2051,
+      "id": "surface:f6abf615ae7f50f6969f8e6c",
+      "value": "https://securitize.io/learn/press/apollo-and-securitize-announce-partnership-and-launch-tokenized-access-to-credit-fund"
+    },
+    {
+      "_order": 2052,
+      "id": "surface:91abd6f91a32dd7223eb8259",
+      "value": "https://securitize.io/primary-market/apollo-diversified-credit-securitize-fund"
+    },
+    {
+      "_order": 2053,
+      "id": "surface:de1811bee11eb4b99a179e4a",
+      "value": "https://www.sec.gov/Archives/edgar/data/2056038/000205603825000001/xslFormDX01/primary_doc.xml"
+    },
+    {
+      "_order": 2054,
+      "id": "surface:dbd46e2837cdff9ab7362a7a",
+      "value": "https://www.sec.gov/Archives/edgar/data/2094496/000162828026051182/R41.htm"
+    },
+    {
+      "_order": 2055,
+      "id": "surface:4a2ee0793fe152070c76f58b",
+      "value": "https://raw.githubusercontent.com/securitize-io/securitize-dapp-sample/main/docs/SECURITIZE_SKILL.md"
+    },
+    {
+      "_order": 2056,
+      "id": "surface:bc1845452630f72b7e9eb6b2",
+      "value": "https://securitize.io/institutional-tokenization"
+    },
+    {
+      "_order": 2057,
+      "id": "surface:1cfec3489a0ca2ae7be65ce3",
+      "value": "https://www.apollo.com/ADCF"
+    },
+    {
+      "_order": 2370,
+      "id": "surface:3561a9f0ce4d4cf76236b9d0",
+      "value": "https://public-feed.securitize.io/asset-info?symbol=ACRED"
+    },
+    {
+      "_order": 3322,
+      "id": "surface:574c5cd8b8ffdef5b24f40ce",
+      "value": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx"
+    }
+  ]
+}

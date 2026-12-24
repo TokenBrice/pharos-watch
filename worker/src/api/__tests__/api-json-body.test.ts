@@ -27,6 +27,14 @@ function streamedRequest(chunks: string[], headers: Record<string, string> = {})
   } as RequestInit & { duplex: "half" });
 }
 
+async function expectJsonError(response: unknown, status: number, error: string) {
+  expect(response).toBeInstanceOf(Response);
+  if (response instanceof Response) {
+    expect(response.status).toBe(status);
+    await expect(response.json()).resolves.toEqual({ error });
+  }
+}
+
 describe("parseRequestJsonWithSchema bounded JSON parsing", () => {
   it("formats schema failures and preserves response options", async () => {
     const response = await parseRequestJsonWithSchema(
@@ -82,11 +90,7 @@ describe("parseRequestJsonWithSchema bounded JSON parsing", () => {
       { maxBytes: 64 },
     );
 
-    expect(response).toBeInstanceOf(Response);
-    if (response instanceof Response) {
-      expect(response.status).toBe(400);
-      await expect(response.json()).resolves.toEqual({ error: "Invalid JSON body" });
-    }
+    await expectJsonError(response, 400, "Invalid JSON body");
   });
 
   it("rejects oversized declared Content-Length before reading", async () => {
@@ -102,11 +106,7 @@ describe("parseRequestJsonWithSchema bounded JSON parsing", () => {
       { maxBytes: 64 },
     );
 
-    expect(response).toBeInstanceOf(Response);
-    if (response instanceof Response) {
-      expect(response.status).toBe(413);
-      await expect(response.json()).resolves.toEqual({ error: "Request body too large" });
-    }
+    await expectJsonError(response, 413, "Request body too large");
   });
 
   it("rejects lying-small Content-Length bodies while streaming", async () => {
@@ -116,11 +116,7 @@ describe("parseRequestJsonWithSchema bounded JSON parsing", () => {
       { maxBytes: 64 },
     );
 
-    expect(response).toBeInstanceOf(Response);
-    if (response instanceof Response) {
-      expect(response.status).toBe(413);
-      await expect(response.json()).resolves.toEqual({ error: "Request body too large" });
-    }
+    await expectJsonError(response, 413, "Request body too large");
   });
 
   it("applies the default byte cap when callers do not provide one", async () => {
@@ -129,11 +125,7 @@ describe("parseRequestJsonWithSchema bounded JSON parsing", () => {
       schema,
     );
 
-    expect(response).toBeInstanceOf(Response);
-    if (response instanceof Response) {
-      expect(response.status).toBe(413);
-      await expect(response.json()).resolves.toEqual({ error: "Request body too large" });
-    }
+    await expectJsonError(response, 413, "Request body too large");
   });
 
   it("bounds optional admin JSON bodies", async () => {
@@ -141,10 +133,6 @@ describe("parseRequestJsonWithSchema bounded JSON parsing", () => {
       streamedRequest(['{"pad":"', "x".repeat(DEFAULT_REQUEST_JSON_MAX_BYTES), '"}']),
     );
 
-    expect(response).toBeInstanceOf(Response);
-    if (response instanceof Response) {
-      expect(response.status).toBe(413);
-      await expect(response.json()).resolves.toEqual({ error: "Request body too large" });
-    }
+    await expectJsonError(response, 413, "Request body too large");
   });
 });

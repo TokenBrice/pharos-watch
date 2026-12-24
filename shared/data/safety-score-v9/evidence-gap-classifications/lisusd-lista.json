@@ -1,0 +1,93 @@
+{
+  "entries": [
+    {
+      "_order": 1308,
+      "id": "lane54-lisusd-lista-reserve-composition-20261009",
+      "assetId": "lisusd-lista",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:30:34Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane54Enosys)",
+      "sourcesRefs": [
+        "source:7a5c991dc1d5dcfff2f3618d",
+        "source:e379cd07ada48bf28eb73c9e",
+        "source:ee52e36881d83b1b5dd12896"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4099a0ef46fdaa0af5b89cee",
+        "surface:cf706d961e8a4b25931669e1",
+        "surface:dc7dd0cc98882da46074da36",
+        "surface:7ed73fe4468a54e7d69ebd73"
+      ],
+      "rationale": "Researched issuer contract/oracle/overview surfaces disclose identities and protocol pricing rules but not a complete current market-value composition. Existing selected-slice review explicitly omits unpriced cemBTC/BBTC and unresolved cewBETH strategy claims and uses an unverified sUSDX market assumption. New directory branches prevent treating the September selected census as a current whole book. C is scoped to the missing complete valued composition, not public raw balance availability; oracle parity is not substituted for market-value evidence."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1464,
+      "id": "source:7a5c991dc1d5dcfff2f3618d",
+      "value": {
+        "url": "https://docs.bsc.lista.org/for-developer/collateral-debt-position/smart-contract",
+        "observedAt": "2026-10-09T10:30:34Z",
+        "datumAsOf": null,
+        "location": "CDP contract directory",
+        "excerpt": "GemJoin(BBTC); gemJoin(cemBTC); gemJoin(mCake); gemJoin(mwBETH); gemJoin(USDF); gemJoin(asUSDF)",
+        "assertion": "Issuer discloses collateral and receipt contract identities, not a dated complete valued collateral envelope with all receipt/strategy claims."
+      }
+    },
+    {
+      "_order": 1465,
+      "id": "source:e379cd07ada48bf28eb73c9e",
+      "value": {
+        "url": "https://docs.bsc.lista.org/for-developer/multi-oracle/multi-oracle-standard",
+        "observedAt": "2026-10-09T10:30:34Z",
+        "datumAsOf": null,
+        "location": "BNB Chain standard collateral table",
+        "excerpt": "sUSDX (*For CDP, oracle use USDT’s price); mBTC: same with BTCB",
+        "assertion": "Documented protocol oracle mappings do not independently establish market realizations for every positive receipt or strategy claim. No complete current holding weights are disclosed on this table."
+      }
+    },
+    {
+      "_order": 1466,
+      "id": "source:ee52e36881d83b1b5dd12896",
+      "value": {
+        "url": "https://docs.bsc.lista.org/introduction/collateral-debt-position-lisusd",
+        "observedAt": "2026-10-09T10:30:34Z",
+        "datumAsOf": null,
+        "location": "CDP overview",
+        "excerpt": "users can deposit a variety of Crypto assets (BNB, ETH, Stablecoins, and other cryptocurrencies) as collateral",
+        "assertion": "Mechanism documentation lists eligible classes without current whole-book weights or a reconciled denominator."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2777,
+      "id": "surface:4099a0ef46fdaa0af5b89cee",
+      "value": "https://lista.org/"
+    },
+    {
+      "_order": 2778,
+      "id": "surface:cf706d961e8a4b25931669e1",
+      "value": "https://docs.bsc.lista.org/for-developer/collateral-debt-position/smart-contract"
+    },
+    {
+      "_order": 2779,
+      "id": "surface:dc7dd0cc98882da46074da36",
+      "value": "https://docs.bsc.lista.org/for-developer/multi-oracle/multi-oracle-standard"
+    },
+    {
+      "_order": 2780,
+      "id": "surface:7ed73fe4468a54e7d69ebd73",
+      "value": "https://docs.bsc.lista.org/introduction/collateral-debt-position-lisusd"
+    }
+  ]
+}

@@ -205,6 +205,23 @@ describe("foldPublicIncidents", () => {
       to: "healthy", headline: { state: "operational", title: "Systems operational with notices", affected: ["stablecoin-data"] },
     });
     expect(foldPublicIncidents([notice])).toEqual([]);
+    expect(foldPublicIncidents([], {
+      boundary: { at: NOW - 7200, components: [{ id: "stablecoin-data", state: "degraded", reasons: ["publication-incomplete:asset-scoped"] }] },
+    })).toEqual([]);
+    expect(foldPublicIncidents([], {
+      boundary: {
+        at: NOW - 7200,
+        components: [
+          { id: "stablecoin-data", state: "degraded", reasons: ["publication-incomplete:asset-scoped"] },
+          { id: "yield", state: "delayed", reasons: ["cache-stale:yield"] },
+        ],
+      },
+    })).toEqual([expect.objectContaining({
+      worstState: "delayed",
+      currentState: "delayed",
+      components: [{ id: "yield", worstState: "delayed" }],
+      current: [{ id: "yield", state: "delayed" }],
+    })]);
     const cells = dayCells({
       transitions: [notice], liveComponents: live({ "stablecoin-data": "degraded" }),
       publicHistoryStartedAt: TODAY, componentHistoryStartedAt: allStarted(TODAY), boundary: { at: TODAY, components: [] }, days: 1,
@@ -238,6 +255,11 @@ describe("foldPublicIncidents", () => {
     expect(incidents[0]).toMatchObject({
       resolvedAt: null, startKnown: false, worstState: "outage", currentState: "delayed", current: [{ id: "charts", state: "delayed" }],
     });
+    const boundary = { at: NOW - 7200, components: [{ id: "charts" as const, state: "outage" as const, reasons: [] }] };
+    expect(foldPublicIncidents([row(3, NOW - 600, [])], { boundary })[0]).toMatchObject({
+      startedAt: NOW - 7200, startKnown: false, resolvedAt: NOW - 600, worstState: "outage",
+    });
+    expect(foldPublicIncidents([row(3, NOW - 600, [])], { boundary, truncated: true })).toEqual([]);
   });
 
   it("ignores legacy rows and lists incidents newest first", () => {

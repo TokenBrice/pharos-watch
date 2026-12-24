@@ -30,6 +30,7 @@ import {
 import { deriveDetectionPegRates } from "./reference-policy";
 import { persistActiveNativeEventQuotes } from "../../lib/native-peg-quote-cache";
 
+// The pagers use unary +id to favor the open-event partial index over a historical rowid walk.
 // Page past the admission ceiling so older excess rows can recover too.
 export async function loadOpenEventPages<Row extends { id: number }>(
   statement: D1PreparedStatement, signal?: AbortSignal, ...prefix: number[]
@@ -46,6 +47,11 @@ export async function loadOpenEventPages<Row extends { id: number }>(
     if (!(lastId > afterId)) throw new Error("depeg_events cursor did not advance");
     afterId = lastId;
   }
+}
+
+export function nativePegQuoteRequest(stablecoinId: string) {
+  const meta = PSI_ELIGIBLE_META_BY_ID.get(stablecoinId);
+  return { stablecoinId, geckoId: meta?.geckoId ?? null, pegCurrency: meta?.flags.pegCurrency ?? null };
 }
 
 export async function hydrateDepegDetection(
@@ -66,14 +72,7 @@ export async function hydrateDepegDetection(
   const dexPoolChallengers = await loadDexPoolChallengers(db, POOL_CHALLENGE_MIN_TVL, DEX_FRESHNESS_SEC, now);
   throwIfAborted(signal);
   const nativePegQuotes = await fetchCurrentNativePegQuotes(
-    assets.map((asset) => {
-      const meta = PSI_ELIGIBLE_META_BY_ID.get(asset.id);
-      return {
-        stablecoinId: asset.id,
-        geckoId: meta?.geckoId ?? null,
-        pegCurrency: meta?.flags.pegCurrency ?? null,
-      };
-    }),
+    assets.map((asset) => nativePegQuoteRequest(asset.id)),
     signal,
     coingeckoApiKey,
     undefined,

@@ -11,7 +11,7 @@
  *
  * Two-tier check:
  *
- *   1. Source-level (always run): scan `src/lib/feature-flags.ts` for any
+ *   1. Source-level (always run): scan the feature flags and site session gate for any
  *      dynamic bracket access of `process.env[...]`. This catches the
  *      regression in the source even if no production build is around.
  *
@@ -29,11 +29,11 @@
 import { readFileSync, statSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { collectSourceFiles } from "../lib/source-files.mts";
 import { parseSourceFile } from "../lib/ts-ast.mts";
 
-const FLAGS_SOURCE = "src/lib/feature-flags.ts";
+const FLAGS_SOURCES = ["src/lib/feature-flags.ts", "src/lib/site-session-gate.ts"];
 const CHUNKS_DIR = ".next/static/chunks";
 const FLAG_NAME_RE = /NEXT_PUBLIC_PHAROS_[A-Z_]+/g;
 
@@ -54,16 +54,6 @@ export function runFeatureFlagInlining({
   const stderr: string[] = [];
   let errored = false;
 
-  let sourceFile: ts.SourceFile;
-  try {
-    ({ sourceFile } = parseSourceFile(resolve(cwd, FLAGS_SOURCE)));
-  } catch (err: unknown) {
-    const message = (err instanceof Error ? err.message : String(err))
-      .replaceAll(resolve(cwd, FLAGS_SOURCE), FLAGS_SOURCE);
-    stderr.push(`check-feature-flag-inlining: could not read ${FLAGS_SOURCE}: ${message}\n`);
-    return { status: 1, stdout: stdout.join(""), stderr: stderr.join("") };
-  }
-
   function hasDynamicEnvAccess(node: ts.Node): boolean {
     return (
       ts.isElementAccessExpression(node)
@@ -74,13 +64,25 @@ export function runFeatureFlagInlining({
     ) || ts.forEachChild(node, hasDynamicEnvAccess) === true;
   }
 
-  if (hasDynamicEnvAccess(sourceFile)) {
-    stderr.push(
-      `check-feature-flag-inlining: ${FLAGS_SOURCE} uses dynamic \`process.env[...]\` access.\n` +
-        "Next.js only inlines `process.env.NEXT_PUBLIC_X` (direct dot syntax). Switch to per-flag\n" +
-        "literal reads so the value is replaced at build time.\n",
-    );
-    errored = true;
+  for (const path of FLAGS_SOURCES) {
+    let sourceFile: ts.SourceFile;
+    try {
+      ({ sourceFile } = parseSourceFile(resolve(cwd, path)));
+    } catch (err: unknown) {
+      const message = (err instanceof Error ? err.message : String(err))
+        .replaceAll(resolve(cwd, path), path);
+      stderr.push(`check-feature-flag-inlining: could not read ${path}: ${message}\n`);
+      return { status: 1, stdout: stdout.join(""), stderr: stderr.join("") };
+    }
+
+    if (hasDynamicEnvAccess(sourceFile)) {
+      stderr.push(
+        `check-feature-flag-inlining: ${path} uses dynamic \`process.env[...]\` access.\n` +
+          "Next.js only inlines `process.env.NEXT_PUBLIC_X` (direct dot syntax). Switch to per-flag\n" +
+          "literal reads so the value is replaced at build time.\n",
+      );
+      errored = true;
+    }
   }
 
   // ---------- Tier 2: bundle-level scan (only flags set at script-run) ---
@@ -149,6 +151,8 @@ export function runFeatureFlagInlining({
 }
 
 runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2));
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-feature-flag-inlining.ts")) return;
   const result = runFeatureFlagInlining();
   process.stdout.write(result.stdout);
   process.stderr.write(result.stderr);

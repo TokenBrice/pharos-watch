@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getActiveChainIds } from "@shared/lib/chains";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { buildChainDirectoryJsonLd, buildChainProfileJsonLd } from "@/lib/chain-json-ld";
 import { deploymentCountLabel } from "@/lib/chain-labels";
@@ -29,6 +30,16 @@ describe("getChainDirectoryEntries", () => {
     expect(entries.length).toBeGreaterThan(0);
     for (const entry of entries) {
       expect(entry.deploymentCount).toBe(getChainTrackedDeploymentCount(entry.id));
+    }
+    // Tokenized funds share the registry but are never counted as stablecoin deployments.
+    const withFunds = entries.filter((entry) => getTrackedDeploymentsForChain(entry.id).some((d) => isTokenizedFundId(d.id)));
+    expect(withFunds.length).toBeGreaterThan(0);
+    for (const entry of withFunds) {
+      const funds = getTrackedDeploymentsForChain(entry.id).filter((d) => isTokenizedFundId(d.id));
+      expect(entry.deploymentCount).toBe(
+        ACTIVE_STABLECOINS.flatMap((coin) => coin.contracts ?? []).filter((c) => c.chain === entry.id).length
+          - funds.reduce((sum, d) => sum + d.contractCount, 0),
+      );
     }
   });
 

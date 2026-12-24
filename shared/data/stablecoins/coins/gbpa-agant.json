@@ -36,23 +36,23 @@
   "geckoId": "agant-gbp",
   "proofOfReserves": {
     "type": "attestation",
-    "url": "https://www.nephosgroup.com/wp-content/uploads/2026/11/Final-Agant_GBPA_Proof_of_Reserves_30_October_2026-Signed.pdf",
+    "url": "https://www.nephosgroup.com/wp-content/uploads/2026/12/Final-Agant_GBPA_Proof_of_Reserves_30_November_2026-Signed.pdf",
     "provider": "Nephos Accountants Limited; the report disclaims a formal assurance engagement despite its ISAE 3000 examination opening.",
     "attestorTier": "niche",
     "cadence": "monthly",
     "attestorJurisdiction": "United Kingdom",
     "latestReport": {
-      "periodEnd": "2026-10-30",
-      "publishedAt": "2026-11-04",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-01",
       "assuranceMethod": "attestation",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "GLM reserve renewal 2026-11-19 (stale-composition drain), report period moved in lockstep with the reserves sidecar",
+      "reviewer": "GBPA reserve renewal 2026-12-23, report period moved in lockstep with the reserves sidecar",
       "confidence": "manual-review",
       "sources": [
         {
-          "label": "Nephos GBPA proof-of-reserves report as of October 30, 2026 (signed PDF, published November 4, 2026)",
-          "url": "https://www.nephosgroup.com/wp-content/uploads/2026/11/Final-Agant_GBPA_Proof_of_Reserves_30_October_2026-Signed.pdf"
+          "label": "Nephos GBPA proof-of-reserves report as of November 30, 2026 (signed PDF, published December 1, 2026)",
+          "url": "https://www.nephosgroup.com/wp-content/uploads/2026/12/Final-Agant_GBPA_Proof_of_Reserves_30_November_2026-Signed.pdf"
         }
       ]
     }

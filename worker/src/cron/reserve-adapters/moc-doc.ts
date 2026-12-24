@@ -1,11 +1,10 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { fetchEvmRpcBatch, parseUint256Hex, type EvmRpcBatchCall } from "../../lib/evm-rpc";
 import { decimalNumberFromBigInt, notApplicableFreshnessMetadata, requireOnchainInput, reserveDegradedWarning } from "./helpers";
-import { EIP1967_IMPLEMENTATION_SLOT, implementationAddressFromSlot } from "./onchain-identity";
-import { runAdapterIo } from "./concurrency";
-import type { AdapterContext, AdapterResult } from "./types";
+import { EIP1967_IMPLEMENTATION_SLOT, implementationAddressFromSlot } from "../../lib/reserve-observation/onchain-identity";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
+import type { AdapterFn } from "./types";
 import { PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 const KEY = "moc-doc";
@@ -55,12 +54,7 @@ function header(value: unknown): { number: string; hash: string; timestamp: numb
   return { number: block.number, hash: block.hash, timestamp };
 }
 
-export async function fetchMocDocReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchMocDocReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, KEY);
   if (coin.id !== "doc-money-on-chain" || input.chain !== "rootstock"
     || !coin.contracts?.some((c) => c.chain === "rootstock" && c.address.toLowerCase() === DOC && c.decimals === 18)) {
@@ -198,4 +192,4 @@ export async function fetchMocDocReserves(
       },
     },
   };
-}
+};

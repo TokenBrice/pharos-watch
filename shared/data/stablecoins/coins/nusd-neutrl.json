@@ -8,7 +8,7 @@
     "governance": "centralized-dependent"
   },
   "collateral": "Neutrl describes NUSD as backed by crypto assets, liquid synthetic dollars, and corresponding short futures positions. Its September 17 redemption program uses previously disclosed liquid reserves; a current reconciled full reserve composition has not been verified.",
-  "pegMechanism": "Ordinary minting, redemptions, and other protocol functions were paused in August 2026 for a reserve-liquidity review. On September 17, Neutrl opened a separate fixed-rate redemption program paying USDC and burning redeemed NUSD or sNUSD, expected to remain open until November 14, 2026 subject to applicable terms. Wallet ownership must be verified by an onchain signature before redemption details are displayed. The permissionless-mint/KYC-redemption design in the docs predates the pause and is not evidence of restored par redemption.",
+  "pegMechanism": "Ordinary minting, redemptions, and other protocol functions were paused in August 2026 for a reserve-liquidity review. On September 17, Neutrl opened a separate fixed-rate redemption program paying USDC and burning redeemed NUSD or sNUSD, announced as open until November 14, 2026 subject to applicable terms; the redemption contract was still unpaused and paying redemptions on December 22, 2026. Wallet ownership must be verified by an onchain signature before redemption details are displayed. The permissionless-mint/KYC-redemption design in the docs predates the pause and is not evidence of restored par redemption.",
   "mechanismArchetype": "synthetic-delta-neutral",
   "llamaId": "346",
   "detailProvider": "defillama",

@@ -1,1 +1,1 @@
-../../../.codex/skills/safety-score-curation/SKILL.md
+../../../.agents/skills/safety-score-curation/SKILL.md

@@ -6,7 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --import tsx \"$CLAUDE_PROJECT_DIR\"/scripts/ci/pharos-change-contract.ts --hook=session-start"
+            "command": "node --import tsx \"$CLAUDE_PROJECT_DIR\"/scripts/ci/pharos-change-contract.ts --hook=session-start",
+            "timeout": 10
           }
         ]
       }
@@ -17,7 +18,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --import tsx \"$CLAUDE_PROJECT_DIR\"/scripts/ci/pharos-change-contract.ts --hook=pre-tool-use"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/ci/pharos-hook-fast.mjs --hook=pre-tool-use",
+            "timeout": 5
           }
         ]
       }

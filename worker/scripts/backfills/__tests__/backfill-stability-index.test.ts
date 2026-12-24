@@ -343,6 +343,46 @@ describe("handleBackfillStabilityIndex", () => {
     ).not.toBe(22);
   });
 
+  it("keeps out-of-window rows intact on default rebuilds without explicit startDay/endDay", async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const earliestDay = Math.floor((nowSec - 2 * 86400) / 86400) * 86400;
+    const yesterday = Math.floor((nowSec - 86400) / 86400) * 86400;
+    const preservedBefore = earliestDay - 86400;
+    const preservedAfter = Math.floor(nowSec / 86400) * 86400;
+    const state: CapturedBackfillState = {};
+
+    const db = makeDb({
+      earliest: earliestDay + 3600,
+      supplyRows: [
+        { stablecoin_id: "usdt-tether", snapshot_date: earliestDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
+        { stablecoin_id: "usdt-tether", snapshot_date: yesterday - 7 * 86400, circulating_usd: 100_000_000, price: 0.998 },
+        { stablecoin_id: "usdt-tether", snapshot_date: earliestDay, circulating_usd: 99_000_000, price: 1 },
+        { stablecoin_id: "usdt-tether", snapshot_date: yesterday, circulating_usd: 100_000_000, price: 0.998 },
+      ],
+      stabilityRows: [
+        { computed_at: preservedBefore, score: 11, band: "Stable", methodology_version: "2.0" },
+        { computed_at: earliestDay, score: 22, band: "Stable", methodology_version: "2.0" },
+        { computed_at: yesterday, score: 25, band: "Stable", methodology_version: "2.0" },
+        { computed_at: preservedAfter, score: 33, band: "Stable", methodology_version: "3.0" },
+      ],
+      captureState: state,
+    });
+
+    const res = await callBackfillStabilityIndex({
+      db,
+      trustedAdmin: true,
+      request: makeApiRequest("/api/backfill-stability-index", { method: "POST", adminKey: "secret" }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(state.stabilityRows).toEqual([
+      expect.objectContaining({ computed_at: preservedBefore, score: 11, band: "Stable", methodology_version: "2.0" }),
+      expect.objectContaining({ computed_at: earliestDay, score: 73.2 }),
+      expect.objectContaining({ computed_at: yesterday, score: 73.2 }),
+      expect.objectContaining({ computed_at: preservedAfter, score: 33, band: "Stable", methodology_version: "3.0" }),
+    ]);
+  });
+
   it("preserves an existing row when replay inputs are insufficient for that day", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const targetDay = Math.floor((nowSec - 2 * 86400) / 86400) * 86400;

@@ -146,7 +146,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Celo native EURm is the canonical route; Monad is a Wormhole NTT burn/mint representation. Mento's official NTT configuration sets nominal 500,000 EURm inbound and outbound limits per peer, and the common 4-of-6 migration Safe 0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458 can administer the Celo and Monad NTT manager/transceiver contracts. These are nominal configured limits, not live remaining-capacity reads. The residual Ethereum supply and the separate legacy Polygon row remain legacy Optics-bridged cEUR (token owner is the Optics BridgeRouter, verified on-chain), the Solana supply is legacy Allbridge cEUR (mint authority verified), and Polygon also carries a reviewed issuer-native Mento EURm spoke. Pinned totalSupply reads on 2026-07-21 establish 2,073,193.841739276070272578 unique EURm/cEUR claims: 1,688,715.972819276070272578 in the Celo canonical supply, including the backing of legacy lock-mint representations, plus 384,477.868920000000000000 on the Monad NTT burn-mint deployment; the Polygon Mento spoke adds 47,479.96067519 EURm read on 2026-10-30. Monad remains above the 10% materiality threshold of the combined unique claims, so the chain:monad common-mode exposure stays attributed.",
+    "summary": "Celo native EURm is the canonical route; Monad is a Wormhole NTT burn/mint representation. Mento's official NTT configuration sets nominal 500,000 EURm inbound and outbound limits per peer, and the common 2-of-4 migration Safe 0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458 can administer and upgrade the Celo, Monad and Polygon NTT manager/transceiver contracts. These are nominal configured limits, not live remaining-capacity reads. The residual Ethereum supply and the separate legacy Polygon row remain legacy Optics-bridged cEUR (token owner is the Optics BridgeRouter, verified on-chain), the Solana supply is legacy Allbridge cEUR (mint authority verified), and Polygon also carries a Mento EURm spoke that Wormhole NTT links to Celo as a burn-mint route and that a local ReserveLiquidityStrategy can also mint. Pinned totalSupply reads on 2026-07-21 establish 2,073,193.841739276070272578 unique EURm/cEUR claims: 1,688,715.972819276070272578 in the Celo canonical supply, including the backing of legacy lock-mint representations, plus 384,477.868920000000000000 on the Monad NTT burn-mint deployment; the Polygon Mento spoke adds 47,479.96067519 EURm read on 2026-10-30. As of 2026-12-23, Monad holds about 6% of combined unique claims, below the 10% materiality threshold.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-4 (lead dai-makerdao); SOL-KEYSTONE supply attribution (2026-07-21); Codex boundary correction 2026-08-16",
     "confidence": "verified",
@@ -377,7 +377,7 @@
         "controllerChain": "solana",
         "controllerAddress": "BTb346DSozfTScyDt1q26YLz1Drs1PwBWeSqHBJDF8wW",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Legacy Allbridge cEUR on Solana: SPL mint authority = BTb346DSozfTScyDt1q26YLz1Drs1PwBWeSqHBJDF8wW (getAccountInfo verified at 2026-07-20), the Allbridge mint authority per DefiLlama's route attribution. Pinned getTokenSupply at slot 434385638 on 2026-07-21 returned 7,836.525949759 cEUR, a representation of 0.37799292% of unique claims; it remains within the Celo canonical denominator rather than being counted again.",
+        "reviewNote": "Legacy Allbridge cEUR on Solana: SPL mint authority = BTb346DSozfTScyDt1q26YLz1Drs1PwBWeSqHBJDF8wW (getAccountInfo verified at 2026-07-20), the Allbridge mint authority per DefiLlama's route attribution. Pinned getTokenSupply at slot 434385638 on 2026-07-21 returned 7,836.525949759 cEUR, a representation of 0.37799292% of unique claims; it remains within the Celo canonical denominator rather than being counted again. The mint authority is a single wallet key, not a program-derived address.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-21",
         "observedBlock": 434385638,
@@ -397,23 +397,34 @@
         ],
         "failureDomainKeys": [
           "protocol:allbridge",
-          "contract:solana:BTb346DSozfTScyDt1q26YLz1Drs1PwBWeSqHBJDF8wW"
+          "eoa:solana:BTb346DSozfTScyDt1q26YLz1Drs1PwBWeSqHBJDF8wW"
         ]
       },
       {
         "id": "polygon:0x4d502d735b4c574b487ed641ae87ceae884731c7",
+        "sourceChain": "celo",
         "destinationChain": "polygon",
+        "canonicalChain": "celo",
         "contractAddress": "0x4d502d735b4c574b487ed641ae87ceae884731c7",
-        "protocol": "Mento EURm native Polygon spoke",
-        "issuanceModel": "native-issuance",
-        "routeClass": "native",
-        "riskTier": "single-chain-or-native",
-        "semantics": "native-mint",
-        "scope": "canonical",
+        "protocol": "Mento / Wormhole NTT",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "controllerChain": "polygon",
+        "controllerAddress": "0x5f8a1e50f83f53951b89fc73ead80b27045c67fd",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Mento's analytics API places polygon EURm at this exact address in the live EURm/USDm FPMM pool, and Polygon Blockscout resolves it as Mento Euro (EURm), 18 decimals, 47,479.96067519 supply, a StableTokenSpoke proxy initialized under the same Mento governance Safe that owns canonical Celo EURm (2026-10-30). This is issuer-controlled native minting on Polygon, distinct from the legacy Optics-bridged cEUR row; it is not a representation of Celo supply.",
+        "reviewNote": "At Polygon block 99513373, EURm is minted by the Wormhole NTT manager 0x5f8a1e50f83f53951b89fc73ead80b27045c67fd (burning mode, threshold 1, peered with Celo and Monad) and by the Polygon ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b, so it can carry both bridged and reserve-issued supply. The 2-of-4 Mento Safe owns the token, its ProxyAdmin, the strategy and the manager. This token is distinct from the legacy Optics-bridged cEUR row.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-30",
+        "failureDomainKeys": [
+          "wormhole:ntt:eurm",
+          "contract:polygon:0x5f8a1e50f83f53951b89fc73ead80b27045c67fd",
+          "contract:polygon:0x6467cfca82184657f32f1195f9a26b5578399479",
+          "safe:polygon:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 99513373,
         "sources": [
           {
             "label": "Mento analytics reserve API (polygon EURm and EURm/USDm FPMM, accessed 2026-10-30)",
@@ -428,6 +439,60 @@
             "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x4D502d735B4C574B487Ed641ae87cEaE884731C7"
           }
         ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "ceur-celo-ntt-owner-safe",
+        "label": "Mento Safe: Celo NTT manager owner",
+        "routeRefs": [
+          "celo:0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0x58099b74f4acd642da77b4b7966b4138ec5ba458",
+        "failureDomainKeys": [
+          "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458",
+          "contract:celo:0x5f8a1e50f83f53951b89fc73ead80b27045c67fd"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 4,
+        "safe": {
+          "version": "1.4.1+L2",
+          "threshold": 2,
+          "owners": [
+            "0xb1074d0f9e54763e073c7fdb25b622b4326327cb",
+            "0x95be2b73d313768d3b2dfeeca3213ed0a6434060",
+            "0x6dec25d7be9bf6c6fc302977629f2e801e98611c",
+            "0x628ffa32ab958c5b9ce74d8b81d73f335c3776b0"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
+          "source": "onchain",
+          "observedAt": "2026-12-22",
+          "observedBlock": 86072640
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "This Safe can upgrade the Celo NTT manager. The manager holds a mint role on Celo EURm, so an upgrade is an indirect native mint path with no delay. Celo Governance, not this Safe, owns the Celo token.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86072640,
+        "sources": [
+          {
+            "label": "NTT manager verified implementation",
+            "url": "https://sourcify.dev/#/lookup/0x3bf4c295ae1d395ab3b9c10dd5dfbb5f8ce66cbb"
+          },
+          {
+            "label": "Celo Forno RPC",
+            "url": "https://forno.celo.org"
+          }
+        ],
+        "evidence": "At Celo block 86072640 this Safe no longer owns the Celo EURm token. It still owns the Wormhole NTT manager 0x5f8a1e50f83f53951b89fc73ead80b27045c67fd, which is an authorized Celo EURm minter, and the manager's verified upgrade function is owner-only. The Safe can therefore replace that minter's logic with no timelock. Threshold is 2 of 4, with no modules and a zero guard."
       }
     ]
   }

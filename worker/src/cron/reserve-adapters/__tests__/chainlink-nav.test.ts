@@ -7,6 +7,10 @@ import {
   type ChainlinkNavParams,
 } from "../chainlink-nav-core";
 import {
+  adapterFixture,
+  expectAdapterWarning,
+  expectedSlice,
+  encodeLatestRoundData,
   installAdapterNetwork,
   runAdapter,
   type AdapterNetwork,
@@ -29,10 +33,6 @@ import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-f
 const ORACLE_ADDRESS = "0x74f2199AEb743f68f05943e5715A33EaF2b61f53";
 const TOKEN_ADDRESS = "0x136471a34f6ef19fE571EFFC1CA711fdb8E49f2b";
 
-function encodeUint256Word(value: bigint): string {
-  return value.toString(16).padStart(64, "0");
-}
-
 function makeChainlinkNavConfig(
   overrides: {
     semantics?: "single-asset" | "collateral-mix";
@@ -53,18 +53,6 @@ function makeChainlinkNavConfig(
       ...overrides.params,
     },
   };
-}
-
-function encodeLatestRoundData(args: {
-  roundId: bigint;
-  answer: bigint;
-  startedAt: bigint;
-  updatedAt: bigint;
-  answeredInRound: bigint;
-}): `0x${string}` {
-  return `0x${encodeUint256Word(args.roundId)}${encodeUint256Word(args.answer)}${
-    encodeUint256Word(args.startedAt)
-  }${encodeUint256Word(args.updatedAt)}${encodeUint256Word(args.answeredInRound)}`;
 }
 
 const NAV_COIN = {
@@ -398,19 +386,13 @@ describe("decodeChronicleReadWithAge", () => {
 });
 
 describe("chronicle-nav BUIDL binding", () => {
+  const runBuidl = adapterFixture("chronicle-nav", "buidl-blackrock", NOW_SEC);
+
   it("reads the VAO NAV and aggregates totalSupply across every EVM deployment", async () => {
-    const { result } = await runAdapter("chronicle-nav", "buidl-blackrock", {
-      network: buidlNetwork(),
-      nowSec: NOW_SEC,
-    });
+    const { result } = await runBuidl(buidlNetwork());
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: `chronicle-nav:token:${BUIDL_TOKEN}`,
-        name: "BlackRock BUIDL fund shares",
-        pct: 100,
-        risk: "low",
-      },
+      expectedSlice(`chronicle-nav:token:${BUIDL_TOKEN}`, "BlackRock BUIDL fund shares", 100, "low"),
     ]);
     expect(result.metadata).toMatchObject({
       navPerToken: "1",
@@ -433,21 +415,14 @@ describe("chronicle-nav BUIDL binding", () => {
   });
 
   it("degrades a portfolio-scoped NAV instead of claiming fund-share verification", async () => {
-    const { result } = await runAdapter("chronicle-nav", "buidl-blackrock", {
-      network: buidlNetwork(),
-      nowSec: NOW_SEC,
-      params: { navScope: "portfolio" },
-    });
+    const { result } = await runBuidl(buidlNetwork(), { params: { navScope: "portfolio" } });
 
     expectWarningEffect(result, "nav-portfolio-composition-unverified", "degraded");
     expect(result.metadata?.supplyCoverageComplete).toBe(false);
   });
 
   it("degrades with a partial supply when one chain's totalSupply read fails", async () => {
-    const { result } = await runAdapter("chronicle-nav", "buidl-blackrock", {
-      network: buidlNetwork({ chains: { ...BUIDL_CHAIN_SUPPLIES, "bsc:0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f": null } }),
-      nowSec: NOW_SEC,
-    });
+    const { result } = await runBuidl(buidlNetwork({ chains: { ...BUIDL_CHAIN_SUPPLIES, "bsc:0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f": null } }));
 
     expect(result.metadata?.supplyReadComplete).toBe(false);
     expect(result.metadata?.totalSupplyRaw).toBe(
@@ -457,17 +432,11 @@ describe("chronicle-nav BUIDL binding", () => {
   });
 
   it("rejects a stale VAO age", async () => {
-    await expect(runAdapter("chronicle-nav", "buidl-blackrock", {
-      network: buidlNetwork({ age: NOW_SEC - 345_601 }),
-      nowSec: NOW_SEC,
-    })).rejects.toThrow(/stale/);
+    await expect(runBuidl(buidlNetwork({ age: NOW_SEC - 345_601 }))).rejects.toThrow(/stale/);
   });
 
   it("fails closed when every chain's totalSupply read fails", async () => {
-    await expect(runAdapter("chronicle-nav", "buidl-blackrock", {
-      network: buidlNetwork({ chains: Object.fromEntries(Object.keys(BUIDL_CHAIN_SUPPLIES).map((key) => [key, null])) }),
-      nowSec: NOW_SEC,
-    })).rejects.toThrow(/failed on all/);
+    await expect(runBuidl(buidlNetwork({ chains: Object.fromEntries(Object.keys(BUIDL_CHAIN_SUPPLIES).map((key) => [key, null])) }))).rejects.toThrow(/failed on all/);
   });
 });
 
@@ -592,7 +561,7 @@ describe("adaptDgldGoldMapperState", () => {
     const result = adaptDgldGoldMapperState({ networks: NETWORKS, bars: BARS }, PARAMS);
 
     expect(result.slices).toEqual([
-      { sourceKey: "dgld-gold-mapper:gold", name: PARAMS.label, pct: 100, risk: "very-low" },
+      expectedSlice("dgld-gold-mapper:gold", PARAMS.label, 100, "very-low"),
     ]);
     expect(result.metadata?.totalReserveQuantity).toBeCloseTo(2411.955, 3);
     expect(result.metadata?.supplyTokens).toBeCloseTo(2411.955, 3);
@@ -618,9 +587,7 @@ describe("adaptDgldGoldMapperState", () => {
     const networks = structuredClone(NETWORKS);
     networks[0].gap = { raw, decimal: gap };
     const result = adaptDgldGoldMapperState({ networks, bars: BARS }, PARAMS);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "network-recon-gap", effect: "degraded",
-    }));
+    expectAdapterWarning(result, "network-recon-gap", "degraded");
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 10);
     expect(result.metadata?.totalReserveQuantity).toBeCloseTo(2411.955, 3);
     expect(result.metadata?.supplyTokens).toBeCloseTo(2411.955, 3);
@@ -712,9 +679,7 @@ describe("adaptDgldGoldMapperState", () => {
     const networks = structuredClone(NETWORKS);
     networks[0].reconState = "pending";
     const result = adaptDgldGoldMapperState({ networks, bars: BARS }, PARAMS);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "network-recon-mismatch", effect: "degraded",
-    }));
+    expectAdapterWarning(result, "network-recon-mismatch", "degraded");
   });
 
   it("throws on an unreadable reconCheckedAt", () => {
@@ -758,7 +723,7 @@ describe("adaptMatrixdockFrsState", () => {
     const result = adaptMatrixdockFrsState(STATE, MATRIXDOCK_PARAMS);
 
     expect(result.slices).toEqual([
-      { sourceKey: "matrixdock-frs:silver", name: MATRIXDOCK_PARAMS.label, pct: 100, risk: "medium" },
+      expectedSlice("matrixdock-frs:silver", MATRIXDOCK_PARAMS.label, 100, "medium"),
     ]);
     expect(result.metadata?.totalReserveQuantity).toBeCloseTo(72_927, 6);
     expect(result.metadata?.supplyTokens).toBeCloseTo(73_032.046081582, 6);

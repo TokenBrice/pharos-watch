@@ -4,22 +4,22 @@ import {
 } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import type { RedemptionRouteStatus } from "@shared/types/redemption";
 import { encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import { decodeAbiWordAt, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { validateDecimals } from "./slice-math";
+import { wholeSlice, validateDecimals } from "./slice-math";
 import {
   buildCoverageShortfallWarnings,
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
-  makeOnchainCallers,
+  bindAdapterCalls,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   reserveDegradedWarning,
   reserveInfoWarning,
 } from "./helpers";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 
 const ADAPTER = "escrow-balance";
 const MAX_MULTI_READS = 16;
@@ -31,12 +31,7 @@ type EscrowBalanceMultiParams = Extract<EscrowBalanceParams, { reads: unknown }>
 function readSlice(params: EscrowBalanceParams): ReserveSlice {
   const escrowContract = "reads" in params ? params.reads[0]!.contract : params.contract;
   return {
-    sourceKey: `escrow-balance:${escrowContract.toLowerCase()}`,
-    name: params.slice.name,
-    pct: 100,
-    risk: params.slice.risk,
-    ...(params.slice.coinId ? { coinId: params.slice.coinId } : {}),
-    ...(params.slice.depType ? { depType: params.slice.depType } : {}),
+    ...wholeSlice(`escrow-balance:${escrowContract.toLowerCase()}`, params.slice),
     ...(params.slice.blacklistable != null ? { blacklistable: params.slice.blacklistable } : {}),
   };
 }
@@ -53,7 +48,7 @@ function parseFirstUint256Word(result: string | null): bigint | null {
 async function fetchMultiReadCapacity(
   coin: ReserveAdapterCoin,
   params: EscrowBalanceMultiParams,
-  onchain: ReturnType<typeof makeOnchainCallers>,
+  onchain: ReturnType<typeof bindAdapterCalls>,
 ): Promise<{
   capacityRaw: string[];
   capacityUsd: number;
@@ -141,7 +136,7 @@ async function fetchMultiReadCapacity(
 
 async function readRedemptionFeeBps(
   params: EscrowBalanceParams,
-  onchain: ReturnType<typeof makeOnchainCallers>,
+  onchain: ReturnType<typeof bindAdapterCalls>,
   coinId: string,
 ): Promise<{ feeBps?: number; warnings: LiveReserveWarning[] }> {
   if (!params.redemptionFee) return { warnings: [] };
@@ -197,21 +192,11 @@ function compareEscrowSupply(balanceUsd: number, supplyUsd: number | undefined) 
  * identity check fails. Contracts are config-owned rather than resolved from
  * the coin's deployments because the payout state can live elsewhere.
  */
-export async function fetchEscrowBalanceReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchEscrowBalanceReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER);
   const params = parseLiveReserveAdapterParams(ADAPTER, config.params);
 
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx);
 
   let supplyUsd: number | undefined;
   if (params.compareToCoinSupply) {
@@ -225,69 +210,37 @@ export async function fetchEscrowBalanceReserves(
     supplyUsd = decimalNumberFromBigInt(supplyRaw, decimals);
   }
 
+  let routeStatus: RedemptionRouteStatus = "unknown";
+  let routeStatusReason: string | undefined;
+  let observedPause: boolean;
+  let escrowBalanceUsd: number;
+  let observation: { contractAddresses: string[]; escrowBalanceReadCount: number; escrowBalancesRaw: string[] }
+    | { contractAddress: string; escrowBalanceRaw: string };
   if ("reads" in params) {
     const multiRead = await fetchMultiReadCapacity(coin, params, onchain);
-    const fee = await readRedemptionFeeBps(params, onchain, coin.id);
-    const contractAddresses = [...new Set(params.reads.map((read) => read.contract))];
-    const comparison = compareEscrowSupply(multiRead.capacityUsd, supplyUsd);
-    const warnings = [...comparison.warnings, ...fee.warnings];
-
-    return {
-      slices: [readSlice(params)],
-      ...(warnings.length > 0 ? { warnings } : {}),
-      metadata: {
-        ...notApplicableFreshnessMetadata({ proofKind: "escrow-balance-view" }),
-        chain: input.chain,
-        contractAddresses,
-        escrowBalanceReadCount: params.reads.length,
-        escrowBalancesRaw: multiRead.capacityRaw,
-        escrowBalanceUsd: multiRead.capacityUsd,
-        ...comparison.metadata,
-        ...buildRedemptionSnapshotMetadata({
-          capacityUsd: multiRead.routeStatus === "paused" ? 0 : comparison.capacityUsd,
-          ...(comparison.capacityRatioOfSupply != null ? {
-            capacityRatioOfSupply: multiRead.routeStatus === "paused" ? 0 : comparison.capacityRatioOfSupply,
-          } : {}),
-          capacityKind: supplyUsd == null ? "live-direct" : "live-direct-bounded",
-          freshnessKind: "same-run-onchain",
-          routeStatus: multiRead.routeStatus,
-          ...(params.pauseCheck
-            ? { routeStatusSource: "onchain" as const, routeObserved: true as const }
-            : { routeStatusSource: "static-config" as const }),
-          routeStatusReason: multiRead.routeStatusReason,
-          ...(fee.feeBps != null ? { feeBps: fee.feeBps } : {}),
-          ...(params.holderEligibility ? { holderEligibility: params.holderEligibility } : {}),
-          ...(params.settlementDelaySec != null
-            ? { settlementDelaySec: params.settlementDelaySec }
-            : {}),
-          ...(params.redemptionOutputAssetKey
-            ? { outputAssetKeys: [params.redemptionOutputAssetKey] }
-            : {}),
-          sourceUrls: params.sourceUrls,
-        }),
-      },
+    escrowBalanceUsd = multiRead.capacityUsd;
+    routeStatus = multiRead.routeStatus;
+    routeStatusReason = multiRead.routeStatusReason;
+    observedPause = !!params.pauseCheck;
+    observation = {
+      contractAddresses: [...new Set(params.reads.map((read) => read.contract))],
+      escrowBalanceReadCount: params.reads.length,
+      escrowBalancesRaw: multiRead.capacityRaw,
     };
-  }
-
-  const escrowBalanceRaw = await onchain.uint256(
-    params.contract,
-    encodeSelectorCall(params.selector, params.args),
-  );
-  if (escrowBalanceRaw == null) {
-    throw new Error(`${ADAPTER}: escrow balance call failed for ${coin.id}`);
-  }
-
-  let routeStatus: RedemptionRouteStatus = "unknown";
-  if (params.pausedSelector) {
-    const pausedRaw = await onchain.uint256(params.contract, params.pausedSelector);
-    if (pausedRaw == null) {
-      throw new Error(`${ADAPTER}: pause check failed for ${coin.id}`);
+  } else {
+    const raw = await onchain.uint256(params.contract, encodeSelectorCall(params.selector, params.args));
+    if (raw == null) throw new Error(`${ADAPTER}: escrow balance call failed for ${coin.id}`);
+    escrowBalanceUsd = decimalNumberFromBigInt(raw, params.decimals);
+    observation = { contractAddress: params.contract, escrowBalanceRaw: raw.toString() };
+    observedPause = !!params.pausedSelector;
+    if (params.pausedSelector) {
+      const paused = await onchain.uint256(params.contract, params.pausedSelector);
+      if (paused == null) throw new Error(`${ADAPTER}: pause check failed for ${coin.id}`);
+      routeStatus = paused === 0n ? "open" : "paused";
     }
-    routeStatus = pausedRaw === 0n ? "open" : "paused";
   }
 
   const fee = await readRedemptionFeeBps(params, onchain, coin.id);
-  const escrowBalanceUsd = decimalNumberFromBigInt(escrowBalanceRaw, params.decimals);
   const comparison = compareEscrowSupply(escrowBalanceUsd, supplyUsd);
   const warnings = [...comparison.warnings, ...fee.warnings];
 
@@ -297,8 +250,7 @@ export async function fetchEscrowBalanceReserves(
     metadata: {
       ...notApplicableFreshnessMetadata({ proofKind: "escrow-balance-view" }),
       chain: input.chain,
-      contractAddress: params.contract,
-      escrowBalanceRaw: escrowBalanceRaw.toString(),
+      ...observation,
       escrowBalanceUsd,
       ...comparison.metadata,
       ...buildRedemptionSnapshotMetadata({
@@ -309,7 +261,8 @@ export async function fetchEscrowBalanceReserves(
         capacityKind: supplyUsd == null ? "live-direct" : "live-direct-bounded",
         freshnessKind: "same-run-onchain",
         routeStatus,
-        ...(params.pausedSelector
+        ...(routeStatusReason ? { routeStatusReason } : {}),
+        ...(observedPause
           ? { routeStatusSource: "onchain" as const, routeObserved: true as const }
           : { routeStatusSource: "static-config" as const }),
         ...(fee.feeBps != null ? { feeBps: fee.feeBps } : {}),
@@ -324,4 +277,4 @@ export async function fetchEscrowBalanceReserves(
       }),
     },
   };
-}
+};

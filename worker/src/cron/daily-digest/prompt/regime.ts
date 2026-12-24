@@ -1,8 +1,12 @@
 import type { DigestInputData } from "@shared/types/digest";
 import type { PsiConditionBand } from "@shared/types/stability-constants";
+import { DEWS_BAND_RANK } from "../digest-intelligence-utils";
 import { REGIME_CRITICAL_DEGRADED_SOURCES } from "../degraded-sources";
+import type { DigestEvidence } from "../digest-evidence";
 
 type DigestRegime = "CRISIS" | "TENSION" | "WATCHFUL" | "CALM";
+
+const MATERIAL_DEWS_WATCHFUL_MIN_MCAP_USD = 20_000_000;
 
 /**
  * The only regime vocabulary the model sees. Regime labels are internal and
@@ -33,32 +37,59 @@ export function classifyGaugeRegime(score: number): DigestRegime {
   return "CALM";
 }
 
-export function classifyRegime(data: DigestInputData): DigestRegime {
+function collectWorsenedDepegs(data: DigestInputData): { ids: Set<string>; symbols: Set<string> } {
+  const ids = new Set<string>();
+  const symbols = new Set<string>();
+  // Read all uncapped editorial candidates first so a 4th worsening depeg is
+  // never dropped by changeSummary's 3-item presentation slice.
+  for (const candidate of data.editorialCandidates ?? []) {
+    if (candidate.kind !== "depeg" || candidate.novelty !== "worsening") continue;
+    if (candidate.stablecoinId) ids.add(candidate.stablecoinId);
+    for (const symbol of candidate.symbols) symbols.add(symbol.toUpperCase());
+  }
+  for (const change of data.changeSummary?.worsenedSignals ?? []) {
+    if (change.kind !== "depeg") continue;
+    const parts = change.id.split(":");
+    if (parts.length >= 3 && parts[2]) ids.add(parts[2]);
+    for (const symbol of change.symbols) symbols.add(symbol.toUpperCase());
+  }
+  return { ids, symbols };
+}
+
+export function classifyRegime(data: DigestInputData, evidence?: DigestEvidence): DigestRegime {
   const band = data.stabilityIndex?.band ?? "BEDROCK";
   const psiRegime = PSI_REGIME[band as PsiConditionBand];
   // Chronic standing conditions must not pin the regime: a depeg older than a
   // week only contributes tension when it actually worsened since yesterday.
-  // Before this gate, four never-closing critical events held the classifier
-  // at TENSION for weeks and the CALM storytelling machinery was dead code.
-  const worsenedDepegSymbols = new Set(
-    (data.changeSummary?.worsenedSignals ?? [])
-      .filter((change) => change.kind === "depeg")
-      .flatMap((change) => change.symbols.map((symbol) => symbol.toUpperCase())),
-  );
-  const activeDepegImpact = data.topDepegs.reduce((sum, depeg) => {
+  const worsenedDepegs = collectWorsenedDepegs(data);
+  const activeDepegs = evidence?.activeDepegs ?? data.topDepegs;
+  let activeDepegImpact = 0;
+  let freshUnsuppressedActiveDepegs = 0;
+  for (const depeg of activeDepegs) {
     const rawImpact = depeg.impactScore ?? Math.abs(depeg.currentBps ?? depeg.bps) * depeg.mcapUsd / 1_000_000_000;
     // A non-finite impact silently defuses every threshold below, making
     // CRISIS/TENSION unreachable: drop it instead of comparing against NaN.
     const impact = Number.isFinite(rawImpact) ? rawImpact : 0;
-    const suppressedButMaterial = depeg.suppressReason && impact < 5_000;
-    if (suppressedButMaterial) return sum;
-    const chronicUnchanged =
-      (depeg.ageHours ?? 0) >= 168 && !worsenedDepegSymbols.has(depeg.symbol.toUpperCase());
-    return chronicUnchanged ? sum : sum + impact;
-  }, 0);
-  const unsuppressedActiveDepegs = data.topDepegs.filter((depeg) => !depeg.suppressReason).length;
+    const suppressedAndBelowOverride = Boolean(depeg.suppressReason) && impact < 5_000;
+    const isWorsened = depeg.stablecoinId != null ? worsenedDepegs.ids.has(depeg.stablecoinId)
+      : worsenedDepegs.symbols.has(depeg.symbol.toUpperCase())
+        && activeDepegs.filter((row) => row.symbol.toUpperCase() === depeg.symbol.toUpperCase()).length === 1;
+    const chronicUnchanged = (depeg.ageHours ?? 0) >= 168 && !isWorsened;
+    if (!suppressedAndBelowOverride && !chronicUnchanged) {
+      activeDepegImpact += impact;
+    }
+    if (!depeg.suppressReason && !chronicUnchanged) {
+      freshUnsuppressedActiveDepegs += 1;
+    }
+  }
+
   const gaugeScore = data.mintBurnFlows?.gaugeScore;
   const gaugeRegime = gaugeScore == null ? null : classifyGaugeRegime(gaugeScore);
+  const gaugeWorseningCrossing =
+    (data.editorialCandidates ?? []).some((candidate) =>
+      candidate.id === "mint-burn:gauge-shift" && !candidate.suppressReason && candidate.novelty === "worsening",
+    )
+    || (data.changeSummary?.worsenedSignals ?? []).some((change) => change.kind === "gauge");
   // An unavailable classification is a fail-closed placeholder, not an
   // observed inactive read: the same record renders as "unavailable" in the
   // prompt and risk tape, so it cannot certify the optimistic end here.
@@ -69,13 +100,32 @@ export function classifyRegime(data: DigestInputData): DigestRegime {
     + (data.dewsStress?.bandCounts.danger ?? 0);
   const alertPlusMcap = data.dewsStress?.alertPlusMcapUsd;
 
+  const materialWorseningDewsMove = (data.dewsStress?.bandChanges ?? []).some((change) => {
+    const fromRank = DEWS_BAND_RANK[change.from] ?? 0;
+    const toRank = DEWS_BAND_RANK[change.to] ?? 0;
+    return toRank > fromRank && (change.mcapUsd == null || change.mcapUsd >= MATERIAL_DEWS_WATCHFUL_MIN_MCAP_USD);
+  });
+  const uninspectedDewsBandChanges = data.dewsStress != null
+    && data.dewsStress.bandChangeCount != null
+    && data.dewsStress.bandChangeCount > data.dewsStress.bandChanges.length;
+
   if (psiRegime === "CRISIS" || ftqActive || gaugeRegime === "CRISIS" || activeDepegImpact >= 50_000) {
     return "CRISIS";
   }
-  if (activeDepegImpact >= 1_000 || gaugeRegime === "TENSION" || (alertPlusMcap != null && (alertPlusMcap > 1_000_000_000 || (alertPlus >= 3 && alertPlusMcap > 100_000_000)))) {
+  if (
+    activeDepegImpact >= 1_000
+    || gaugeRegime === "TENSION"
+    || (alertPlusMcap != null && (alertPlusMcap > 1_000_000_000 || (alertPlus >= 3 && alertPlusMcap > 100_000_000)))
+  ) {
     return "TENSION";
   }
-  if ((data.dewsStress?.bandChangeCount ?? 0) > 0 || unsuppressedActiveDepegs >= 1 || gaugeRegime === "WATCHFUL") {
+  if (
+    materialWorseningDewsMove
+    || uninspectedDewsBandChanges
+    || freshUnsuppressedActiveDepegs >= 1
+    || gaugeRegime === "WATCHFUL"
+    || gaugeWorseningCrossing
+  ) {
     return "WATCHFUL";
   }
   // A capped legacy list or incomplete supply cannot establish a calm census.
@@ -86,9 +136,8 @@ export function classifyRegime(data: DigestInputData): DigestRegime {
   }
   // Unsized incidents remain observed; withholding their detail is not calm.
   // `topDepegs` is both size-filtered and display-capped, so any counted event
-  // missing from it means a detail row was withheld (or a fresh incident was
-  // pushed out by the cap).
-  if (data.activeDepegCount == null || data.activeDepegCount > data.topDepegs.length) {
+  // missing from the inspected active list means detail was withheld.
+  if (data.activeDepegCount == null || data.activeDepegCount > activeDepegs.length) {
     return "WATCHFUL";
   }
   // A regime-critical collector that could not read did not observe calm:

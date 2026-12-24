@@ -26,6 +26,10 @@ export interface EditableKeyState {
   monthlyRequestQuota: string;
   expiryMode: "custom" | "non-expiring";
   expiresAtInput: string;
+  /** Original epoch seconds loaded from the server; preserved when `expiresAtInput` is untouched. */
+  initialExpiresAt?: number | null;
+  /** Original formatted input corresponding to `initialExpiresAt`. */
+  initialExpiresAtInput?: string;
 }
 
 export type CreateExpiryMode = "default" | "custom" | "non-expiring";
@@ -167,6 +171,7 @@ export function buildEditableKeyState(key: ApiKeySummary): EditableKeyState {
   const plan = tier === "standard"
     ? (API_KEY_PLAN_VALUES.find((candidate) => candidate === key.plan) ?? "")
     : "";
+  const expiresAtInput = key.expiresAt == null ? "" : formatDateTimeLocalValue(key.expiresAt);
   return {
     name: key.name,
     ownerEmail: key.ownerEmail ?? "",
@@ -175,7 +180,9 @@ export function buildEditableKeyState(key: ApiKeySummary): EditableKeyState {
     rateLimitPerMinute: String(key.rateLimitPerMinute),
     monthlyRequestQuota: key.monthlyRequestQuota == null ? "" : String(key.monthlyRequestQuota),
     expiryMode: key.expiresAt == null ? "non-expiring" : "custom",
-    expiresAtInput: key.expiresAt == null ? "" : formatDateTimeLocalValue(key.expiresAt),
+    expiresAtInput,
+    initialExpiresAt: key.expiresAt,
+    initialExpiresAtInput: expiresAtInput,
   };
 }
 
@@ -452,17 +459,24 @@ function parseDateTimeLocalValue(value: string): number | null {
   if (!match) {
     return null;
   }
-  const [, year, month, day, hour, minute] = match;
-  const epochMs = new Date(
-    Number(year),
-    Number(month) - 1,
-    Number(day),
-    Number(hour),
-    Number(minute),
-    0,
-    0,
-  ).getTime();
-  return Number.isFinite(epochMs) ? Math.floor(epochMs / 1000) : null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const date = new Date(year, month - 1, day, hour, minute, 0, 0);
+  const epochMs = date.getTime();
+  if (
+    !Number.isFinite(epochMs)
+    || date.getFullYear() !== year
+    || date.getMonth() !== month - 1
+    || date.getDate() !== day
+    || date.getHours() !== hour
+    || date.getMinutes() !== minute
+  ) {
+    return null;
+  }
+  return Math.floor(epochMs / 1000);
 }
 
 function parseRateLimitInput(value: string): number {
@@ -542,7 +556,11 @@ export function buildCreateApiKeyPayload(state: CreateKeyState): Record<string, 
 
 export function buildUpdateApiKeyPayload(draft: EditableKeyState): Record<string, unknown> {
   const expiresAt = draft.expiryMode === "custom"
-    ? parseDateTimeLocalValue(draft.expiresAtInput)
+    ? (draft.initialExpiresAt != null
+      && draft.initialExpiresAtInput !== undefined
+      && draft.expiresAtInput.trim() === draft.initialExpiresAtInput.trim()
+        ? draft.initialExpiresAt
+        : parseDateTimeLocalValue(draft.expiresAtInput))
     : null;
   if (draft.expiryMode === "custom" && expiresAt == null) {
     throw new Error("Custom expiry requires a valid date and time");

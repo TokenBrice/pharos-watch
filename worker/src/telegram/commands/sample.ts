@@ -1,9 +1,7 @@
+import { loadFollowState } from "../store/follow-state";
 import { isGroupChatType } from "../webhook/telegram-webhook-auth";
 import { buildManageAlertsKeyboard, followsNothing } from "../webhook/telegram-webhook-messages";
 import { buildOnboardingKeyboard, buildSampleAlertMessage } from "../webhook/telegram-webhook-setup";
-import { loadPresetSubscriptions } from "../store/presets";
-import { loadSubscriberByChat } from "../store/subscribers";
-import { loadSubscriptionRowsByChat } from "../store/subscriptions";
 import type { WebhookCommandHandler } from "./context";
 
 /**
@@ -16,11 +14,7 @@ export const handleSample: WebhookCommandHandler = async (ctx) => {
     await ctx.replyToChat("Only available in private chats.");
     return;
   }
-  const [subscriber, subscriptions, presetSubscriptions] = await Promise.all([
-    loadSubscriberByChat(ctx.db, ctx.chatId),
-    loadSubscriptionRowsByChat(ctx.db, ctx.chatId),
-    loadPresetSubscriptions(ctx.db, ctx.chatId),
-  ]);
+  const [subscriber, subscriptions, presetSubscriptions] = await loadFollowState(ctx.db, ctx.chatId);
   const replyMarkup = followsNothing({ subscriber, subscriptions, presetSubscriptions })
     ? buildOnboardingKeyboard({ includeSample: false, includeManageAlerts: true })
     : buildManageAlertsKeyboard("home");

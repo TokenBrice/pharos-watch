@@ -67,8 +67,10 @@ export function HomepageEvidenceProvider({ children }: { children: ReactNode }) 
     void import("@/lib/homepage-evidence-persistence").then(async (storage) => {
       if (disposed) return;
       const persist = () => {
-        const data = queryClient.getQueryData(storage.HOMEPAGE_EVIDENCE_QUERY_KEY);
-        if (data) void storage.persistHomepageEvidence(data);
+        const data = queryClient.getQueryData<HomepageSnapshot>(storage.HOMEPAGE_EVIDENCE_QUERY_KEY);
+        if (!data) return;
+        setRetained((previous) => storage.mergeHomepageEvidence(previous, data));
+        void storage.persistHomepageEvidence(data);
       };
       unsubscribe = queryClient.getQueryCache().subscribe((event) => {
         if (event.type === "updated" && event.action.type === "success"
@@ -77,7 +79,7 @@ export function HomepageEvidenceProvider({ children }: { children: ReactNode }) 
       // A fast live read may have completed before this lazy storage module loaded.
       persist();
       const saved = await storage.restoreHomepageEvidence();
-      if (!disposed) setRetained(saved);
+      if (!disposed && saved) setRetained((latest) => latest ? storage.mergeHomepageEvidence(saved, latest) : saved);
     }).catch(() => {
       // Storage unavailable/corrupt is not an API success; normal live reads continue.
     });

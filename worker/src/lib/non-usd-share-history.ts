@@ -311,23 +311,30 @@ export async function computeNonUsdShareHistory(
     const membersJson = members === CORE_MEMBERS
       ? CORE_MEMBERS_JSON
       : JSON.stringify(Object.fromEntries(members));
-    const completedSnapshot = await getCompletedSupplySnapshot(db);
-    const latestSnapshotFilter = completedSnapshot == null ? "" : " AND snapshot_date <= ?";
-    const latestSnapshotBinds = completedSnapshot == null ? [] : [completedSnapshot.snapshotDate];
-    const [markerResult, rowsResult, gapsResult] = await db.batch<AggRow | CoinHistoryGapRow | { value: string; updated_at: number }>([
-      db.prepare("SELECT value, updated_at FROM cache WHERE key = ?").bind(SNAPSHOT_SUPPLY_LAST_WRITE_KEY),
-      prepareRows(db, membersJson, cutoff, latestSnapshotFilter, latestSnapshotBinds),
-      prepareCoinHistoryGaps(db, membersJson, cutoff, latestSnapshotFilter, latestSnapshotBinds),
-    ]);
-    const marker = (markerResult.results as Array<{ value: string; updated_at: number }>)[0];
-    // A newer day must be retried from its own upper bound, not published under
-    // the marker read before this transaction.
-    const parsedMarker = marker ? parseJson(marker.value) : null;
-    if (completedSnapshot && (!marker || marker.updated_at !== completedSnapshot.updatedAt
-      || !parsedMarker?.ok || !isRecord(parsedMarker.value)
-      || parsedMarker.value.snapshotDate !== completedSnapshot.snapshotDate)) {
-      throw new Error("non-usd-share:source-generation-changed");
-    }
+    const readGeneration = async () => {
+      const completedSnapshot = await getCompletedSupplySnapshot(db);
+      const latestSnapshotFilter = completedSnapshot == null ? "" : " AND snapshot_date <= ?";
+      const latestSnapshotBinds = completedSnapshot == null ? [] : [completedSnapshot.snapshotDate];
+      const [markerResult, rowsResult, gapsResult] = await db.batch<AggRow | CoinHistoryGapRow | { value: string; updated_at: number }>([
+        db.prepare("SELECT value, updated_at FROM cache WHERE key = ?").bind(SNAPSHOT_SUPPLY_LAST_WRITE_KEY),
+        prepareRows(db, membersJson, cutoff, latestSnapshotFilter, latestSnapshotBinds),
+        prepareCoinHistoryGaps(db, membersJson, cutoff, latestSnapshotFilter, latestSnapshotBinds),
+      ]);
+      const marker = (markerResult.results as Array<{ value: string; updated_at: number }>)[0];
+      // A newer day must be retried from its own upper bound, not published under
+      // the marker read before this transaction.
+      const parsedMarker = marker ? parseJson(marker.value) : null;
+      if (completedSnapshot && (!marker || marker.updated_at !== completedSnapshot.updatedAt
+        || !parsedMarker?.ok || !isRecord(parsedMarker.value)
+        || parsedMarker.value.snapshotDate !== completedSnapshot.snapshotDate)) {
+        throw new Error("non-usd-share:source-generation-changed");
+      }
+      if (!completedSnapshot && marker) return null;
+      return { completedSnapshot, marker, rowsResult, gapsResult };
+    };
+    const generation = await readGeneration() ?? await readGeneration();
+    if (!generation) throw new Error("non-usd-share:source-generation-changed");
+    const { completedSnapshot, marker, rowsResult, gapsResult } = generation;
     const rows = (rowsResult.results ?? []) as AggRow[];
     const gaps = (gapsResult.results ?? []) as CoinHistoryGapRow[];
     const unobservedByDate = sumUnobservedValueByDate(rows, gaps, members);

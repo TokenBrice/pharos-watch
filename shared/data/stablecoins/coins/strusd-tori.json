@@ -31,6 +31,16 @@
       "chain": "pharos",
       "address": "0x25419e949b485d481bed4ea0c5a0496f6c7f7c63",
       "decimals": 18
+    },
+    {
+      "chain": "arbitrum",
+      "address": "0x2f0ef93ce562bd192f13db1acb32d3a8aa324974",
+      "decimals": 18
+    },
+    {
+      "chain": "solana",
+      "address": "GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi",
+      "decimals": 9
     }
   ],
   "mechanismArchetype": "protocol-position",
@@ -111,8 +121,8 @@
     {
       "type": "warning",
       "title": "Privileged operator can write down vault shares",
-      "message": "The StakedTrUSD contract allows the designated rewards operator to call reportLoss(), burning vault trUSD and lowering assets per strUSD share without a cap or timelock. Losses apply directly to strUSD holders and do not affect base trUSD.",
-      "asOf": "2026-11-26",
+      "message": "The StakedTrUSD contract allows the designated rewards operator to call reportLoss(), burning vault trUSD and lowering assets per strUSD share with no timelock, capped at 5% of vault assets per report and one report per 24 hours. Losses apply directly to strUSD holders and do not affect base trUSD.",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Tori: strUSD documentation",

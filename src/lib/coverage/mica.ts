@@ -8,49 +8,16 @@ import {
   type CoverageStatusPreset,
 } from "./shared";
 
+function preset(kind: keyof typeof MICA_STATUS_DESCRIPTIONS, tone: CoverageStatusPreset["tone"], sortRank: number, label: string, spokenLabel?: string): CoverageStatusPreset {
+  return { kind, label, tone, sortRank, available: true, detail: MICA_STATUS_DESCRIPTIONS[kind], ...(spokenLabel && { spokenLabel }) };
+}
+
 const MICA_STATUS_PRESETS = {
-  authorized: {
-    kind: "authorized",
-    label: "Authorized",
-    tone: "emerald",
-    available: true,
-    sortRank: 5,
-    detail: MICA_STATUS_DESCRIPTIONS.authorized,
-  },
-  pending: {
-    kind: "pending",
-    label: "Pending",
-    tone: "amber",
-    available: true,
-    sortRank: 4,
-    detail: MICA_STATUS_DESCRIPTIONS.pending,
-  },
-  transitional: {
-    kind: "transitional",
-    label: "Transitional",
-    tone: "amber",
-    available: true,
-    sortRank: 3,
-    detail: MICA_STATUS_DESCRIPTIONS.transitional,
-  },
-  "non-compliant": {
-    kind: "non-compliant",
-    label: "Non-Comp.",
-    spokenLabel: "Non-compliant",
-    tone: "rose",
-    available: true,
-    sortRank: 2,
-    detail: MICA_STATUS_DESCRIPTIONS["non-compliant"],
-  },
-  "out-of-scope": {
-    kind: "out-of-scope",
-    label: "Out Scope",
-    spokenLabel: "Out of scope",
-    tone: "slate",
-    available: true,
-    sortRank: 1,
-    detail: MICA_STATUS_DESCRIPTIONS["out-of-scope"],
-  },
+  authorized: preset("authorized", "emerald", 5, "Authorized"),
+  pending: preset("pending", "amber", 4, "Pending"),
+  transitional: preset("transitional", "amber", 3, "Transitional"),
+  "non-compliant": preset("non-compliant", "rose", 2, "Non-Comp.", "Non-compliant"),
+  "out-of-scope": preset("out-of-scope", "slate", 1, "Out Scope", "Out of scope"),
   unassessed: {
     kind: "unassessed",
     label: "Not Assessed",

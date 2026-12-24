@@ -19,7 +19,7 @@ import type {
 export { POOL_REJECTION_POOL_ID_LIMIT } from "./pool-rejection-types";
 export type { PoolRejectionReason, PoolRejectionDetail, PoolProcessingRejection } from "./pool-rejection-types";
 import type { PoolRejectionReason, PoolProcessingRejection } from "./pool-rejection-types";
-import type { ConcentratedFeeTierIndex } from "./pool-identity";
+import type { ConcentratedFeeTierIndex } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 
 export type PoolRejectionLookups = Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">;
 

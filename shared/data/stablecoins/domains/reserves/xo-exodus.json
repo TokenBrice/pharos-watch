@@ -24,6 +24,10 @@
         "url": "https://solscan.io/tx/49S4fx7dom8CsDBHLQ7JPKxLxcZzEB6xrWSc1fyegRiYSmDjFdn27yf6XVcHiPqa4hGStYbsGexxZex4FNbXky1P"
       },
       {
+        "label": "M burn on Ethereum, December 17",
+        "url": "https://etherscan.io/tx/0x8069a45005b2026a279cc7ad3b8e916a4de530a24c56a7353b940cf1b8c137c0"
+      },
+      {
         "label": "Alchemy Solana Account Archive, finalized getAccountInfo at slots 482659991 and 483362580 (base64)",
         "url": "https://solana-mainnet.g.alchemy.com"
       },
@@ -40,7 +44,7 @@
         "url": "https://api.mainnet-beta.solana.com"
       }
     ],
-    "rationale": "Historical Solana slot 443400427 (2026-09-01T10:26:09Z) observed XO vault GeBTfYujk4JLr2MBCZznMTLTGch1QrUyYcMKen4KUFU2 holding 2,384,487.692445 principal M units (2,606,906.391188 indexed M) against 2,572,588.650176 XO. At finalized slot 482659991 (2026-12-17T15:43:02Z, jUbi8FsTceWDgByLmwtpVGUaDhhkGb4GTgDC12SkYm1), vault GeBTfYujk4JLr2MBCZznMTLTGch1QrUyYcMKen4KUFU2 held 20,215,494,474,797 raw M units. At slot 483362580 (2026-12-19T10:06:07Z, 66vRTXD1gGLVx6WBx4SVWDSEBP9w5gouJ2uz6eoQEW79), the same mint reported 22,232,468.689583 XO under a different authority. The migration transaction supports closure of the former vault. Its empty account read establishes neither a zero balance nor a replacement asset. The old vault mix cannot support a current M weight.",
+    "rationale": "Historical Solana slot 443400427 (2026-09-01T10:26:09Z) observed XO vault GeBTfYujk4JLr2MBCZznMTLTGch1QrUyYcMKen4KUFU2 holding 2,384,487.692445 principal M units (2,606,906.391188 indexed M) against 2,572,588.650176 XO. At finalized slot 482659991 (2026-12-17T15:43:02Z, jUbi8FsTceWDgByLmwtpVGUaDhhkGb4GTgDC12SkYm1), vault GeBTfYujk4JLr2MBCZznMTLTGch1QrUyYcMKen4KUFU2 held 20,215,494,474,797 raw M units. At slot 483362580 (2026-12-19T10:06:07Z, 66vRTXD1gGLVx6WBx4SVWDSEBP9w5gouJ2uz6eoQEW79), the same mint reported 22,232,468.689583 XO under a different authority. On December 17, 2026 the M in the former vault was converted at Solana slot 482659992, and a nearly equal 22,318,203.82 M was burned on Ethereum through the M0 MinterGateway at block 26652883 (0x8069a45005b2026a279cc7ad3b8e916a4de530a24c56a7353b940cf1b8c137c0). That vault no longer backs XO, and the replacement asset is not identified. The old vault mix cannot support a current M weight.",
     "compositionBasis": "Exodus describes bank deposits, Treasuries and other cash equivalents. Neither the product guide nor the Solana mint and vault comparison establishes dated post-migration weights or reconciles the assets to XO liabilities.",
     "scope": "selected-slices",
     "knownUnknownExposure": "The full allocation remains unknown pending a dated reconciliation of assets held for XO against distinct liabilities. The placeholder measures the evidence gap.",

@@ -25,37 +25,20 @@ describe("getCoverageBadge", () => {
     expect(getCoverageBadge(coin)).toBeNull();
   });
 
-  it("returns partial-history badge", () => {
-    const coin = makeFlow({ coverage: { status: "partial-history" } as MintBurnCoinFlow["coverage"] });
-    const badge = getCoverageBadge(coin);
-    expect(badge).not.toBeNull();
-    expect(badge!.label).toBe("Partial history");
-  });
-
   it("keeps lagging coverage operator-only", () => {
     const coin = makeFlow({ coverage: { status: "lagging" } as MintBurnCoinFlow["coverage"] });
     expect(getCoverageBadge(coin)).toBeNull();
   });
 
-  it("returns bootstrapping badge", () => {
-    const coin = makeFlow({ coverage: { status: "bootstrapping" } as MintBurnCoinFlow["coverage"] });
-    const badge = getCoverageBadge(coin);
+  it.each([
+    ["partial-history", "Partial history"],
+    ["bootstrapping", "Bootstrapping"],
+    ["unknown", "Unknown"],
+    ["disabled", "Disabled"],
+  ] as const)("returns the %s badge", (status, label) => {
+    const badge = getCoverageBadge(makeFlow({ coverage: { status } as MintBurnCoinFlow["coverage"] }));
     expect(badge).not.toBeNull();
-    expect(badge!.label).toBe("Bootstrapping");
-  });
-
-  it("returns unknown badge", () => {
-    const coin = makeFlow({ coverage: { status: "unknown" } as MintBurnCoinFlow["coverage"] });
-    const badge = getCoverageBadge(coin);
-    expect(badge).not.toBeNull();
-    expect(badge!.label).toBe("Unknown");
-  });
-
-  it("returns disabled badge", () => {
-    const coin = makeFlow({ coverage: { status: "disabled" } as MintBurnCoinFlow["coverage"] });
-    const badge = getCoverageBadge(coin);
-    expect(badge).not.toBeNull();
-    expect(badge!.label).toBe("Disabled");
+    expect(badge!.label).toBe(label);
   });
 });
 

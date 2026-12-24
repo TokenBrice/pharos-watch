@@ -138,12 +138,18 @@ export async function fetchCoingeckoSimplePrices(
           invalidEntries++;
           continue;
         }
-        validEntries++;
         const val = entry.data;
-        if (!(val.usd > 0)) continue;
+        if (!(val.usd > 0)) {
+          invalidEntries++;
+          continue;
+        }
         if (val.last_updated_at != null && (
           !Number.isFinite(val.last_updated_at) || val.last_updated_at <= 0
-        )) continue;
+        )) {
+          invalidEntries++;
+          continue;
+        }
+        validEntries++;
         const upstreamObservedAt =
           typeof val.last_updated_at === "number" &&
           Number.isFinite(val.last_updated_at) &&

@@ -1,0 +1,274 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 126,
+      "reviewId": "i18uktblb-gldt-gold-dao-7f0731318938db09dc91-20261011",
+      "assetId": "gldt-gold-dao",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x86856814e74456893cfc8946bedcbb472b5fa856",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:57:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I18UKTBLb)",
+      "windowStartSec": 1752061350,
+      "windowEndSec": 1791698220,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f1269ee2432ba6a6a82ba4e1",
+        "surface:9be62b3659bd353009670c33",
+        "surface:030a1101d57661ab4871f0b0",
+        "surface:f120081394fd6f93d831df9c"
+      ],
+      "sourcesRefs": [
+        "source:146cdbcc79a7359651474e26",
+        "source:be3597209e5eab966c93998d",
+        "source:02c764d275e28133c9452d19",
+        "source:7be341427d75cbbf99bcdc5d",
+        "source:df02027e967b3674b718494e",
+        "source:8f1d8dfe42017118f7b383d2",
+        "source:f2184fe79a8f97598b81c505"
+      ]
+    },
+    {
+      "_order": 127,
+      "reviewId": "i18uktblb-gldt-gold-dao-db9cc9d0b6d77024b415-20261011",
+      "assetId": "gldt-gold-dao",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x86856814e74456893cfc8946bedcbb472b5fa856",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:57:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I18UKTBLb)",
+      "windowStartSec": 1752061343,
+      "windowEndSec": 1791698220,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f1269ee2432ba6a6a82ba4e1",
+        "surface:9be62b3659bd353009670c33",
+        "surface:030a1101d57661ab4871f0b0",
+        "surface:80f9d2275c44ba9961354c30"
+      ],
+      "sourcesRefs": [
+        "source:146cdbcc79a7359651474e26",
+        "source:df02027e967b3674b718494e",
+        "source:8f1d8dfe42017118f7b383d2",
+        "source:ecb8b2679ac483c94ab58b29",
+        "source:1d9051957694fcf3951a52da",
+        "source:55fabbf3d19aa2b7b6ac07ad",
+        "source:f2184fe79a8f97598b81c505"
+      ]
+    },
+    {
+      "_order": 128,
+      "reviewId": "i18uktblb-gldt-gold-dao-fe4353c1cde590220a54-20261011",
+      "assetId": "gldt-gold-dao",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x86856814e74456893cfc8946bedcbb472b5fa856",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:57:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I18UKTBLb)",
+      "windowStartSec": 1752061347,
+      "windowEndSec": 1791698220,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f1269ee2432ba6a6a82ba4e1",
+        "surface:9be62b3659bd353009670c33",
+        "surface:030a1101d57661ab4871f0b0",
+        "surface:7944f379b1c470ae50d8e2a0"
+      ],
+      "sourcesRefs": [
+        "source:146cdbcc79a7359651474e26",
+        "source:a74c11488c7019e2e65f460d",
+        "source:6a2ec44d3bb63eb9ea64a66e",
+        "source:7f2b05333fb7a6a348e9b594",
+        "source:df02027e967b3674b718494e",
+        "source:8f1d8dfe42017118f7b383d2",
+        "source:f2184fe79a8f97598b81c505"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 468,
+      "id": "source:be3597209e5eab966c93998d",
+      "value": {
+        "label": "Exact displayed deployment events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x86856814e74456893cfc8946bedcbb472b5fa856/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer default descending events API page",
+        "excerpt": "Exact arbitrum:0x86856814e74456893cfc8946bedcbb472b5fa856 displayed explorer API events: 2 rows, labels OwnershipTransferred(address indexed previousOwner, address indexed newOwner). Pagination absent; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label."
+      }
+    },
+    {
+      "_order": 469,
+      "id": "source:02c764d275e28133c9452d19",
+      "value": {
+        "label": "Exact verified GLDT ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x86856814e74456893cfc8946bedcbb472b5fa856",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Fully verified contract ABI tail; each deployment read independently",
+        "excerpt": "Exact fully verified Token ABI was inspected for this deployment: owner mint/batchMint/burn1–burn4/minAmount/updateMinAmount/updateOwner/withdrawEth and ERC20/permit methods; no paused/frozen/emergency/rate-limit getter, method or event. No nonexistent paused() call is made and no external ICP custody/unlock uptime is certified. Retained pinned owner/minAmount are supplemental identity/configuration observations, not absence proof."
+      }
+    },
+    {
+      "_order": 470,
+      "id": "source:7be341427d75cbbf99bcdc5d",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x406c09db7bd7ed53675fb237c3f6311c981166fe7de3f9ee31bea8a14dd2830c",
+        "observedAt": "2026-10-11T01:49:40Z",
+        "location": "Creation receipt",
+        "excerpt": "Successful creation block 355868836; first activity 2025-07-09T11:42:30Z for arbitrum:0x86856814e74456893cfc8946bedcbb472b5fa856."
+      }
+    },
+    {
+      "_order": 471,
+      "id": "source:df02027e967b3674b718494e",
+      "value": {
+        "label": "Gold DAO issuer roadmap",
+        "url": "https://docs.gold-dao.org/resources/roadmap",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Retrieved primary/discovery surface",
+        "excerpt": "Retrieved issuer GLDT page, roadmap and AMA page and searched official issuer domains/X for GLDT bridge/incident/exploit/pause/suspension with Ethereum/Base/Arbitrum terms. No known exact-control incident found. Docs state GLDT merged into ORIGYN and roadmap says handover of GLDT canisters; this is explicitly a governance/migration disclosure, not evidence of an exact EVM rail suspension or realized supply failure. Yumi NFT marketplace cessation and GOLDAO LBank delisting are not exact GLDT EVM bridge incidents."
+      }
+    },
+    {
+      "_order": 472,
+      "id": "source:8f1d8dfe42017118f7b383d2",
+      "value": {
+        "label": "Gold DAO issuer GLDT announcement",
+        "url": "https://docs.gold-dao.org/tokens/gldt",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Retrieved primary/discovery surface",
+        "excerpt": "GLDT has been merged into ORIGYN. Trade GLDT directly on exchanges: ICPSwap GLDT/USDT and GLDT/ICP. No bridge-loss or pause disposition stated."
+      }
+    },
+    {
+      "_order": 473,
+      "id": "source:ecb8b2679ac483c94ab58b29",
+      "value": {
+        "label": "Exact displayed deployment events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x86856814e74456893cfc8946bedcbb472b5fa856/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer default descending events API page",
+        "excerpt": "Exact ethereum:0x86856814e74456893cfc8946bedcbb472b5fa856 displayed explorer API events: 3 rows, labels OwnershipTransferred(address indexed previousOwner, address indexed newOwner), Transfer(address indexed from, address indexed to, uint256 value). Pagination absent; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label."
+      }
+    },
+    {
+      "_order": 474,
+      "id": "source:1d9051957694fcf3951a52da",
+      "value": {
+        "label": "Exact verified GLDT ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x86856814e74456893cfc8946bedcbb472b5fa856",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Fully verified contract ABI tail; each deployment read independently",
+        "excerpt": "Exact fully verified Token ABI was inspected for this deployment: owner mint/batchMint/burn1–burn4/minAmount/updateMinAmount/updateOwner/withdrawEth and ERC20/permit methods; no paused/frozen/emergency/rate-limit getter, method or event. No nonexistent paused() call is made and no external ICP custody/unlock uptime is certified. Retained pinned owner/minAmount are supplemental identity/configuration observations, not absence proof."
+      }
+    },
+    {
+      "_order": 475,
+      "id": "source:55fabbf3d19aa2b7b6ac07ad",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xc7c8b924d9ddf8073f736558f91a65e0d9688949c5ead50c91b587a1a38f4565",
+        "observedAt": "2026-10-11T01:47:56.857Z",
+        "location": "Creation receipt",
+        "excerpt": "Successful creation block 22881400; first activity 2025-07-09T11:42:23.000000Z for ethereum:0x86856814e74456893cfc8946bedcbb472b5fa856."
+      }
+    },
+    {
+      "_order": 476,
+      "id": "source:a74c11488c7019e2e65f460d",
+      "value": {
+        "label": "Exact displayed deployment events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x86856814e74456893cfc8946bedcbb472b5fa856/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer default descending events API page",
+        "excerpt": "Exact base:0x86856814e74456893cfc8946bedcbb472b5fa856 displayed explorer API events: 50 rows, labels Approval(address indexed owner, address indexed spender, uint256 value), Burn1(address from, uint256 amount, bytes32 data1), Transfer(address indexed from, address indexed to, uint256 value). Pagination present; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label."
+      }
+    },
+    {
+      "_order": 477,
+      "id": "source:6a2ec44d3bb63eb9ea64a66e",
+      "value": {
+        "label": "Exact verified GLDT ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x86856814e74456893cfc8946bedcbb472b5fa856",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Fully verified contract ABI tail; each deployment read independently",
+        "excerpt": "Exact fully verified Token ABI was inspected for this deployment: owner mint/batchMint/burn1–burn4/minAmount/updateMinAmount/updateOwner/withdrawEth and ERC20/permit methods; no paused/frozen/emergency/rate-limit getter, method or event. No nonexistent paused() call is made and no external ICP custody/unlock uptime is certified. Retained pinned owner/minAmount are supplemental identity/configuration observations, not absence proof."
+      }
+    },
+    {
+      "_order": 478,
+      "id": "source:7f2b05333fb7a6a348e9b594",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x8640bfade198f683af4307a1df9861648ab79eb5e012ecfcc6bf24c59653200c",
+        "observedAt": "2026-10-11T01:49:40Z",
+        "location": "Creation receipt",
+        "excerpt": "Successful creation block 32636000; first activity 2025-07-09T11:42:27Z for base:0x86856814e74456893cfc8946bedcbb472b5fa856."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 247,
+      "id": "surface:f1269ee2432ba6a6a82ba4e1",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.gold-dao.org/resources/roadmap",
+        "finding": "Retrieved issuer GLDT page, roadmap and AMA page and searched official issuer domains/X for GLDT bridge/incident/exploit/pause/suspension with Ethereum/Base/Arbitrum terms. No known exact-control incident found. Docs state GLDT merged into ORIGYN and roadmap says handover of GLDT canisters; this is explicitly a governance/migration disclosure, not evidence of an exact EVM rail suspension or realized supply failure. Yumi NFT marketplace cessation and GOLDAO LBank delisting are not exact GLDT EVM bridge incidents."
+      }
+    },
+    {
+      "_order": 248,
+      "id": "surface:9be62b3659bd353009670c33",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete hacks response full-text searched for GLDT/Gold DAO/ORIGYN/ICP/Internet Computer/Ethereum/Base/Arbitrum: no exact issuer/asset entry identified; generic chain hits are not assigned to these controls. Bounded indexed Rekt asset searches and displayed feed found no known exact incident."
+      }
+    },
+    {
+      "_order": 249,
+      "id": "surface:030a1101d57661ab4871f0b0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved Rekt feed and targeted GLDT/Gold DAO searches; no exact-control incident known, not a complete archive guarantee."
+      }
+    },
+    {
+      "_order": 250,
+      "id": "surface:f120081394fd6f93d831df9c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x86856814e74456893cfc8946bedcbb472b5fa856/logs",
+        "finding": "Exact arbitrum:0x86856814e74456893cfc8946bedcbb472b5fa856 displayed explorer API events: 2 rows, labels OwnershipTransferred(address indexed previousOwner, address indexed newOwner). Pagination absent; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label. Exact fully verified Token ABI was inspected for this deployment: owner mint/batchMint/burn1–burn4/minAmount/updateMinAmount/updateOwner/withdrawEth and ERC20/permit methods; no paused/frozen/emergency/rate-limit getter, method or event. No nonexistent paused() call is made and no external ICP custody/unlock uptime is certified. Retained pinned owner/minAmount are supplemental identity/configuration observations, not absence proof."
+      }
+    },
+    {
+      "_order": 251,
+      "id": "surface:80f9d2275c44ba9961354c30",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x86856814e74456893cfc8946bedcbb472b5fa856/logs",
+        "finding": "Exact ethereum:0x86856814e74456893cfc8946bedcbb472b5fa856 displayed explorer API events: 3 rows, labels OwnershipTransferred(address indexed previousOwner, address indexed newOwner), Transfer(address indexed from, address indexed to, uint256 value). Pagination absent; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label. Exact fully verified Token ABI was inspected for this deployment: owner mint/batchMint/burn1–burn4/minAmount/updateMinAmount/updateOwner/withdrawEth and ERC20/permit methods; no paused/frozen/emergency/rate-limit getter, method or event. No nonexistent paused() call is made and no external ICP custody/unlock uptime is certified. Retained pinned owner/minAmount are supplemental identity/configuration observations, not absence proof."
+      }
+    },
+    {
+      "_order": 252,
+      "id": "surface:7944f379b1c470ae50d8e2a0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x86856814e74456893cfc8946bedcbb472b5fa856/logs",
+        "finding": "Exact base:0x86856814e74456893cfc8946bedcbb472b5fa856 displayed explorer API events: 50 rows, labels Approval(address indexed owner, address indexed spender, uint256 value), Burn1(address from, uint256 amount, bytes32 data1), Transfer(address indexed from, address indexed to, uint256 value). Pagination present; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label. Exact fully verified Token ABI was inspected for this deployment: owner mint/batchMint/burn1–burn4/minAmount/updateMinAmount/updateOwner/withdrawEth and ERC20/permit methods; no paused/frozen/emergency/rate-limit getter, method or event. No nonexistent paused() call is made and no external ICP custody/unlock uptime is certified. Retained pinned owner/minAmount are supplemental identity/configuration observations, not absence proof."
+      }
+    }
+  ]
+}

@@ -10,11 +10,7 @@ Unless noted otherwise, responses are `Content-Type: application/json`. Exceptio
 
 ## Surface Split
 
-The dated depeg dataset selects event starts over exactly 90 UTC dates with an exclusive end boundary. Capture v1 identifies incomplete coverage. Capture time and observed market time are separate. Top Stablecoins distinguishes nominal par from an observed quote, keeps unavailable values null and observed zero numeric, assigns CNHT to offshore CNH, and attaches chain evidence and captured membership when available.
-
-Top Stablecoins projects malformed or unsupported price observation modes as `unsupported` with a null observed price. Legacy rows may omit the mode. A nominal fallback requires a finite, positive price.
-
-An explicit market-price refusal in the snapshot clears the exported price and observation clock. A reference-only refusal preserves the observed market quote.
+The dated depeg dataset selects event starts over 90 UTC dates (exclusive end); capture v1 marks incomplete coverage, separates capture and market clocks, and Top Stablecoins separates nominal par from observed quotes (keeping unavailable null and observed zero numeric, mapping CNHT to offshore CNH, and attaching chain evidence and captured membership when available). Malformed or unsupported price observation modes project as `unsupported` with a null observed price (legacy rows may omit mode; nominal fallback requires a finite positive price). Explicit market-price refusals clear the exported price and observation clock; reference-only refusals keep the observed quote.
 
 `top-stablecoins` and `scores-latest` append `listingClass` as their trailing CSV column (`ListingClass | null` in JSON/NDJSON; empty CSV cell for `null`) under Listing Policy 2.0. Untracked DefiLlama rows emit `null` (never fabricated), and pre-`2026-11-25` or unrecorded historical snapshots emit `null` without restating past exports; post-`2026-11-25` snapshots preserve their recorded `listingClass`.
 
@@ -32,9 +28,7 @@ The `depeg-history` topic is **retrospective windowed history**, not a historica
 
 `scores-latest` additionally publishes an additive `_meta.displayProjection` contract and six appended row columns (`ratingStatus`, `safetyDisplay`, `dewsComputedAt`, `liquidityUpdatedAt`, `liquidityUnavailableReason`, `liquidityMethodologyVersion`). Existing columns and `_meta.asOfISO` keep their contract; `asOfISO` remains the collection clock, while the Safety publication clock is `displayProjection.safety.publishedAtSec` and each DEWS/liquidity source keeps its own `*At` field. Legacy exports omit the Safety object and set `safetyUnavailableReason: "legacy-source-metadata-unavailable"`; consumers must not infer held, current or quarantine state from the score. `displayProjection.version` is now 2: every v1 field keeps its bytes and the projection adds `openEvidence` (`{ semantics: "open-question-v1", totals: { questions, open, issuer, documentation, obligations } } | null`) copied from the accepted publication, plus `openEvidenceUnavailableReason` (`"safety-publication-unavailable" | "open-evidence-unavailable" | null`, null exactly when the counts are present). A missing Safety publication or a pre-cutover publication without the block publishes `openEvidence: null` with the matching reason, never three zero counts; the CSV preamble is unchanged.
 
-The static `depeg-history` dataset publishes each event's `id` as a string in JSON and NDJSON (and as text in CSV), preserving the established export contract. This differs from the numeric event IDs in the runtime depeg-events API and internal archive rows. Rows append the ledger's `auditVerdict` (`null` when none); a reviewed dispute is never exported unmarked. Rows also append `retired` (`true` when the coin left the tracked catalog).
-
-Newly generated `depeg-history` exports carry two appended fields. `onsetQuoteFromLaterFragment` is `true` when `startPrice` and `pegReference` come from a fragment observed after `startedAtISO`. `onsetQuoteDomain` gives the unit of both values (`usd` or `native-peg`). Fields absent from the captured ledger appear as `null` in JSON and NDJSON and as empty cells in CSV.
+The static `depeg-history` dataset publishes each event `id` as a string in JSON/NDJSON (text in CSV), unlike numeric runtime/archive IDs, and appends `auditVerdict` (`null` when none; disputes never unmarked), `retired` (`true` when untracked), `onsetQuoteFromLaterFragment` (`true` when `startPrice`/`pegReference` come from a fragment after `startedAtISO`), and `onsetQuoteDomain` (`usd` or `native-peg`); absent ledger fields emit `null` (empty CSV cells).
 
 Pharos code, data and data exports are [MIT-licensed](https://github.com/TokenBrice/pharos-watch/blob/main/LICENSE). Editorial content, including profile prose, methodology and case studies, is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party material retains its original terms. Editorial prose retains its license when included in a Markdown export. Dataset cards state the MIT license, the export's `_meta.asOfISO` and methodology label, and copy a citation that names the canonical Reference card and the dated JSON edition. The filename reflects publication; `asOfISO` preserves the observation clock; neither promises perpetual byte preservation.
 
@@ -211,6 +205,8 @@ Route-specific manual `_meta` injectors can be stricter. `GET /api/chains` uses 
 
 Generic, chains, and yield producers publish assessment time and effective budgets, including response-ready cache injection. Readers accept legacy cached metadata without these fields but must treat its assessment/budget as unknown, not infer that it used the current policy. Chains can also be degraded by its named `dependencies.reportCards` verdict even when snapshot age is fresh. Timestamps over the public 60-second future allowance are degraded and not cacheable; this is timestamp validity, not an age-band change.
 
+For DEWS flow signals with measured volume, a zero mint volume omits `flow.burnToMintRatio` and sets `flow.burnToMintRatioUnavailableReason` to `zero-mint-volume`.
+
 `GET /api/stress-signals` publishes `assessedAt`, `freshBudgetSec`, `degradedBudgetSec`, and `newestReturnedComputedAt` beside each row's `computedAt` and `ageClassification`. The newest-returned clock is the aggregate comparison basis for `retainedLastValid`; single-coin responses have no peer-generation comparison (`null`). These are row-generation verdicts, not a claim that every source used by DEWS was observed at that time.
 
 Event feeds (`events`, `depeg-events`, `blacklist`, `mint-burn-events`) derive freshness from confirmed producer output through `cron-output.ts`, never request time, the newest matching event, or an `ok` attempt without output. Productive degraded runs may advance the output clock; explicit `outputPublishedAt: null` cannot. A feed whose rows are written by several cron lanes is dated from the oldest lane's confirmed output. An empty filtered page is fresh only with a fresh confirmed observation, including a persisted quiet scan. No confirmed output in retained cron history means stale/no authoritative recent output; a failed lookup means unknown. Both use `Cache-Control: no-store`, `Warning: 199`, and `X-Data-Age: unavailable`, with the reason headers above. `/api/events` also publishes null `updatedAt` / `ageSeconds` and `status: "stale" | "unknown"` plus `reason` in `_meta`; admitted observed clocks omit the optional `reason`, even when their age is stale. Safety-score history uses the same producer-authority headers. Blacklist-summary retains the producing snapshot's clock and lookup state, not its materialization/request time. `GET /api/blacklist` dates `methodology.asOf` from its newest returned event, else from that confirmed producer output; with neither clock the envelope is omitted rather than dated from the request.
@@ -371,7 +367,12 @@ Cacheable `GET` JSON responses carry a weak `ETag` (`W/"…"`) scoped to the exa
 
 ### Versioning and deprecation
 
-Breaking changes to keyed routes get at least `30` days' notice (`API_BREAKING_CHANGE_NOTICE_DAYS` in `shared/lib/public-api-contract.ts`), announced in this reference and the changelog. A retired route then answers `410` with `reason: "endpoint_retired"` and a `replacement` field pointing at its successor; the retired unversioned `GET /api/report-cards` is the current example (see [Full cards](#full-cards)). The free lanes and published dataset topics carry their own compatibility contracts ([Surface Split](#surface-split)). Terms of use for keyed access: `https://pharos.watch/api/terms/`.
+Breaking changes to keyed routes get at least 30 days’ notice here and in the changelog (`API_BREAKING_CHANGE_NOTICE_DAYS`). Retired routes return `410` with `reason: "endpoint_retired"` and a `replacement` path, as with [unversioned report cards](#full-cards). [Surface Split](#surface-split) covers free-lane and dataset compatibility. Keyed access terms: `https://pharos.watch/api/terms/`.
+
+Active 30-day notices issued 2026-12-22, with changes planned for 2027-01-22:
+
+- `GET /api/safety-score-history` will return `410 Gone`. Migrate to `/api/safety-score-history-v2`.
+- `GET /api/health` will drop five fields from `mintBurn`: `latestEventTs`, `latestHourlyTs`, `freshnessAgeSec`, `majorStaleCount` and `staleMajorSymbols`. Use `mintBurn.sync` and `mintBurn.totalEvents`.
 
 ### Retry Guidance
 
@@ -567,15 +568,17 @@ On `https://api.pharos.watch`, these routes require `X-API-Key` unless marked `A
 
 `GET /api/stablecoin/{stablecoinId}` supply-history/stablecoins-cache fallbacks publish `_meta`: newest served token source time, response assessment time, 72-hour history budgets and stale floor `detail-history-fallback`. They emit `Warning: 110`, `Cache-Control: no-store`, and neither enqueue detail-cache publication nor renew old rows. Invalid/missing history clocks stay null/unknown with the timestamp-admission reason. Stale external history without fresher D1 rescue uses this same contract. The site-only live-summary projection forwards that machine reason in `X-Data-Freshness-Reason`; the stale floor means "not a live detail snapshot", so readers age the served row against the published 72-hour budget instead of reading every fallback as past it.
 
-DefiLlama detail history is admitted only with a required `tokens` array, valid observation dates within the shared 60-second future-skew allowance, and at least one finite nonnegative observed supply bucket per checkpoint. Either USD or native observations suffice; both are not required. Malformed/missing history tries admitted D1 supply history and retained detail cache before returning an unavailable error. Empty or obsolete upstream history also uses the shared fallback path; it never becomes a newly fresh detail-cache publication. Legitimate provider passthrough fields survive admitted responses.
+DefiLlama detail history is admitted only with a required `tokens` array, valid observation dates within the shared 60-second future-skew allowance, and at least one finite nonnegative observed supply bucket per checkpoint. USD or native observations suffice. Malformed/missing history tries admitted D1 supply history and retained detail cache before an unavailable error. Empty or obsolete upstream history uses the same fallback and is never cached as fresh. Legitimate provider passthrough fields survive admitted responses.
 
-For all peg currencies, including USD, native `circulating` aliases normalize to `totalCirculating`, while observed `totalCirculatingUSD` and native buckets remain independent. Missing unit representations stay unavailable: today's detail price and nominal peg parity never revalue historical observations or fill their gaps. Canonical current-list supply enrichment is unchanged.
+`tokensSource` names the `tokens[]` series: `defillama`, `defillama-protocol-tvl`, `coingecko-market-cap`, `supply-history` or `stablecoins-cache`. A provider series can count another quantity than `currentCirculatingUSD`.
+
+For all peg currencies, including USD, native `circulating` aliases normalize to `totalCirculating`, while observed `totalCirculatingUSD` and native buckets remain independent. Missing unit representations stay unavailable: today's detail price and nominal peg parity never revalue historical observations or fill their gaps.
 
 `GET /api/mint-burn-flows` aggregate/per-coin `_meta` preserves the confirmed-output lookup verdict through cached fallbacks. Missing/failed lookup cannot substitute attempt/event-hour clocks for `sync.lastSuccessfulSyncAt`; unavailable metadata and headers retain their machine-readable reason.
 
 Since Mint/Burn v6.40, a chain-based `gaugeWeightUsd` requires observed supply for every admitted tracked chain: an absent chain entry and explicit null both make the whole weight unavailable, while explicit zero counts. Such coins leave the gauge and tracked market-cap denominator and count in `gauge.mcapUnavailableCoins`. The existing observed global-supply fallback applies only to full configured publication scope with no tracked-chain entries; it cannot patch a partially observed chain breakdown. Aggregate `coins[]` also expose optional `windowStartSupplyUsd` (`{ window24h, window7d, window30d, window90d }`): observed tracked-chain circulating supply (USD) at the start of each flow window across the same admitted chains, with no global all-chain fallback. Any admitted chain missing its `circulatingPrev{Day,Week,Month}` entry yields `null` for that window (explicit zero remains `0`), and `window90d` is `null` because no 90-day per-chain supply series is stored.
 
-Aggregate FTQ also publishes `gauge.classificationReason` and independent `_meta.dependencies.flightToQuality` Safety Score evidence (`generationId`, original `updatedAt`, `ageSeconds`, `status`, `reason`, `freshBudgetSec`). Unavailable classification yields `flightToQuality: null` / `flightIntensity: null`, never inactive/zero. A withheld verdict names its cause in `gauge.flightToQualityReason` (`valuation-incomplete`, `flow-window-unavailable`, `cohort-member-unpublished`) and lists the classified coins excluded because their whole flow is pending mint/burn admission in `gauge.flightToQualityExcludedIds`; both fields are absent on payloads produced before they existed. Fresh, cached and fallback paths re-admit the canonical index and expose the same advisory without renewing the flow clock; per-coin responses have no market-wide FTQ dependency. See [FTQ classification](./mint-burn-flows.md#registry-ownership) for the separate consumer budget and recovery semantics.
+Aggregate FTQ also publishes `gauge.classificationReason` and independent `_meta.dependencies.flightToQuality` Safety Score evidence (`generationId`, original `updatedAt`, `ageSeconds`, `status`, `reason`, `freshBudgetSec`). Unavailable classification yields `flightToQuality: null` / `flightIntensity: null`, never inactive/zero. A withheld verdict names its cause in `gauge.flightToQualityReason` (`valuation-incomplete`, `flow-window-unavailable`, `cohort-member-unpublished`) and lists the classified coins excluded because their whole flow is pending mint/burn admission in `gauge.flightToQualityExcludedIds`; both fields are absent on payloads produced before they existed. Fresh, cached and fallback paths re-admit the canonical index and expose the same advisory without renewing the flow clock; per-coin responses have no market-wide FTQ dependency. See [FTQ classification](./process/mint-burn-flows-appendix.md#registry-ownership) for the separate consumer budget and recovery semantics.
 
 `GET /api/stablecoin-summary/{stablecoinId}` returns nullable USD values in `supplyUsd.current`, `prevDay`, `prevWeek`, `prevMonth`, `change1d`, `change7d` and `change30d`. Absent, empty or wholly invalid current peg buckets yield null `current` and `currentUnavailableReason: "supply-buckets-missing"`. Observed supply, including `0`, clears that reason to null. Each historical value uses its dated `circulatingUsd` when available. An omitted baseline map or window uses its legacy USD bucket. An explicit empty map or null window leaves the comparison unavailable. If both are missing, the historical value and change are null. Changes require both current and historical values. `supplyByPegUsd` contains the finite buckets and can be empty. One malformed sibling row is filtered independently. An asset absent from the admitted publication returns `404`.
 
@@ -758,8 +761,8 @@ Normalized issuer freeze, unfreeze, blacklist, and destruction events with optio
 
 ```json
 {
-  "currentVersion": "4.7",
-  "currentVersionLabel": "v4.7"
+  "currentVersion": "4.71",
+  "currentVersionLabel": "v4.71"
 }
 ```
 
@@ -939,7 +942,9 @@ No-key availability canary for the public API host; it is not the operator statu
 - **Success response schema:** [`HealthResponse`](https://pharos.watch/openapi.json#/components/schemas/HealthResponse)
 - **Policy:** authentication exempt; shared endpoint caching allowed (`cacheBypass: false`).
 
-**Held components.** An optional `held` object means evidence for this component could not be read: `since` (first evaluation of the hold), `confirmedAt` (the last run that read every evidence section of the component, or `null` when unknown; a worsening proven by the readable sections can be published after it, so it is not when the shown state was confirmed), `sections` (the unreadable evidence sections) and `expired` (true once `confirmedAt` is unknown or more than 1,800 seconds old). A failed read neither colours nor clears the state shown. `held` follows the request's own read, so a component read in full carries none even while its published state awaits confirmation; a publication can be delayed by failed writes. A component with no previous publication keeps the colour of the failed read. When the served snapshot's own evaluation is more than 1,200 seconds old (the self-check cadence plus its timeout), every component is marked `held` with `sections: ["database"]`. The compatibility `status` still floors on the failed read.
+**Held components.** On a partial read, `held.sections` lists unreadable evidence and `since` marks the first held evaluation. `confirmedAt` is the last complete read, or `null`; `expired` means it is unknown or over 1,800 seconds old. Readable evidence can still prove worsening. A failed read preserves the published colour, or supplies it on first publication, and floors the compatibility `status`. A complete read omits `held` even if a write delays state confirmation. If the served evaluation is over 1,200 seconds old (self-check cadence plus timeout), every component carries `held` with `sections: ["database"]`.
+
+The 30-day notice (2026-12-22 to 2027-01-22) deprecates `latestEventTs`, `latestHourlyTs`, `freshnessAgeSec`, `majorStaleCount` and `staleMajorSymbols` under `mintBurn` in favor of `mintBurn.sync` and `mintBurn.totalEvents`.
 
 **Source-backed health freshness example**
 
@@ -1107,10 +1112,10 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 {
   "coins": {},
   "methodology": {
-    "version": "4.69",
-    "versionLabel": "v4.69",
-    "currentVersion": "4.69",
-    "currentVersionLabel": "v4.69",
+    "version": "4.70",
+    "versionLabel": "v4.70",
+    "currentVersion": "4.70",
+    "currentVersionLabel": "v4.70",
     "changelogPath": "/methodology/redemption-backstop-changelog/",
     "asOf": 0,
     "isCurrent": true,
@@ -1136,7 +1141,7 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 
 ### `GET /api/safety-score-history`
 
-Legacy bounded long-range safety-score history for a stablecoin. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history/get).
+Deprecated (30-day notice started 2026-12-22; planned retirement 2027-01-22, when this route will return 410 Gone pointing to /api/safety-score-history-v2). [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history/get).
 
 - **Operation ID:** `safetyScoreHistory`
 - **Path:** `/api/safety-score-history`
@@ -1168,8 +1173,8 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.72",
-  "methodologyVersion": "10.69"
+  "currentVersion": "8.73",
+  "methodologyVersion": "10.70"
 }
 ```
 
@@ -1187,7 +1192,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.72"
+  "methodologyVersion": "8.73"
 }
 ```
 
@@ -1205,8 +1210,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.72",
-  "methodologyVersion": "8.72"
+  "currentVersion": "8.73",
+  "methodologyVersion": "8.73"
 }
 ```
 

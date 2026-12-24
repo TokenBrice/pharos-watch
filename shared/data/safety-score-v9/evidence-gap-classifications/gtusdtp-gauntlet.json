@@ -1,0 +1,374 @@
+{
+  "entries": [
+    {
+      "_order": 93,
+      "id": "uw-gtusdtp-gauntlet-f18e452e2566897e",
+      "assetId": "gtusdtp-gauntlet",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c8a5c818c97f1b834a3cb9d6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R37)",
+      "sourcesRefs": [
+        "source:0a09bbd8e6693987b209f58d",
+        "source:7bfe01f676bd8a21b18d0a87",
+        "source:986b3c8d7d1a696407dba706"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e031d8a4bac02763e0f14b16",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:10505fb0cd6e91499a3b5fae",
+        "surface:b8ac8922178b7aa1e43307bc",
+        "surface:50f223743aa904f663785f01",
+        "surface:4de8acc0c220bee9d518b27c"
+      ],
+      "rationale": "The exact whole-position liquidityHorizon for the eight-market USDT lender slice is not published. The complete wave-1 adapter census identifies positions, but market withdrawals require available liquidity. Vault V2 in-kind exits transfer illiquid lender exposure instead of guaranteeing realization of all USDT within an interval. Docs and legal terms provide no finite whole-book realization SLA."
+    },
+    {
+      "_order": 1035,
+      "id": "uw-gtusdtp-gauntlet-77119e2761c32ffa",
+      "assetId": "gtusdtp-gauntlet",
+      "scope": {
+        "componentKey": "control:mint-meta:gtusdtp-gauntlet:0189ea255645dec36bc9",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:16:29Z",
+      "reviewer": "Sol batch64 review (Rev_GtusdtpGauntlet)",
+      "sourcesRefs": [
+        "source:4cd2c2b98dccff9bba9229ac",
+        "source:579421a6b9120b42656b7c7a",
+        "source:cbf74194e9ab43f38ed6aa6e",
+        "source:ec181f0c76e2a8005cd5a946",
+        "source:aa5d30b1d9bd1ff118d9e292"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ea1d1feb0ba848dec1613dbb",
+        "surface:e5db2153c560de44ec07a335",
+        "surface:ba98c920777f6d381a79e2be",
+        "surface:45f78dd4f8f66197800486a3",
+        "surface:b0e0b00b2230ea283a755c81",
+        "surface:87153b97ea6e3d96b42ececb",
+        "surface:b5236ab5a8c1c8fc8b1eafeb",
+        "surface:1cc492190a0b2e3431ea955d",
+        "surface:50f223743aa904f663785f01",
+        "surface:eb83a740789fd35436fc6cf2",
+        "surface:ee90edd18854da4f02ac781a"
+      ],
+      "rationale": "The exact gtUSDTp controllers are the owner and curator Safes, a sentinel Safe, an allocator code-less address and a sentinel code-less address. The current pinned topology is known; it does not prove independent people or custody arrangements. Gauntlet's Trust Center publicly states that production signing requires multiple parties with risk-based thresholds, while its role guide gives optional setup examples and its Aria disclosure concerns a non-production test key. These reviewed sources do not bind exact production controllers to named beneficial signers, MPC/HSM technology or a detailed role-specific approval boundary. The remaining factor is exact-controller nondisclosure, not absence of a company security policy or unknown on-chain topology."
+    },
+    {
+      "_order": 1036,
+      "id": "uw-gtusdtp-gauntlet-3033a837c2f69373",
+      "assetId": "gtusdtp-gauntlet",
+      "scope": {
+        "componentKey": "control:mint-meta:gtusdtp-gauntlet:4734d2dd28b999ba68b3",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:16:29Z",
+      "reviewer": "Sol batch64 review (Rev_GtusdtpGauntlet)",
+      "sourcesRefs": [
+        "source:4cd2c2b98dccff9bba9229ac",
+        "source:579421a6b9120b42656b7c7a",
+        "source:cbf74194e9ab43f38ed6aa6e",
+        "source:ec181f0c76e2a8005cd5a946",
+        "source:aa5d30b1d9bd1ff118d9e292"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ea1d1feb0ba848dec1613dbb",
+        "surface:e5db2153c560de44ec07a335",
+        "surface:ba98c920777f6d381a79e2be",
+        "surface:45f78dd4f8f66197800486a3",
+        "surface:b0e0b00b2230ea283a755c81",
+        "surface:87153b97ea6e3d96b42ececb",
+        "surface:b5236ab5a8c1c8fc8b1eafeb",
+        "surface:1cc492190a0b2e3431ea955d",
+        "surface:50f223743aa904f663785f01",
+        "surface:eb83a740789fd35436fc6cf2",
+        "surface:ee90edd18854da4f02ac781a"
+      ],
+      "rationale": "The exact gtUSDTp controllers are the owner and curator Safes, a sentinel Safe, an allocator code-less address and a sentinel code-less address. The current pinned topology is known; it does not prove independent people or custody arrangements. Gauntlet's Trust Center publicly states that production signing requires multiple parties with risk-based thresholds, while its role guide gives optional setup examples and its Aria disclosure concerns a non-production test key. These reviewed sources do not bind exact production controllers to named beneficial signers, MPC/HSM technology or a detailed role-specific approval boundary. The remaining factor is exact-controller nondisclosure, not absence of a company security policy or unknown on-chain topology."
+    },
+    {
+      "_order": 1037,
+      "id": "uw-gtusdtp-gauntlet-7fbaec8258c0f21a",
+      "assetId": "gtusdtp-gauntlet",
+      "scope": {
+        "componentKey": "control:mint-meta:gtusdtp-gauntlet:7d9b2881226f22894729",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:16:29Z",
+      "reviewer": "Sol batch64 review (Rev_GtusdtpGauntlet)",
+      "sourcesRefs": [
+        "source:4cd2c2b98dccff9bba9229ac",
+        "source:579421a6b9120b42656b7c7a",
+        "source:cbf74194e9ab43f38ed6aa6e",
+        "source:ec181f0c76e2a8005cd5a946",
+        "source:aa5d30b1d9bd1ff118d9e292"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ea1d1feb0ba848dec1613dbb",
+        "surface:e5db2153c560de44ec07a335",
+        "surface:ba98c920777f6d381a79e2be",
+        "surface:45f78dd4f8f66197800486a3",
+        "surface:b0e0b00b2230ea283a755c81",
+        "surface:87153b97ea6e3d96b42ececb",
+        "surface:b5236ab5a8c1c8fc8b1eafeb",
+        "surface:1cc492190a0b2e3431ea955d",
+        "surface:50f223743aa904f663785f01",
+        "surface:eb83a740789fd35436fc6cf2",
+        "surface:ee90edd18854da4f02ac781a"
+      ],
+      "rationale": "The exact gtUSDTp controllers are the owner and curator Safes, a sentinel Safe, an allocator code-less address and a sentinel code-less address. The current pinned topology is known; it does not prove independent people or custody arrangements. Gauntlet's Trust Center publicly states that production signing requires multiple parties with risk-based thresholds, while its role guide gives optional setup examples and its Aria disclosure concerns a non-production test key. These reviewed sources do not bind exact production controllers to named beneficial signers, MPC/HSM technology or a detailed role-specific approval boundary. The remaining factor is exact-controller nondisclosure, not absence of a company security policy or unknown on-chain topology."
+    },
+    {
+      "_order": 1038,
+      "id": "uw-gtusdtp-gauntlet-35862df140d371a8",
+      "assetId": "gtusdtp-gauntlet",
+      "scope": {
+        "componentKey": "control:mint-meta:gtusdtp-gauntlet:94dd13ae8c38b39ebc13",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:16:29Z",
+      "reviewer": "Sol batch64 review (Rev_GtusdtpGauntlet)",
+      "sourcesRefs": [
+        "source:4cd2c2b98dccff9bba9229ac",
+        "source:579421a6b9120b42656b7c7a",
+        "source:cbf74194e9ab43f38ed6aa6e",
+        "source:ec181f0c76e2a8005cd5a946",
+        "source:aa5d30b1d9bd1ff118d9e292"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ea1d1feb0ba848dec1613dbb",
+        "surface:e5db2153c560de44ec07a335",
+        "surface:ba98c920777f6d381a79e2be",
+        "surface:45f78dd4f8f66197800486a3",
+        "surface:b0e0b00b2230ea283a755c81",
+        "surface:87153b97ea6e3d96b42ececb",
+        "surface:b5236ab5a8c1c8fc8b1eafeb",
+        "surface:1cc492190a0b2e3431ea955d",
+        "surface:50f223743aa904f663785f01",
+        "surface:eb83a740789fd35436fc6cf2",
+        "surface:ee90edd18854da4f02ac781a"
+      ],
+      "rationale": "The exact gtUSDTp controllers are the owner and curator Safes, a sentinel Safe, an allocator code-less address and a sentinel code-less address. The current pinned topology is known; it does not prove independent people or custody arrangements. Gauntlet's Trust Center publicly states that production signing requires multiple parties with risk-based thresholds, while its role guide gives optional setup examples and its Aria disclosure concerns a non-production test key. These reviewed sources do not bind exact production controllers to named beneficial signers, MPC/HSM technology or a detailed role-specific approval boundary. The remaining factor is exact-controller nondisclosure, not absence of a company security policy or unknown on-chain topology."
+    },
+    {
+      "_order": 1039,
+      "id": "uw-gtusdtp-gauntlet-e9092261f529bced",
+      "assetId": "gtusdtp-gauntlet",
+      "scope": {
+        "componentKey": "control:mint-meta:gtusdtp-gauntlet:9fa027ed4247fb6ed240",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:16:29Z",
+      "reviewer": "Sol batch64 review (Rev_GtusdtpGauntlet)",
+      "sourcesRefs": [
+        "source:4cd2c2b98dccff9bba9229ac",
+        "source:579421a6b9120b42656b7c7a",
+        "source:cbf74194e9ab43f38ed6aa6e",
+        "source:ec181f0c76e2a8005cd5a946",
+        "source:aa5d30b1d9bd1ff118d9e292"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ea1d1feb0ba848dec1613dbb",
+        "surface:e5db2153c560de44ec07a335",
+        "surface:ba98c920777f6d381a79e2be",
+        "surface:45f78dd4f8f66197800486a3",
+        "surface:b0e0b00b2230ea283a755c81",
+        "surface:87153b97ea6e3d96b42ececb",
+        "surface:b5236ab5a8c1c8fc8b1eafeb",
+        "surface:1cc492190a0b2e3431ea955d",
+        "surface:50f223743aa904f663785f01",
+        "surface:eb83a740789fd35436fc6cf2",
+        "surface:ee90edd18854da4f02ac781a"
+      ],
+      "rationale": "The exact gtUSDTp controllers are the owner and curator Safes, a sentinel Safe, an allocator code-less address and a sentinel code-less address. The current pinned topology is known; it does not prove independent people or custody arrangements. Gauntlet's Trust Center publicly states that production signing requires multiple parties with risk-based thresholds, while its role guide gives optional setup examples and its Aria disclosure concerns a non-production test key. These reviewed sources do not bind exact production controllers to named beneficial signers, MPC/HSM technology or a detailed role-specific approval boundary. The remaining factor is exact-controller nondisclosure, not absence of a company security policy or unknown on-chain topology."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 132,
+      "id": "source:0a09bbd8e6693987b209f58d",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/blue/",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "Core Interactions / Withdraw",
+        "excerpt": "Lenders can withdraw their supplied assets and accrued interest, provided there is enough liquidity in the market.",
+        "assertion": "No maximum whole-vault liquidation interval is given when market liquidity is insufficient."
+      }
+    },
+    {
+      "_order": 133,
+      "id": "source:7bfe01f676bd8a21b18d0a87",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "In-kind redemption",
+        "excerpt": "It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "In-kind position transfer does not establish spendable USDT realization."
+      }
+    },
+    {
+      "_order": 1081,
+      "id": "source:4cd2c2b98dccff9bba9229ac",
+      "value": {
+        "url": "https://www.gauntlet.xyz/resources/inside-aria",
+        "observedAt": "2026-10-05T12:35:28Z",
+        "datumAsOf": "2026-10-05",
+        "location": "Customized permissions and access",
+        "excerpt": "Onchain execution is limited to one test EOA with zero permissions on any prod vaults.",
+        "assertion": "Latest security disclosure concerns a test agent, not gtUSDTp production owner/curator/sentinel/allocator custody. Its hardware-wallet testing reference does not bind those controllers."
+      }
+    },
+    {
+      "_order": 1082,
+      "id": "source:579421a6b9120b42656b7c7a",
+      "value": {
+        "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults/roles-and-capabilities.md",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": null,
+        "location": "Suggested Key Setup",
+        "excerpt": "The patterns below are starting points, not requirements.",
+        "assertion": "The multisig/MPC suggestions are not custody attestations for gtUSDTp’s owner and curator Safes, sentinel Safe and two exact operational EOAs."
+      }
+    },
+    {
+      "_order": 1083,
+      "id": "source:cbf74194e9ab43f38ed6aa6e",
+      "value": {
+        "url": "https://www.gauntlet.xyz/tos",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": "2023-11-08",
+        "location": "10.11 MultiSig",
+        "excerpt": "we do not authenticate or guarantee the advisability of any transaction except as otherwise provided for in this Agreement or pertinent Proposal",
+        "assertion": "Public contractual language does not disclose gtUSDTp’s actual key technology, beneficial signers or approval policy."
+      }
+    },
+    {
+      "_order": 1084,
+      "id": "source:ec181f0c76e2a8005cd5a946",
+      "value": {
+        "url": "https://security.gauntlet.xyz/",
+        "observedAt": "2026-10-15T11:16:29Z",
+        "datumAsOf": null,
+        "location": "Gauntlet Trust Center, public security description",
+        "excerpt": "All production transaction signing requires multiple parties, with risk based signing thresholds.",
+        "assertion": "This establishes a company-level production-signing policy, not a controller-bound MPC/HSM scheme, beneficial signer identities, independent humans or exact approval boundary for the gtUSDTp controllers."
+      }
+    },
+    {
+      "_order": 1085,
+      "id": "source:aa5d30b1d9bd1ff118d9e292",
+      "value": {
+        "url": "https://etherscan.io/block/26197394",
+        "observedAt": "2026-10-15T11:16:29Z",
+        "datumAsOf": "2026-10-15T10:43:59Z",
+        "location": "Pinned owner/curator/getOwners/getThreshold/getModulesPaginated/isAllocator/isSentinel/eth_getCode census",
+        "excerpt": "Owner Safe: 4-of-6; curator and sentinel Safes: 3-of-6; active single-code-less sentinel and allocator addresses: two; all three Safes share the same six owner addresses.",
+        "assertion": "The exact operational census comprises one sentinel Safe and two code-less operational addresses, not three operational EOAs; code absence does not determine actual multi-party custody or signing workflow."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 300,
+      "id": "surface:e031d8a4bac02763e0f14b16",
+      "value": "https://docs.morpho.org/learn/concepts/blue/"
+    },
+    {
+      "_order": 303,
+      "id": "surface:50f223743aa904f663785f01",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xf3557ad5e984211ac8a0874a670344f2c3376471"
+    },
+    {
+      "_order": 304,
+      "id": "surface:4de8acc0c220bee9d518b27c",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x0fc9b889756e1241a4d89472db701c0417c26d89"
+    },
+    {
+      "_order": 2610,
+      "id": "surface:e5db2153c560de44ec07a335",
+      "value": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults/roles-and-capabilities.md"
+    },
+    {
+      "_order": 2611,
+      "id": "surface:ba98c920777f6d381a79e2be",
+      "value": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/curation-methodology-and-risk-factor-overview/automated-risk-management-solutions.md"
+    },
+    {
+      "_order": 2612,
+      "id": "surface:45f78dd4f8f66197800486a3",
+      "value": "https://vaultbook.gauntlet.xyz/resources/disclosures.md"
+    },
+    {
+      "_order": 2613,
+      "id": "surface:b0e0b00b2230ea283a755c81",
+      "value": "https://www.gauntlet.xyz/tos"
+    },
+    {
+      "_order": 2614,
+      "id": "surface:87153b97ea6e3d96b42ececb",
+      "value": "https://www.gauntlet.xyz/resources/gauntlet-bug-bounty-program-announcement"
+    },
+    {
+      "_order": 2615,
+      "id": "surface:b5236ab5a8c1c8fc8b1eafeb",
+      "value": "https://www.gauntlet.xyz/resources/inside-aria"
+    },
+    {
+      "_order": 2616,
+      "id": "surface:1cc492190a0b2e3431ea955d",
+      "value": "https://app.morpho.org/ethereum/vault/0xf3557ad5e984211ac8a0874a670344f2c3376471"
+    },
+    {
+      "_order": 2617,
+      "id": "surface:eb83a740789fd35436fc6cf2",
+      "value": "https://security.gauntlet.xyz/"
+    },
+    {
+      "_order": 2618,
+      "id": "surface:ee90edd18854da4f02ac781a",
+      "value": "https://etherscan.io/block/26197394"
+    }
+  ]
+}

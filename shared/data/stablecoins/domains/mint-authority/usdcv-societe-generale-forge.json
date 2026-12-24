@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "The September 2026 white paper lists issuer-native USDCV on Ethereum, Solana and Canton. The reviewed contracts and on-chain authority observations below cover Ethereum and Solana only; no Canton contract identifier or authority is verified in this record. Ethereum SmartCoin V4 minting is gated by the registrar EOA (0x7de0bb…da69), with no proxy admin and a technical EOA controlling UUPS upgrades; the Solana Token-2022 mint, freeze authority, permanent delegate, and metadata/update authority are all held by SG-FORGE key 5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt.",
+    "summary": "The September 2026 white paper lists issuer-native USDCV on Ethereum, Solana and Canton. The reviewed contracts and on-chain authority observations below cover Ethereum and Solana only; no Canton contract identifier or authority is verified in this record. Ethereum SmartCoin V4 minting is gated by the registrar EOA (0x988405…8073), with no proxy admin and a technical EOA controlling UUPS upgrades; the Solana Token-2022 mint, freeze authority, permanent delegate, and metadata/update authority are all held by SG-FORGE key A6r1Nrim3kH3aGaJ9BVVW2FMJcCaCW7NH9W6PNoXyUYF.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -14,15 +14,15 @@
         "0x5422374b27757da72d5265cc745ea906e0446634"
       ],
       "implementationAddresses": [
-        "0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b"
+        "0xdd97c532fe49726111d0db1a34982128cd24a200"
       ],
       "adminAddresses": [
-        "0x54124a6834af252a0f9ac7f478001aa500428955"
+        "0x89c87a050ac4120e89a40368de89d6d23dff0fb1"
       ],
       "canChangeMintLogic": true,
       "controlRef": "USDCV SmartCoin technical upgrade EOA",
-      "observedAt": "2026-08-16",
-      "observedBlock": 25770118,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688430,
       "sources": [
         {
           "label": "USDCV Ethereum token",
@@ -30,7 +30,7 @@
         },
         {
           "label": "SmartCoin V4 implementation source",
-          "url": "https://eth.blockscout.com/address/0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b"
+          "url": "https://sourcify.dev/server/v2/contract/1/0xdd97c532fe49726111d0db1a34982128cd24a200?fields=sources"
         },
         {
           "label": "Ethereum PublicNode RPC",
@@ -60,7 +60,7 @@
       },
       {
         "chain": "ethereum",
-        "address": "0x7de0bbdfcd4a6a956f149befcca30d6b5bc5da69",
+        "address": "0x988405ca90b79493c6a89f50bc0c4f75625b8073",
         "label": "USDCV Ethereum registrar minter EOA (SmartCoin V4)",
         "role": "direct-minter",
         "authorityType": "eoa",
@@ -70,19 +70,19 @@
         ],
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095943,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Ethereum USDCV token",
             "url": "https://etherscan.io/address/0x5422374b27757da72d5265cc745ea906e0446634"
           }
         ],
-        "evidence": "At Ethereum block 26095943 on 2026-10-01, registrar() on proxy 0x5422374b27757da72d5265cc745ea906e0446634 returned 0x7de0bbdfcd4a6a956f149befcca30d6b5bc5da69 and eth_getCode(registrar) returned 0x. The proxy itself is not the EOA controller; its unchanged implementation is 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b, whose verified mint() is gated by onlyAllowedMinter. technical() and operations() also retained the previously recorded operator addresses."
+        "evidence": "At Ethereum block 26688430 on 2026-12-22, registrar() on proxy 0x5422374b27757da72d5265cc745ea906e0446634 returned 0x988405ca90b79493c6a89f50bc0c4f75625b8073 and eth_getCode(registrar) returned 0x. The proxy runs SmartCoin V4 implementation 0xdd97c532fe49726111d0db1a34982128cd24a200, whose verified source is identical to the prior implementation and gates mint() with onlyAllowedMinter (the registrar only). It can mint, burn its own balance, freeze, unfreeze, wipe frozen balances, pause, manage redemption addresses, name new operators and authorize the next implementation. SG-FORGE replaced all three operator keys by upgrading the proxy on 2026-11-18 (block 26441393): operations is now 0xf0872e2dcc25ff856c085c9304e3ac6101f4e6ff and technical 0x89c87a050ac4120e89a40368de89d6d23dff0fb1."
       },
       {
         "chain": "ethereum",
-        "address": "0x54124a6834af252a0f9ac7f478001aa500428955",
+        "address": "0x89c87a050ac4120e89a40368de89d6d23dff0fb1",
         "label": "USDCV SmartCoin technical upgrade EOA",
         "role": "proxy-admin",
         "authorityType": "eoa",
@@ -92,23 +92,23 @@
         ],
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25530874,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "SmartCoin V4 implementation source",
-            "url": "https://eth.blockscout.com/address/0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b"
+            "url": "https://sourcify.dev/server/v2/contract/1/0xdd97c532fe49726111d0db1a34982128cd24a200?fields=sources"
           },
           {
             "label": "USDCV Ethereum token",
             "url": "https://etherscan.io/address/0x5422374b27757da72d5265cc745ea906e0446634"
           }
         ],
-        "evidence": "The verified SmartCoin V4 implementation exposes proxiableUUID(), upgradeTo(), and upgradeToAndCall(), and gates _authorizeUpgrade to the technical operator. At Ethereum block 25530874, technical() returned 0x54124a6834af252a0f9ac7f478001aa500428955; eth_getCode at that block returned no bytecode. The proxy's EIP-1967 admin slot is zero, so this EOA is the UUPS upgrade authority rather than a ProxyAdmin contract."
+        "evidence": "The verified SmartCoin V4 implementation at 0xdd97c532fe49726111d0db1a34982128cd24a200 exposes upgradeTo() and upgradeToAndCall(), gates _authorizeUpgrade to the technical operator and consumes a prior registrar authorizeImplementation(). At Ethereum block 26688430, technical() returned 0x89c87a050ac4120e89a40368de89d6d23dff0fb1 and eth_getCode returned no bytecode. The proxy's EIP-1967 admin slot is zero, so this EOA executes UUPS upgrades rather than a ProxyAdmin contract; there is no timelock."
       },
       {
         "chain": "solana",
-        "address": "5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt",
+        "address": "A6r1Nrim3kH3aGaJ9BVVW2FMJcCaCW7NH9W6PNoXyUYF",
         "label": "SG-FORGE USDCV Solana Token-2022 authority",
         "role": "direct-minter",
         "authorityType": "eoa",
@@ -121,10 +121,12 @@
         "bypassSurfaces": [
           "Token-2022 freeze authority",
           "Token-2022 permanent delegate",
-          "Token-2022 metadata/update authority"
+          "Token-2022 metadata/update authority",
+          "Token-2022 transfer-hook authority",
+          "Token-2022 mint close authority"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 439713548,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484742997,
         "sources": [
           {
             "label": "SG-FORGE USDCV Solana metadata",
@@ -139,14 +141,14 @@
             "url": "https://solana-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Solana slot 439713548, the official USDCV Token-2022 mint 8smindLdDuySY6i2bStQX9o8DVhALCXCMbNxD98unx35 returned decimals 2 and supply 198,938,000 base units. Its mintAuthority, freezeAuthority, and permanentDelegate all equal SG-FORGE key 5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt; metadata/update authority also equals that key. The SG-FORGE operations metadata key is 4N1WwAaSukn7YtRKRArA3Ntp4CfcB1nCiqCDGEjEBhEj. This is native issuer control, not bridge authority. No Solana proxy-admin or upgrade path was established beyond the live Token-2022 authorities and SG-FORGE's primary source."
+        "evidence": "At Solana slot 484742997 on 2026-12-22, the official USDCV Token-2022 mint 8smindLdDuySY6i2bStQX9o8DVhALCXCMbNxD98unx35 returned decimals 2 and supply 198,938,000 base units. Its mintAuthority, freezeAuthority, permanentDelegate, mint close authority, transfer-hook authority (no hook program set) and metadata/update authority all equal A6r1Nrim3kH3aGaJ9BVVW2FMJcCaCW7NH9W6PNoXyUYF, a system-owned keypair wallet that received them from 5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt on 2026-11-18. The on-chain metadata fields registrar (the old key) and operations (4N1WwAaSukn7YtRKRArA3Ntp4CfcB1nCiqCDGEjEBhEj) were not updated; they are labels, not authorities. This is native issuer control, not bridge authority."
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "periodic",
     "supervision": "prudential",
     "review": {
-      "evidence": "At Ethereum block 25294784: USDCV and EURCV share implementation 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b (SmartCoin V4, UUPS). Proxy admin slot zero. Immutable operators extracted from bytecode: registrar/minter EOA 0x7de0bbdfcd4a6a956f149befcca30d6b5bc5da69, operations EOA 0xc98cb9f53e20afbbeb75caf6456ed52d5d7903f6, technical/upgrade EOA 0x54124a6834af252a0f9ac7f478001aa500428955. All EOAs confirmed. On-chain model corroborates SG-FORGE issuer-backend description. At Solana slot 439713548 on 2026-08-16, the official Token-2022 mint 8smindLdDuySY6i2bStQX9o8DVhALCXCMbNxD98unx35 returned SG-FORGE key 5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt as mintAuthority, freezeAuthority, permanentDelegate, and metadata/update authority; no separate Solana upgrade path was inferred. USDCV is therefore native on both Ethereum and Solana, with chain-specific authorities. SG-FORGE publishes issuer-reported reserve composition and valuation daily, and the September 2026 white paper (v2.2, 2026-09-30) D.10 imposes a Collateral Test on every Business Day: daily custodian information, aggregate eligible collateral value compared with all outstanding USDCV at one USD per unit, with composition, value, required value and result published on the following Business Day. Reconciliation research on 2026-10-21 re-opened that white paper and the issuer dashboard. Dated dashboard readings of 26/09/2026 (12,546,441.00), 30/09/2026 (12,546,441.00), 2/10/2026 (12,546,441.00) and 21/10/2026 (14,176,206.00, BNY 77.59% / Societe Generale 22.41%) form a recurring dated series, and white paper C.2 states 12,546,441 aggregated on Ethereum, Solana and Canton as of the publication date, matching the dashboard. This establishes an issuer-operated periodic whole-supply-to-reserve procedure; it is not independent assurance, continuous intraday reconciliation or audited mint-controller operation. It is the same mechanism and the same evidence class recorded for EURCV, so the enum is periodic for both. The earlier 'no recurring reconciliation' finding conflated independence with reconciliation, which D33 forbids. Control observations are unchanged: the Ethereum registrar/operations/technical EOAs remain as observed at block 25294784 on 2026-08-16 and the Solana authorities at slot 439713548 on 2026-08-16; this revision adds reconciliation research only. SG-FORGE's issuer disclosure identifies Société Générale-FORGE as the USDCV issuer and as an ACPR-authorized Electronic Money Institution; the ACPR register is the competent prudential registry, supporting prudential supervision of the same legal entity. Economic-posture fields reviewed 2026-08-15: the registrar and no-delay technical EOA, together with the Solana mint authority, leave issuance economically unbounded, ACPR supervises SG-FORGE as EMI, and daily issuer NAV data is not an independent whole-supply assets-and-liabilities attestation.",
+      "evidence": "At Ethereum block 25294784: USDCV and EURCV share implementation 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b (SmartCoin V4, UUPS). Proxy admin slot zero. Immutable operators extracted from bytecode: registrar/minter EOA 0x7de0bbdfcd4a6a956f149befcca30d6b5bc5da69, operations EOA 0xc98cb9f53e20afbbeb75caf6456ed52d5d7903f6, technical/upgrade EOA 0x54124a6834af252a0f9ac7f478001aa500428955. All EOAs confirmed. On-chain model corroborates SG-FORGE issuer-backend description. At Solana slot 439713548 on 2026-08-16, the official Token-2022 mint 8smindLdDuySY6i2bStQX9o8DVhALCXCMbNxD98unx35 returned SG-FORGE key 5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt as mintAuthority, freezeAuthority, permanentDelegate, and metadata/update authority; no separate Solana upgrade path was inferred. USDCV is therefore native on both Ethereum and Solana, with chain-specific authorities. SG-FORGE publishes issuer-reported reserve composition and valuation daily, and the September 2026 white paper (v2.2, 2026-09-30) D.10 imposes a Collateral Test on every Business Day: daily custodian information, aggregate eligible collateral value compared with all outstanding USDCV at one USD per unit, with composition, value, required value and result published on the following Business Day. Reconciliation research on 2026-10-21 re-opened that white paper and the issuer dashboard. Dated dashboard readings of 26/09/2026 (12,546,441.00), 30/09/2026 (12,546,441.00), 2/10/2026 (12,546,441.00) and 21/10/2026 (14,176,206.00, BNY 77.59% / Societe Generale 22.41%) form a recurring dated series, and white paper C.2 states 12,546,441 aggregated on Ethereum, Solana and Canton as of the publication date, matching the dashboard. This establishes an issuer-operated periodic whole-supply-to-reserve procedure; it is not independent assurance, continuous intraday reconciliation or audited mint-controller operation. It is the same mechanism and the same evidence class recorded for EURCV, so the enum is periodic for both. The earlier 'no recurring reconciliation' finding conflated independence with reconciliation, which D33 forbids. Control observations were re-read on 2026-12-22 after SG-FORGE replaced its keys on 2026-11-18. At Ethereum block 26688430 the proxy runs implementation 0xdd97c532fe49726111d0db1a34982128cd24a200 (source identical to the prior one) with registrar 0x988405ca90b79493c6a89f50bc0c4f75625b8073, operations 0xf0872e2dcc25ff856c085c9304e3ac6101f4e6ff and technical 0x89c87a050ac4120e89a40368de89d6d23dff0fb1, all EOAs; at Solana slot 484742997 the mint, freeze, permanent-delegate and metadata/update authority is A6r1Nrim3kH3aGaJ9BVVW2FMJcCaCW7NH9W6PNoXyUYF. The block 25294784 and slot 439713548 observations are historical. SG-FORGE's issuer disclosure identifies Société Générale-FORGE as the USDCV issuer and as an ACPR-authorized Electronic Money Institution; the ACPR register is the competent prudential registry, supporting prudential supervision of the same legal entity. Economic-posture fields reviewed 2026-08-15: the registrar and no-delay technical EOA, together with the Solana mint authority, leave issuance economically unbounded, ACPR supervises SG-FORGE as EMI, and daily issuer NAV data is not an independent whole-supply assets-and-liabilities attestation.",
       "reviewer": "OpenAI Codex SOL-IV regulated-issuer review; Sol economic-posture batch 2026-08-15; Codex native-chain boundary correction 2026-08-16; R2 family-consistency reconciliation research 2026-10-21",
       "reviewedAt": "2026-10-21",
       "sources": [

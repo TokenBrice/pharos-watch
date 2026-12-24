@@ -21,6 +21,10 @@ const WORKER_RELEASE_PREFIXES = DEPLOY_IMPACT_REGISTRY.workerRelease.prefixes;
 const WORKER_SHARED_EXCLUDED_PREFIXES = DEPLOY_IMPACT_REGISTRY.worker.sharedExcludedPrefixes ?? [];
 const WORKER_RELEASE_SHARED_EXCLUDED_PREFIXES = DEPLOY_IMPACT_REGISTRY.workerRelease.sharedExcludedPrefixes ?? [];
 
+function isAgentGuide(file: string): boolean {
+  return file === "AGENTS.md" || file.endsWith("/AGENTS.md");
+}
+
 function isTestPath(file: string): boolean {
   return file.startsWith("shared/test-utils/") || file.startsWith("worker/src/test-helpers/")
     || /(^|\/)__tests__\//.test(file) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
@@ -101,6 +105,7 @@ export function hasOgRenderImpact(files: readonly string[]): boolean {
 }
 
 function isPagesImpactPath(file: string): boolean {
+  if (isAgentGuide(file)) return false;
   return (
     FULL_DEPLOY_INFRA_PATHS.has(file) ||
     FULL_DEPLOY_GUARDRAIL_EXACT_PATHS.has(file) ||
@@ -130,7 +135,7 @@ function isWorkerSharedDeployPath(file: string): boolean {
 }
 
 function isWorkerReleasePath(file: string): boolean {
-  if (WORKER_RELEASE_EXCLUDED_PATHS.has(file) || isTestPath(file)) {
+  if (isAgentGuide(file) || WORKER_RELEASE_EXCLUDED_PATHS.has(file) || isTestPath(file)) {
     return false;
   }
   return (
@@ -142,13 +147,14 @@ function isWorkerReleasePath(file: string): boolean {
 
 export function hasWorkerDeployImpact(files: readonly string[]): boolean {
   return files.some(
-    (file) =>
+    (file) => !isAgentGuide(file) && (
       FULL_DEPLOY_INFRA_PATHS.has(file) ||
       FULL_DEPLOY_GUARDRAIL_EXACT_PATHS.has(file) ||
       WORKER_CHANGE_EXACT_PATHS.has(file) ||
       FULL_DEPLOY_INFRA_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
       WORKER_CHANGE_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
-      isWorkerSharedDeployPath(file),
+      isWorkerSharedDeployPath(file)
+    ),
   );
 }
 

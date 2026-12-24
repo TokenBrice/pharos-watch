@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { makeApiRequestAttributionResponse, makeAttributionMeasurement } from "@/test-utils/status-fixtures";
@@ -26,11 +27,11 @@ describe("RequestSourceAttributionCard", () => {
     stats.routes = [{ routeKey: "a", routePath: "/api/a", ...stats.totals }];
     render(<RequestSourceAttributionCard stats={stats} />);
     expect(screen.getAllByText(/Est\. 64/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Observed samples: 1 \(1\/64: 1\)/)).toBeTruthy();
-    expect(screen.getByText(/precision unavailable below 30 sampled events/)).toBeTruthy();
-    expect(screen.getByText("Estimated worker load")).toBeTruthy();
+    expectText(/Observed samples: 1 \(1\/64: 1\)/);
+    expectText(/precision unavailable below 30 sampled events/);
+    expectText("Estimated worker load");
     expect(screen.getByText("Captured Pages timeouts").parentElement?.textContent).toBe("Captured Pages timeouts3");
-    expect(screen.getByText("Pages cache hits (historical)")).toBeTruthy();
+    expectText("Pages cache hits (historical)");
   });
 
   it("does not call zero selected observations zero requests", () => {
@@ -39,23 +40,23 @@ describe("RequestSourceAttributionCard", () => {
     stats.totals.measurement = { siteRequests: empty, externalRequests: empty, totalRequests: empty, siteSharePct: empty, externalSharePct: empty };
     render(<RequestSourceAttributionCard stats={stats} />);
     expect(screen.getAllByText("No sampled observations").length).toBeGreaterThan(0);
-    expect(screen.queryByText(/No requests/i)).toBeNull();
-    expect(screen.getByText(/Missing observations do not prove no traffic/)).toBeTruthy();
+    expectNoText(/No requests/i);
+    expectText(/Missing observations do not prove no traffic/);
   });
 
   it("renders only the latest eight buckets without recalculating full-window demand", () => {
     const stats = makeApiRequestAttributionResponse({ totals: { totalRequests: 98765 } });
     stats.buckets = Array.from({ length: 10 }, (_, index) => ({ bucketStart: 1_700_000_000 + index * 3600, ...stats.totals, totalRequests: 1 }));
     const { container } = render(<RequestSourceAttributionCard stats={stats} />);
-    expect(screen.getByText("Latest 8 observed buckets")).toBeTruthy();
-    expect(screen.getByText("98.8k")).toBeTruthy();
+    expectText("Latest 8 observed buckets");
+    expectText("98.8k");
     expect(container.querySelectorAll(".h-2")).toHaveLength(8);
   });
 
   it("keeps failed reads visible instead of presenting retained traffic as current evidence", () => {
     render(<RequestSourceAttributionCard stats={makeApiRequestAttributionResponse()} error="Attribution query failed" />);
-    expect(screen.getByText("Attribution query failed")).toBeTruthy();
-    expect(screen.queryByText("Total demand")).toBeNull();
+    expectText("Attribution query failed");
+    expectNoText("Total demand");
   });
 });
 
@@ -158,15 +159,15 @@ describe("ApiKeyLoadTable", () => {
       />,
     );
 
-    expect(screen.getByText(/No authenticated API-key load recorded in this window/i)).toBeTruthy();
+    expectText(/No authenticated API-key load recorded in this window/i);
   });
 
   it("renders loading and error states", () => {
     const { rerender } = render(<ApiKeyLoadTable stats={null} isLoading />);
-    expect(screen.getByText(/Loading API key load/i)).toBeTruthy();
+    expectText(/Loading API key load/i);
 
     rerender(<ApiKeyLoadTable stats={null} error="upstream failed" />);
-    expect(screen.getByText("upstream failed")).toBeTruthy();
+    expectText("upstream failed");
   });
   it("keeps recorded key load while labeling an estimated public denominator", () => {
     const stats = makeStats();
@@ -178,10 +179,10 @@ describe("ApiKeyLoadTable", () => {
     stats.keyedPublicApi.measurement.keyedSharePct = mixed;
     stats.apiKeys[0].measurement.shareOfTotalPublicApiRequestsPct = mixed;
     render(<ApiKeyLoadTable stats={stats} />);
-    expect(screen.getByText(/Mixed recorded and estimated basis/)).toBeTruthy();
-    expect(screen.getByText("Est. 30.0%")).toBeTruthy();
-    expect(screen.getByText("150")).toBeTruthy();
-    expect(screen.getByText(/Per-key counts and keyed shares are recorded, unsampled/)).toBeTruthy();
+    expectText(/Mixed recorded and estimated basis/);
+    expectText("Est. 30.0%");
+    expectText("150");
+    expectText(/Per-key counts and keyed shares are recorded, unsampled/);
   });
 
   it("renders an unavailable keyed denominator without substituting zero", () => {
@@ -196,9 +197,9 @@ describe("ApiKeyLoadTable", () => {
     stats.apiKeys[0].shareOfTotalPublicApiRequestsPct = null;
     stats.apiKeys[0].measurement.shareOfTotalPublicApiRequestsPct = unavailable;
     render(<ApiKeyLoadTable stats={stats} />);
-    expect(screen.getByText(/Unavailable: invalid-key-regime/)).toBeTruthy();
+    expectText(/Unavailable: invalid-key-regime/);
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
-    expect(screen.getByText("150")).toBeTruthy();
-    expect(screen.queryByText(/No authenticated API-key load/)).toBeNull();
+    expectText("150");
+    expectNoText(/No authenticated API-key load/);
   });
 });

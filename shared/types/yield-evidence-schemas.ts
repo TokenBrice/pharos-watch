@@ -86,30 +86,32 @@ export const YieldSourceRiskSchema = z.object({
   investabilityFlags: z.array(z.string()).optional(),
   opportunityRisk: YieldOpportunityRiskSchema.nullable().optional(),
 });
-const YieldSourceRiskFieldSchemas = YieldSourceRiskSchema.shape;
-type YieldSourceRiskField = keyof typeof YieldSourceRiskFieldSchemas;
-const YIELD_SOURCE_RISK_FIELDS = Object.keys(YieldSourceRiskFieldSchemas) as YieldSourceRiskField[];
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value);
 }
 
-export function normalizeYieldSourceRisk(value: unknown): YieldSourceRisk | null {
-  if (!isPlainRecord(value)) return null;
+function partialObjectNormalizer<Shape extends Record<string, z.ZodType>>(schema: z.ZodObject<Shape>) {
+  const fields = Object.entries(schema.shape);
+  return (value: unknown): z.output<typeof schema> | null => {
+    if (!isPlainRecord(value)) return null;
 
-  const normalized: Record<string, unknown> = {};
-  for (const field of YIELD_SOURCE_RISK_FIELDS) {
-    if (!Object.prototype.hasOwnProperty.call(value, field)) continue;
-    const parsed = YieldSourceRiskFieldSchemas[field].safeParse(value[field]);
-    if (parsed.success && parsed.data !== undefined) {
-      normalized[field] = parsed.data;
+    const normalized: Record<string, unknown> = {};
+    for (const [field, fieldSchema] of fields) {
+      if (!Object.prototype.hasOwnProperty.call(value, field)) continue;
+      const parsed = fieldSchema.safeParse(value[field]);
+      if (parsed.success && parsed.data !== undefined) {
+        normalized[field] = parsed.data;
+      }
     }
-  }
 
-  if (Object.keys(normalized).length === 0) return null;
-  const parsed = YieldSourceRiskSchema.safeParse(normalized);
-  return parsed.success ? parsed.data : null;
+    if (Object.keys(normalized).length === 0) return null;
+    const parsed = schema.safeParse(normalized);
+    return parsed.success ? parsed.data : null;
+  };
 }
+
+export const normalizeYieldSourceRisk = partialObjectNormalizer(YieldSourceRiskSchema);
 
 /**
  * Written `pys_inputs_at_publish` schema version. v2 adds the v8.43 hurdle
@@ -221,28 +223,7 @@ export const YieldRankChangeAttributionSchema = z.object({
     .nullable()
     .optional(),
 });
-const YieldRankChangeAttributionFieldSchemas = YieldRankChangeAttributionSchema.shape;
-type YieldRankChangeAttributionField = keyof typeof YieldRankChangeAttributionFieldSchemas;
-const YIELD_RANK_CHANGE_ATTRIBUTION_FIELDS = Object.keys(
-  YieldRankChangeAttributionFieldSchemas,
-) as YieldRankChangeAttributionField[];
-
-export function normalizeYieldRankChangeAttribution(value: unknown): YieldRankChangeAttribution | null {
-  if (!isPlainRecord(value)) return null;
-
-  const normalized: Record<string, unknown> = {};
-  for (const field of YIELD_RANK_CHANGE_ATTRIBUTION_FIELDS) {
-    if (!Object.prototype.hasOwnProperty.call(value, field)) continue;
-    const parsed = YieldRankChangeAttributionFieldSchemas[field].safeParse(value[field]);
-    if (parsed.success && parsed.data !== undefined) {
-      normalized[field] = parsed.data;
-    }
-  }
-
-  if (Object.keys(normalized).length === 0) return null;
-  const parsed = YieldRankChangeAttributionSchema.safeParse(normalized);
-  return parsed.success ? parsed.data : null;
-}
+export const normalizeYieldRankChangeAttribution = partialObjectNormalizer(YieldRankChangeAttributionSchema);
 
 export type YieldHistoryPoint = z.infer<typeof YieldHistoryPointSchema>;
 export type YieldPublicationMetadata = z.infer<typeof YieldPublicationMetadataSchema>;

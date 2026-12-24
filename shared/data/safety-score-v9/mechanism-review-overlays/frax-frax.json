@@ -1,0 +1,46 @@
+{
+  "overlays": [
+    {
+      "_order": 42,
+      "assetId": "frax-frax",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Frax v3 overview (legacy FRAX non-redeemability and denial of rights to specific backing instruments)",
+          "url": "https://docs.frax.finance/frax-v3-100-cr-and-more/overview"
+        },
+        {
+          "label": "Frax balance-sheet API (mixed protocol portfolio)",
+          "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
+        },
+        {
+          "label": "Frax V3 RWA policy documentation",
+          "url": "https://docs.frax.finance/frax-v3-100-cr-and-more/rwas"
+        }
+      ],
+      "notes": "Frax expressly states that legacy FRAX is non-redeemable, that holders have no right to redeem for any specific financial instrument or token, and that AMOs, RWAs, and governance actions stabilize the open-market price. That affirmative adverse holder-rights evidence supports weak fundClaimAndSeniority. The live Frax balance sheet observed with asOfTimestamp 2026-08-08T17:23:47.000Z reported $284,442,914.1904 total assets, $262,985,172.4647 total liabilities, and $29,809,617.700737204 total locked liquidity across 216 asset rows. It is a self-reported mixed protocol portfolio and its asset rows expose token, quantity, USD value, chain, address, and description but no maturity dates or independently administered valuation method. Frax's RWA policy says partners should hold short-dated Treasuries, overnight repo, Federal Reserve deposits, or money-market fund shares and report arrangements monthly, but it is a policy envelope rather than a current legacy-FRAX maturity schedule or assurance report. No current independent composite NAV procedure, current asset-level maturity/WAM table, or holder loss/recovery waterfall was found, so the other three tbill components remain unavailable.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "weak"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Frax overview, RWA policy, and live balance sheet publish no independent assurance engagement for legacy FRAX and no enforceable holder loss waterfall, reserve draw priority, recapitalization commitment, or recovery mechanism.",
+          "sourceUrl": "https://docs.frax.finance/frax-v3-100-cr-and-more/overview"
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed live balance sheet contains no asset-level maturity fields or measured WAM, and the RWA policy's short-duration mandate is not a dated portfolio maturity or independently verified liquidity schedule for legacy FRAX.",
+          "sourceUrl": "https://api.frax.finance/v2/frax/balance-sheet/latest"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed live balance-sheet API publishes self-reported USD values but no independent composite NAV administrator, valuation policy, pricing hierarchy, cadence, or dated independent NAV reconciliation for legacy FRAX.",
+          "sourceUrl": "https://api.frax.finance/v2/frax/balance-sheet/latest"
+        }
+      }
+    }
+  ]
+}

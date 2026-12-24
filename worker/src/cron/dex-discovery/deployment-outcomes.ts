@@ -21,7 +21,7 @@ import { STAGED_POOL_FRESH_HOURS, type DexDeploymentProviderCheck, type StagedPo
 import {
   resolveDexCensusAttempt,
   type DexCensusAttemptSignals,
-} from "./census-state-machine";
+} from "../../lib/dex-census-state-machine";
 
 export interface DexDeploymentOutcomeWrite {
   stablecoinId: string;
@@ -168,6 +168,11 @@ export function classifyDexDeploymentOutcomes(params: {
       .filter((check) => check.status === "degraded")
       .map((check) => deploymentKey(check.chain, check.address)),
   );
+  const withheldChecks = new Set(
+    params.providerChecks
+      .filter((check) => check.withheldPools)
+      .map((check) => deploymentKey(check.chain, check.address)),
+  );
   // A missing gate check is an open breaker or an unreached stage, not an empty venue.
   const cleanGateChecks = new Set(
     params.providerChecks
@@ -185,7 +190,7 @@ export function classifyDexDeploymentOutcomes(params: {
     const admissionRejectedProviders = certifyingProviders.filter((provider) => exhaustiveSuccessfulChecks.some((check) =>
       check.provider === provider && deploymentKey(check.chain, check.address) === key &&
       (check.providerReturnedRows ?? 0) > 0));
-    const gateOpen = providers.every((provider) =>
+    const gateOpen = !withheldChecks.has(key) && providers.every((provider) =>
       !DEX_DISCOVERY_EMPTY_CENSUS_GATES.has(provider) || cleanGateChecks.has(`${provider}|${key}`));
     const stagedPoolCount = params.pools.filter((pool) => matchesDeployment(pool, deployment)).length;
     const providerObservedPoolCount = params.providerChecks
@@ -196,7 +201,7 @@ export function classifyDexDeploymentOutcomes(params: {
       observedPoolCount,
       providerCount: providers.length,
       exhaustiveSucceeded: exhaustiveSucceeded && gateOpen,
-      // A completed census short of a gating venue is non-exhaustive, not empty.
+      // A completed census short of a gating venue, or beside a withheld pool, is non-exhaustive, not empty.
       nonExhaustiveSucceededEmpty: nonExhaustiveSuccessfulEmptyChecks.has(key) || exhaustiveSucceeded,
       providerDegraded: degradedChecks.has(key),
       providerFailed: failedChecks.has(key),

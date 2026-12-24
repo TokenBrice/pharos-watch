@@ -879,7 +879,7 @@ async function mapReferencedPublicationManifest(
   return mapPublicationManifest({ ...row, base_payload_json: stableJsonStringifyV1(payload) });
 }
 
-export async function loadPublicationManifestByToken(
+async function loadPublicationManifestByToken(
   db: D1Database,
   snapshotToken: string,
 ): Promise<DdrPublicationManifest | null> {
@@ -1104,6 +1104,8 @@ export async function writePublicationManifest(
     }
   }
 
+  if (ids.length !== payloadRowById.size) throw new Error("basePayload contains undeclared public prediction rows");
+
   const basePayloadJson = stableJsonStringifyV1(payload);
   const basePayloadHash = stableJsonHashV1(DDR_HASH_DOMAINS.publicationManifest, payload);
   const publicPredictionIdsHash = stableJsonHashV1(DDR_HASH_DOMAINS.publicPredictionIds, ids);
@@ -1212,27 +1214,15 @@ export async function loadLatestPublicationManifest(db: D1Database): Promise<Ddr
     sequence: number;
     load: () => DdrPublicationManifest | Promise<DdrPublicationManifest>;
   }> = [];
-  if (legacyRow) {
-    candidates.push({
-      publishedAt: legacyRow.published_at,
-      sequence: legacyRow.snapshot_sequence,
-      load: () => mapPublicationManifest(legacyRow),
-    });
+  function register<Row extends { published_at: number; snapshot_sequence: number }>(
+    row: Row | null,
+    decode: (row: Row) => DdrPublicationManifest | Promise<DdrPublicationManifest>,
+  ) {
+    if (row) candidates.push({ publishedAt: row.published_at, sequence: row.snapshot_sequence, load: () => decode(row) });
   }
-  if (compressedRow) {
-    candidates.push({
-      publishedAt: compressedRow.published_at,
-      sequence: compressedRow.snapshot_sequence,
-      load: () => mapCompressedPublicationManifest(compressedRow),
-    });
-  }
-  if (referenceRow) {
-    candidates.push({
-      publishedAt: referenceRow.published_at,
-      sequence: referenceRow.snapshot_sequence,
-      load: () => mapReferencedPublicationManifest(db, referenceRow),
-    });
-  }
+  register(legacyRow, mapPublicationManifest);
+  register(compressedRow, mapCompressedPublicationManifest);
+  register(referenceRow, (row) => mapReferencedPublicationManifest(db, row));
   let latest: (typeof candidates)[number] | null = null;
   for (const candidate of candidates) {
     if (
@@ -1271,9 +1261,10 @@ export async function loadFirstPublicationMembership(
          JOIN depeg_resolver_public_predictions p ON p.id = r.public_prediction_id
          WHERE 1 = 1
          ${filterSql}
+         ${filters.predictionPolicyVersion ? "AND p.prediction_policy_version = ?" : ""}
          ORDER BY r.published_at ASC, r.snapshot_sequence ASC, r.public_prediction_id ASC`,
       )
-      .bind(...binds)
+      .bind(...binds, ...(filters.predictionPolicyVersion ? [filters.predictionPolicyVersion] : []))
       .all<FirstPublicationMembershipRow>();
     // Temporary chronology-import bridge: SQL UNION coalesces only identical
     // immutable tuples. A different tuple for the same prediction is corruption,

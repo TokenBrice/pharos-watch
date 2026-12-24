@@ -1,0 +1,40 @@
+{
+  "overlays": [
+    {
+      "_order": 130,
+      "assetId": "mxne-real-mxn",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Brale MXNe product disclosure (Real MXN stablecoin issued with Etherfuse; Brale onboarding; 1:1 mint and redeem against USDC or USDP for approved businesses)",
+          "url": "https://brale.xyz/stablecoins/MXNe"
+        },
+        {
+          "label": "Brale MXNe launch disclosure (Etherfuse partnership; mint and redeem 1:1 from Brale accounts)",
+          "url": "https://brale.xyz/blog/introducing-mxne"
+        },
+        {
+          "label": "Etherfuse Stablebonds proof-of-reserves disclosure (periodic third-party attested proof of reserves matching funds held to funds owed)",
+          "url": "https://app.etherfuse.com/legal/proof-of-reserves"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited"
+        }
+      },
+      "notes": "Brale discloses that MXNe is issued in partnership with Etherfuse, that approved businesses mint and redeem MXNe 1:1 against USDC or USDP through Brale accounts, and that MXNe is backed by Etherfuse CETES Stablebonds (short-duration Mexican federal treasury bill exposure); Etherfuse publishes periodic third-party attested proof-of-reserves documents for the Stablebond program stating that funds held match funds owed. Fund claim and seniority is limited: the 1:1 redemption commitment and Stablebond backing are issuer disclosures, and no prospectus or holder instrument establishing a direct claim on the CETES Stablebonds or seniority was reviewed. NAV valuation is limited: value derives from the Etherfuse Stablebond attestation process rather than an independently administered published NAV for MXNe. Duration and liquidity is limited: the CETES backing is short-duration Mexican treasury exposure consistent with 1:1 redemption, but no current measured maturity table was reviewed. Loss recovery design is limited: the periodic third-party attested Stablebond proof of reserves is real but does not establish a recapitalization or loss-waterfall commitment beyond the reserve itself. Not established: the current attestation's date and figures, the regulated Mexican custodians' identities and shares in a current document, and any holder-level legal claim terms."
+    }
+  ]
+}

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 
+import { reportViolations, sourceViolation } from "../lib/report-violations.mts";
 import { readFileSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
+import { walkAst } from "./walk-ast.ts";
 import ts from "typescript";
 import { collectSourceFiles, collectSourceFilesUnderRoot } from "../lib/source-files.mts";
 import { splitLines } from "../lib/doc-files.mts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { parseSourceFile } from "../lib/ts-ast.mts";
 import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import { findDocContractDrift } from "../lib/doc-sync/contract-blocks";
@@ -367,11 +369,6 @@ export interface RuntimeEnvReadInventory {
   frontend: ReadonlySet<string>;
 }
 
-function walkAst(node: ts.Node, visit: (node: ts.Node) => void): void {
-  visit(node);
-  ts.forEachChild(node, (child) => walkAst(child, visit));
-}
-
 /**
  * `env`, `runtime.env` and `context.env` name a binding object; `process.env`
  * does not (it is a Node/build variable, and the frontend's public copy has its
@@ -610,8 +607,10 @@ function assertGeneratedBlockMatches(
 
 export function runEnvContractCheck({
   consoleImpl = console,
+  json = false,
   exit = process.exit,
 }: {
+  json?: boolean;
   consoleImpl?: Pick<Console, "error" | "log">;
   exit?: (code?: number) => unknown;
 } = {}): boolean {
@@ -648,21 +647,20 @@ export function runEnvContractCheck({
     errors.push(`Verified env docs reference unknown env key ${key} in ${formatFileList(filePaths)}`);
   }
 
-  if (errors.length > 0) {
-    consoleImpl.error("Environment contract check failed:");
-    for (const error of errors) {
-      consoleImpl.error(`  ${error}`);
-    }
-    exit(1);
-    return false;
-  }
-
-  consoleImpl.log(
-    "Environment contract is in sync with Wrangler bindings, the shared manifest, runtime env reads, generated docs blocks, and referenced env names.",
-  );
-  return true;
+  const status = reportViolations({
+    guard: "env-contract", json,
+    violations: errors.map((error) => sourceViolation("env-contract", error, "shared/lib/env-contract.ts")),
+    stdout: { write: (line) => consoleImpl.log(line.trimEnd()) },
+    stderr: { write: (line) => consoleImpl.error(line.trimEnd()) },
+    summary: errors.length ? undefined : "Environment contract is in sync with Wrangler bindings, the shared manifest, runtime env reads, generated docs blocks, and referenced env names.",
+  });
+  if (status) exit(status);
+  return status === 0;
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  runEnvContractCheck();
-}
+const USAGE = "Usage: npm run check:env-contract -- [--json]";
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, USAGE)) return;
+  runEnvContractCheck({ json: values.json === true, exit: (code) => { process.exitCode = code; } });
+}, { label: "check:env-contract", usage: USAGE });

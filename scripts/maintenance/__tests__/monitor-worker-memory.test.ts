@@ -449,17 +449,17 @@ describe("capacity headroom against platform limits", () => {
     report.capacity.warningCleared = warningCleared;
     report.window = { ...report.window, mode: "default" };
     await withReport(report, async (root) => {
-      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe(action);
-      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "workflow_dispatch" }).stdout).toBe("report-only");
+      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: action });
+      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "workflow_dispatch" })).toMatchObject({ status: 0, stdout: "report-only" });
       if (action === "no-mutation") {
         const malformed = JSON.parse(await readFile(join(root, "worker-memory/report.json"), "utf8"));
         delete malformed.capacity.warningCleared;
         await writeFile(join(root, "worker-memory/report.json"), JSON.stringify(malformed));
-        expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("unknown");
+        expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "unknown" });
       }
       report.window = { ...report.window, mode: "explicit" };
       await writeWorkerMemoryReport(report, join(root, "worker-memory"));
-      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("report-only");
+      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "report-only" });
     });
   });
   it("closes a complete fresh sparse-sampled window with zero warn rows", async () => {
@@ -468,7 +468,7 @@ describe("capacity headroom against platform limits", () => {
     expect(report.capacity.reasons).toEqual(expect.arrayContaining(["insufficient-samples", "trigger-logs-absent"]));
     expect([...report.capacity.triggers, ...report.capacity.memory].some((row) => row.status === "warn")).toBe(false);
     for (const evidence of [{ collectionIncomplete: true, freshnessFailed: false }, { collectionIncomplete: false, freshnessFailed: true }]) expect(resolveCapacityIssueAction(report.capacity, evidence).issueAction).toBe("no-mutation");
-    await withReport(report, async (root) => expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("close"));
+    await withReport(report, async (root) => expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "close" }));
   });
   it("keeps genuine telemetry errors and incomplete sources non-mutating", async () => {
     const failures = [
@@ -489,13 +489,13 @@ describe("capacity headroom against platform limits", () => {
     expect(partialDay.capacity).toMatchObject({ status: "unavailable", warningCleared: false, issueAction: "no-mutation" });
     expect(partialDay.capacity.memory.find((row) => row.workerRole === "heavy")).toMatchObject({ p99Bytes: 64 * 1048576, status: "unavailable", reason: "memory-p99-unavailable" });
     await withReport(await collect({ from: undefined, to: undefined, fetchImpl: failures[0]! }), async (root) => {
-      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("no-mutation");
+      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "no-mutation" });
     });
   });
   it("keeps warn rows on the open-or-update path", async () => {
     const report = await capture([adaptive()]); report.window = { ...report.window, mode: "default" };
     expect(report.capacity).toMatchObject({ status: "warn", warningCleared: false, issueAction: "open-or-update" });
-    await withReport(report, async (root) => expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" }).stdout).toBe("open-or-update"));
+    await withReport(report, async (root) => expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "open-or-update" }));
   });
 });
 
@@ -525,26 +525,34 @@ describe("memory operator and evidence-retaining workflow", () => {
       else expect(result.stderr).toBe("");
     });
   });
-  it("includes only alert-window heavy lanes in the heavy-kill annotation", async () => {
+  it("includes only alert-window heavy lanes in the heavy-kill verdict and closes only on complete fresh evidence", async () => {
     const report = await capture([adaptive()]);
+    report.window = { ...report.window, mode: "default" };
     const kill = report.exceededMemory.groups[0]!;
     report.exceededMemory.groups.unshift(
       { ...kill, workerRole: "public", lane: { ...kill.lane!, cron: "public-lane" } },
       { ...kill, adaptive: { ...kill.adaptive, dimensions: { ...kill.adaptive.dimensions, datetime: "2026-10-13T00:00:00Z" } }, lane: { ...kill.lane!, cron: "old-lane" } },
     );
     await withReport(report, async (root) => {
-      const result = runWorkflow("Heavy kill observed", root, { COLLECT_OUTCOME: "failure" });
-      expect(result.status, result.stderr).toBe(1);
-      expect(result.stderr).toContain("lane=16 * * * * schedule=halfHourlyChartsOffset correlation=unique-singleton requests=1");
-      expect(result.stderr).not.toContain("public-lane");
-      expect(result.stderr).not.toContain("old-lane");
-      const collection = runWorkflow("Collection incomplete", root, { COLLECT_OUTCOME: "failure" });
-      expect(collection.status, collection.stderr).toBe(0);
+      const ghOut = join(root, "gh.out");
+      const runV = async (co: string) => { await writeFile(ghOut, ""); runWorkflow("Heavy kill verdict", root, { EVENT_NAME: "schedule", COLLECT_OUTCOME: co, GITHUB_OUTPUT: ghOut, GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "example/repo", GITHUB_RUN_ID: "99" }); return readFile(ghOut, "utf8"); };
+      const out = await runV("failure");
+      expect(out).toContain("outcome=failure"); expect(out).toContain("observed=true");
+      expect(out).toContain("lane=16 * * * * schedule=halfHourlyChartsOffset correlation=unique-singleton requests=1");
+      expect(out).not.toContain("public-lane"); expect(out).not.toContain("old-lane");
+      expect(runWorkflow("Collection incomplete", root, { COLLECT_OUTCOME: "failure" }).status).toBe(0);
       kill.lane!.cron = "bad::lane\n%0A::error::injected";
       await writeWorkerMemoryReport(report, join(root, "worker-memory"));
-      const sanitized = runWorkflow("Heavy kill observed", root, { COLLECT_OUTCOME: "failure" });
-      expect(sanitized.stderr).toContain("lane=bad: :lane %250A: :error: :injected");
-      expect(sanitized.stderr.match(/::error::/g)).toHaveLength(1);
+      const summary = (await runV("failure")).match(/^summary=(.*)$/m)?.[1] ?? "";
+      expect(summary).toContain("lane=bad: :lane %250A: :error: :injected");
+      const wf = parseYaml(readFileSync(".github/workflows/worker-memory-monitor.yml", "utf8"));
+      const ann = spawnSync("bash", ["-c", wf.jobs.memory.steps.find((s: { name?: string }) => s.name === "Heavy kill observed").run], { encoding: "utf8", env: { ...process.env, HEAVY_KILL_SUMMARY: summary } });
+      expect(ann.status).toBe(1); expect(ann.stdout.match(/::error::/g)).toHaveLength(1);
+      for (const [inc, stale, exitCode, co, close] of [[false, false, 0, "success", true], [true, false, 1, "failure", false], [false, true, 1, "failure", false], [false, false, 0, "failure", false]] as const) {
+        report.verdict = { ...report.verdict, heavyKillObserved: false, collectionIncomplete: inc, freshnessFailed: stale, exitCode };
+        await writeWorkerMemoryReport(report, join(root, "worker-memory"));
+        expect(await runV(co)).toBe(close ? "outcome=success\n" : "");
+      }
     });
   });
   it("uploads retained evidence before distinct always-running incident verdicts", () => {

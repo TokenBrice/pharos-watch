@@ -1,9 +1,8 @@
 import { lapsedBridgeReviewFloor, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { DEPEG_SEVERITY_BPS } from "@shared/lib/depeg-config";
 import { V9_PROVISIONAL_UNKNOWN_WEIGHT_THRESHOLD } from "@shared/types/safety-score-v9-public";
-import { MethodologyDetails, MethodologyFacts, MethodologyFormula } from "../../methodology-shared";
-import { SafetyScoresDimensionDetails } from "./safety-scores-dimension-details";
-import { SafetyScoresScoringDetails } from "./safety-scores-scoring-details";
+import Link from "next/link";
+import { METHODOLOGY_LINK_CLASS, MethodologyDetails, MethodologyFacts, MethodologyFormula } from "../../methodology-shared";
 
 export function SafetyScoresTechnicalDetails() {
   const { releaseVersion, semantic } = V9_CANDIDATE_POLICY_V1.policy;
@@ -72,7 +71,7 @@ export function SafetyScoresTechnicalDetails() {
             { label: "Lapsed bridge review ceiling", value: `Expired or retired bridge reviews cap unknown bridge pricing at ${lapsedBridgeReviewFloor(semantic)} with an additive downward-only deployment-share ceiling; never-reviewed assets unchanged` },
             { label: "Parent Backing inheritance & serial-wrapper expiry", value: "Direct parent Backing inheritance requires admitted live parent-token exposures (or a complete admitted live lender book); empty or unadmitted curated envelopes never inherit, and age-expired serial-wrapper curated books stay capped by their admitted reserve score" },
             { label: "Exit unknown cause labels", value: `Presentation-only C/U labels; both price uncertainty at ${semantic.unknownQuality.exit.C}, never overwrite measured Exit` },
-            { label: "Wrapper form deductions", value: `Pure ${formula.wrapperStrategyCap.pure} · native-staked ${formula.wrapperStrategyCap.staked} · strategy-vault and risk-absorption ${formula.wrapperStrategyCap.vault}; applied to the premium-free parent limit` },
+            { label: "Wrapper pillar dominance & form deductions", value: `Serial wrappers inherit downward Backing, Control, and parent-paying Exit ceilings from required serial parents (including excluded/U50 monotonicity bounds), plus residual deductions on the premium-free parent limit: pure ${formula.wrapperStrategyCap.pure} · senior-tranche ${formula.wrapperStrategyCap.seniorTranche} · native-staked ${formula.wrapperStrategyCap.staked} · immutable strategy-vault ${formula.wrapperStrategyCap.immutableVault} · strategy-vault ${formula.wrapperStrategyCap.vault} · bond-maturity ${formula.wrapperStrategyCap.bondMaturity} · risk-absorption ${formula.wrapperStrategyCap.riskAbsorption} · concentrated-collateral ${formula.wrapperStrategyCap.concentratedCollateral}` },
             { label: "Realized holder loss", value: `≥${DEPEG_SEVERITY_BPS.severe / 100}% → ${formula.realizedHolderLoss.initialLimits.severe}; ≥${DEPEG_SEVERITY_BPS.offPeg / 100}% → ${formula.realizedHolderLoss.initialLimits.offPeg}; hold ${formula.realizedHolderLoss.holdDays} days, then linear recovery to 100 over ${formula.realizedHolderLoss.recoveryDays} days` },
             { label: "Speculative-credit residual", value: `High admitted reserve/global-claim measured-adverse credit signal → ${formula.speculativeCreditResidualLimit}; admitted legacy unscoped proof retained; no deployment/access-only cap` },
             {
@@ -133,10 +132,11 @@ export function SafetyScoresTechnicalDetails() {
           </p>
         </div>
       </MethodologyDetails>
-      <MethodologyDetails summary="Historical V8.17 methodology: dimensions, formulas, thresholds, and caveats">
-        <SafetyScoresScoringDetails />
-        <SafetyScoresDimensionDetails />
-      </MethodologyDetails>
+      <p className="text-xs text-muted-foreground" data-testid="safety-scores-retired-models">
+        Retired scoring models, including the V8.17 dimensions, weights and grade bands, are kept in the{" "}
+        <Link href="/methodology/scoring-changelog/" className={METHODOLOGY_LINK_CLASS}>Safety Score changelog</Link>
+        {" "}(<Link href="/methodology/scoring-changelog/archive/v8/#scoring-v8-17" className={METHODOLOGY_LINK_CLASS}>V8 release history</Link>).
+      </p>
     </>
   );
 }

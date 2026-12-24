@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "XSGD has issuer-native issuance on all nine authored deployments. Ethereum has two allowance-capped minter multisigs, a 3-of-5 MasterMinter Safe that can change those allowances, a separate 3-of-5 token-owner Safe, and a 2-of-5 legacy multisig controlling proxy upgrades; Polygon, Arbitrum, Avalanche, and Base have their own native FiatToken minters and issuer controls; Hedera has a 2-of-5 supply key; XRPL has its issuer account; and Solana has a direct 3-of-11 SPL multisig at finalized slot 452222569. Zilliqa has separate 3-of-5 proxy-admin, owner, and master-minter wallets and five allowance minters with 2-of-10, 2-of-5, 2-of-7, 2-of-9, and 2-of-6 thresholds, observed in latest native state on 2026-10-02, not historically pinned. Overall issuance is economically unbounded but periodically reconciled. Bridge representations and cross-chain machinery are not included in this Mint Authority profile.",
+    "summary": "XSGD has issuer-native issuance on all eleven deployments. Ethereum has a 2-of-9 allowance-capped minter Safe, an allowance-capped Chainlink CCIP burn/mint pool linked to Monad, a 3-of-5 MasterMinter Safe that can change those allowances, a separate 3-of-5 token-owner Safe, and a 3-of-5 Safe controlling proxy upgrades; Polygon, Arbitrum, Avalanche, and Base have their own native FiatToken minter and admin Safes; Monad has a 2-of-8 minter Safe, a CCIP pool, and its own 3-of-5 MasterMinter, owner, and proxy-admin Safes; Hedera has a 2-of-5 supply key; XRPL has its issuer account; and Solana has a direct 3-of-11 SPL multisig at finalized slot 452222569. Zilliqa has separate 3-of-5 proxy-admin, owner, and master-minter wallets and five allowance minters with 2-of-10, 2-of-5, 2-of-7, 2-of-9, and 2-of-6 thresholds, observed in latest native state on 2026-10-02, not historically pinned. X Layer has its own native FiatToken owner and MasterMinter, whose thresholds are not yet reviewed. Overall issuance is economically unbounded but periodically reconciled.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -12,34 +12,38 @@
         "polygon:0xdc3326e71d45186f113a2f448984ca0e8d201995",
         "arbitrum:0xe333e7754a2dc1e020a162ecab019254b9dab653",
         "avalanche:0xb2f85b7ab3c2b6f62df06de6ae7d09c010a5096e",
-        "base:0x0a4c9cb2778ab3302996a34befcf9a8bc288c33b"
+        "base:0x0a4c9cb2778ab3302996a34befcf9a8bc288c33b",
+        "monad:0x63681558c1b680e43bbcadc0ced21075854bba87"
       ],
       "proxyAddresses": [
         "0x70e8de73ce538da2beed35d14187f6959a8eca96",
         "0xdc3326e71d45186f113a2f448984ca0e8d201995",
         "0xe333e7754a2dc1e020a162ecab019254b9dab653",
         "0xb2f85b7ab3c2b6f62df06de6ae7d09c010a5096e",
-        "0x0a4c9cb2778ab3302996a34befcf9a8bc288c33b"
+        "0x0a4c9cb2778ab3302996a34befcf9a8bc288c33b",
+        "0x63681558c1b680e43bbcadc0ced21075854bba87"
       ],
       "implementationAddresses": [
         "0x256bf13787d308fe15b4297369ea00006b638fbf",
-        "0x735e27546c7d2fe3c097f880e258c96ea66597b7",
+        "0x81cedffe10a0f74409df26177e85b38b56017628",
         "0xb9f5fc449ddd21302ab52af1ffea8d7a49614d3b",
         "0x7c0fe33b1acb50de0c15b70b8a5f40a294b2fccb",
-        "0xcff17e464626adef615ffc1ecdb1661f1ed1ca16"
+        "0xcff17e464626adef615ffc1ecdb1661f1ed1ca16",
+        "0x200898584f14c4213787556d40693c163cc677af"
       ],
       "adminAddresses": [
-        "0x5daab87246b8f8556e159a54f1b21832e1376951",
-        "0x352eb4ec16bdd00a28047f256c5b072e58de0ac8",
+        "0xfe17f36be6be61fdd64a6a3b974ce2ada12f4b45",
+        "0x12678ea478246ea7e4730d183c3ba6211d9affb4",
         "0xe71755750dca4bd16645b7b2bedfddc162e22f31",
         "0xdab3c072c49daba01e471066d23f33c8057a1337",
-        "0x9f3b5feafc89b4fcb8c1c8bf70dc5ee5bb261cc9"
+        "0x9f3b5feafc89b4fcb8c1c8bf70dc5ee5bb261cc9",
+        "0xdcd8ba97818036583b602b879df32075726a7586"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
-      "controlRef": "XSGD proxy-admin legacy multisig",
-      "observedAt": "2026-08-08",
-      "observedBlock": 25712169,
+      "controlRef": "XSGD Ethereum proxy-admin Safe",
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688430,
       "sources": [
         {
           "label": "XSGD Ethereum token",
@@ -70,8 +74,8 @@
           "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x256bf13787d308fe15b4297369ea00006b638fbf"
         },
         {
-          "label": "XSGD verified proxy-admin multisig",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5daab87246b8f8556e159a54f1b21832e1376951"
+          "label": "XSGD Ethereum proxy-admin Safe",
+          "url": "https://etherscan.io/address/0xfe17f36be6be61fdd64a6a3b974ce2ada12f4b45"
         },
         {
           "label": "Solana Token Program",
@@ -84,43 +88,14 @@
         {
           "label": "XRPL XSGD issuer",
           "url": "https://livenet.xrpl.org/accounts/rK67JczCpaYXVtfw3qJVmqwpSfa1bYTptw"
+        },
+        {
+          "label": "XSGD Monad token",
+          "url": "https://monadscan.com/address/0x63681558c1b680e43bbcadc0ced21075854bba87"
         }
       ]
     },
     "controls": [
-      {
-        "chain": "ethereum",
-        "address": "0x098a4c0c291c35109e742ba8f0961b0490e9a7f6",
-        "deploymentRefs": [
-          "ethereum:0x70e8de73ce538da2beed35d14187f6959a8eca96"
-        ],
-        "label": "XSGD live minter legacy multisig",
-        "role": "direct-minter",
-        "authorityType": "multisig",
-        "directMintAbility": "cap-limited",
-        "threshold": 2,
-        "signerCount": 7,
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-08",
-        "observedBlock": 25712169,
-        "capDescription": "Current token minter allowance: 131,860,242.08 XSGD. The minter cannot raise its own allowance; the separate MasterMinter Safe can reconfigure it.",
-        "sources": [
-          {
-            "label": "XSGD verified token implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x256bf13787d308fe15b4297369ea00006b638fbf"
-          },
-          {
-            "label": "Verified legacy minter multisig",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x098a4c0c291c35109e742ba8f0961b0490e9a7f6"
-          },
-          {
-            "label": "Ethereum PublicNode RPC",
-            "url": "https://ethereum-rpc.publicnode.com"
-          }
-        ],
-        "evidence": "A complete MinterConfigured/MinterRemoved event replay through Ethereum block 25712169 found this address still active. isMinter() returned true and minterAllowance() returned 131860242080000 base units. The verified MultiSigWalletWithDailyLimit returned required() = 2, seven owners, and dailyLimit() = 0."
-      },
       {
         "chain": "ethereum",
         "address": "0x92d271c7cc0c18239222774f59a31dc4c7dc2fee",
@@ -132,7 +107,7 @@
         "authorityType": "safe",
         "directMintAbility": "cap-limited",
         "threshold": 2,
-        "signerCount": 8,
+        "signerCount": 9,
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "present",
         "safe": {
@@ -146,19 +121,20 @@
             "0xda6e08eca946c891902b583af2b883b3b69a5804",
             "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
             "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
-            "0x1647abd62e70595c972717995714c02d2f78a11b"
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x67efa88a6c078b35ed8fd8d5d0bf3e8ef24b60c0"
           ],
           "enabledModules": [],
           "guard": "0x29107e4d2e76e97fb8c1d7ee8eff7c2447640e09",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 25712169,
-          "observedAt": "2026-08-08",
-          "source": "safe-api"
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
         },
-        "observedAt": "2026-08-08",
-        "observedBlock": 25712169,
-        "capDescription": "Current token minter allowance: 155,860,695.35 XSGD. The minter cannot raise its own allowance; the separate MasterMinter Safe can reconfigure it.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "capDescription": "Holds a nine-figure XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate MasterMinter Safe can reconfigure it.",
         "sources": [
           {
             "label": "XSGD verified token implementation",
@@ -173,7 +149,7 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "A complete minter-event replay through Ethereum block 25712169 found this address still active. isMinter() returned true and minterAllowance() returned 155860695350000 base units. Safe state was 2-of-8 with no enabled modules and guard 0x29107e4d2e76e97fb8c1d7ee8eff7c2447640e09."
+        "evidence": "At Ethereum block 26688430, isMinter() returned true for this address and its minterAllowance() was about 153.96 million XSGD. Safe state was 2-of-9 with no enabled modules and guard 0x29107e4d2e76e97fb8c1d7ee8eff7c2447640e09."
       },
       {
         "chain": "ethereum",
@@ -277,35 +253,66 @@
       },
       {
         "chain": "ethereum",
-        "address": "0x5daab87246b8f8556e159a54f1b21832e1376951",
+        "address": "0xfe17f36be6be61fdd64a6a3b974ce2ada12f4b45",
         "deploymentRefs": [
           "ethereum:0x70e8de73ce538da2beed35d14187f6959a8eca96"
         ],
-        "label": "XSGD proxy-admin legacy multisig",
+        "label": "XSGD Ethereum proxy-admin Safe",
         "role": "proxy-admin",
-        "authorityType": "multisig",
+        "authorityType": "safe",
         "directMintAbility": "upgrade-only",
-        "threshold": 2,
+        "threshold": 3,
         "signerCount": 5,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-08",
-        "observedBlock": 25712169,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
-            "label": "XSGD verified proxy-admin multisig",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5daab87246b8f8556e159a54f1b21832e1376951"
-          },
-          {
-            "label": "XSGD verified FiatTokenProxy",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x70e8de73ce538da2beed35d14187f6959a8eca96"
-          },
-          {
-            "label": "Ethereum PublicNode RPC",
-            "url": "https://ethereum-rpc.publicnode.com"
+            "label": "XSGD Ethereum proxy-admin Safe",
+            "url": "https://etherscan.io/address/0xfe17f36be6be61fdd64a6a3b974ce2ada12f4b45"
           }
         ],
-        "evidence": "At Ethereum block 25712169, the legacy Zeppelinos admin slot keccak256('org.zeppelinos.proxy.admin') resolved to this verified MultiSigWalletWithDailyLimit. It returned required() = 2, five owners, and dailyLimit() = 0. The same block resolved implementation 0x256bf13787d308fe15b4297369ea00006b638fbf from the legacy Zeppelinos implementation slot; the admin can replace that mint and access-control logic without a delay."
+        "evidence": "At Ethereum block 26688430, the legacy Zeppelinos admin slot resolved to this address and the implementation slot to 0x256bf13787d308fe15b4297369ea00006b638fbf. The admin is a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard; it can replace mint and access-control logic without a delay."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xf545802e523c0caa3aaaf8449870a0aeb13b6a69",
+        "deploymentRefs": [
+          "ethereum:0x70e8de73ce538da2beed35d14187f6959a8eca96"
+        ],
+        "label": "XSGD Chainlink CCIP burn/mint pool",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "capDescription": "100,000 XSGD configured minter allowance; the CCIP lane to Monad is rate-limited to 100,000 XSGD capacity refilling at 100 XSGD per second. The MasterMinter Safe sets the allowance and the pool owner Safe sets lanes and limits.",
+        "sources": [
+          {
+            "label": "XSGD Chainlink CCIP burn/mint pool",
+            "url": "https://etherscan.io/address/0xf545802e523c0caa3aaaf8449870a0aeb13b6a69"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430, isMinter() returned true for this BurnMintTokenPool 1.6.1. It mints XSGD for messages arriving over Chainlink CCIP and burns XSGD on the way out; its lane connects to Monad. Its owner is the 3-of-7 Safe 0x4544df58fb44dfec62dc8e40ea213da6c9bf6ca3, which can change lanes and rate limits with no timelock. The sender allowlist is off."
       },
       {
         "chain": "polygon",
@@ -315,12 +322,35 @@
         ],
         "label": "XSGD Polygon live minter",
         "role": "direct-minter",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 9,
         "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x67efa88a6c078b35ed8fd8d5d0bf3e8ef24b60c0",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xb5d6f50e2233f2a073026dcaf6f34f38727754f7",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0x8295998d55743b4beba91964abbaaa3b17e1bd04",
+          "observedBlock": 99511375,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 92142756,
-        "capDescription": "Current token minter allowance: 200,000,000 XSGD. The minter cannot raise its own allowance; the separate Polygon MasterMinter can reconfigure it.",
+        "capDescription": "Configured with a 200,000,000 XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Polygon MasterMinter can reconfigure it.",
         "sources": [
           {
             "label": "XSGD Polygon token",
@@ -329,9 +359,13 @@
           {
             "label": "Polygon PublicNode RPC",
             "url": "https://polygon-bor-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Polygon live minter Safe",
+            "url": "https://polygonscan.com/address/0x8392bb8ac285baf1041a81ad49aa34e5a0cfd1d8"
           }
         ],
-        "evidence": "A MinterConfigured event replay through Polygon block 92142756 found this address configured with allowance 200000000000000 base units; no MinterRemoved event was found in the reviewed token logs. The minter cannot raise its own allowance."
+        "evidence": "A MinterConfigured event replay through Polygon block 92142756 found this address configured with allowance 200000000000000 base units; no MinterRemoved event was found in the reviewed token logs. The minter cannot raise its own allowance. At Polygon block 99511375, this address was a 2-of-9 Safe v1.4.1 with no enabled modules and guard 0x8295998d55743b4beba91964abbaaa3b17e1bd04."
       },
       {
         "chain": "polygon",
@@ -341,9 +375,28 @@
         ],
         "label": "XSGD Polygon MasterMinter",
         "role": "minter-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b"
+          ],
+          "enabledModules": [],
+          "guard": "0xa3e07db4aea4e056efd54eaf7cd4682500bc1dd3",
+          "observedBlock": 99511375,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 92142756,
         "sources": [
@@ -354,9 +407,13 @@
           {
             "label": "Polygon PublicNode RPC",
             "url": "https://polygon-bor-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Polygon MasterMinter Safe",
+            "url": "https://polygonscan.com/address/0xd75c83e8a0fb2bab20ac89aeaaeb1b2f6faa1878"
           }
         ],
-        "evidence": "At Polygon block 92142756, masterMinter() returned 0xd75c83e8a0fb2bab20ac89aeaaeb1b2f6faa1878. This issuer-controlled contract can configure or remove Polygon token minters and raise their allowances."
+        "evidence": "At Polygon block 92142756, masterMinter() returned 0xd75c83e8a0fb2bab20ac89aeaaeb1b2f6faa1878. This issuer-controlled Safe can configure or remove Polygon token minters and raise their allowances. At Polygon block 99511375, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and guard 0xa3e07db4aea4e056efd54eaf7cd4682500bc1dd3."
       },
       {
         "chain": "polygon",
@@ -366,9 +423,28 @@
         ],
         "label": "XSGD Polygon token owner",
         "role": "minter-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 99511375,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 92142756,
         "sources": [
@@ -379,41 +455,53 @@
           {
             "label": "Polygon PublicNode RPC",
             "url": "https://polygon-bor-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Polygon token owner Safe",
+            "url": "https://polygonscan.com/address/0x0abf5f8cf954e174310b63bd1571ef6ae64cd5c4"
           }
         ],
-        "evidence": "At Polygon block 92142756, owner() returned 0x0abf5f8cf954e174310b63bd1571ef6ae64cd5c4. The token owner can replace the MasterMinter and other privileged issuance roles."
+        "evidence": "At Polygon block 92142756, owner() returned 0x0abf5f8cf954e174310b63bd1571ef6ae64cd5c4. The token owner can replace the MasterMinter and other privileged issuance roles. At Polygon block 99511375, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard."
       },
       {
         "chain": "polygon",
-        "address": "0x352eb4ec16bdd00a28047f256c5b072e58de0ac8",
+        "address": "0x12678ea478246ea7e4730d183c3ba6211d9affb4",
         "deploymentRefs": [
           "polygon:0xdc3326e71d45186f113a2f448984ca0e8d201995"
         ],
-        "label": "XSGD Polygon proxy admin",
+        "label": "XSGD Polygon proxy admin Safe",
         "role": "proxy-admin",
-        "authorityType": "multisig",
+        "authorityType": "safe",
         "directMintAbility": "upgrade-only",
         "threshold": 3,
         "signerCount": 5,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-16",
-        "observedBlock": 92142756,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 99511375,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 99511375,
         "sources": [
           {
-            "label": "XSGD Polygon proxy admin",
-            "url": "https://polygon.blockscout.com/address/0x352eb4ec16bdd00a28047f256c5b072e58de0ac8?tab=contract"
-          },
-          {
-            "label": "XSGD Polygon token",
-            "url": "https://polygon.blockscout.com/address/0xdc3326e71d45186f113a2f448984ca0e8d201995?tab=contract"
-          },
-          {
-            "label": "Polygon PublicNode RPC",
-            "url": "https://polygon-bor-rpc.publicnode.com"
+            "label": "XSGD Polygon proxy admin Safe",
+            "url": "https://polygonscan.com/address/0x12678ea478246ea7e4730d183c3ba6211d9affb4"
           }
         ],
-        "evidence": "At Polygon block 92142756, the proxy resolved implementation 0x735e27546c7d2fe3c097f880e258c96ea66597b7 and admin 0x352eb4ec16bdd00a28047f256c5b072e58de0ac8. The verified Polygon MultiSigWallet is 3-of-5; its admin path can replace mint and access-control logic without a recorded delay."
+        "evidence": "At Polygon block 99511375, the legacy Zeppelinos admin slot resolved to this address and the implementation slot to 0x81cedffe10a0f74409df26177e85b38b56017628. The admin is a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard; it can replace mint and access-control logic without a delay."
       },
       {
         "chain": "arbitrum",
@@ -423,12 +511,35 @@
         ],
         "label": "XSGD Arbitrum live minter",
         "role": "direct-minter",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 9,
         "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x67efa88a6c078b35ed8fd8d5d0bf3e8ef24b60c0",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xb5d6f50e2233f2a073026dcaf6f34f38727754f7",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0x828718eeebfbf18df20b3a45b9abea74e4bdf47c",
+          "observedBlock": 535775677,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 495281539,
-        "capDescription": "Current token minter allowance: 200,000,000 XSGD. The minter cannot raise its own allowance; the separate Arbitrum MasterMinter can reconfigure it.",
+        "capDescription": "Configured with a 200,000,000 XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Arbitrum MasterMinter can reconfigure it.",
         "sources": [
           {
             "label": "XSGD Arbitrum token",
@@ -437,9 +548,13 @@
           {
             "label": "Arbitrum PublicNode RPC",
             "url": "https://arbitrum-one-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Arbitrum live minter Safe",
+            "url": "https://arbiscan.io/address/0x7bbdee806581c5404639555d2aeaf1933f2f47a0"
           }
         ],
-        "evidence": "A MinterConfigured event replay through Arbitrum block 495281539 found this address configured with allowance 200000000000000 base units; no MinterRemoved event was found in the reviewed token logs. The minter cannot raise its own allowance."
+        "evidence": "A MinterConfigured event replay through Arbitrum block 495281539 found this address configured with allowance 200000000000000 base units; no MinterRemoved event was found in the reviewed token logs. The minter cannot raise its own allowance. At Arbitrum block 535775677, this address was a 2-of-9 Safe v1.4.1 with no enabled modules and guard 0x828718eeebfbf18df20b3a45b9abea74e4bdf47c."
       },
       {
         "chain": "arbitrum",
@@ -449,9 +564,28 @@
         ],
         "label": "XSGD Arbitrum MasterMinter",
         "role": "minter-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b"
+          ],
+          "enabledModules": [],
+          "guard": "0x9fbc2892cb61fba5b3fb1b274bbbbf88fa8936a7",
+          "observedBlock": 535775677,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 495281539,
         "sources": [
@@ -462,9 +596,13 @@
           {
             "label": "Arbitrum PublicNode RPC",
             "url": "https://arbitrum-one-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Arbitrum MasterMinter Safe",
+            "url": "https://arbiscan.io/address/0xf0465edee01f8ec329e26d1af937aa82ce497116"
           }
         ],
-        "evidence": "At Arbitrum block 495281539, masterMinter() returned 0xf0465edee01f8ec329e26d1af937aa82ce497116. This issuer-controlled contract can configure or remove Arbitrum token minters and raise their allowances."
+        "evidence": "At Arbitrum block 495281539, masterMinter() returned 0xf0465edee01f8ec329e26d1af937aa82ce497116. This issuer-controlled Safe can configure or remove Arbitrum token minters and raise their allowances. At Arbitrum block 535775677, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and guard 0x9fbc2892cb61fba5b3fb1b274bbbbf88fa8936a7."
       },
       {
         "chain": "arbitrum",
@@ -474,9 +612,28 @@
         ],
         "label": "XSGD Arbitrum token owner",
         "role": "minter-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 535775677,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 495281539,
         "sources": [
@@ -487,9 +644,13 @@
           {
             "label": "Arbitrum PublicNode RPC",
             "url": "https://arbitrum-one-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Arbitrum token owner Safe",
+            "url": "https://arbiscan.io/address/0x01a5c17d8431543ec228675a9e750f9f7788f3d6"
           }
         ],
-        "evidence": "At Arbitrum block 495281539, owner() returned 0x01a5c17d8431543ec228675a9e750f9f7788f3d6. The token owner can replace the MasterMinter and other privileged issuance roles."
+        "evidence": "At Arbitrum block 495281539, owner() returned 0x01a5c17d8431543ec228675a9e750f9f7788f3d6. The token owner can replace the MasterMinter and other privileged issuance roles. At Arbitrum block 535775677, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard."
       },
       {
         "chain": "arbitrum",
@@ -499,9 +660,28 @@
         ],
         "label": "XSGD Arbitrum proxy admin",
         "role": "proxy-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "upgrade-only",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 535775677,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 495281539,
         "sources": [
@@ -516,9 +696,13 @@
           {
             "label": "Arbitrum PublicNode RPC",
             "url": "https://arbitrum-one-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Arbitrum proxy admin Safe",
+            "url": "https://arbiscan.io/address/0xe71755750dca4bd16645b7b2bedfddc162e22f31"
           }
         ],
-        "evidence": "At Arbitrum block 495281539, the proxy resolved implementation 0xb9f5fc449ddd21302ab52af1ffea8d7a49614d3b and admin 0xe71755750dca4bd16645b7b2bedfddc162e22f31. The admin is a contract; its signer set was not resolved from the available verified explorer metadata, and it can replace mint and access-control logic without a recorded delay."
+        "evidence": "At Arbitrum block 495281539, the proxy resolved implementation 0xb9f5fc449ddd21302ab52af1ffea8d7a49614d3b and admin 0xe71755750dca4bd16645b7b2bedfddc162e22f31. The admin can replace mint and access-control logic without a recorded delay. At Arbitrum block 535775677, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard."
       },
       {
         "chain": "avalanche",
@@ -528,12 +712,35 @@
         ],
         "label": "XSGD Avalanche live minter",
         "role": "direct-minter",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 9,
         "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x67efa88a6c078b35ed8fd8d5d0bf3e8ef24b60c0",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xb5d6f50e2233f2a073026dcaf6f34f38727754f7",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0x196bc57a91c66f4c1f9d8e2ab147704c0a969394",
+          "observedBlock": 103830826,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 92979593,
-        "capDescription": "Current token minter allowance: 200,000,000 XSGD. The minter cannot raise its own allowance; the separate Avalanche MasterMinter can reconfigure it.",
+        "capDescription": "Configured with a 200,000,000 XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Avalanche MasterMinter can reconfigure it.",
         "sources": [
           {
             "label": "XSGD Avalanche token",
@@ -542,9 +749,13 @@
           {
             "label": "Avalanche C-Chain PublicNode RPC",
             "url": "https://avalanche-c-chain-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Avalanche live minter Safe",
+            "url": "https://snowtrace.io/address/0x93f0f4a8ae925742f444d0d0f7b052189ea78ca3"
           }
         ],
-        "evidence": "A MinterConfigured event replay through Avalanche block 92979593 found this address configured with allowance 200000000000000 base units; no MinterRemoved event was found in the reviewed token logs. The minter cannot raise its own allowance."
+        "evidence": "A MinterConfigured event replay through Avalanche block 92979593 found this address configured with allowance 200000000000000 base units; no MinterRemoved event was found in the reviewed token logs. The minter cannot raise its own allowance. At Avalanche block 103830826, this address was a 2-of-9 Safe v1.4.1 with no enabled modules and guard 0x196bc57a91c66f4c1f9d8e2ab147704c0a969394."
       },
       {
         "chain": "avalanche",
@@ -554,12 +765,30 @@
         ],
         "label": "XSGD Avalanche secondary live minter",
         "role": "direct-minter",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 4,
         "canRaiseCap": false,
-        "observedAt": "2026-08-16",
-        "observedBlock": 92979593,
-        "capDescription": "Current token minter allowance: 20,000,000 XSGD. The minter cannot raise its own allowance; the separate Avalanche MasterMinter can reconfigure it.",
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x48a53133e4a09df2af52c7a05e5f7e600a8af6ad",
+            "0x8cc4d23d8556fdb5875f17b6d6d7149380f24d93",
+            "0xa44d8ffd5b3864648ccb32bdff04601b3cea783d",
+            "0xb9fda735e6572c26cef89f68e95b0423d8950985"
+          ],
+          "enabledModules": [],
+          "guard": "0xd1156c011c3b4e4800500db930475f840b7f4aa7",
+          "observedBlock": 103830826,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 103830826,
+        "capDescription": "Configured with a 20 XSGD minter allowance, 15 XSGD remaining. The minter cannot raise its own allowance; the separate Avalanche MasterMinter can reconfigure it.",
         "sources": [
           {
             "label": "XSGD Avalanche token",
@@ -568,9 +797,13 @@
           {
             "label": "Avalanche C-Chain PublicNode RPC",
             "url": "https://avalanche-c-chain-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Avalanche secondary live minter Safe",
+            "url": "https://snowtrace.io/address/0x9841a2fcd4af9ea19329192e7188940e162964d3"
           }
         ],
-        "evidence": "A MinterConfigured event replay through Avalanche block 92979593 found this address configured with allowance 20000000000000 base units; no MinterRemoved event was found in the reviewed token logs. The minter cannot raise its own allowance."
+        "evidence": "A MinterConfigured event replay through Avalanche block 92979593 found this address configured and no MinterRemoved event in the reviewed token logs. minterAllowance() returned 15000000 base units (15 XSGD, 6 decimals) at Avalanche block 103830826. The minter cannot raise its own allowance. At Avalanche block 103830826, this address was a 2-of-4 Safe v1.4.1 with no enabled modules and guard 0xd1156c011c3b4e4800500db930475f840b7f4aa7."
       },
       {
         "chain": "avalanche",
@@ -580,9 +813,28 @@
         ],
         "label": "XSGD Avalanche MasterMinter",
         "role": "minter-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b"
+          ],
+          "enabledModules": [],
+          "guard": "0x92997fee1efb9f209fb654dd41704655031f2283",
+          "observedBlock": 103830826,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 92979593,
         "sources": [
@@ -593,9 +845,13 @@
           {
             "label": "Avalanche C-Chain PublicNode RPC",
             "url": "https://avalanche-c-chain-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Avalanche MasterMinter Safe",
+            "url": "https://snowtrace.io/address/0x9290a4c35217e0a6b67a48596867c58a8d467787"
           }
         ],
-        "evidence": "At Avalanche block 92979593, masterMinter() returned 0x9290a4c35217e0a6b67a48596867c58a8d467787. This issuer-controlled contract can configure or remove Avalanche token minters and raise their allowances."
+        "evidence": "At Avalanche block 92979593, masterMinter() returned 0x9290a4c35217e0a6b67a48596867c58a8d467787. This issuer-controlled Safe can configure or remove Avalanche token minters and raise their allowances. At Avalanche block 103830826, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and guard 0x92997fee1efb9f209fb654dd41704655031f2283."
       },
       {
         "chain": "avalanche",
@@ -605,9 +861,28 @@
         ],
         "label": "XSGD Avalanche token owner",
         "role": "minter-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 103830826,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 92979593,
         "sources": [
@@ -618,9 +893,13 @@
           {
             "label": "Avalanche C-Chain PublicNode RPC",
             "url": "https://avalanche-c-chain-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Avalanche token owner Safe",
+            "url": "https://snowtrace.io/address/0x76bd5f5b1cef12637ef876d018b5def4a031ea01"
           }
         ],
-        "evidence": "At Avalanche block 92979593, owner() returned 0x76bd5f5b1cef12637ef876d018b5def4a031ea01. The token owner can replace the MasterMinter and other privileged issuance roles."
+        "evidence": "At Avalanche block 92979593, owner() returned 0x76bd5f5b1cef12637ef876d018b5def4a031ea01. The token owner can replace the MasterMinter and other privileged issuance roles. At Avalanche block 103830826, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard."
       },
       {
         "chain": "avalanche",
@@ -630,9 +909,28 @@
         ],
         "label": "XSGD Avalanche proxy admin",
         "role": "proxy-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "upgrade-only",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 103830826,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 92979593,
         "sources": [
@@ -647,9 +945,13 @@
           {
             "label": "Avalanche C-Chain PublicNode RPC",
             "url": "https://avalanche-c-chain-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Avalanche proxy admin Safe",
+            "url": "https://snowtrace.io/address/0xdab3c072c49daba01e471066d23f33c8057a1337"
           }
         ],
-        "evidence": "At Avalanche block 92979593, the proxy resolved implementation 0x7c0fe33b1acb50de0c15b70b8a5f40a294b2fccb and admin 0xdab3c072c49daba01e471066d23f33c8057a1337. The admin is a contract; its signer set was not resolved from the available verified explorer metadata, and it can replace mint and access-control logic without a recorded delay."
+        "evidence": "At Avalanche block 92979593, the proxy resolved implementation 0x7c0fe33b1acb50de0c15b70b8a5f40a294b2fccb and admin 0xdab3c072c49daba01e471066d23f33c8057a1337. The admin can replace mint and access-control logic without a recorded delay. At Avalanche block 103830826, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard."
       },
       {
         "chain": "base",
@@ -659,12 +961,35 @@
         ],
         "label": "XSGD Base live minter",
         "role": "direct-minter",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 9,
         "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x67efa88a6c078b35ed8fd8d5d0bf3e8ef24b60c0",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xb5d6f50e2233f2a073026dcaf6f34f38727754f7",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0x9fbc2892cb61fba5b3fb1b274bbbbf88fa8936a7",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 50064941,
-        "capDescription": "Current token minter allowance: 200,000,000 XSGD. The minter cannot raise its own allowance; the separate Base MasterMinter can reconfigure it.",
+        "capDescription": "Configured with a 200,000,000 XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Base MasterMinter can reconfigure it.",
         "sources": [
           {
             "label": "XSGD Base token",
@@ -673,9 +998,13 @@
           {
             "label": "Base PublicNode RPC",
             "url": "https://base-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Base live minter Safe",
+            "url": "https://basescan.org/address/0x88d014af64619f2d5000bf0f53df33e4dd67a0da"
           }
         ],
-        "evidence": "A MinterConfigured event replay through Base block 50064941 found this address configured with allowance 200000000000000 base units; no MinterRemoved event was found in the reviewed token logs. The minter cannot raise its own allowance."
+        "evidence": "A MinterConfigured event replay through Base block 50064941 found this address configured with allowance 200000000000000 base units; no MinterRemoved event was found in the reviewed token logs. The minter cannot raise its own allowance. At Base block 73911037, this address was a 2-of-9 Safe v1.4.1 with no enabled modules and guard 0x9fbc2892cb61fba5b3fb1b274bbbbf88fa8936a7."
       },
       {
         "chain": "base",
@@ -685,9 +1014,28 @@
         ],
         "label": "XSGD Base MasterMinter",
         "role": "minter-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b"
+          ],
+          "enabledModules": [],
+          "guard": "0x29107e4d2e76e97fb8c1d7ee8eff7c2447640e09",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 50064941,
         "sources": [
@@ -698,9 +1046,13 @@
           {
             "label": "Base PublicNode RPC",
             "url": "https://base-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Base MasterMinter Safe",
+            "url": "https://basescan.org/address/0x64e23625304278fe7501701f857163067819f700"
           }
         ],
-        "evidence": "At Base block 50064941, masterMinter() returned 0x64e23625304278fe7501701f857163067819f700. This issuer-controlled contract can configure or remove Base token minters and raise their allowances."
+        "evidence": "At Base block 50064941, masterMinter() returned 0x64e23625304278fe7501701f857163067819f700. This issuer-controlled Safe can configure or remove Base token minters and raise their allowances. At Base block 73911037, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and guard 0x29107e4d2e76e97fb8c1d7ee8eff7c2447640e09."
       },
       {
         "chain": "base",
@@ -710,9 +1062,28 @@
         ],
         "label": "XSGD Base token owner",
         "role": "minter-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 50064941,
         "sources": [
@@ -723,9 +1094,13 @@
           {
             "label": "Base PublicNode RPC",
             "url": "https://base-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Base token owner Safe",
+            "url": "https://basescan.org/address/0xda4a35d931376daaacf45e25d25b06ff00ab8c66"
           }
         ],
-        "evidence": "At Base block 50064941, owner() returned 0xda4a35d931376daaacf45e25d25b06ff00ab8c66. The token owner can replace the MasterMinter and other privileged issuance roles."
+        "evidence": "At Base block 50064941, owner() returned 0xda4a35d931376daaacf45e25d25b06ff00ab8c66. The token owner can replace the MasterMinter and other privileged issuance roles. At Base block 73911037, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard."
       },
       {
         "chain": "base",
@@ -735,9 +1110,28 @@
         ],
         "label": "XSGD Base proxy admin",
         "role": "proxy-admin",
-        "authorityType": "contract",
+        "authorityType": "safe",
         "directMintAbility": "upgrade-only",
+        "threshold": 3,
+        "signerCount": 5,
         "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "observedAt": "2026-08-16",
         "observedBlock": 50064941,
         "sources": [
@@ -752,9 +1146,200 @@
           {
             "label": "Base PublicNode RPC",
             "url": "https://base-rpc.publicnode.com"
+          },
+          {
+            "label": "XSGD Base proxy admin Safe",
+            "url": "https://basescan.org/address/0x9f3b5feafc89b4fcb8c1c8bf70dc5ee5bb261cc9"
           }
         ],
-        "evidence": "At Base block 50064941, the proxy resolved implementation 0xcff17e464626adef615ffc1ecdb1661f1ed1ca16 and admin 0x9f3b5feafc89b4fcb8c1c8bf70dc5ee5bb261cc9. The admin is a contract; its signer set was not resolved from the available verified explorer metadata, and it can replace mint and access-control logic without a recorded delay."
+        "evidence": "At Base block 50064941, the proxy resolved implementation 0xcff17e464626adef615ffc1ecdb1661f1ed1ca16 and admin 0x9f3b5feafc89b4fcb8c1c8bf70dc5ee5bb261cc9. The admin can replace mint and access-control logic without a recorded delay. At Base block 73911037, this address was a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard."
+      },
+      {
+        "chain": "monad",
+        "address": "0x68cef340b767d9673c553e5cf88ff123ff0e394c",
+        "deploymentRefs": [
+          "monad:0x63681558c1b680e43bbcadc0ced21075854bba87"
+        ],
+        "label": "XSGD Monad live minter Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 8,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xb5d6f50e2233f2a073026dcaf6f34f38727754f7",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0x7c58c5f8f10daa701288d94576d25ab8df42d9b0",
+          "observedBlock": 133142000,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "capDescription": "Configured with a 200,000,000 XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Monad MasterMinter can reconfigure it.",
+        "sources": [
+          {
+            "label": "XSGD Monad live minter Safe",
+            "url": "https://monadscan.com/address/0x68cef340b767d9673c553e5cf88ff123ff0e394c"
+          }
+        ],
+        "evidence": "At Monad block 133142000, isMinter() returned true for this address. It is a 2-of-8 Safe v1.4.1 with no enabled modules and guard 0x7c58c5f8f10daa701288d94576d25ab8df42d9b0."
+      },
+      {
+        "chain": "monad",
+        "address": "0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc",
+        "deploymentRefs": [
+          "monad:0x63681558c1b680e43bbcadc0ced21075854bba87"
+        ],
+        "label": "XSGD Monad Chainlink CCIP burn/mint pool",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "capDescription": "100,000 XSGD configured minter allowance; the CCIP lane to Ethereum is rate-limited to 100,000 XSGD capacity refilling at 100 XSGD per second. The MasterMinter Safe sets the allowance and the pool owner Safe sets lanes and limits.",
+        "sources": [
+          {
+            "label": "XSGD Monad Chainlink CCIP burn/mint pool",
+            "url": "https://monadscan.com/address/0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc"
+          }
+        ],
+        "evidence": "At Monad block 133142000, isMinter() returned true for this BurnMintTokenPool 1.6.1. It mints XSGD for messages arriving over Chainlink CCIP and burns XSGD on the way out; its lane connects to Ethereum. Its owner is the 3-of-7 Safe 0x4544df58fb44dfec62dc8e40ea213da6c9bf6ca3, which can change lanes and rate limits with no timelock. The sender allowlist is off."
+      },
+      {
+        "chain": "monad",
+        "address": "0x0f88cb162f0368c5a3fb526ed2b72349bb6c31f4",
+        "deploymentRefs": [
+          "monad:0x63681558c1b680e43bbcadc0ced21075854bba87"
+        ],
+        "label": "XSGD Monad MasterMinter Safe",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b"
+          ],
+          "enabledModules": [],
+          "guard": "0x786acf83b825e46e85c899ad0369f99175abd8a4",
+          "observedBlock": 133142000,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "sources": [
+          {
+            "label": "XSGD Monad MasterMinter Safe",
+            "url": "https://monadscan.com/address/0x0f88cb162f0368c5a3fb526ed2b72349bb6c31f4"
+          }
+        ],
+        "evidence": "At Monad block 133142000, masterMinter() returned this address, a 3-of-5 Safe v1.4.1 with no enabled modules and guard 0x786acf83b825e46e85c899ad0369f99175abd8a4. It can configure or remove Monad token minters and raise their allowances."
+      },
+      {
+        "chain": "monad",
+        "address": "0x0c56ad3c43585406209fa634117fb335ca9d3562",
+        "deploymentRefs": [
+          "monad:0x63681558c1b680e43bbcadc0ced21075854bba87"
+        ],
+        "label": "XSGD Monad token owner Safe",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133142000,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "sources": [
+          {
+            "label": "XSGD Monad token owner Safe",
+            "url": "https://monadscan.com/address/0x0c56ad3c43585406209fa634117fb335ca9d3562"
+          }
+        ],
+        "evidence": "At Monad block 133142000, owner() returned this address, a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard. The token owner can replace the MasterMinter and other privileged issuance roles."
+      },
+      {
+        "chain": "monad",
+        "address": "0xdcd8ba97818036583b602b879df32075726a7586",
+        "deploymentRefs": [
+          "monad:0x63681558c1b680e43bbcadc0ced21075854bba87"
+        ],
+        "label": "XSGD Monad proxy admin Safe",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "threshold": 3,
+        "signerCount": 5,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133142000,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "sources": [
+          {
+            "label": "XSGD Monad proxy admin Safe",
+            "url": "https://monadscan.com/address/0xdcd8ba97818036583b602b879df32075726a7586"
+          }
+        ],
+        "evidence": "At Monad block 133142000, the legacy Zeppelinos admin slot resolved to this address and the implementation slot to 0x200898584f14c4213787556d40693c163cc677af. The admin is a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard; it can replace mint and access-control logic without a delay."
       },
       {
         "chain": "solana",
@@ -1163,8 +1748,8 @@
           "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x256bf13787d308fe15b4297369ea00006b638fbf"
         },
         {
-          "label": "XSGD verified proxy-admin multisig",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5daab87246b8f8556e159a54f1b21832e1376951"
+          "label": "XSGD Ethereum proxy-admin Safe",
+          "url": "https://etherscan.io/address/0xfe17f36be6be61fdd64a6a3b974ce2ada12f4b45"
         },
         {
           "label": "Ethereum PublicNode RPC",
@@ -1209,9 +1794,13 @@
         {
           "label": "StraitsX Tokens legal",
           "url": "https://www.straitsx.com/legal/token"
+        },
+        {
+          "label": "XSGD Monad token",
+          "url": "https://monadscan.com/address/0x63681558c1b680e43bbcadc0ced21075854bba87"
         }
       ],
-      "evidence": "Fresh fixed-block reads on 2026-08-16 cover all eight authored native deployments. Ethereum block 25770602 retains the legacy Zeppelinos proxy, MasterMinter, owner, and two active minter surfaces; Polygon block 92142756 has one configured 200,000,000 XSGD minter; Arbitrum block 495281539 has one configured 200,000,000 XSGD minter; Avalanche block 92979593 has configured 200,000,000 and 20,000,000 XSGD minters; and Base block 50064941 has one configured 200,000,000 XSGD minter. The four omitted EVM event replays found no MinterRemoved events in the reviewed token logs. The EVM MasterMinter and owner controls can reconfigure native minters, and the five proxy admins can replace mint logic without a recorded delay, so the aggregate economic cap remains unbounded. Finalized Solana slot 439728047 reports a 3-of-10 SPL Token multisig as mint and freeze authority; Hedera Mirror Node metadata for token 0.0.1985922 still reports a 2-of-5 supply key and 2-of-7 admin key; W08 (2026-08-18) decoded those protobufs to ED25519 shares, matched them to issuer-created accounts, and bound them to memo-labeled StraitsX role accounts XSGDSupplyAccount (0.0.1985919) and XSGDAdminAccount (0.0.1985917) created in the TOKENCREATION session. Hedera mint/burn is submitted by StraitsX operator 0.0.2048269. XRPL validated ledger 106342527 identifies the live XSGD issuing account. The StraitsX archive publishes independent reserve examinations on a semi-monthly cadence, and the MAS directory identifies StraitsX SGD Issuance Pte. Ltd. as a Major Payment Institution. Signer sets for the Arbitrum, Avalanche, and Base proxy-admin contracts remain unresolved in existing control evidence; those contract addresses are already identified and are not scoped questions. Hedera key custody is now attributed to StraitsX issuer operations.",
+      "evidence": "Fresh fixed-block reads on 2026-08-16 cover all eight authored native deployments. Ethereum block 25770602 retains the legacy Zeppelinos proxy, MasterMinter, owner, and two active minter surfaces; Polygon block 92142756 has a configured 200,000,000 XSGD minter and a second legacy minter, 0x18265094a7bff07d1bb0747649f57b9b05d94fbc, which was removed at block 98214327; Arbitrum block 495281539 has one configured 200,000,000 XSGD minter; Avalanche block 92979593 has configured 200,000,000 and 20 XSGD minters; and Base block 50064941 has one configured 200,000,000 XSGD minter. The four omitted EVM event replays found no MinterRemoved events in the reviewed token logs. The EVM MasterMinter and owner controls can reconfigure native minters, and the five proxy admins can replace mint logic without a recorded delay, so the aggregate economic cap remains unbounded. Finalized Solana slot 439728047 reports a 3-of-10 SPL Token multisig as mint and freeze authority; Hedera Mirror Node metadata for token 0.0.1985922 still reports a 2-of-5 supply key and 2-of-7 admin key; W08 (2026-08-18) decoded those protobufs to ED25519 shares, matched them to issuer-created accounts, and bound them to memo-labeled StraitsX role accounts XSGDSupplyAccount (0.0.1985919) and XSGDAdminAccount (0.0.1985917) created in the TOKENCREATION session. Hedera mint/burn is submitted by StraitsX operator 0.0.2048269. XRPL validated ledger 106342527 identifies the live XSGD issuing account. The StraitsX archive publishes independent reserve examinations on a semi-monthly cadence, and the MAS directory identifies StraitsX SGD Issuance Pte. Ltd. as a Major Payment Institution. The Arbitrum, Avalanche and Base proxy admins are each 3-of-5 Safes. Hedera key custody is now attributed to StraitsX issuer operations. Reads on 2026-12-22 found the Ethereum and Polygon proxy admins reassigned to 3-of-5 Safes, one 2-of-9 Safe and one Chainlink CCIP burn/mint pool as the only Ethereum minters, and an eleventh native deployment on Monad with its own 2-of-8 minter Safe, CCIP pool and 3-of-5 admin Safes.",
       "reviewer": "W08 Hedera key-custody review (on C05 2026-08-16 control inventory)",
       "reviewedAt": "2026-08-18"
     }

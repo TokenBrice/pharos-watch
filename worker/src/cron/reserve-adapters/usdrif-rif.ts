@@ -1,9 +1,9 @@
+import { tokenUnitsOrThrow } from "./slice-math";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import { toTokenUnits } from "@shared/lib/math";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { encodeAddress, encodeUint256, BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import {
+  toBlockTag,
   fetchEvmRpcBatch,
   fetchEvmRpcBatchDetailed,
   parseUint256Hex,
@@ -18,7 +18,7 @@ import {
   EIP1967_IMPLEMENTATION_SLOT,
   implementationAddressFromSlot,
   runtimeCodeHash,
-} from "./onchain-identity";
+} from "../../lib/reserve-observation/onchain-identity";
 import {
   fetchDefiLlamaPrices,
   notApplicableFreshnessMetadata,
@@ -27,8 +27,8 @@ import {
   reserveInfoWarning,
   slicesFromValues,
 } from "./helpers";
-import { runAdapterIo } from "./concurrency";
-import type { AdapterContext, AdapterResult } from "./types";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
+import type { AdapterFn } from "./types";
 
 const ADAPTER_KEY = "moc-v3-buckets";
 const ROOTSTOCK_CHAIN = "rootstock";
@@ -76,10 +76,6 @@ function rpcOptions(params: MocV3Params, signal: AbortSignal) {
     timeoutMs: 8_000,
     maxRetries: 1,
   };
-}
-
-function toBlockTag(blockNumber: number): string {
-  return `0x${blockNumber.toString(16)}`;
 }
 
 function call(to: string, data: string, blockTag: string): EvmRpcBatchCall {
@@ -179,12 +175,6 @@ function expectedRevert(
 function percentDifference(left: number, right: number): number {
   if (!Number.isFinite(left) || !Number.isFinite(right) || right <= 0) return Number.POSITIVE_INFINITY;
   return Math.abs(left - right) / right * 100;
-}
-
-function decimal(raw: bigint, decimals: number, label: string): number {
-  const value = raw === 0n ? 0 : toTokenUnits(raw, decimals);
-  if (value == null) throw new Error(`${ADAPTER_KEY}: ${label} is not safely representable`);
-  return value;
 }
 
 function protocolCoverage(collateralRaw: bigint, priceRaw: bigint, liabilityRaw: bigint, label: string): number {
@@ -310,12 +300,7 @@ function readBucket(
   };
 }
 
-export async function fetchUsdrifRifReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchUsdrifRifReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   if (input.chain !== ROOTSTOCK_CHAIN || input.rpcMode !== "public-rpc") {
@@ -396,13 +381,13 @@ export async function fetchUsdrifRifReserves(
   const marketValues: Array<{ branch: BucketObservation; marketPrice: number; marketValueUsd: number; protocolCoverage: number }> = [];
   for (const branch of [rif, doc]) {
     const marketPrice = branch.label === "rif" ? rifMarketPrice : docMarketPrice;
-    const collateralAmount = decimal(branch.collateralRaw, branch.params.collateralDecimals, `${branch.label} collateral`);
-    const liabilityAmount = decimal(branch.liabilityRaw, params.canonicalUsdrif.decimals, `${branch.label} liability`);
-    const protocolPrice = decimal(branch.protocolPriceRaw, WAD.toString().length - 1, `${branch.label} protocol price`);
+    const collateralAmount = tokenUnitsOrThrow(branch.collateralRaw, branch.params.collateralDecimals, `${ADAPTER_KEY}: ${branch.label} collateral is not safely representable`);
+    const liabilityAmount = tokenUnitsOrThrow(branch.liabilityRaw, params.canonicalUsdrif.decimals, `${ADAPTER_KEY}: ${branch.label} liability is not safely representable`);
+    const protocolPrice = tokenUnitsOrThrow(branch.protocolPriceRaw, WAD.toString().length - 1, `${ADAPTER_KEY}: ${branch.label} protocol price is not safely representable`);
     if (protocolPrice <= 0) throw new Error(`${ADAPTER_KEY}: ${branch.label} protocol price is not positive`);
     const marketValueUsd = collateralAmount * marketPrice;
     const coverage = protocolCoverage(branch.collateralRaw, branch.protocolPriceRaw, branch.liabilityRaw, branch.label);
-    const reportedCoverage = decimal(branch.protocolCoverageRaw, WAD.toString().length - 1, `${branch.label} getCglb`);
+    const reportedCoverage = tokenUnitsOrThrow(branch.protocolCoverageRaw, WAD.toString().length - 1, `${ADAPTER_KEY}: ${branch.label} getCglb is not safely representable`);
     if (percentDifference(coverage, reportedCoverage) > MAX_PROTOCOL_COVERAGE_DIFF_PCT) {
       throw new Error(`${ADAPTER_KEY}: ${branch.label} getCglb does not reconcile with bucket accounting`);
     }
@@ -424,12 +409,12 @@ export async function fetchUsdrifRifReserves(
     if (walletExcessPct >= params.walletExcessDegradedPct) {
       warnings.push(reserveDegradedWarning(
         "moc-v3-wallet-accounting-excess",
-        `${branch.label.toUpperCase()} wallet has ${decimal(walletExcess, branch.params.collateralDecimals, `${branch.label} wallet excess`)} identified collateral above nACcb plus pending (${walletExcessPct.toFixed(2)}%); excluded from backing`,
+        `${branch.label.toUpperCase()} wallet has ${tokenUnitsOrThrow(walletExcess, branch.params.collateralDecimals, `${ADAPTER_KEY}: ${branch.label} wallet excess is not safely representable`)} identified collateral above nACcb plus pending (${walletExcessPct.toFixed(2)}%); excluded from backing`,
       ));
     } else if (walletExcessPct >= params.walletExcessInfoPct && walletExcess > 0n) {
       warnings.push(reserveInfoWarning(
         "moc-v3-wallet-accounting-excess",
-        `${branch.label.toUpperCase()} wallet has ${decimal(walletExcess, branch.params.collateralDecimals, `${branch.label} wallet excess`)} identified collateral above nACcb plus pending (${walletExcessPct.toFixed(2)}%); excluded from backing`,
+        `${branch.label.toUpperCase()} wallet has ${tokenUnitsOrThrow(walletExcess, branch.params.collateralDecimals, `${ADAPTER_KEY}: ${branch.label} wallet excess is not safely representable`)} identified collateral above nACcb plus pending (${walletExcessPct.toFixed(2)}%); excluded from backing`,
       ));
     }
     const liabilitySharePct = Number(branch.liabilityRaw * 10_000n / totalSupplyRaw) / 100;
@@ -472,7 +457,7 @@ export async function fetchUsdrifRifReserves(
     });
   }
 
-  const totalLiabilitiesUsd = decimal(totalSupplyRaw, params.canonicalUsdrif.decimals, "USDRIF liabilities");
+  const totalLiabilitiesUsd = tokenUnitsOrThrow(totalSupplyRaw, params.canonicalUsdrif.decimals, `${ADAPTER_KEY}: USDRIF liabilities is not safely representable`);
   const totalReserveUsd = marketValues.reduce((sum, value) => sum + value.marketValueUsd, 0);
   const collateralizationRatio = totalReserveUsd / totalLiabilitiesUsd;
   if (!Number.isFinite(collateralizationRatio) || collateralizationRatio <= 0) {
@@ -529,7 +514,7 @@ export async function fetchUsdrifRifReserves(
         protocolCoverage: marketValues.map((value) => ({
           bucket: value.branch.params.address,
           ratio: value.protocolCoverage,
-          priceUsd: decimal(value.branch.protocolPriceRaw, 18, "protocol price"),
+          priceUsd: tokenUnitsOrThrow(value.branch.protocolPriceRaw, 18, `${ADAPTER_KEY}: protocol price is not safely representable`),
           provider: value.branch.priceProvider,
         })),
         branches: branchDetails,
@@ -538,4 +523,4 @@ export async function fetchUsdrifRifReserves(
       },
     },
   };
-}
+};

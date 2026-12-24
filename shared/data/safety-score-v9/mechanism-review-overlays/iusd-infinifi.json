@@ -1,0 +1,70 @@
+{
+  "overlays": [
+    {
+      "_order": 209,
+      "assetId": "iusd-infinifi",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "infiniFi vault portfolio and maturity disclosure",
+          "url": "https://docs.infinifi.xyz/vaults"
+        },
+        {
+          "label": "infiniFi two-tranche slashing and recovery mechanics",
+          "url": "https://docs.infinifi.xyz/slashing-mechanics"
+        },
+        {
+          "label": "infiniFi redemption, impairment, and loss risk disclosure",
+          "url": "https://docs.infinifi.xyz/risk-disclosures"
+        },
+        {
+          "label": "infiniFi RedeemController mechanics",
+          "url": "https://docs.infinifi.xyz/dev-docs/funding/redeem-controller"
+        },
+        {
+          "label": "infiniFi Accounting and yield-distribution cadence",
+          "url": "https://docs.infinifi.xyz/dev-docs/finance/yield-sharing"
+        },
+        {
+          "label": "infiniFi audits and governance controls",
+          "url": "https://docs.infinifi.xyz/audits"
+        },
+        {
+          "label": "infiniFi live protocol portfolio API used for the 2026-08-08 WAM pin",
+          "url": "https://eth-api.infinifi.xyz/api/protocol/data"
+        }
+      ],
+      "notes": "Reviewed and remeasured at 2026-08-08T18:08:18Z. The live API reported $49,214,835.04 total assets, $9,812,212.39 liquid and $39,402,622.64 illiquid, against 49,212,719.23 iUSD supply and no pending redemptions. Asset-weighting each positive farm balance by max(0, maturityTimestampMs minus the observation time), with liquid positions counted as zero, gives weightedAverageMaturityDays=21.478958. The on-chain accounting flow and daily regenerated vault page support valuationCadenceDays=1. The disclosed institutional and on-chain portfolio, duration buckets, and 1:1 iUSD receipt claim support adequate creditQuality, valuationCadence, and maturityAndLiquidity. The explicit liUSD junior-first-loss tranche, followed by a senior siUSD/iUSD impairment only after junior exhaustion, supports adequate seniority and recovery. Custody remains limited because the off-chain legs' account segregation, bankruptcy remoteness, and provider-failure terms are not public. Searched the complete cited docs surface for issuer entity terms and Master Borrower Agreements; neither those agreements nor another holder-facing legal instrument is public, so legalEnforceability is unavailable.",
+      "metrics": {
+        "weightedAverageMaturityDays": 21.478958,
+        "valuationCadenceDays": 1
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "adequate"
+        },
+        "seniority": {
+          "quality": "adequate"
+        },
+        "legalEnforceability": {
+          "applicability": "unavailable",
+          "rationale": "Searched https://docs.infinifi.xyz/vaults, https://docs.infinifi.xyz/audits, https://docs.infinifi.xyz/risk-disclosures, and the linked documentation index. The docs reference infiniFi Labs and Master Borrower Agreements but publish neither entity details, the agreements, a holder contract, nor the off-chain claim and insolvency-enforcement terms.",
+          "sourceUrl": "https://docs.infinifi.xyz/vaults"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "adequate"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

@@ -4,10 +4,7 @@ import FlowsPage from "@/app/flows/page";
 import { useMintBurnFlows } from "@/hooks/use-mint-burn-flows";
 import { makeMintBurnFlowCoin } from "@/test-utils/mint-burn-fixtures";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/hooks/use-mint-burn-flows", () => ({
   useMintBurnFlows: vi.fn(),

@@ -2,8 +2,8 @@ import { z } from "zod";
 import { tronBase58ToHex, tronHexAddressToBase58 } from "../tron-address";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { logWorkerEventArgs } from "../structured-log";
-import { rethrowIfAborted } from "../abort";
-import { budgetExhausted, type RateLimitedFetch } from "../evm-logs";
+import { FetchRequestNotStartedError, rethrowIfAborted } from "../abort";
+import { admitSubrequest, budgetExhausted, type RateLimitedFetch } from "../evm-logs";
 import type { SubrequestBudget } from "../evm-logs";
 import {
   TronBlockHeaderSchema,
@@ -105,7 +105,6 @@ async function readTronJson<T>(
   if (budgetExhausted(ctx.budget)) {
     throw new TronReplayProviderError("budget_exhausted", `${options.label} skipped: subrequest budget exhausted`);
   }
-  ctx.budget.count++;
   try {
     const result = await ctx.limiter(() =>
       fetchJsonWithRetry(
@@ -121,7 +120,7 @@ async function readTronJson<T>(
         // request deadline and fall through to the cron's outer signal.
         // Without the final response a retry-exhausted 429/5xx is indistinguishable
         // from a transport failure, and operators cannot tell a rate limit from an outage.
-        { returnFinalResponse: true, logUrl: options.label, maxResponseBytes: TRON_REPLAY_MAX_RESPONSE_BYTES },
+        { beforeRequest: () => admitSubrequest(ctx.budget), returnFinalResponse: true, logUrl: options.label, maxResponseBytes: TRON_REPLAY_MAX_RESPONSE_BYTES },
       ),
     );
     if (!result) throw new TronReplayProviderError("provider_timeout", `${options.label} transport failure`);
@@ -131,6 +130,9 @@ async function readTronJson<T>(
     return result.body as T;
   } catch (error) {
     rethrowIfAborted(error, ctx.signal);
+    if (error instanceof FetchRequestNotStartedError) {
+      throw new TronReplayProviderError("budget_exhausted", `${options.label} skipped: subrequest budget exhausted`);
+    }
     if (error instanceof TronReplayProviderError) throw error;
     logWorkerEventArgs("lib", "warn", `[sync-blacklist] ${options.label} failed:`, error);
     throw new TronReplayProviderError("provider_null", options.failed);

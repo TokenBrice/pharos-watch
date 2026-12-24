@@ -4,9 +4,8 @@ import {
   type LiveReserveAdapterParamsByKey,
 } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildCoverageShortfallWarnings,
   fetchIcrcLedgerTotalSupply,
@@ -277,12 +276,7 @@ export function adaptIcpGldtState(state: IcpGldtState, params: IcpGldtParams): A
   };
 }
 
-export async function fetchIcpGldtReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchIcpGldtReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const params: IcpGldtParams = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   requireJsonInput(config.inputs.primary, ADAPTER_KEY);
 
@@ -342,4 +336,4 @@ export async function fetchIcpGldtReserves(
     },
     params,
   );
-}
+};

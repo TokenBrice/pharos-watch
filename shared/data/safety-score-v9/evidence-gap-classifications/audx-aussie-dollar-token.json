@@ -1,0 +1,333 @@
+{
+  "entries": [
+    {
+      "_order": 110,
+      "id": "rs-084-audx-aussie-dollar-token-reserve-liquidity-20261029",
+      "assetId": "audx-aussie-dollar-token",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d23e645f88e6a4c1f6d2bbe6",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS084 research sprint 2026-10-29 (RS-084)",
+      "sourcesRefs": [
+        "source:1c6515bee15d4ce6e52649a5",
+        "source:2ef5793c77ddd9c0b5c36cfa",
+        "source:9d9bdfc3c5756453abfc8dbd",
+        "source:fdfa42bf78c748d1464d3fb7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f41fc22178218428cf338429",
+        "surface:aa4940b770fe8d602d087091",
+        "surface:26d010a441883da686732ea2",
+        "surface:1d50e6b34a2cd5cda4cbbc42"
+      ],
+      "rationale": "Required datum: the liquidityHorizon of the Australian-dollar bank-account reserve slice. The newest published assurance pack (Aura Partners independent limited assurance report and AUDX Reserve Verification Report as of 30 September 2026, report dated 22/10/2026) asserts only that reserves \"remain unencumbered at all times\" and that Aura obtained \"independent confirmation of AUDX reserve balances directly from the relevant financial institution(s)\"; it publishes no deposit product, tenor, notice period or withdrawal maximum. The Terms place client money in a designated trust account (clause 4.3) and permit investment only under the Corporations Regulations 2001 regulation 7.8.02 client-money rules (clause 4.4), without stating the actual deposit term or a whole-slice realization bound. The PDS reserve list (cash, cash equivalents, Australian bank deposits, Australian Treasury notes) is unquantified. Replaces uw-audx-aussie-dollar-token-8a654da977ceee3f, whose evidence rests on the August 2026 report."
+    },
+    {
+      "_order": 111,
+      "id": "uw-audx-aussie-dollar-token-471840093daf2bcf",
+      "assetId": "audx-aussie-dollar-token",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d23e645f88e6a4c1f6d2bbe6",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:3984dd1212ea1d8ed6909d2b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6154248f14f5e8eb899397e0",
+        "surface:f41fc22178218428cf338429",
+        "surface:bf37046917fc6c0825fd05d9",
+        "surface:4dc637fc001f237f3ec4170b",
+        "surface:6e7e3d7e4cb840a47bbd90a8"
+      ],
+      "rationale": "For the designated AUDX bank-account reserve slice, maximum deposit maturity and whole-slice liquidity horizon are not disclosed. Monthly assurance confirms balances and segregation but no deposit contracts, sight/term split, tenor schedule or withdrawal maximum. Whitepaper terms allow reserve unavailability and delayed redemption; neither assurance nor redeemable-anytime marketing proves instant reserve realization."
+    },
+    {
+      "_order": 112,
+      "id": "uw-audx-aussie-dollar-token-f869c4d87ef52c91",
+      "assetId": "audx-aussie-dollar-token",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:audx-aussie-dollar-token:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R17)",
+      "sourcesRefs": [
+        "source:1caeba7095f33cdb06a18839"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6154248f14f5e8eb899397e0",
+        "surface:f41fc22178218428cf338429",
+        "surface:4dc637fc001f237f3ec4170b",
+        "surface:6e7e3d7e4cb840a47bbd90a8"
+      ],
+      "rationale": "No final maximum redemption settlement SLA is published. Terms offer commercially reasonable prompt processing, say several business days, and reserve discretionary delays for illiquid, unavailable or lost reserves. Homepage redeemable-anytime is availability marketing, not a bounded bank-receipt deadline."
+    },
+    {
+      "_order": 1556,
+      "id": "rs-084-audx-aussie-dollar-token-custody-continuity-20261029",
+      "assetId": "audx-aussie-dollar-token",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS084 research sprint 2026-10-29 (RS-084)",
+      "sourcesRefs": [
+        "source:91b1b01664a59dc4a8389bba",
+        "source:e59123584efe67eb90be1742",
+        "source:9c83eaa52b072acde1eab2cc",
+        "source:cd2883abde76d0a14365fc3f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f41fc22178218428cf338429",
+        "surface:aa4940b770fe8d602d087091",
+        "surface:26d010a441883da686732ea2",
+        "surface:1d50e6b34a2cd5cda4cbbc42"
+      ],
+      "rationale": "Required datum: the reserve custodian/venue set, provider allocations, anti-rehypothecation controls, and failure, replacement or successor-custody mechanics. Read on 2026-10-29, the newest published assurance pack (Aura Partners independent limited assurance report and AUDX Reserve Verification Report as of 30 September 2026, report dated 22/10/2026) records that the auditor obtained \"independent confirmation of AUDX reserve balances directly from the relevant financial institution(s)\" and that reserves \"remain unencumbered at all times\", but names no institution and discloses no provider allocation, anti-rehypothecation control description, or replacement/successor-custody mechanic. The PDS describes custody only as \"Reserves are managed directly by us or via appointed service providers.\" and the Terms place client money in \"a designated trust account\" under clause 4.3 without naming the institution. This adds a dated registry classification for a scope previously carried only by the 2026-08-29 typed mechanism review."
+    },
+    {
+      "_order": 1993,
+      "id": "xnd-20261106-audx-aussie-dollar-token-capacity",
+      "assetId": "audx-aussie-dollar-token",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:audx-aussie-dollar-token:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:4d84ecadf850cbcb48fdf845",
+        "source:a26079a41fb38d83d9538412"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:aa4940b770fe8d602d087091",
+        "surface:26d010a441883da686732ea2"
+      ],
+      "rationale": "TAU’s AUDX terms and PDS establish verified-account redemption into AUD, with a minimum request size and liquidity/compliance delay rights. A minimum transaction size is not an executable payout limit or facility; neither surface publishes quantitative capacity or a committed completion SLA. Reserve backing and par entitlement are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 149,
+      "id": "source:3984dd1212ea1d8ed6909d2b",
+      "value": {
+        "url": "https://www.audxtoken.com/_files/ugd/539754_e06dd9a1842d4b4a97777c64ed096bbe.pdf",
+        "observedAt": "2026-10-03T22:50:57Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Reserve report page 4",
+        "excerpt": "All AUDX Reserves are held in segregated accounts, separate from operational and corporate funds, and remain unencumbered at all times.",
+        "assertion": "Segregation and unencumbered status are disclosed, not deposit maturity or withdrawal/realization bounds."
+      }
+    },
+    {
+      "_order": 150,
+      "id": "source:1caeba7095f33cdb06a18839",
+      "value": {
+        "url": "https://www.audxtoken.com/_files/ugd/539754_29d0472241a840e6a2fb2c58512c50d7.pdf",
+        "observedAt": "2026-10-03T22:50:57Z",
+        "datumAsOf": null,
+        "location": "Terms of sale section 6, page 20",
+        "excerpt": "However, it may take several business days for any redemption to be completed.",
+        "assertion": "Several business days is not a completion maximum; the same clause permits further reserve-unavailability delays."
+      }
+    },
+    {
+      "_order": 2144,
+      "id": "source:91b1b01664a59dc4a8389bba",
+      "value": {
+        "url": "https://www.audxtoken.com/_files/ugd/539754_db5ac3cd8ef94f5f923513d5708af3b3.pdf",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Aura Partners independent limited assurance report — Scope, assurance procedures",
+        "excerpt": "Obtaining independent confirmation of AUDX reserve balances directly from the relevant financial institution(s);",
+        "assertion": "Balances were confirmed directly with the financial institution(s), but neither institution identities nor provider shares are disclosed."
+      }
+    },
+    {
+      "_order": 2145,
+      "id": "source:e59123584efe67eb90be1742",
+      "value": {
+        "url": "https://www.audxtoken.com/_files/ugd/539754_db5ac3cd8ef94f5f923513d5708af3b3.pdf",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "AUDX Reserve Verification Report as of 30 September 2026 (page 4), management confirmation",
+        "excerpt": "All AUDX Reserves are held in segregated accounts, separate from operational and corporate funds, and remain unencumbered at all times.",
+        "assertion": "Segregation and unencumbered status are asserted; no provider allocation, anti-rehypothecation control description, or failure/replacement/successor-custody mechanic is published."
+      }
+    },
+    {
+      "_order": 2146,
+      "id": "source:9c83eaa52b072acde1eab2cc",
+      "value": {
+        "url": "https://www.audxtoken.com/_files/ugd/539754_a67b17ada9b3459ca3d94fcc8736803d.pdf",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2025-12-19",
+        "location": "PDS — Client Money and Reserves, Reserve Assets",
+        "excerpt": "Reserves are managed directly by us or via appointed service providers.",
+        "assertion": "Appointed service providers are permitted but unnamed, and no custody-continuity, replacement or successor-custody mechanic is described."
+      }
+    },
+    {
+      "_order": 2147,
+      "id": "source:cd2883abde76d0a14365fc3f",
+      "value": {
+        "url": "https://www.audxtoken.com/terms-and-conditions",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2025-06-24",
+        "location": "Clause 4.3(b)",
+        "excerpt": "hold all client money in accordance with clause 4.3a) in a designated trust account on trust for the benefit of all AUDX tokenholders",
+        "assertion": "The binding terms establish a designated trust account but name no financial institution and publish no provider-level custody or replacement mechanics."
+      }
+    },
+    {
+      "_order": 2148,
+      "id": "source:1c6515bee15d4ce6e52649a5",
+      "value": {
+        "url": "https://www.audxtoken.com/_files/ugd/539754_db5ac3cd8ef94f5f923513d5708af3b3.pdf",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "AUDX Reserve Verification Report as of 30 September 2026 (page 4), management confirmation",
+        "excerpt": "All AUDX Reserves are held in segregated accounts, separate from operational and corporate funds, and remain unencumbered at all times.",
+        "assertion": "The current report asserts segregation and unencumbered status only; it publishes no deposit product, tenor schedule, notice period or withdrawal maximum for the bank-account slice."
+      }
+    },
+    {
+      "_order": 2149,
+      "id": "source:2ef5793c77ddd9c0b5c36cfa",
+      "value": {
+        "url": "https://www.audxtoken.com/_files/ugd/539754_db5ac3cd8ef94f5f923513d5708af3b3.pdf",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Aura Partners independent limited assurance report — Scope, assurance procedures",
+        "excerpt": "Obtaining independent confirmation of AUDX reserve balances directly from the relevant financial institution(s);",
+        "assertion": "Balances were confirmed directly with the financial institution(s), but neither institution identity nor deposit terms are disclosed."
+      }
+    },
+    {
+      "_order": 2150,
+      "id": "source:9d9bdfc3c5756453abfc8dbd",
+      "value": {
+        "url": "https://www.audxtoken.com/terms-and-conditions",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2025-06-24",
+        "location": "Clause 4.4(c)",
+        "excerpt": "only invest client money held in the trust account maintained under clause 4.3b) in accordance with the rules in regulation 7.8.02 of the Corporations Regulations 2001 (Cth)",
+        "assertion": "Investment authority is bounded by the client-money investment rules, but the issuer publishes no actual deposit tenor, term/at-call split or whole-slice realization bound for the AUDX reserve accounts."
+      }
+    },
+    {
+      "_order": 2151,
+      "id": "source:fdfa42bf78c748d1464d3fb7",
+      "value": {
+        "url": "https://www.audxtoken.com/_files/ugd/539754_a67b17ada9b3459ca3d94fcc8736803d.pdf",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2025-12-19",
+        "location": "PDS — Client Money and Reserves, Reserve Assets",
+        "excerpt": "Reserves backing AUDX tokens may be held in: cash; cash equivalents; Australian bank deposits; Australian Treasury notes; and other high-quality AUD-denominated assets.",
+        "assertion": "The PDS reserve list is unquantified and publishes no maturity, liquidity or realization terms for the bank-deposit slice."
+      }
+    },
+    {
+      "_order": 2708,
+      "id": "source:4d84ecadf850cbcb48fdf845",
+      "value": {
+        "url": "https://www.audxtoken.com/terms-and-conditions",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2025-06-24",
+        "location": "Section 6, Redemption of AUDX Tokens",
+        "excerpt": "The Company reserves the right to delay any redemption of the AUDX to:",
+        "assertion": "The issuer’s section 6 allows liquidity/investment/compliance delays; commercially reasonable efforts and several business days do not guarantee completion."
+      }
+    },
+    {
+      "_order": 2709,
+      "id": "source:a26079a41fb38d83d9538412",
+      "value": {
+        "url": "https://www.audxtoken.com/_files/ugd/539754_a67b17ada9b3459ca3d94fcc8736803d.pdf",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2025-12-19",
+        "location": "Redemption process; Liquidity and Operational Risk",
+        "excerpt": "Redemptions may be delayed to manage liquidity, investments or legal compliance requirements.",
+        "assertion": "The current PDS confirms AUDX-to-AUD bank payout is conditional and delayable; its minimum transaction amount does not establish redemption capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 334,
+      "id": "surface:6154248f14f5e8eb899397e0",
+      "value": "https://www.audxtoken.com/"
+    },
+    {
+      "_order": 335,
+      "id": "surface:f41fc22178218428cf338429",
+      "value": "https://www.audxtoken.com/transparency"
+    },
+    {
+      "_order": 336,
+      "id": "surface:bf37046917fc6c0825fd05d9",
+      "value": "https://www.audxtoken.com/_files/ugd/539754_e06dd9a1842d4b4a97777c64ed096bbe.pdf"
+    },
+    {
+      "_order": 337,
+      "id": "surface:4dc637fc001f237f3ec4170b",
+      "value": "https://www.audxtoken.com/_files/ugd/539754_29d0472241a840e6a2fb2c58512c50d7.pdf"
+    },
+    {
+      "_order": 338,
+      "id": "surface:6e7e3d7e4cb840a47bbd90a8",
+      "value": "https://www.audxtoken.com/about-us"
+    },
+    {
+      "_order": 3206,
+      "id": "surface:aa4940b770fe8d602d087091",
+      "value": "https://www.audxtoken.com/terms-and-conditions"
+    },
+    {
+      "_order": 3207,
+      "id": "surface:26d010a441883da686732ea2",
+      "value": "https://www.audxtoken.com/_files/ugd/539754_a67b17ada9b3459ca3d94fcc8736803d.pdf"
+    },
+    {
+      "_order": 3208,
+      "id": "surface:1d50e6b34a2cd5cda4cbbc42",
+      "value": "https://www.audxtoken.com/_files/ugd/539754_db5ac3cd8ef94f5f923513d5708af3b3.pdf"
+    }
+  ]
+}

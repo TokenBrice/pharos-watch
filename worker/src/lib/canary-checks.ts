@@ -81,7 +81,6 @@ export interface CanaryRunSummary {
 }
 
 interface DexCurrentSummaryRow {
-  row_count: number | null;
   unpublished_rows: number | null;
   generation_count: number | null;
   latest_updated_at: number | null;
@@ -289,13 +288,6 @@ async function loadDexCurrentSummary(db: D1Database): Promise<DexCurrentSummaryR
     db
       .prepare(
         `SELECT /* canary-dex-current-summary */
-           COALESCE((
-             SELECT current_row_count
-               FROM dex_liquidity_publication_generations
-              WHERE state = 'published'
-              ORDER BY COALESCE(published_at, started_at) DESC, started_at DESC
-              LIMIT 1
-           ), 0) AS row_count,
            (SELECT COUNT(*) FROM dex_liquidity
              WHERE publication_generation_id IS NOT NULL
                AND (publication_state IS NULL OR publication_state != 'published')) AS unpublished_rows,
@@ -561,19 +553,10 @@ async function checkPsiLatestSample(db: D1Database, observedAt: number) {
     if (coverageRead.kind === "invalid") {
       return degradedResult("latest PSI sample input snapshot is unreadable", metadata);
     }
-    if (coverage?.status === "error") {
-      return errorResult(
-        `PSI universe coverage ${coverage.admittedSupply}/${coverage.expected} admitted ` +
-          `(${coverage.expected - coverage.admittedSupply} missing)`,
-        metadata,
-      );
-    }
-    if (coverage?.status === "degraded") {
-      return degradedResult(
-        `PSI universe coverage ${coverage.admittedSupply}/${coverage.expected} admitted ` +
-          `(${coverage.expected - coverage.admittedSupply} missing)`,
-        metadata,
-      );
+    if (coverage && (coverage.status === "error" || coverage.status === "degraded")) {
+      const present = coverage.expected - coverage.missingFromCacheCount;
+      const message = `PSI universe coverage ${present}/${coverage.expected} present (${coverage.missingFromCacheCount} missing)`;
+      return coverage.status === "error" ? errorResult(message, metadata) : degradedResult(message, metadata);
     }
     return okResult(metadata);
   } catch (error) {

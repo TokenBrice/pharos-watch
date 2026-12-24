@@ -11,7 +11,25 @@
     "navToken": true
   },
   "collateral": "Onchain stablecoins and offchain reinsurance capital support the senior tranche. The instant redemption buffer is sized from 50% of the deposit high-water mark but can draw down; token holders have no direct legal claim on Section 114 trust assets and obtain offchain exposure through principal-at-risk notes.",
-  "pegMechanism": "NAV-based token price recalculated daily at UTC 00:00 from a blend of the offchain SOFR-based return and the onchain trailing sUSDe basis rate, plus 250 bps; instant redemptions are liquidity-limited and fall back to a pro rata queue when the buffer is below 1% of supply",
+  "pegMechanism": "NAV-based token price recalculated daily at UTC 00:00 from a blend of the offchain SOFR-based return and the onchain trailing sUSDe basis rate, plus 250 bps; instant redemptions are liquidity-limited; the issuer describes a pro rata queue when the buffer is below 1% of supply, but a protocol administrator has to open it onchain",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Instant redemption buffer ran empty in December",
+      "message": "Ethereum reUSD supply fell from 259.9M to 138.3M between December 9 and 14, 2026, and the instant redemption vault was effectively empty at every daily check from December 15 to 21. It held 5.1M sUSDe on December 23, worth about 4% of Ethereum supply, and the Ethereum redemption fee is now 0.25%, up from 0.06%.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Ethereum reUSD instant redemption contract",
+          "url": "https://etherscan.io/address/0xa31deEbb3680A3007120e74bCbDf4df36F042A40"
+        },
+        {
+          "label": "Ethereum reUSD redemption vault balance",
+          "url": "https://etherscan.io/address/0x5C454f5526e41fBE917b63475CD8CA7E4631B147"
+        }
+      ]
+    }
+  ],
   "mechanismArchetype": "rwa-credit-fund",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

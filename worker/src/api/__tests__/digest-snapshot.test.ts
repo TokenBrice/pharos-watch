@@ -22,6 +22,11 @@ const parsedSnapshot = async (db: D1Database, date: string) =>
   DigestSnapshotResponseSchema.parse(await (await snapshot(db, date)).json());
 const digestInsert = (sqlite: ReturnType<typeof fixtures.open>["sqlite"]) =>
   sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, input_data) VALUES (?, '', ?)");
+const blacklistInsert = (sqlite: ReturnType<typeof fixtures.open>["sqlite"]) =>
+  sqlite.prepare(`INSERT INTO blacklist_events
+    (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
+     timestamp, amount_usd_at_event, amount_status, explorer_tx_url, explorer_address_url, suppression_reason)
+    VALUES (?, 'USDC', 'ethereum', 'Ethereum', 'blacklist', ?, ?, ?, ?, ?, 'resolved', '', '', ?)`);
 
 function emptyEventMatches() {
   return [
@@ -39,150 +44,54 @@ function seedOctoberDigest(input: Record<string, unknown> = { totalMcapUsd: 100e
 }
 
 describe("handleDigestSnapshot", () => {
-  it("returns 400 when date param is missing", async () => {
-    const db = mockD1();
-    const res = await handleDigestSnapshot(db, new URL("https://x/api/digest-snapshot"));
-    expect(res.status).toBe(400);
+  it("returns 400 for missing or invalid date and 404 when no digest exists", async () => {
+    expect((await handleDigestSnapshot(mockD1(), new URL("https://x/api/digest-snapshot"))).status).toBe(400);
+    expect((await snapshot(mockD1(), "not-a-date")).status).toBe(400);
+    expect((await snapshot(mockD1([{ match: "daily_digest", rows: [] }]), todayStr)).status).toBe(404);
   });
 
-  it("returns 400 for invalid date format", async () => {
-    const db = mockD1();
-    const res = await snapshot(db, "not-a-date");
-    expect(res.status).toBe(400);
-  });
+  it("returns 200 with snapshot data and extracts weekly first/last daily endpoints", async () => {
+    const db = mockD1([{ match: "daily_digest", rows: [{ generated_at: dayStart + 3600, input_data: JSON.stringify({ totalMcapUsd: 100e9, mcap7dDelta: 5 }) }] }, ...emptyEventMatches()]);
+    const body = await readJsonResponse<Record<string, unknown>>(await snapshot(db, todayStr), 200);
+    expect(body).toMatchObject({ date: todayStr, inputData: { totalMcapUsd: 100e9 }, depegEvents: [], blacklistEvents: [] });
 
-  it("returns 404 when no digest found for date", async () => {
-    const db = mockD1([
-      { match: "daily_digest", rows: [] },
-    ]);
-    const res = await snapshot(db, todayStr);
-    expect(res.status).toBe(404);
-  });
-
-  it("returns 200 with snapshot data when digest exists", async () => {
-    const digestRow = {
-      generated_at: dayStart + 3600, // 1 hour after midnight
-      input_data: JSON.stringify({ totalMcapUsd: 100e9, mcap7dDelta: 5 }),
-    };
-    const db = mockD1([
-      { match: "daily_digest", rows: [digestRow] },
-      ...emptyEventMatches(),
-    ]);
-    const res = await snapshot(db, todayStr);
-    const body = (await readJsonResponse(res, 200)) as {
-      date: string;
-      inputData: Record<string, unknown>;
-      depegEvents: unknown[];
-      blacklistEvents: unknown[];
-    };
-    expect(body.date).toBe(todayStr);
-    expect(body).toHaveProperty("inputData");
-    expect(body).toHaveProperty("depegEvents");
-    expect(body).toHaveProperty("blacklistEvents");
-  });
-
-  it("extracts last daily inputData from weekly recap input_data", async () => {
-    const weeklyInputData = {
-      weekStartDate: "2026-03-10",
-      weekEndDate: "2026-03-16",
+    const weeklyDb = mockD1([{ match: "daily_digest", rows: [{ generated_at: dayStart + 3600, input_data: JSON.stringify({
+      weekStartDate: "2026-03-10", weekEndDate: "2026-03-16",
       dailyDigests: [
-        { date: "2026-03-10", title: "Day 1", text: "...", inputData: { totalMcapUsd: 90e9, mcap7dDelta: 1 } },
-        { date: "2026-03-14", title: "Day 5", text: "...", inputData: { totalMcapUsd: 95e9, mcap7dDelta: 3 } },
-        { date: "2026-03-16", title: "Day 7", text: "...", inputData: { totalMcapUsd: 100e9, mcap7dDelta: 5 } },
+        { date: "2026-03-10", inputData: { totalMcapUsd: 90e9, mcap7dDelta: 1 } },
+        { date: "2026-03-14", inputData: { totalMcapUsd: 95e9, mcap7dDelta: 3 } },
+        { date: "2026-03-16", inputData: { totalMcapUsd: 100e9, mcap7dDelta: 5 } },
       ],
-    };
-    const digestRow = {
-      generated_at: dayStart + 3600,
-      input_data: JSON.stringify(weeklyInputData),
-    };
-    const db = mockD1([
-      { match: "daily_digest", rows: [digestRow] },
-      ...emptyEventMatches(),
-    ]);
-    const res = await snapshot(db, todayStr);
-    const body = (await readJsonResponse(res, 200)) as {
-      inputData: { totalMcapUsd: number; mcap7dDelta: number } | null;
-      prevInputData: { totalMcapUsd: number; mcap7dDelta: number } | null;
-    };
-    // Should extract last daily (end-of-week) as inputData
-    expect(body.inputData?.totalMcapUsd).toBe(100e9);
-    expect(body.inputData?.mcap7dDelta).toBe(5);
-    // Should extract first daily (start-of-week) as prevInputData
-    expect(body.prevInputData?.totalMcapUsd).toBe(90e9);
+    }) }] }, ...emptyEventMatches()]);
+    const weekly = await readJsonResponse<{ inputData: { totalMcapUsd: number; mcap7dDelta: number }; prevInputData: { totalMcapUsd: number } }>(await snapshot(weeklyDb, todayStr), 200);
+    expect(weekly.inputData).toMatchObject({ totalMcapUsd: 100e9, mcap7dDelta: 5 });
+    expect(weekly.prevInputData.totalMcapUsd).toBe(90e9);
   });
 
-  it("passes a stored null seven-day change through unchanged for daily and weekly reads", async () => {
+  it("passes stored null seven-day change unchanged for daily and weekly reads", async () => {
     const rows = emptyEventMatches();
-    const dailyDb = mockD1([
-      { match: "daily_digest", rows: [{ generated_at: dayStart + 3600, input_data: JSON.stringify({ totalMcapUsd: 100e9, mcap7dDelta: null }) }] },
-      ...rows,
-    ]);
-    const daily = (await readJsonResponse(
-      await snapshot(dailyDb, todayStr), 200,
-    )) as { inputData: { mcap7dDelta: number | null } };
-    expect(daily.inputData.mcap7dDelta).toBeNull();
-
-    const weeklyInput = {
-      dailyDigests: [
-        { date: "2026-03-10", inputData: { totalMcapUsd: 90e9, mcap7dDelta: null } },
-        { date: "2026-03-16", inputData: { totalMcapUsd: 100e9, mcap7dDelta: null } },
-      ],
-    };
-    const weeklyDb = mockD1([
-      { match: "daily_digest", rows: [{ generated_at: dayStart + 3600, input_data: JSON.stringify(weeklyInput) }] },
-      ...rows,
-    ]);
-    const weekly = (await readJsonResponse(
-      await snapshot(weeklyDb, todayStr), 200,
-    )) as { inputData: { mcap7dDelta: number | null }; prevInputData: { mcap7dDelta: number | null } };
-    expect(weekly.inputData.mcap7dDelta).toBeNull();
-    expect(weekly.prevInputData.mcap7dDelta).toBeNull();
+    const dailyDb = mockD1([{ match: "daily_digest", rows: [{ generated_at: dayStart + 3600, input_data: JSON.stringify({ totalMcapUsd: 100e9, mcap7dDelta: null }) }] }, ...rows]);
+    expect((await readJsonResponse<{ inputData: { mcap7dDelta: null } }>(await snapshot(dailyDb, todayStr), 200)).inputData.mcap7dDelta).toBeNull();
+    const weeklyDb = mockD1([{ match: "daily_digest", rows: [{ generated_at: dayStart + 3600, input_data: JSON.stringify({
+      dailyDigests: [{ date: "2026-03-10", inputData: { totalMcapUsd: 90e9, mcap7dDelta: null } }, { date: "2026-03-16", inputData: { totalMcapUsd: 100e9, mcap7dDelta: null } }],
+    }) }] }, ...rows]);
+    const weekly = await readJsonResponse<{ inputData: { mcap7dDelta: null }; prevInputData: { mcap7dDelta: null } }>(await snapshot(weeklyDb, todayStr), 200);
+    expect([weekly.inputData.mcap7dDelta, weekly.prevInputData.mcap7dDelta]).toEqual([null, null]);
   });
 
-  it("uses the requested digest type when daily and weekly rows share a date", async () => {
-    const dailyRow = {
-      generated_at: dayStart + 3600,
-      input_data: JSON.stringify({ totalMcapUsd: 100e9, mcap7dDelta: 1 }),
-    };
-    const weeklyRow = {
-      generated_at: dayStart + 7200,
-      input_data: JSON.stringify({
-        dailyDigests: [
-          { inputData: { totalMcapUsd: 90e9, mcap7dDelta: 1 } },
-          { inputData: { totalMcapUsd: 110e9, mcap7dDelta: 2 } },
-        ],
-      }),
-    };
+  it("uses the requested digest type when daily and weekly rows share a date and rejects malformed blobs", async () => {
+    const dailyRow = { generated_at: dayStart + 3600, input_data: JSON.stringify({ totalMcapUsd: 100e9, mcap7dDelta: 1 }) };
+    const weeklyRow = { generated_at: dayStart + 7200, input_data: JSON.stringify({ dailyDigests: [{ inputData: { totalMcapUsd: 90e9 } }, { inputData: { totalMcapUsd: 110e9 } }] }) };
     const db = mockD1([
       { match: "json_extract(digest_meta, '$.type') END = 'weekly'", rows: [], first: weeklyRow },
       { match: "digest_meta IS NULL OR CASE WHEN json_valid", rows: [], first: dailyRow },
       ...emptyEventMatches(),
     ]);
+    expect((await readJsonResponse<{ inputData: { totalMcapUsd: number } }>(await snapshot(db, todayStr), 200)).inputData.totalMcapUsd).toBe(100e9);
+    expect((await readJsonResponse<{ inputData: { totalMcapUsd: number } }>(await snapshot(db, `${todayStr}-weekly`), 200)).inputData.totalMcapUsd).toBe(110e9);
 
-    const dailyRes = await snapshot(db, todayStr);
-    const weeklyRes = await snapshot(db, `${todayStr}-weekly`);
-
-    const dailyBody = await readJsonResponse(dailyRes, 200) as { inputData: { totalMcapUsd: number } | null };
-    const weeklyBody = await readJsonResponse(weeklyRes, 200) as { inputData: { totalMcapUsd: number } | null };
-    expect(dailyBody.inputData?.totalMcapUsd).toBe(100e9);
-    expect(weeklyBody.inputData?.totalMcapUsd).toBe(110e9);
-  });
-
-  it("returns null inputData when the stored blob fails the shape guard", async () => {
-    const db = mockD1([
-      {
-        match: "daily_digest",
-        rows: [{
-          generated_at: dayStart + 3600,
-          // Malformed / old-schema row: no numeric totalMcapUsd anchor.
-          input_data: JSON.stringify({ legacyShape: true, mcap7dDelta: 5 }),
-        }],
-      },
-      ...emptyEventMatches(),
-    ]);
-    const res = await snapshot(db, todayStr);
-    const body = (await readJsonResponse(res, 200)) as { inputData: unknown };
-    expect(body.inputData).toBeNull();
+    const badDb = mockD1([{ match: "daily_digest", rows: [{ generated_at: dayStart + 3600, input_data: JSON.stringify({ legacyShape: true, mcap7dDelta: 5 }) }] }, ...emptyEventMatches()]);
+    expect((await readJsonResponse<{ inputData: unknown }>(await snapshot(badDb, todayStr), 200)).inputData).toBeNull();
   });
 
   it.each([
@@ -251,6 +160,50 @@ describe("handleDigestSnapshot", () => {
       ? { fromDate: "2026-09-29", toDate: "2026-10-05", supplyComparable: true } : null);
   });
 
+  it("excludes disputed and false_positive depeg episodes and preserves lenient snapshot sections", async () => {
+    const { sqlite, db } = fixtures.open();
+    digestInsert(sqlite).run(dayStart + 3600, JSON.stringify({
+      totalMcapUsd: null, stabilityIndex: { score: 86, band: "STEADY", components: { severity: 1, breadth: 2, trend: 0 } },
+      activeDepegCount: 1, topDepegs: [{ stablecoinId: "usdc-circle", symbol: "USDC", bps: -120, mcapUsd: 30e9 }],
+    }));
+    const insDepeg = sqlite.prepare(`INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference) VALUES (?, ?, 'TEST', 'peggedUSD', 'below', ?, ?, NULL, 1, 1)`);
+    insDepeg.run(1, "clean", -400, dayStart);
+    insDepeg.run(2, "disputed-coin", -900, dayStart);
+    insDepeg.run(3, "fp-coin", -800, dayStart);
+    const insProv = sqlite.prepare("INSERT INTO depeg_event_provenance (event_id, source_kind, audit_verdict, public_json, created_at, updated_at) VALUES (?, 'replay', ?, '{}', 1, 1)");
+    insProv.run(2, "disputed");
+    insProv.run(3, "false_positive");
+    const body = await parsedSnapshot(db, todayStr);
+    expect(body.depegEvents.map((e) => e.stablecoinId)).toEqual(["clean"]);
+    expect(body.inputData?.totalMcapUsd).toBeUndefined();
+    expect(body.inputData?.stabilityIndex?.score).toBe(86);
+  });
+
+  it("populates weeklySummary from WeeklyInputData for -weekly snapshots", async () => {
+    const { sqlite, db } = fixtures.open();
+    sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, digest_meta, input_data) VALUES (?, '', '{\"type\":\"weekly\"}', ?)")
+      .run(Date.parse("2026-10-05T08:00:00Z") / 1000, JSON.stringify({
+        weekStartDate: "2026-09-29", weekEndDate: "2026-10-05",
+        dailyDigests: [{ date: "2026-10-05", inputData: { totalMcapUsd: 100e9 } }],
+        psiRange: { min: 82, max: 91, start: 84, end: 90, observationDays: 7, dominantBand: "STEADY" },
+        mcapRange: { start: 95e9, end: 100e9, netChange: 5e9, pctChange: 5.26 },
+        gaugeRange: { min: -12, max: 4 }, uniqueDepegSignalsThisWeek: 3,
+        totalBlacklistEventsThisWeek: 12, totalBlacklistAmountUsd: 4e6, blacklistUnpricedEventCount: 0,
+        forwardLookScoreboard: { hit: 2, missed: 1, pending: 1, expired: 0, unavailable: 0 },
+        weeklySignals: { riskLeaderboard: [{ id: "w1", kind: "depeg", label: "USDC slip", symbols: ["USDC"], date: "2026-10-04", carriedOver: true }] },
+        degradedSourcesThisWeek: ["yield"],
+      }));
+    // Weekly editions carry their summaries and can be served without either daily event source.
+    sqlite.exec("DROP VIEW depeg_events_with_provenance; DROP TABLE blacklist_events");
+    const body = await parsedSnapshot(db, "2026-10-05-weekly");
+    expect(body.weeklySummary).toMatchObject({
+      weekStart: "2026-09-29", weekEnd: "2026-10-05", dailyEditionCount: 1, uniqueDepegSignals: 3, degradedSources: ["yield"],
+      psiRange: { min: 82, max: 91, dominantBand: "STEADY", observedDays: 7 }, mcapRange: { startUsd: 95e9, endUsd: 100e9, changeUsd: 5e9 },
+      gaugeRange: { min: -12, max: 4 }, blacklistSummary: { totalEvents: 12, knownAmountUsd: 4e6, coverageComplete: true },
+      forwardLookScoreboard: { hit: 2, missed: 1, pending: 1, expired: 0, unavailable: 0 }, topRiskSignals: [{ id: "w1", kind: "depeg", carriedOver: true }],
+    });
+  });
+
   it("orders snapshot depeg events by absolute deviation", async () => {
     const { sqlite, db } = fixtures.open();
     digestInsert(sqlite).run(dayStart + 3600, JSON.stringify({ totalMcapUsd: 100e9 }));
@@ -270,17 +223,11 @@ describe("handleDigestSnapshot", () => {
 
   it("counts the full daily blacklist cohort beyond the 50-row sample with partial valuation", async () => {
     const { sqlite, db, day } = seedOctoberDigest();
-    const insert = sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, amount_usd_at_event, amount_status, explorer_tx_url, explorer_address_url, suppression_reason)
-      VALUES (?, 'USDC', 'ethereum', 'Ethereum', 'blacklist', ?, ?, 1, ?, ?, 'resolved', '', '', ?)`);
-    for (let i = 0; i < 52; i++) insert.run(`event-${i}`, `address-${i}`, `tx-${i}`, day + i, i < 50 ? 10 : null, null);
-    insert.run("suppressed", "other", "other", day + 60, 1000, "duplicate");
-    insert.run("outside", "outside", "outside", day + 86400, 1000, null);
-    const body = await readJsonResponse<{
-      blacklistEvents: Array<{ address: string }>;
-      blacklistSummary: { totalEvents: number; knownAmountUsd: number | null; valuedEvents: number; unavailableAmountEvents: number };
-    }>(await snapshot(db, "2026-10-01"), 200);
+    const insert = blacklistInsert(sqlite);
+    for (let i = 0; i < 52; i++) insert.run(`event-${i}`, `address-${i}`, `tx-${i}`, 1, day + i, i < 50 ? 10 : null, null);
+    insert.run("suppressed", "other", "other", 1, day + 60, 1000, "duplicate");
+    insert.run("outside", "outside", "outside", 1, day + 86400, 1000, null);
+    const body = await readJsonResponse<{ blacklistEvents: Array<{ address: string }>; blacklistSummary: Record<string, unknown> }>(await snapshot(db, "2026-10-01"), 200);
     expect(body.blacklistEvents).toHaveLength(50);
     expect(body.blacklistEvents[0].address).toBe("address-51");
     expect(body.blacklistSummary).toEqual({ totalEvents: 52, knownAmountUsd: 500, valuedEvents: 50, unavailableAmountEvents: 2 });
@@ -290,68 +237,59 @@ describe("handleDigestSnapshot", () => {
     vi.useFakeTimers();
     vi.setSystemTime(Date.parse("2026-10-02T06:00:00Z"));
     const { sqlite, db, day } = seedOctoberDigest();
-    const insert = sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, amount_usd_at_event, amount_status, explorer_tx_url, explorer_address_url, suppression_reason)
-      VALUES (?, 'USDC', 'ethereum', 'Ethereum', 'blacklist', ?, '0xfeed', ?, ?, ?, 'resolved', '', '', NULL)`);
-    // The same canonical log identity (chain_id + tx_hash + log index) written by
-    // two lanes with different id spellings: hex vs decimal log index. The shared
-    // public-event predicate folds these into a single event.
-    insert.run("ethereum-0xfeed-0xa", "0xaaa1", 21_000_001, day + 2 * 3600, 4e6);
-    insert.run("ethereum-0xfeed-10", "0xaaa1", 21_000_001, day + 2 * 3600, 4e6);
-    // Control: a distinct log on the same day must still be counted.
-    insert.run("ethereum-0xbeef-1", "0xbbb2", 21_000_002, day + 3 * 3600, 1e6);
-
-    const body = DigestSnapshotResponseSchema.parse(await readJsonResponse(
-      await snapshot(db, "2026-10-01"), 200,
-    ));
-    expect({
-      totalEvents: body.blacklistSummary?.totalEvents,
-      knownAmountUsd: body.blacklistSummary?.knownAmountUsd,
-      valuedEvents: body.blacklistSummary?.valuedEvents,
-      unavailableAmountEvents: body.blacklistSummary?.unavailableAmountEvents,
-      sample: body.blacklistEvents.map((event) => [event.address, event.amountUsdAtEvent]),
-    }).toEqual({
-      totalEvents: 2,
-      knownAmountUsd: 5e6,
-      valuedEvents: 2,
-      unavailableAmountEvents: 0,
-      sample: [["0xbbb2", 1e6], ["0xaaa1", 4e6]],
-    });
+    const insert = blacklistInsert(sqlite);
+    insert.run("ethereum-0xfeed-0xa", "0xaaa1", "0xfeed", 21_000_001, day + 7200, 4e6, null);
+    insert.run("ethereum-0xfeed-10", "0xaaa1", "0xfeed", 21_000_001, day + 7200, 4e6, null);
+    insert.run("ethereum-0xbeef-1", "0xbbb2", "0xbeef", 21_000_002, day + 10800, 1e6, null);
+    const body = await parsedSnapshot(db, "2026-10-01");
+    expect(body.blacklistSummary).toEqual({ totalEvents: 2, knownAmountUsd: 5e6, valuedEvents: 2, unavailableAmountEvents: 0 });
+    expect(body.blacklistEvents.map((e) => [e.address, e.amountUsdAtEvent])).toEqual([["0xbbb2", 1e6], ["0xaaa1", 4e6]]);
   });
 
   it("withholds an open day's blacklist total and archive profile until the day closes", async () => {
-    const now = Date.parse("2026-10-01T10:00:00Z");
     const day = Date.parse("2026-10-01T00:00:00Z") / 1000;
     vi.useFakeTimers();
-    vi.setSystemTime(now);
+    vi.setSystemTime(Date.parse("2026-10-01T10:00:00Z"));
     const { sqlite, db } = fixtures.open();
-    const insertDigest = digestInsert(sqlite);
-    insertDigest.run(day + 8 * 3600 + 300, JSON.stringify({ totalMcapUsd: 100e9 }));
-    insertDigest.run(day - 86400 + 8 * 3600 + 300, JSON.stringify({ totalMcapUsd: 99e9 }));
-    const insert = sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, amount_usd_at_event, amount_status, explorer_tx_url, explorer_address_url, suppression_reason)
-      VALUES (?, 'USDC', 'ethereum', 'Ethereum', 'blacklist', ?, ?, 1, ?, ?, 'resolved', '', '', NULL)`);
-    insert.run("observed-1", "address-1", "tx-1", day + 2 * 3600, 4e6);
-    insert.run("observed-2", "address-2", "tx-2", day + 5 * 3600, 4e6);
-    insert.run("observed-3", "address-3", "tx-3", day + 9 * 3600, 4e6);
-    // A completed day's cohort, so the control still resolves a full-day read.
-    insert.run("closed-1", "address-closed", "tx-closed", day - 86400 + 3 * 3600, 1e6);
+    digestInsert(sqlite).run(day + 29100, JSON.stringify({ totalMcapUsd: 100e9 }));
+    digestInsert(sqlite).run(day - 86400 + 29100, JSON.stringify({ totalMcapUsd: 99e9 }));
+    const insert = blacklistInsert(sqlite);
+    insert.run("o1", "a1", "t1", 1, day + 7200, 4e6, null);
+    insert.run("o2", "a2", "t2", 1, day + 18000, 4e6, null);
+    insert.run("o3", "a3", "t3", 1, day + 32400, 4e6, null);
+    insert.run("c1", "ac", "tc", 1, day - 86400 + 10800, 1e6, null);
 
     const open = await snapshot(db, "2026-10-01");
-    const openBody = await readJsonResponse<{ blacklistSummary?: unknown }>(open, 200);
-    // Three events observed so far are a day-to-date read, not the day's total.
-    expect(openBody.blacklistSummary).toBeUndefined();
+    expect((await readJsonResponse<{ blacklistSummary?: unknown }>(open, 200)).blacklistSummary).toBeUndefined();
     expect(open.headers.get("Cache-Control")).not.toBe(API_CACHE_PROFILES.archive);
 
     const closed = await snapshot(db, "2026-09-30");
-    const closedBody = await readJsonResponse<{
-      blacklistSummary?: { totalEvents: number; knownAmountUsd: number | null; valuedEvents: number; unavailableAmountEvents: number };
-    }>(closed, 200);
-    expect(closedBody.blacklistSummary).toEqual({
-      totalEvents: 1, knownAmountUsd: 1e6, valuedEvents: 1, unavailableAmountEvents: 0,
-    });
+    expect((await readJsonResponse<{ blacklistSummary?: unknown }>(closed, 200)).blacklistSummary)
+      .toEqual({ totalEvents: 1, knownAmountUsd: 1e6, valuedEvents: 1, unavailableAmountEvents: 0 });
     expect(closed.headers.get("Cache-Control")).toBe(API_CACHE_PROFILES.archive);
+
+    const weeklyInsert = sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, digest_title, digest_meta, input_data) VALUES (?, '', 'W', ?, ?)");
+    weeklyInsert.run(day + 30_000, JSON.stringify({ type: "weekly" }), JSON.stringify({ dailyDigests: [] }));
+    weeklyInsert.run(day - 86400 + 30_000, JSON.stringify({ type: "weekly" }), JSON.stringify({ dailyDigests: [] }));
+    expect((await snapshot(db, "2026-10-01-weekly")).headers.get("Cache-Control")).toBe(API_CACHE_PROFILES.standard);
+    expect((await snapshot(db, "2026-09-30-weekly")).headers.get("Cache-Control")).toBe(API_CACHE_PROFILES.archive);
+  });
+
+  it("preserves unknown legacy weekly blacklist completeness, PSI observation count, and undated risk signals", async () => {
+    const day = Date.parse("2026-10-05T00:00:00Z") / 1000;
+    const { sqlite, db } = fixtures.open();
+    sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, digest_title, digest_meta, input_data) VALUES (?, '', 'W', ?, ?)")
+      .run(day + 30_000, JSON.stringify({ type: "weekly" }), JSON.stringify({
+        weekStartDate: "2026-09-29", weekEndDate: "2026-10-05", dailyDigests: [],
+        psiRange: { min: 90.1, max: 94.2, start: 91, end: 93, dominantBand: "BEDROCK" },
+        totalBlacklistEventsThisWeek: 4, totalBlacklistAmountUsd: 12e6,
+        weeklySignals: { riskLeaderboard: [{ id: "sig:1", kind: "depeg", label: "Resolved depeg", symbols: ["USDT"] }] },
+      }));
+    const body = await parsedSnapshot(db, "2026-10-05-weekly");
+    expect(body.weeklySummary?.psiRange).toMatchObject({ min: 90.1, max: 94.2, observedDays: null });
+    expect(body.weeklySummary?.blacklistSummary).toEqual({
+      totalEvents: 4, knownAmountUsd: 12e6, coverageComplete: false, unavailableReason: "unpriced count not recorded",
+    });
+    expect(body.weeklySummary?.topRiskSignals?.[0]?.date).toBeUndefined();
   });
 });

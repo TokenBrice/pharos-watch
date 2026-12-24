@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PricingPipelineMethodologySection } from "@/app/methodology/sections/core-sections-pricing";
 import { PRICING_PIPELINE_SECTION_CONTENT } from "@/lib/methodology-content";
 import { PRICING_PIPELINE_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
-
-afterEach(cleanup);
 
 describe("native Hive public methodology", () => {
   it("renders dependency-capped trust and keeps the markdown summary aligned", () => {

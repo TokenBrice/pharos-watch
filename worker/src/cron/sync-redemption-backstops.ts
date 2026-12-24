@@ -136,8 +136,17 @@ function stableHash(value: unknown): string {
   return fnv1aHash(stableJsonStringifyV1(value));
 }
 
-function capStringList(values: readonly string[], limit = 25): string[] {
+const METADATA_LIST_CAP = 25;
+
+function capStringList(values: readonly string[], limit = METADATA_LIST_CAP): string[] {
   return values.slice(0, limit);
+}
+
+function cappedList<K extends string>(
+  key: K,
+  ids: readonly string[],
+): Record<string, string[] | boolean> {
+  return ids.length > 0 ? { [key]: capStringList(ids), [`${key}Truncated`]: ids.length > METADATA_LIST_CAP } : {};
 }
 
 function buildRegistryMetadata(
@@ -536,34 +545,17 @@ export async function syncRedemptionBackstops(
     preloadDegraded: preloadWarnings.length > 0,
     ...(preloadWarnings.length > 0 ? { preloadWarnings: capStringList(preloadWarnings) } : {}),
     ...registryMetadata,
-    ...(failedIds.length > 0 ? { failedIds: capStringList(failedIds), failedIdsTruncated: failedIds.length > 25 } : {}),
+    ...cappedList("failedIds", failedIds),
     ...(failedIds.length > 0 ? {
       sourceFailureReasons: Object.fromEntries(results.flatMap(({ failureReason }, index): Array<[string, RouteFailureReason]> =>
         failureReason ? [[configuredIds[index], failureReason]] : [],
-      ).slice(0, 25)),
-      sourceFailureReasonsTruncated: failedIds.length > 25,
+      ).slice(0, METADATA_LIST_CAP)),
+      sourceFailureReasonsTruncated: failedIds.length > METADATA_LIST_CAP,
     } : {}),
-    ...(availabilityDegradedIds.length > 0
-      ? {
-          availabilityDegradedIds: capStringList(availabilityDegradedIds),
-          availabilityDegradedIdsTruncated: availabilityDegradedIds.length > 25,
-        }
-      : {}),
-    ...(marketImpliedDegradedIds.length > 0
-      ? {
-          marketImpliedDegradedIds: capStringList(marketImpliedDegradedIds),
-          marketImpliedDegradedIdsTruncated: marketImpliedDegradedIds.length > 25,
-        }
-      : {}),
-    ...(marketEvidenceUncertainIds.length > 0
-      ? {
-          marketEvidenceUncertainIds: capStringList(marketEvidenceUncertainIds),
-          marketEvidenceUncertainIdsTruncated: marketEvidenceUncertainIds.length > 25,
-        }
-      : {}),
-    ...(missingFromCache.length > 0
-      ? { missingFromCache: capStringList(missingFromCache), missingFromCacheTruncated: missingFromCache.length > 25 }
-      : {}),
+    ...cappedList("availabilityDegradedIds", availabilityDegradedIds),
+    ...cappedList("marketImpliedDegradedIds", marketImpliedDegradedIds),
+    ...cappedList("marketEvidenceUncertainIds", marketEvidenceUncertainIds),
+    ...cappedList("missingFromCache", missingFromCache),
     ...(capacityCoverageFloorBreached
       ? {
           quality: {

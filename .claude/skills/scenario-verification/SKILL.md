@@ -1,1 +1,1 @@
-../../../.codex/skills/scenario-verification/SKILL.md
+../../../.agents/skills/scenario-verification/SKILL.md

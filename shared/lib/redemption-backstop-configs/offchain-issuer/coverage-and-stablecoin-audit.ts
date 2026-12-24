@@ -86,7 +86,7 @@ const MIDAS_LYT_VAULTS: readonly {
     id: "mglobal-midas-fasanara", ticker: "mGLOBAL", productUrl: "https://midas.app/mglobal",
     feeDisclosure: {
       statement:
-        "Standard redemption, settled monthly at the official NAV with no fee; this does not apply to instant-liquidity routes.",
+        "Standard redemption, settled monthly at the official NAV with no fee; this does not apply to instant-liquidity routes. When read on December 23, 2026, instant redemption for greenlisted holders priced off a separate Midas feed at 93% of NAV and charged a 50 bps fee, about 7.5% under NAV in total.",
       feeBpsMax: 0,
       label: "Midas mGLOBAL Aave Horizon launch (2026-06-23; reviewed 2026-10-03)",
       url: "https://blog.midas.app/mglobal-is-now-live-on-the-aave-horizon-rwa-market/",
@@ -203,7 +203,7 @@ const SPIKO_FUNDS: readonly {
     id: "ustbl-spiko",
     ticker: "USTBL",
     shareClassId: "USTBL",
-    note: "Modeled as account-gated fund-share redemption at NAV; cutoff times and bank rails make the backstop slower than on-chain stablecoin liquidity.",
+    note: "Modeled as account-gated fund-share redemption at NAV; cutoff times and bank rails make the backstop slower than on-chain stablecoin liquidity. On Ethereum, Spiko's MultiATM 0xBD6AD96f51E8d732811587468d0E2F9EFa55f605 also lets any allowlisted wallet (PermissionManager group 6) swap USTBL for USDC atomically, with no fee on 2026-12-22, priced at the lower of the last two NAV oracle rounds and capped by the USDC the contract holds. That balance is not modeled as immediate capacity here.",
     settlementReview: () => ({
       ...spikoProspectusSettlementReview(),
       rationale: "The September 1, 2026 SICAV prospectus p21 settles USTBL redemptions on D for registered-share orders cleared before 11:30 Paris time; later orders roll to the next business day. France/US holidays and Paris/New York exchange closures defer clearing/NAV. Electronic-money-token transfer may not start on centralization day and may be refused in favor of bank transfer. The discretionary 10% net-assets gate and suspensions can defer requests; unexecuted orders carry forward without priority. Ordinary D settlement is conditional, and no matching reviewed calendar or unconditional final-receipt scalar is established.",
@@ -250,12 +250,6 @@ const SPIKO_FUND_CONFIGS = defineConfigFamily(
     };
   },
 );
-
-/** bIB01 Backed sourceRefs (the redemption docs and the product-structure page). */
-const backedRedemptionRef = () =>
-  sourceRefFull("Backed redemption docs", "https://docs.backed.fi/backed-platform/issuance-and-redemption/redemption");
-const backedProductStructureRef = () =>
-  sourceRef("Backed product structure", "https://assets.backed.fi/structure", ["capacity", "access"]);
 
 // Keep the percentage distinct from its fee minimum, and that minimum
 // distinct from the $100,000 redemption minimum.
@@ -404,25 +398,6 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       "Fee reviewed 2026-10-07 from the regulator record: Terms and Conditions Section 7.1 charges no purchase or redemption fee and there is no minimum redemption size; OSC decision representation 11 confirms the Servicer receives no purchase/redemption fees. Holder-side banking charges, Authorized Participant commissions (representation 23) and network gas stay outside this issuer fee.",
     ],
   },
-  "dusd-fluid": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
-    settlementModel: "days",
-    routeStatus: "open",
-    costModel: undisclosedReviewedFee(
-      "Fluid materials describe bank-account mint/redeem flows for DUSD; public materials reviewed do not publish one fixed redemption fee",
-    ),
-    docs: [
-      sourceRefFull("Fluid DUSD", "https://fluid.ch/dusd/"),
-      sourceRefFull(
-        "Fluid app mint/redeem guide",
-        "https://medium.com/fluidfi/how-to-use-the-web-app-and-mint-redeem-digitaldollar-dusd-5183c8dcfb6",
-      ),
-    ],
-    notes: [
-      "Modeled as verified-user bank-rail redemption, not as an on-chain permissionless stablecoin swap; reserve visibility still depends on Fluid's self-reported on-chain treasury balance.",
-    ],
-  },
   ...MIDAS_LYT_CONFIGS,
   "mglo-midas-fasanara": {
     ...issuerBase,
@@ -432,7 +407,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     outputAssetType: "nav",
     unresolvedOutputAssetKeys: ["usdc-circle", "usdg-paxos"],
     costModel: undisclosedReviewedFee(
-      "On-chain mGLO RedemptionVaultSwappers on Base, Ethereum, and Robinhood Chain pause fiat redemption (fnPaused(redeemFiatRequest)=true; configured fiatAdditionalFee=10 bps plus 30 mGLO flat fee) while leaving standard token requests unpaused with 0 bps configured token fee (USDC on Base/Ethereum, USDG on Robinhood Chain) and 50 bps instant fee; no offering prospectus establishing binding all-in fees or settlement deadlines was recovered because Midas web pages returned HTTP 403.",
+      "On-chain mGLO redemption vaults keep fiat redemption paused (configured 10 bps plus 30 mGLO flat fee) and leave instant redemption and standard token requests open to greenlisted holders (USDC; USDG on Robinhood Chain). Vaults price redemptions off a separate, lower Midas redemption feed, 2% below the published NAV when read on 2026-12-22. Instant redemption also charges a 50 bps fee, about 2.5% under NAV in total, subject to available vault liquidity. Standard requests carry no configured token fee, and a vault admin sets the final rate at approval. No offering prospectus establishing binding all-in fees or settlement deadlines was recovered.",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
@@ -456,7 +431,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       sourceRef("Ethereum mGLO RedemptionVaultSwapper", "https://eth.blockscout.com/address/0x55f3ab43e49ffb6b1fff5e2b310c21278bdaf0f5", ["route", "fees", "access"]),
     ],
     notes: [
-      "mGLO is a NAV-accreting Midas strategy certificate whose on-chain RedemptionVaultSwappers keep fiat redemption paused while exposing chain-specific token redemption requests (USDC on Base and Ethereum, USDG on Robinhood Chain). Because no single unified payout token or readable offering prospectus establishes binding settlement, capacity, and all-in fee terms, the payout identity stays unresolved rather than defaulting to fiat USD.",
+      "mGLO is a NAV-accreting Midas strategy certificate whose on-chain redemption vaults keep fiat redemption paused while offering instant redemption and token redemption requests to greenlisted holders (USDG on Robinhood Chain, USDC on Base, Ethereum, X Layer, Optimism and Monad). Because no single unified payout token or readable offering prospectus establishes binding settlement, capacity, and all-in fee terms, the payout identity stays unresolved rather than defaulting to fiat USD.",
     ],
   },
   "wtgxx-wisdomtree": {
@@ -476,38 +451,6 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ],
     notes: [
       "Same-day settlement depends on U.S. trading-day cutoffs; 24/7 dealer settlement is modeled as platform primary-market access, not independent on-chain liquidity.",
-    ],
-  },
-  "tbill-openeden": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull("2026-11-27"),
-    settlementModel: "days",
-    outputAssetType: "stable-single",
-    outputAssets: ["usdc-circle"],
-    routeStatus: "open",
-    costModel: fixedFee(
-      5,
-      "OpenEden TBILL docs publish a 5 bps transaction fee on subscriptions and redemptions (paid in USDC); annualized 35 bps TER accrues separately in NAV.",
-    ),
-    docs: [
-      sourceRef("OpenEden TBILL Redemptions", "https://docs.openeden.com/tbill/redemptions", [
-        "route",
-        "capacity",
-        "settlement",
-      ]),
-      sourceRef("OpenEden TBILL Fees", "https://docs.openeden.com/tbill/fees", ["fees"]),
-      sourceRef("OpenEden TBILL FAQ", "https://docs.openeden.com/tbill/faq", [
-        "capacity",
-        "fees",
-        "access",
-        "settlement",
-      ]),
-      sourceRef("OpenEden TBILL Investor Onboarding", "https://docs.openeden.com/tbill/investor-onboarding", [
-        "access",
-      ]),
-    ],
-    notes: [
-      "KYC-whitelisted accredited/professional investors redeem TBILL for USDC via the FIFO vault redemption queue (minimum 1 USDC), typically processed on the next U.S. business day at prevailing NAV net of the 5 bps transaction fee.",
     ],
   },
   "vbill-vaneck": {
@@ -550,7 +493,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ],
     notes: [
       "Qualified purchasers redeem fund shares at NAV through Securitize's primary market.",
-      "Current public terms impose a 72-hour postissuance transfer/redemption hold. This is an eligibility condition, not a 72-hour settlement guarantee; potential third-party smart-contract liquidity is not funded same-notional capacity.",
+      "Current public terms impose a 72-hour postissuance transfer/redemption hold. This is an eligibility condition, not a 72-hour settlement guarantee. On Ethereum, registered investor wallets can also swap VBILL for RLUSD atomically at NAV through Securitize's off-ramp contract 0x1ed617529d80ae87e6611f11d8de8532eced42bc; it charged no fee when read on 2026-12-22 and is limited to the RLUSD a single liquidity wallet has approved (about 11.8 million), so it is not full-supply capacity.",
     ],
   },
   "jtrsy-anemoy": {
@@ -616,23 +559,6 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ],
   },
   ...SPIKO_FUND_CONFIGS,
-  "bib01-backed": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
-    settlementModel: "days",
-    outputAssetType: "nav",
-    costModel: undisclosedReviewedFee(
-      "Backed documents bToken redemption into stablecoins or cash within T+3; public materials reviewed do not publish one fixed bIB01 redemption fee",
-    ),
-    docs: [
-      backedRedemptionRef(),
-      sourceRef("Backed bIB01 product", "https://assets.backed.fi/products/bib01", ["capacity", "fees", "access"]),
-      backedProductStructureRef(),
-    ],
-    notes: [
-      "Modeled as Backed primary-market redemption for approved customers; T+3 processing and market-hours execution make it slower than secondary DEX exits.",
-    ],
-  },
   "cadd-cad-digital": {
     ...issuerBase,
     settlementModel: "days",
@@ -692,7 +618,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     routeStatus: "open",
     executionModel: "opaque",
     costModel: undisclosedReviewedFee(
-      "KRWQ materials expose a Mint/Redeem flow and KYC-gated institutional controls; public materials reviewed do not publish one fixed redemption fee",
+      "KRWQ materials expose a Mint/Redeem flow and KYC-gated institutional controls; fees charged by partner platforms are not published. The on-chain custodian redemption fee is 25 bps (redeemFee = 2.5e15) on both the USDC and frxUSD custodians, for whitelisted callers only, and the 3-of-5 owner Safe can change it",
     ),
     docs: [
       sourceRefFull("KRWQ homepage", "https://www.krwq.cash/"),

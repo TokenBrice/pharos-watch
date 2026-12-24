@@ -50,7 +50,7 @@
   "custodyProfile": {
     "providers": [
       {
-        "name": "Yamato Pool contract 0x9C1F0E3D4BD4A513721C028e1D4610CD17745f0B (collateral holding) and CjpyOS pledge registry via Yamato proxy 0x02Fe72b2E9fF717EbF3049333B184E9Cd984f257",
+        "name": "Yamato Pool contract 0x9C1F0E3D4BD4A513721C028e1D4610CD17745f0B (collateral holding) and pledge records in the Yamato proxy 0x02Fe72b2E9fF717EbF3049333B184E9Cd984f257",
         "role": "other",
         "jurisdiction": "Ethereum"
       }
@@ -75,7 +75,7 @@
         "url": "https://github.com/BlockApex/Audit-Reports"
       }
     ],
-    "uncertainty": "All ETH collateral is pooled in the Yamato Pool contract with per-user pledges recorded in CjpyOS; there is no custodian, and the protocol does not lend out collateral by design. The contracts are UUPS-upgradeable by the DeFiGeek Community DAO. Legal segregation and bankruptcy-remoteness terms do not apply to contract custody; on-chain state (about 675.6 ETH pooled at 2026-07-19) is directly readable.",
+    "uncertainty": "All ETH collateral is pooled in the Yamato Pool contract with per-user pledges recorded in the Yamato proxy; there is no custodian, and the protocol does not lend out collateral by design. The contracts are UUPS-upgradeable by the DeFiGeek Community DAO. Legal segregation and bankruptcy-remoteness terms do not apply to contract custody; on-chain state (about 675.6 ETH pooled at 2026-07-19) is directly readable.",
     "knownUnknownExposurePct": 0
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decodeFunctionData, encodeFunctionResult, parseAbi, toFunctionSelector } from "viem/utils";
 import {
+  expectedSlice,
   runAdapter,
   installAdapterNetwork,
   expectWarningEffect,
@@ -12,6 +13,10 @@ import {
 import { adaptCrvUsd, adaptCrvUsdOnchain } from "../crvusd";
 
 type TestHexAddress = `0x${string}`;
+
+function curveMarket(symbol: string, collateral_amount_usd: number) {
+  return { collateral_amount_usd, collateral_token: { symbol } };
+}
 
 const OBSERVED_EMPTY_YIELD_BASIS = { complete: true as const, markets: [], warnings: [] };
 
@@ -52,24 +57,20 @@ describe("adaptCrvUsd", () => {
       chains: {
         ethereum: {
           data: [
-            { collateral_amount_usd: 700, collateral_token: { symbol: "WBTC" } },
-            { collateral_amount_usd: 100, collateral_token: { symbol: "tBTC" } },
-            { collateral_amount_usd: 120, collateral_token: { symbol: "weETH" } },
-            { collateral_amount_usd: 80, collateral_token: { symbol: "WETH" } },
+            curveMarket("WBTC", 700),
+            curveMarket("tBTC", 100),
+            curveMarket("weETH", 120),
+            curveMarket("WETH", 80),
           ],
         },
       },
     }, OBSERVED_EMPTY_YIELD_BASIS);
 
     expect(result.slices).toEqual([
-      { sourceKey: "crvusd:btc",
-      name: "Custodied BTC (ex: wBTC/cbBTC)", pct: 70, risk: "medium" },
-      { sourceKey: "crvusd:eth-lst",
-      name: "wstETH / sfrxETH / weETH", pct: 12, risk: "low" },
-      { sourceKey: "crvusd:tbtc",
-      name: "tBTC", pct: 10, risk: "medium" },
-      { sourceKey: "crvusd:eth",
-      name: "ETH", pct: 8, risk: "very-low" },
+      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", 70, "medium"),
+      expectedSlice("crvusd:eth-lst", "wstETH / sfrxETH / weETH", 12, "low"),
+      expectedSlice("crvusd:tbtc", "tBTC", 10, "medium"),
+      expectedSlice("crvusd:eth", "ETH", 8, "very-low"),
     ]);
     expect(result.warnings).toEqual([]);
     expect(result.metadata).toMatchObject({
@@ -89,8 +90,8 @@ describe("adaptCrvUsd", () => {
         chains: {
           ethereum: {
             data: [
-              { collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } },
-              { collateral_amount_usd: 50, collateral_token: { symbol: "WETH" } },
+              curveMarket("WBTC", 100),
+              curveMarket("WETH", 50),
             ],
           },
         },
@@ -102,10 +103,8 @@ describe("adaptCrvUsd", () => {
     );
 
     expect(result.slices).toEqual([
-      { sourceKey: "crvusd:btc",
-      name: "Custodied BTC (ex: wBTC/cbBTC)", pct: expect.closeTo(200 / 3, 8), risk: "medium" },
-      { sourceKey: "crvusd:eth",
-      name: "ETH", pct: expect.closeTo(100 / 3, 8), risk: "very-low" },
+      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
+      expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
       marketCount: 4,
@@ -118,14 +117,12 @@ describe("adaptCrvUsd", () => {
   });
   it("retains unknown collateral in the denominator and exposes its exact share", () => {
     const result = adaptCrvUsd({ chains: { ethereum: { data: [
-      { collateral_amount_usd: 75, collateral_token: { symbol: "WBTC" } },
-      { collateral_amount_usd: 25, collateral_token: { symbol: "UNREVIEWED" } },
+      curveMarket("WBTC", 75),
+      curveMarket("UNREVIEWED", 25),
     ] } } }, OBSERVED_EMPTY_YIELD_BASIS);
     expect(result.slices).toEqual([
-      { sourceKey: "crvusd:btc",
-      name: "Custodied BTC (ex: wBTC/cbBTC)", pct: 75, risk: "medium" },
-      { sourceKey: "crvusd:unknown",
-      name: "Other / unmapped collateral markets", pct: 25, risk: "high" },
+      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", 75, "medium"),
+      expectedSlice("crvusd:unknown", "Other / unmapped collateral markets", 25, "high"),
     ]);
     expect(result.metadata).toMatchObject({ unknownExposurePct: 25, activeMarketCount: 2, directCollateralUsd: 100 });
     expect(result.warnings).toEqual([expect.objectContaining({ code: "unknown-market" })]);
@@ -133,27 +130,24 @@ describe("adaptCrvUsd", () => {
 
   it("publishes all-unknown positive exposure rather than an empty recognized basket", () => {
     const result = adaptCrvUsd({ chains: { ethereum: { data: [
-      { collateral_amount_usd: 100, collateral_token: { symbol: "UNREVIEWED" } },
+      curveMarket("UNREVIEWED", 100),
     ] } } }, OBSERVED_EMPTY_YIELD_BASIS);
-    expect(result.slices).toEqual([{ sourceKey: "crvusd:unknown",
-      name: "Other / unmapped collateral markets", pct: 100, risk: "high" }]);
+    expect(result.slices).toEqual([expectedSlice("crvusd:unknown", "Other / unmapped collateral markets", 100, "high")]);
     expect(result.metadata).toMatchObject({ unknownExposurePct: 100, activeMarketCount: 1 });
     expect(result.warnings).toEqual([expect.objectContaining({ code: "unknown-market" })]);
   });
 
   it("preserves observed zero markets without adding exposure or active counts", () => {
     const result = adaptCrvUsd({ chains: { ethereum: { data: [
-      { collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } },
-      { collateral_amount_usd: 0, collateral_token: { symbol: "UNREVIEWED" } },
+      curveMarket("WBTC", 100),
+      curveMarket("UNREVIEWED", 0),
     ] } } }, { complete: true, warnings: [], markets: [
       { marketId: 1, symbol: "WETH", usd: 100 },
       { marketId: 2, symbol: "UNREVIEWED", usd: 0 },
     ] });
     expect(result.slices).toEqual([
-      { sourceKey: "crvusd:btc",
-      name: "Custodied BTC (ex: wBTC/cbBTC)", pct: 50, risk: "medium" },
-      { sourceKey: "crvusd:eth",
-      name: "ETH", pct: 50, risk: "very-low" },
+      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", 50, "medium"),
+      expectedSlice("crvusd:eth", "ETH", 50, "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
       unknownExposurePct: 0, activeMarketCount: 2, directActiveMarketCount: 1,
@@ -168,10 +162,10 @@ describe("adaptCrvUsd", () => {
     { collateral_amount_usd: Infinity, collateral_token: { symbol: "ETH" } },
     { collateral_amount_usd: -1, collateral_token: { symbol: "ETH" } },
     { collateral_amount_usd: 100 },
-    { collateral_amount_usd: 100, collateral_token: { symbol: " " } },
+    curveMarket(" ", 100),
   ])("withholds the whole HTTP book for an unreadable market %j", (market) => {
     const result = adaptCrvUsd({ chains: { ethereum: { data: [
-      { collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } }, market,
+      curveMarket("WBTC", 100), market,
     ] } } }, OBSERVED_EMPTY_YIELD_BASIS);
     expect(result.slices).toEqual([]);
     expectWarningEffect(result, "curve-markets-incomplete", "fatal");
@@ -187,7 +181,7 @@ describe("adaptCrvUsd", () => {
 
   it.each([-50, NaN, Infinity])("refuses an invalid measured Yield Basis value %s", (usd) => {
     expect(() => adaptCrvUsd({ chains: { ethereum: { data: [
-      { collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } },
+      curveMarket("WBTC", 100),
     ] } } }, { complete: true, warnings: [], markets: [{ marketId: 0, symbol: "WETH", usd }] }))
       .toThrow("crvusd-collateral-incomplete");
   });
@@ -212,10 +206,8 @@ describe("adaptCrvUsd", () => {
     );
 
     expect(result.slices).toEqual([
-      { sourceKey: "crvusd:btc",
-      name: "Custodied BTC (ex: wBTC/cbBTC)", pct: expect.closeTo(200 / 3, 8), risk: "medium" },
-      { sourceKey: "crvusd:eth",
-      name: "ETH", pct: expect.closeTo(100 / 3, 8), risk: "very-low" },
+      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
+      expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
@@ -472,7 +464,7 @@ describe("fetchCrvUsdReserves", () => {
       curvePayload: {
         chains: {
           ethereum: {
-            data: [{ collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } }],
+            data: [curveMarket("WBTC", 100)],
           },
         },
       },
@@ -532,8 +524,8 @@ describe("fetchCrvUsdReserves", () => {
         chains: {
           ethereum: {
             data: [
-              { collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } },
-              { collateral_amount_usd: 50, collateral_token: { symbol: "WETH" } },
+              curveMarket("WBTC", 100),
+              curveMarket("WETH", 50),
             ],
           },
         },
@@ -542,10 +534,8 @@ describe("fetchCrvUsdReserves", () => {
     });
 
     expect(result.slices).toEqual([
-      { sourceKey: "crvusd:btc",
-      name: "Custodied BTC (ex: wBTC/cbBTC)", pct: expect.closeTo(200 / 3, 8), risk: "medium" },
-      { sourceKey: "crvusd:eth",
-      name: "ETH", pct: expect.closeTo(100 / 3, 8), risk: "very-low" },
+      expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", expect.closeTo(200 / 3, 8), "medium"),
+      expectedSlice("crvusd:eth", "ETH", expect.closeTo(100 / 3, 8), "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
       yieldBasisMarketCount: 2,
@@ -559,7 +549,7 @@ describe("fetchCrvUsdReserves", () => {
       ...(mode === "onchain" ? { llamma: { marketCount: 1 } } : { curvePayload: {
         chains: {
           ethereum: {
-            data: [{ collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } }],
+            data: [curveMarket("WBTC", 100)],
           },
         },
       } }),
@@ -584,7 +574,7 @@ describe("fetchCrvUsdReserves", () => {
       curvePayload: {
         chains: {
           ethereum: {
-            data: [{ collateral_amount_usd: 100, collateral_token: { symbol: "WBTC" } }],
+            data: [curveMarket("WBTC", 100)],
           },
         },
       },
@@ -602,8 +592,7 @@ describe("fetchCrvUsdReserves", () => {
     const { result } = await runCrvUsd({
       llamma: { marketCount: 1 }, yieldBasis: { marketCount, totalSupply: 0n },
     });
-    expect(result.slices).toEqual([{ sourceKey: "crvusd:btc",
-      name: "Custodied BTC (ex: wBTC/cbBTC)", pct: 100, risk: "medium" }]);
+    expect(result.slices).toEqual([expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", 100, "medium")]);
     expect(result.warnings).toEqual([]);
     expect(result.metadata).toMatchObject({ yieldBasisCollateralUsd: 0, yieldBasisCollateralPct: 0 });
   });
@@ -621,8 +610,7 @@ describe("fetchCrvUsdReserves", () => {
       yieldBasis: {},
     });
 
-    expect(result.slices).toEqual([{ sourceKey: "crvusd:btc",
-      name: "Custodied BTC (ex: wBTC/cbBTC)", pct: 100, risk: "medium" }]);
+    expect(result.slices).toEqual([expectedSlice("crvusd:btc", "Custodied BTC (ex: wBTC/cbBTC)", 100, "medium")]);
     // Bands 4..9 hold (5 + 6 + 7 + 8 + 9 + 10) collateral units at the $100 default price;
     // bands 0..4 hold one crvUSD each.
     expect(result.metadata).toMatchObject({

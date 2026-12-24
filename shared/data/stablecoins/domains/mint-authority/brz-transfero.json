@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "At Ethereum block 26095794 on 2026-10-01, BRZ owner 0xaf24 is a 2-of-3 Safe and masterMinter 0x2c64 is a separate 2-of-4 Safe. Neither is itself a currently configured minter: owner can replace masterMinter, and masterMinter can authorize minters with arbitrary replenishable allowances. Proxy admin 0x478e is owned by the 0xaf24 owner Safe. Reviewed non-Ethereum controls include a current BSC owner contract 0xd66f and a current 1-of-2 Solana Token-2022 mint-authority multisig DzZjd6. Centralized issuance remains unbounded; no favorable authority-posture change is made.",
+    "summary": "On 2026-12-22, BRZ on Ethereum was owned by 24-hour TimelockController 0xa31f, run by 2-of-5 Safe 0xaf24; the timelock also owns proxy admin 0x478e. The masterMinter, pauser and blacklister are a separate 2-of-5 Safe, 0x2c64, which can authorize minters with arbitrary replenishable allowances without delay. Owners on BSC, Polygon, Base, Arbitrum and Avalanche are also 24-hour timelocks run by 2-of-5 Safes, and their masterMinter Safes are outside that delay. Owners on Gnosis, Optimism and Celo are 2-of-5 Safes with no delay. A single wallet owns the Chiliz token, and single keys control issuance on Stellar and release of the pre-minted Algorand supply. On Polygon, a single operator wallet can mint through modules on the masterMinter Safe, within limits that Safe sets. The Solana mint authority is a 1-of-2 multisig of a Wormhole bridge program and a 2-of-5 Squads vault. The same bridge can mint on BSC, Polygon, Base, Arbitrum and Avalanche and is reviewed under Bridge Risk. Centralized issuance remains unbounded; no favorable authority-posture change is made.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -20,9 +20,9 @@
         "0x478e84519f99811be4f9e3960f7489781501542d"
       ],
       "canChangeMintLogic": true,
-      "controlRef": "BRZ Ethereum owner — 2-of-3 Gnosis Safe",
-      "observedAt": "2026-06-11",
-      "observedBlock": 25294823,
+      "controlRef": "BRZ Ethereum owner: 24-hour timelock run by a 2-of-5 Safe",
+      "observedAt": "2026-12-22",
+      "observedBlock": 26689145,
       "sources": [
         {
           "label": "Ethereum: BRZ token contract",
@@ -32,60 +32,60 @@
     },
     "controls": [
       {
-        "label": "BRZ Ethereum owner — 2-of-3 Gnosis Safe",
+        "label": "BRZ Ethereum owner: 24-hour timelock run by a 2-of-5 Safe",
+        "chain": "ethereum",
         "role": "minter-admin",
-        "authorityType": "safe",
-        "address": "0xaf24edebf7fdaed86d839be018647ba6279b9d7a",
+        "authorityType": "timelock",
+        "address": "0xa31f0b8b59d5ecd81aa686edbde4003174a6633d",
         "deploymentRefs": [
           "ethereum:0x01d33fd36ec67c6ada32cf36b31e88ee190b1839"
         ],
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
-        "threshold": 2,
-        "signerCount": 3,
-        "modulesOrGuardsStatus": "none-detected",
-        "safe": {
-          "owners": [
-            "0x567a3998c95a3512554002863c820ca04f79fc9f",
-            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
-            "0x2455e3d4492d8a0638f49dfe869a236b06ea500a"
-          ],
-          "threshold": 2,
-          "enabledModules": [],
-          "guard": null,
-          "fallbackHandler": null,
-          "masterCopy": "0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552",
-          "observedBlock": 25294823,
-          "source": "onchain"
-        },
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095794,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "safe:ethereum:0xaf24edebf7fdaed86d839be018647ba6279b9d7a"
+        ],
+        "observedBlock": 26688971,
         "sources": [
           {
-            "label": "Ethereum: BRZ token contract",
-            "url": "https://eth.blockscout.com/address/0x01d33fd36ec67c6ada32cf36b31e88ee190b1839"
+            "label": "Ethereum RPC pinned control reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "BRZ verified TokenV2_1 implementation",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2c4a809e8d86b1688b65581b6c7f50bd670d1b77"
           }
         ],
-        "evidence": "Current observation 2026-10-01 at Ethereum block 26095794: BRZ owner() = 0xaf24edebf7fdaed86d839be018647ba6279b9d7a, whose getOwners() returns the same three recorded owners, getThreshold() = 2 and getModulesPaginated(0x1,50) returns no modules. BRZ masterMinter() = 0x2c64238ad6dca38ad373ed24b5deebfbcae90f6d, now a 2-of-4 Safe. isMinter(owner) = false and isMinter(masterMinter) = false. Verified implementation TokenV2_1 allows onlyOwner to updateMasterMinter and onlyMasterMinter to addMinter with arbitrary allowedAmount; therefore this owner control authorizes rather than directly mints. The corrected EIP-1967 admin slot returns 0x478e84519f99811be4f9e3960f7489781501542d and its owner() returns the same 0xaf24 Safe. Historical block 25294823 additionally recorded the singleton and nonce; those historical details were not date-bumped."
+        "evidence": "On 2026-12-22, at Ethereum block 26688971 and later pinned reads the same day, BRZ owner() and the owner() of its ProxyAdmin 0x478e84519f99811be4f9e3960f7489781501542d returned TimelockController 0xa31f0b8b59d5ecd81aa686edbde4003174a6633d, with getMinDelay() = 86400. The timelock administers its own roles. Safe 0xaf24edebf7fdaed86d839be018647ba6279b9d7a (version 1.3.0, 2 of 5, no modules, no guard; owners 0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2, 0x567a3998c95a3512554002863c820ca04f79fc9f, 0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0, 0xade26b36840894fc9a2eec20bff064e99d23a9b2, 0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea) is its only proposer, canceller and executor: the Ethereum RoleGranted history shows four grants, all at block 26631005. The owner can replace the masterMinter, pauser and blacklister and upgrade the token, each after 24 hours, so it authorizes minting rather than minting directly. The masterMinter is a separate Safe and is not behind this delay.",
+        "observedAt": "2026-12-22"
       },
       {
-        "label": "BRZ current BSC owner contract",
+        "label": "BRZ BSC owner: 24-hour timelock run by a 2-of-5 Safe",
         "chain": "bsc",
-        "role": "direct-minter",
-        "authorityType": "contract",
-        "address": "0xd66f8ebda47ec5ec549ecc00fd4bbe102aa4989a",
+        "role": "minter-admin",
+        "authorityType": "timelock",
+        "address": "0xdb8df294a7b2b73bc51737d4793c911cfe7f5ea8",
         "deploymentRefs": [
           "bsc:0x0295afd3d7e86068050d64509e515f2db71b4914"
         ],
-        "directMintAbility": "direct",
-        "observedAt": "2026-09-04",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "safe:bsc:0xd66f8ebda47ec5ec549ecc00fd4bbe102aa4989a"
+        ],
+        "observedBlock": 140914039,
         "sources": [
           {
-            "label": "BSC JSON-RPC owner() and code reads",
+            "label": "BSC RPC pinned control reads",
             "url": "https://bsc-dataseed.binance.org"
           }
         ],
-        "evidence": "At latest BSC state, owner() on current BRZ contract 0x0295afd3D7E86068050d64509e515f2Db71b4914 returned 0xd66f8ebda47ec5ec549ecc00fd4bbe102aa4989a; eth_getCode on that owner returned non-empty bytecode, so the current owner is recorded as a contract authority."
+        "evidence": "On 2026-12-22, at BSC block 140914039 and later pinned reads the same day, BRZ owner() and the owner() of its ProxyAdmin 0x2f338fa7bfdec8db98718210cbba0c61e56dc4e0 returned TimelockController 0xdb8df294a7b2b73bc51737d4793c911cfe7f5ea8, with getMinDelay() = 86400. The timelock administers its own roles. Safe 0xd66f8ebda47ec5ec549ecc00fd4bbe102aa4989a (version 1.3.0, 2 of 5, no modules, no guard; owners 0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2, 0x567a3998c95a3512554002863c820ca04f79fc9f, 0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0, 0xade26b36840894fc9a2eec20bff064e99d23a9b2, 0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea) is its only proposer, canceller and executor: the BSC RoleGranted history shows four grants, all at block 139393087. The owner can replace the masterMinter, pauser and blacklister and upgrade the token, each after 24 hours, so it authorizes minting rather than minting directly. The masterMinter is a separate Safe and is not behind this delay.",
+        "observedAt": "2026-12-22"
       },
       {
         "label": "BRZ current Solana Token-2022 mint authority multisig",
@@ -100,8 +100,8 @@
         "modulesOrGuardsStatus": "none-detected",
         "threshold": 1,
         "signerCount": 2,
-        "observedAt": "2026-10-01",
-        "observedBlock": 452345314,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484770266,
         "sources": [
           {
             "label": "Current BRZ Solana mint",
@@ -112,41 +112,769 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At Solana finalized context slot 452345314 on 2026-10-01, getMultipleAccounts(jsonParsed) identifies BRZ Token-2022 mint BRZbFNQDcWLfcdHmAkqEVnLHCAWKTRf6eHyEaWdZp3JN with mintAuthority DzZjd63zf674JCbQcGD7mZ8AXxrAfFE2of5coe2ZV5K1. The authority account in the same response is an initialized Token-2022 multisig requiring 1 of 2 signers: EAV3JfBxdoLqdfZeMZ6vd9RS6HynU6rhvgTUedBQRpzm and CmrrgBrSZ9K1y9XLDGShTfUC8FzwE6B9KmT2cMq1VeCv. Either signer can satisfy the native issuance threshold; the public disclosures reviewed do not establish their off-chain key custody."
+        "evidence": "At Solana finalized context slot 452345314 on 2026-10-01, getMultipleAccounts(jsonParsed) identifies BRZ Token-2022 mint BRZbFNQDcWLfcdHmAkqEVnLHCAWKTRf6eHyEaWdZp3JN with mintAuthority DzZjd63zf674JCbQcGD7mZ8AXxrAfFE2of5coe2ZV5K1. The authority account in the same response is an initialized Token-2022 multisig requiring 1 of 2 signers: EAV3JfBxdoLqdfZeMZ6vd9RS6HynU6rhvgTUedBQRpzm and CmrrgBrSZ9K1y9XLDGShTfUC8FzwE6B9KmT2cMq1VeCv. Either signer can satisfy the native issuance threshold. Reads at Solana slots 484770265 to 484779854 on 2026-12-22 returned the same mint authority and signers and identified both: EAV3JfBxdoLqdfZeMZ6vd9RS6HynU6rhvgTUedBQRpzm is the token authority of Wormhole NTT program Ntt9XBuxWnz2a6HE7VZe5mPT72knSqTXaBq6s5CgEnH, which mints on verified cross-chain messages, and CmrrgBrSZ9K1y9XLDGShTfUC8FzwE6B9KmT2cMq1VeCv is vault 0 of Squads V4 multisig 7h2frqsnoQh6Z7fNYaC2PNumUPSjbV6gmMcjSMTPF4dW (2 of 5, no time lock; members NCctUcdfvpzmpNjVEV8unjbMywr2Vvn7EeYPxajmP2S, 3nx7kkNE6x9jYPtg7F8kqeJNkQPtELCNeJD3nPP4Gtgo, 7HvrCrNwNjxT82CPZVqzb6sDwb5pHJeffFApyHZ4pE5i, 9LWNf255ZdqrMxXrWuiUWbhba2Jy6dPzN5aBowLkKuZr and FqPfP5WvUN66kHHyV9pKG7MxRUHDHYZJfyFxKKM5tW9o). The NTT program can be upgraded by a second 2-of-5 Squads multisig with the same members, HJYzkK3uG7yUYkH4UYzS6ZKx71NMupaNgeuyV79dtcR7, also without a time lock."
       },
       {
-        "label": "BRZ Ethereum masterMinter — current 2-of-4 Safe",
+        "label": "BRZ Ethereum masterMinter: 2-of-5 Safe",
         "chain": "ethereum",
         "role": "minter-admin",
         "authorityType": "safe",
         "address": "0x2c64238ad6dca38ad373ed24b5deebfbcae90f6d",
-        "deploymentRefs": ["ethereum:0x01d33fd36ec67c6ada32cf36b31e88ee190b1839"],
+        "deploymentRefs": [
+          "ethereum:0x01d33fd36ec67c6ada32cf36b31e88ee190b1839"
+        ],
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "threshold": 2,
-        "signerCount": 4,
+        "signerCount": 5,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
+          "version": "1.3.0",
           "owners": [
-            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea",
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
             "0x567a3998c95a3512554002863c820ca04f79fc9f",
             "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
-            "0x2455e3d4492d8a0638f49dfe869a236b06ea500a"
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
           ],
           "threshold": 2,
           "enabledModules": [],
           "guard": null,
-          "observedAt": "2026-10-01",
-          "observedBlock": 26095794,
+          "observedBlock": 26688971,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095794,
+        "observedBlock": 26688971,
         "sources": [
-          {"label": "BRZ verified TokenV2_1 implementation", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2c4a809e8d86b1688b65581b6c7f50bd670d1b77"},
-          {"label": "BRZ Ethereum masterMinter Safe", "url": "https://etherscan.io/address/0x2c64238ad6dca38ad373ed24b5deebfbcae90f6d"}
+          {
+            "label": "Ethereum RPC pinned control reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "BRZ verified TokenV2_1 implementation",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2c4a809e8d86b1688b65581b6c7f50bd670d1b77"
+          }
         ],
-        "evidence": "Ethereum block 26095794: BRZ masterMinter() returns 0x2c64238ad6dca38ad373ed24b5deebfbcae90f6d; getOwners() returns the recorded four owners, getThreshold() = 2, getModulesPaginated(0x1,50) returns no modules and guard storage is zero. isMinter(masterMinter) = false. Verified implementation addMinter(address,uint256) is onlyMasterMinter and imposes no upper bound on allowedAmount; mint debits an authorized minter's allowance, but that allowance is replenishable by this control."
+        "evidence": "At Ethereum block 26688971 on 2026-12-22, masterMinter(), pauser() and blacklister() returned this 2-of-5 Safe (no modules, no guard). It can add minters and set their allowances with no enforced delay. isMinter(this Safe) returned false. Verified implementation TokenV2_1 restricts addMinter(address,uint256) to the masterMinter and sets no upper bound on the allowance.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Polygon masterMinter: 2-of-5 Safe with mint modules",
+        "chain": "polygon",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "address": "0x9354c28e05d654f7df575d3529c28b039fed28f9",
+        "deploymentRefs": [
+          "polygon:0x4ed141110f6eeeaba9a1df36d8c26f684d2475dc"
+        ],
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [
+            "0x1503853fde1980df538ae73c922d26bb4d6a9944",
+            "0x78fe4a546ee29f832a4ea5173920e6fd7315359e",
+            "0x844cf51b31260f9718824be9bba4bdf83586127c",
+            "0xbc133ab61474658235363933ec2c570e00e80190"
+          ],
+          "guard": null,
+          "observedBlock": 99515688,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 99515688,
+        "sources": [
+          {
+            "label": "Polygon RPC pinned control reads",
+            "url": "https://polygon-bor-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Polygon block 99515688 on 2026-12-22, masterMinter(), pauser() and blacklister() returned this 2-of-5 Safe (no guard). It sets minter allowances without delay and is itself a configured minter, with an allowance of about 383 million BRZ. Four modules can act for it without the two signatures: AutoMinterModuleV2 0x1503853fde1980df538ae73c922d26bb4d6a9944 and 0xbc133ab61474658235363933ec2c570e00e80190 (mint, operator 0x82df12934d6684b8040527673fb1f9f55307a1e2), AutoWithdrawalModule 0x78fe4a546ee29f832a4ea5173920e6fd7315359e (mint to allowlisted addresses; relay operator 0x38ac4aa93725e81e43be366e470df0caf3380396, allowlist operator 0x3866ff3f67a5789ab1f0ce06f50150e99233cdcc; default limits 50,000 BRZ per transaction and 500,000 BRZ per day for each partner, 24-hour wait for a new address) and BlacklistModuleV2 0x844cf51b31260f9718824be9bba4bdf83586127c (blacklist, operator 0x43e3b0b11047d776ddbbc2d82fdc6aa7c4f786e0, 200 a day). All four operators are externally owned accounts. Only the Safe can change operators, receivers and limits.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Polygon auto-mint operator (single wallet)",
+        "chain": "polygon",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "address": "0x82df12934d6684b8040527673fb1f9f55307a1e2",
+        "deploymentRefs": [
+          "polygon:0x4ed141110f6eeeaba9a1df36d8c26f684d2475dc"
+        ],
+        "directMintAbility": "direct",
+        "canRaiseCap": false,
+        "capDescription": "Each of two mint modules limits this wallet to 30 million BRZ per transaction and 200 million BRZ per day, within the masterMinter Safe allowance. The Safe can change the limits.",
+        "failureDomainKeys": [
+          "safe:polygon:0x9354c28e05d654f7df575d3529c28b039fed28f9"
+        ],
+        "observedBlock": 99515944,
+        "sources": [
+          {
+            "label": "Sourcify AutoMinterModuleV2 source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x1503853fde1980df538ae73c922d26bb4d6a9944"
+          },
+          {
+            "label": "Polygon RPC pinned control reads",
+            "url": "https://polygon-bor-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Polygon block 99515944 on 2026-12-22, operator() on AutoMinterModuleV2 0x1503853fde1980df538ae73c922d26bb4d6a9944 and 0xbc133ab61474658235363933ec2c570e00e80190 returned this address, which has no code. Both modules are enabled on the masterMinter Safe and were not paused. The verified source lets the operator alone call mint(uint256), which mints from the Safe allowance to a fixed receiver: 0xb4cbd977f44d15dc2cd6edd53e4244ebabd5289d and 0x85fae0a4298bbaa181b0059665ff4d99e5b341da. Only the Safe can change the receiver.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Chiliz owner, masterMinter and upgrade admin (single wallet)",
+        "chain": "chiliz",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "address": "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+        "deploymentRefs": [
+          "chiliz:0xe9185ee218cae427af7b9764a011bb89fea761b4"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "observedBlock": 40403034,
+        "sources": [
+          {
+            "label": "Chiliz RPC pinned control reads",
+            "url": "https://rpc.chiliz.com"
+          }
+        ],
+        "evidence": "At Chiliz block 40403034 on 2026-12-22, owner(), masterMinter() and the owner() of ProxyAdmin 0xd504943049e6203332df9e8d28d775cbda8282c5 all returned this address, which has no code. It is also one of the five signers of the BRZ Safes on other chains. This one key can authorize any minter, itself included, and upgrade the token with no enforced delay. pauser() and blacklister() returned a second externally owned account, 0xb3e05f2e9a94b78ceb97e13e75417b7e7431f5db. Total supply was 100,000 BRZ.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Stellar issuer account (single key)",
+        "chain": "stellar",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "address": "GABMA6FPH3OJXNTGWO7PROF7I5WPQUZOB4BLTBTP4FK6QV7HWISLIEO2",
+        "deploymentRefs": [
+          "stellar:BRZ-GABMA6FPH3OJXNTGWO7PROF7I5WPQUZOB4BLTBTP4FK6QV7HWISLIEO2"
+        ],
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 66138096,
+        "sources": [
+          {
+            "label": "Stellar Horizon issuer account",
+            "url": "https://horizon.stellar.org/accounts/GABMA6FPH3OJXNTGWO7PROF7I5WPQUZOB4BLTBTP4FK6QV7HWISLIEO2"
+          }
+        ],
+        "evidence": "On 2026-12-22 (latest Stellar ledger 66138096, account last modified at ledger 66124163), Horizon returned one signer for the issuer account, its own ed25519 key with weight 1, and low, medium and high thresholds of 0. One key can therefore issue BRZ on Stellar without a contract supply cap."
+      },
+      {
+        "label": "BRZ Algorand ASA manager, reserve, freeze and clawback account (single key)",
+        "chain": "algorand",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "address": "ROCATE2BKXJ3PHNBRCAHE5HCTOYYKUENUANMMOZHXDVQB2QT5RY6YHUO5Y",
+        "deploymentRefs": [
+          "algorand:112866019"
+        ],
+        "directMintAbility": "direct",
+        "canRaiseCap": false,
+        "capDescription": "The ASA total is fixed at 100,000,000,000 BRZ, all created at launch. This account releases units from that total.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 68133034,
+        "sources": [
+          {
+            "label": "Algorand BRZ ASA",
+            "url": "https://mainnet-idx.algonode.cloud/v2/assets/112866019"
+          }
+        ],
+        "evidence": "At Algorand round 68133034 on 2026-12-22, ASA 112866019 returned this account as creator, manager, reserve, freeze and clawback, with a fixed total of 100,000,000,000 BRZ. The account record had no rekeyed signing address, and its outgoing BRZ transfer GZYLW6325KUXLBKVIZRAQ7YL5GL64QPBPD5T6HNBWKEJ4PXR5OLQ carries a single signature. One key can therefore release, freeze and claw back BRZ on Algorand."
+      },
+      {
+        "label": "BRZ BSC masterMinter: 2-of-5 Safe",
+        "chain": "bsc",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0x967fddee2d4f4d5ef3b39c07c3171d49a8e003a8",
+        "deploymentRefs": [
+          "bsc:0x0295afd3d7e86068050d64509e515f2db71b4914"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 140914039,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 140914039,
+        "sources": [
+          {
+            "label": "BSC RPC pinned control reads",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140914039 on 2026-12-22, masterMinter(), pauser() and blacklister() returned this 2-of-5 Safe (no modules, no guard). It can add minters and set their allowances with no enforced delay. isMinter(this Safe) returned false.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Polygon owner: 24-hour timelock run by a 2-of-5 Safe",
+        "chain": "polygon",
+        "role": "minter-admin",
+        "authorityType": "timelock",
+        "address": "0x65dfe3f90b746da700d9e6714754976bd081ef87",
+        "deploymentRefs": [
+          "polygon:0x4ed141110f6eeeaba9a1df36d8c26f684d2475dc"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "safe:polygon:0x4516065cf9583179af5384c8d894d42eb5005d79"
+        ],
+        "observedBlock": 99515688,
+        "sources": [
+          {
+            "label": "Polygon RPC pinned control reads",
+            "url": "https://polygon-bor-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "On 2026-12-22, at Polygon block 99515688 and later pinned reads the same day, BRZ owner() and the owner() of its ProxyAdmin 0xcc65cb29caeb946d57f8b41255e4a99b485d866d returned TimelockController 0x65dfe3f90b746da700d9e6714754976bd081ef87, with getMinDelay() = 86400. The timelock administers its own roles. Safe 0x4516065cf9583179af5384c8d894d42eb5005d79 (version 1.5.0, 2 of 5, no modules, no guard; owners 0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2, 0x567a3998c95a3512554002863c820ca04f79fc9f, 0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0, 0xade26b36840894fc9a2eec20bff064e99d23a9b2, 0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea) is its only proposer, canceller and executor: the Polygon RoleGranted history shows four grants, all at block 95638633. The owner can replace the masterMinter, pauser and blacklister and upgrade the token, each after 24 hours, so it authorizes minting rather than minting directly. The masterMinter is a separate Safe and is not behind this delay.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Base owner: 24-hour timelock run by a 2-of-5 Safe",
+        "chain": "base",
+        "role": "minter-admin",
+        "authorityType": "timelock",
+        "address": "0x5561a7add78d2e41ab74ad414315042375ea4966",
+        "deploymentRefs": [
+          "base:0xe9185ee218cae427af7b9764a011bb89fea761b4"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "safe:base:0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d"
+        ],
+        "observedBlock": 73943481,
+        "sources": [
+          {
+            "label": "Base RPC pinned control reads",
+            "url": "https://mainnet.base.org"
+          }
+        ],
+        "evidence": "On 2026-12-22, at Base block 73943481 and later pinned reads the same day, BRZ owner() and the owner() of its ProxyAdmin 0xd504943049e6203332df9e8d28d775cbda8282c5 returned TimelockController 0x5561a7add78d2e41ab74ad414315042375ea4966, with getMinDelay() = 86400. The timelock administers its own roles. Safe 0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d (version 1.3.0, 2 of 5, no modules, no guard; owners 0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2, 0x567a3998c95a3512554002863c820ca04f79fc9f, 0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0, 0xade26b36840894fc9a2eec20bff064e99d23a9b2, 0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea) is its only proposer, canceller and executor: the Base RoleGranted history shows four grants, all at block 70389484. The owner can replace the masterMinter, pauser and blacklister and upgrade the token, each after 24 hours, so it authorizes minting rather than minting directly. The masterMinter is a separate Safe and is not behind this delay.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Base masterMinter: 2-of-5 Safe",
+        "chain": "base",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0x5e3f5e24dcc75bc6e53d23d2cf57caa7107dd425",
+        "deploymentRefs": [
+          "base:0xe9185ee218cae427af7b9764a011bb89fea761b4"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 73943481,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 73943481,
+        "sources": [
+          {
+            "label": "Base RPC pinned control reads",
+            "url": "https://mainnet.base.org"
+          }
+        ],
+        "evidence": "At Base block 73943481 on 2026-12-22, masterMinter(), pauser() and blacklister() returned this 2-of-5 Safe (no modules, no guard). It can add minters and set their allowances with no enforced delay. It is also listed as a minter, with a zero allowance that it can raise itself.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Arbitrum owner: 24-hour timelock run by a 2-of-5 Safe",
+        "chain": "arbitrum",
+        "role": "minter-admin",
+        "authorityType": "timelock",
+        "address": "0xd510828d2a8b499ece1062f6cf2b1571a3b74992",
+        "deploymentRefs": [
+          "arbitrum:0xa8940698fda5a07abaef4a5ccdf2f1bb525b47a2"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "safe:arbitrum:0xe9e529591cae6b645ad5363e062bfee02388a224"
+        ],
+        "observedBlock": 535800667,
+        "sources": [
+          {
+            "label": "Arbitrum RPC pinned control reads",
+            "url": "https://arb1.arbitrum.io/rpc"
+          }
+        ],
+        "evidence": "On 2026-12-22, at Arbitrum block 535800667 and later pinned reads the same day, BRZ owner() and the owner() of its ProxyAdmin 0x3225edce8ad30ae282e62fa32e7418e4b9cf197b returned TimelockController 0xd510828d2a8b499ece1062f6cf2b1571a3b74992, with getMinDelay() = 86400. The timelock administers its own roles. Safe 0xe9e529591cae6b645ad5363e062bfee02388a224 (version 1.3.0, 2 of 5, no modules, no guard; owners 0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2, 0x567a3998c95a3512554002863c820ca04f79fc9f, 0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0, 0xade26b36840894fc9a2eec20bff064e99d23a9b2, 0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea) is its only proposer, canceller and executor: the Arbitrum RoleGranted history shows four grants, all at block 533894230. The owner can replace the masterMinter, pauser and blacklister and upgrade the token, each after 24 hours, so it authorizes minting rather than minting directly. The masterMinter is a separate Safe and is not behind this delay.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Arbitrum masterMinter: 2-of-5 Safe",
+        "chain": "arbitrum",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0xe1e224d1793bd04334b65b5b22ba66e27940b6c5",
+        "deploymentRefs": [
+          "arbitrum:0xa8940698fda5a07abaef4a5ccdf2f1bb525b47a2"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 535800667,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 535800667,
+        "sources": [
+          {
+            "label": "Arbitrum RPC pinned control reads",
+            "url": "https://arb1.arbitrum.io/rpc"
+          }
+        ],
+        "evidence": "At Arbitrum block 535800667 on 2026-12-22, masterMinter(), pauser() and blacklister() returned this 2-of-5 Safe (no modules, no guard). It can add minters and set their allowances with no enforced delay. isMinter(this Safe) returned false.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Avalanche owner: 24-hour timelock run by a 2-of-5 Safe",
+        "chain": "avalanche",
+        "role": "minter-admin",
+        "authorityType": "timelock",
+        "address": "0x5746ba04f887a2953be038e2b9a53c794e49d912",
+        "deploymentRefs": [
+          "avalanche:0x05539f021b66fd01d1fb1ff8e167cdd09bf7c2d0"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "safe:avalanche:0xbc229aa9a821df7f69a9e00f343a9f94963430f2"
+        ],
+        "observedBlock": 103838581,
+        "sources": [
+          {
+            "label": "Avalanche RPC pinned control reads",
+            "url": "https://api.avax.network/ext/bc/C/rpc"
+          }
+        ],
+        "evidence": "On 2026-12-22, at Avalanche block 103838581 and later pinned reads the same day, BRZ owner() and the owner() of its ProxyAdmin 0xb46dd0bf9f3d9a489a2dc94b778330e3ee318358 returned TimelockController 0x5746ba04f887a2953be038e2b9a53c794e49d912, with getMinDelay() = 86400. The timelock administers its own roles. Safe 0xbc229aa9a821df7f69a9e00f343a9f94963430f2 (version 1.3.0, 2 of 5, no modules, no guard; owners 0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2, 0x567a3998c95a3512554002863c820ca04f79fc9f, 0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0, 0xade26b36840894fc9a2eec20bff064e99d23a9b2, 0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea) is its only proposer, canceller and executor: the Avalanche RoleGranted history shows four grants, all at block 103288711. The owner can replace the masterMinter, pauser and blacklister and upgrade the token, each after 24 hours, so it authorizes minting rather than minting directly. The masterMinter is a separate Safe and is not behind this delay.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Avalanche masterMinter: 2-of-5 Safe",
+        "chain": "avalanche",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0x8ef198b19e38d85f3a7acd644fae565f1cdf7633",
+        "deploymentRefs": [
+          "avalanche:0x05539f021b66fd01d1fb1ff8e167cdd09bf7c2d0"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 103838581,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 103838581,
+        "sources": [
+          {
+            "label": "Avalanche RPC pinned control reads",
+            "url": "https://api.avax.network/ext/bc/C/rpc"
+          }
+        ],
+        "evidence": "At Avalanche block 103838581 on 2026-12-22, masterMinter(), pauser() and blacklister() returned this 2-of-5 Safe (no modules, no guard). It can add minters and set their allowances with no enforced delay. It is also listed as a minter, with a zero allowance that it can raise itself.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Gnosis owner: 2-of-5 Safe without a timelock",
+        "chain": "gnosis",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0xde263e98f6f5572740a0d8e8686a49ad0a199114",
+        "deploymentRefs": [
+          "gnosis:0x0a06c8354a6cc1a07549a38701eac205942e3ac6"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 49926891,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 49926891,
+        "sources": [
+          {
+            "label": "Gnosis RPC pinned control reads",
+            "url": "https://rpc.gnosischain.com"
+          }
+        ],
+        "evidence": "On 2026-12-22, at Gnosis block 49926891 and later pinned reads the same day, BRZ owner() and the owner() of its ProxyAdmin 0xe9185ee218cae427af7b9764a011bb89fea761b4 returned this Safe (2-of-5, no modules, no guard). It can replace the masterMinter, pauser and blacklister and upgrade the token with no enforced delay. It is not a configured minter.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Gnosis masterMinter: 2-of-5 Safe",
+        "chain": "gnosis",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0xc6b4af65caca51974dd8fc16a17d3ff7a4aaf0b7",
+        "deploymentRefs": [
+          "gnosis:0x0a06c8354a6cc1a07549a38701eac205942e3ac6"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 49926891,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 49926891,
+        "sources": [
+          {
+            "label": "Gnosis RPC pinned control reads",
+            "url": "https://rpc.gnosischain.com"
+          }
+        ],
+        "evidence": "At Gnosis block 49926891 on 2026-12-22, masterMinter(), pauser() and blacklister() returned this 2-of-5 Safe (no modules, no guard). It can add minters and set their allowances with no enforced delay. isMinter(this Safe) returned false.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Optimism owner: 2-of-5 Safe without a timelock",
+        "chain": "optimism",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d",
+        "deploymentRefs": [
+          "optimism:0xe9185ee218cae427af7b9764a011bb89fea761b4"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 161190153,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 161190153,
+        "sources": [
+          {
+            "label": "Optimism RPC pinned control reads",
+            "url": "https://mainnet.optimism.io"
+          }
+        ],
+        "evidence": "On 2026-12-22, at Optimism block 161190153 and later pinned reads the same day, BRZ owner() and the owner() of its ProxyAdmin 0xd504943049e6203332df9e8d28d775cbda8282c5 returned this Safe (2-of-5, no modules, no guard). It can replace the masterMinter, pauser and blacklister and upgrade the token with no enforced delay. It is not a configured minter.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Optimism masterMinter: 2-of-5 Safe",
+        "chain": "optimism",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0x5e3f5e24dcc75bc6e53d23d2cf57caa7107dd425",
+        "deploymentRefs": [
+          "optimism:0xe9185ee218cae427af7b9764a011bb89fea761b4"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 161190153,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 161190153,
+        "sources": [
+          {
+            "label": "Optimism RPC pinned control reads",
+            "url": "https://mainnet.optimism.io"
+          }
+        ],
+        "evidence": "At Optimism block 161190153 on 2026-12-22, masterMinter(), pauser() and blacklister() returned this 2-of-5 Safe (no modules, no guard). It can add minters and set their allowances with no enforced delay. isMinter(this Safe) returned false.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Celo owner: 2-of-5 Safe without a timelock",
+        "chain": "celo",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d",
+        "deploymentRefs": [
+          "celo:0xe9185ee218cae427af7b9764a011bb89fea761b4"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 86078328,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 86078328,
+        "sources": [
+          {
+            "label": "Celo RPC pinned control reads",
+            "url": "https://forno.celo.org"
+          }
+        ],
+        "evidence": "On 2026-12-22, at Celo block 86078328 and later pinned reads the same day, BRZ owner() and the owner() of its ProxyAdmin 0xd504943049e6203332df9e8d28d775cbda8282c5 returned this Safe (2-of-5, no modules, no guard). It can replace the masterMinter, pauser and blacklister and upgrade the token with no enforced delay. It is not a configured minter.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Celo masterMinter: 2-of-5 Safe",
+        "chain": "celo",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0x5e3f5e24dcc75bc6e53d23d2cf57caa7107dd425",
+        "deploymentRefs": [
+          "celo:0xe9185ee218cae427af7b9764a011bb89fea761b4"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x0fb3d0be6a6c102c1e18588af834ddd1f51bbbf2",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0",
+            "0xade26b36840894fc9a2eec20bff064e99d23a9b2",
+            "0xca658d0703e42a89b1b3d0fa9d898c2ebd332fea"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 86078328,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedBlock": 86078328,
+        "sources": [
+          {
+            "label": "Celo RPC pinned control reads",
+            "url": "https://forno.celo.org"
+          }
+        ],
+        "evidence": "At Celo block 86078328 on 2026-12-22, masterMinter(), pauser() and blacklister() returned this 2-of-5 Safe (no modules, no guard). It can add minters and set their allowances with no enforced delay. isMinter(this Safe) returned false.",
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "BRZ Moonbeam owner: 2-of-3 Safe without a timelock",
+        "chain": "moonbeam",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "address": "0x58552b00930e24cc27caa828916e2260342eb507",
+        "deploymentRefs": [
+          "moonbeam:0x3225edce8ad30ae282e62fa32e7418e4b9cf197b"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x2455e3d4492d8a0638f49dfe869a236b06ea500a",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 16796696,
+          "observedAt": "2026-08-10",
+          "source": "onchain"
+        },
+        "observedBlock": 16796696,
+        "sources": [
+          {
+            "label": "Moonbeam RPC pinned control reads",
+            "url": "https://moonbeam.api.onfinality.io/public"
+          }
+        ],
+        "evidence": "At Moonbeam block 16796696 (2026-08-10, the latest block two operators served on 2026-12-22), BRZ owner() and the owner() of its ProxyAdmin 0xaae7ce03b59b425194071d416b75eb9586583756 returned this Safe (2-of-3, no modules, no guard). It can replace the masterMinter, pauser and blacklister and upgrade the token with no enforced delay. It is not a configured minter.",
+        "observedAt": "2026-08-10"
+      },
+      {
+        "label": "BRZ Moonbeam masterMinter: 2-of-3 Safe",
+        "chain": "moonbeam",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "address": "0x396ec6475d5b09bd09e80462440a673165278fae",
+        "deploymentRefs": [
+          "moonbeam:0x3225edce8ad30ae282e62fa32e7418e4b9cf197b"
+        ],
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x2455e3d4492d8a0638f49dfe869a236b06ea500a",
+            "0x567a3998c95a3512554002863c820ca04f79fc9f",
+            "0x8c5f00e5bd76b152dd205fb336ad8c6038a117d0"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 16796696,
+          "observedAt": "2026-08-10",
+          "source": "onchain"
+        },
+        "observedBlock": 16796696,
+        "sources": [
+          {
+            "label": "Moonbeam RPC pinned control reads",
+            "url": "https://moonbeam.api.onfinality.io/public"
+          }
+        ],
+        "evidence": "At Moonbeam block 16796696 (2026-08-10, the latest block two operators served on 2026-12-22), masterMinter(), pauser() and blacklister() returned this 2-of-3 Safe (no modules, no guard). It can add minters and set their allowances with no enforced delay. It is also a configured minter, with an allowance of 900,000 BRZ that it can raise itself.",
+        "observedAt": "2026-08-10"
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -168,14 +896,14 @@
         },
         {
           "label": "Transfero BRZ transparency report (2024-03-31)",
-          "url": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf"
+          "url": "https://framerusercontent.com/assets/V47VWlW1vweuthJeGg6C3tF8WCs.pdf"
         },
         {
           "label": "FINMA self-regulatory organisations (VQF is AML-only)",
           "url": "https://www.finma.ch/en/supervision/self-regulatory-organisations-sros/"
         }
       ],
-      "evidence": "Ethereum at block 25294823: owner() = 0xaf24 (2-of-3 GnosisSafe proxy, masterCopy=0xd9db GnosisSafe 1.3.0 singleton). Safe storage: ownerCount=3, threshold=2, nonce=5. Three EOA owners confirmed via linked-list traversal. Modules sentinel = 0x1 (no modules). masterMinter 0x2c64 is an identical 2-of-3 Safe (nonce=15). ProxyAdmin 0x478e owned by same Safe. The legacy BSC owner observation was EOA 0x01455c for superseded 0x71be; current owner() on BRZ 0x0295afd3D7E86068050d64509e515f2Db71b4914 returned 0xd66f8ebda47ec5ec549ecc00fd4bbe102aa4989a, and eth_getCode on that address returned non-empty bytecode, so the current owner is a contract authority. The legacy Solana mint authority ACvei6 was a system-program wallet for superseded FtgGSFADXBtroxq8VCausXRr2of47QBf5AS1NtZCu4GD; current BRZbFNQDcWLfcdHmAkqEVnLHCAWKTRf6eHyEaWdZp3JN is a Token-2022 mint with mintAuthority DzZjd63zf674JCbQcGD7mZ8AXxrAfFE2of5coe2ZV5K1, whose authority account is an initialized 1-of-2 Token-2022 multisig by Solana RPC reads. Polygon and Base owners are also 2-of-3 Safes (threshold=2, ownerCount=3). The issuer-linked whitepaper names Transfero Asset Management LTD, incorporated in the Bahamas, as the BRZ Mint; Transfero Swiss AG (Zug) is a separate group entity whose VQF membership does not establish the BRZ Mint's prudential supervision; the only dated third-party reserve review located is a ~2020 law-firm report, and current transparency relies on Parsiq blockchain analytics rather than a recurring named accounting-firm attestation, so reconciliation is unknown. Transfero Swiss AG's Swiss oversight is VQF membership, a FINMA-recognised AML self-regulatory organisation that is explicitly not prudential supervision, and no FINMA banking/EMI licence for the BRZ issuer was found, so supervision is none. Economic-posture fields reviewed 2026-08-15: issuer Safes and EOAs directly control minting across chains without an economic cap; current disclosures do not reconcile whole supply and VQF AML membership is not prudential supervision. Reconciliation finding 2026-08-15: Transfero's 2024-03-31 issuer transparency PDF gives a dated reserve and circulation snapshot, but no recurring named third-party reconciliation of BRZ liabilities against BRL reserves was located, so reconciliation remains unknown.",
+      "evidence": "Ethereum at block 25294823: owner() = 0xaf24 (2-of-3 GnosisSafe proxy, masterCopy=0xd9db GnosisSafe 1.3.0 singleton). Safe storage: ownerCount=3, threshold=2, nonce=5. Three EOA owners confirmed via linked-list traversal. Modules sentinel = 0x1 (no modules). masterMinter 0x2c64 is an identical 2-of-3 Safe (nonce=15). ProxyAdmin 0x478e owned by same Safe. The legacy BSC owner observation was EOA 0x01455c for superseded 0x71be; current owner() on BRZ 0x0295afd3D7E86068050d64509e515f2Db71b4914 is 24-hour timelock 0xdb8df294a7b2b73bc51737d4793c911cfe7f5ea8, run by 2-of-5 Safe 0xd66f8ebda47ec5ec549ecc00fd4bbe102aa4989a. The legacy Solana mint authority ACvei6 was a system-program wallet for superseded FtgGSFADXBtroxq8VCausXRr2of47QBf5AS1NtZCu4GD; current BRZbFNQDcWLfcdHmAkqEVnLHCAWKTRf6eHyEaWdZp3JN is a Token-2022 mint with mintAuthority DzZjd63zf674JCbQcGD7mZ8AXxrAfFE2of5coe2ZV5K1, whose authority account is an initialized 1-of-2 Token-2022 multisig by Solana RPC reads. Polygon and Base owners are 24-hour timelocks (0x65dfe3f90b746da700d9e6714754976bd081ef87 and 0x5561a7add78d2e41ab74ad414315042375ea4966) whose proposer and executor are 2-of-5 Safes (0x4516065cf9583179af5384c8d894d42eb5005d79 and 0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d). The issuer-linked whitepaper names Transfero Asset Management LTD, incorporated in the Bahamas, as the BRZ Mint; Transfero Swiss AG (Zug) is a separate group entity whose VQF membership does not establish the BRZ Mint's prudential supervision; the only dated third-party reserve review located is a ~2020 law-firm report, and current transparency relies on Parsiq blockchain analytics rather than a recurring named accounting-firm attestation, so reconciliation is unknown. Transfero Swiss AG's Swiss oversight is VQF membership, a FINMA-recognised AML self-regulatory organisation that is explicitly not prudential supervision, and no FINMA banking/EMI licence for the BRZ issuer was found, so supervision is none. Economic-posture fields reviewed 2026-08-15: issuer Safes and EOAs directly control minting across chains without an economic cap; current disclosures do not reconcile whole supply and VQF AML membership is not prudential supervision. Reconciliation finding 2026-08-15: Transfero's 2024-03-31 issuer transparency PDF gives a dated reserve and circulation snapshot, but no recurring named third-party reconciliation of BRZ liabilities against BRL reserves was located, so reconciliation remains unknown.",
       "reviewer": "Claude Phase 0c continuation; Claude SOL-V mint-tier mop-up; Sol economic-posture batch 2026-08-15; Codex reconciliation wave 1 2026-08-15",
       "reviewedAt": "2026-08-15",
       "disposition": "scoreable"

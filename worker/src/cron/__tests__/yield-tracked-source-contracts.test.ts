@@ -58,13 +58,19 @@ import { computeYieldCandidateStatistics } from "../yield-sync/candidate-statist
 import { readYieldRankingsCoinCache } from "../../lib/yield-rankings-coin-cache";
 import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
 import { buildSelectorRows } from "@shared/lib/selector/data-adapter";
-import { selectYieldSource } from "@shared/lib/selector/yield-source";
+import { resolveYieldSourceRail } from "@shared/lib/selector/yield-source";
+import type { MergedRow, RecommendedSource, SelectorInput } from "@shared/lib/selector/types";
 import { makeInput } from "@shared/lib/selector/__tests__/fixture";
 import { appendLinkedVariantParentYieldSources } from "../yield-sync/resolve-linked-variants";
 import { buildYieldHistoryEvaluationInputsCooperative } from "../yield-sync/history-evidence";
 import { computeApyFromRate } from "../yield-helpers";
 import { getPriceDerivedApy } from "../yield-sync/state";
 import { getPublishableNonOnchainCoverageIds } from "../yield-sync/health-policy";
+
+const selectYieldSource = (row: MergedRow, input: SelectorInput): RecommendedSource | null => {
+  const { rail, exclusion } = resolveYieldSourceRail(row, input);
+  return exclusion == null ? rail?.source ?? null : null;
+};
 
 const previousReasonCode = z.enum([
   "best-by-confidence-and-apy", "deterministic-preferred", "curated-over-discovered", "tier-preference",
@@ -241,7 +247,7 @@ describe("tracked holder source contracts", () => {
         });
         if (observedAt >= startSec) {
           const { resolved, tier1PrevRates } = await resolveTrackedYieldSources({
-            ...input, db, onChainRates: new Map([[id, { rate: outage ? 1.2525 : 1.255 }]]),
+            ...input, db, onChainRates: new Map([[id, { sourceObservedAt: observedAt, rate: outage ? 1.2525 : 1.255 }]]),
             dlPools: [makeDlYieldPool({ pool: corroboratingPoolId, project: "morpho-blue", tvlUsd: 1_000_000 })],
           });
           input.resolved = resolved;
@@ -327,7 +333,7 @@ describe("tracked holder source contracts", () => {
           stablecoin_id: id, exchange_rate: 1.25, recorded_at: input.startSec - 15 * 86400,
         }])] : []);
         const { resolved } = await resolveTrackedYieldSources({
-          ...input, db, dlPools: [pool], onChainRates: new Map(staleRpc ? [[id, { rate: 1.2525 }]] : []),
+          ...input, db, dlPools: [pool], onChainRates: new Map(staleRpc ? [[id, { sourceObservedAt: input.startSec, rate: 1.2525 }]] : []),
         });
         const evaluation = await evaluateYieldSourcesCooperative({ ...input, resolved });
         const { bestSourceKeyByCoin, evaluatedSources } = evaluation;
@@ -362,7 +368,7 @@ describe("tracked holder source contracts", () => {
       stablecoin_id: id, exchange_rate: 1.25, recorded_at: input.sevenDaysAgoSec,
     }])], { assertMatchesUsed: true });
     const { resolved } = await resolveTrackedYieldSources({
-      ...input, db, dlPools: [], onChainRates: new Map([[id, { rate: 1.2525, sourceTvlUsd: 1_000_000 }]]),
+      ...input, db, dlPools: [], onChainRates: new Map([[id, { sourceObservedAt: input.startSec, rate: 1.2525, sourceTvlUsd: 1_000_000 }]]),
     });
     const onchain = resolved.find((entry) => entry.id === id && entry.yield?.dataSource === "onchain")?.yield;
     expect(onchain?.currentApy).toBeGreaterThan(3);
@@ -419,13 +425,13 @@ describe("tracked holder source contracts", () => {
         pool: YIELD_POOL_MAP["susde-ethena"], symbol: "sUSDe", apy: -5, apyBase: -5,
       });
       const { resolved } = await resolvePools([native], onOutcome);
-      expect(onOutcome.mock.calls).toEqual(mode === "throw" ? [[{ label: "Yearn yBOLD source", outcome: "failed" }]] : []);
+      expect(onOutcome.mock.calls).toEqual([[{ label: "Yearn yBOLD source", outcome: "failed" }]]);
       const failures = warn.mock.calls.map(([line]) => JSON.parse(line))
         .filter((record) => record.event === "optional_yield_source_failed");
-      expect(failures).toHaveLength(mode === "throw" ? 1 : 0);
-      if (mode === "throw") expect(failures[0]).toMatchObject({
-        source: "Yearn yBOLD source", errorMessage: "Yearn unavailable",
-      });
+      expect(failures).toMatchObject([{
+        source: "Yearn yBOLD source",
+        errorMessage: mode === "throw" ? "Yearn unavailable" : expect.stringContaining("malformed"),
+      }]);
       expect(resolved.filter((source) => source.id === "ybold-yearn" && source.yield != null)).toEqual([]);
       const holder = resolved.find((entry) => entry.id === "susde-ethena");
       expect(holder?.yield).toMatchObject({ currentApy: -5 });

@@ -24,6 +24,7 @@ import {
 } from "@shared/lib/chains/health";
 import type { MethodologyContextKey } from "@/lib/methodology-context";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
+import type { SafetyScoreV9PillarAdjustment } from "@shared/types/safety-score-v9-public-breakdowns";
 import type { DexLiquidityData } from "@shared/types/dex-liquidity";
 import type { StressSignalEntry } from "@shared/types/stress";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
@@ -93,6 +94,10 @@ function evidenceCauseLabel(cause: V9EvidenceCause | null | undefined): string {
 }
 
 
+function pillarAdjustmentLabel(kind: SafetyScoreV9PillarAdjustment["kind"]): string {
+  return kind === "dependency-limit" ? "Parent dependency limit" : kind;
+}
+
 export function formatReportCardV9(
   card: SafetyScoreV9ShowWorkCard,
   methodologyVersion: string,
@@ -157,7 +162,7 @@ export function formatReportCardV9(
     }
     for (const adjustment of breakdowns.backing.adjustments) {
       rows.push({
-        label: `Backing adjustment · ${adjustment.kind}`,
+        label: `Backing adjustment · ${pillarAdjustmentLabel(adjustment.kind)}`,
         value: `${fmtNum(adjustment.scoreBefore, 1)} → ${fmtNum(adjustment.scoreAfter, 1)}`,
         contribution: fmtSigned(adjustment.delta),
       });
@@ -243,7 +248,7 @@ export function formatReportCardV9(
     }
     for (const adjustment of breakdowns.exit.adjustments) {
       rows.push({
-        label: `Exit adjustment · ${adjustment.kind}`,
+        label: `Exit adjustment · ${pillarAdjustmentLabel(adjustment.kind)}`,
         value: `${fmtNum(adjustment.scoreBefore, 1)} → ${fmtNum(adjustment.scoreAfter, 1)}`,
         contribution: fmtSigned(adjustment.delta),
       });
@@ -268,7 +273,7 @@ export function formatReportCardV9(
     }
     for (const adjustment of breakdowns.control.adjustments) {
       rows.push({
-        label: `Economic Control adjustment · ${adjustment.kind}`,
+        label: `Economic Control adjustment · ${pillarAdjustmentLabel(adjustment.kind)}`,
         value: `${fmtNum(adjustment.scoreBefore, 1)} → ${fmtNum(adjustment.scoreAfter, 1)}`,
         contribution: fmtSigned(adjustment.delta),
       });

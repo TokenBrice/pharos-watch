@@ -1,0 +1,314 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 290,
+      "reviewId": "i20usdatb-usdsc-startale-88e623dbfbb8572a877f-20261011",
+      "assetId": "usdsc-startale",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
+        "controlIds": [
+          "ethereum-hyperlane-adapter-admin",
+          "ethereum-hyperlane-adapter-operator",
+          "m0-hub-portal-admin",
+          "m0-hub-portal-operator",
+          "m0-spoke-portal-admin",
+          "m0-spoke-portal-operator",
+          "soneium-hyperlane-adapter-admin",
+          "soneium-hyperlane-adapter-operator"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:31:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I20USDatb)",
+      "windowStartSec": 1763567771,
+      "windowEndSec": 1791700260,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:db51b939a1e392eb4b97fac9",
+        "surface:4c33c4c97308c9d446f03cfa",
+        "surface:3aa6383459176108dfbe198f"
+      ],
+      "sourcesRefs": [
+        "source:7a959f39e352fddc8d71b24d",
+        "source:67210364b7e5587835c3c58f",
+        "source:47212add5efe50213c760573",
+        "source:c429f144c9d094ae4d8c6a74",
+        "source:40b4241d6e3601636e08dd74",
+        "source:8ccbadc8afe45677d20baa86",
+        "source:1d0dbeca4cd63d37ccc64084",
+        "source:c91c6bbeb6d86a3bf40587b1",
+        "source:71623785dc99295ab52caec6",
+        "source:17f21fa600630e408444cb78",
+        "source:fcbf567af566f77e6db1c7e0"
+      ]
+    },
+    {
+      "_order": 621,
+      "reviewId": "i202-usdsc-startale-6d35e2061e058f9bebbd-20261011",
+      "assetId": "usdsc-startale",
+      "scope": {
+        "kind": "control",
+        "routeId": "soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
+        "controlIds": [
+          "ethereum-hyperlane-adapter-admin",
+          "ethereum-hyperlane-adapter-operator",
+          "m0-hub-portal-admin",
+          "m0-hub-portal-operator",
+          "m0-spoke-portal-admin",
+          "m0-spoke-portal-operator",
+          "soneium-hyperlane-adapter-admin",
+          "soneium-hyperlane-adapter-operator",
+          "soneium-hyperlane-default-ism",
+          "soneium-hyperlane-mailbox-owner",
+          "soneium-swap-facility-proxy-admin-safe",
+          "soneium-swap-facility-route",
+          "soneium-usdsc-proxy-admin-safe",
+          "soneium-usdsc-wrapper"
+        ]
+      },
+      "reviewedAt": "2026-10-11T12:41:28Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I202)",
+      "windowStartSec": 1763565991,
+      "windowEndSec": 1791722488,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c8e34f765667e46f74f243bf",
+        "surface:12ffb3bce5b4de0a0c83a08e",
+        "surface:a1893ca76b374ee6662ed0bf",
+        "surface:4f3e164f696e0049c1ee1a02",
+        "surface:0d98dd07184bd7c9640b1be3",
+        "surface:73bdbc61b16997465c600582",
+        "surface:d9ea1f28655f315e80d28f7c",
+        "surface:34b10faacdcef0b9ba42045a"
+      ],
+      "sourcesRefs": [
+        "source:07a8ea69cbcdfda7376af8cb",
+        "source:3b0974777a22ee63ef39d5fc",
+        "source:57d110a1cc50fc1ab077c7c8",
+        "source:e6a4fc8bf420b2902bd27020",
+        "source:a5b24a5a75146002909251c2",
+        "source:ed4fb752c38f7661be4b4c61",
+        "source:1a8cbed10c814e40a0b5603c",
+        "source:82c9f611a1d13cc27b63f9b2",
+        "source:a2de8a7ab770c4568c1171ca",
+        "source:fba2dfe23304cb8c4c3e6a8e",
+        "source:e05ece52e239a34d838ca6b0",
+        "source:c78c599149a8aae25460d26e",
+        "source:2474b9227ad6456f88f754e2"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1393,
+      "id": "source:7a959f39e352fddc8d71b24d",
+      "value": {
+        "label": "Recent pinned Portal emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T06:18:14.796Z",
+        "location": "research/I20USDatb-usdsc-ethereum-portal-emergency.json",
+        "excerpt": "Pinned exact proxy read: sendPaused()=false and receivePaused()=false at block 26167276 / hash 0x66f27a8cd55e95c53299b2bc2bbf8d1484836a7a6b1fee820ef5e9cf6c678a71 / timestamp 2026-10-11T06:00:11.000Z via keyless https://api-ethereum-mainnet-erigon.n.dwellir.com (batch artifact I20USDatb-usdsc-ethereum-portal-emergency.json, observedAt 2026-10-11T06:18:14.796Z). Proxy-storage read, no state override, not a lifetime pause guarantee."
+      }
+    },
+    {
+      "_order": 1394,
+      "id": "source:c429f144c9d094ae4d8c6a74",
+      "value": {
+        "label": "Exact Portal proxy explorer page",
+        "url": "https://eth.blockscout.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Displayed address page (As-at timestamp in page metadata)",
+        "excerpt": "Exact Ethereum Portal latest bounded log page showed MTokenIndexSent at26166771/2026-10-11T04:18:59Z and no pause/unpause event-name match in the displayed page. Exact USDSC token page showed Transfer/YieldClaimed at26167276/06:00:11Z; not unauthorized mint evidence. No lifetime history completeness asserted."
+      }
+    },
+    {
+      "_order": 1395,
+      "id": "source:40b4241d6e3601636e08dd74",
+      "value": {
+        "label": "Current verified Portal implementation ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf1c63A35b68A5513B97e05fA2e111D7cc55beAee",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Explorer-verified source page",
+        "excerpt": "Verified SpokePortal/HubPortal ABI exposes sendPaused() and receivePaused() views and pause/unpause events; PAUSER_ROLE per M0 Portal V2 docs. Current implementations differ from older pins; treated as context, not an incident signal."
+      }
+    },
+    {
+      "_order": 1396,
+      "id": "source:8ccbadc8afe45677d20baa86",
+      "value": {
+        "label": "Exact token deployment creation record",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x8e4fd43037d86237e1afd2a16f07ca058204b3509b1256fa4b711e843c1b3c7b",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained predecessor creation record in results/I20USDat.md:81-84",
+        "excerpt": "Exact ethereum deployment created 2025-11-19T15:56:11Z. Exact Ethereum USDSC proxy creation, block 23834152."
+      }
+    },
+    {
+      "_order": 1397,
+      "id": "source:71623785dc99295ab52caec6",
+      "value": {
+        "label": "Issuer own announcements/security",
+        "url": "https://usd.startale.com/news?tag=All&page=1",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained read-only scout source review in research/incident-rails/hyperlane--I20USDatb.md; evidence re-observed at review UTC",
+        "excerpt": "Named issuer own security/news review found no known exact MUSD/USDSC token/Portal incident; archives remain bounded."
+      }
+    },
+    {
+      "_order": 3534,
+      "id": "source:57d110a1cc50fc1ab077c7c8",
+      "value": {
+        "label": "Pinned emergency state and exact implementation/rail bindings",
+        "url": "https://rpc.soneium.org",
+        "observedAt": "2026-10-11T12:39:45.144Z",
+        "location": "I202-soneium-emergency.json; batch; block 29292810; hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b; timestamp 2026-10-11T12:06:11.000Z; actual observedAt 2026-10-11T12:34:28.794Z | I202-soneium-binding-freeze.json; batch; block 29292810; hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b; timestamp 2026-10-11T12:06:11.000Z; actual observedAt 2026-10-11T12:37:06.195Z | I202-usdsc-safety-binding.json; batch; block 29292810; hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b; timestamp 2026-10-11T12:06:11.000Z; actual observedAt 2026-10-11T12:38:38.637Z | I202-usdsc-facility-freeze.json; eth_call; block 29292810; hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b; timestamp 2026-10-11T12:06:11.000Z; actual observedAt 2026-10-11T12:39:45.144Z",
+        "excerpt": "Exact Soneium Portal sendPaused=false and receivePaused=false at block 29292810/hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b/time 2026-10-11T12:06:11Z; own current verified SpokePortal implementation bound by pinned EIP1967 slot. USDSC current own verified UsdscToken implementation is 0x38e4713a896efcf253430efd6292515dc13489a1. Token and Portal mToken() bind exact M; configured hub adapter nonzero and supported. Exposed isFrozen(address)=false for exact Portal, USDSC token, underlying M and configured swapFacility 0xb6807116b3b1b321a390594e31ecd6e0076f6278, all at the same pin. These are bounded exact rail-account samples, not all-holder freeze absence or a route-completion guarantee. Multiple reads on this one endpoint are folded into one source; each original observation is retained in location."
+      }
+    },
+    {
+      "_order": 3535,
+      "id": "source:e6a4fc8bf420b2902bd27020",
+      "value": {
+        "label": "Exact factory deployment metadata",
+        "url": "https://soneium.blockscout.com/api/v2/addresses/0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
+        "observedAt": "2026-10-11T12:36:17.182Z",
+        "location": "Exact-address creation_transaction_hash and own current implementation metadata",
+        "excerpt": "Creation hash links exact token to the successful first-activity transaction; implementation identity is independently pinned to the verified own-chain source."
+      }
+    },
+    {
+      "_order": 3536,
+      "id": "source:a5b24a5a75146002909251c2",
+      "value": {
+        "label": "Exact bounded explorer JSON events",
+        "url": "https://soneium.blockscout.com/api/v2/addresses/0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a/logs",
+        "observedAt": "2026-10-11T12:36:33.348Z",
+        "location": "Returned first 50 rows; next_page_params retained in I202-native-surfaces.json",
+        "excerpt": "Exact address log page retrieved successfully. Returned decoded rows: Transfer(address indexed sender, address indexed recipient, uint256 amount); AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce); Approval(address indexed account, address indexed spender, uint256 amount). No emergency event on the returned first page; pagination remains and this is not lifetime absence. Exact Soneium Portal sendPaused=false and receivePaused=false at block 29292810/hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b/time 2026-10-11T12:06:11Z; own current verified SpokePortal implementation bound by pinned EIP1967 slot. USDSC current own verified UsdscToken implementation is 0x38e4713a896efcf253430efd6292515dc13489a1. Token and Portal mToken() bind exact M; configured hub adapter nonzero and supported. Exposed isFrozen(address)=false for exact Portal, USDSC token, underlying M and configured swapFacility 0xb6807116b3b1b321a390594e31ecd6e0076f6278, all at the same pin. These are bounded exact rail-account samples, not all-holder freeze absence or a route-completion guarantee."
+      }
+    },
+    {
+      "_order": 3537,
+      "id": "source:ed4fb752c38f7661be4b4c61",
+      "value": {
+        "label": "Exact bounded explorer JSON events",
+        "url": "https://soneium.blockscout.com/api/v2/addresses/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd/logs",
+        "observedAt": "2026-10-11T12:35:41.865Z",
+        "location": "Returned first 50 rows; next_page_params retained in I202-native-surfaces.json",
+        "excerpt": "Exact address log page retrieved successfully. Returned decoded rows: MTokenIndexReceived(uint128 index, bytes32 messageId); TokenReceived(uint32 sourceChainId, address indexed destinationToken, bytes32 indexed sender, address indexed recipient, uint256 amount, uint128 index, bytes32 messageId); TokenSent(address indexed sourceToken, uint32 destinationChainId, bytes32 destinationToken, address indexed sender, bytes32 indexed recipient, uint256 amount, uint128 index, address bridgeAdapter, bytes32 messageId). No emergency event on the returned first page; pagination remains and this is not lifetime absence. Exact Soneium Portal sendPaused=false and receivePaused=false at block 29292810/hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b/time 2026-10-11T12:06:11Z; own current verified SpokePortal implementation bound by pinned EIP1967 slot. USDSC current own verified UsdscToken implementation is 0x38e4713a896efcf253430efd6292515dc13489a1. Token and Portal mToken() bind exact M; configured hub adapter nonzero and supported. Exposed isFrozen(address)=false for exact Portal, USDSC token, underlying M and configured swapFacility 0xb6807116b3b1b321a390594e31ecd6e0076f6278, all at the same pin. These are bounded exact rail-account samples, not all-holder freeze absence or a route-completion guarantee."
+      }
+    },
+    {
+      "_order": 3538,
+      "id": "source:1a8cbed10c814e40a0b5603c",
+      "value": {
+        "label": "Own verified deployed interface",
+        "url": "https://soneium.blockscout.com/api/v2/smart-contracts/0x38E4713a896EfCF253430efD6292515Dc13489A1",
+        "observedAt": "2026-10-11T12:36:33.884Z",
+        "location": "Exact native explorer source/ABI; is_verified=true; UsdscToken",
+        "excerpt": "Own chain deployed ABI inspected; no interface is transplanted from a sibling. Exact Soneium Portal sendPaused=false and receivePaused=false at block 29292810/hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b/time 2026-10-11T12:06:11Z; own current verified SpokePortal implementation bound by pinned EIP1967 slot. USDSC current own verified UsdscToken implementation is 0x38e4713a896efcf253430efd6292515dc13489a1. Token and Portal mToken() bind exact M; configured hub adapter nonzero and supported. Exposed isFrozen(address)=false for exact Portal, USDSC token, underlying M and configured swapFacility 0xb6807116b3b1b321a390594e31ecd6e0076f6278, all at the same pin. These are bounded exact rail-account samples, not all-holder freeze absence or a route-completion guarantee."
+      }
+    },
+    {
+      "_order": 3539,
+      "id": "source:82c9f611a1d13cc27b63f9b2",
+      "value": {
+        "label": "Own verified deployed interface",
+        "url": "https://soneium.blockscout.com/api/v2/smart-contracts/0x46A8CFBA44e5d29B6ee556277eAC2C233cF52DdA",
+        "observedAt": "2026-10-11T12:35:40.886Z",
+        "location": "Exact native explorer source/ABI; is_verified=true; SpokePortal",
+        "excerpt": "Own chain deployed ABI inspected; no interface is transplanted from a sibling. Exact Soneium Portal sendPaused=false and receivePaused=false at block 29292810/hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b/time 2026-10-11T12:06:11Z; own current verified SpokePortal implementation bound by pinned EIP1967 slot. USDSC current own verified UsdscToken implementation is 0x38e4713a896efcf253430efd6292515dc13489a1. Token and Portal mToken() bind exact M; configured hub adapter nonzero and supported. Exposed isFrozen(address)=false for exact Portal, USDSC token, underlying M and configured swapFacility 0xb6807116b3b1b321a390594e31ecd6e0076f6278, all at the same pin. These are bounded exact rail-account samples, not all-holder freeze absence or a route-completion guarantee."
+      }
+    },
+    {
+      "_order": 3540,
+      "id": "source:a2de8a7ab770c4568c1171ca",
+      "value": {
+        "label": "Exact deployment creation or first-activity witness",
+        "url": "https://soneium.blockscout.com/api/v2/transactions/0xd313130d5a886cbeefdf1f721b9505c15635e751cfec88e621271fbfa7ff50ff",
+        "observedAt": "2026-10-11T12:36:17.431Z",
+        "location": "Successful exact explorer transaction; creation metadata joins token; original first timestamp",
+        "excerpt": "Exact soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a; successful transaction 0xd313130d5a886cbeefdf1f721b9505c15635e751cfec88e621271fbfa7ff50ff at block 15215620; timestamp 2025-11-19T15:26:31Z. Factory transaction may have null top-level created_contract; token address metadata plus exact activity supplies first-activity witness, not a fabricated top-level receipt contractAddress."
+      }
+    },
+    {
+      "_order": 3541,
+      "id": "source:fba2dfe23304cb8c4c3e6a8e",
+      "value": {
+        "label": "Startale USDSC issuer announcements",
+        "url": "https://usd.startale.com/news?tag=All&page=1",
+        "observedAt": "2026-10-11T12:39:04.246Z",
+        "location": "Current displayed USDSC news list; search for USDSC/Soneium/bridge/Portal and adverse terms",
+        "excerpt": "Sparse issuer page has USDSC FAQ and launch announcements, no exact Soneium token/Portal incident disclosure. Sparse archive is disclosed, not treated as lifetime proof."
+      }
+    },
+    {
+      "_order": 3542,
+      "id": "source:2474b9227ad6456f88f754e2",
+      "value": {
+        "label": "Firsthand observer exact smart-account attack scope",
+        "url": "https://x.com/exvulsec/status/2100111910524072258",
+        "observedAt": "2026-10-11T12:40:16Z",
+        "location": "Primary September 16 2026 ExVul post; I202-startale-account-disposition.json; predecessor exact-scope disposition retained",
+        "excerpt": "Ethereum StartaleSmartAccount 0x000000b8f5f723a680d3d7ee624fe0bc84a6e05a and factory 0x0000003b3e7b530b4f981ae80d9350392defef90; USDC/USDT counterfactual-account losses. Different chain/contracts/control from Soneium USDSC token and M0 Portal; neither is named as exploited. Real smart-account loss is retained; no remediation or exhaustive victim-list claim."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 727,
+      "id": "surface:db51b939a1e392eb4b97fac9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://usd.startale.com/news?tag=All&page=1",
+        "finding": "Bounded issuer/provider/tracker review (MetaMask security program, M0 audits/status, Hyperlane blog, Startale news/FAQ/terms) surfaced no MUSD/USDSC Portal incident disclosure. Sparse archives disclosed, not lifetime absence. MetaMask late-Sep/Oct validator/infra update did not name MUSD or M0 Portal."
+      }
+    },
+    {
+      "_order": 728,
+      "id": "surface:3aa6383459176108dfbe198f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "finding": "Exact Portal proxy https://eth.blockscout.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd displayed normal MTokenIndex traffic; the scout retrieved the latest bounded Portal log page with no pause/unpause event labels. Exact token logs displayed Transfer/YieldClaimed, not evidence of unauthorized mint. These pages are bounded, not lifetime logs. Pinned exact proxy read: sendPaused()=false and receivePaused()=false at block26167276/hash0x66f27a8cd55e95c53299b2bc2bbf8d1484836a7a6b1fee820ef5e9cf6c678a71/timestamp2026-10-11T06:00:11.000Z via keyless https://api-ethereum-mainnet-erigon.n.dwellir.com; I20USDatb-usdsc-ethereum-portal-emergency.json observedAt2026-10-11T06:18:14.796Z. Proxy storage, no override, not lifetime pause absence."
+      }
+    },
+    {
+      "_order": 1689,
+      "id": "surface:c8e34f765667e46f74f243bf",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://usd.startale.com/news?tag=All&page=1",
+        "finding": "Sparse issuer page has USDSC FAQ and launch announcements, no exact Soneium token/Portal incident disclosure. Sparse archive is disclosed, not treated as lifetime proof."
+      }
+    },
+    {
+      "_order": 1690,
+      "id": "surface:4f3e164f696e0049c1ee1a02",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://x.com/exvulsec/status/2100111910524072258",
+        "finding": "Ethereum StartaleSmartAccount 0x000000b8f5f723a680d3d7ee624fe0bc84a6e05a and factory 0x0000003b3e7b530b4f981ae80d9350392defef90; USDC/USDT counterfactual-account losses. Different chain/contracts/control from Soneium USDSC token and M0 Portal; neither is named as exploited. Real smart-account loss is retained; no remediation or exhaustive victim-list claim."
+      }
+    },
+    {
+      "_order": 1691,
+      "id": "surface:d9ea1f28655f315e80d28f7c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://soneium.blockscout.com/api/v2/addresses/0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a/logs",
+        "finding": "Bounded first-page exact-address explorer JSON events, not lifetime absence. Exact Soneium Portal sendPaused=false and receivePaused=false at block 29292810/hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b/time 2026-10-11T12:06:11Z; own current verified SpokePortal implementation bound by pinned EIP1967 slot. USDSC current own verified UsdscToken implementation is 0x38e4713a896efcf253430efd6292515dc13489a1. Token and Portal mToken() bind exact M; configured hub adapter nonzero and supported. Exposed isFrozen(address)=false for exact Portal, USDSC token, underlying M and configured swapFacility 0xb6807116b3b1b321a390594e31ecd6e0076f6278, all at the same pin. These are bounded exact rail-account samples, not all-holder freeze absence or a route-completion guarantee."
+      }
+    },
+    {
+      "_order": 1692,
+      "id": "surface:34b10faacdcef0b9ba42045a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://soneium.blockscout.com/api/v2/addresses/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd/logs",
+        "finding": "Bounded first-page exact-address explorer JSON events, not lifetime absence. Exact Soneium Portal sendPaused=false and receivePaused=false at block 29292810/hash 0xee335427a5bea7ae7eb95450f8c1ce4bce5a2be83193b7452887d32fbaf2307b/time 2026-10-11T12:06:11Z; own current verified SpokePortal implementation bound by pinned EIP1967 slot. USDSC current own verified UsdscToken implementation is 0x38e4713a896efcf253430efd6292515dc13489a1. Token and Portal mToken() bind exact M; configured hub adapter nonzero and supported. Exposed isFrozen(address)=false for exact Portal, USDSC token, underlying M and configured swapFacility 0xb6807116b3b1b321a390594e31ecd6e0076f6278, all at the same pin. These are bounded exact rail-account samples, not all-holder freeze absence or a route-completion guarantee."
+      }
+    }
+  ]
+}

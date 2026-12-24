@@ -1,0 +1,56 @@
+{
+  "overlays": [
+    {
+      "_order": 122,
+      "assetId": "xagm-matrixdock",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Matrixdock XAGm product disclosure (LBMA Good Delivery silver, live supply/bullion reconciliation, FRS mint budget)",
+          "url": "https://www.matrixdock.com/xagm"
+        },
+        {
+          "label": "Bureau Veritas July 2026 Matrixdock physical audit (100% inspection of 66 XAGm silver bars at Brink's Hong Kong and Malca-Amit Singapore; holdings date 2026-06-30)",
+          "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FVaFEA9CzGKo22HcojuSO%2FMatrixdock%20Gold%20Bureau%20Veritas%20Audit%20Jul%202026.pdf?alt=media&token=54e9714e-c65f-4b0c-8bcf-c7869956dd20"
+        },
+        {
+          "label": "Matrixdock announcement of first XAGm independent physical audit, 2026-07-16",
+          "url": "https://www.matrixdock.com/blog/announcements/reserve-transparency-built-through-continuous-operation-matrixdock-marks-two-years-of-independent-verification"
+        },
+        {
+          "label": "Matrixdock Silver XAGm whitepaper, 2026-03-17 (physical-redemption design, fee, inventory conditions, and non-binding notice)",
+          "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FTRQNUC7Hw1k5EyWrxUrR%2FMatrixdock%20Silver%20XAGm%20Whitepaper.pdf?alt=media&token=cad709b6-47f1-427d-ad14-443fa5cd76e1"
+        },
+        {
+          "label": "Matrixdock XAGm minting and redemption procedure (2100-XAGm minimum, KYC, burn, pickup or secured delivery)",
+          "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/minting-and-redeeming"
+        },
+        {
+          "label": "Matrixdock XAGm FAQ (prevailing ozPerToken amount, inventory availability, and 0.50% redemption fee)",
+          "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/silver-token-xagm/faq"
+        },
+        {
+          "label": "Matrixdock documentation index (reviewed legal-document perimeter; no XAGm-specific token terms listed)",
+          "url": "https://matrixdock.gitbook.io/matrixdock-docs/llms.txt"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      },
+      "notes": "Matrixdock discloses LBMA Good Delivery silver backing, live token-supply-versus-bullion accounting, FRS mint controls, and KYC redemption. The July 2026 Bureau Veritas certificate independently inspected all 66 XAGm silver bars as of 2026-06-30 with no anomalies: 64 were at Brink's Hong Kong and two were at Malca-Amit Singapore; Brink's Singapore held inspected gold, not XAGm silver. Claim and segregation remains limited because no reviewed binding trust or bankruptcy-remoteness instrument grants tokenholders beneficial ownership of the bullion. Assurance and reconciliation remains limited because the independent audit is assets-only and does not reconcile the inspected silver to multi-chain XAGm liabilities; the liability comparison remains issuer-operated. Custody continuity is limited because the audit independently names the two silver vault providers, but per-vault economic shares, anti-rehypothecation terms, and failure or successor-custody mechanics remain unpublished.\n\nv9.14 phase-2 migration (2026-08-09): archetype moved from fiat-cash to commodity-claim. claimAndSegregation carries over verbatim as titleAndAllocation; custodyContinuity and assuranceAndReconciliation keep their keys, values, and evidence.\n\n2026-08-11 physical-redemption evidence pin: Matrixdock's current XAGm procedure specifies a 2,100-XAGm minimum, KYC and identity re-verification, token burn during custodian-vault release, and customer pickup or secured delivery. The current FAQ adds a 0.50% fee, delivery at the prevailing ozPerToken amount, and bar availability constraints. The 2026-03-17 whitepaper records the same fee and inventory-conditioned route. These structured operational terms, externally anchored by Bureau Veritas's observation of the named silver vaults and inventory, support limited physicalRedemption only. The whitepaper expressly is not legally binding and permits unilateral changes, the live procedure contains unresolved gold copy-paste errors, the legal-document index lists no XAGm-specific token terms, and no public completed XAGm physical redemption or independently observed handover was found; no enforceable delivery right, service level, or execution history is claimed. Supplemental re-verification on 2026-08-12 confirmed that the current procedure and FAQ retained those terms, that the whitepaper still hashes to e7a9429884b966217cb2c69feff0822f9a2d9483633eda569accc57fcbce209c, and that the Bureau Veritas PDF available from both reviewed GitBook embeds still hashes to ee6eb7b6e2001d4997cf0bbcc2892a9eaa3c0e84d74d536a4d0a63c55004646b; it did not introduce a new basis for the grade."
+    }
+  ]
+}

@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIVE_IDS, ACTIVE_STABLECOINS as COINS } from "@shared/lib/stablecoins/registry";
 import {
   ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS,
-  resolveStablecoinScheduledPriceClosures as resolveClosures,
   resolveStablecoinMarketHours as resolveMarketHours,
   resolveMentoFxMarketReopen,
   resolveStablecoinPriceGapReviews as resolveGapReviews,
@@ -23,7 +22,7 @@ import {
   loadPreviousStablecoinActivePriceCoverage as loadCoverage,
   seedAbsentActivePriceCoverageMarketCaps as seedAbsentCaps,
 } from "../stablecoin-publication-coverage";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { mentoFpmmProvider } from "../authoritative-price-sources/mento-fpmm";
 import { mentoBrokerProvider } from "../authoritative-price-sources/mento-broker";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -396,11 +395,9 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
   it("bootstraps only absent rows from one bounded supply snapshot read and carries table/date provenance", async () => {
     const nowSec = 1_790_000_000;
     const coverage = priceCoverage([{ id: "unpriced", price: null }], ["missing", "unpriced"], { nowSec });
-    const db = mockD1([{
-      match: "JOIN supply_history", rows: [
+    const db = mockD1([matchRows("JOIN supply_history", [
         { stablecoin_id: "missing", snapshot_date: nowSec - 11 * 86400, circulating_usd: 32_686_926.18 },
-      ],
-    }]);
+      ])]);
     await seedAbsentCaps(db, coverage, nowSec);
     expect(coverage.missingActiveAssets[0]).toMatchObject({
       marketCapUsd: null, lastKnownMarketCapUsd: 32_686_926.18,
@@ -462,10 +459,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
       .toMatchObject({ consecutiveMissingGenerations: null, alertEligible: false, streakUnavailableReason: "previous-coverage-read-failed" });
     expect(parseCompactGap(compact.missingActiveState[0], { nowSec: review.expiresAt }))
       .toMatchObject({ consecutiveMissingGenerations: null, alertEligible: true, acknowledgedGap: null });
-    const prior = await loadCoverage(mockD1([{
-      match: "activePriceCoverage", rows: [],
-      first: { metadata: JSON.stringify({ activePriceCoverage: compact }) },
-    }]), review.expiresAt);
+    const prior = await loadCoverage(mockD1([matchFirst("activePriceCoverage", { metadata: JSON.stringify({ activePriceCoverage: compact }) })]), review.expiresAt);
     expect(prior.status).toBe("ok");
     if (prior.status !== "ok") throw new Error("Expected readable compact continuity");
     // The parsed generation carries the priced-cohort baseline the producer's
@@ -606,8 +600,8 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     const nowSec = Date.parse(date) / 1000;
     const calendar = { ...MARKET_CALENDARS[0], reviewedAt: Date.UTC(2025, 0, 1) / 1000 };
     const ids = calendar.assets.map((asset) => asset.stablecoinId);
-    expect(resolveClosures(ids, nowSec - 1, [calendar]).size).toBe(ids.length);
-    expect(resolveClosures(ids, nowSec, [calendar]).size).toBe(0);
+    expect(resolveMarketHours(ids, nowSec - 1, [calendar]).closedById.size).toBe(ids.length);
+    expect(resolveMarketHours(ids, nowSec, [calendar]).closedById.size).toBe(0);
     expect(resolveMarketHours(ids, nowSec, [calendar]).alertSuppressedIds.size).toBe(ids.length);
     const gateSec = ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS * CRON_INTERVALS["sync-stablecoins"];
     expect(resolveMarketHours(ids, nowSec + gateSec, [calendar]).alertSuppressedIds.size).toBe(0);
@@ -697,11 +691,11 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
       expect(result.closedById.size).toBe(0);
       expect([...result.expiredCalendarIds, ...result.invalidCalendarIds]).toEqual([calendar.calendarId]);
     }
-    expect(resolveClosures(["usdc-circle"], nowSec).size).toBe(0);
-    expect(resolveClosures(ids, Number.NaN).size).toBe(0);
+    expect(resolveMarketHours(["usdc-circle"], nowSec).closedById.size).toBe(0);
+    expect(resolveMarketHours(ids, Number.NaN).closedById.size).toBe(0);
     const deadline = Date.UTC(2027, 9, 29, 22) / 1000;
     const reviewed = { ...calendar, reviewDeadline: deadline };
-    expect(resolveClosures(ids, deadline - 1, [reviewed]).size).toBe(ids.length);
+    expect(resolveMarketHours(ids, deadline - 1, [reviewed]).closedById.size).toBe(ids.length);
     const expired = resolveMarketHours(ids, deadline, [reviewed]);
     expect(expired.closedById.size).toBe(0);
     expect(expired.alertSuppressedIds.size).toBe(0);
@@ -897,10 +891,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
       missingActiveState: [["missing", 2, null, null, null, "no-accepted-price"],
         ["missing", 3, null, null, null, "no-accepted-price"]],
     };
-    const read = (missingActiveIds: string[]) => loadCoverage(mockD1([{
-      match: "activePriceCoverage", rows: [],
-      first: { metadata: JSON.stringify({ activePriceCoverage: { ...state, missingActiveIds } }) },
-    }]), nowSec);
+    const read = (missingActiveIds: string[]) => loadCoverage(mockD1([matchFirst("activePriceCoverage", { metadata: JSON.stringify({ activePriceCoverage: { ...state, missingActiveIds } }) })]), nowSec);
     const result = await read(["missing"]);
     expect(result).toMatchObject({ status: "ok", coverage: {
       missingActiveIds: ["missing"], missingActiveAssets: [{ consecutiveMissingGenerations: verbose ? 6 : 3 }],
@@ -919,10 +910,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
         lastKnownMarketCapSource: index === 0 ? "supply_history" : "invalid-source",
       })),
     };
-    const db = mockD1([{
-      match: "activePriceCoverage", rows: [],
-      first: { started_at: nowSec, metadata: JSON.stringify({ activePriceCoverage: persistedCoverage }) },
-    }]);
+    const db = mockD1([matchFirst("activePriceCoverage", { started_at: nowSec, metadata: JSON.stringify({ activePriceCoverage: persistedCoverage }) })]);
     const result = await loadCoverage(db, nowSec + 900);
     expect(result.status).toBe("ok");
     if (result.status !== "ok") throw new Error("Expected readable verbose continuity");
@@ -939,27 +927,23 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
   });
 
   it("loads bounded streak state from the latest prior cron metadata", async () => {
-    const db = mockD1([{
-      match: "activePriceCoverage",
-      rows: [],
-      first: {
-        metadata: JSON.stringify({
-          activePriceCoverage: {
-            ...priceCoverage([{ id: "missing", price: null }], ["missing"]),
-            missingActiveIds: ["missing"],
-            missingActiveAssets: [],
-            missingActiveState: [[
-              "missing",
-              3,
-              1.001,
-              "redstone",
-              1_699_000_000,
-              "no-accepted-price",
-            ]],
-          },
-        }),
-      },
-    }]);
+    const db = mockD1([matchFirst("activePriceCoverage", {
+      metadata: JSON.stringify({
+        activePriceCoverage: {
+          ...priceCoverage([{ id: "missing", price: null }], ["missing"]),
+          missingActiveIds: ["missing"],
+          missingActiveAssets: [],
+          missingActiveState: [[
+            "missing",
+            3,
+            1.001,
+            "redstone",
+            1_699_000_000,
+            "no-accepted-price",
+          ]],
+        },
+      }),
+    })]);
 
     await expect(loadCoverage(db, 1_700_000_000)).resolves.toMatchObject({
       status: "ok",

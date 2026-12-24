@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeDexApiFetchResult, type DexApiPool } from "../../../lib/dex-api-common";
+import type { DexApiPool } from "../../../lib/dex-api-types";
+import { makeDexApiFetchResult } from "../../../lib/dex-api-pool-shaping";
 import {
   buildDexDirectApiFetchers,
   integrateDirectApiLiquidityPhase,
@@ -7,10 +8,10 @@ import {
 } from "../orchestrator-phases/direct-api";
 import { fetchDirectApiFixture } from "../../__tests__/dex-liquidity-direct-api.test-support";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
-import { createKnownPoolIdentityIndex } from "../pool-identity";
+import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { buildKnownPoolAddresses } from "../fetch-primary";
 import { initSourcePoolGraph } from "../pool-helpers";
-import { buildChainAddressKey } from "../token-resolution";
+import { buildChainAddressKey } from "../../../lib/dex-liquidity-token-resolution";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { computeDexPrices } from "../dex-price-publisher";
 import { filterRetainedPools, projectRetainedPoolPrice } from "../scoring-helpers";
@@ -89,11 +90,7 @@ describe("integrateDirectApiLiquidityPhase", () => {
           { address: "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb", symbol: "USDT0", decimals: 6 },
         ],
         price: 1.0545990385,
-        tvlUsd: 7.24,
-        volume24hUsd: 0,
-        feeRate: 0.0005,
-        balances: [6.991123220641848, 0.000001],
-        balancesNormalized: undefined,
+        tvlUsd: 7.24, volume24hUsd: 0, feeRate: 0.0005, balances: [6.991123220641848, 0.000001], balancesNormalized: undefined,
       }),
     ];
 
@@ -115,29 +112,25 @@ describe("integrateDirectApiLiquidityPhase", () => {
     expect(knownPoolIndex.exactStablecoinIdsByKey.get(`plasma:${poolAddress}`)).toEqual(new Set(["usdai-usd-ai"]));
   });
 
-  it("skips untracked direct API pools before identity processing", async () => {
+  it.each([
+    ["untracked_token", { tvlUsd: 1_000_000 }, "token-c", [1, 0, 0, 0]],
+    ["invalid_units", { tvlUsd: Number.NaN }, "token-a", [0, 1, 0, 0]],
+    ["below_tvl_threshold", { tvlUsd: 9_999 }, "token-a", [0, 0, 1, 0]],
+  ] as const)("counts a direct API pool as %s before identity processing", async (reason, overrides, trackedToken, counts) => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const result = await runDirectApiScenario({
-      directApiPools: [
-        makeSolanaDirectPool({
-          poolAddress: "pool-untracked",
-          tokens: [
-            { address: "token-a", symbol: "AAA", decimals: 6 },
-            { address: "token-b", symbol: "BBB", decimals: 6 },
-          ],
-          tvlUsd: 1_000_000,
-          volume24hUsd: 50_000,
-          feeRate: null,
-          balances: [500_000, 500_000],
-          balancesNormalized: undefined,
-        }),
-      ],
-      chainAddressToId: new Map(),
+      directApiPools: [makeSolanaDirectPool({
+        tokens: [{ address: "token-a", symbol: "AAA", decimals: 6 }, { address: "token-b", symbol: "BBB", decimals: 6 }],
+        feeRate: null, balancesNormalized: undefined, ...overrides,
+      })],
+      chainAddressToId: new Map([[`solana:${trackedToken}`, "aaa-test"]]),
       stablecoinPriceById: new Map(),
     });
-
-    expect(result.directApiSkippedUntracked).toBe(1);
+    expect([result.directApiSkippedUntracked, result.directApiSkippedInvalidUnits, result.directApiSkippedBelowTvlThreshold, result.directApiSkippedAboveTvlSanityCap]).toEqual(counts);
     expect(result.directApiDedupSkippedByAddress).toBe(0);
-    expect(result.excludedByReason).toEqual({ untracked_token: 1 });
+    expect(result.acceptedByProtocolChain).toEqual({});
+    expect(result.excludedByReason).toEqual({ [reason]: 1 });
+    expect(logSpy).not.toHaveBeenCalledWith("[dex-liquidity] Fetched 1 direct API pools total");
   });
 
   it("compacts direct results before identity work without losing raw source evidence", async () => {
@@ -241,64 +234,6 @@ describe("integrateDirectApiLiquidityPhase", () => {
     expect(compacted.pools[0]).toMatchObject({ source: "fluid", poolAddress });
   });
 
-  it("counts invalid direct API units before tracking and identity processing", async () => {
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const result = await runDirectApiScenario({
-      directApiPools: [
-        makeSolanaDirectPool({
-          source: "meteora",
-          poolAddress: "pool-invalid",
-          poolType: "meteora-dlmm",
-          tokens: [
-            { address: "token-a", symbol: "AAA", decimals: 6 },
-            { address: "token-b", symbol: "BBB", decimals: 6 },
-          ],
-          tvlUsd: Number.NaN,
-          volume24hUsd: 50_000,
-          feeRate: null,
-          balances: [500_000, 500_000],
-          balancesNormalized: undefined,
-        }),
-      ],
-      chainAddressToId: new Map([["solana:token-a", "aaa-test"]]),
-      stablecoinPriceById: new Map(),
-    });
-
-    expect(result.directApiSkippedInvalidUnits).toBe(1);
-    expect(result.directApiSkippedUntracked).toBe(0);
-    expect(result.excludedByReason).toEqual({ invalid_units: 1 });
-    expect(logSpy).not.toHaveBeenCalledWith("[dex-liquidity] Fetched 1 direct API pools total");
-  });
-
-  it("counts tracked direct API pools filtered by the TVL threshold", async () => {
-    const result = await runDirectApiScenario({
-      directApiPools: [
-        makeSolanaDirectPool({
-          source: "balancer",
-          chain: "ethereum",
-          poolAddress: "0x0000000000000000000000000000000000000abc",
-          poolType: "balancer-stable",
-          tokens: [
-            { address: "0x00000000000000000000000000000000000000a1", symbol: "USDt", decimals: 6 },
-            { address: "0x00000000000000000000000000000000000000b2", symbol: "USDC", decimals: 6 },
-          ],
-          tvlUsd: 9_999,
-          volume24hUsd: 500,
-          feeRate: null,
-          balances: [5_000, 5_000],
-          balancesNormalized: undefined,
-        }),
-      ],
-      chainAddressToId: new Map([["ethereum:0x00000000000000000000000000000000000000a1", "usdt-tether"]]),
-      stablecoinPriceById: new Map(),
-    });
-
-    expect(result.directApiSkippedBelowTvlThreshold).toBe(1);
-    expect(result.directApiSkippedAboveTvlSanityCap).toBe(0);
-    expect(result.acceptedByProtocolChain).toEqual({});
-    expect(result.excludedByReason).toEqual({ below_tvl_threshold: 1 });
-  });
-
   it("enriches an exact primary duplicate with supported execution evidence without double counting", async () => {
     const knownPoolIndex = createKnownPoolIdentityIndex();
     knownPoolIndex.exactKeys.add(`solana:${SOLANA_POOL_ADDRESS}`);
@@ -309,7 +244,8 @@ describe("integrateDirectApiLiquidityPhase", () => {
       chain: "Solana",
       tvlUsd: 4_000_000,
       symbol: "USDT-USDC",
-      volumeUsd1d: 100_000,
+      volumeUsd1d: null,
+      volumeReading: { volume24hUsd: null, volume7dUsd: 238.24268, observedAtSec: 1_797_984_632 },
       poolType: "raydium-amm",
       source: "dl",
     });
@@ -322,9 +258,10 @@ describe("integrateDirectApiLiquidityPhase", () => {
     });
 
     expect(result.directApiDedupSkippedByAddress).toBe(1);
-    expect(usdcMetrics.pools.reduce((total, pool) => total + pool.tvlUsd, 0)).toBe(4_000_000);
-    expect(usdcMetrics.pools.length).toBe(1);
-    expect(usdcMetrics.pools).toHaveLength(1);
+    expect(usdcMetrics.pools.map((pool) => [pool.source, pool.tvlUsd])).toEqual([["dl", 4_000_000]]);
+    // DefiLlama gave no 24h volume, so the direct row's measured one is not lost with it.
+    expect(usdcMetrics.pools[0]?.volumeReading).toMatchObject({ volume24hUsd: 100_000, volume7dUsd: 238.24268 });
+    expect(metrics.get("usdt-tether")?.pools.map((pool) => [pool.source, pool.tvlUsd])).toEqual([["direct_api", 4_000_000]]);
     expect(usdcMetrics.pools[0]?.extra?.ammExecutionModel).toMatchObject({
       invariant: "constant-product",
       trackedTokenIndex: 0,
@@ -421,24 +358,9 @@ describe("integrateDirectApiLiquidityPhase", () => {
           invariant: "stableswap",
           trackedTokenIndex: 0,
           feeRate: 0.0001,
-          tokens: [
-            {
-              address: "UsdcMint",
-              symbol: "USDC",
-              decimals: 6,
-              balance: 2_000_000,
-              referencePriceUsd: 1,
-              referencePriceSource: "tracked-market",
-            },
-            {
-              address: "UsdtMint",
-              symbol: "USDT",
-              decimals: 6,
-              balance: 2_000_000,
-              referencePriceUsd: 1,
-              referencePriceSource: "tracked-market",
-            },
-          ],
+          tokens: makeSolanaDirectPool().tokens.map(({ address, symbol }) => ({
+            address, symbol, decimals: 6, balance: 2_000_000, referencePriceUsd: 1, referencePriceSource: "tracked-market" as const,
+          })),
         },
       },
     });

@@ -1,3 +1,4 @@
+import { uint256FromMulticallResult } from "./onchain";
 import { z } from "zod";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
@@ -7,11 +8,10 @@ import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { EvmMulticall3Result } from "../../lib/evm-rpc";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
-import { decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import type { AdapterContext, AdapterResult } from "./types";
+import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,
   fetchErc20Balance,
@@ -161,10 +161,6 @@ function holderAddressFor(payload: KrwqCustodianPayload, key: KrwqLegKey): strin
   const leg = payload[key];
   if (!leg || typeof leg !== "object") return null;
   return canonicalEvmAddress(key === "treasury" ? leg.treasuryAddress : leg.custodianAddress);
-}
-
-function balanceFromMulticallResult(result: EvmMulticall3Result | undefined): bigint | null {
-  return result?.success ? decodeUint256Word(result.returnData) : null;
 }
 
 async function aggregateKrwqSupply(
@@ -356,12 +352,7 @@ export function adaptKrwqCustodian(
   };
 }
 
-export async function fetchKrwqCustodianReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const rawPayload = await fetchJsonAdapterInput<unknown>(
     config,
     ADAPTER_KEY,
@@ -403,7 +394,7 @@ export async function fetchKrwqCustodianReserves(
     if (results != null) {
       for (const leg of KRWQ_LEGS) {
         if (leg.key === "treasury") continue;
-        onchain[leg.key] = balanceFromMulticallResult(results.find((result) => result.label === `${leg.key}-balance`));
+        onchain[leg.key] = uint256FromMulticallResult(results.find((result) => result.label === `${leg.key}-balance`));
         const krwq = results.find((result) => result.label === `${leg.key}-krwq`);
         const collateral = results.find((result) => result.label === `${leg.key}-collateral`);
         bindings[leg.key] = krwq?.success === true && collateral?.success === true
@@ -428,4 +419,4 @@ export async function fetchKrwqCustodianReserves(
   const supply = await aggregateKrwqSupply(coin, signal, ctx);
 
   return adaptKrwqCustodian(payload, onchain, supply, bindings);
-}
+};

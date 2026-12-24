@@ -1,0 +1,44 @@
+{
+  "overlays": [
+    {
+      "_order": 34,
+      "assetId": "u-united-stables",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "United Stables Terms (issuer-owned reserves, no segregation duty, no holder claim, and discretionary custody)",
+          "url": "https://www.u.tech/terms/"
+        },
+        {
+          "label": "United Stables product disclosure (segregated-custody marketing claim contradicted by governing terms)",
+          "url": "https://www.u.tech/"
+        },
+        {
+          "label": "United Stables live proof-of-reserves endpoint (aggregate reserve and token balances)",
+          "url": "https://u.tech/u-client-api/v1/public/u/por"
+        },
+        {
+          "label": "United Stables July 27 2026 governing terms, sections 3.2-3.3 and 3.7 (retrieved 2026-10-20)",
+          "url": "https://u.tech/resources/legal-policy/terms/"
+        },
+        {
+          "label": "United Stables September 30 2026 reserve and liability report with Moore CPA Limited ISAE 3000 limited assurance",
+          "url": "https://u.tech/assets/audit-report/USL%20-%20Assurance%20%26%20Reserves%20Report%20for%20Sep_08102026.pdf"
+        }
+      ],
+      "notes": "Original July 15 review pin is preserved. United Stables' governing terms state that reserves need not be segregated or held in trust, remain property held for the issuer's own account, and give holders no preferential, secured, proprietary, fiduciary, or trust claim. That affirmative contradiction to the product site's segregated-custody marketing continues to support failed claimAndSegregation. Source-scoped correction (2026-10-20): discretionary custodians and missing replacement/encumbrance assurances do not document an actual failed custody-continuity arrangement. Only custodyContinuity is corrected from failed to unavailable; no continuity, segregation or recovery credit is inferred, and the original review start is not renewed. The old limited assurance annotation based on the July aggregate-only issuer endpoint is removed so the independently dated proofOfReserves.latestReport can supply the scoped assurance fallback: the September report now has a Moore CPA Limited ISAE 3000 limited-assurance conclusion covering the four-network supply and reserves. This is not an audit opinion, prudential supervision, future par-value guarantee, provider-contract assurance or a renewal of sibling components.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "failed"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction: the cited terms make provider choice discretionary and disclaim assurance on exact custody. They do not document an actual continuity failure, while named complete provider allocations, encumbrance restrictions and successor/replacement arrangements remain undisclosed. Preserve the original review start; bounded uncertainty is not affirmative continuity credit.",
+          "sourceUrl": "https://u.tech/resources/legal-policy/terms/"
+        }
+      }
+    }
+  ]
+}

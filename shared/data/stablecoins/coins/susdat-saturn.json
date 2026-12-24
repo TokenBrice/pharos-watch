@@ -48,7 +48,7 @@
   "detailProvider": "coingecko",
   "geckoId": "saturn-susdat",
   "collateral": "Saturn’s Ethereum vault holds STRCon notes issued by Ondo Global Markets (BVI) Limited and a USDat liquidity buffer. STRCon tracks Strategy Stretch Preferred (STRC) without giving sUSDat holders direct ownership of the shares. Vault accounting does not establish independent custody of the securities, holder seniority or legal recovery.",
-  "pegMechanism": "USDat deposits mint ERC-4626 shares priced from USDat accounting balances and STRCon recognized value. Credit dividends and vested surplus can increase the share exchange rate, while preferred-share losses can reduce it. Holders request queued USDat redemption and receive an NFT; an operator processes requests using available USDat and STRCon unwind proceeds before the holder claims. V2 fees are Regular (0 bps deposit, 10 bps redemption) or Elevated (25 bps deposit, 50 bps redemption), set by operator. The issuer targets same-day/T+1 processing, but liquidity, holder limits, pauses and restrictions can extend waits; no binding maximum delay or full stressed redemption capacity is established. The runbook's initial buy/sell allowance is 6 million USDat with a 6 million USDat/day refill, not promised withdrawal capacity. Exact Ethereum Curve trading provides a separate, depth-limited USDC exit; neither route guarantees par or immediate whole-position liquidity.",
+  "pegMechanism": "USDat deposits mint ERC-4626 shares priced from USDat accounting balances and STRCon recognized value. Credit dividends and vested surplus can increase the share exchange rate, while preferred-share losses can reduce it. Holders request queued USDat redemption and receive an NFT; an operator processes requests using available USDat and STRCon unwind proceeds before the holder claims. V2 fees are Regular (0 bps deposit, 10 bps redemption) or Elevated (300 bps on each as of December 22, 2026), set by operator; the Elevated fees apply whenever no time-limited Regular authorization is active. The issuer targets same-day/T+1 processing, but liquidity, holder limits, pauses and restrictions can extend waits; no binding maximum delay or full stressed redemption capacity is established. The runbook's initial buy/sell allowance is 6 million USDat with a 6 million USDat/day refill, not promised withdrawal capacity. Exact Ethereum Curve trading provides a separate, depth-limited USDC exit; neither route guarantees par or immediate whole-position liquidity.",
   "liveReservesConfig": {
     "adapter": "saturn-susdat",
     "version": 1,
@@ -160,6 +160,18 @@
         {
           "label": "Saturn: live reserves API",
           "url": "https://app.saturn.credit/api/analytics/reserves"
+        }
+      ]
+    },
+    {
+      "type": "warning",
+      "title": "3% fee on deposits and on redemptions",
+      "message": "The sUSDat contract charged 3% on deposits and 3% on processed redemptions on December 23, 2026, while its Elevated market mode was on. The redemption fee is set when a request is processed, not when it is made.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "sUSDat contract on Ethereum",
+          "url": "https://etherscan.io/address/0xd166337499e176bbc38a1fbd113ab144e5bd2df7"
         }
       ]
     }

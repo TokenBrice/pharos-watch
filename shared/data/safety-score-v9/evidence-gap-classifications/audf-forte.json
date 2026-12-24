@@ -1,0 +1,349 @@
+{
+  "entries": [
+    {
+      "_order": 508,
+      "id": "uw-audf-forte-03f5ae6b7660778f",
+      "assetId": "audf-forte",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:5bfd0a7830e7ce008eee2128",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:19:09Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R81)",
+      "sourcesRefs": [
+        "source:830c93c57628a99b719893c7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7a02f3550fb2e4d8c12808f1",
+        "surface:c77888946f427c63629a628e",
+        "surface:cef245f2780fc87ed4020858",
+        "surface:39129828ccaccfb2103d5815",
+        "surface:927e925a5c6a0edee80d1cd9",
+        "surface:33289d5dfcb8c5f2d4ab281e"
+      ],
+      "rationale": "AUDF reserve bank-deposit maximum contractual maturity and whole-position liquidity horizon are not disclosed. Issuer transparency/workflow, August bank reserve audit, complete whitepaper and distributor PDS describe cash backing and conditional redemption but not bank-account term/withdrawal conditions. Open-ended or on-demand holder liabilities do not establish the underlying deposit maturity."
+    },
+    {
+      "_order": 509,
+      "id": "uw-audf-forte-685e460848fb1c64",
+      "assetId": "audf-forte",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:5bfd0a7830e7ce008eee2128",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:19:09Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R81)",
+      "sourcesRefs": [
+        "source:830c93c57628a99b719893c7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7a02f3550fb2e4d8c12808f1",
+        "surface:c77888946f427c63629a628e",
+        "surface:cef245f2780fc87ed4020858",
+        "surface:39129828ccaccfb2103d5815",
+        "surface:927e925a5c6a0edee80d1cd9",
+        "surface:33289d5dfcb8c5f2d4ab281e"
+      ],
+      "rationale": "AUDF reserve bank-deposit maximum contractual maturity and whole-position liquidity horizon are not disclosed. Issuer transparency/workflow, August bank reserve audit, complete whitepaper and distributor PDS describe cash backing and conditional redemption but not bank-account term/withdrawal conditions. Open-ended or on-demand holder liabilities do not establish the underlying deposit maturity."
+    },
+    {
+      "_order": 1460,
+      "id": "ures4-audf-forte-bridge-status-20261021",
+      "assetId": "audf-forte",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-21T13:31:02Z",
+      "reviewer": "URES4 unresolved-evidence research 2026-10-21",
+      "sourcesRefs": [
+        "source:a1f452abcb230c8798947d81",
+        "source:ed27022c6adae20aa9144324"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7a02f3550fb2e4d8c12808f1",
+        "surface:cef245f2780fc87ed4020858",
+        "surface:c77888946f427c63629a628e",
+        "surface:04adb42a91daa2138265b114",
+        "surface:b95fbe2a97c1072d22770cd1",
+        "surface:51271614c2e29a92bce829a6",
+        "surface:39129828ccaccfb2103d5815",
+        "surface:a5dafa45ab25f20e24ef26cd",
+        "surface:d31d162f30db3f414f37980b"
+      ],
+      "rationale": "Issuer publicly lists exact Arc deployment but successful current issuer directory, terms, PDS and transparency disclosures do not close native-versus-bridge liability accounting or a conserving all-route supply partition. Exact explorer proxy/source and token metadata establish identity, not current principals or independent-liability cohort allocation. The bridge-section accounting/classification question is researched non-disclosure; publicly discoverable but unpinned role state, execution closure and incident facts are deliberately not reclassified by this entry."
+    },
+    {
+      "_order": 1461,
+      "id": "ures4-audf-forte-bridge-tier-20261021",
+      "assetId": "audf-forte",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-21T13:31:02Z",
+      "reviewer": "URES4 unresolved-evidence research 2026-10-21",
+      "sourcesRefs": [
+        "source:a1f452abcb230c8798947d81",
+        "source:ed27022c6adae20aa9144324"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7a02f3550fb2e4d8c12808f1",
+        "surface:cef245f2780fc87ed4020858",
+        "surface:c77888946f427c63629a628e",
+        "surface:04adb42a91daa2138265b114",
+        "surface:b95fbe2a97c1072d22770cd1",
+        "surface:51271614c2e29a92bce829a6",
+        "surface:39129828ccaccfb2103d5815",
+        "surface:a5dafa45ab25f20e24ef26cd",
+        "surface:d31d162f30db3f414f37980b"
+      ],
+      "rationale": "The source-designated Arc AUDF deployment remains without issuer-disclosed native/bridge liability classification and without a compatible measured all-route denominator. The current 201000 AUDF explorer total is not a conserving supply-partition certificate and cannot establish the sub-15-percent tier exception. This C applies only to the aggregate tier question, not to current on-chain controller or incident facts."
+    },
+    {
+      "_order": 1817,
+      "id": "rs2017-audf-deployment-controls-20261030",
+      "assetId": "audf-forte",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:16Z",
+      "reviewer": "RS2-017 open-evidence research 2026-10-30",
+      "sourcesRefs": [
+        "source:2faf928e96656b5cf94bab1f",
+        "source:136bc79543fcd34ee612cedc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7a02f3550fb2e4d8c12808f1",
+        "surface:c77888946f427c63629a628e"
+      ],
+      "rationale": "The umbrella deployment-control inventory cannot close: the LayerZero OFT adapter control that covers the five AUDF token routes still lacks an issuer or on-chain published peer/DVN/executor set, rate limit, pause/upgrade authorization, destination-administrator list and deployment-scoped incident disposition. Forte's public transparency surface publishes reserve backing and a 1:1 backing ratio only; it publishes no control register, signing topology, bridge configuration or incident register, and no audit terms covering the adapter. The remaining unresolved authority and economic-semantics facts are therefore researched non-disclosure rather than an untried public surface."
+    },
+    {
+      "_order": 1818,
+      "id": "rs2017-audf-oft-adapter-control-20261030",
+      "assetId": "audf-forte",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:audf-forte:a4c1888199ac9ed64b1f",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:audf-forte:a4c1888199ac9ed64b1f"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:16Z",
+      "reviewer": "RS2-017 open-evidence research 2026-10-30",
+      "sourcesRefs": [
+        "source:2faf928e96656b5cf94bab1f",
+        "source:136bc79543fcd34ee612cedc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7a02f3550fb2e4d8c12808f1",
+        "surface:c77888946f427c63629a628e"
+      ],
+      "rationale": "This control is the AUDF Ethereum StablecoinMintBurnOFTAdapter route entry for the Redbelly deployment. Its compiled semantics stay bounded because the control carries no reviewed execution scope and no independently scoped incident disposition: the issuer publishes no OFT peer map, DVN/executor set, rate limit, pause/upgrade authorization, destination administrator or route incident history. Forte's public transparency material covers reserve backing only (100% AUD, 1:1 backing ratio, third-party reserve reports) and names no bridge control. The datum is recorded as researched non-disclosure; this entry classifies only the bridge control, not the native mint controls held in Mint Authority."
+    },
+    {
+      "_order": 1991,
+      "id": "xnd-20261106-audf-forte-capacity",
+      "assetId": "audf-forte",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:audf-forte:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:debf91eefd1fb77b6ab2ee0e",
+        "source:f82133292cf5845262116069"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:51271614c2e29a92bce829a6",
+        "surface:b95fbe2a97c1072d22770cd1"
+      ],
+      "rationale": "Forte’s terms and current PDS establish the exact AUDF contractual AUD redemption right, conditional on account checks and reserve availability. The published timing is a reasonable period and may be delayed; no quantitative redemption limit, funded facility size or committed completion SLA is disclosed. Reserve objectives are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 563,
+      "id": "source:830c93c57628a99b719893c7",
+      "value": {
+        "url": "https://www.forteaud.com/api/documents/view/audf-reserves-report-august-2026",
+        "observedAt": "2026-10-03T23:10:13Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Auditor opinion, page 2",
+        "excerpt": "We have audited the Australian Dollar (AUD) Reserve bank account held by Forte Securities Australia Pty Ltd",
+        "assertion": "Audit establishes reserve bank cash balance, not the account's demand/term status, maturity maximum or whole-position realization time."
+      }
+    },
+    {
+      "_order": 1727,
+      "id": "source:a1f452abcb230c8798947d81",
+      "value": {
+        "url": "https://www.forteaud.com/",
+        "observedAt": "2026-10-21T13:31:02Z",
+        "datumAsOf": null,
+        "location": "Supported Blockchains",
+        "excerpt": "AUDF is currently available on the Ethereum, Polygon, Base, Redbelly and Arc blockchains.",
+        "assertion": "Arc exact AUDF deployment is positively issuer-designated; current issuer directory and legal/transparency materials do not supply its native/bridge liability accounting classification or a conserving all-route liability partition."
+      }
+    },
+    {
+      "_order": 1728,
+      "id": "source:ed27022c6adae20aa9144324",
+      "value": {
+        "url": "https://explorer.arc.io/api/v2/tokens/0xd2a530170D71a9Cfe1651Fb468E2B98F7Ed7456b",
+        "observedAt": "2026-10-21T13:31:02Z",
+        "datumAsOf": null,
+        "location": "AUDF token metadata and total_supply",
+        "excerpt": "Forte AUD / AUDF; decimals 6; total_supply 201000000000.",
+        "assertion": "Explorer current token identity and a single unpinned total are favorable diagnostic disclosures, but do not establish a compatible all-route independent-liability denominator or a conserving sub-15-percent cohort share; no zero or immateriality inference is made."
+      }
+    },
+    {
+      "_order": 2487,
+      "id": "source:2faf928e96656b5cf94bab1f",
+      "value": {
+        "url": "https://www.forteaud.com/transparency",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "AUDF Transparency page, backing structure",
+        "excerpt": "AUDF is fully backed by Australian Dollar reserves held with regulated financial institutions. 1:1 Correspondence Each AUDF issued corresponds to an equivalent amount of AUD held in reserve. 1:1 Backing Ratio 100% AUD Backed Reconciliation Continuous Basis Institutions Regulated Financial",
+        "assertion": "The issuer's transparency surface publishes reserve backing, backing ratio and reconciliation frequency only; it contains no signing topology, bridge route, adapter control, DVN/peer configuration or incident register."
+      }
+    },
+    {
+      "_order": 2488,
+      "id": "source:136bc79543fcd34ee612cedc",
+      "value": {
+        "url": "https://www.forteaud.com/",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Forte AUD home page, product overview",
+        "excerpt": "AUDF, Australia's digital dollar, is a purpose built payment infrastructure ... Reserves AUDF is backed and fully redeemable for Australia's sovereign currency. Transparent Published third party audit reports of AUDF reserves.",
+        "assertion": "The issuer home page markets payments, accounts and reserve audits; it publishes no controller, bridge-adapter or cross-chain liability disclosure."
+      }
+    },
+    {
+      "_order": 2703,
+      "id": "source:debf91eefd1fb77b6ab2ee0e",
+      "value": {
+        "url": "https://www.forteaud.com/api/documents/view/terms-of-use",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2025-01-15",
+        "location": "Part B, 3.1(b), Issue & Redemptions",
+        "excerpt": "FTS will redeem 1 AUDF for 1 AUD.",
+        "assertion": "Forte Securities appoints FTS for conditional AUDF-to-AUD redemption; reserve equivalence is a contractual condition rather than an executable funding allocation."
+      }
+    },
+    {
+      "_order": 2704,
+      "id": "source:f82133292cf5845262116069",
+      "value": {
+        "url": "https://www.forteaud.com/api/documents/view/product-disclosure-statement",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Redemption risk, page 5",
+        "excerpt": "Your right to redeem 1 AUDF for 1 AUD is contractual, conditional and not guaranteed.",
+        "assertion": "The PDS discloses a conditional redemption claim and possible delays/refusals without an executable amount or completion commitment."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1486,
+      "id": "surface:7a02f3550fb2e4d8c12808f1",
+      "value": "https://www.forteaud.com/"
+    },
+    {
+      "_order": 1487,
+      "id": "surface:c77888946f427c63629a628e",
+      "value": "https://www.forteaud.com/transparency"
+    },
+    {
+      "_order": 1488,
+      "id": "surface:cef245f2780fc87ed4020858",
+      "value": "https://www.forteaud.com/how-audf-works"
+    },
+    {
+      "_order": 1489,
+      "id": "surface:39129828ccaccfb2103d5815",
+      "value": "https://www.forteaud.com/api/documents/view/audf-reserves-report-august-2026"
+    },
+    {
+      "_order": 1490,
+      "id": "surface:927e925a5c6a0edee80d1cd9",
+      "value": "https://static1.squarespace.com/static/6545f5553cf9c3606f20f252/t/65f294b4fb7847349b4aa198/1710396597284/Forte%2BAUDF%2B-%2BWhitepaper%2B14.03.24.pdf"
+    },
+    {
+      "_order": 1491,
+      "id": "surface:33289d5dfcb8c5f2d4ab281e",
+      "value": "https://www.cointree.com/company/pds/audf-pds/"
+    },
+    {
+      "_order": 2916,
+      "id": "surface:04adb42a91daa2138265b114",
+      "value": "https://www.forteaud.com/legal-regulatory"
+    },
+    {
+      "_order": 2917,
+      "id": "surface:b95fbe2a97c1072d22770cd1",
+      "value": "https://www.forteaud.com/api/documents/view/product-disclosure-statement"
+    },
+    {
+      "_order": 2918,
+      "id": "surface:51271614c2e29a92bce829a6",
+      "value": "https://www.forteaud.com/api/documents/view/terms-of-use"
+    },
+    {
+      "_order": 2919,
+      "id": "surface:a5dafa45ab25f20e24ef26cd",
+      "value": "https://explorer.arc.io/api/v2/smart-contracts/0xd2a530170D71a9Cfe1651Fb468E2B98F7Ed7456b"
+    },
+    {
+      "_order": 2920,
+      "id": "surface:d31d162f30db3f414f37980b",
+      "value": "https://explorer.arc.io/api/v2/tokens/0xd2a530170D71a9Cfe1651Fb468E2B98F7Ed7456b"
+    }
+  ]
+}

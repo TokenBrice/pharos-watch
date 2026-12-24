@@ -1,3 +1,4 @@
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 /**
  * B-lane pacing regression coverage: a hot or stalled endpoint must fail over to
  * the alternate URL before any endpoint is retried, and a stalled target may
@@ -41,6 +42,7 @@ function rpcResultHex(value: bigint): string {
 
 function buildAaveReserveDataHex(): string {
   const words = Array.from({ length: 9 }, () => "0".repeat(64));
+  words[0] = uint256Word(1n << 56n);
   words[2] = uint256Word(RAY_FIVE_PERCENT);
   words[8] = ATOKEN_ADDRESS.slice(2).padStart(64, "0");
   return `0x${words.join("")}`;
@@ -69,10 +71,7 @@ function installRpcFetchStub(params: {
     }
     const body = JSON.parse(String(init?.body ?? "{}")) as { params?: Array<{ data?: string }> };
     const callData = body.params?.[0]?.data ?? "";
-    return new Response(
-      JSON.stringify({ jsonrpc: "2.0", id: 1, result: params.resolveResult(callData) }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
+    return jsonResponse({ jsonrpc: "2.0", id: 1, result: params.resolveResult(callData) });
   });
   return { calls, callsByUrl };
 }

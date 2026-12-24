@@ -1,3 +1,7 @@
+import {
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+} from "@shared/lib/safety-score-v9-publication-limits";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import {
   V9PublicationHealthSchema,
@@ -34,6 +38,7 @@ import {
 } from "../report-cards-v9-materialization";
 import { SAFETY_SCORE_V9_CACHE_KEYS, loadSafetyScoreV9PublicationHealth } from "./publication-health";
 import { V9PublicationAttemptSchema, loadSafetyScoreV9FailedPublicationAttempt, type V9PublicationAttempt } from "./publication-attempts";
+import { PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES } from "./publication-dictionary";
 import {
   loadSafetyScoreV9PublicationStoredRow,
   shardSafetyScoreV9PublicationStoredValue,
@@ -77,8 +82,27 @@ async function readSafetyScoreV9PublicationIdentityEnvelope(
 ): Promise<SafetyScoreV9PublicationIdentityRead> {
   throwIfAborted(signal);
   const row = await db
-    .prepare("SELECT json_extract(value, '$.identity') AS publication_identity FROM cache WHERE key = ?")
-    .bind(SAFETY_SCORE_V9_CACHE_KEYS.publication)
+    .prepare(`SELECT CASE WHEN json_valid(value)
+      AND json_type(value, '$.storageSchemaVersion') = 'integer'
+      AND json_extract(value, '$.storageSchemaVersion') = 2
+      AND json_extract(value, '$.kind') = 'safety-score-v9-publication'
+      AND json_extract(value, '$.encoding') = 'gzip-json-dictionary-base64-v1'
+      AND json_type(value, '$.packedBytes') = 'integer'
+      AND json_extract(value, '$.packedBytes') > 0
+      AND json_extract(value, '$.packedBytes') <= ?
+      AND json_type(value, '$.uncompressedBytes') = 'integer'
+      AND json_extract(value, '$.uncompressedBytes') > 0
+      AND json_extract(value, '$.uncompressedBytes') <= ?
+      AND json_type(value, '$.compressedBytes') = 'integer'
+      AND json_extract(value, '$.compressedBytes') > 0
+      AND json_extract(value, '$.compressedBytes') <= ?
+      THEN json_extract(value, '$.identity') END AS publication_identity FROM cache WHERE key = ?`)
+    .bind(
+      PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
+      SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+      SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+      SAFETY_SCORE_V9_CACHE_KEYS.publication,
+    )
     .first<{ publication_identity: string | null }>();
   throwIfAborted(signal);
   if (!row) return { status: "absent" };
@@ -237,6 +261,27 @@ function validatePublicationAttemptInput(
   return attempt;
 }
 
+const MONOTONIC_CACHE_UPSERT_ON_CONFLICT_SQL = `ON CONFLICT(key) DO UPDATE SET
+  value = CASE
+    WHEN cache.updated_at < excluded.updated_at
+      OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
+    THEN excluded.value
+    ELSE NULL
+  END,
+  updated_at = CASE
+    WHEN cache.updated_at < excluded.updated_at
+      OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
+    THEN excluded.updated_at
+    ELSE -1
+  END`;
+
+function prepareMonotonicCacheUpsert(db: D1Database): D1PreparedStatement {
+  return db.prepare(
+    `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+     ${MONOTONIC_CACHE_UPSERT_ON_CONFLICT_SQL}`,
+  );
+}
+
 export async function persistSafetyScoreV9PublicationAttempt(
   db: D1Database,
   input: PersistSafetyScoreV9PublicationAttemptInput,
@@ -265,28 +310,11 @@ export async function persistSafetyScoreV9PublicationAttempt(
   await executeAtomicBatch(
     db,
     [
-      db
-        .prepare(
-          `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
-           ON CONFLICT(key) DO UPDATE SET
-             value = CASE
-               WHEN cache.updated_at < excluded.updated_at
-                 OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
-               THEN excluded.value
-               ELSE NULL
-             END,
-             updated_at = CASE
-               WHEN cache.updated_at < excluded.updated_at
-                 OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
-               THEN excluded.updated_at
-               ELSE -1
-             END`,
-        )
-        .bind(
-          SAFETY_SCORE_V9_CACHE_KEYS.failedPublicationAttempt,
-          attemptValue,
-          input.publicationClockSec,
-        ),
+      prepareMonotonicCacheUpsert(db).bind(
+        SAFETY_SCORE_V9_CACHE_KEYS.failedPublicationAttempt,
+        attemptValue,
+        input.publicationClockSec,
+      ),
     ],
     { signal: input.signal },
   );
@@ -302,19 +330,11 @@ export async function persistSafetyScoreV9Publication(
   if ((input.publicationReplayCaptureValue !== undefined) !== (input.publicationReplayBaseValue !== undefined)) {
     throw new Error("Accepted replay retention requires both base and delta or neither");
   }
-  validatePublicationAttemptInput(input);
+  const attempt = validatePublicationAttemptInput(input);
   const health = V9PublicationHealthSchema.parse(input.publicationHealth);
-  const attempt = V9PublicationAttemptSchema.parse(
-    input.publicationAttempt,
-  );
   if (health.attemptedAtSec !== input.publicationClockSec) {
     throw new Error(
       "Safety Score v9 publication health does not match its attempt clock",
-    );
-  }
-  if (attempt.attemptedAtSec !== input.publicationClockSec) {
-    throw new Error(
-      "Safety Score v9 publication attempt does not match its attempt clock",
     );
   }
   if (
@@ -434,29 +454,22 @@ export async function persistSafetyScoreV9Publication(
       "Stale or conflicting Safety Score v9 publication health update",
     );
   }
-  let priorPublication: Awaited<ReturnType<typeof loadStoredSafetyScoreV9PublicationReference>> = null;
+  const referenceReadStartedAtMs = Date.now();
+  const existingPublication = await loadStoredSafetyScoreV9PublicationReference(db);
+  if (input.work) input.work.persistReferenceReadMs = Date.now() - referenceReadStartedAtMs;
+  const priorPublication = health.status === "current" ? existingPublication : null;
   if (health.status === "current") {
     // Compare the raw row clock so a newer valid publication can replace an
     // older retained payload that the current reader can no longer parse.
-    const referenceReadStartedAtMs = Date.now();
-    const existingPublicationRow = priorPublication = await loadStoredSafetyScoreV9PublicationReference(
-      db,
-    );
-    if (input.work) input.work.persistReferenceReadMs = Date.now() - referenceReadStartedAtMs;
     if (
-      existingPublicationRow !== null &&
-      existingPublicationRow.publishedAtSec > input.publicationClockSec
+      existingPublication !== null &&
+      existingPublication.publishedAtSec > input.publicationClockSec
     ) {
       throw new SafetyScoreV9PublicationConflictError(
         "Stale or conflicting Safety Score v9 publication update",
       );
     }
   } else {
-    const referenceReadStartedAtMs = Date.now();
-    const existingPublication = await loadStoredSafetyScoreV9PublicationReference(
-      db,
-    );
-    if (input.work) input.work.persistReferenceReadMs = Date.now() - referenceReadStartedAtMs;
     const healthMatchesPublication = existingPublication === null
       ? health.acceptedPublicationGenerationId === null &&
         health.acceptedAtSec === null
@@ -470,23 +483,7 @@ export async function persistSafetyScoreV9Publication(
     }
   }
 
-
-  const cacheStatement = db.prepare(
-    `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
-     ON CONFLICT(key) DO UPDATE SET
-       value = CASE
-         WHEN cache.updated_at < excluded.updated_at
-           OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
-         THEN excluded.value
-         ELSE NULL
-       END,
-       updated_at = CASE
-         WHEN cache.updated_at < excluded.updated_at
-           OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
-         THEN excluded.updated_at
-         ELSE -1
-       END`,
-  );
+  const cacheStatement = prepareMonotonicCacheUpsert(db);
   const statements: D1PreparedStatement[] = [];
   let canonicalValue: string | null = null;
   if (publicationValue !== null) {
@@ -505,13 +502,7 @@ export async function persistSafetyScoreV9Publication(
             AND COALESCE(json_extract(value, '$.identity.publicationGenerationId'),
               json_extract(value, '$.publicationGenerationId')) IS ?)
           THEN ? ELSE NULL END, ?)
-        ON CONFLICT(key) DO UPDATE SET
-          value = CASE WHEN cache.updated_at < excluded.updated_at
-            OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
-            THEN excluded.value ELSE NULL END,
-          updated_at = CASE WHEN cache.updated_at < excluded.updated_at
-            OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
-            THEN excluded.updated_at ELSE -1 END`).bind(
+        ${MONOTONIC_CACHE_UPSERT_ON_CONFLICT_SQL}`).bind(
         SAFETY_SCORE_V9_CACHE_KEYS.publication,
         priorPublication?.publishedAtSec ?? null, SAFETY_SCORE_V9_CACHE_KEYS.publication,
         SAFETY_SCORE_V9_CACHE_KEYS.publication, priorPublication?.publishedAtSec ?? null,
@@ -596,19 +587,7 @@ export async function persistSafetyScoreV9Publication(
              END,
              ?
            )
-           ON CONFLICT(key) DO UPDATE SET
-             value = CASE
-               WHEN cache.updated_at < excluded.updated_at
-                 OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
-               THEN excluded.value
-               ELSE NULL
-             END,
-             updated_at = CASE
-               WHEN cache.updated_at < excluded.updated_at
-                 OR (cache.updated_at = excluded.updated_at AND cache.value = excluded.value)
-               THEN excluded.updated_at
-               ELSE -1
-             END`,
+           ${MONOTONIC_CACHE_UPSERT_ON_CONFLICT_SQL}`,
         )
         .bind(
           SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth,

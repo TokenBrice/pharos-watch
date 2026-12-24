@@ -1,0 +1,555 @@
+{
+  "entries": [
+    {
+      "_order": 532,
+      "id": "uw-usdx-axis-62c8e997af7b0333",
+      "assetId": "usdx-axis",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:759596e9092559e34d4fdf8a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:db73e9ed80693b4c91fd2339",
+        "surface:dc1fdb560b054d5ae1a02ddc",
+        "surface:98e9e5aff5dac29998955cfb",
+        "surface:23a597d13acac8d55aa10d9f",
+        "surface:685b9c6acd9b56809a140a1c",
+        "surface:00930866020f987f09dda12b",
+        "surface:f77a70bbd663b6ca9684269e"
+      ],
+      "rationale": "Accountable's dated exchange-reserve and aggregate supply snapshots and the current transparency dashboard are real backing evidence, not a published recurring procedure reconciling every V2/legacy liability, mint/burn movement and offchain issuance ledger on a common clock. Legal terms and the contract audit do not supply that missing procedure/cadence. Preserve reconciliation unknown; do not assert no reconciliation exists."
+    },
+    {
+      "_order": 533,
+      "id": "uw-usdx-axis-b41173b9e6e1a1cb",
+      "assetId": "usdx-axis",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:c8e853c98ec70d22716c60f6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:685b9c6acd9b56809a140a1c",
+        "surface:b7c04d62daf53874abe3c8a7",
+        "surface:db73e9ed80693b4c91fd2339",
+        "surface:98e9e5aff5dac29998955cfb",
+        "surface:02e9faa967c81baee7ca7d46",
+        "surface:017fd7c87e4d7a73a2792b51",
+        "surface:ac9cdc74a9572eb427b139f9",
+        "surface:bd47fbaa81e801ebfdc3662b"
+      ],
+      "rationale": "Issuer terms identify BVI Coordinate Origin and Singapore platform operator Coordinate Labs, but disclose no licence/regulator/activity for either stablecoin claim. Exact-name official-domain searches found no matching disclosure. BVI direct register access failed; that failure is not proof of absence. Reviewed issuer legal/compliance, documentation and transparency surfaces do not establish the exact applicable supervision identity/scope; leave supervision unknown, not none."
+    },
+    {
+      "_order": 973,
+      "id": "uw-usdx-axis-ef4a33124ac4677d",
+      "assetId": "usdx-axis",
+      "scope": {
+        "componentKey": "control:mint-meta:usdx-axis:5eff7a6bd9bd3c5bf8a4",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:39:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane25Nest)",
+      "sourcesRefs": [
+        "source:c44ddad0447b7257bd13ec69",
+        "source:531defb6d63be251b6e247e0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0aac0568ebdf0db5a9dbb389",
+        "surface:577f99d34a9aeccc10001a7e"
+      ],
+      "rationale": "Exact governance-Safe disclosure establishes cold hardware-wallet custody and geographic signer distribution, not an MPC/HSM attestation or independent authorization policy. The prior B classification overstates availability of the required keyCustody datum. Replace it with sourced C; preserve all known authority and quorum facts and the underlying scoped custody questions."
+    },
+    {
+      "_order": 974,
+      "id": "uw-usdx-axis-d0390fac942d6465",
+      "assetId": "usdx-axis",
+      "scope": {
+        "componentKey": "control:mint-meta:usdx-axis:31ba20b1b4bb0d83b120",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:39:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane25Nest)",
+      "sourcesRefs": [
+        "source:c44ddad0447b7257bd13ec69",
+        "source:531defb6d63be251b6e247e0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0aac0568ebdf0db5a9dbb389",
+        "surface:577f99d34a9aeccc10001a7e"
+      ],
+      "rationale": "Exact mint-operator KMS disclosure does not specify a non-exportable asymmetric signing key or signing API, nor attest HSM/MPC residency. Naming AWS KMS alone cannot support the schema’s affirmative custody kinds. The prior B classification overstates availability of the required keyCustody datum. Replace it with sourced C; preserve all known authority and quorum facts and the underlying scoped custody questions."
+    },
+    {
+      "_order": 1429,
+      "id": "l67-usdx-axis-reserve-composition-20261010",
+      "assetId": "usdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:35:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L67USDx)",
+      "sourcesRefs": [
+        "source:279803124fb47a43f30aa166",
+        "source:50ea543d19d42da3872e1177",
+        "source:cb9639b7363f1cb8d393f2a5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6749f5425971c7fa4e794ec3",
+        "surface:23a597d13acac8d55aa10d9f",
+        "surface:577f99d34a9aeccc10001a7e"
+      ],
+      "rationale": "Reviewed issuer asset composition, independent Accountable reporting and the official contract directory. Gross pooled asset categories and a two-chain liability total are public, but complete current composition bound to canonical Ethereum V2 is not disclosed. No constituent identity census or reserve/liability allocation separates the canonical V2 claim from legacy Plasma. Existing manual-review pooled slices are not upgraded to verified full-composition evidence; no percentages or dates are fabricated."
+    },
+    {
+      "_order": 2100,
+      "id": "nd2-20261106-usdx-axis-reserveClassification-1",
+      "assetId": "usdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-residual",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:0c38be9f33a6e5a4813c1dfe",
+        "requiredDatum": "reserveClassification"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:64e5d5b0f7ffe43d381ae2e7",
+        "source:a193886e10e86bb81348744e",
+        "source:7a4ae976dc227e0ef7a42209"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:76feb4f8e0d34a58d4002712",
+        "surface:6749f5425971c7fa4e794ec3",
+        "surface:dc1fdb560b054d5ae1a02ddc"
+      ],
+      "rationale": "The sourceKey axis:transparency:unclassified-residual maps exactly to the captured residual ID. The current API explicitly retains USD 36437443.16650709, 53.06464619623004% of gross backing across 471 assets as unclassified. Dashboard class examples and general backing documents do not identify or classify these residual instruments."
+    },
+    {
+      "_order": 2101,
+      "id": "nd2-20261106-usdx-axis-liquidityHorizon-1",
+      "assetId": "usdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d883ed9add46ddcb2bf49155",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:64e5d5b0f7ffe43d381ae2e7",
+        "source:a193886e10e86bb81348744e",
+        "source:c509b994ae0daf5ced280a5c",
+        "source:7a4ae976dc227e0ef7a42209"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:76feb4f8e0d34a58d4002712",
+        "surface:6749f5425971c7fa4e794ec3",
+        "surface:c944c2af676db448e47504b6",
+        "surface:dc1fdb560b054d5ae1a02ddc"
+      ],
+      "rationale": "The liquid_hedge sourceKey maps to the exact captured exposure. Class amounts and aggregate unwind scenarios do not disclose a current horizon for closing this complete slice, releasing margin and obtaining usable liquidity. The scenario expressly states it is not current available liquidity or an SLA."
+    },
+    {
+      "_order": 2102,
+      "id": "nd2-20261106-usdx-axis-maturityDaysMax-1",
+      "assetId": "usdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:d883ed9add46ddcb2bf49155",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:64e5d5b0f7ffe43d381ae2e7",
+        "source:a193886e10e86bb81348744e",
+        "source:7eb4e36c6556fe0a13b1d501"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:76feb4f8e0d34a58d4002712",
+        "surface:6749f5425971c7fa4e794ec3",
+        "surface:330bab3cf21e50c459755f81"
+      ],
+      "rationale": "The liquid_hedge sourceKey maps to the exact captured exposure. The issuer reports 503 assets with open-ended examples; eligibility rules concern readiness rather than an exhaustive governing maturity envelope. Neither source supplies a hard maximum for the complete class. Spot/perpetual examples cannot prove zero maturity or whole-scope non-applicability."
+    },
+    {
+      "_order": 2103,
+      "id": "nd2-20261106-usdx-axis-liquidityHorizon-2",
+      "assetId": "usdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:2f77ab664f68fdfe0ef0c806",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:64e5d5b0f7ffe43d381ae2e7",
+        "source:a193886e10e86bb81348744e",
+        "source:c509b994ae0daf5ced280a5c",
+        "source:7a4ae976dc227e0ef7a42209"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:76feb4f8e0d34a58d4002712",
+        "surface:6749f5425971c7fa4e794ec3",
+        "surface:c944c2af676db448e47504b6",
+        "surface:dc1fdb560b054d5ae1a02ddc"
+      ],
+      "rationale": "The stablecoins sourceKey maps to the exact captured exposure. Eleven assets and general issuer/redemption look-through are published without a complete roster or horizon covering venue withdrawals and underlying redemptions. Aggregate conditional scenarios cannot establish same-day availability for this slice."
+    },
+    {
+      "_order": 2104,
+      "id": "nd2-20261106-usdx-axis-liquidityHorizon-3",
+      "assetId": "usdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:4355da2fc38e0dfb16d1f08a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:64e5d5b0f7ffe43d381ae2e7",
+        "source:a193886e10e86bb81348744e",
+        "source:c509b994ae0daf5ced280a5c",
+        "source:7a4ae976dc227e0ef7a42209"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:76feb4f8e0d34a58d4002712",
+        "surface:6749f5425971c7fa4e794ec3",
+        "surface:c944c2af676db448e47504b6",
+        "surface:dc1fdb560b054d5ae1a02ddc"
+      ],
+      "rationale": "The staked_lst sourceKey maps to the exact captured exposure. stETH/bnSOL are examples rather than an exhaustive current realization schedule. The issuer does not quantify slice-wide unstaking, sale and custody-release time. The scenario outputs remain explicitly illustrative."
+    },
+    {
+      "_order": 2105,
+      "id": "nd2-20261106-usdx-axis-liquidityHorizon-4",
+      "assetId": "usdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:4965a099d3b6421fcc7170b4",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:64e5d5b0f7ffe43d381ae2e7",
+        "source:a193886e10e86bb81348744e",
+        "source:c509b994ae0daf5ced280a5c",
+        "source:7a4ae976dc227e0ef7a42209"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:76feb4f8e0d34a58d4002712",
+        "surface:6749f5425971c7fa4e794ec3",
+        "surface:c944c2af676db448e47504b6",
+        "surface:dc1fdb560b054d5ae1a02ddc"
+      ],
+      "rationale": "The tbill_rwa sourceKey maps to the exact captured exposure. Three assets are reported; USYC/USDG are named without a complete roster or class-wide availability timetable. The model counts them only after release while supplying no release delay, so it does not resolve the whole slice horizon."
+    },
+    {
+      "_order": 2106,
+      "id": "nd2-20261106-usdx-axis-maturityDaysMax-2",
+      "assetId": "usdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:4965a099d3b6421fcc7170b4",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:64e5d5b0f7ffe43d381ae2e7",
+        "source:a193886e10e86bb81348744e",
+        "source:7eb4e36c6556fe0a13b1d501"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:76feb4f8e0d34a58d4002712",
+        "surface:6749f5425971c7fa4e794ec3",
+        "surface:330bab3cf21e50c459755f81"
+      ],
+      "rationale": "The tbill_rwa sourceKey maps to the exact captured exposure. Three assets and short-duration examples provide no exhaustive roster or numerical maximum covering the entire mixed basket. The public eligibility framework has no maturity covenant; product-specific limits cannot be propagated to this complete exposure."
+    },
+    {
+      "_order": 2107,
+      "id": "nd2-20261106-usdx-axis-liquidityHorizon-5",
+      "assetId": "usdx-axis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:63d6865b7cc75ccc82750318",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:64e5d5b0f7ffe43d381ae2e7",
+        "source:a193886e10e86bb81348744e",
+        "source:c509b994ae0daf5ced280a5c",
+        "source:7a4ae976dc227e0ef7a42209"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:76feb4f8e0d34a58d4002712",
+        "surface:6749f5425971c7fa4e794ec3",
+        "surface:c944c2af676db448e47504b6",
+        "surface:dc1fdb560b054d5ae1a02ddc"
+      ],
+      "rationale": "The cash_fiat sourceKey maps to the exact captured exposure. Four assets and currency/account examples provide no withdrawal restrictions, settlement calendars, FX timing or class-wide horizon. Settlement-dependent illustrative scenarios do not establish the slice availability."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 586,
+      "id": "source:759596e9092559e34d4fdf8a",
+      "value": {
+        "url": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md",
+        "observedAt": "2026-10-03T23:03:17Z",
+        "datumAsOf": null,
+        "location": "Offchain backing evidence and How to evaluate transparency",
+        "excerpt": "reconciliation between reserves, liabilities, and USDx supply.",
+        "assertion": "The issuer names the required reconciliation evidence but publishes no whole-issuance-ledger procedure and recurring cadence."
+      }
+    },
+    {
+      "_order": 1030,
+      "id": "source:c44ddad0447b7257bd13ec69",
+      "value": {
+        "url": "https://docs.axis.to/backing-reserves-and-transparency/security.md",
+        "observedAt": "2026-10-09T10:39:03Z",
+        "datumAsOf": null,
+        "location": "Key management",
+        "excerpt": "Key material is managed with AWS KMS. Multisig signer keys are held in cold storage on hardware wallets.",
+        "assertion": "Hardware wallets and a KMS product name do not establish the exact-controller MPC or HSM signing-key custody attestation required by the authored schema."
+      }
+    },
+    {
+      "_order": 1031,
+      "id": "source:531defb6d63be251b6e247e0",
+      "value": {
+        "url": "https://docs.axis.to/reference/contract-addresses.md",
+        "observedAt": "2026-10-09T10:39:03Z",
+        "datumAsOf": null,
+        "location": "Governance, upgrade authority & operators",
+        "excerpt": "Mint operator: Settles signed mint orders (KMS-secured)",
+        "assertion": "The roster binds the mint operator to 0xdeca86926d2aec9c3b0eeeb54aacfde6d0249370 and the governance Safe to 0xdeb538917b1c1ae6b81550a6c42a66d818cc6d6d; it does not specify HSM key residency, KMS Sign or independent authorization policy."
+      }
+    },
+    {
+      "_order": 1660,
+      "id": "source:279803124fb47a43f30aa166",
+      "value": {
+        "url": "https://app.axis.to/transparency?tab=asset-composition",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": "2026-10-10",
+        "location": "Asset composition / Reporting Basis",
+        "excerpt": "Share of gross backing assets at the reporting date. Asset form is shown before hedge offsets; this is not a delta-adjusted or net-risk view.",
+        "assertion": "The October 10 dashboard publishes pooled gross asset forms, not an exact canonical Ethereum V2 reserve/liability partition. The category examples do not identify every holding, obligor or dependency."
+      }
+    },
+    {
+      "_order": 1661,
+      "id": "source:50ea543d19d42da3872e1177",
+      "value": {
+        "url": "https://axis.accountable.capital:8443/dashboard",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": "2026-10-10",
+        "location": "data.reserves.supply_split / reserves_split",
+        "excerpt": "Ethereum 63734673.11; Plasma 12.41; Exchange 5d87f4b7 and other anonymized venue buckets.",
+        "assertion": "The report combines Ethereum and legacy Plasma liabilities and groups backing by anonymous venues. No allocation of backing to the exact canonical V2 liability book is disclosed."
+      }
+    },
+    {
+      "_order": 1662,
+      "id": "source:cb9639b7363f1cb8d393f2a5",
+      "value": {
+        "url": "https://docs.axis.to/reference/contract-addresses.md",
+        "observedAt": "2026-10-10T23:35:34Z",
+        "datumAsOf": null,
+        "location": "Ethereum Mainnet: Canonical V2 / Legacy V1 Plasma",
+        "excerpt": "V2 is the canonical deployment of USDx on Ethereum. Legacy: V1 on Plasma, private beta.",
+        "assertion": "The catalogued claim is Ethereum V2 0xa1fa7777974312f7d801a8880714a218f76233f8; the separate Plasma legacy claim cannot silently be treated as the same liability book."
+      }
+    },
+    {
+      "_order": 2985,
+      "id": "source:64e5d5b0f7ffe43d381ae2e7",
+      "value": {
+        "url": "https://transparency-api.axis.to/dashboard?reserves_period=max&performance_period=max",
+        "observedAt": "2026-11-06T21:00:25Z",
+        "datumAsOf": "2026-11-06",
+        "location": "overview.last_updated and dashboard_details.asset_classes",
+        "excerpt": "\"asset_count\":471",
+        "assertion": "The issuer snapshot at 2026-11-06T09:31:29.785Z publishes five class totals and an explicit residual of 53.06464619623004%, USD 36437443.16650709 across 471 assets; class-level liquidation timetables and maturity maxima are absent."
+      }
+    },
+    {
+      "_order": 2986,
+      "id": "source:a193886e10e86bb81348744e",
+      "value": {
+        "url": "https://app.axis.to/transparency?tab=asset-composition",
+        "observedAt": "2026-11-06T21:00:24Z",
+        "datumAsOf": "2026-11-06",
+        "location": "Asset composition, Economic asset class and Reporting Basis",
+        "excerpt": "approved liquid assets",
+        "assertion": "The November 6 dashboard supplies class examples without exhaustive constituent identities, class-wide liquidation deadlines or numerical maturity ceilings."
+      }
+    },
+    {
+      "_order": 2987,
+      "id": "source:7a4ae976dc227e0ef7a42209",
+      "value": {
+        "url": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md",
+        "observedAt": "2026-11-06T21:00:24Z",
+        "datumAsOf": null,
+        "location": "Offchain backing evidence",
+        "excerpt": "whether every asset can be returned within a particular redemption window",
+        "assertion": "The issuer identifies asset returnability within a window as requiring offchain evidence without publishing the window for these classes."
+      }
+    },
+    {
+      "_order": 2988,
+      "id": "source:c509b994ae0daf5ced280a5c",
+      "value": {
+        "url": "https://app.axis.to/transparency?tab=liquidity-scenarios",
+        "observedAt": "2026-11-06T21:00:24Z",
+        "datumAsOf": "2026-11-06",
+        "location": "Illustrative liquidity model, Coverage and Collateral",
+        "excerpt": "not current available liquidity",
+        "assertion": "The November 6 outputs are explicitly illustrative and dependent on depth, margin release, settlement and capacity; USYC/USDG count only after release without a published release duration."
+      }
+    },
+    {
+      "_order": 2989,
+      "id": "source:7eb4e36c6556fe0a13b1d501",
+      "value": {
+        "url": "https://docs.axis.to/risk/asset-selection.md",
+        "observedAt": "2026-11-06T21:00:24Z",
+        "datumAsOf": null,
+        "location": "Readiness, Economics and Evidence and ongoing checks",
+        "excerpt": "documented volume and funding behavior",
+        "assertion": "The eligibility framework describes hedge readiness, liquidity and monitoring without an exhaustive current instrument roster or binding hard maximum maturity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1546,
+      "id": "surface:dc1fdb560b054d5ae1a02ddc",
+      "value": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+    },
+    {
+      "_order": 1548,
+      "id": "surface:23a597d13acac8d55aa10d9f",
+      "value": "https://axis.accountable.capital:8443/dashboard"
+    },
+    {
+      "_order": 1550,
+      "id": "surface:00930866020f987f09dda12b",
+      "value": "https://www.openzeppelin.com/news/axis-coordinate-v2-contracts-audit"
+    },
+    {
+      "_order": 1551,
+      "id": "surface:f77a70bbd663b6ca9684269e",
+      "value": "https://etherscan.io/address/0xa1fa7777974312f7d801a8880714a218f76233f8"
+    },
+    {
+      "_order": 2870,
+      "id": "surface:6749f5425971c7fa4e794ec3",
+      "value": "https://app.axis.to/transparency?tab=asset-composition"
+    },
+    {
+      "_order": 3641,
+      "id": "surface:76feb4f8e0d34a58d4002712",
+      "value": "https://transparency-api.axis.to/dashboard?reserves_period=max&performance_period=max"
+    },
+    {
+      "_order": 3642,
+      "id": "surface:c944c2af676db448e47504b6",
+      "value": "https://app.axis.to/transparency?tab=liquidity-scenarios"
+    },
+    {
+      "_order": 3643,
+      "id": "surface:330bab3cf21e50c459755f81",
+      "value": "https://docs.axis.to/risk/asset-selection.md"
+    }
+  ]
+}

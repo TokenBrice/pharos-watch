@@ -1,0 +1,49 @@
+{
+  "overlays": [
+    {
+      "_order": 111,
+      "assetId": "eusd-electronic-usd",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "EUSD Reserve Protocol deployment and basket overview",
+          "url": "https://app.reserve.org/ethereum/token/0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f/overview"
+        },
+        {
+          "label": "EUSD RToken verified proxy contract",
+          "url": "https://etherscan.io/address/0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f#readProxyContract"
+        },
+        {
+          "label": "EUSD Main verified proxy contract",
+          "url": "https://etherscan.io/address/0x7697ae4def3c3cd52493ba3a6f57fc6d8c59108a#readProxyContract"
+        },
+        {
+          "label": "EUSD BasketHandler verified proxy contract",
+          "url": "https://etherscan.io/address/0x6d309297dddfea104a6e89a132e2f05ce3828e07#readProxyContract"
+        },
+        {
+          "label": "Pinned Reserve Protocol RToken issuance and redemption implementation",
+          "url": "https://github.com/reserve-protocol/protocol/blob/879b0e955de3aa82b5b9f06c532429087ce7feea/contracts/p1/RToken.sol#L88-L229"
+        },
+        {
+          "label": "Pinned Reserve Protocol BasketHandler fullyCollateralized implementation",
+          "url": "https://github.com/reserve-protocol/protocol/blob/879b0e955de3aa82b5b9f06c532429087ce7feea/contracts/p1/BasketHandler.sol#L310-L315"
+        }
+      ],
+      "notes": "Reviewed again 2026-08-08; the exact assurance measurement remains pinned to finalized Ethereum block 25540146. At that block EUSD totalSupply and basketsNeeded were both 23,249,398.342590277208124074 basket units, BasketHandler.basketsHeldBy(backingManager).bottom was 23,298,730.548920955515233985, the conservative coverage ratio was 1.002121870235, and fullyCollateralized() returned true. That same-block assets-and-liabilities reconciliation plus pinned verified implementation supports adequate assurance. The prior unavailable dispositions for claim and custody are corrected: the pinned RToken implementation technically enforces issuance against the current basket and permissionless redemption for basket collateral held by the BackingManager, while the Reserve deployment and verified BasketHandler expose the active Aave/Compound basket and its governance-controlled replacement path. These features support limited claim/segregation and custody continuity because they are technically verifiable on-chain, but no legal holder trust/insolvency priority, independent custody agreement, or operational successor-service commitment was found. The runtime fiat-cash archetype is unusual but consistent with the repository's expanded shared-reserve-inventory definition; no archetype change is proposed.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

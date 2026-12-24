@@ -2,7 +2,7 @@
   "id": "senpathusd-sentora",
   "name": "Sentora pathUSD",
   "symbol": "senpathUSD",
-  "oneLiner": "senpathUSD is Sentora's pathUSD vault on Tempo; shares hold idle pathUSD and cbBTC-backed lending positions, redeemable as liquidity allows.",
+  "oneLiner": "senpathUSD is Sentora's pathUSD vault on Tempo, renamed \"(Deprecated)\" on chain; shares hold idle pathUSD and cbBTC-backed lending positions.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",

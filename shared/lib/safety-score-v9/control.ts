@@ -253,10 +253,30 @@ export function evaluateV9EconomicControl(args: EvaluateV9EconomicControlArgs): 
   };
 }
 
+function controlSharePct(
+  assetId: string,
+  control: Pick<V9DeploymentControlFactV2, "materialSupplyShare">,
+): number | null {
+  return control.materialSupplyShare === null
+    ? null
+    : v9StructuralSignalSharePct(assetId, "structuralSignals[*].materialSharePct", control.materialSupplyShare);
+}
+
 function evaluateControlInventory(context: ControlEvaluationContext): void {
   const { facts, unresolvedCohortShare, unresolvedCohortControlKeys, unresolvedFullCeilingShareThreshold, materialShareThreshold,
     controlBinding, addReason, addStructuralFailure } = context;
   const controls = facts.controls;
+  const addActiveIncident = (control: V9DeploymentControlFactV2, binding: boolean): void => {
+    addStructuralFailure({
+      kind: "active-control-incident",
+      severity: "critical",
+      binding,
+      reason: "A reviewed economic control has an active compromise incident.",
+      materialSharePct: controlSharePct(facts.assetId, control),
+      controlKeys: [control.controlKey],
+      failureDomains: control.failureDomains,
+    });
+  };
   if (facts.controlStatus.applicability.state === "unresolved") {
     addReason("unresolved-control-identity", "local-component", "controls");
   } else if (
@@ -300,22 +320,7 @@ function evaluateControlInventory(context: ControlEvaluationContext): void {
       if (binding) addReason(mappedControlStatusReason(control), pathKind, path, control.controlKey);
       if (control.incidentState === "active") {
         // Independently evidenced active compromise survives incomplete, stale, future, or lapsed control review.
-        addStructuralFailure({
-          kind: "active-control-incident",
-          severity: "critical",
-          binding,
-          reason: "A reviewed economic control has an active compromise incident.",
-          materialSharePct:
-            control.materialSupplyShare === null
-              ? null
-              : v9StructuralSignalSharePct(
-                  facts.assetId,
-                  "structuralSignals[*].materialSharePct",
-                  control.materialSupplyShare,
-                ),
-          controlKeys: [control.controlKey],
-          failureDomains: control.failureDomains,
-        });
+        addActiveIncident(control, binding);
       }
       continue;
     }
@@ -333,22 +338,7 @@ function evaluateControlInventory(context: ControlEvaluationContext): void {
     if (binding && control.incidentState === "unknown") {
       addReason("unresolved-control-identity", "local-component", `${path}:incident`, control.controlKey);
     } else if (control.incidentState === "active") {
-      addStructuralFailure({
-        kind: "active-control-incident",
-        severity: "critical",
-        binding,
-        reason: "A reviewed economic control has an active compromise incident.",
-        materialSharePct:
-          control.materialSupplyShare === null
-            ? null
-            : v9StructuralSignalSharePct(
-                facts.assetId,
-                "structuralSignals[*].materialSharePct",
-                control.materialSupplyShare,
-              ),
-        controlKeys: [control.controlKey],
-        failureDomains: control.failureDomains,
-      });
+      addActiveIncident(control, binding);
     }
     if (
       control.economicLossScope === "deployment" &&
@@ -424,8 +414,7 @@ function evaluateMintPhase(context: ControlEvaluationContext): void {
         reason: control.incidentState === "active"
           ? "An economically effective authority is under an active incident."
           : "An economically effective authority has unbounded power over the holder claim.",
-        materialSharePct: control.materialSupplyShare === null ? null : v9StructuralSignalSharePct(
-          facts.assetId, "structuralSignals[*].materialSharePct", control.materialSupplyShare),
+        materialSharePct: controlSharePct(facts.assetId, control),
         controlKeys: [control.controlKey], failureDomains: canonicalDomains(control.failureDomains),
       });
     }
@@ -748,14 +737,7 @@ function evaluateBridgePhase(context: ControlEvaluationContext): void {
           ),
           binding,
           reason: `Bridge control topology is ${route.tier}.`,
-          materialSharePct:
-            control.materialSupplyShare === null
-              ? null
-              : v9StructuralSignalSharePct(
-                  facts.assetId,
-                  "structuralSignals[*].materialSharePct",
-                  control.materialSupplyShare,
-                ),
+          materialSharePct: controlSharePct(facts.assetId, control),
           controlKeys: [control.controlKey],
           failureDomains: control.failureDomains,
         });

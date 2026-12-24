@@ -1,0 +1,411 @@
+{
+  "entries": [
+    {
+      "_order": 43,
+      "id": "uw-cgo-comtech-4a7edd5947a14d81",
+      "assetId": "cgo-comtech",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R35)",
+      "sourcesRefs": [
+        "source:00c36cc99b6b897fc667acde",
+        "source:87718fb8eb679689888cd8ad"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c09be3dc7b6ac0b7945e39f9",
+        "surface:a4a8e94b25e85f5d666a1a85",
+        "surface:8abe93c77230a0c611aa579f",
+        "surface:85441b3d965b7d7bb3fc9451",
+        "surface:21b7cd2b3da189a02bd7dcd4",
+        "surface:fc4dcfa3f2978d53b5854de3",
+        "surface:9aaa1d737a45059d99fbc467",
+        "surface:af778e873e548c654460af71"
+      ],
+      "rationale": "The exact recurring whole-supply CGO token-liability versus physical-bar/custody reconciliation and cadence remain undisclosed. Bar/warrant maker-checker mint logic, periodic custodian stock confirmations and security audit scope are disclosed but do not reconcile all token liabilities, interim unbacked allowances, custody movements and participating financed gold on a common clock."
+    },
+    {
+      "_order": 44,
+      "id": "uw-cgo-comtech-ea72e4c95841a85b",
+      "assetId": "cgo-comtech",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R35)",
+      "sourcesRefs": [
+        "source:6c28a196de6814135cc3e5e2",
+        "source:1e8694cba4cc05349455fc76"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c09be3dc7b6ac0b7945e39f9",
+        "surface:a4a8e94b25e85f5d666a1a85",
+        "surface:8abe93c77230a0c611aa579f",
+        "surface:85441b3d965b7d7bb3fc9451",
+        "surface:21b7cd2b3da189a02bd7dcd4",
+        "surface:fc4dcfa3f2978d53b5854de3",
+        "surface:9aaa1d737a45059d99fbc467",
+        "surface:af778e873e548c654460af71"
+      ],
+      "rationale": "No current dated, scoped whole-CGO reserve composition/denominator is disclosed. Both issuer domains were checked: old domain redirects to cgold, whose archive ends March 2025; a located February 2026 39kg stock report is also stale. Current undated 3,000g webpage, historical stock confirmations and 100%-gold legal terms cannot truthfully renew measured allocation/report dates or establish the current matching token backing book."
+    },
+    {
+      "_order": 45,
+      "id": "uw-cgo-comtech-26fa640277eaf355",
+      "assetId": "cgo-comtech",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:physical-to-usd:cgo-comtech"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R35)",
+      "sourcesRefs": [
+        "source:f16a23c14ae9dd94d189939c",
+        "source:c0b7ca0208a3cc71dcff766d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c09be3dc7b6ac0b7945e39f9",
+        "surface:a4a8e94b25e85f5d666a1a85",
+        "surface:8abe93c77230a0c611aa579f",
+        "surface:85441b3d965b7d7bb3fc9451",
+        "surface:21b7cd2b3da189a02bd7dcd4",
+        "surface:fc4dcfa3f2978d53b5854de3",
+        "surface:9aaa1d737a45059d99fbc467",
+        "surface:af778e873e548c654460af71"
+      ],
+      "rationale": "Neither a maximum physical gold release/delivery settlement nor an end-to-end physical-to-spendable-USD maximum is published. Terms/FAQ describe collection, delivery tracking and app sale proceeds into a platform account, but omit maximum issuer release and the bank cash-out endpoint/time. Physical possession or platform credit is not spendable USD; no typical time or invented calendar SLA is supplied."
+    },
+    {
+      "_order": 46,
+      "id": "uw-cgo-comtech-6d85a5f4080bd1e8",
+      "assetId": "cgo-comtech",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:cgo-comtech:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R35)",
+      "sourcesRefs": [
+        "source:f16a23c14ae9dd94d189939c",
+        "source:c0b7ca0208a3cc71dcff766d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c09be3dc7b6ac0b7945e39f9",
+        "surface:a4a8e94b25e85f5d666a1a85",
+        "surface:8abe93c77230a0c611aa579f",
+        "surface:85441b3d965b7d7bb3fc9451",
+        "surface:21b7cd2b3da189a02bd7dcd4",
+        "surface:fc4dcfa3f2978d53b5854de3",
+        "surface:9aaa1d737a45059d99fbc467",
+        "surface:af778e873e548c654460af71"
+      ],
+      "rationale": "Neither a maximum physical gold release/delivery settlement nor an end-to-end physical-to-spendable-USD maximum is published. Terms/FAQ describe collection, delivery tracking and app sale proceeds into a platform account, but omit maximum issuer release and the bank cash-out endpoint/time. Physical possession or platform credit is not spendable USD; no typical time or invented calendar SLA is supplied."
+    },
+    {
+      "_order": 1176,
+      "id": "campaign-lane20last-cgo-comtech-physical-to-usd-output",
+      "assetId": "cgo-comtech",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:physical-to-usd:cgo-comtech",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane20Last)",
+      "sourcesRefs": [
+        "source:3e1b3b0eceeffa93b03f966c",
+        "source:674b215ae4340e34f25a9670"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc4dcfa3f2978d53b5854de3",
+        "surface:21b7cd2b3da189a02bd7dcd4"
+      ],
+      "rationale": "The exact modelled physical-to-USD route requires final same-notional USD output valuation, not merely gold-unit identity or a spot-price multiplication. Governing release/sale terms and the full FAQ disclose physical bars, platform-account funds, app quotes and additional charges but no complete public executable net-spendable-USD amount at the retained requested notional. Existing model rejection physical-final-settlement-missing and separate settlement C remain intact. This output-specific C does not imply zero output, zero capacity, USD-at-par or total exit failure."
+    },
+    {
+      "_order": 2206,
+      "id": "cgo-comtech-offchain-issuer-exit-cost-20261124",
+      "assetId": "cgo-comtech",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:cgo-comtech:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:ae77d7550684f4484db99f0f",
+        "source:058714aa7c40ed559164972a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e725d9d0bb0c5bbd48255ac7",
+        "surface:b978cbb33c47e68a6b7f16d9",
+        "surface:fc4dcfa3f2978d53b5854de3",
+        "surface:dc121f9d0d9f10c263da1e95"
+      ],
+      "rationale": "No complete numeric all-in redemption cost ceiling is publicly disclosed for the ComTech Gold (CGO) offchain-issuer redemption route. Governing Terms and Conditions (Clauses 8.2, 11.1, 11.4) charge creation/redemption, transfer, delivery, storage/vault/insurance, and facilitation fees referencing https://www.comtechgold.com/fee-structure.html (which serves only an empty 1,832-byte SPA shell with no fee table) and reserve unilateral fee increases at any time. ComTech_Gold_FAQ_Final.pdf likewise confirms unpriced making and delivery charges varying by weight/design, unpriced post-24-month storage fees, and an unquantified 'nominal commission' embedded in live app sell quotes."
+    },
+    {
+      "_order": 2207,
+      "id": "cgo-comtech-offchain-issuer-exit-output-20261124",
+      "assetId": "cgo-comtech",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:cgo-comtech:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:75346430a5547ce4342eeab5",
+        "source:bb1645677070938af5de99e9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e725d9d0bb0c5bbd48255ac7",
+        "surface:b978cbb33c47e68a6b7f16d9",
+        "surface:fc4dcfa3f2978d53b5854de3"
+      ],
+      "rationale": "No public executable same-notional USD output valuation is disclosed for the ComTech Gold (CGO) offchain-issuer redemption route. Governing Terms (Clauses 7.8, 8.1-8.2) and ComTech_Gold_FAQ_Final.pdf deliver physical gold (1 kg bars in-vault or 10 g+ coins net of unpriced making/delivery charges) or credit Trading Platform account proceeds from a live in-app sell quote net of an undisclosed nominal commission, without establishing a public executable net-spendable-USD payout amount at the requested notional. Mirrors the already-admitted sibling physical-to-usd output cause-C row (campaign-lane20last-cgo-comtech-physical-to-usd-output)."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 64,
+      "id": "source:00c36cc99b6b897fc667acde",
+      "value": {
+        "url": "https://cgold.ae/assets/pdf/Terms_and_Conditions.pdf",
+        "observedAt": "2026-10-03T22:54:28Z",
+        "datumAsOf": "2022-08-23",
+        "location": "Storage section, PDF p.7",
+        "excerpt": "The Digital Gold Holder shall provide a periodic statement from the custodian of the Gold Reserves showing the details of the Gold reserves in the Vault.",
+        "assertion": "Periodic gold-stock statement disclosure does not specify complete CGO supply-to-physical-reserve reconciliation, scope or cadence."
+      }
+    },
+    {
+      "_order": 65,
+      "id": "source:87718fb8eb679689888cd8ad",
+      "value": {
+        "url": "https://comtechgold.com/assets/pdf/ComtechGold_New_Audit.pdf",
+        "observedAt": "2026-10-03T22:54:28Z",
+        "datumAsOf": "2023-10-06",
+        "location": "Audit information, PDF p.2",
+        "excerpt": "CGOController.sol, Goldtoken.sol",
+        "assertion": "CGOController/Goldtoken code audit proves issuer mint workflow, not offchain financial backing reconciliation."
+      }
+    },
+    {
+      "_order": 66,
+      "id": "source:6c28a196de6814135cc3e5e2",
+      "value": {
+        "url": "https://comtechgold.com/assets/pdf/ComTech%20FZCO%20-%20Gold%20Stock%20as%20on%2026th%20February%202026.pdf",
+        "observedAt": "2026-10-03T22:54:28Z",
+        "datumAsOf": "2026-02-26",
+        "location": "Gold Stock confirmation",
+        "excerpt": "This is to confirm that the Gold Stock as on 26th February 2026 with ComTech FZCO is the total of 39 x 1 kgs of gold.",
+        "assertion": "Located 2026 stock confirmation is historical, not a current within-window whole-CGO reserve checkpoint."
+      }
+    },
+    {
+      "_order": 67,
+      "id": "source:1e8694cba4cc05349455fc76",
+      "value": {
+        "url": "https://cgold.ae/Digitalgold",
+        "observedAt": "2026-10-03T22:54:28Z",
+        "datumAsOf": null,
+        "location": "Transparency current gold supply",
+        "excerpt": "CURRENT GOLD SUPPLY",
+        "assertion": "Current webpage shows 3,000 grams but no checkpoint date, complete bar roster or matching scoped token-liability reconciliation."
+      }
+    },
+    {
+      "_order": 68,
+      "id": "source:f16a23c14ae9dd94d189939c",
+      "value": {
+        "url": "https://cgold.ae/assets/pdf/Terms_and_Conditions.pdf",
+        "observedAt": "2026-10-03T22:54:28Z",
+        "datumAsOf": "2022-08-23",
+        "location": "Clause 8.2, PDF p.8",
+        "excerpt": "The Digitization Entity shall procure the release of the underlying Gold Reserves of the Redeemed Digital Gold Units",
+        "assertion": "Physical release/collection is promised without a maximum release/delivery or final spendable-USD settlement time."
+      }
+    },
+    {
+      "_order": 69,
+      "id": "source:c0b7ca0208a3cc71dcff766d",
+      "value": {
+        "url": "https://cgold.ae/assets/pdf/ComTech_Gold_FAQ_Final.pdf",
+        "observedAt": "2026-10-03T22:54:28Z",
+        "datumAsOf": null,
+        "location": "How can I withdraw my gold?, PDF pp.3-4",
+        "excerpt": "The delivery can be tracked at any time by logging into your ComTech Gold wallet account.",
+        "assertion": "Tracking and delivery geography are specified but no delivery maximum or bank/spendable USD completion SLA is supplied."
+      }
+    },
+    {
+      "_order": 1240,
+      "id": "source:3e1b3b0eceeffa93b03f966c",
+      "value": {
+        "url": "https://cgold.ae/assets/pdf/Terms_and_Conditions.pdf",
+        "observedAt": "2026-10-09T10:37:30Z",
+        "datumAsOf": "2022-08-23",
+        "location": "Clauses 7.8 and 8.1-8.2, PDF p.8",
+        "excerpt": "such sale shall be completed upon the execution of the trade and receipt of funds into its account with the Trading Platform.",
+        "assertion": "Platform-account proceeds and physical gold release are described, but no same-notional final spendable-USD output amount or priced physical-to-USD execution guarantee is established."
+      }
+    },
+    {
+      "_order": 1241,
+      "id": "source:674b215ae4340e34f25a9670",
+      "value": {
+        "url": "https://cgold.ae/assets/pdf/ComTech_Gold_FAQ_Final.pdf",
+        "observedAt": "2026-10-09T10:37:30Z",
+        "datumAsOf": null,
+        "location": "How do I sell my gold?; At what price is gold sold/bought?, PDF p.2; How can I withdraw my gold?, PDF pp.3-4",
+        "excerpt": "ComTech Gold provides a sell price quote on their ComTech Gold app during international market hours",
+        "assertion": "The public FAQ defers an executable sale price to the app and requires extra making/delivery charges; it supplies no public all-in same-notional net-USD valuation."
+      }
+    },
+    {
+      "_order": 3130,
+      "id": "source:ae77d7550684f4484db99f0f",
+      "value": {
+        "url": "https://comtechgold.com/assets/pdf/Terms_and_Conditions.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Terms and Conditions — Clauses 8.2, 11.1, and 11.4 (pages 7-8)",
+        "excerpt": "release of the underlying Gold Reserves of the Redeemed Digital Gold Units (\"Redeemed Gold Bars\"), less applicable fees, and to procure Your collection of the Redeemed Gold Bars in person in the Vault or request delivery of the Commodity to You at Your own cost and expense ... 11.1 The Digitization Entity will be entitled to (\"Charge Fees\") as set out in [● https://www.comtechgold.com/fee-structure.html . These fees: 11.1.1 Fees on Creation or Redemption ... 11.1.5 Delivery fees for Redeemed Gold Bars; 11.1.6 Storage fees ... 11.4 The Digitization Entity reserves the right to change or modify its fee structure or increase any of the fees at any time and from time to time.",
+        "assertion": "Governing Terms impose creation/redemption, delivery, storage, and facilitation fees via an unpopulated fee-structure.html reference (which serves only a 1,832-byte SPA shell) and reserve unilateral fee increases at any time without a published numeric ceiling."
+      }
+    },
+    {
+      "_order": 3131,
+      "id": "source:058714aa7c40ed559164972a",
+      "value": {
+        "url": "https://comtechgold.com/assets/pdf/ComTech_Gold_FAQ_Final.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "ComTech Gold FAQ — 'At what price is gold sold/ bought from customers?', storage duration, and 'How can I withdraw my gold?' (pages 2-3)",
+        "excerpt": "ComTech Gold will publish a live buy-sell quote for you which will be derived from the same plus a nominal commission to cover operating costs. ... The custody shall be without charge for the first 24 months, and thereafter, will continue to be stored by ComTech Gold for a nominal fee to cover storage costs. ... Each physical delivery option will have different making charges, based on the weight and design of the coin. You must confirm the transaction by paying the additional making and delivery charge.",
+        "assertion": "FAQ confirms unpriced making charges, delivery charges, post-24-month nominal storage fees, and a live sell-quote nominal commission without publishing a numeric schedule or maximum bps ceiling."
+      }
+    },
+    {
+      "_order": 3132,
+      "id": "source:75346430a5547ce4342eeab5",
+      "value": {
+        "url": "https://comtechgold.com/assets/pdf/Terms_and_Conditions.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Terms and Conditions — Clauses 7.8, 8.1, and 8.2 (pages 6-7)",
+        "excerpt": "7.8 The seller of the Digital Gold by way of placing a sale order on the Trading platform serves as an offer notice the Digitalization entity to sell its physical gold in the form of Digital Gold units and such sale shall be completed upon the execution of the trade and receipt of funds into its account with the Trading Platform. ... 8.1 You may instruct the Digitization Entity to convert Digital Gold to physical gold from the Gold Reserves of a minimum quantity of one kilogram and in further denominations of one kilogram each ... 8.2 procure Your collection of the Redeemed Gold Bars in person in the Vault or request delivery of the Commodity to You at Your own cost and expense",
+        "assertion": "Governing Terms provide physical 1 kg gold bar vault release/delivery (net of unpriced fees) or Trading Platform account proceeds on a sell order, with no published same-notional executable spendable-USD payout valuation."
+      }
+    },
+    {
+      "_order": 3133,
+      "id": "source:bb1645677070938af5de99e9",
+      "value": {
+        "url": "https://comtechgold.com/assets/pdf/ComTech_Gold_FAQ_Final.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "ComTech Gold FAQ — 'How do I sell my gold?' and 'How can I withdraw my gold?' (pages 2-3)",
+        "excerpt": "ComTech Gold provides a sell price quote on their ComTech Gold app during international market hours ... The ComTech Digital Gold price is pegged to International Gold Price and ComTech Gold will publish a live buy-sell quote for you which will be derived from the same plus a nominal commission to cover operating costs. ... You can request delivery for all or part of your gold holding, starting from 10 gm",
+        "assertion": "FAQ describes live in-app sell quotes (with an undisclosed nominal commission and no published bank-withdrawal USD conversion terms) and physical gold coin delivery, publishing no executable same-notional USD output valuation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 106,
+      "id": "surface:c09be3dc7b6ac0b7945e39f9",
+      "value": "https://cgold.ae/Digitalgold"
+    },
+    {
+      "_order": 107,
+      "id": "surface:a4a8e94b25e85f5d666a1a85",
+      "value": "https://cgold.ae/Routine"
+    },
+    {
+      "_order": 108,
+      "id": "surface:8abe93c77230a0c611aa579f",
+      "value": "https://comtechgold.com/proof-of-gold-audit"
+    },
+    {
+      "_order": 109,
+      "id": "surface:85441b3d965b7d7bb3fc9451",
+      "value": "https://comtechgold.com/assets/pdf/ComTech%20FZCO%20-%20Gold%20Stock%20as%20on%2026th%20February%202026.pdf"
+    },
+    {
+      "_order": 110,
+      "id": "surface:21b7cd2b3da189a02bd7dcd4",
+      "value": "https://cgold.ae/assets/pdf/ComTech_Gold_FAQ_Final.pdf"
+    },
+    {
+      "_order": 111,
+      "id": "surface:fc4dcfa3f2978d53b5854de3",
+      "value": "https://cgold.ae/assets/pdf/Terms_and_Conditions.pdf"
+    },
+    {
+      "_order": 112,
+      "id": "surface:9aaa1d737a45059d99fbc467",
+      "value": "https://comtechgold.com/assets/pdf/ComtechGold_New_Audit.pdf"
+    },
+    {
+      "_order": 113,
+      "id": "surface:af778e873e548c654460af71",
+      "value": "https://dmcc.ae/latest-news/dmcc-digitises-gold-trading-through-tokenisation-comtech-gold-bullion-backed-dmccs-tradeflow-platform"
+    },
+    {
+      "_order": 3497,
+      "id": "surface:b978cbb33c47e68a6b7f16d9",
+      "value": "https://comtechgold.com/assets/pdf/ComTech_Gold_FAQ_Final.pdf"
+    },
+    {
+      "_order": 3753,
+      "id": "surface:dc121f9d0d9f10c263da1e95",
+      "value": "https://www.comtechgold.com/fee-structure.html"
+    }
+  ]
+}

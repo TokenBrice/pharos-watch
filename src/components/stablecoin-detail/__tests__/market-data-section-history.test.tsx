@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installNoopResizeObserver } from "@/test-utils/frontend";
 import { MarketDataSection } from "@/components/stablecoin-detail/market-data-section";
 import { useSupplyHistory } from "@/hooks/use-stablecoins";
 import {
@@ -29,14 +30,8 @@ vi.mock("@/components/chart-primitives/peg-deviation-chart", () => ({
 
 
 // jsdom lacks ResizeObserver; the real ChartBrush wires one up on mount.
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+  installNoopResizeObserver();
 });
 
 const DAY = 86_400;

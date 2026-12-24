@@ -39,7 +39,6 @@ import { evaluateLiveReserveAdmission } from "../lib/live-reserves/store-snapsho
 import type { ReserveSyncAttemptStartRecord } from "../lib/live-reserves/store-shared";
 
 import { PRIMARY_FALLBACK_USED_WARNING_CODE } from "./reserve-adapter-runner";
-export { PRIMARY_FALLBACK_USED_WARNING_CODE } from "./reserve-adapter-runner";
 /** A score-ineligible fallback read was not persisted because the stored snapshot is still admissible. */
 export const FALLBACK_WITHHELD_WARNING_CODE = "fallback-withheld-score-grade-retained";
 
@@ -452,9 +451,8 @@ export async function syncReserveCoin(args: {
   attemptStarted = true;
   await timeStage("checkpoint", async () => { await args.onAttemptPending?.(attemptId); });
   try {
-    const canFetch = breakerCanFetch.has(breakerKey)
-      ? breakerCanFetch.get(breakerKey) ?? true
-      : await timeStage("breakerRead", () => shouldAttemptFetch(db, breakerKey));
+    const canFetch = breakerCanFetch.get(breakerKey)
+      ?? await timeStage("breakerRead", () => shouldAttemptFetch(db, breakerKey));
     breakerCanFetch.set(breakerKey, canFetch);
     if (!canFetch) {
       await recordFailure("skipped", null, "circuit-open");
@@ -567,11 +565,7 @@ export async function syncReserveCoin(args: {
         ...(result.metadata?.freshnessMode !== undefined
           ? { freshnessMode: result.metadata.freshnessMode }
           : {}),
-        warningEffects: {
-          info: warnings.filter((warning) => warning.effect === "info").length,
-          degraded: warnings.filter((warning) => warning.effect === "degraded").length,
-          fatal: warnings.filter((warning) => warning.effect === "fatal").length,
-        },
+        warningEffects: countWarningEffects(warnings),
         durationMs,
       },
       lastSuccessAt: attemptStartedAt,
@@ -620,11 +614,7 @@ export async function syncReserveCoin(args: {
                 retainedSnapshotAttemptId: retained.attemptId ?? null,
                 retainedSnapshotFetchedAt: retained.fetchedAt,
               },
-              warningEffects: {
-                info: attemptWarnings.filter((warning) => warning.effect === "info").length,
-                degraded: attemptWarnings.filter((warning) => warning.effect === "degraded").length,
-                fatal: attemptWarnings.filter((warning) => warning.effect === "fatal").length,
-              },
+              warningEffects: countWarningEffects(attemptWarnings),
               durationMs,
             },
           );
@@ -743,4 +733,10 @@ export async function syncReserveCoin(args: {
       ...(attemptFailureSummaries ? { attemptFailureSummaries } : {}),
     });
   }
+}
+
+function countWarningEffects(warnings: LiveReserveWarning[]) {
+  const counts = { info: 0, degraded: 0, fatal: 0 };
+  for (const { effect } of warnings) if (effect) counts[effect]++;
+  return counts;
 }

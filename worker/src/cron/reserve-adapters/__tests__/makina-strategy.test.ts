@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { expectWarningEffect, runAdapter, type AdapterRpcValue } from "./reserve-adapter.test-support";
+import { adapterFixture, expectedSlice, expectWarningEffect, type AdapterRpcValue } from "./reserve-adapter.test-support";
 import {
   MAKINA_ASYNC_REDEEMER,
   MAKINA_MACHINE,
@@ -60,6 +60,8 @@ const REDEMPTION_STATE = {
   implementationRuntimeCodeHash: REVIEWED_IMPLEMENTATION_CODE_HASH,
 };
 
+const runDusd = adapterFixture("makina-strategy", "dusd-dialectic");
+
 describe("makina-strategy adapter", () => {
   it("rejects a future position even when another position is older", () => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
@@ -94,18 +96,14 @@ describe("makina-strategy adapter", () => {
     const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, ALLOCATIONS_FIXTURE, PARAMS);
 
     expect(result.slices).toEqual([
-      { sourceKey: "makina:protocol:morpho", name: "Morpho lending positions", pct: expect.closeTo((6850 / 11500) * 100, 8), risk: "medium" },
-      { sourceKey: "makina:protocol:aave-v4", name: "Aave V4 positions", pct: expect.closeTo((2600 / 11500) * 100, 8), risk: "medium" },
-      { sourceKey: "makina:protocol:re", name: "Re Protocol exposure", pct: expect.closeTo((1000 / 11500) * 100, 8), risk: "high" },
-      {
-        sourceKey: "makina:base-token:usdc",
-        name: "Unallocated USDC balances",
-        pct: expect.closeTo((700 / 11500) * 100, 8),
-        risk: "low",
-        coinId: "usdc-circle",
-        depType: "collateral",
-      },
-      { sourceKey: "makina:unknown:unlabelled", name: "Unknown Makina exposure", pct: expect.closeTo((300 / 11500) * 100, 8), risk: "high" },
+      expectedSlice("makina:protocol:morpho", "Morpho lending positions", expect.closeTo((6850 / 11500) * 100, 8), "medium"),
+      expectedSlice("makina:protocol:aave-v4", "Aave V4 positions", expect.closeTo((2600 / 11500) * 100, 8), "medium"),
+      expectedSlice("makina:protocol:re", "Re Protocol exposure", expect.closeTo((1000 / 11500) * 100, 8), "high"),
+      expectedSlice(
+        "makina:base-token:usdc", "Unallocated USDC balances",
+        expect.closeTo((700 / 11500) * 100, 8), "low", "usdc-circle", "collateral",
+      ),
+      expectedSlice("makina:unknown:unlabelled", "Unknown Makina exposure", expect.closeTo((300 / 11500) * 100, 8), "high"),
       { name: "Other identified Makina positions", pct: expect.closeTo((50 / 11500) * 100, 8), risk: "high" },
     ]);
     expect(result.metadata?.totalReserveUsd).toBe(11000);
@@ -247,12 +245,7 @@ describe("makina-strategy adapter", () => {
 
     const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS);
 
-    expect(result.slices).toContainEqual({
-      sourceKey: "makina:protocol:pendle",
-      name: "Pendle positions",
-      pct: expect.closeTo((350 / 11500) * 100, 8),
-      risk: "high",
-    });
+    expect(result.slices).toContainEqual(expectedSlice("makina:protocol:pendle", "Pendle positions", expect.closeTo((350 / 11500) * 100, 8), "high"));
     expect(result.slices.some((slice) => slice.name === "Unknown Makina exposure")).toBe(false);
     expect(result.warnings?.map((warning) => warning.code) ?? []).not.toContain("makina-unknown-exposure");
   });
@@ -419,9 +412,7 @@ describe("makina-strategy adapter", () => {
       [`${MAKINA_USDC}:${encodeBalanceOfCallData(hub)}`]: 576_515n,
     } });
     networkSpec.block = { number: blockNumber, timestamp: 1785317301 };
-    const { result, network } = await runAdapter("makina-strategy", "dusd-dialectic", {
-      network: networkSpec, nowSec: 1785317301,
-    });
+    const { result, network } = await runDusd(networkSpec, { nowSec: 1785317301 });
     expect(result.metadata?.details).toMatchObject({
       reconciliationKind: "allocation-net-value-equals-onchain-machine-aum",
       onchainMachineAumUsd: 100_000.576515, onchainHubCaliberUsdcUsd: 0.576515, addedMachineIdleUsdcUsd: 10_000,
@@ -617,16 +608,13 @@ function convertToAssetsCalldata(lockedShares: bigint): string {
 }
 
 async function runRedemptionReplay(rpcOverrides: Record<string, AdapterRpcValue> = {}, code?: Record<string, string>) {
-  return runAdapter("makina-strategy", "dusd-dialectic", {
-    network: makinaNetworkSpec({ rpc: rpcOverrides, code }),
-    nowSec: NOW_SEC,
-  });
+  return runDusd(makinaNetworkSpec({ rpc: rpcOverrides, code }), { nowSec: NOW_SEC });
 }
 
 function capturedPostRedeemNetwork(rpc: Record<string, AdapterRpcValue> = {}) {
   const networkSpec = makinaNetworkSpec({ rpc: {
-      [`${MAKINA_MACHINE}:0x74c59381`]: 1895417733106n,
-      [`${MAKINA_MACHINE}:0x1182570e`]: 1791278999,
+      [`${MAKINA_MACHINE}:lastTotalAum()`]: 1895417733106n,
+      [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: 1791278999,
       ...rpc,
     } });
     networkSpec.json!["https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721"] =
@@ -664,7 +652,7 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
 
   it("uses identity-verified pinned Machine AUM when issuer API AUM lags a finalized redeem", async () => {
     const networkSpec = capturedPostRedeemNetwork();
-    const { result } = await runAdapter("makina-strategy", "dusd-dialectic", { network: networkSpec, nowSec: 1791307011 });
+    const { result } = await runDusd(networkSpec, { nowSec: 1791307011 });
     expect(result.metadata?.details?.onchainMachineAumUsd).toBe(1895417.733106);
     expect(result.metadata?.details?.onchainMachineAccountingBlock).toBe(26134765);
     expect(result.warnings?.map(({ code }) => code)).toContain("makina-api-aum-disagreement");
@@ -672,25 +660,21 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
   });
 
   it.each([
-    ["AUM getter unavailable", { [`${MAKINA_MACHINE}:0x74c59381`]: null }],
-    ["accounting timestamp unavailable", { [`${MAKINA_MACHINE}:0x1182570e`]: null }],
-    ["accounting timestamp after pinned block", { [`${MAKINA_MACHINE}:0x1182570e`]: 1791306972 }],
+    ["AUM getter unavailable", { [`${MAKINA_MACHINE}:lastTotalAum()`]: null }],
+    ["accounting timestamp unavailable", { [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: null }],
+    ["accounting timestamp after pinned block", { [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: 1791306972 }],
     ["denomination wiring mismatch", { [`${MAKINA_MACHINE}:0xda68cf8b`]: UNRELATED_ADDRESS }],
   ])("fails closed for API-disagreeing books when %s", async (_label, rpc) => {
-    await expect(runAdapter("makina-strategy", "dusd-dialectic", {
-      network: capturedPostRedeemNetwork(rpc), nowSec: 1791307011,
-    })).rejects.toThrow(/differs from current AUM/);
+    await expect(runDusd(capturedPostRedeemNetwork(rpc), { nowSec: 1791307011 })).rejects.toThrow(/differs from current AUM/);
   });
 
   it.each([
     ["future", 1791307011 + 61, 1791307011 + 60],
     ["stale", 1791307011 - 601, 1791278999],
   ])("withholds the authoritative anchor from a %s pinned header despite older API timestamps", async (_label, blockTimestamp, accountedAt) => {
-    const network = capturedPostRedeemNetwork({ [`${MAKINA_MACHINE}:0x1182570e`]: accountedAt });
+    const network = capturedPostRedeemNetwork({ [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: accountedAt });
     network.block = { number: 26134765, timestamp: blockTimestamp };
-    await expect(runAdapter("makina-strategy", "dusd-dialectic", {
-      network, nowSec: 1791307011,
-    })).rejects.toThrow(/differs from current AUM/);
+    await expect(runDusd(network, { nowSec: 1791307011 })).rejects.toThrow(/differs from current AUM/);
   });
 
   it("publishes same-block backlog-adjusted DUSD queue capacity after validating the redeemer identity", async () => {
@@ -800,7 +784,7 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
     const networkSpec = capturedPostRedeemNetwork({
       [`${MAKINA_BEACON}:0x5c60da1b`]: UNRELATED_ADDRESS,
     });
-    const { result } = await runAdapter("makina-strategy", "dusd-dialectic", { network: networkSpec, nowSec: 1791307011 });
+    const { result } = await runDusd(networkSpec, { nowSec: 1791307011 });
 
     expect(result.slices.length).toBeGreaterThan(0);
     expect(result.metadata?.redemption).toBeUndefined();

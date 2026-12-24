@@ -65,17 +65,21 @@ export interface MeasuredQuotePacingState {
 export function estimateRemainingMeasuredQuoteRpcRequests(
   states: readonly MeasuredQuotePacingState[],
   multicallBatchSize: number = CONSERVATIVE_MULTICALL_BATCH_SIZE,
+  remainingRefinementRounds: number = MEASURED_EXECUTION_REFINEMENT_ROUNDS,
 ): number {
+  const refinementRounds = Math.max(0, remainingRefinementRounds);
   let remainingQuoteCalls = 0;
   for (const state of states) {
-    if (state.failedReason || state.stopped) continue;
-    for (const notional of getDexMeasuredExecutionProbeNotionals(state.target.retainedTvlUsd)) {
-      if (!state.points.some((point) => Math.abs(point.inputUsd - notional) <= 0.02)) {
-        remainingQuoteCalls++;
+    if (state.failedReason) continue;
+    if (!state.stopped) {
+      for (const notional of getDexMeasuredExecutionProbeNotionals(state.target.retainedTvlUsd)) {
+        if (!state.points.some((point) => Math.abs(point.inputUsd - notional) <= 0.02)) {
+          remainingQuoteCalls++;
+        }
       }
     }
-    if (state.bracketGapUsd != null && state.bracketGapUsd > 0.02) {
-      remainingQuoteCalls += MEASURED_EXECUTION_REFINEMENT_ROUNDS;
+    if (refinementRounds > 0 && state.bracketGapUsd != null && state.bracketGapUsd > 0.02) {
+      remainingQuoteCalls += refinementRounds;
     }
   }
   return Math.ceil(remainingQuoteCalls / multicallBatchSize);

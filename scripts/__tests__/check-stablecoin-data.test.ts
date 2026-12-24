@@ -1,12 +1,11 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
+import { V1005ExecutionCertificatesSchema } from "@shared/types/safety-score-v9-control-scope";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { TRACKED_META_BY_ID, TRACKED_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.json";
 import {
-  computeLiveReserveConfigFingerprint,
-  isReserveSupplyAdmissionBootstrapAuthorized,
-} from "@shared/lib/live-reserve-adapters";
-import {
+  getAboutSourceIssues,
+  getEditorialCoverageIssues,
   extractAdapterMappedCoinIds,
   getCollidingSymbolContractIssues,
   getCommodityProtocolSlugIssue,
@@ -22,7 +21,6 @@ import {
   getUnlinkedActiveTokenizedFundWarnings,
   REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS,
   getTerminalLiveReserveConfigIssue,
-  getExpiredReserveSupplyAdmissionBootstrapIssue,
   getOverdueListingStatusReviewIssue,
   getPegRuntimeSupportIssue,
 } from "../ci/check-stablecoin-data";
@@ -59,6 +57,15 @@ describe("OTHER promotion gate", () => {
     const { flags } = TRACKED_META_BY_ID.get("sekau-allunity")!;
     expect(getPegRuntimeSupportIssue({ status, flags: { ...flags, navToken } })).toEqual(expected);
   });
+});
+
+it("requires durable execution certificate source locations", () => {
+  const book = TRACKED_META_BY_ID.get("dai-makerdao")!.mintAuthority!.executionCertificates!;
+  const evidence = book.evidence[0]!;
+  for (const sourceLocation of ["agents/read.json", "/agents/read.json"]) {
+    const result = V1005ExecutionCertificatesSchema.safeParse({ ...book, evidence: [{ ...evidence, sourceLocation }] });
+    expect(result.error?.issues.map((issue) => issue.path)).toContainEqual(["evidence", 0, "sourceLocation"]);
+  }
 });
 
 describe("per-coin deployment identity gate", () => {
@@ -146,30 +153,6 @@ describe("terminal live-reserve binding gate", () => {
     adapter: "jpmorgan-nav", version: 1, semantics: "single-asset",
     inputs: { primary: { kind: "http-html", url: "https://example.com/nav" } },
   };
-  const checkExp = (liveReservesConfig: unknown, iso?: string) =>
-    getExpiredReserveSupplyAdmissionBootstrapIssue(
-      liveReservesConfig ? { liveReservesConfig: liveReservesConfig as typeof config } : {},
-      iso ? Date.parse(iso) : undefined,
-    );
-  it("rejects an authored bootstrap from UTC start of its review deadline until removed or re-authorized", () => {
-    const authorized = { ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-10-10" } };
-    expect(checkExp(authorized, "2026-10-09T23:59:59Z")).toBeNull();
-    expect(checkExp(authorized, "2026-10-10T00:00:00Z")).not.toBeNull();
-    expect(checkExp(authorized, "2026-10-11T00:00:00Z")).not.toBeNull();
-    expect(checkExp(config, "2026-10-11T00:00:00Z")).toBeNull();
-    expect(checkExp({ ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-11-10" } }, "2026-10-11T00:00:00Z")).toBeNull();
-    expect(checkExp(undefined)).toBeNull();
-  });
-  it("retires an expired bootstrap without reauthorizing recovery or changing reserve identity", () => {
-    const expiryMs = Date.parse("2026-10-10T00:00:00Z");
-    expect(config.bootstrapForSupplyAdmission).toBeUndefined();
-    expect(getExpiredReserveSupplyAdmissionBootstrapIssue({ liveReservesConfig: config }, expiryMs)).toBeNull();
-    expect(isReserveSupplyAdmissionBootstrapAuthorized(config, expiryMs - 1)).toBe(false);
-    expect(isReserveSupplyAdmissionBootstrapAuthorized(config, expiryMs)).toBe(false);
-    expect(computeLiveReserveConfigFingerprint(config)).toBe(computeLiveReserveConfigFingerprint({
-      ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-10-10" },
-    }));
-  });
   it.each(["frozen", "delisted"] as const)("rejects unsuspended %s bindings but retains archived evidence", (status) => {
     expect(getTerminalLiveReserveConfigIssue({ status, liveReservesConfig: config })).not.toBeNull();
     expect(getTerminalLiveReserveConfigIssue({ status })).toBeNull();
@@ -470,6 +453,8 @@ describe("removed-stablecoin redirect guard", () => {
 
   it.each([
     ["passes a clean redirect pair", redirects(), options, []],
+    ["uses source-derived hubs", redirects("/stablecoins/usd/"), { removed: [{ ...removed[0]!, cemeteryId: undefined }], pegHubs: new Set(["USD"]) }, []],
+    ["falls back without a hub", redirects("/coverage/"), { removed: [{ ...removed[0]!, cemeteryId: undefined }] }, []],
     ["permits Dinari re-admission after its retirement rules and ledger row are removed", redirects(), { ...options, trackedIds: new Set(["usd-dinari"]) }, []],
     ["flags a missing forward redirect", "/stablecoin/old-coin/* /cemetery/#old-coin 301", options, [badPair[0]]],
     ["flags a temporary redirect status", redirects("/cemetery/#old-coin", "302"), options, badPair],
@@ -914,4 +899,15 @@ describe("stablecoin data gate issues", () => {
   it("allows tracked rows classified by current backing families", () => {
     expect(getTrackedAlgorithmicBackingIssue({ flags: BASE_FLAGS })).toBeNull();
   });
+});
+
+it("requires active coin editorial coverage and About disclosures", () => {
+  const coin = { id: "new-coin", mintAuthority: {}, proofOfReserves: { type: "independent-audit" } } as StablecoinMeta;
+  expect(getEditorialCoverageIssues(coin, new Map(), {})).toHaveLength(5);
+  expect(getEditorialCoverageIssues({ ...coin, status: "frozen" }, new Map(), {})).toEqual([]);
+  const parent = TRACKED_META_BY_ID.get("usdc-circle")!;
+  const variant = { ...coin, oneLiner: "Variant", variantOf: parent.id, mintAuthority: undefined, proofOfReserves: undefined };
+  expect(getEditorialCoverageIssues(variant, TRACKED_META_BY_ID, { [coin.id]: { title: "T", text: "Text" } })).toEqual([]);
+  expect(getAboutSourceIssues([{ aboutSourceId: "coingecko" }, { nested: { aboutSourceId: "missing-source" } }]))
+    .toEqual([expect.stringContaining("missing-source")]);
 });

@@ -10,6 +10,7 @@ import {
 } from "../liquity-v2-branches";
 import { defillamaAssetKey } from "../defillama";
 import {
+  adapterFixture,
   expectValidAdapterOutput,
   expectWarningEffect,
   expectWarnings,
@@ -395,9 +396,10 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
     );
   });
 
+  const runBold = adapterFixture("liquity-v2-branches", "bold-liquity", NOW);
+
   it("publishes mechanism metrics and excludes a protocol-disabled branch from redemption capacity", async () => {
-    const { result, network } = await runAdapter("liquity-v2-branches", "bold-liquity", {
-      network: {
+    const { result, network } = await runBold({
         block: BLOCK,
         rpc: {
           ...boldBranchRpc({
@@ -429,9 +431,7 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
           }),
         },
         json: { [BOLD_LLAMA_URL]: BOLD_FULL_QUOTES },
-      },
-      nowSec: NOW,
-    });
+      });
 
     expect(result.slices.map((slice) => slice.name)).toEqual(["wstETH (Lido)", "WETH", "rETH (Rocket Pool)"]);
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(63_900_000, 2);
@@ -475,8 +475,7 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
 
   it.each([null, 0n])("keeps unavailable branch collateral distinct from observed zero (%s)", async (balanceRaw) => {
     const weth = boldParams.branches.find((branch) => branch.name === "WETH")!;
-    const { result } = await runAdapter("liquity-v2-branches", "bold-liquity", {
-      network: {
+    const { result } = await runBold({
         block: BLOCK,
         rpc: {
           ...boldBranchRpc({
@@ -495,9 +494,7 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
         json: {
           [llamaUrl(boldParams.branches.filter((branch) => branch.name !== "WETH").map((branch) => branch.token))]: BOLD_FULL_QUOTES,
         },
-      },
-      nowSec: NOW,
-    });
+      });
     if (balanceRaw == null) {
       expect(result.metadata?.totalReserveUsd).toBeUndefined();
       expect(result.metadata?.collateralizationRatio).toBeUndefined();
@@ -514,10 +511,7 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
   });
 
   it("withholds reserves and leaves redemption unrated when fallback receipt identity and redeemability are unreadable", async () => {
-    const { result } = await runAdapter("liquity-v2-branches", "bold-liquity", {
-      network: boldFallbackNetwork(new Map(boldParams.branches.map((branch) => [branch.name, 1_000_000n * WAD as bigint]))),
-      nowSec: NOW,
-    });
+    const { result } = await runBold(boldFallbackNetwork(new Map(boldParams.branches.map((branch) => [branch.name, 1_000_000n * WAD as bigint]))));
 
     expect(result.slices).toEqual([{ name: "Unclassified or unavailable reserve residual", pct: 100, risk: "high" }]);
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
@@ -537,8 +531,7 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
   });
 
   it("keeps redemption rated when optional solvency metrics fail after redeemability is readable", async () => {
-    const { result } = await runAdapter("liquity-v2-branches", "bold-liquity", {
-      network: {
+    const { result } = await runBold({
         block: BLOCK,
         rpc: {
           ...boldBranchRpc({
@@ -554,9 +547,7 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
           }),
         },
         json: { [BOLD_LLAMA_URL]: BOLD_FULL_QUOTES },
-      },
-      nowSec: NOW,
-    });
+      });
 
     expect(result.slices).toHaveLength(3);
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
@@ -574,10 +565,7 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
       boldParams.branches.map((branch) => [branch.name, branch.name === "WETH" ? null : 1_000_000n * WAD]),
     );
     await expect(
-      runAdapter("liquity-v2-branches", "bold-liquity", {
-        network: boldFallbackNetwork(debts),
-        nowSec: NOW,
-      }),
+      runBold(boldFallbackNetwork(debts)),
     ).rejects.toThrow(/active-pool debt/);
   });
 });
@@ -695,11 +683,10 @@ describe("fetchLiquityV2BranchReserves Beraborrow branches", () => {
     });
   });
 
+  const runNect = adapterFixture("liquity-v2-branches", "nect-beraborrow", NOW);
+
   it("reads ERC4626 vault shares, DenManager debt, sunsetting status, and branch fee telemetry", async () => {
-    const { result, network } = await runAdapter("liquity-v2-branches", "nect-beraborrow", {
-      network: beraborrowNetwork(),
-      nowSec: NOW,
-    });
+    const { result, network } = await runNect(beraborrowNetwork());
     const metadata = result.metadata as NonNullable<typeof result.metadata>;
 
     expect(result.slices.map((slice) => slice.name)).toEqual(["pumpBTC", "WBERA"]);
@@ -751,7 +738,7 @@ describe("fetchLiquityV2BranchReserves Beraborrow branches", () => {
     const network = beraborrowNetwork({ multicall });
     const contract = selector === "decimals()" ? PUMP_BTC_VAULT_ASSET : pumpBtcBranch.token.address;
     network.rpc![`${contract}:${selector}`] = null;
-    const { result } = await runAdapter("liquity-v2-branches", "nect-beraborrow", { network, nowSec: NOW });
+    const { result } = await runNect(network);
 
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(result.metadata?.details).toMatchObject({
@@ -772,7 +759,7 @@ describe("fetchLiquityV2BranchReserves Beraborrow branches", () => {
     const network = beraborrowNetwork({ multicall: true });
     const contract = selector === "decimals()" ? PUMP_BTC_VAULT_ASSET : pumpBtcBranch.token.address;
     network.rpc![`${contract}:${selector}`] = value;
-    const { result } = await runAdapter("liquity-v2-branches", "nect-beraborrow", { network, nowSec: NOW });
+    const { result } = await runNect(network);
 
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(result.slices.some((slice) => slice.name === "pumpBTC")).toBe(false);
@@ -782,15 +769,11 @@ describe("fetchLiquityV2BranchReserves Beraborrow branches", () => {
   it.each([false, true])("withholds declared receipt identity on asset() failure with multicall=%s", async (multicall) => {
     const network = beraborrowNetwork({ multicall });
     network.rpc![`${pumpBtcBranch.token.address}:asset()`] = null;
-    const { result } = await runAdapter("liquity-v2-branches", "nect-beraborrow", {
-      network,
-      nowSec: NOW,
-      params: {
+    const { result } = await runNect(network, { params: {
         branches: nectParams.branches.map((branch) =>
           branch.name === "pumpBTC" ? { ...branch, kind: "erc4626" } : branch
         ),
-      },
-    });
+      } });
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(result.slices.some((slice) => slice.name === "pumpBTC")).toBe(false);
     expectWarningEffect(result, "branch-reserve-book-partial", "degraded");
@@ -799,7 +782,7 @@ describe("fetchLiquityV2BranchReserves Beraborrow branches", () => {
   it("keeps an observed zero receipt asset balance distinct from unavailable conversion", async () => {
     const network = beraborrowNetwork({ multicall: true });
     network.rpc![`${pumpBtcBranch.token.address}:totalAssets()`] = 0n;
-    const { result } = await runAdapter("liquity-v2-branches", "nect-beraborrow", { network, nowSec: NOW });
+    const { result } = await runNect(network);
 
     expect(result.metadata?.valuationComplete).toBe(true);
     expect(result.metadata?.details).toMatchObject({ knownReserveValueUsd: 40, unavailableBranches: [] });
@@ -807,31 +790,19 @@ describe("fetchLiquityV2BranchReserves Beraborrow branches", () => {
   });
 
   it("keeps the degraded DefiLlama miss only when no reviewed price path resolves it", async () => {
-    const oraclePriced = await runAdapter("liquity-v2-branches", "nect-beraborrow", {
-      network: beraborrowNetwork(),
-      nowSec: NOW,
-    });
+    const oraclePriced = await runNect(beraborrowNetwork());
     expect(oraclePriced.result.warnings?.some((warning) => warning.code === "defillama-quote-missing")).toBe(false);
 
     // With neither price path available, the unknown share cannot be valued.
-    const { result } = await runAdapter("liquity-v2-branches", "nect-beraborrow", {
-      network: beraborrowNetwork({ pumpBtcProtocolPrice: null }),
-      nowSec: NOW,
-    });
+    const { result } = await runNect(beraborrowNetwork({ pumpBtcProtocolPrice: null }));
     expect(result.metadata?.unknownExposurePct).toBe(100);
     expectWarningEffect(result, "branch-reserve-book-partial", "degraded");
     expect(result.slices.some((slice) => slice.name === "pumpBTC")).toBe(false);
   });
 
   it("derives the same branch redemption fee from the individual fallback as from the batch", async () => {
-    const batched = await runAdapter("liquity-v2-branches", "nect-beraborrow", {
-      network: beraborrowNetwork({ multicall: true }),
-      nowSec: NOW,
-    });
-    const fallback = await runAdapter("liquity-v2-branches", "nect-beraborrow", {
-      network: beraborrowNetwork({ multicall: false }),
-      nowSec: NOW,
-    });
+    const batched = await runNect(beraborrowNetwork({ multicall: true }));
+    const fallback = await runNect(beraborrowNetwork({ multicall: false }));
 
     expect(batched.result.metadata?.redemption).toMatchObject({ feeBps: 50 });
     expect(fallback.result.metadata?.redemption).toMatchObject({ feeBps: 50 });
@@ -1094,8 +1065,10 @@ function network(options: { shutdown?: boolean; missingDebt?: boolean } = {}): A
 }
 
 describe("USDaf on-chain rebinding", () => {
+  const runUsdaf = adapterFixture("liquity-v2-branches", "usdaf-asymmetry", NOW);
+
   it("uses accounted collateral despite unsolicited token balances", async () => {
-    const { result } = await runAdapter("liquity-v2-branches", "usdaf-asymmetry", { network: network(), nowSec: NOW });
+    const { result } = await runUsdaf(network());
     expect(result.slices.map((slice) => slice.name).sort()).toEqual(["sUSDS", "scrvUSD", "sfrxUSD", "tBTC", "wBTC", "ysyBOLD"].sort());
     for (const slice of result.slices) expect(slice.pct).toBeCloseTo(100 / 6, 0);
     expect(result.slices.find((slice) => slice.name === "wBTC")?.sourceKey).toBe("liquity-v2-branches:ethereum:0xe065bc161b90c9c4bba2de7f1e194b70a3267c47");
@@ -1104,11 +1077,10 @@ describe("USDaf on-chain rebinding", () => {
   });
 
   it.each([false, true])("preserves receipt conversion but withholds unclassified fallback members (shutdown=%s)", async (shutdown) => {
-    const batched = await runAdapter("liquity-v2-branches", "usdaf-asymmetry", {
-      network: { ...network({ shutdown }), multicall: true }, nowSec: NOW,
-    });
-    const fallback = await runAdapter("liquity-v2-branches", "usdaf-asymmetry", {
-      network: { ...network({ shutdown }), multicall: false }, nowSec: NOW,
+    const batched = await runUsdaf({ ...network({ shutdown }), multicall: true });
+    const spec = network({ shutdown });
+    const fallback = await runUsdaf({
+      ...spec, multicall: false, rpc: { ...spec.rpc, [AGGREGATE3_SELECTOR]: null },
     });
     expect(fallback.result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(fallback.result.metadata?.details).toMatchObject({
@@ -1124,12 +1096,12 @@ describe("USDaf on-chain rebinding", () => {
   });
 
   it("retains measured collateral while a branch shutdown degrades the route", async () => {
-    const { result } = await runAdapter("liquity-v2-branches", "usdaf-asymmetry", { network: network({ shutdown: true }), nowSec: NOW });
+    const { result } = await runUsdaf(network({ shutdown: true }));
     expect(result.metadata?.redemption?.routeStatus).toBe("degraded");
     expect(result.slices.find((slice) => slice.name === "ysyBOLD")?.pct).toBeCloseTo(100 / 6, 0);
   });
 
   it("rejects shape drift when the required branch debt getter disappears", async () => {
-    await expect(runAdapter("liquity-v2-branches", "usdaf-asymmetry", { network: network({ missingDebt: true }), nowSec: NOW })).rejects.toThrow(/active-pool debt/);
+    await expect(runUsdaf(network({ missingDebt: true }))).rejects.toThrow(/active-pool debt/);
   });
 });

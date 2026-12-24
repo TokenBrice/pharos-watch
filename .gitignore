@@ -25,7 +25,7 @@
 # generated build artifacts
 /src/generated/*
 # Build-time API snapshots consumed only while exporting stablecoin detail pages.
-/src/generated/stablecoin-detail-snapshots/
+/data/generated/stablecoin-detail-snapshots/
 # Evergreen social previews rendered by the post-refresh build; R2 evergreen/v2/ keeps published history.
 /public/og/v2/
 
@@ -44,13 +44,15 @@
 /shared/data/stablecoins/coins.worker-runtime.generated.json
 /shared/data/stablecoins/legacy-llama-redirects.generated.json
 /shared/data/stablecoins/report-card-registry-fingerprint.generated.ts
+/shared/data/safety-score-v9/incident-reviews-v1.json
+/shared/data/safety-score-v9/evidence-gap-classifications-v1.json
+/shared/data/safety-score-v9/mechanism-review-overlays-v1.json
 /src/app/learn/case-studies/content/client-index.ts
 
 # production
 /build
 
-# Licensed commercial webfonts. Install locally from the Dinamo order zip with:
-#   npm run install:whyte-fonts -- /path/to/order.zip
+# Licensed commercial webfonts (local only; never committed).
 /public/fonts/abc-whyte-inktrap/*.woff2
 
 # misc
@@ -77,6 +79,7 @@ yarn-error.log*
 
 # claude/codex local agent config
 .claude/settings.local.json
+.claude/scheduled_tasks.json
 /.codex/config.toml
 /.codex/hooks.json
 .playwright-cli/
@@ -123,7 +126,7 @@ next-env.d.ts
 
 .claude/commands
 
-# .claude/settings.json is tracked (pre-push hook enforcement)
+# .claude/settings.json is tracked (SessionStart and PreToolUse hooks)
 
 # cmcs
 .cmcs/

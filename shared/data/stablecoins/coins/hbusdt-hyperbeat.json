@@ -2,7 +2,7 @@
   "id": "hbusdt-hyperbeat",
   "name": "Hyperbeat USDT",
   "symbol": "hbUSDT",
-  "oneLiner": "hbUSDT is Hyperbeat's yield-bearing USDT vault token on HyperEVM, exposing holders to DeFi lending and strategy returns over Tether's underlying par.",
+  "oneLiner": "hbUSDT is the share token of Hyperbeat's wound-down USDT vault on HyperEVM, now redeemable only into Hyperbeat's USD+ (masterUSD) stablecoin lending vault.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -12,8 +12,22 @@
   "variantOf": "usdt-tether",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdt-tether",
-  "collateral": "USDT0 was the only enabled deposit token at the fixed HyperEVM review block; docs also list USDe and USR as broader or legacy inputs. Deposits enter a dynamic allocation whose largest tracked holding is Hyperbeat's own USD+ (masterUSD) vault token, a USDC and beatUSD lending vault rather than Tether. Direct USDT is not accepted.",
-  "pegMechanism": "hbUSDT is a yield-bearing vault token over USDT strategy exposure. Hyperbeat's holder integration documentation specifies USDT0 output through a separate redemption contract, with liquidity-conditional instant redemption and a classic request route; it does not establish exact current executable capacity. Ultimate fiat par exit additionally depends on USDT0 realization and Tether's issuer route",
+  "collateral": "Deposits are closed. The remaining hbUSDT is covered by shares of Hyperbeat's USD+ (masterUSD) vault held by the vault's deposit receiver contract. USD+ is a lending vault over USDC, USDT0 and beatUSD, so the backing is no longer a USDT position.",
+  "pegMechanism": "hbUSDT is a share of a Hyperbeat vault that is being wound down, and its share rate has not been updated since November 11, 2026. Since November 18, 2026 the open exit is an instant, permissionless withdrawal that burns hbUSDT and pays Hyperbeat's USD+ (masterUSD) vault shares at that rate with no fee; USD+ is then withdrawn to USDC through its own queue. The earlier Midas redemption contract is paused, queued hbUSDT requests are disabled and USDT0 is not an accepted output. Par exit additionally depends on the assets inside USD+.",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Hyperbeat USDT vault is being wound down",
+      "message": "Hyperbeat no longer offers hbUSDT. Deposits have been closed since November 18, 2026 and the share rate has not been updated since November 11, 2026. Holders can exit instantly into Hyperbeat's USD+ vault and withdraw from USD+ to USDC.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Hyperbeat retired products",
+          "url": "https://docs.hyperbeat.org/resources/retired-products"
+        }
+      ]
+    }
+  ],
   "mechanismArchetypeReview": {
     "disposition": "unresolved",
     "reviewedAt": "2026-07-21",

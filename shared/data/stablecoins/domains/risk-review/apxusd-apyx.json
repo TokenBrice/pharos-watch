@@ -81,7 +81,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "apxUSD uses Chainlink CCIP with Ethereum as the only native issuance deployment and Lock/Release pool 0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5 as the canonical escrow. The October 9 directory review confirms this escrow-backed end-to-end route: Base, BNB Chain, and Solana locally burn/mint representations of locked Ethereum apxUSD, not independent liabilities eligible for a raw transfer census. EVM pool-gated mint/burn and administration are Bridge Risk, not native Mint Authority. The previously reviewed Base/BNB pool owner is the Apyx 3-of-6 Safe 0xf9862efc1704ac05e687f66e5cd8c130e5663ce2. Solana uses a distinct 1-of-2 SPL mint multisig; no EVM Safe threshold is attributed to it. Current numeric CCIP rate limits and live remote-peer/RMN validator settings remain an evidence gap; this directory review does not refresh authority observations.",
+    "summary": "apxUSD uses Chainlink CCIP with Ethereum as the only native issuance deployment and Lock/Release pool 0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5 as the canonical escrow. The October 9 directory review confirms this escrow-backed end-to-end route: Base, BNB Chain, and Solana locally burn/mint representations of locked Ethereum apxUSD, not independent liabilities eligible for a raw transfer census. Monad carries a further burn/mint representation of locked Ethereum apxUSD, read on December 22; its pool owner and token administrators are recorded in the route controls. EVM pool-gated mint/burn and administration are Bridge Risk, not native Mint Authority. The previously reviewed Base/BNB pool owner is the Apyx 3-of-6 Safe 0xf9862efc1704ac05e687f66e5cd8c130e5663ce2. Solana uses a distinct 1-of-2 SPL mint multisig; no EVM Safe threshold is attributed to it. Current numeric CCIP rate limits and live remote-peer/RMN validator settings remain an evidence gap; this directory review does not refresh authority observations.",
     "reviewedAt": "2026-10-09",
     "reviewer": "Pharos bridge-route re-verification; Codex mint/bridge boundary migration and Solana closeout; Sol curation campaign 2026-10-09 (W4T01Aave)",
     "confidence": "verified",
@@ -96,7 +96,7 @@
           "burn-mint",
           "lock-release"
         ],
-        "note": "Ethereum Lock/Release pool 0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5 is the home/canonical lockbox; Base, BNB Chain, and Solana are directory-listed Burn/Mint representations. Solana's pool state is AuWWEJVQFesgLLZtbjFTR3wne35tqxWfdoC4zhBdkHPe."
+        "note": "Ethereum Lock/Release pool 0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5 is the home/canonical lockbox; Base, BNB Chain, and Solana are directory-listed Burn/Mint representations, and Monad carries an on-chain paired Burn/Mint pool 0x363332b186a4AFCe7a754A49F34D1543AEC5e786. Solana's pool state is AuWWEJVQFesgLLZtbjFTR3wne35tqxWfdoC4zhBdkHPe."
       },
       {
         "source": "issuer",
@@ -276,6 +276,44 @@
             "url": "https://docs.chain.link/ccip/directory/mainnet/token/apxUSD"
           }
         ]
+      },
+      {
+        "id": "monad:0x3d78455e22d5dd49709ec135a59cb1c5a87ac3c6",
+        "destinationChain": "monad",
+        "contractAddress": "0x3d78455e22d5dd49709ec135a59cb1c5a87ac3c6",
+        "protocol": "Chainlink CCIP (BurnMintTokenPool)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-lock-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Monad block 133137673 (2026-12-22), apxUSD 0x3d78455e22d5dd49709ec135a59cb1c5a87ac3c6 (BridgedApyxToken implementation 0x6b3788fd6604bbf03c5378d24e57bb334baad4af) used BurnMintTokenPool 1.6.1 0x363332b186a4afce7a754a49f34d1543aec5e786, reciprocally paired with the Ethereum Lock/Release pool 0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5 as its only remote. The 3-of-6 Apyx Safe 0xf9862efc1704ac05e687f66e5cd8c130e5663ce2 owns the pool, and AccessManager 0x5f48866016eb8735a2ea450e66314828bdde6edc governs the token. totalSupply() was 775,549.44 apxUSD, a representation of apxUSD locked on Ethereum, not additional issuance. Numeric rate limits and RMN validator settings were not read.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133137673,
+        "sourceChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "controllerChain": "monad",
+        "controllerAddress": "0x363332b186a4afce7a754a49f34d1543aec5e786",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:monad:0x363332b186a4afce7a754a49f34d1543aec5e786"
+        ],
+        "sources": [
+          {
+            "label": "Apyx smart contract addresses",
+            "url": "https://docs.apyx.fi/resources/smart-contract-addresses"
+          },
+          {
+            "label": "Chainlink CCIP Directory - apxUSD",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/apxUSD"
+          },
+          {
+            "label": "apxUSD Ethereum Lock/Release pool on Etherscan",
+            "url": "https://etherscan.io/address/0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5"
+          }
+        ]
       }
     ],
     "controls": [
@@ -306,7 +344,7 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "Finalized mint account at slot 444460685 names pVrU5baovRPoQfaqHMvB1E1HdQvx6dBBFvheN8MzkRE as mintAuthority and 5CcTTUPtSxF1iB5d2fGR7gYHbUBHL1orwzbuZdQGJ1CG as freezeAuthority. At slot 444460906 the 355-byte SPL Token multisig account decodes to initialized, m=1, n=2, with signers DNJ8S3C93eeKS7cTG6uMDX5QTp22b4pjAcYxc4vFrCqS and 5CcTTUPtSxF1iB5d2fGR7gYHbUBHL1orwzbuZdQGJ1CG. Either signer satisfies the mint threshold; signer attribution and current pool rate limits were not established by this observation."
+        "evidence": "Finalized mint account at slot 444460685 names pVrU5baovRPoQfaqHMvB1E1HdQvx6dBBFvheN8MzkRE as mintAuthority and 5CcTTUPtSxF1iB5d2fGR7gYHbUBHL1orwzbuZdQGJ1CG as freezeAuthority. At slot 444460906 the 355-byte SPL Token multisig account decodes to initialized, m=1, n=2, with signers DNJ8S3C93eeKS7cTG6uMDX5QTp22b4pjAcYxc4vFrCqS and 5CcTTUPtSxF1iB5d2fGR7gYHbUBHL1orwzbuZdQGJ1CG. DNJ8S3C93eeKS7cTG6uMDX5QTp22b4pjAcYxc4vFrCqS is the CCIP pool signer PDA and 5CcTTUPtSxF1iB5d2fGR7gYHbUBHL1orwzbuZdQGJ1CG is the vault of Squads V4 multisig 4RkAxZdhbLKxTi3G7okdMG7xqBZPi9QfemDUtHgZRMp5 (3-of-6 voting members, no time lock), so that Squads can mint without CCIP and also holds freeze authority."
       },
       {
         "id": "apxusd-ethereum-ccip-lock-release-owner",
@@ -344,19 +382,19 @@
           "enabledModules": [],
           "guard": null,
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 25770543,
-          "observedAt": "2026-08-16",
+          "observedBlock": 26688923,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
-          "lockboxOrEscrow": "At Ethereum block 25770543, LockReleaseTokenPool 0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5 was deployed and owner() returned the Apyx 3-of-6 Safe; the pool escrows canonical Ethereum apxUSD for CCIP and does not mint the native token.",
+          "lockboxOrEscrow": "At Ethereum block 26688909, LockReleaseTokenPool 0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5 returned owner() = the Apyx 4-of-7 Safe and no rebalancer; the pool escrows canonical Ethereum apxUSD for CCIP and does not mint the native token.",
           "trustedPeerOrRemote": "The Chainlink CCIP directory identifies Ethereum as the Lock/Release home route. Remote-pool, router/off-ramp, and RMN validator configuration was not independently replayed.",
           "rateLimits": "The pool owner is the reviewed route administrator for CCIP rate-limit configuration; current numeric rate limits were not independently replayed.",
           "pausersAdminsUpgraders": "The Safe owns the Ethereum Lock/Release pool and its bridge administration. Native apxUSD mint authority remains the separate Ethereum AccessManager/MinterV0 path in Mint Authority."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770543,
+        "observedAt": "2026-12-23",
+        "observedBlock": 26692038,
         "sources": [
           {
             "label": "Chainlink CCIP Directory - apxUSD",
@@ -367,11 +405,11 @@
             "url": "https://etherscan.io/address/0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5"
           },
           {
-            "label": "Apyx 3-of-6 Safe on Etherscan",
+            "label": "Apyx 4-of-7 Safe on Etherscan",
             "url": "https://etherscan.io/address/0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
           }
         ],
-        "evidence": "At Ethereum block 25770543 on 2026-08-16, LockReleaseTokenPool 0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5 was live and owner() returned 0xf9862efc1704ac05e687f66e5cd8c130e5663ce2. The pool is the CCIP escrow/administration surface; native issuance is separately bounded by the reviewed Ethereum ApxUSD.sol/MinterV0/AccessManager path."
+        "evidence": "At Ethereum block 25770543 on 2026-08-16, LockReleaseTokenPool 0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5 was live and owner() returned 0xf9862efc1704ac05e687f66e5cd8c130e5663ce2. The pool is the CCIP escrow/administration surface; native issuance is separately bounded by the reviewed Ethereum ApxUSD.sol/MinterV0/AccessManager path. At Ethereum block 26692038 the pool held 20,103,351 apxUSD and had no rebalancer. The owner Safe can name a rebalancer, which may withdraw the escrowed tokens, and can add or change remote pools, with no enforced delay."
       },
       {
         "id": "apxusd-base-ccip-burn-mint-owner",
@@ -557,10 +595,10 @@
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "AccessManager 0x8afde6a90d2396a64eb97e8e69e7548289f78a1d governs representation pool and admin rotation; the CCIP pool remains a separate bridge-mint/burn control. Remote-peer and RMN validator configuration was not independently replayed.",
-          "caps": "The Base representation cap is 100,000,000 apxUSD; Safe-held role 24 changes it after a 259,200-second delay. This cap is bridge-route administration, not native Ethereum issuance.",
-          "pausersAdminsUpgraders": "Safe-held role 25 governs setCCIPPool, setCCIPAdmin, and UUPS upgrade with a 604,800-second delay; pause and unpause are AccessManager-gated. These are representation-token controls."
+          "caps": "The Base representation cap is 100,000,000 apxUSD; Safe-held role 24 changes it after a 259,200-second delay. This cap is bridge-route administration, not native Ethereum issuance. These delays do not bind the AccessManager admin: 4-of-6 Safe 0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96 holds role 0 and, with zero role grant delays, can grant role 24 or 25 to a new account with no execution delay.",
+          "pausersAdminsUpgraders": "Safe-held role 25 governs setCCIPPool, setCCIPAdmin, and UUPS upgrade with a 604,800-second delay; pause and unpause are AccessManager-gated. These are representation-token controls. These delays do not bind the AccessManager admin: 4-of-6 Safe 0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96 holds role 0 and, with zero role grant delays, can grant role 24 or 25 to a new account with no execution delay."
         },
-        "capDescription": "Base representation cap: 100,000,000 apxUSD; Safe-held role 24 can raise it after three days.",
+        "capDescription": "Base representation cap: 100,000,000 apxUSD; operator-Safe role 24 raises it after three days, but the 4-of-6 AccessManager admin Safe can grant that role with no delay.",
         "canRaiseCap": true,
         "observedAt": "2026-08-16",
         "observedBlock": 50064463,
@@ -574,7 +612,7 @@
             "url": "https://basescan.org/address/0xd993935e13851dd7517af10687ec7e5022127228"
           },
           {
-            "label": "Apyx 3-of-6 Safe on Etherscan",
+            "label": "Apyx Safe on Etherscan (Ethereum instance, 4-of-7)",
             "url": "https://etherscan.io/address/0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
           }
         ],
@@ -602,6 +640,7 @@
         "authorityType": "safe",
         "threshold": 3,
         "signerCount": 6,
+        "timelockDelaySec": 0,
         "safe": {
           "owners": [
             "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
@@ -639,11 +678,269 @@
             "url": "https://bscscan.com/address/0x6b3788fd6604bbf03c5378d24e57bb334baad4af"
           },
           {
-            "label": "Apyx 3-of-6 Safe on Etherscan",
+            "label": "Apyx Safe on Etherscan (Ethereum instance, 4-of-7)",
             "url": "https://etherscan.io/address/0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
           }
         ],
         "evidence": "At BSC block 116350114 on 2026-08-16, the representation token resolved to implementation 0xf9c8235b5f0389eadc33d76767ddde73cfa5961b, AccessManager 0x5f48866016eb8735a2ea450e66314828bdde6edc, and CCIP pool 0xfd957d7e27d239da5455b82303b2f618f73a9c49. The reviewed AccessManager role map places representation upgrade, pool/admin rotation, cap, and pause controls under the Safe-held immediate role; these facts remain Bridge Risk and are not native minter controls."
+      },
+      {
+        "id": "apxusd-monad-ccip-burn-mint-owner",
+        "label": "apxUSD Monad CCIP BurnMintTokenPool owner Safe",
+        "routeRefs": [
+          "monad:0x3d78455e22d5dd49709ec135a59cb1c5a87ac3c6"
+        ],
+        "capabilities": [
+          "admin",
+          "bridge-mint",
+          "bridge-burn",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xf9862efc1704ac05e687f66e5cd8c130e5663ce2",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "owners": [
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 133137760,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": false,
+        "capDescription": "Monad representation cap: 100,000,000 apxUSD; the pool cannot raise it.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133137673,
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:monad:0x363332b186a4afce7a754a49f34d1543aec5e786",
+          "safe:apyx:0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
+        ],
+        "sources": [
+          {
+            "label": "apxUSD Monad BurnMintTokenPool",
+            "url": "https://monadscan.com/address/0x363332b186a4afce7a754a49f34d1543aec5e786"
+          }
+        ],
+        "evidence": "At Monad block 133137673, BurnMintTokenPool 1.6.1 0x363332b186a4afce7a754a49f34d1543aec5e786 returned getToken() = 0x3d78455e22d5dd49709ec135a59cb1c5a87ac3c6, owner() = the 3-of-6 Apyx Safe and a zero rate-limit admin. The verified token source lets only this pool mint and burn."
+      },
+      {
+        "id": "apxusd-monad-representation-access-manager",
+        "label": "apxUSD Monad representation AccessManager and Apyx Safe",
+        "routeRefs": [
+          "monad:0x3d78455e22d5dd49709ec135a59cb1c5a87ac3c6"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade",
+          "pause"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xf9862efc1704ac05e687f66e5cd8c130e5663ce2",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "owners": [
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 133137760,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "capDescription": "Monad representation cap: 100,000,000 apxUSD; operator-Safe role 24 can raise it after three days.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133137673,
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:monad:0x5f48866016eb8735a2ea450e66314828bdde6edc",
+          "safe:apyx:0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
+        ],
+        "sources": [
+          {
+            "label": "Monad AccessManager",
+            "url": "https://monadscan.com/address/0x5f48866016eb8735a2ea450e66314828bdde6edc"
+          },
+          {
+            "label": "apxUSD Monad token",
+            "url": "https://monadscan.com/address/0x3d78455e22d5dd49709ec135a59cb1c5a87ac3c6"
+          }
+        ],
+        "evidence": "At Monad block 133137673, AccessManager 0x5f48866016eb8735a2ea450e66314828bdde6edc mapped upgradeToAndCall, setCCIPPool and setCCIPAdmin to role 25 (operator Safe, 604800-second delay), setSupplyCap to role 24 (259200 seconds), pause to role 21 (no delay) and unpause to role 22 (14400 seconds). The separate 3-of-6 Safe 0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96 holds role 0 and can remap these functions after the 259200-second target admin delay."
+      },
+      {
+        "id": "apxusd-monad-access-manager-admin",
+        "label": "apxUSD Monad AccessManager admin Safe",
+        "routeRefs": [
+          "monad:0x3d78455e22d5dd49709ec135a59cb1c5a87ac3c6"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade",
+          "pause"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "owners": [
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 133137777,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "capDescription": "The admin Safe can remap the cap function and raise the Monad cap after three days.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133137673,
+        "failureDomainKeys": [
+          "contract:monad:0x5f48866016eb8735a2ea450e66314828bdde6edc",
+          "safe:apyx:0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+        ],
+        "sources": [
+          {
+            "label": "Monad AccessManager",
+            "url": "https://monadscan.com/address/0x5f48866016eb8735a2ea450e66314828bdde6edc"
+          },
+          {
+            "label": "Apyx admin Safe on Monad",
+            "url": "https://monadscan.com/address/0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+          }
+        ],
+        "evidence": "At Monad block 133137673, AccessManager 0x5f48866016eb8735a2ea450e66314828bdde6edc returned hasRole(0, this Safe) = (true, 0). It can remap the token functions after a 259200-second target admin delay; new members of roles 21 to 25 activate after 604800 seconds."
+      },
+      {
+        "id": "apxusd-solana-squads-vault",
+        "label": "apxUSD Solana Squads vault (mint, freeze, pool owner)",
+        "routeRefs": [
+          "solana:HAYQtfJEQ9DbDbaHEhxfGsWbSZ3ywthdsVB3PuB72DYe"
+        ],
+        "capabilities": [
+          "admin",
+          "bridge-mint",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "5CcTTUPtSxF1iB5d2fGR7gYHbUBHL1orwzbuZdQGJ1CG",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 6,
+        "timelockDelaySec": 0,
+        "evidence": "Vault 0 of Squads V4 4RkAxZdhbLKxTi3G7okdMG7xqBZPi9QfemDUtHgZRMp5 (threshold 3, voters KhtLdQSTJQTdhYJFRy35n8kK6kisERa25Ji4JYkg1fS, 3SNwvJV2T8AhSNWG4Rkf8sqfpMSUDWJUXsmDuGFLuGEL, 78mJSvZMj4jWcjSQXBL4ZrV3wBKvC5DhUu21s9jpCZwr, 7KgeCGq8ifc2Yr3xhaRguyw6KYsruHojUM9Y6yhmhMfs, B3M4a6poJ7jJiGESRriJwZgqmhi6xmRLbvheHMcQtP5k, FDM1Hb5GN53SoEaudpu4CgGcVs8QUk6wMuKALiDdKaax; no config authority). Freeze authority of the mint, owner and rate-limit admin of the CCIP pool, and one of the two signers of the 1-of-2 mint multisig, so it can mint without CCIP.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772014,
+        "failureDomainKeys": [
+          "contract:solana:4RkAxZdhbLKxTi3G7okdMG7xqBZPi9QfemDUtHgZRMp5"
+        ],
+        "sources": [
+          {
+            "label": "Apyx Solana Squads V4 multisig",
+            "url": "https://explorer.solana.com/address/4RkAxZdhbLKxTi3G7okdMG7xqBZPi9QfemDUtHgZRMp5"
+          },
+          {
+            "label": "Solana mint",
+            "url": "https://explorer.solana.com/address/HAYQtfJEQ9DbDbaHEhxfGsWbSZ3ywthdsVB3PuB72DYe"
+          },
+          {
+            "label": "Solana CCIP pool state",
+            "url": "https://explorer.solana.com/address/AuWWEJVQFesgLLZtbjFTR3wne35tqxWfdoC4zhBdkHPe"
+          }
+        ]
+      },
+      {
+        "id": "apxusd-base-access-manager-admin",
+        "label": "apxUSD Base AccessManager admin Safe",
+        "routeRefs": [
+          "base:0xd993935e13851dd7517af10687ec7e5022127228"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade",
+          "pause"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96",
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 6,
+        "timelockDelaySec": 0,
+        "safe": {
+          "owners": [
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 73947124,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73946993,
+        "failureDomainKeys": [
+          "contract:base:0x8afde6a90d2396a64eb97e8e69e7548289f78a1d",
+          "safe:apyx:0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+        ],
+        "capDescription": "The admin Safe can grant itself the cap role and raise the Base cap with no delay.",
+        "sources": [
+          {
+            "label": "Base AccessManager on BaseScan",
+            "url": "https://basescan.org/address/0x8afde6a90d2396a64eb97e8e69e7548289f78a1d"
+          },
+          {
+            "label": "Apyx admin Safe on BaseScan",
+            "url": "https://basescan.org/address/0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+          }
+        ],
+        "evidence": "At Base block 73946993, AccessManager 0x8afde6a90d2396a64eb97e8e69e7548289f78a1d returned hasRole(0, this Safe) = (true, 0) and a zero grant delay for roles 21 to 25. A simulated call from this Safe granted itself roles 24 and 25 and changed the cap and CCIP admin of 0xd993935e13851dd7517af10687ec7e5022127228 in one transaction."
       }
     ]
   }

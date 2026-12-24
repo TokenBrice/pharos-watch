@@ -1,0 +1,1169 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 80,
+      "reviewId": "i38wbrlb-wmxn-ripio-58eb05eb3e50e6da8740-20261011",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-base-bridge-deposit",
+          "wmxn-base-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:37:06Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I38WBRLb)",
+      "windowStartSec": 1752259243,
+      "windowEndSec": 1791697026,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:6d8aac2181344621b77c34d7"
+      ],
+      "sourcesRefs": [
+        "source:babb711a508242ddc06241fb",
+        "source:cf2096da32d92298e53fa4c2",
+        "source:4c9eeec281a35bcb9a8d69f9",
+        "source:419258e1f5c985eb0c650eec",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:99a2c1f8be7194a54ce93293"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Base search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
+    },
+    {
+      "_order": 81,
+      "reviewId": "i38wbrlb-wmxn-ripio-7463392913fd73f29241-20261011",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-ethereum-bridge-deposit",
+          "wmxn-ethereum-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:37:06Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I38WBRLb)",
+      "windowStartSec": 1755607391,
+      "windowEndSec": 1791697026,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:57d3b0f612ff83edaa22495f"
+      ],
+      "sourcesRefs": [
+        "source:8b1f7bc6f306badd77a93191",
+        "source:cf2096da32d92298e53fa4c2",
+        "source:08dcf043ccabccc6617fbba1",
+        "source:ca3b8152ca46040d854ed4ab",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:99a2c1f8be7194a54ce93293"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Ethereum search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
+    },
+    {
+      "_order": 82,
+      "reviewId": "i38wbrlb-wmxn-ripio-9dcaf7c94836a54f252e-20261011",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-gnosis-bridge-deposit",
+          "wmxn-gnosis-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:37:06Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I38WBRLb)",
+      "windowStartSec": 1771526600,
+      "windowEndSec": 1791697026,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:2f0977077a692fa11c79eefa"
+      ],
+      "sourcesRefs": [
+        "source:ef2dca6ea703cdaaa66d7f21",
+        "source:cf2096da32d92298e53fa4c2",
+        "source:fc8a149ada8ff331a61c829f",
+        "source:90696b3baea8957d699bcd79",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:99a2c1f8be7194a54ce93293"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Gnosis search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
+    },
+    {
+      "_order": 83,
+      "reviewId": "i38wbrlb-wmxn-ripio-dd0de417d3aed2fb9f4f-20261011",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-celo-bridge-deposit",
+          "wmxn-celo-fixed-destination-minter",
+          "wmxn-celo-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:37:06Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I38WBRLb)",
+      "windowStartSec": 1780336516,
+      "windowEndSec": 1791697026,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:c9e2b8d9d5a53fbbbb15bbb6"
+      ],
+      "sourcesRefs": [
+        "source:a82886ea24860dd98bb198de",
+        "source:cf2096da32d92298e53fa4c2",
+        "source:e971110758fb15726348cd59",
+        "source:7d8ccbcd9835bcb6d1a540c5",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:99a2c1f8be7194a54ce93293"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Celo search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
+    },
+    {
+      "_order": 378,
+      "reviewId": "j37cngn-wmxn-ripio-173efbe2b09e53fa5046-20261011",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-worldchain-bridge-deposit",
+          "wmxn-worldchain-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:25:14Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J37CNGN)",
+      "windowStartSec": 1747757033,
+      "windowEndSec": 1791703514,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b885cec5694f3f2da70548f0",
+        "surface:16a0afd23f6adc2141b4e6fe",
+        "surface:57b2a2f5f0fb6404d36a27ee"
+      ],
+      "sourcesRefs": [
+        "source:bb77df6cea171f70c8011569",
+        "source:0e74757e84b6c887c296a5a7",
+        "source:185a47246afc94981768a908",
+        "source:cf0c1ebc36fe3b1e7b1da0f9",
+        "source:f73106a9ff43a030d534ac59",
+        "source:92c33bcf3c553d0b2d295b2b",
+        "source:1d1ba263e6a22a478ba6647e",
+        "source:f4fb0d25c1905202fee648f0",
+        "source:80b9da138e4d8d7906088adb",
+        "source:0a98ad7cfcbc86a93df1349c"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October World Chain search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
+    },
+    {
+      "_order": 379,
+      "reviewId": "j37cngn-wmxn-ripio-3b858ae861c76b87a610-20261011",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-polygon-bridge-deposit",
+          "wmxn-polygon-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:25:14Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J37CNGN)",
+      "windowStartSec": 1771518646,
+      "windowEndSec": 1791703514,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b885cec5694f3f2da70548f0",
+        "surface:16a0afd23f6adc2141b4e6fe",
+        "surface:c84a3726d93fc04b40b1e566"
+      ],
+      "sourcesRefs": [
+        "source:bb77df6cea171f70c8011569",
+        "source:0e74757e84b6c887c296a5a7",
+        "source:3674c08ec77bf5b88eeb2ec6",
+        "source:f5675c3392634edc7b6f5667",
+        "source:7aa954abce6eca1f1c8eb509",
+        "source:268f0d93997b4e64e3462e31",
+        "source:185a47246afc94981768a908",
+        "source:cf0c1ebc36fe3b1e7b1da0f9",
+        "source:f73106a9ff43a030d534ac59",
+        "source:0a98ad7cfcbc86a93df1349c"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Polygon search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
+    },
+    {
+      "_order": 634,
+      "reviewId": "fd14-wmxn-ripio-bsc-negative-20261020",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "bsc:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlKinds": [
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-20T22:27:44Z",
+      "reviewer": "FD14 bottom-up refinement 2026-10-21",
+      "windowStartSec": 1792511976,
+      "windowEndSec": 1792534479,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:0a365c9ba467089a0b37d600",
+        "source:8cec93284b3bd89ec8d76e86",
+        "source:bdccdd41891eb05f1e73df6f",
+        "source:088a095123f3925e70552780",
+        "source:ab1b9b88168f099754ed67d8",
+        "source:aa4b4244c3fbecdba5c5cd64"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:64c530158ca755c09816b355",
+        "surface:ea28cca5a4309f3fea6ff17a",
+        "surface:6008808f8fc132bde1dd2fca"
+      ]
+    },
+    {
+      "_order": 841,
+      "reviewId": "wmxn-ripio-bsc-bridge-controls-20261212",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-bridge-operator-b77477",
+          "wmxn-bridge-operator-bc924f",
+          "wmxn-bsc-bridge-deposit",
+          "wmxn-bsc-limited-minter-bridge",
+          "wmxn-limited-minter-bridge-admin-eoa",
+          "wmxn-limited-minter-bridge-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-12T11:42:05Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1771529849,
+      "windowEndSec": 1797075219,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:59e72f3dd056e1da34ec682b",
+        "surface:802f2492f3ef77e7a889482b",
+        "surface:26b5b303cbe8e5c095b749e8",
+        "surface:503835606b6f64f8d0f61c64",
+        "surface:72ebb46562a38e8585cf5f08"
+      ],
+      "sourcesRefs": [
+        "source:c8ed9c650afec151aa641921",
+        "source:448144d79f78ac75be42081c",
+        "source:3d7819e9b462b943da615681",
+        "source:0d8e22bb558b4a4de01bdff0",
+        "source:be5493cfcd9bf5e75ea8a524",
+        "source:2a308e8f4b6d6cab018e2c77",
+        "source:295a98dd0ed3c334c4be7d30",
+        "source:0afb5fb7dd3b2a34996a5ca6",
+        "source:d4af556191300335e85964ba",
+        "source:670a8675f90e01f5b3b4c670",
+        "source:0849af6c15c81cd3a522f8f9"
+      ]
+    },
+    {
+      "_order": 869,
+      "reviewId": "wmxn-ripio-ethereum-bridge-controls-20261212",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-bridge-operator-b77477",
+          "wmxn-bridge-operator-bc924f",
+          "wmxn-ethereum-bridge-deposit",
+          "wmxn-ethereum-limited-minter-bridge",
+          "wmxn-limited-minter-bridge-admin-eoa",
+          "wmxn-limited-minter-bridge-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-12T12:11:45Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1755607391,
+      "windowEndSec": 1797076415,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:0dfb74d30dc5b54ce2d643de",
+        "surface:49e3adc1ee661c64bc9f7ec7",
+        "surface:864d648aa3530e27c80db46e",
+        "surface:4e3765c0afed4d9b337c40b0",
+        "surface:c6cbaeced6105ef66be0acd5",
+        "surface:499e96ccc291886886e4e322"
+      ],
+      "sourcesRefs": [
+        "source:64be8171e71f049a92bbfaa4",
+        "source:b57f991aa64959276610ba87",
+        "source:5edf12bdaca5998569ebc60a",
+        "source:21a20b22b0cb6a4c883f9f3b",
+        "source:d172faabb7e0765f3de10cf5",
+        "source:98d082878ee8b4e44d442283",
+        "source:8c0f1f10beb787698bdb5112",
+        "source:e3da10b1309126d8ac70b22e",
+        "source:6a07edc26a6379467569109d",
+        "source:9bf7696fd3977dc89c0f1ad3",
+        "source:8d228597abce4fe04a5af298",
+        "source:b5fbc7413847f6117dbbe1f0",
+        "source:c9fdbfc3c645abf2f27b606c",
+        "source:2f795cb58255c4e883f14ba7",
+        "source:984b41214d5b81067daeaea4",
+        "source:b399fa31eae58409bbcbe689",
+        "source:b6cf64c9361665ce38c31489",
+        "source:69aa3e0e2814ae3f76e97ebb",
+        "source:d7a1a2cfdd87dcf9a8e487aa",
+        "source:363a4a66ff8871e22d4965ca",
+        "source:360b96e0d30e4c092b1fec88"
+      ]
+    },
+    {
+      "_order": 872,
+      "reviewId": "wmxn-ripio-base-bridge-controls-20261212",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-base-bridge-deposit",
+          "wmxn-base-limited-minter-bridge",
+          "wmxn-bridge-operator-b77477",
+          "wmxn-bridge-operator-bc924f",
+          "wmxn-limited-minter-bridge-admin-eoa",
+          "wmxn-limited-minter-bridge-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-12T12:11:45Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1752259243,
+      "windowEndSec": 1797076215,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:0dfb74d30dc5b54ce2d643de",
+        "surface:49e3adc1ee661c64bc9f7ec7",
+        "surface:864d648aa3530e27c80db46e",
+        "surface:4e3765c0afed4d9b337c40b0",
+        "surface:c6cbaeced6105ef66be0acd5",
+        "surface:cb7e5e26f9a90fb301cbd3f9"
+      ],
+      "sourcesRefs": [
+        "source:6546e8936788c1121af35d84",
+        "source:21a20b22b0cb6a4c883f9f3b",
+        "source:d172faabb7e0765f3de10cf5",
+        "source:caa091977f8c25707b9bb3d1",
+        "source:e3da10b1309126d8ac70b22e",
+        "source:6a07edc26a6379467569109d",
+        "source:9bf7696fd3977dc89c0f1ad3",
+        "source:8d228597abce4fe04a5af298",
+        "source:b6cf64c9361665ce38c31489",
+        "source:f1866dc43946b10ce5d9cd0b",
+        "source:f222d43ae7c3a89b3c85c6f6",
+        "source:69aa3e0e2814ae3f76e97ebb",
+        "source:58e5af328f39238b3b7d9e90",
+        "source:c638bc4922d008504f103baf",
+        "source:d7a1a2cfdd87dcf9a8e487aa",
+        "source:363a4a66ff8871e22d4965ca",
+        "source:360b96e0d30e4c092b1fec88"
+      ]
+    },
+    {
+      "_order": 875,
+      "reviewId": "wmxn-ripio-gnosis-bridge-controls-20261212",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-bridge-operator-b77477",
+          "wmxn-bridge-operator-bc924f",
+          "wmxn-gnosis-bridge-deposit",
+          "wmxn-gnosis-limited-minter-bridge",
+          "wmxn-limited-minter-bridge-admin-eoa",
+          "wmxn-limited-minter-bridge-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-12T12:12:34Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1771526600,
+      "windowEndSec": 1797076860,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:559bc8602743e91a07ae7ec1",
+        "surface:1e91c25a5aac4112450de542",
+        "surface:62b04d08704d0f190640e7ab",
+        "surface:6a483e6080cd29f23a4dbad1",
+        "surface:7281b68facad64b91d20f0d7",
+        "surface:272e7450b4b9aadc4236d150",
+        "surface:dcb3d61ddbea2a07ba715dd6"
+      ],
+      "sourcesRefs": [
+        "source:9be88a22eea4bef669ca97a2",
+        "source:0e10007a22a162b93e60f311",
+        "source:d33735365d5aa2ad1fc35812",
+        "source:051d0e9f46a93078353a5fbe",
+        "source:5b8f8dbae2dadc54f7633832",
+        "source:b318043e87b4089071fa16db",
+        "source:e1e95a2310b808fc7ce73268",
+        "source:180b9a4102bf0e3d372e8e5a",
+        "source:8da07e1b3dd37a691acdaf9b",
+        "source:daca460076e797fe35b5ce44",
+        "source:30c0c607131c39cb026c5a82",
+        "source:efe7aa7d93c013b7def2444c",
+        "source:eb45242527dd9661ae547ac7",
+        "source:9c5380cd251d4ca5732c82e8",
+        "source:d48ee47916014cab748ef0cf"
+      ]
+    },
+    {
+      "_order": 878,
+      "reviewId": "wmxn-ripio-celo-bridge-controls-20261212",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-bridge-operator-b77477",
+          "wmxn-bridge-operator-bc924f",
+          "wmxn-celo-bridge-admin-eoa",
+          "wmxn-celo-bridge-admin-safe",
+          "wmxn-celo-bridge-deposit",
+          "wmxn-celo-fixed-destination-minter",
+          "wmxn-celo-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-12-12T12:12:34Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1780336516,
+      "windowEndSec": 1797076888,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:559bc8602743e91a07ae7ec1",
+        "surface:1e91c25a5aac4112450de542",
+        "surface:62b04d08704d0f190640e7ab",
+        "surface:6a483e6080cd29f23a4dbad1",
+        "surface:a0f44f5e0ffdefa018212d8f",
+        "surface:ec42f36a1d7b6f3fb3f68c7a"
+      ],
+      "sourcesRefs": [
+        "source:9be88a22eea4bef669ca97a2",
+        "source:0e10007a22a162b93e60f311",
+        "source:d33735365d5aa2ad1fc35812",
+        "source:051d0e9f46a93078353a5fbe",
+        "source:5b8f8dbae2dadc54f7633832",
+        "source:b318043e87b4089071fa16db",
+        "source:e1e95a2310b808fc7ce73268",
+        "source:180b9a4102bf0e3d372e8e5a",
+        "source:8da07e1b3dd37a691acdaf9b",
+        "source:8645be13bf8667aa8ba9718a",
+        "source:c13b5864cf466af0ab7d5d1e",
+        "source:ed233c169998f35e077d6ba5",
+        "source:eaa67ff92436a5ebc27988b5",
+        "source:53fcab7abd483346fc4e805c",
+        "source:d58fadca221e067d4895d108"
+      ]
+    },
+    {
+      "_order": 888,
+      "reviewId": "wmxn-ripio-worldchain-bridge-controls-20261212",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-bridge-operator-b77477",
+          "wmxn-bridge-operator-bc924f",
+          "wmxn-limited-minter-bridge-admin-eoa",
+          "wmxn-limited-minter-bridge-admin-safe",
+          "wmxn-worldchain-bridge-deposit",
+          "wmxn-worldchain-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-12-12T12:11:52Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1747757033,
+      "windowEndSec": 1797076639,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6f96699c50ee53c237952819",
+        "surface:81c0d7162a22df59854d295d",
+        "surface:c19268d0a049c5ce6552494f",
+        "surface:4057c2d19db4725bb74d2c26",
+        "surface:5273dc80214ce6d034b364e0"
+      ],
+      "sourcesRefs": [
+        "source:7587f29611b980146dcec667",
+        "source:fbb9a17bd9c6bfa545dea0fb",
+        "source:a7c3a007bad8ad3187d31c88",
+        "source:34f1d1e9117a071f82c01fd4",
+        "source:49f0c586ca79a048527bb0ba",
+        "source:fe65ffc56ef640cd0babe7c2",
+        "source:62f6908366c7ce9e5decbeea",
+        "source:811d5d2b0ee500f63c8ae333",
+        "source:a91778ed2a053e4c01df50dd",
+        "source:5336e5738f2652d453f3cd98",
+        "source:b7b80bf53161436b3cf53a4a",
+        "source:811e9ced720cb8451521792e",
+        "source:7de91ed1988689172f636787",
+        "source:aad99ba159459e5539c5319e",
+        "source:bffefe6094e3c2f286a0c602",
+        "source:b61f72813f7fa6dac3252567",
+        "source:8890e7e83bb71abb4696c65b",
+        "source:511a0ba5fd662ae549d171cc",
+        "source:935447d496d75af71e075b28",
+        "source:b470374754d1fd270f8d2879",
+        "source:d7889c357d0067f811aa422f",
+        "source:23ab723f9d7085c4aa9b5510",
+        "source:aa934f9f6ab734e7642893a0",
+        "source:72b69db9a8c753004825dc41",
+        "source:d6f1bb535a1faa8628f2b1ef",
+        "source:5ab1fec9052aad64df5ff140",
+        "source:d887bb9afbbe2938004dea19",
+        "source:d01dfa146421d2e6dfa4429e",
+        "source:c95d37c85309f67ad65af978",
+        "source:3f63019791d7960ac244d5c8",
+        "source:96b32227893afa4a9127f69b"
+      ]
+    },
+    {
+      "_order": 890,
+      "reviewId": "wmxn-ripio-polygon-bridge-controls-20261212",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+        "controlIds": [
+          "wmxn-bridge-operator-b77477",
+          "wmxn-bridge-operator-bc924f",
+          "wmxn-limited-minter-bridge-admin-eoa",
+          "wmxn-limited-minter-bridge-admin-safe",
+          "wmxn-polygon-bridge-deposit",
+          "wmxn-polygon-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-12-12T12:11:52Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1771518646,
+      "windowEndSec": 1797076514,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6f96699c50ee53c237952819",
+        "surface:eb5e4e06743f6da35bb6ff2e",
+        "surface:c19268d0a049c5ce6552494f",
+        "surface:4057c2d19db4725bb74d2c26",
+        "surface:e1e1440a5f3e7be8c19944fd"
+      ],
+      "sourcesRefs": [
+        "source:7587f29611b980146dcec667",
+        "source:fbb9a17bd9c6bfa545dea0fb",
+        "source:a7c3a007bad8ad3187d31c88",
+        "source:34f1d1e9117a071f82c01fd4",
+        "source:49f0c586ca79a048527bb0ba",
+        "source:fe65ffc56ef640cd0babe7c2",
+        "source:62f6908366c7ce9e5decbeea",
+        "source:811d5d2b0ee500f63c8ae333",
+        "source:a91778ed2a053e4c01df50dd",
+        "source:5336e5738f2652d453f3cd98",
+        "source:b7b80bf53161436b3cf53a4a",
+        "source:a79b3a0de58dd8d5ebe7ec28",
+        "source:66c155cb0047207cabfd6e67",
+        "source:3aea1953adec0591e5c12709",
+        "source:69a4cf32282213b8f5bc86d6",
+        "source:339e284994c17a508848fd46",
+        "source:0ef48b3c4ce23f09dc01edea",
+        "source:ec7e53a3a022c087c9dd7adc",
+        "source:c3782447b3d8b7c41f3c99ad",
+        "source:cbe5b744408dc9a9a9a54aec",
+        "source:02fbb913558baa78b3c3c51a",
+        "source:76431b454fc5280defa50339",
+        "source:7b43a4f7a1eec903c5ceb751",
+        "source:b9b8f775ea6393479d6e4097",
+        "source:5ebe4fc49d728f0f591f50b9",
+        "source:74c72b6a0780a4d30084ff07"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 257,
+      "id": "source:4c9eeec281a35bcb9a8d69f9",
+      "value": {
+        "label": "Exact deployment displayed event page",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "First displayed explorer logs page; decoded method_call labels and pagination",
+        "excerpt": "50 decoded labels: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). No Paused/Unpaused/EmergencyStop decoded labels on this inspected page. Pagination present; no independent lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 258,
+      "id": "source:419258e1f5c985eb0c650eec",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xf5c901937bae3d8cb58be6d1ceb99a4e04d0bec2d2364af94c09224c84c1cad2",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "Explorer transaction block 32734948 timestamp",
+        "excerpt": "Exact token 0x337e7456b420bd3481e7fa61fa9850343d610d34; creation transaction 0xf5c901937bae3d8cb58be6d1ceb99a4e04d0bec2d2364af94c09224c84c1cad2; block 32734948; timestamp 2025-07-11T18:40:43.000000Z."
+      }
+    },
+    {
+      "_order": 259,
+      "id": "source:08dcf043ccabccc6617fbba1",
+      "value": {
+        "label": "Exact deployment displayed event page",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "First displayed explorer logs page; decoded method_call labels and pagination",
+        "excerpt": "50 decoded labels: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). No Paused/Unpaused/EmergencyStop decoded labels on this inspected page. Pagination present; no independent lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 260,
+      "id": "source:ca3b8152ca46040d854ed4ab",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xfdc5d220b24d45054ebea60e1db586c67537b1202b0a70e3accb76e564dc7667",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "Explorer transaction block 23175193 timestamp",
+        "excerpt": "Exact token 0x337e7456b420bd3481e7fa61fa9850343d610d34; creation transaction 0xfdc5d220b24d45054ebea60e1db586c67537b1202b0a70e3accb76e564dc7667; block 23175193; timestamp 2025-08-19T12:43:11.000000Z."
+      }
+    },
+    {
+      "_order": 261,
+      "id": "source:fc8a149ada8ff331a61c829f",
+      "value": {
+        "label": "Exact deployment displayed event page",
+        "url": "https://gnosisscan.io/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "First displayed explorer logs page; decoded method_call labels and pagination",
+        "excerpt": "50 decoded labels: Approval(address indexed owner, address indexed spender, uint256 value), Initialized(uint64 version), RoleGranted(bytes32 indexed role, address indexed account, address indexed sender), RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender), Transfer(address indexed from, address indexed to, uint256 value). No Paused/Unpaused/EmergencyStop decoded labels on this inspected page. Pagination present; no independent lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 262,
+      "id": "source:90696b3baea8957d699bcd79",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://gnosisscan.io/api/v2/transactions/0xe213a9de34537ec5e9054f0e3fe77a10bb35b7efcce4e93f1654c38d085303f1",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "Explorer transaction block 44764067 timestamp",
+        "excerpt": "Exact token 0x337e7456b420bd3481e7fa61fa9850343d610d34; creation transaction 0xe213a9de34537ec5e9054f0e3fe77a10bb35b7efcce4e93f1654c38d085303f1; block 44764067; timestamp 2026-02-19T18:43:20.000000Z."
+      }
+    },
+    {
+      "_order": 264,
+      "id": "source:e971110758fb15726348cd59",
+      "value": {
+        "label": "Exact deployment displayed event page",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "First displayed explorer logs page; decoded method_call labels and pagination",
+        "excerpt": "31 decoded labels: Approval(address indexed owner, address indexed spender, uint256 value), Initialized(uint64 version), RoleGranted(bytes32 indexed role, address indexed account, address indexed sender), Transfer(address indexed from, address indexed to, uint256 value), Upgraded(address indexed implementation). No Paused/Unpaused/EmergencyStop decoded labels on this inspected page. Pagination absent; no independent lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 265,
+      "id": "source:7d8ccbcd9835bcb6d1a540c5",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://celo.blockscout.com/api/v2/transactions/0xa824768497be726ba673009396f50469964bf9122bcf7d2a4fa61b939ce162d0",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "Explorer transaction block 68435758 timestamp",
+        "excerpt": "Exact token 0x337e7456b420bd3481e7fa61fa9850343d610d34; creation transaction 0xa824768497be726ba673009396f50469964bf9122bcf7d2a4fa61b939ce162d0; block 68435758; timestamp 2026-06-01T17:55:16.000000Z."
+      }
+    },
+    {
+      "_order": 1903,
+      "id": "source:92c33bcf3c553d0b2d295b2b",
+      "value": {
+        "label": "Exact deployment displayed explorer API events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "observedAt": "2026-10-11T07:14:53.701623+00:00",
+        "location": "Entire returned first JSON page, bounded by next_page_params",
+        "excerpt": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Transfer. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. No displayed Paused/EmergencyStop event label in this bounded returned page."
+      }
+    },
+    {
+      "_order": 1904,
+      "id": "source:1d1ba263e6a22a478ba6647e",
+      "value": {
+        "label": "Exact pinned implementation verified ABI",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0x425abeC6165C83D30fcF81EC66635C6c7ee2bBf7",
+        "observedAt": "2026-10-11T07:15:11.355844+00:00",
+        "location": "ABI Pausable pause/paused/unpause surface",
+        "excerpt": "Verified implementation 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7 exposes paused() and Paused/Unpaused; matched to same-block EIP-1967 storage read."
+      }
+    },
+    {
+      "_order": 1905,
+      "id": "source:f4fb0d25c1905202fee648f0",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/transactions/0xe940a5b9f3d96aa74ffd63ed6a5add2aaaf906fa1f621851e0d84a32baa21661",
+        "observedAt": "2026-10-11T07:14:54.254698+00:00",
+        "location": "Explorer transaction block_number/timestamp",
+        "excerpt": "Exact creation block 14210697, 2025-05-20T16:03:53.000000Z; creation hash 0xe940a5b9f3d96aa74ffd63ed6a5add2aaaf906fa1f621851e0d84a32baa21661."
+      }
+    },
+    {
+      "_order": 1906,
+      "id": "source:80b9da138e4d8d7906088adb",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://worldchain-mainnet.g.alchemy.com/public",
+        "observedAt": "2026-10-11T07:15:30.783Z",
+        "location": "Numbered RPC batch; J37CNGN-worldchain-state.json",
+        "excerpt": "paused()=false on exact token at worldchain block 36183390, hash 0xdb17995d6dd64a79f4601d0019c93b2cd54be81297b10eed5322d849340d4e86, timestamp 2026-10-11T07:06:59.000Z; observed 2026-10-11T07:15:30.783Z at https://worldchain-mainnet.g.alchemy.com/public. EIP-1967 implementation is 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7, corresponding to retrieved verified ABI."
+      }
+    },
+    {
+      "_order": 1908,
+      "id": "source:3674c08ec77bf5b88eeb2ec6",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:15:31.102Z",
+        "location": "Numbered RPC batch; J37CNGN-polygon-state.json",
+        "excerpt": "paused()=false on exact token at polygon block 95327629, hash 0x91564fa9106b409ca8de0f0612d01fb92bcf887bcbb35f99a7901c20bdcb007c, timestamp 2026-10-11T05:31:35.000Z; observed 2026-10-11T07:15:31.102Z at https://polygon-mainnet.g.alchemy.com/v2/. EIP-1967 implementation is 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7, corresponding to retrieved verified ABI."
+      }
+    },
+    {
+      "_order": 1909,
+      "id": "source:f5675c3392634edc7b6f5667",
+      "value": {
+        "label": "Exact deployment displayed explorer API events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "observedAt": "2026-10-11T07:14:53.701632+00:00",
+        "location": "Entire returned first JSON page, bounded by next_page_params",
+        "excerpt": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Transfer. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. No displayed Paused/EmergencyStop event label in this bounded returned page."
+      }
+    },
+    {
+      "_order": 1910,
+      "id": "source:7aa954abce6eca1f1c8eb509",
+      "value": {
+        "label": "Exact pinned implementation verified ABI",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x425abeC6165C83D30fcF81EC66635C6c7ee2bBf7",
+        "observedAt": "2026-10-11T07:15:11.355853+00:00",
+        "location": "ABI Pausable pause/paused/unpause surface",
+        "excerpt": "Verified implementation 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7 exposes paused() and Paused/Unpaused; matched to same-block EIP-1967 storage read."
+      }
+    },
+    {
+      "_order": 1911,
+      "id": "source:268f0d93997b4e64e3462e31",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0xf05ebc1013a2de80aa209e687f4de499760c1452e3d5fe83a602ccdee44e85db",
+        "observedAt": "2026-10-11T07:14:54.254708+00:00",
+        "location": "Explorer transaction block_number/timestamp",
+        "excerpt": "Exact creation block 83199311, 2026-02-19T16:30:46.000000Z; creation hash 0xf05ebc1013a2de80aa209e687f4de499760c1452e3d5fe83a602ccdee44e85db."
+      }
+    },
+    {
+      "_order": 3629,
+      "id": "source:0a365c9ba467089a0b37d600",
+      "value": {
+        "label": "Exact bsc bounded token and rail event search",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-20T22:24:34.464Z",
+        "location": "Numeric block range 128774264–128824263, 2026-10-20T15:59:36.000Z–2026-10-20T22:14:39.000Z; artifact evidence/FD14-bsc-incident-events-20261020.json",
+        "excerpt": "For 0x337e7456b420bd3481e7fa61fa9850343d610d34 and shared BridgeDeposit/LimitedMinterBridge addresses, the bounded 50000-block filter returned no Paused/Unpaused/Upgraded/RoleGranted/RoleRevoked/BlocklistEnforcementSet/UserBlocked/TokenUnregistered/DailyMintLimitUpdated/LimitedMinterUpdated/BridgeRoutesUpdated logs. Empty logs are not standalone absence proof or a lifetime census; the conclusion also relies on issuer/status/tracker research and exact current emergency reads."
+      }
+    },
+    {
+      "_order": 3630,
+      "id": "source:bdccdd41891eb05f1e73df6f",
+      "value": {
+        "label": "Exact bsc token and bridge emergency state",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-20T22:24:47.079Z",
+        "location": "Block 128824263, 0x1dcb797b6cd9f97a093de923b695d461996a31f7418093fe3d23f183d86d9dcc, 2026-10-20T22:14:39.000Z; artifact evidence/FD14-bsc-emergency-alchemy-20261020.json",
+        "excerpt": "For exact token 0x337e7456b420bd3481e7fa61fa9850343d610d34, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6, paused() returned false. BridgeDeposit.limitedMinter() equals the reviewed adapter. The token remains registered in that adapter with a positive cap, and the inspected seven other issuer-published EVM destinations are enabled. No mint-cap or favorable process/independence credit is inferred. The false pause read describes only this pinned state."
+      }
+    },
+    {
+      "_order": 4469,
+      "id": "source:2a308e8f4b6d6cab018e2c77",
+      "value": {
+        "label": "BSC wMXN creation",
+        "url": "https://bsc-dataseed.binance.org",
+        "observedAt": "2026-12-12T11:32:28.656Z",
+        "location": "eth_getTransactionReceipt 0x732a4fb7428d4e3d08818f40e1e256455fdd489f1f3e09f23403baaf9e1a592d at 82186861 (0x9b24bd66a4af0c3b3719a9c7d6ba242cd67810a19d818ed588038def63519e00, 2026-02-19T19:37:29Z)",
+        "excerpt": "Successful creation receipt with initialization logs from 0x337e7456b420bd3481e7fa61fa9850343d610d34."
+      }
+    },
+    {
+      "_order": 4470,
+      "id": "source:0d8e22bb558b4a4de01bdff0",
+      "value": {
+        "label": "BSC wMXN emergency state",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-12T11:38:46.769Z",
+        "location": "EIP-1967 implementation slot and eth_call at 138906819 (0x8d7b407928bced5e5bff4fa8ec324752f99c32fe413c5b2ac601b7fceb49282b, 2026-12-12T11:33:39Z) (read 2026-12-12T11:36:22.613Z to 2026-12-12T11:38:46.769Z)",
+        "excerpt": "wMXN, BridgeDeposit and LimitedMinterBridge each returned false for paused(). limitedMinter() points to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 with MINTER_ROLE on the token. tokenConfigs and remainingMintCapacity show registration and 100,000 wMXN remaining. routeConfigs enabled all seven other issuer-listed destinations. Blocklist enforcement was off and isBlocked returned false for the checked bridge and operator addresses."
+      }
+    },
+    {
+      "_order": 4803,
+      "id": "source:c9fdbfc3c645abf2f27b606c",
+      "value": {
+        "label": "Ethereum wMXN creation",
+        "url": "https://sourcify.dev/server/v2/contract/1/0x337e7456b420bd3481e7fa61fa9850343d610d34?fields=deployment,abi,compilation.name",
+        "observedAt": "2026-12-12T12:02:46.879Z",
+        "location": "Sourcify deployment read 2026-12-12T12:02:20Z. https://ethereum-rpc.publicnode.com eth_getTransactionReceipt 0xfdc5d220b24d45054ebea60e1db586c67537b1202b0a70e3accb76e564dc7667 at 23175193 (0x7f5c6b2d8fd2598f675c9537b1d3876f9c5ffaaabd6c7047d7d0ed75ed58e1f8, 2025-08-19T12:43:11Z), read 2026-12-12T12:02:46.879Z",
+        "excerpt": "The receipt names 0x337e7456b420bd3481e7fa61fa9850343d610d34 and records the proxy upgrade, initial role grants and initialization."
+      }
+    },
+    {
+      "_order": 4804,
+      "id": "source:69aa3e0e2814ae3f76e97ebb",
+      "value": {
+        "label": "wMXN verified LatamStable implementation",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x425abeC6165C83D30fcF81EC66635C6c7ee2bBf7?fields=runtimeBytecode.onchainBytecode,abi,compilation.name",
+        "observedAt": "2026-12-12T12:04:56Z",
+        "location": "Sourcify Base ABI and verified runtime at 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7",
+        "excerpt": "The implementation exposes pause, upgrade and role events and paused(). There is no separate freeze or blocklist getter in this ABI."
+      }
+    },
+    {
+      "_order": 4805,
+      "id": "source:8c0f1f10beb787698bdb5112",
+      "value": {
+        "label": "Ethereum wMXN burns and fulfillment sample",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T12:11:20.568Z",
+        "location": "eth_getTransactionReceipt for outbound deposits 240–242 and inbound deposit 411, respectively. 0x6c52bd862480a1568af7e5636058c4af4eb022dc654d36b053ad0caf424b0d55 at 26564062 (0x4fe9c9eea02f63c9fcbf11c2578d0acb74fb7413009542d34a3ee91fb5bf65e5, 2026-12-05T12:45:59Z), read 2026-12-12T12:11:19.400Z. 0x10878d3728a93ce3fd21d0a395a8ba3dd1d99287e041b291cd8263b4e033e5ce at 26564903 (0x262fa26d8eb83df703f82bb648cac948889f504e00dc992ec5be5dad40a80993, 2026-12-05T15:34:35Z), read 2026-12-12T12:11:19.784Z. 0xd982c570fad3338597248f188cd436ecc40651f91d835a47d6b0801eebf18630 at 26565252 (0x05d959ed319fb354250f99609e21da235a6109dcc1176b5093643ae7a16c2368, 2026-12-05T16:44:47Z), read 2026-12-12T12:11:20.170Z. 0x37a8ec9b814faf5f1c629f19fb28ca4e27dbe6f709afdf8f1db2805315252db1 at 26565126 (0xf2bae4172a14e04b090f790fda582e18cd8a8518fbf526ab42a583f0f513b4a7, 2026-12-05T16:19:23Z), read 2026-12-12T12:11:20.568Z.",
+        "excerpt": "The three December 5 burns matched the destination receipts by source transaction, deposit ID, token, net amount and recipient. The incoming mint matched Base deposit 411. Ripio’s /api/operations/{sourceTxHash} lookups with the source chain ID returned HTTP 404 at 12:06:41–12:06:42 UTC on December 12. Only on-chain receipts supported this sample."
+      }
+    },
+    {
+      "_order": 4806,
+      "id": "source:64be8171e71f049a92bbfaa4",
+      "value": {
+        "label": "Base wMXN fulfillment and burn sample",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-12-12T12:10:35.901Z",
+        "location": "eth_getTransactionReceipt for inbound deposits 240 and 241 and outbound deposit 411, respectively. 0x36f3a0ce9578683b8b7e6e518dcd2fa539725efd580cf81bea014a6e989bf929 at 66425615 (0xacc0c830a1874548fa7255a384bdb51074881599c971a992c720acd3ac707703, 2026-12-05T12:58:18Z), read 2026-12-12T12:10:33.697Z. 0xefa76471d61be1e64f6e30b0f015b777b5dd8ac765fcfd1318c031bb7b34a612 at 66475484 (0x04ee586ccb9535f4b17ba54578ecd692b0f57ed7f9870ac638e1e95a438b2505, 2026-12-05T15:44:32Z), read 2026-12-12T12:10:35.901Z. 0x5b67927757f85b1654dab4fae8896f6a699e4dc681ace01d442ac47195dbafcf at 66485265 (0x79942200ebbb1eece23a18e8e0603d7f9dc22900c2be7a155333b89fb80951be, 2026-12-05T16:17:08Z), read 2026-12-12T12:07:35.156Z.",
+        "excerpt": "The two Base receipts showed fulfillment and token mints of 53,999.73 and 39,999.73 wMXN to the specified recipients. The burn for deposit 411 matched the 36,603.81 wMXN mint in Ethereum block 26565126."
+      }
+    },
+    {
+      "_order": 4807,
+      "id": "source:5edf12bdaca5998569ebc60a",
+      "value": {
+        "label": "World Chain wMXN fulfillment sample",
+        "url": "https://api-worldchain-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-12T12:10:39.066Z",
+        "location": "eth_getTransactionReceipt 0xb03a7a6ddad60be2e954ef237baaac904cb14d945bf66833b54527a80f38bcb1 at 38577036 (0x408205b03cc7650d1a93c8bf809754567d52c85b86f18bac516adc08fdf83c50, 2026-12-05T16:55:11Z), read 2026-12-12T12:10:39.066Z.",
+        "excerpt": "BridgeMintFulfilled and the token mint matched the 39,999.73 wMXN burn for Ethereum deposit 242 and its designated recipient. The sample does not cover other transfers."
+      }
+    },
+    {
+      "_order": 4817,
+      "id": "source:f222d43ae7c3a89b3c85c6f6",
+      "value": {
+        "label": "Base wMXN creation",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x337e7456b420bd3481e7fa61fa9850343d610d34?fields=deployment,abi,compilation.name",
+        "observedAt": "2026-12-12T12:02:47.543Z",
+        "location": "Sourcify deployment read 2026-12-12T12:02:20Z. https://mainnet.base.org eth_getTransactionReceipt 0xf5c901937bae3d8cb58be6d1ceb99a4e04d0bec2d2364af94c09224c84c1cad2 at 32734948 (0xe5c222333cab6f9d93fb1d96b9d06625d6603a10ba7b8c2d6501b2c34e877646, 2025-07-11T18:40:43Z), read 2026-12-12T12:02:47.543Z",
+        "excerpt": "The receipt names 0x337e7456b420bd3481e7fa61fa9850343d610d34 and records the proxy upgrade, initial role grants and initialization."
+      }
+    },
+    {
+      "_order": 4924,
+      "id": "source:72b69db9a8c753004825dc41",
+      "value": {
+        "label": "Ripio World Chain deposit service",
+        "url": "https://status.ripio.com/incidents/yl1h7dwrt2s9",
+        "observedAt": "2026-12-12T12:05:51.563Z",
+        "location": "August 21, 2025, closing update",
+        "excerpt": "Ripio reported that the deposit interruption was resolved and operations were normal. The notice identified no token or bridge compromise."
+      }
+    },
+    {
+      "_order": 4925,
+      "id": "source:d6f1bb535a1faa8628f2b1ef",
+      "value": {
+        "label": "Ripio World Chain deposit service",
+        "url": "https://status.ripio.com/incidents/4zydsp801fzr",
+        "observedAt": "2026-12-12T12:05:51.160Z",
+        "location": "August 29, 2025, closing update",
+        "excerpt": "Ripio reported that the deposit interruption was resolved and operations were normal. The notice identified no token or bridge compromise."
+      }
+    },
+    {
+      "_order": 4926,
+      "id": "source:5ab1fec9052aad64df5ff140",
+      "value": {
+        "label": "Ripio World Chain deposit service",
+        "url": "https://status.ripio.com/incidents/k5zf5s3jp2js",
+        "observedAt": "2026-12-12T12:05:51.089Z",
+        "location": "September 2, 2025, closing update",
+        "excerpt": "Ripio reported that the deposit interruption was resolved and operations were normal. The notice identified no token or bridge compromise."
+      }
+    },
+    {
+      "_order": 4927,
+      "id": "source:d887bb9afbbe2938004dea19",
+      "value": {
+        "label": "Ripio World Chain deposit service",
+        "url": "https://status.ripio.com/incidents/wrzcjgxnc9bw",
+        "observedAt": "2026-12-12T12:05:50.728Z",
+        "location": "September 17, 2025, closing update",
+        "excerpt": "Ripio reported that the deposit interruption was resolved and operations were normal. The notice identified no token or bridge compromise."
+      }
+    },
+    {
+      "_order": 4928,
+      "id": "source:d01dfa146421d2e6dfa4429e",
+      "value": {
+        "label": "Ripio World Chain deposit service",
+        "url": "https://status.ripio.com/incidents/tz42j9brtcjn",
+        "observedAt": "2026-12-12T12:05:50.644Z",
+        "location": "September 18, 2025, closing update",
+        "excerpt": "Ripio reported that the deposit interruption was resolved and operations were normal. The notice identified no token or bridge compromise."
+      }
+    },
+    {
+      "_order": 4929,
+      "id": "source:c95d37c85309f67ad65af978",
+      "value": {
+        "label": "World Chain verified wMXN LatamStable",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7",
+        "observedAt": "2026-12-12T12:01:57.519Z",
+        "location": "ABI and deployed bytecode at 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7",
+        "excerpt": "Implementation ABI exposes pause, role and upgrade events without a separate blocklist surface."
+      }
+    },
+    {
+      "_order": 4930,
+      "id": "source:3f63019791d7960ac244d5c8",
+      "value": {
+        "label": "World Chain wMXN creation",
+        "url": "https://worldscan.org/tx/0xe940a5b9f3d96aa74ffd63ed6a5add2aaaf906fa1f621851e0d84a32baa21661",
+        "observedAt": "2026-12-12T12:02:54.594Z",
+        "location": "https://api-worldchain-mainnet.n.dwellir.com eth_getTransactionReceipt at 14210697 (0x0ec3fb37496f2930a815d87669f4b6e47ba7bd3cb4d6e6159e548e50e2258b03, 2025-05-20T16:03:53Z)",
+        "excerpt": "The receipt names 0x337e7456b420bd3481e7fa61fa9850343d610d34 as contractAddress and records initialization with implementation 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7."
+      }
+    },
+    {
+      "_order": 4931,
+      "id": "source:96b32227893afa4a9127f69b",
+      "value": {
+        "label": "World Chain wMXN bridge controls and event search",
+        "url": "https://api-worldchain-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-12T12:06:12.902Z",
+        "location": "eth_getCode, eth_getStorageAt and eth_call at 38870500 (0x8edd6c0d9d9dfac805187dfb1c5a66a76cc3ea171fd2072462a9a6d28636538c, 2026-12-12T11:57:19Z), observed 2026-12-12T12:04:22.832Z. eth_getLogs from 36183390 through 38870500 in 269 chunks across both token proxies, BridgeDeposit, LimitedMinterBridge and both Safes. Topics included EIP712DomainChanged, Initialized, Paused, RoleAdminChanged, RoleGranted, RoleRevoked, Unpaused, Upgraded, BridgeRoutesUpdated, FeeCollectorUpdated, LimitedMinterUpdated, RouteFeeUpdated, TokensRescued, DailyMintLimitUpdated, TokenRegistered, TokenUnregistered, AddedOwner, ChangedFallbackHandler, ChangedGuard, ChangedThreshold, DisabledModule, EnabledModule, ExecutionFailure, ExecutionFromModuleFailure, ExecutionFromModuleSuccess, RemovedOwner, SafeModuleTransaction, SafeSetup, ChangedMasterCopy.",
+        "excerpt": "wMXN 0x337e7456b420bd3481e7fa61fa9850343d610d34 used EIP-1967 implementation 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7. The token implementation, bridge contracts and Safe singleton matched their verified bytecode. paused() returned false for the token and both bridge contracts. The verified token ABI has no blocklist getter. limitedMinter() returned 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 with token MINTER_ROLE. tokenConfigs and remainingMintCapacity confirmed registration and 100,000 wMXN remaining of 100,000 daily. routeConfigs enabled the other seven destinations among chain IDs 1, 56, 100, 137, 480, 5042, 8453 and 42220. getRoleMembers showed BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and 0x466c02e2cc67b81a696af5afdb61605c41fe247b as adapter minters. Both bridge contracts listed 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 as administrators. Token hasRole calls confirmed direct mint, pause and upgrade powers for 0x466c02e2 outside the adapter limit. Bridge operators were 0xbc924f707ca021f9b220088afe56c85b9cb43085 and 0xb7747743042d3b14d4344f17cbec9db0da771f8d. getOwners and getThreshold confirmed the administrator at four of seven including 0x5ca3f8ee and the operator Safe at two of two with the setup owners. getModulesPaginated returned empty lists ending at the sentinel and both guard slots were zero. Matching logs came from blocks 37202182, 38229960, 38351986."
+      }
+    },
+    {
+      "_order": 4947,
+      "id": "source:b9b8f775ea6393479d6e4097",
+      "value": {
+        "label": "Polygon verified wMXN LatamStable",
+        "url": "https://sourcify.dev/server/v2/contract/137/0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7?fields=abi,runtimeBytecode,deployment",
+        "observedAt": "2026-12-12T12:02:54.194Z",
+        "location": "ABI and deployed bytecode at 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7",
+        "excerpt": "Implementation ABI exposes pause, role and upgrade events and blocklist enforcement, block and unblock events."
+      }
+    },
+    {
+      "_order": 4948,
+      "id": "source:5ebe4fc49d728f0f591f50b9",
+      "value": {
+        "label": "Polygon wMXN creation",
+        "url": "https://polygonscan.com/tx/0xf05ebc1013a2de80aa209e687f4de499760c1452e3d5fe83a602ccdee44e85db",
+        "observedAt": "2026-12-12T12:03:15.717Z",
+        "location": "https://api-polygon-mainnet.n.dwellir.com eth_getTransactionReceipt at 83199311 (0xe472a70bb587c0fa67b51062aadf2642abbb39fa157f20657c93ae4b135f2d5f, 2026-02-19T16:30:46Z)",
+        "excerpt": "The receipt names 0x337e7456b420bd3481e7fa61fa9850343d610d34 as contractAddress and records initialization with implementation 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7."
+      }
+    },
+    {
+      "_order": 4949,
+      "id": "source:74c72b6a0780a4d30084ff07",
+      "value": {
+        "label": "Polygon wMXN bridge controls and event search",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-12T12:04:34.829Z",
+        "location": "eth_getCode, eth_getStorageAt and eth_call at 98914000 (0x478c7fbca4b310c073837fca1107253de23541a747374c4581ef979cebc8cce2, 2026-12-12T11:55:14Z), observed 2026-12-12T12:04:23.316Z. eth_getLogs from 98048866 through 98914000 in 87 chunks across both token proxies, BridgeDeposit, LimitedMinterBridge and both Safes. Topics included BlocklistEnforcementSet, EIP712DomainChanged, Initialized, Paused, RoleAdminChanged, RoleGranted, RoleRevoked, Unpaused, Upgraded, UserBlocked, UserUnblocked, BridgeRoutesUpdated, FeeCollectorUpdated, LimitedMinterUpdated, RouteFeeUpdated, TokensRescued, DailyMintLimitUpdated, TokenRegistered, TokenUnregistered, AddedOwner, ChangedFallbackHandler, ChangedGuard, ChangedThreshold, DisabledModule, EnabledModule, ExecutionFailure, ExecutionFromModuleFailure, ExecutionFromModuleSuccess, RemovedOwner, SafeModuleTransaction, SafeSetup.",
+        "excerpt": "wMXN 0x337e7456b420bd3481e7fa61fa9850343d610d34 used EIP-1967 implementation 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7. The token implementation, bridge contracts and Safe singleton matched their verified bytecode. paused() returned false for the token and both bridge contracts. enforceBlocklist() was false. The former operator still held COMPLIANCE_ROLE. limitedMinter() returned 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 with token MINTER_ROLE. tokenConfigs and remainingMintCapacity confirmed registration and 100,000 wMXN remaining of 100,000 daily. routeConfigs enabled the other seven destinations among chain IDs 1, 56, 100, 137, 480, 5042, 8453 and 42220. getRoleMembers showed BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and 0x466c02e2cc67b81a696af5afdb61605c41fe247b as adapter minters. Both bridge contracts listed 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 as administrators. Token hasRole calls confirmed direct mint, pause and upgrade powers for 0x466c02e2 outside the adapter limit. Bridge operators were 0xbc924f707ca021f9b220088afe56c85b9cb43085 and 0xb7747743042d3b14d4344f17cbec9db0da771f8d. getOwners and getThreshold confirmed the administrator at four of seven including 0x5ca3f8ee and the operator Safe at two of two with the setup owners. getModulesPaginated returned empty lists ending at the sentinel and both guard slots were zero. Matching logs came from blocks 98058866, 98358967."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 143,
+      "id": "surface:6d8aac2181344621b77c34d7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "finding": "Exact base token 0x337e7456b420bd3481e7fa61fa9850343d610d34 explorer metadata binds creation transaction 0xf5c901937bae3d8cb58be6d1ceb99a4e04d0bec2d2364af94c09224c84c1cad2, block 32734948, 2025-07-11T18:40:43.000000Z. Inspected the displayed explorer event page: 50 decoded labels; no Paused/Unpaused/EmergencyStop labels in that page. Pagination remains; this is not a lifetime census. Pinned paused()=false for this exact token, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 at base block 52440555, hash 0xfc4f64461d3665b180d3ea37b638611008b520374ae8eb75996812a45313ac4b, timestamp 2026-10-10T22:14:17.000Z, keyless endpoint https://api-base-mainnet-archive.n.dwellir.com. No known exact-control incident or active pause identified in the inspected surfaces. A current unpaused snapshot is not proof that historical incidents never occurred."
+      }
+    },
+    {
+      "_order": 144,
+      "id": "surface:57d3b0f612ff83edaa22495f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "finding": "Exact ethereum token 0x337e7456b420bd3481e7fa61fa9850343d610d34 explorer metadata binds creation transaction 0xfdc5d220b24d45054ebea60e1db586c67537b1202b0a70e3accb76e564dc7667, block 23175193, 2025-08-19T12:43:11.000000Z. Inspected the displayed explorer event page: 50 decoded labels; no Paused/Unpaused/EmergencyStop labels in that page. Pagination remains; this is not a lifetime census. Pinned paused()=false for this exact token, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 at ethereum block 26165734, hash 0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712, timestamp 2026-10-11T00:50:59.000Z, keyless endpoint https://api-ethereum-mainnet-erigon.n.dwellir.com. No known exact-control incident or active pause identified in the inspected surfaces. A current unpaused snapshot is not proof that historical incidents never occurred."
+      }
+    },
+    {
+      "_order": 145,
+      "id": "surface:2f0977077a692fa11c79eefa",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gnosisscan.io/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "finding": "Exact gnosis token 0x337e7456b420bd3481e7fa61fa9850343d610d34 explorer metadata binds creation transaction 0xe213a9de34537ec5e9054f0e3fe77a10bb35b7efcce4e93f1654c38d085303f1, block 44764067, 2026-02-19T18:43:20.000000Z. Inspected the displayed explorer event page: 50 decoded labels; no Paused/Unpaused/EmergencyStop labels in that page. Pagination remains; this is not a lifetime census. Pinned paused()=false for this exact token, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 at gnosis block 48695619, hash 0x98df7560b0f2bd767f8fc7dc323b6fcd2486a1caf59d74f476d7e9435fba0d98, timestamp 2026-10-11T04:14:25.000Z, keyless endpoint https://api-gnosis-mainnet.n.dwellir.com. No known exact-control incident or active pause identified in the inspected surfaces. A current unpaused snapshot is not proof that historical incidents never occurred."
+      }
+    },
+    {
+      "_order": 146,
+      "id": "surface:c9e2b8d9d5a53fbbbb15bbb6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "finding": "Exact celo token 0x337e7456b420bd3481e7fa61fa9850343d610d34 explorer metadata binds creation transaction 0xa824768497be726ba673009396f50469964bf9122bcf7d2a4fa61b939ce162d0, block 68435758, 2026-06-01T17:55:16.000000Z. Inspected the displayed explorer event page: 31 decoded labels; no Paused/Unpaused/EmergencyStop labels in that page. Explorer page ends without a next-page cursor; provider index coverage is not asserted as an independent lifetime census. Pinned paused()=false for this exact token, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 at celo block 79795771, hash 0x5cd8e15bcba43b06c8f4256a5a4005446492128e970109bd49159795f123d04c, timestamp 2026-10-11T05:28:49.000Z, keyless endpoint https://api-celo-mainnet-archive.n.dwellir.com. No known exact-control incident or active pause identified in the inspected surfaces. A current unpaused snapshot is not proof that historical incidents never occurred."
+      }
+    },
+    {
+      "_order": 961,
+      "id": "surface:57b2a2f5f0fb6404d36a27ee",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "finding": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Transfer. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. No displayed Paused/EmergencyStop event label in this bounded returned page. paused()=false on exact token at worldchain block 36183390, hash 0xdb17995d6dd64a79f4601d0019c93b2cd54be81297b10eed5322d849340d4e86, timestamp 2026-10-11T07:06:59.000Z; observed 2026-10-11T07:15:30.783Z at https://worldchain-mainnet.g.alchemy.com/public. EIP-1967 implementation is 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7, corresponding to retrieved verified ABI. Same-block exact shared BridgeDeposit and LimitedMinterBridge paused()=false; no rail-level liveness or lifetime absence inferred."
+      }
+    },
+    {
+      "_order": 962,
+      "id": "surface:c84a3726d93fc04b40b1e566",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x337e7456b420bd3481e7fa61fa9850343d610d34/logs",
+        "finding": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Transfer. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. No displayed Paused/EmergencyStop event label in this bounded returned page. paused()=false on exact token at polygon block 95327629, hash 0x91564fa9106b409ca8de0f0612d01fb92bcf887bcbb35f99a7901c20bdcb007c, timestamp 2026-10-11T05:31:35.000Z; observed 2026-10-11T07:15:31.102Z at https://polygon-mainnet.g.alchemy.com/v2/. EIP-1967 implementation is 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7, corresponding to retrieved verified ABI. Same-block exact shared BridgeDeposit and LimitedMinterBridge paused()=false; no rail-level liveness or lifetime absence inferred."
+      }
+    },
+    {
+      "_order": 1744,
+      "id": "surface:6008808f8fc132bde1dd2fca",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "Exact bsc:0x337e7456b420bd3481e7fa61fa9850343d610d34 and known local BridgeDeposit/LimitedMinterBridge contributors searched at numeric blocks 128774264–128824263 with matching header hashes/timestamps. No filtered emergency/authority-change event returned; current token and both rails are unpaused, adapter binding and positive token registration remain. This is a bounded local control search, not historical event completeness, no-escrow proof or an unknown transfer-rail certification."
+      }
+    },
+    {
+      "_order": 2439,
+      "id": "surface:72ebb46562a38e8585cf5f08",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "bsc:0x337e7456b420bd3481e7fa61fa9850343d610d34, blocks 138856820–138906819. The bounded screen found no emergency or authority change. The token and bridge contracts were unpaused at the pin. Separate receipts show the November 3 operator self-revocation and the December 2 grant by the admin Safe. The search covered the former operator, the continuing operator and the newly authorized Safe. No evidence indicated unauthorized action. This review does not renew authority metadata."
+      }
+    },
+    {
+      "_order": 2591,
+      "id": "surface:499e96ccc291886886e4e322",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "ethereum:0x337e7456b420bd3481e7fa61fa9850343d610d34, blocks 26563981–26613980. Searched the token, BridgeDeposit, LimitedMinterBridge, administrator and operator Safes. On November 3 the outgoing operator relinquished its role. The administrator Safe granted BRIDGE_OPERATOR_ROLE to the operator Safe on December 2. No evidence of unauthorized action surfaced. The token and both bridge contracts were unpaused at the pin. This bounded review does not establish lifetime absence or signer custody."
+      }
+    },
+    {
+      "_order": 2594,
+      "id": "surface:cb7e5e26f9a90fb301cbd3f9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "base:0x337e7456b420bd3481e7fa61fa9850343d610d34, blocks 69379201–69429200. Searched the token, BridgeDeposit, LimitedMinterBridge, administrator and operator Safes. On November 3 the administrator Safe granted BRIDGE_OPERATOR_ROLE to the operator Safe before the outgoing operator relinquished it later that day. No evidence of unauthorized action surfaced. The token and both bridge contracts were unpaused at the pin. This bounded review does not establish lifetime absence or signer custody."
+      }
+    },
+    {
+      "_order": 2603,
+      "id": "surface:dcb3d61ddbea2a07ba715dd6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.gnosischain.com",
+        "finding": "gnosis:0x337e7456b420bd3481e7fa61fa9850343d610d34, 49700291–49750290. No matching emergency or control change on the token, BridgeDeposit, either minter or either Safe. The operator rotation and earlier admin owner changes reconcile to current reads. No active pause or evidence of unauthorized activity was identified. The separate fixed minter was checked for context only."
+      }
+    },
+    {
+      "_order": 2607,
+      "id": "surface:ec42f36a1d7b6f3fb3f68c7a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://forno.celo.org",
+        "finding": "celo:0x337e7456b420bd3481e7fa61fa9850343d610d34, 85126131–85176130. No matching emergency or control change on the token, BridgeDeposit, either minter or either Safe. The operator rotation and earlier admin owner changes reconcile to current reads. No active pause or evidence of unauthorized activity was identified. This review includes the fixed-destination mint path."
+      }
+    },
+    {
+      "_order": 2649,
+      "id": "surface:81c0d7162a22df59854d295d",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.ripio.com/incidents/p43yy5gjzyqh",
+        "finding": "The six resolved 2025 World Chain deposit notices fall within the token window but predate the bridge. No cited notice identifies impaired bridge supply. The open Celo deposit alert covers a separate network."
+      }
+    },
+    {
+      "_order": 2650,
+      "id": "surface:5273dc80214ce6d034b364e0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-worldchain-mainnet.n.dwellir.com",
+        "finding": "worldchain:0x337e7456b420bd3481e7fa61fa9850343d610d34, 36183390–38870500. The former operator relinquished its role. The operator Safe was then created and the administrator Safe granted it that role. No evidence of an emergency, unauthorized change or other control incident surfaced. The token, BridgeDeposit and LimitedMinterBridge were unpaused at the pin. This bounded search cannot establish lifetime coverage or settlement of every transfer."
+      }
+    },
+    {
+      "_order": 2654,
+      "id": "surface:e1e1440a5f3e7be8c19944fd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "finding": "polygon:0x337e7456b420bd3481e7fa61fa9850343d610d34, 98048866–98914000. The screen found the two-owner Safe setup and its operator grant by the administrator Safe. A separate earlier receipt confirms the previous operator’s self-revocation. No evidence of an emergency, unauthorized change or other control incident surfaced. The token, BridgeDeposit and LimitedMinterBridge were unpaused at the pin. This bounded search cannot establish lifetime coverage or settlement of every transfer."
+      }
+    }
+  ]
+}

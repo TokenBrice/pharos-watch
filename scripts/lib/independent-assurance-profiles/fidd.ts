@@ -1,4 +1,4 @@
-import type { CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 // Pin the October 30 column (Table 3 for gross cash/Treasuries, Table 1 & page 1 for NAV/surplus/tokens).
 // Gross cash plus Treasuries exclude the separately pinned $7,087,453.40 net other liabilities.
@@ -53,7 +53,7 @@ export const PROFILE: CompilerProfile = {
     { label: "October 13 net-other bucket", pattern: /\$44,\s+219\.\s+96\)/ },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     {

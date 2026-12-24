@@ -18,7 +18,7 @@ import {
   FROZEN_STABLECOINS,
   PRE_LAUNCH_STABLECOINS,
   QUARANTINED_STABLECOINS,
-  READABLE_STABLECOINS,
+  READABLE_IDS,
   TRACKED_STABLECOINS,
 } from "@shared/lib/stablecoins/registry";
 import { PSI_HISTORICAL_ASSETS } from "@shared/lib/psi-historical-assets";
@@ -88,7 +88,7 @@ describe("reused Solomon provider identity", () => {
 describe("scoped ID registries", () => {
   it("keeps tracked, readable, and PSI-inclusive ID scopes explicit", () => {
     expect(TRACKED_REGISTRY_BY_ID.size).toBe(TRACKED_STABLECOINS.length);
-    expect(READABLE_REGISTRY_BY_ID.size).toBe(READABLE_STABLECOINS.length);
+    expect(READABLE_REGISTRY_BY_ID.size).toBe(READABLE_IDS.size);
     expect(PSI_INCLUSIVE_REGISTRY_BY_ID.size).toBe(ACTIVE_STABLECOINS.length + PSI_HISTORICAL_ASSETS.length);
   });
 

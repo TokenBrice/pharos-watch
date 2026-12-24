@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 83,
+      "assetId": "eurq-quantoz",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-29",
+      "sources": [
+        {
+          "label": "Quantoz EURQ and USDQ product disclosure",
+          "url": "https://www.quantoz.com/products/eurq-usdq"
+        },
+        {
+          "label": "Quantoz transparency disclosure",
+          "url": "https://quantoz.com/transparency"
+        },
+        {
+          "label": "Quantoz EURQ MiCA white paper v1.2 notified to AFM and amended 2025-03-24 (bankruptcy-remote foundation and holder redemption)",
+          "url": "https://cdn.prod.website-files.com/681a44e26c4471fa4634aa06/682b6bf9f6f14084a0cb87ac_EURQ-Whitepaper-24032025.pdf"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-29. The EURQ MiCA white paper v1.2, notified to AFM on 2024-10-10 and amended on 2025-03-24, states that each EURQ is backed by one euro reserve held by Stichting Quantoz in a bankruptcy-remote setup and gives registered EEA account holders at-par redemption. This dated regulatory filing supports adequate claimAndSegregation. The product and transparency pages identify only generic Tier 1 institutions and publish no current itemized independent reserve-to-liability report, named providers, allocations, or continuity mechanics; assuranceAndReconciliation and custodyContinuity remain unavailable.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Quantoz EURQ disclosure surface at https://quantoz.com/transparency does not publish a current dated reserve-to-liability reconciliation by a named independent attestor, or reproducible itemized issuer data corroborated by a qualifying external anchor. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence.",
+          "sourceUrl": "https://quantoz.com/transparency"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Quantoz EURQ disclosure surface at https://quantoz.com/transparency does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence.",
+          "sourceUrl": "https://quantoz.com/transparency"
+        }
+      }
+    }
+  ]
+}

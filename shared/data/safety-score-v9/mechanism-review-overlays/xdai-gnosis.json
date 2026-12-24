@@ -1,0 +1,42 @@
+{
+  "overlays": [
+    {
+      "_order": 200,
+      "assetId": "xdai-gnosis",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-22",
+      "sources": [
+        {
+          "label": "Gnosis xDAI bridge documentation",
+          "url": "https://docs.gnosischain.com/bridges/About%20Token%20Bridges/xdai-bridge"
+        },
+        {
+          "label": "Gnosis xDAI bridge USDS migration specification at commit 52afd25",
+          "url": "https://github.com/gnosischain/tokenbridge-contracts/blob/52afd25b05f1afa3347f2f18595748b2149df6aa/USDSMigration.md"
+        },
+        {
+          "label": "Sky sUSDS documentation",
+          "url": "https://developers.skyeco.com/protocol/tokens/susds/"
+        },
+        {
+          "label": "Ethereum block 25584913",
+          "url": "https://etherscan.io/block/25584913"
+        },
+        {
+          "label": "Gnosis block 47325357",
+          "url": "https://gnosis.blockscout.com/block/47325357"
+        }
+      ],
+      "notes": "Claim vehicle: the Gnosis xDAI TokenBridge contracts and validator set. Official documentation and the pinned USDS migration specification establish that xDAI bridge collateral migrated from DAI/sDAI to USDS/sUSDS. Timestamp-aligned reads at Ethereum block 25584913 (2026-07-22T01:13:47Z) and Gnosis block 47325357 (2026-07-22T01:13:50Z) reconcile 71,756,580.335245740475084214 bridge-minted xDAI outstanding against 72,435,003.718459203233714009 USDS principal assets, or 100.95% principal coverage. claimAndSegregation remains limited because the claim is a bridge-contract claim with no reviewed legal segregation or bankruptcy-remote instrument. custodyContinuity remains limited because bridge and Sky contract custody is documented but legal failure treatment is not. Assurance is intentionally omitted from the curated overlay; the compiler derives its bounded quality from the dated onchain-proof record instead of accepting a duplicate overlay claim.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

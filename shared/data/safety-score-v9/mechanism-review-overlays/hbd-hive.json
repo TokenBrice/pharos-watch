@@ -1,0 +1,47 @@
+{
+  "overlays": [
+    {
+      "_order": 290,
+      "assetId": "hbd-hive",
+      "archetype": "algorithmic",
+      "reviewedAt": "2026-07-22",
+      "sources": [
+        {
+          "label": "Hive API, irreversible block 108364554",
+          "url": "https://api.hive.blog"
+        },
+        {
+          "label": "Hive pinned consensus configuration",
+          "url": "https://github.com/openhive-network/hive/blob/dab219074fd146d07305bccd4a9f869c9d94d301/libraries/protocol/include/hive/protocol/config.hpp"
+        },
+        {
+          "label": "Hive pinned HBD conversion and debt-ratio logic",
+          "url": "https://github.com/openhive-network/hive/blob/dab219074fd146d07305bccd4a9f869c9d94d301/libraries/chain/database.cpp"
+        }
+      ],
+      "notes": "At irreversible Hive block 108364554, HBD had no exogenous reserve and depended on reflexive HIVE conversion. At Hive block 112758300 (2026-12-22) the 30% haircut was active: conversions used a corrected price of 0.03207 HBD per HIVE against a witness market median of 0.029, paying about $0.90 of HIVE per HBD, which gives a 0.904 contraction-capacity ratio, and the debt-ratio print stop/haircut and reflexive market capacity keep contraction capacity limited. Witness-priced conversion and the consensus debt controls support adequate confidence/oracle/emergency-recovery facts; no holder loss-recovery waterfall beyond the reflexive conversion mechanism was established.",
+      "metrics": {
+        "exogenousBackingShare": 0,
+        "reflexiveBackingShare": 1,
+        "contractionCapacityRatio": 0.904
+      },
+      "components": {
+        "contractionCapacity": {
+          "quality": "limited"
+        },
+        "confidenceAndIncentives": {
+          "quality": "adequate"
+        },
+        "oracleAndControlAssumptions": {
+          "quality": "adequate"
+        },
+        "emergencyRecovery": {
+          "quality": "adequate"
+        },
+        "lossRecovery": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

@@ -255,13 +255,40 @@
             "url": "https://evm.confluxrpc.com"
           }
         ]
+      },
+      {
+        "chain": "conflux",
+        "address": "0x14ee474d9ac1d505b3b0fe6a3b0a8c646e2e9c9d",
+        "deploymentRefs": [
+          "conflux:0x70bfd7f7eadf9b9827541272589a6b2bb760ae2e"
+        ],
+        "label": "AxCNH Conflux operational minter (no standing allowance)",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Mints only up to the allowance that the 3-of-4 masterMinter multisig 0x8b26530b369f7eb499597bbde00ed8a4a77d74d0 configures. The allowance was zero at the observed block.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 163046920,
+        "evidence": "At Conflux eSpace block 163046920, isMinter() was true and minterAllowance() was zero for this externally owned account, so it had no remaining direct mint capacity. The masterMinter multisig configured a 2,645,000 AxCNH allowance at block 162724170 and this account minted that full amount at block 162724455. The masterMinter can configure a new allowance.",
+        "sources": [
+          {
+            "label": "Conflux eSpace public RPC",
+            "url": "https://evm.confluxrpc.com"
+          },
+          {
+            "label": "ConfluxScan AxCNH token",
+            "url": "https://evm.confluxscan.org/address/0x70bfd7f7eadf9b9827541272589a6b2bb760ae2e"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "periodic",
-    "supervision": "prudential",
+    "supervision": "unknown",
     "review": {
-      "evidence": "AnchorX describes issuer-operated 1:1 AxCNH issuance and redemption against CNH reserves. At Ethereum block 25539995 and Conflux eSpace block 152153398, each FiatTokenV2 deployment had a 3-of-4 masterMinter that could configure minters, an owner that could replace the masterMinter, and a separate 3-of-4 proxy admin that could replace the implementation. Ethereum's MinterConfigured event ledger records operational-minter EOA 0x674241ca030bf7487d46d4fbf595c64a256e2c85 with a 1,000,000 AxCNH allowance, but it was fully consumed and had zero remaining allowance at the observed snapshot. The controlling multisigs are therefore the active mint and upgrade surfaces. Economic-posture fields reviewed 2026-08-15: issuer-controlled owners and multisigs can replace minters or logic, monthly Kreston AUP reports reconcile assets and liabilities, and AFSA authorizes AnchorX.KZ as a fiat-stablecoin issuer.",
+      "evidence": "AnchorX describes issuer-operated 1:1 AxCNH issuance and redemption against CNH reserves. At Ethereum block 25539995 and Conflux eSpace block 152153398, each FiatTokenV2 deployment had a 3-of-4 masterMinter that could configure minters, an owner that could replace the masterMinter, and a separate 3-of-4 proxy admin that could replace the implementation. Ethereum's MinterConfigured event ledger records operational-minter EOA 0x674241ca030bf7487d46d4fbf595c64a256e2c85 with a 1,000,000 AxCNH allowance, but it was fully consumed and had zero remaining allowance at the observed snapshot. The controlling multisigs are therefore the active mint and upgrade surfaces. Economic-posture fields reviewed 2026-08-15: issuer-controlled owners and multisigs can replace minters or logic, monthly Kreston AUP reports reconcile assets and liabilities, and AFSA authorizes AnchorX.KZ Limited as a fiat-stablecoin issuer. The June 30, 2026 report attributes all circulating tokens to AnchorX Global Limited, whose supervisor is not established.",
       "reviewer": "Codex Safety Score V9 deployment-control review; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15",
       "disposition": "scoreable",

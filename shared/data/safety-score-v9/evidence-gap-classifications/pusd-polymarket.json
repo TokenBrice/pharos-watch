@@ -1,0 +1,184 @@
+{
+  "entries": [
+    {
+      "_order": 307,
+      "id": "uw-pusd-polymarket-b0b8fb2531a6f0fc",
+      "assetId": "pusd-polymarket",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R27)",
+      "sourcesRefs": [
+        "source:888b5bf96985c6ad6c0aefa9",
+        "source:1a6d954a8de332e85e16e0bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b67ec1b216889082971774c1",
+        "surface:e1fc0cf0befb4e5aa6ed7315",
+        "surface:8054019ff8cbcdd26b0d4e4f",
+        "surface:ac6842512ee1a0f818e7481a",
+        "surface:b88c611c86814b13c3d9a3a7",
+        "surface:a11254857385e65204c06b56",
+        "surface:f88503b1fc952ce0a162a83f"
+      ],
+      "rationale": "No pUSD-specific enforceable legal segregation/bankruptcy-remoteness or whole-backing-vault capital-reuse/correlation boundary is disclosed in current issuer terms/docs/contract registry or exact verified collateral and backing-account sources. The terms address interface use; fixed 1:1 token accounting and an owner-controlled executable vault do not supply these legal rights or an allocation-wide reuse restriction. This is not a claim that the vault cannot borrow or that current backing is complete."
+    },
+    {
+      "_order": 308,
+      "id": "uw-pusd-polymarket-dab9e33fef4f2fcb",
+      "assetId": "pusd-polymarket",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R27)",
+      "sourcesRefs": [
+        "source:888b5bf96985c6ad6c0aefa9",
+        "source:1a6d954a8de332e85e16e0bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b67ec1b216889082971774c1",
+        "surface:e1fc0cf0befb4e5aa6ed7315",
+        "surface:8054019ff8cbcdd26b0d4e4f",
+        "surface:ac6842512ee1a0f818e7481a",
+        "surface:b88c611c86814b13c3d9a3a7",
+        "surface:a11254857385e65204c06b56",
+        "surface:f88503b1fc952ce0a162a83f"
+      ],
+      "rationale": "No pUSD-specific enforceable legal segregation/bankruptcy-remoteness or whole-backing-vault capital-reuse/correlation boundary is disclosed in current issuer terms/docs/contract registry or exact verified collateral and backing-account sources. The terms address interface use; fixed 1:1 token accounting and an owner-controlled executable vault do not supply these legal rights or an allocation-wide reuse restriction. This is not a claim that the vault cannot borrow or that current backing is complete."
+    },
+    {
+      "_order": 1163,
+      "id": "campaign-lane18-v9g-dd326ed8387fb207",
+      "assetId": "pusd-polymarket",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "leverage",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "leverage"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:57Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane18Ember)",
+      "sourcesRefs": [
+        "source:747ed2e73fbe2a8e4d495e75",
+        "source:2d7d5e284650436f4574cba6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ac6842512ee1a0f818e7481a",
+        "surface:2f5382f3c260b23f453bc9e2"
+      ],
+      "rationale": "The reviewed fixed-USDC claim and onchain wrap/unwrap documentation identify backing and payout, but do not publish a current exhaustive reserve-controller allocation and borrowing-power inventory establishing no wrapper-local leverage. Do not treat no fractional reserve as a whole-allocation no-borrowing proof or invent a leverage rung."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 360,
+      "id": "source:888b5bf96985c6ad6c0aefa9",
+      "value": {
+        "url": "https://docs.google.com/document/d/1N4aYlRcqaWCeKMID7vUSWJ1UPMvw_v6SP4cOFN8ZxR4/export?format=txt",
+        "observedAt": "2026-10-03T22:56:25Z",
+        "datumAsOf": "2026-08-11",
+        "location": "Terms of Use / Interface limitations",
+        "excerpt": "has no authority over and does not take possession or custody of your cryptoassets at any time, except as otherwise discussed herein.",
+        "assertion": "Interface noncustody language is not a pUSD-specific trust, bankruptcy-remoteness or reserve-reuse covenant."
+      }
+    },
+    {
+      "_order": 361,
+      "id": "source:1a6d954a8de332e85e16e0bd",
+      "value": {
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xd206ac7fef53d83ed4563e770b28dba90d0d9ec8",
+        "observedAt": "2026-10-03T22:59:48Z",
+        "datumAsOf": null,
+        "location": "BaseMSCA.execute / verified backing-vault implementation",
+        "excerpt": "return target.execute(value, data);",
+        "assertion": "The backing account can make external calls; fixed token accounting does not establish legal segregation or prohibit reserve reuse."
+      }
+    },
+    {
+      "_order": 1221,
+      "id": "source:747ed2e73fbe2a8e4d495e75",
+      "value": {
+        "url": "https://docs.polymarket.com/concepts/pusd",
+        "observedAt": "2026-10-09T10:32:57Z",
+        "datumAsOf": null,
+        "location": "Why pUSD and Key facts",
+        "excerpt": "pUSD is a standard ERC-20 wrapper that represents a USDC claim.",
+        "assertion": "Fixed-parent claim identity is public; the page does not establish an exhaustive current no-borrowing scope."
+      }
+    },
+    {
+      "_order": 1222,
+      "id": "source:2d7d5e284650436f4574cba6",
+      "value": {
+        "url": "https://docs.polymarket.com/resources/contracts",
+        "observedAt": "2026-10-09T10:32:57Z",
+        "datumAsOf": null,
+        "location": "pUSD collateral system and account wallets",
+        "excerpt": "The pUSD collateral system and account wallets support both position systems.",
+        "assertion": "Contract identities are public but this inventory does not certify complete reserve-controller allocation or an absence of borrowing powers."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 881,
+      "id": "surface:b67ec1b216889082971774c1",
+      "value": "https://polymarket.com/tos"
+    },
+    {
+      "_order": 882,
+      "id": "surface:e1fc0cf0befb4e5aa6ed7315",
+      "value": "https://docs.google.com/document/d/1N4aYlRcqaWCeKMID7vUSWJ1UPMvw_v6SP4cOFN8ZxR4/export?format=txt"
+    },
+    {
+      "_order": 883,
+      "id": "surface:8054019ff8cbcdd26b0d4e4f",
+      "value": "https://docs.polymarket.com/llms.txt"
+    },
+    {
+      "_order": 884,
+      "id": "surface:ac6842512ee1a0f818e7481a",
+      "value": "https://docs.polymarket.com/concepts/pusd"
+    },
+    {
+      "_order": 885,
+      "id": "surface:b88c611c86814b13c3d9a3a7",
+      "value": "https://docs.polymarket.com/resources/contract-addresses"
+    },
+    {
+      "_order": 886,
+      "id": "surface:a11254857385e65204c06b56",
+      "value": "https://polygon.blockscout.com/api/v2/smart-contracts/0xd206ac7fef53d83ed4563e770b28dba90d0d9ec8"
+    },
+    {
+      "_order": 887,
+      "id": "surface:f88503b1fc952ce0a162a83f",
+      "value": "https://polygon.blockscout.com/api/v2/smart-contracts/0xce84e053301a82937f90ee2c2c1889cab1db25de"
+    },
+    {
+      "_order": 2679,
+      "id": "surface:2f5382f3c260b23f453bc9e2",
+      "value": "https://docs.polymarket.com/resources/contracts"
+    }
+  ]
+}

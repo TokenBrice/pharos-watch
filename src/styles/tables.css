@@ -1,0 +1,250 @@
+@layer base {
+  /* Table density tokens. Application rules live in the utilities layer so
+     caller padding utilities can still replace the shared TableCell defaults. */
+  .pharos-density-compact {
+    --pharos-table-cell-padding-x: 0.5rem;
+    --pharos-table-cell-padding-y: 0.25rem;
+    --pharos-table-font-size: 0.75rem;
+    --pharos-table-line-height: 1rem;
+    --pharos-table-head-height: 2rem;
+  }
+
+  .pharos-density-spacious {
+    --pharos-table-cell-padding-x: 1rem;
+    --pharos-table-cell-padding-y: 0.75rem;
+    --pharos-table-font-size: 1rem;
+    --pharos-table-line-height: 1.5rem;
+    --pharos-table-head-height: 3.25rem;
+  }
+}
+
+@layer components {
+  .pharos-table-shell {
+    @apply overflow-clip rounded-xl border;
+    background-color: var(--card-bg);
+    background-image: var(--card-shell-highlight), var(--card-shell-bg);
+    border-color: var(--card-border);
+    box-shadow: var(--card-shadow);
+  }
+
+  .pharos-home-footer .container,
+  .pharos-home-footer footer > div {
+    max-width: none;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+    padding-bottom: 0;
+  }
+
+  .pharos-table-toolbar {
+    @apply flex flex-col gap-3 border-b border-border/60 px-4 py-3 sm:px-5;
+    background: var(--panel-header-bg);
+  }
+
+  .pharos-peg-browse-shell {
+    @apply overflow-hidden rounded-xl border;
+    background: var(--card-bg);
+    border-color: var(--card-border);
+    box-shadow: none;
+  }
+
+
+  .pharos-table-sticky-metric {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--table-sticky-column-bg);
+    box-shadow: var(--table-sticky-column-shadow);
+  }
+
+  /* Table striping for better horizontal scanning */
+  .pharos-table-striped tbody tr:nth-child(even) {
+    background-color: var(--table-row-stripe);
+  }
+  .dark .pharos-table-striped tbody tr:nth-child(even) {
+    background-color: var(--table-row-stripe);
+  }
+  .pharos-table-striped tbody tr:nth-child(even):hover {
+    background-color: var(--table-row-hover);
+  }
+
+  /* Virtualized tables must stripe by stable row index, not DOM child position. */
+  .pharos-table-striped-indexed tbody tr[data-row-striped="true"] {
+    background-color: var(--table-row-stripe);
+  }
+  .dark .pharos-table-striped-indexed tbody tr[data-row-striped="true"] {
+    background-color: var(--table-row-stripe);
+  }
+
+  /* Risk row indicators */
+  .pharos-row-risk-depeg {
+    border-left: 3px solid var(--p-red-500) !important;
+    background-color: oklch(0.7 0.2 25 / 0.03) !important;
+  }
+  .pharos-row-risk-poor {
+    border-left: 3px solid var(--p-orange-500) !important;
+    background-color: oklch(0.75 0.15 55 / 0.02) !important;
+  }
+  .pharos-row-risk-warning {
+    border-left: 3px solid var(--p-amber-500) !important;
+    background-color: oklch(0.8 0.12 85 / 0.02) !important;
+  }
+  .dark .pharos-row-risk-depeg {
+    background-color: oklch(0.7 0.2 25 / 0.05) !important;
+  }
+  .dark .pharos-row-risk-poor {
+    background-color: oklch(0.75 0.15 55 / 0.04) !important;
+  }
+  .dark .pharos-row-risk-warning {
+    background-color: oklch(0.8 0.12 85 / 0.04) !important;
+  }
+}
+
+@layer utilities {
+  .table-header-sticky thead {
+    position: sticky;
+    top: var(--table-header-top, 0px);
+    z-index: 10;
+    /* M18 — settle the elevation rather than snap it when the header
+       becomes sticky on scroll. */
+    transition: box-shadow 200ms var(--motion-ease-decelerate);
+  }
+  /* Whenever a table viewport scrolls horizontally (`overflow-x: auto`), CSS
+     makes that viewport the sticky scroll container; zeroing `--table-header-top`
+     prevents the page-header offset from pushing `<thead>` down over row 1. */
+  [data-slot="table-viewport"][data-scroll-x="true"],
+  [data-slot="table-viewport"][data-scroll-x="responsive"] {
+    --table-header-top: 0px;
+  }
+  @media (min-width: 1024px) {
+    [data-slot="table-viewport"][data-scroll-x="responsive"] {
+      --table-header-top: var(--sticky-header-bottom, 3.75rem);
+    }
+  }
+  .table-header-sticky thead tr {
+    background: var(--table-header-bg);
+    box-shadow: var(--table-header-shadow);
+  }
+
+  :where(.pharos-density-compact, .pharos-density-spacious) :where([data-slot="table"]).text-sm {
+    font-size: var(--pharos-table-font-size);
+    line-height: var(--pharos-table-line-height);
+  }
+
+  :where(.pharos-density-compact, .pharos-density-spacious)
+    :where([data-slot="table-cell"], [data-slot="table-head"]).px-3 {
+    padding-inline: var(--pharos-table-cell-padding-x);
+  }
+
+  :where(.pharos-density-compact, .pharos-density-spacious) :where([data-slot="table-cell"]).py-2 {
+    padding-block: var(--pharos-table-cell-padding-y);
+  }
+
+  :where(.pharos-density-compact, .pharos-density-spacious) :where([data-slot="table-head"]).h-10 {
+    height: var(--pharos-table-head-height);
+  }
+
+  [data-slot="table-row"]:where([data-row-intent="interactive"]):hover {
+    border-left-color: var(--brand-accent);
+    background-color: var(--table-row-hover);
+  }
+
+  [data-slot="table-row"][data-row-intent="scan"]:hover {
+    background-color: var(--table-row-hover);
+  }
+
+  [data-slot="table-row"][data-row-intent="static"]:hover {
+    background-color: transparent;
+  }
+
+  /* Risk rows keep their semantic left edge even when hover affordances apply. */
+  [data-slot="table-row"].pharos-row-risk-depeg:hover {
+    border-left-color: var(--p-red-500);
+  }
+  [data-slot="table-row"].pharos-row-risk-poor:hover {
+    border-left-color: var(--p-orange-500);
+  }
+  [data-slot="table-row"].pharos-row-risk-warning:hover {
+    border-left-color: var(--p-amber-500);
+  }
+
+  /* Shadow appears when header is sticky (scrolled) */
+  .table-header-sticky:has(tbody tr:first-child) thead {
+    box-shadow: 0 4px 6px -2px oklch(0 0 0 / 0.1);
+  }
+  .dark .table-header-sticky:has(tbody tr:first-child) thead {
+    box-shadow: 0 4px 6px -2px oklch(0 0 0 / 0.3);
+  }
+  .scroll-shadow {
+    background:
+      linear-gradient(to right, var(--card-bg) 30%, transparent) left center,
+      linear-gradient(to left, var(--card-bg) 30%, transparent) right center,
+      radial-gradient(farthest-side at 0 50%, oklch(0 0 0 / 0.15), transparent) left center,
+      radial-gradient(farthest-side at 100% 50%, oklch(0 0 0 / 0.15), transparent) right center;
+    background-repeat: no-repeat;
+    background-size:
+      40px 100%,
+      40px 100%,
+      14px 100%,
+      14px 100%;
+    background-attachment: local, local, scroll, scroll;
+    /* Hide horizontal scrollbar when not needed */
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-default) transparent;
+  }
+
+  .scroll-shadow::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scroll-shadow::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scroll-shadow::-webkit-scrollbar-thumb {
+    background-color: var(--border-default);
+    border-radius: 4px;
+  }
+
+  .scroll-shadow::-webkit-scrollbar-thumb:hover {
+    background-color: var(--border-strong);
+  }
+
+  .dark .scroll-shadow {
+    background:
+      linear-gradient(to right, var(--card-bg) 30%, transparent) left center,
+      linear-gradient(to left, var(--card-bg) 30%, transparent) right center,
+      radial-gradient(farthest-side at 0 50%, oklch(1 0 0 / 0.12), transparent) left center,
+      radial-gradient(farthest-side at 100% 50%, oklch(1 0 0 / 0.12), transparent) right center;
+    background-repeat: no-repeat;
+    background-size:
+      40px 100%,
+      40px 100%,
+      14px 100%,
+      14px 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+
+  [data-slot="table-row"] {
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  [data-slot="table-row"]:where([data-row-intent="interactive"]) {
+    border-left: 3px solid transparent;
+  }
+
+  /* 2.4.11 Focus Not Obscured (Minimum) — when a table row receives keyboard
+     focus, ensure the sticky header and mobile dock do not clip the ring. */
+  [data-slot="table-row"]:focus-visible {
+    scroll-margin-top: var(--table-header-top, 0px);
+    scroll-margin-bottom: var(--mobile-utility-safe-offset, 0px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="table-row"] {
+      transition: none;
+    }
+  }
+}

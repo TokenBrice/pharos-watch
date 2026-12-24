@@ -1,0 +1,176 @@
+{
+  "entries": [
+    {
+      "_order": 117,
+      "id": "uw-mapollo-midas-88da1002f69024de",
+      "assetId": "mapollo-midas",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:mapollo-midas:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R59)",
+      "sourcesRefs": [
+        "source:248eab5112839f8610975266"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:496e7b02e64a44fcab14b754",
+        "surface:04454cddf0c573aef625dcbd",
+        "surface:59ae90d519011fa411adf37d",
+        "surface:fa1b5571162e169c0a07cf61",
+        "surface:20b17053d591f143a3122bfa",
+        "surface:aa2dd82ee0fd5b7f073d460c"
+      ],
+      "rationale": "The retrieved signed July 2026 mAPOLLO terms disclose realisation, redemption gates and deferred-price holdback, not an end-to-end maximum for fully paid proceeds. The conditional position-exit mandate also is not the tokenholder settlement SLA. The successfully read governing terms support the non-disclosure finding; failed access to the dynamic site is not used as evidence of silence."
+    },
+    {
+      "_order": 1276,
+      "id": "campaign-lane46-mapollo-midas-reserve-composition",
+      "assetId": "mapollo-midas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:23Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane46Midas)",
+      "sourcesRefs": [
+        "source:867567894038b937ae2a0ca8",
+        "source:43c72d594e5bc4833398b42b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a5e5a2b971ec625f0cb18f2d",
+        "surface:0ef1c54f6aabfe77157c7a61",
+        "surface:c23d3da4c729ff04428bcb0a"
+      ],
+      "rationale": "The successfully retrieved current API includes leveraged signed positions and rounded protocol-equity allocations, but not a complete token-specific gross/net asset book joined to token liabilities. Governing terms expressly make the reference portfolio notional. No positive normalization, invented asset weights, current compositionAsOf or favorable reserve admission follows from this evidence. Required whole-reserve composition is researched but undisclosed."
+    },
+    {
+      "_order": 1352,
+      "id": "campaign-L09MRe7YIELD-V9G-6b64bd0d89b6b387",
+      "assetId": "mapollo-midas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:mapollo-midas:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "reviewedAt": "2026-10-10T23:34:18Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L09MRe7YIELD)",
+      "sourcesRefs": [
+        "source:97ab6a24774bbb615004ba44",
+        "source:7d6775286d2ca7684586f607"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:0ef1c54f6aabfe77157c7a61",
+        "surface:7949e092fccf43dc7afdf674"
+      ],
+      "rationale": "The exact mAPOLLO standard issuer route has a 15% settlement-day gate and conditional waiting rules, not a current funded executable USD capacity. The reviewed binding product and base terms do not disclose a capacity observation, queue depth or guaranteed payout allocation at the scoring notional. Instant-capacity product/dashboard indications do not establish the separate captured standard route. Retain unknown capacity; neither supply-full nor the gate is a liquidity measurement."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 158,
+      "id": "source:248eab5112839f8610975266",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2F7sSYvDMJYrWvBsvKGQFI%2F20260714_mAPOLLO_FT_signed_final.pdf?alt=media",
+        "observedAt": "2026-10-03T22:52:36Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Part A section 3, p.6; Overview Market disruption and Redemption",
+        "excerpt": "A market disruption event may delay inter alia subscriptions, redemptions and settlement of redemption amounts.",
+        "assertion": "A one-business-day realisation period coexists with a 15% daily gate, up-to-50% holdback and market-disruption deferrals. No final whole-notional settlement maximum is specified."
+      }
+    },
+    {
+      "_order": 1408,
+      "id": "source:867567894038b937ae2a0ca8",
+      "value": {
+        "url": "https://api-prod.midas.app/api/transparency?token=mAPOLLO",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": "2026-10-09T10:06:30Z",
+        "location": "reports.assets_by_protocol and reports.main_positions; updatedAt",
+        "excerpt": "\"updatedAt\":\"2026-10-09T10:06:30.028Z\"; assets total 47.2091349089; liabilities total -40.4534306004; equity total 6.7557043085; equity_pct_nav total 99.99",
+        "assertion": "Current issuer table reports signed debt and protocol-level equity rather than a complete token-specific gross/net reserve composition."
+      }
+    },
+    {
+      "_order": 1409,
+      "id": "source:43c72d594e5bc4833398b42b",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2F7sSYvDMJYrWvBsvKGQFI%2F20260714_mAPOLLO_FT_signed_final.pdf?alt=media",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": "2026-07-17",
+        "location": "PDF page 13, AMC reference portfolio; page 6, Security and Collateral",
+        "excerpt": "There is no obligation on the Issuer, the Investment Manager or any other party to purchase and/or hold an Underlying or any Underlying Components",
+        "assertion": "Notional reference exposure and disclosed strategy allocations cannot establish actual whole-token reserves."
+      }
+    },
+    {
+      "_order": 1541,
+      "id": "source:97ab6a24774bbb615004ba44",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2F7sSYvDMJYrWvBsvKGQFI%2F20260714_mAPOLLO_FT_signed_final.pdf?alt=media",
+        "observedAt": "2026-10-10T23:34:18Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Part A section 3, Subscription, Redemption",
+        "excerpt": "Redemption Gates: 15% of the aggregate number of outstanding mTokens per settlement day; Realisation Period: 1 Business Day",
+        "assertion": "A per-day request gate and contractual waiting period do not disclose currently funded same-notional standard-route capacity."
+      }
+    },
+    {
+      "_order": 1542,
+      "id": "source:7d6775286d2ca7684586f607",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FkVT2uAi2AipgeMIyZAJe%2FMidas%20Software%20GmbH%20Base%20Prospectus%202026.pdf?alt=media",
+        "observedAt": "2026-10-10T23:34:18Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Condition 8.3(c), definitions Instant Redemption Capacity, and Condition 12",
+        "excerpt": "Standard Redemption ... settled no later than five (5) Business Days following expiry ... Realisation Period",
+        "assertion": "The queued standard route has conditional settlement terms but no published current funded executable capacity; instant indicative liquidity is a different branch."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 355,
+      "id": "surface:496e7b02e64a44fcab14b754",
+      "value": "https://midas-docs.gitbook.io/midas-docs/how-does-it-work/fees.md"
+    },
+    {
+      "_order": 356,
+      "id": "surface:20b17053d591f143a3122bfa",
+      "value": "https://midas.app/mapollo"
+    },
+    {
+      "_order": 357,
+      "id": "surface:aa2dd82ee0fd5b7f073d460c",
+      "value": "https://midas.app/transparency?token=mapollo"
+    },
+    {
+      "_order": 2743,
+      "id": "surface:a5e5a2b971ec625f0cb18f2d",
+      "value": "https://api-prod.midas.app/api/transparency?token=mAPOLLO"
+    },
+    {
+      "_order": 2744,
+      "id": "surface:0ef1c54f6aabfe77157c7a61",
+      "value": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2F7sSYvDMJYrWvBsvKGQFI%2F20260714_mAPOLLO_FT_signed_final.pdf?alt=media"
+    }
+  ]
+}

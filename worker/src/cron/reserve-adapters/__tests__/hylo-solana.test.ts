@@ -6,7 +6,14 @@ import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters
 import { buildReviewedReserveClassifications, dependencyReserveSlices } from "../../../lib/safety-score-v9/extension-reserves";
 import { fetchDefiLlamaPrices } from "../defillama";
 import { classifyFailure } from "../../sync-live-reserves-shared";
-import { runAdapter, runAdapterWithFakeTimers, installAdapterNetwork, evaluateAdapterSnapshotAdmission, type AdapterNetworkSpec } from "./reserve-adapter.test-support";
+import {
+  expectAdapterWarning,
+  runAdapter,
+  runAdapterWithFakeTimers,
+  installAdapterNetwork,
+  evaluateAdapterSnapshotAdmission,
+  type AdapterNetworkSpec,
+} from "./reserve-adapter.test-support";
 
 interface HyloCensusCapture {
   request: { params: [string[], { encoding: string }] };
@@ -76,11 +83,12 @@ function hyloNetwork(
     json: {
       [SOLANA_RPC_URL]: async (request: Request) => {
         const rpc = await request.clone().json() as { method: string; params: unknown[] };
-        if (rpc.method === "getBlockTime") return { result: NOW_SEC };
+        if (rpc.method === "getBlockTime") return { jsonrpc: "2.0", id: 2, result: NOW_SEC };
         accountRequests += 1;
         onAccounts?.(rpc, accountRequests);
         const addresses = rpc.params[0] as string[];
         return {
+          jsonrpc: "2.0", id: 1,
           result: {
             context: { slot: capture.response.result.context.slot },
             value: addresses.map((address) => accounts[address]
@@ -172,7 +180,7 @@ describe("hylo-solana", () => {
     edit(p.state, data => { data[offset] = 1; });
     const { result } = await run();
     expect(result.metadata?.collateralizationRatio).toBeGreaterThan(1);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "route-paused", effect: "degraded" }));
+    expectAdapterWarning(result, "route-paused", "degraded");
   });
 
   it.each([

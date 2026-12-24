@@ -199,7 +199,7 @@
     {
       "type": "danger",
       "title": "Disputed $456M reserves and legal insolvency risks",
-      "message": "TrueUSD faces active litigation in Dubai's DIFC Court over $456M in disputed reserves, where a worldwide freezing injunction targets defendant assets held through First Digital Trust structures. Former operator Archblock filed Chapter 11 on February 6, 2026, Kraken delisted and liquidated TUSD balances on March 1, 2026, and S&P Global reaffirmed its weakest 5 (weak) stability score on November 11, 2026.",
+      "message": "TrueUSD faces active litigation in Dubai's DIFC Court over $456M in disputed reserves, where a worldwide freezing injunction restrains Aria Commodities DMCC, which received the money from First Digital Trust and Legacy Trust, up to that amount. Former operator Archblock filed Chapter 11 on February 6, 2026, Kraken delisted and liquidated TUSD balances on March 1, 2026, and S&P Global reaffirmed its weakest 5 (weak) stability score on November 11, 2026.",
       "asOf": "2026-11-26",
       "sources": [
         {

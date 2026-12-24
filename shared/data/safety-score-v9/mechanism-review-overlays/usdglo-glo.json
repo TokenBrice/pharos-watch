@@ -1,0 +1,36 @@
+{
+  "overlays": [
+    {
+      "_order": 165,
+      "assetId": "usdglo-glo",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "USDGLO reserve report as of 2026-06-30, Assertion of Brale Management",
+          "url": "https://brale.xyz/assets/reports/USDGLO-Glo-Dollar-Reserve-Attestation-Report-06-2026.pdf"
+        },
+        {
+          "label": "Brale USDGLO transparency page, checked 2026-08-08",
+          "url": "https://brale.xyz/stablecoins/USDGLO"
+        },
+        {
+          "label": "Brale generic Terms of Service checked for reserve and redemption provisions",
+          "url": "https://brale.xyz/legal/terms"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-08. The June 30, 2026 reserve report, signed by Brale management on July 6 and carrying no accountant opinion, asserts USD 1,818,189 cash/cash equivalents plus USD 315,494 U.S. government-backed debt against USD 2,133,683 USDGLO issued. It defines reserve assets as U.S.-denominated assets in unencumbered accounts segregated from other Brale accounts. The transparency page says USDGLO is always redeemable 1:1 but its statement that reports are issued by an independent accounting firm conflicts with the actual June management-only PDF; the archive still stops at June on 2026-08-08. These issuer disclosures plus the published structured report support only limited claim and segregation because no holder legal claim, bankruptcy-remoteness instrument, or independent legal corroboration is published. The generic terms contain no reserve or redemption provisions. Reserve banks, custodians, allocations, insolvency treatment, anti-rehypothecation detail, and failure/replacement mechanics remain undisclosed. assuranceAndReconciliation is intentionally omitted because proofOfReserves.latestReport already records the June assets-and-liabilities self-verification and the compiler assigns its report-auto-known weak quality.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The June management report, transparency archive, and generic terms name no reserve banks or custodians and publish no provider allocations, insolvency treatment, custody agreement, detailed non-reuse control, or failure/replacement/successor-custody mechanics.",
+          "sourceUrl": "https://brale.xyz/stablecoins/USDGLO"
+        }
+      }
+    }
+  ]
+}

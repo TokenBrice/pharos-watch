@@ -2,7 +2,7 @@ import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC, DEPEG_CONFIRMATIO
 import type { DepegPrimaryTrust } from "@shared/types/price";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
-import { directUsdVenueKeys, readDexPriceLineage, selectIndependentChallengerPools } from "../dex-liquidity/price-lineage";
+import { directUsdVenueKeys, readDexPriceLineage, selectIndependentChallengerPools } from "../../lib/dex-liquidity-price-lineage";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { getPrimaryPriceAgeSec, getPrimaryTrustSources } from "@shared/lib/depeg-primary-trust";
 import { depegObservedIntervals, isCurrentPegReferenceHold, mergeDepegIntervals, scheduledPegClosures } from "@shared/lib/peg-utils";
@@ -74,7 +74,7 @@ import { deriveAuthoritativePegSignal } from "../authoritative-peg-signal";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
 import { assessDetectionReference, assessIndependentPeerMove, benchmarkAdmission, canPersistPeerEvents, getClockedTradedNativeQuote, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentDexObservation, isIndependentVenue, primaryVenueKeys, retainedDexObservation, sourceObservationClock } from "./reference-policy";
 
-interface DecisionContext {
+interface DecisionContext extends DexEvidence {
   trackedCoinId: string;
   now: number;
   asset: DepegAssetDecisionInput["asset"];
@@ -92,18 +92,6 @@ interface DecisionContext {
   primaryTrust: DepegPrimaryTrust;
   dexRow: DexPriceRow | undefined;
   observedDexRow: DexPriceRow | undefined;
-  dexAbsBps: number | null;
-  dexDirectionProtocolCount: number;
-  dexExistingDirectionProtocolCount: number;
-  dexRecoveryProtocolCount: number;
-  dexRecoveryChallenged: boolean;
-  poolRecoveryVeto: boolean;
-  poolRecoveryVetoGroupCount: number;
-  poolRecoveryVetoCorroboratingGroupCount: number;
-  poolRecoveryVetoHighTvl: boolean;
-  dexSupportsDirection: boolean;
-  dexSupportsExistingDirection: boolean;
-  dexSupportsRecovery: boolean;
   primarySupportsRecovery: boolean;
   pendingReason: PendingDepegReason;
   benchmarkAdmission?: PendingDepegCommandPayload["referenceAdmission"];
@@ -260,13 +248,6 @@ function buildPendingCommand(
   return { type: "upsert-pending", payload };
 }
 
-function getPrimarySourceDepth(asset: DepegAssetDecisionInput["asset"]): number {
-  const sources = asset.agreeSources && asset.agreeSources.length > 0
-    ? asset.agreeSources
-    : asset.priceSource ?? "";
-  return new Set(normalizePricingSourceKeys(sources)).size;
-}
-
 function requiresTieredMarketCapConfirmation(params: {
   supply: number;
   sourceDepth: number;
@@ -283,7 +264,6 @@ function requiresTieredMarketCapConfirmation(params: {
 
 interface DexEvidence {
   dexAbsBps: number | null;
-  dexDirectionProtocolCount: number;
   dexExistingDirectionProtocolCount: number;
   dexRecoveryProtocolCount: number;
   dexRecoveryChallenged: boolean;
@@ -358,7 +338,6 @@ function deriveDexEvidence(params: {
     !dexRecoveryChallenged;
   return {
     dexAbsBps: dexSignal?.absBps ?? null,
-    dexDirectionProtocolCount,
     dexExistingDirectionProtocolCount,
     dexRecoveryProtocolCount,
     dexRecoveryChallenged,
@@ -611,21 +590,7 @@ function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: 
       challengerPools: input.challengerPools?.filter((row) => isUsdObservationAdmitted(row.price, row.observedAt, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC)),
     } : input;
   const dexEvidence = deriveDexEvidence({ input: dexInput, existing, now, pegRef, threshold, recoveryThreshold, direction });
-  const {
-    dexAbsBps,
-    dexDirectionProtocolCount,
-    dexExistingDirectionProtocolCount,
-    dexRecoveryProtocolCount,
-    dexRecoveryChallenged,
-    poolRecoveryVeto,
-    poolRecoveryVetoGroupCount,
-    poolRecoveryVetoCorroboratingGroupCount,
-    poolRecoveryVetoHighTvl,
-    dexSupportsDirection,
-    dexSupportsExistingDirection,
-    dexSupportsRecovery,
-  } = dexEvidence;
-  const sourceDepth = getPrimarySourceDepth(primaryEvidence);
+  const sourceDepth = new Set(getPrimaryTrustSources(primaryEvidence)).size;
   const nativeQuoteImplausibility = clockedNative
     ? classifyNativeQuoteImplausibility({
         price: clockedNative.price,
@@ -701,18 +666,7 @@ function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: 
       primaryTrust,
       dexRow: dexInput.dexRow,
       observedDexRow: input.dexRow,
-      dexAbsBps,
-      dexDirectionProtocolCount,
-      dexExistingDirectionProtocolCount,
-      dexRecoveryProtocolCount,
-      dexRecoveryChallenged,
-      poolRecoveryVeto,
-      poolRecoveryVetoGroupCount,
-      poolRecoveryVetoCorroboratingGroupCount,
-      poolRecoveryVetoHighTvl,
-      dexSupportsDirection,
-      dexSupportsExistingDirection,
-      dexSupportsRecovery,
+      ...dexEvidence,
       primarySupportsRecovery: peerMove != null || primarySupportsRecovery,
       pendingReason,
       benchmarkAdmission: peerMove || independentNative ? undefined : benchmark?.admission,

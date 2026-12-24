@@ -18,7 +18,7 @@
     "sources": [
       {
         "label": "Transfero BRZ transparency report (hosted PDF; as-of March 31, 2024)",
-        "url": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf"
+        "url": "https://framerusercontent.com/assets/V47VWlW1vweuthJeGg6C3tF8WCs.pdf"
       },
       {
         "label": "Transfero BRZ current product disclosure (re-opened 2026-10-01; no substantive publication date verified)",
@@ -29,7 +29,7 @@
     "compositionBasis": "Transfero BRZ transparency report dated March 31, 2024 (re-hosted URL from live product page)",
     "compositionAsOf": "2024-03-31",
     "scope": "full-composition",
-    "knownUnknownExposure": "The issuer discloses a single authorized-institution BRL reserve category but not the institution name, account terms, liquidity terms, segregation, or a report more recent than March 31, 2024.",
+    "knownUnknownExposure": "The March 2024 report does not name the institution. The December 2026 Holder Terms name Transfero Instituição de Pagamento Ltda. as holder of the reserve cash and also allow Brazilian federal public securities, but no current split, liquidity terms or report more recent than March 31, 2024 is published.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
@@ -44,24 +44,27 @@
   "custodyProfile": {
     "providers": [
       {
-        "name": "Undisclosed financial institution authorized by the Central Bank of Brazil",
-        "role": "bank",
-        "sharePct": 100,
+        "name": "Transfero Instituição de Pagamento Ltda.",
+        "role": "other",
         "jurisdiction": "Brazil"
       }
     ],
-    "segregation": "unknown",
-    "bankruptcyRemoteness": "unknown",
-    "rehypothecation": "unknown",
-    "reviewedAt": "2026-08-29",
-    "reviewer": "Pharos reserve curation review 2026-08-29",
+    "segregation": "segregated",
+    "bankruptcyRemoteness": "none",
+    "rehypothecation": "prohibited",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos reserve re-read 2026-12-23",
     "confidence": "probable",
     "sources": [
       {
         "label": "Transfero BRZ transparency report (hosted PDF; as-of March 31, 2024)",
-        "url": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf"
+        "url": "https://framerusercontent.com/assets/V47VWlW1vweuthJeGg6C3tF8WCs.pdf"
+      },
+      {
+        "label": "BRZ Holder Terms v1.0 (effective December 15, 2026)",
+        "url": "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf"
       }
     ],
-    "uncertainty": "The issuer report says the reserve is held at an authorized Brazilian financial institution, but does not name it or disclose segregation, bankruptcy-remoteness, rehypothecation, or account-level terms."
+    "uncertainty": "The Holder Terms say reserve cash is held with Transfero Instituição de Pagamento Ltda., a payment institution under common control with the issuer, segregated for BRZ and not lent or pledged, and may also be held in Brazilian federal public securities. They also say the reserve assets belong to the issuer and that holders may rank with other unsecured creditors. The split between cash and securities, the underlying bank and any independent check of these terms are not disclosed."
   }
 }

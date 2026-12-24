@@ -1,0 +1,349 @@
+{
+  "entries": [
+    {
+      "_order": 189,
+      "id": "uw-eearn-ember-3fa481e2ca97cfc4",
+      "assetId": "eearn-ember",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:eearn-ember:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:45e57630bc1efe6e40640de5",
+        "source:cdd89d7452a5293f43ee9b8a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ebd7997af0a5ec38581c2af8",
+        "surface:8d60023b1e8c5bcf8bc8dac8",
+        "surface:148dfdb7f10f9d2b7cf2623b",
+        "surface:729cb0a5c612637c3f1a3e31",
+        "surface:01a33af09cfb8f8a0bdecead",
+        "surface:46d8e20824908a2527fe2330",
+        "surface:dfbf41cd521234d097cadfa5",
+        "surface:a831c392d074f45140f05981",
+        "surface:d47d6f1f244d431ccb17e749",
+        "surface:bd161079d6e9af2e0dfbc946",
+        "surface:0753f640c458c95fa0360056",
+        "surface:1ad79fb146c3d7fff7e450d4"
+      ],
+      "rationale": "For eEARN deployed strategies, no complete position-realization bound or final redemption maximum is published in the reviewed core docs, FAQ, risk and legal terms, manager/API index and verified Ethereum implementation. FIFO operator processing requires liquid funds, but imposes no completion deadline. A displayed withdrawal period is explicitly extendable for rebalancing, not a hard SLA; rate-derived totalAssets and standard ERC4626 maxWithdraw do not establish immediately realizable deployed backing."
+    },
+    {
+      "_order": 190,
+      "id": "uw-eearn-ember-afeafe5cfcb5b007",
+      "assetId": "eearn-ember",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c7fee30ae9d69070a7860814",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:45e57630bc1efe6e40640de5",
+        "source:cdd89d7452a5293f43ee9b8a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ebd7997af0a5ec38581c2af8",
+        "surface:8d60023b1e8c5bcf8bc8dac8",
+        "surface:148dfdb7f10f9d2b7cf2623b",
+        "surface:729cb0a5c612637c3f1a3e31",
+        "surface:01a33af09cfb8f8a0bdecead",
+        "surface:46d8e20824908a2527fe2330",
+        "surface:dfbf41cd521234d097cadfa5",
+        "surface:a831c392d074f45140f05981",
+        "surface:d47d6f1f244d431ccb17e749",
+        "surface:bd161079d6e9af2e0dfbc946",
+        "surface:0753f640c458c95fa0360056",
+        "surface:1ad79fb146c3d7fff7e450d4"
+      ],
+      "rationale": "For eEARN deployed strategies, no complete position-realization bound or final redemption maximum is published in the reviewed core docs, FAQ, risk and legal terms, manager/API index and verified Ethereum implementation. FIFO operator processing requires liquid funds, but imposes no completion deadline. A displayed withdrawal period is explicitly extendable for rebalancing, not a hard SLA; rate-derived totalAssets and standard ERC4626 maxWithdraw do not establish immediately realizable deployed backing."
+    },
+    {
+      "_order": 191,
+      "id": "uw-eearn-ember-b54ec597cf434222",
+      "assetId": "eearn-ember",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:223f0b45ae9e2e7df48c2d81",
+        "source:6453913810920fdf282cb5d3",
+        "source:cdd89d7452a5293f43ee9b8a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ebd7997af0a5ec38581c2af8",
+        "surface:8d60023b1e8c5bcf8bc8dac8",
+        "surface:148dfdb7f10f9d2b7cf2623b",
+        "surface:729cb0a5c612637c3f1a3e31",
+        "surface:01a33af09cfb8f8a0bdecead",
+        "surface:46d8e20824908a2527fe2330",
+        "surface:dfbf41cd521234d097cadfa5",
+        "surface:a831c392d074f45140f05981",
+        "surface:d47d6f1f244d431ccb17e749",
+        "surface:bd161079d6e9af2e0dfbc946",
+        "surface:0753f640c458c95fa0360056",
+        "surface:1ad79fb146c3d7fff7e450d4"
+      ],
+      "rationale": "The public legal/risk/core/security/manager and API documentation plus exact Ethereum vault implementation disclose pooled manager deployment, subaccount transfers and operator queues. They publish no eEARN-specific legal segregation/bankruptcy-remoteness rights covering all deployed assets, binding whole-book borrowing maximum, or complete capital-reuse/correlation terms across subaccounts and underlying venues. No absence of borrowing or reuse is inferred from the vault ABI. General protocol liquidation warnings and holder looping are not exact eEARN local leverage bounds."
+    },
+    {
+      "_order": 192,
+      "id": "uw-eearn-ember-65c7040d574ee5d7",
+      "assetId": "eearn-ember",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:223f0b45ae9e2e7df48c2d81",
+        "source:6453913810920fdf282cb5d3",
+        "source:cdd89d7452a5293f43ee9b8a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ebd7997af0a5ec38581c2af8",
+        "surface:8d60023b1e8c5bcf8bc8dac8",
+        "surface:148dfdb7f10f9d2b7cf2623b",
+        "surface:729cb0a5c612637c3f1a3e31",
+        "surface:01a33af09cfb8f8a0bdecead",
+        "surface:46d8e20824908a2527fe2330",
+        "surface:dfbf41cd521234d097cadfa5",
+        "surface:a831c392d074f45140f05981",
+        "surface:d47d6f1f244d431ccb17e749",
+        "surface:bd161079d6e9af2e0dfbc946",
+        "surface:0753f640c458c95fa0360056",
+        "surface:1ad79fb146c3d7fff7e450d4"
+      ],
+      "rationale": "The public legal/risk/core/security/manager and API documentation plus exact Ethereum vault implementation disclose pooled manager deployment, subaccount transfers and operator queues. They publish no eEARN-specific legal segregation/bankruptcy-remoteness rights covering all deployed assets, binding whole-book borrowing maximum, or complete capital-reuse/correlation terms across subaccounts and underlying venues. No absence of borrowing or reuse is inferred from the vault ABI. General protocol liquidation warnings and holder looping are not exact eEARN local leverage bounds."
+    },
+    {
+      "_order": 193,
+      "id": "uw-eearn-ember-d6f5fe8bf36137f3",
+      "assetId": "eearn-ember",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:223f0b45ae9e2e7df48c2d81",
+        "source:6453913810920fdf282cb5d3",
+        "source:cdd89d7452a5293f43ee9b8a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ebd7997af0a5ec38581c2af8",
+        "surface:8d60023b1e8c5bcf8bc8dac8",
+        "surface:148dfdb7f10f9d2b7cf2623b",
+        "surface:729cb0a5c612637c3f1a3e31",
+        "surface:01a33af09cfb8f8a0bdecead",
+        "surface:46d8e20824908a2527fe2330",
+        "surface:dfbf41cd521234d097cadfa5",
+        "surface:a831c392d074f45140f05981",
+        "surface:d47d6f1f244d431ccb17e749",
+        "surface:bd161079d6e9af2e0dfbc946",
+        "surface:0753f640c458c95fa0360056",
+        "surface:1ad79fb146c3d7fff7e450d4"
+      ],
+      "rationale": "The public legal/risk/core/security/manager and API documentation plus exact Ethereum vault implementation disclose pooled manager deployment, subaccount transfers and operator queues. They publish no eEARN-specific legal segregation/bankruptcy-remoteness rights covering all deployed assets, binding whole-book borrowing maximum, or complete capital-reuse/correlation terms across subaccounts and underlying venues. No absence of borrowing or reuse is inferred from the vault ABI. General protocol liquidation warnings and holder looping are not exact eEARN local leverage bounds."
+    },
+    {
+      "_order": 1162,
+      "id": "campaign-lane18-v9g-2619d6fca5cd0639",
+      "assetId": "eearn-ember",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:c99936da6a52cb955b1b8d35",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:57Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane18Ember)",
+      "sourcesRefs": [
+        "source:dcda3f0c60e866a2a2639a40",
+        "source:0dfa11f9874642588bad1226"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:148dfdb7f10f9d2b7cf2623b",
+        "surface:729cb0a5c612637c3f1a3e31"
+      ],
+      "rationale": "The reviewed withdrawal FAQ and September 29 terms do not establish a bounded holder-accessible liquidation horizon for the live idle-underlying vault exposure. Underlying USDC transferability does not prove the queued vault claim is immediately realizable. Keep liquidityHorizon unknown; do not infer capacity or a stressed realization bound from idle cash."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 224,
+      "id": "source:45e57630bc1efe6e40640de5",
+      "value": {
+        "url": "https://learn.ember.so/ember-protocol/faqs",
+        "observedAt": "2026-10-03T23:04:42Z",
+        "datumAsOf": null,
+        "location": "How long does it take for a Vault withdrawal to be processed?",
+        "excerpt": "Sometimes it may take longer depending on the Curators strategies, since they are actively deploying this capital every day and need to re-balance as withdrawals get requested.",
+        "assertion": "Published withdrawal period is not an end-to-end maximum; rebalancing can extend it."
+      }
+    },
+    {
+      "_order": 225,
+      "id": "source:cdd89d7452a5293f43ee9b8a",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e",
+        "observedAt": "2026-10-03T23:09:43Z",
+        "datumAsOf": null,
+        "location": "EmberVault.sol, processWithdrawalRequests and totalAssets",
+        "excerpt": "function processWithdrawalRequests(uint256 numRequests) external nonReentrant onlyOperator {",
+        "assertion": "Operator processes the funded queue; totalAssets is calculated from share rate, not a complete realized strategy balance."
+      }
+    },
+    {
+      "_order": 226,
+      "id": "source:223f0b45ae9e2e7df48c2d81",
+      "value": {
+        "url": "https://learn.ember.so/ember-protocol/core-concepts",
+        "observedAt": "2026-10-03T23:04:42Z",
+        "datumAsOf": null,
+        "location": "Yield Accrual",
+        "excerpt": "Vault curators deploy the pooled deposits into various yield-generating strategies (DeFi, Cross-Chain, CeFi, etc.).",
+        "assertion": "Discloses pooled multi-venue deployment, not eEARN-specific custody rights, borrowing ceiling or whole-allocation reuse terms."
+      }
+    },
+    {
+      "_order": 227,
+      "id": "source:6453913810920fdf282cb5d3",
+      "value": {
+        "url": "https://learn.ember.so/ember-protocol/legal/terms-and-conditions",
+        "observedAt": "2026-10-03T23:04:42Z",
+        "datumAsOf": "2026-09-29",
+        "location": "Protocol scope introductory clauses",
+        "excerpt": "The Protocol comprises a system of open-source smart contracts that enable users to deposit and pool crypto assets",
+        "assertion": "Terms cover infrastructure and third-party managers, without exact eEARN segregation/remoteness or a binding book-wide leverage/reuse limit."
+      }
+    },
+    {
+      "_order": 1219,
+      "id": "source:dcda3f0c60e866a2a2639a40",
+      "value": {
+        "url": "https://learn.ember.so/ember-protocol/faqs",
+        "observedAt": "2026-10-09T10:32:57Z",
+        "datumAsOf": null,
+        "location": "Vault withdrawal processing period",
+        "excerpt": "Sometimes it may take longer depending on the Curators strategies",
+        "assertion": "A specified withdrawal period is not an end-to-end maximum."
+      }
+    },
+    {
+      "_order": 1220,
+      "id": "source:0dfa11f9874642588bad1226",
+      "value": {
+        "url": "https://learn.ember.so/ember-protocol/legal/terms-and-conditions",
+        "observedAt": "2026-10-09T10:32:57Z",
+        "datumAsOf": "2026-09-29",
+        "location": "Section 1.4 Transfers of User Assets",
+        "excerpt": "the exact timing and allocation of the transfer of your User Assets shall be determined in accordance with the rules applicable to that Vault",
+        "assertion": "Terms do not supply a maximum holder realization horizon for the idle vault exposure."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 554,
+      "id": "surface:ebd7997af0a5ec38581c2af8",
+      "value": "https://ember.so/earn/eEARN"
+    },
+    {
+      "_order": 555,
+      "id": "surface:8d60023b1e8c5bcf8bc8dac8",
+      "value": "https://learn.ember.so/ember-protocol/core-concepts"
+    },
+    {
+      "_order": 556,
+      "id": "surface:148dfdb7f10f9d2b7cf2623b",
+      "value": "https://learn.ember.so/ember-protocol/faqs"
+    },
+    {
+      "_order": 557,
+      "id": "surface:729cb0a5c612637c3f1a3e31",
+      "value": "https://learn.ember.so/ember-protocol/legal/terms-and-conditions"
+    },
+    {
+      "_order": 558,
+      "id": "surface:01a33af09cfb8f8a0bdecead",
+      "value": "https://learn.ember.so/ember-protocol/legal/risk-disclosure"
+    },
+    {
+      "_order": 559,
+      "id": "surface:46d8e20824908a2527fe2330",
+      "value": "https://learn.ember.so/ember-protocol/security"
+    },
+    {
+      "_order": 560,
+      "id": "surface:dfbf41cd521234d097cadfa5",
+      "value": "https://learn.ember.so/ember-protocol/vault-managers"
+    },
+    {
+      "_order": 561,
+      "id": "surface:a831c392d074f45140f05981",
+      "value": "https://learn.ember.so/ember-protocol/api-docs"
+    },
+    {
+      "_order": 562,
+      "id": "surface:d47d6f1f244d431ccb17e749",
+      "value": "https://learn.ember.so/llms.txt"
+    },
+    {
+      "_order": 563,
+      "id": "surface:bd161079d6e9af2e0dfbc946",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x9be9294722f8aad37b11a9792be2c782182cafa2"
+    },
+    {
+      "_order": 564,
+      "id": "surface:0753f640c458c95fa0360056",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+    },
+    {
+      "_order": 565,
+      "id": "surface:1ad79fb146c3d7fff7e450d4",
+      "value": "https://trade.bluefin.io/ember/eEARN"
+    }
+  ]
+}

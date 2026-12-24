@@ -22,9 +22,13 @@
       {
         "label": "ESMA exact issuer and USD whitepaper register row",
         "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+      },
+      {
+        "label": "Etherlink verified implementation since December 16, 2026",
+        "url": "https://explorer.etherlink.com/api/v2/smart-contracts/0x985572bf88d45849b9c35bb8712f9b5ac050978f"
       }
     ],
-    "evidence": "Verified native implementation rejects transfers involving a blacklisted sender or recipient. At Etherlink block 55662309 (2026-10-15T10:44:04Z), the issuer EOA 0x1bb0b2666edd827f74b558136fdbe69e4ecec5fd has BLACKLIST_ROLE; this also holds on Base 52635906 and Arbitrum 515036195 (2026-10-15T10:45:59Z). On Ethereum 26197403 (2026-10-15T10:45:47Z), BLACKLIST_ROLE is held by 0x4a7148c0c0a18808075dff911b19e9aad5e6fe67, while the issuer default administrator can authorize roles. All four paused() reads return false. Native mint authority remains separately scoped to Etherlink.",
+    "evidence": "Verified native implementation rejects transfers involving a blacklisted sender or recipient. At Etherlink block 55662309 (2026-10-15T10:44:04Z), the issuer EOA 0x1bb0b2666edd827f74b558136fdbe69e4ecec5fd has BLACKLIST_ROLE; this also holds on Base 52635906 and Arbitrum 515036195 (2026-10-15T10:45:59Z). On Ethereum 26197403 (2026-10-15T10:45:47Z), BLACKLIST_ROLE is held by 0x4a7148c0c0a18808075dff911b19e9aad5e6fe67, while the issuer default administrator can authorize roles. All four paused() reads return false. Native mint authority remains separately scoped to Etherlink. Since the December 16, 2026 upgrade to 0x985572bf88d45849b9c35bb8712f9b5ac050978f, RECOVERY_ROLE holder 0x67cf9fc4db27524428f4ba4ead1f4cbaaaa37ac7 (EOA) can burn the full balance of a blacklisted Etherlink address while the token is unpaused, BLACKLIST_ROLE is also held by EOA 0xb3a691193c58c4033950b3ecedb06afa0f581f45, and blacklisted owners and spenders cannot grant or use approvals. Both grants are at Etherlink blocks 60550556 and 60550598.",
     "reviewer": "Pharos batch64 review (Rev_UsdsmStableMint)",
     "reviewedAt": "2026-10-15"
   },
@@ -117,7 +121,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Official four-chain issuer roster and exact-contract RPC pin USDSM with 18 decimals; observed implementation 7089856110b005a40e8d16da1da31313b0f60561. Native mint privilege is reviewed in Mint Authority; cross-chain transfer operations are not independent reserve backing.",
+        "reviewNote": "Official four-chain issuer roster and exact-contract RPC pin USDSM with 18 decimals; observed implementation 0x7089856110b005a40e8d16da1da31313b0f60561 at the pinned block; the proxy was upgraded to 0x985572bf88d45849b9c35bb8712f9b5ac050978f on December 16, 2026. Native mint privilege is reviewed in Mint Authority; cross-chain transfer operations are not independent reserve backing.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-15",
         "observedBlock": 55662309,

@@ -1,1 +1,0 @@
-../../../.codex/skills/changelog-collect/reference.md

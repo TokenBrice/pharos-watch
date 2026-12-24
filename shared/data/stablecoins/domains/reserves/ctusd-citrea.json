@@ -2,13 +2,11 @@
   "id": "ctusd-citrea",
   "reserves": [
     {
-      "name": "M token held by Citrea USD",
+      "name": "Reserves described by Citrea as cash and short-term U.S. Treasury bills (current holdings not verified)",
       "pct": 100,
-      "risk": "low",
-      "coinId": "m-m0",
-      "depType": "wrapper",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "M0 Protocol and its approved issuer/SPV collateral path",
+      "risk": "high",
+      "assetClass": "other",
+      "issuerOrObligor": "MoonPay USA LLC",
       "riskFactors": [
         "credit",
         "duration",
@@ -17,38 +15,47 @@
         "counterparty",
         "concentration"
       ],
-      "liquidityHorizon": "immediate",
-      "sourceKey": "m0-wrapper-underlying:m"
+      "liquidityHorizon": "unknown",
+      "unclassifiedResidual": true,
+      "residualReason": "insufficient-evidence"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-08-31",
-    "reviewer": "Pharos reserve research (fixed-block M extension verification)",
-    "confidence": "verified",
+    "reviewedAt": "2026-12-22",
+    "reviewer": "Pharos data accuracy review 2026-12-22",
+    "confidence": "manual-review",
     "sources": [
       {
-        "label": "Citrea USD documentation",
+        "label": "Citrea USD documentation (predates the December 10, 2026 upgrade)",
         "url": "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd"
       },
       {
-        "label": "M0 Extensions documentation",
-        "url": "https://docs.m0.org/protocol/extensions"
+        "label": "MoonPay stablecoin terms, sections 1.2 and 5.1",
+        "url": "https://www.moonpay.com/legal/stablecoin_terms"
       },
       {
-        "label": "M0 protocol API",
-        "url": "https://protocol-api.m0.org/graphql"
-      },
-      {
-        "label": "Citrea public RPC: ctUSD extension identity and M reserve reads at block 12034145 (2026-08-31T10:06:23Z)",
+        "label": "Citrea public RPC: ctUSD M balance, gateway and supply reads at block 16936993",
         "url": "https://rpc.mainnet.citrea.xyz"
+      },
+      {
+        "label": "Verified current ctUSD implementation",
+        "url": "https://explorer.mainnet.citrea.xyz/api/v2/smart-contracts/0xf537c9d6ec994214722d5b9a8ec0360bfcdca351"
       }
     ],
-    "rationale": "Citrea identifies ctUSD as an M0-powered stablecoin and directs reserve verification to the M0 network. M0 specifies that extensions wrap and unwrap the base M token through SwapFacility at a perfect 1:1 relationship. At Citrea block 12034145, ctUSD 0x8d82...6d5d returned mToken() = 0x866a...be1b and swapFacility() = 0xb680...6278, matching M0's canonical Citrea M and SwapFacility addresses; the extension held 6,476,982.901064 M against 6,455,671.808575 ctUSD supply. The complete direct claim is therefore the tracked m-m0 parent, while M0's underlying eligible collateral remains reviewed on that parent rather than duplicated here.",
-    "compositionBasis": "Citrea and M0 extension documentation plus fixed-block ctUSD mToken, SwapFacility, total-supply, and M-balance reads",
-    "compositionAsOf": "2026-08-31",
-    "scope": "full-composition",
-    "knownUnknownExposure": "No direct reserve asset remains unidentified: the full claim is the tracked m-m0 parent, whose collateral composition is reviewed separately. MoonPay's published terms describe segregation for token holders, while product-specific custody-provider allocations, insolvency instruments, and rehypothecation controls remain unverified.",
-    "knownUnknownExposurePct": 0
+    "rationale": "The December 10, 2026 upgrade moved all 5,452,948.810622 M out of ctUSD. At Citrea block 16936993 the contract held no M against 5,789,463.960622 ctUSD, and the explorer listed no other token balance. Mint and burn run through M0 IssuerGateway 0x952346000bc843d39c26cbbbea7167434c2ab52c, which checks no reserves. Cash and short-term Treasury bills are what Citrea and MoonPay documents describe. No dated holdings report was found, so no measured split is recorded.",
+    "compositionBasis": "Issuer documents only, with no measured holdings",
+    "scope": "classification-only",
+    "knownUnknownExposure": "The whole reserve is unverified: no current holdings report, named institution or on-chain reserve was found after the upgrade.",
+    "knownUnknownExposurePct": 100,
+    "nonLinkDispositions": [
+      {
+        "reserveIndex": 0,
+        "reserveName": "Reserves described by Citrea as cash and short-term U.S. Treasury bills (current holdings not verified)",
+        "pct": 100,
+        "disposition": "insufficient-evidence",
+        "rationale": "Issuer documents describe eligible assets but give no measured holdings or tracked token dependency."
+      }
+    ]
   },
   "custodyProfile": {
     "providers": [
@@ -74,7 +81,7 @@
         "url": "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd"
       }
     ],
-    "uncertainty": "MoonPay's terms require reserves to be held for token holders in accounts segregated from corporate funds with regulated financial institutions, but do not name those institutions or allocate shares. MoonPay is recorded as reserve manager, not as a separately verified qualified custodian. Citrea asserts bankruptcy remoteness, but no product-specific insolvency instrument or anti-rehypothecation terms were verified. The direct on-chain ctUSD reserve claim is M; underlying reserve custody remains an inherited M0 exposure.",
+    "uncertainty": "MoonPay's terms require reserves to be held for token holders in accounts segregated from corporate funds with regulated financial institutions, but do not name those institutions or allocate shares. MoonPay is recorded as reserve manager, not as a separately verified qualified custodian. Citrea asserts bankruptcy remoteness, but no product-specific insolvency instrument or anti-rehypothecation terms were verified. Since the December 10, 2026 upgrade the ctUSD contract holds no M, so the reserve claim rests on these statements and its custody is not itemised.",
     "knownUnknownExposurePct": 100
   }
 }

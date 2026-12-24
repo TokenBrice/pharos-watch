@@ -114,7 +114,7 @@
         "threshold": 2,
         "modulesOrGuardsStatus": "present",
         "canRaiseCap": false,
-        "evidence": "At Ethereum block 26101011 (2026-10-02), Vault strategistAddr() remains this Safe, with eight owners, threshold 2, five enabled modules and zero guard. All five module runtimes exactly match their Blockscout verified deployed bytecode. AutoWithdrawalModule 0x90d588fc0ec3db9c4b417db4537fe08e063d2ae5 has immutable OUSD Vault/USDC/Safe targets and an external EOA operator 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b. The operator can bypass the Safe's two-signature transaction flow for withdrawFromStrategy(address,address[],uint256[]) (0xae69f3cb), moving supported-strategy USDC back into the Vault to fund its withdrawal queue, bounded dynamically by min(queue shortfall, strategy balance). A pinned one-USDC eth_call as the Safe succeeds. This is verified reserve-transfer reach, not noninterference; it does not itself expose OUSD mint or upgrade selectors, arbitrary recipients, or delegatecall. Other modules automate mutable bribe targets, strategy rewards and OETH bridging; their complete transitive OUSD reach is not certified. No module-presence waiver, unbounded-loss claim or backing-horizon change is authored. Re-read 2026-10-27 at Ethereum block 26282972 (hash 0xdef03506e753852cf624d4103305513a8f7e0a6f48b38a35113755b329c84625, timestamp 2026-10-27T08:53:23Z, ethereum-rpc.publicnode.com): the Safe (version 1.4.1, singleton 0x41675c099f32341bf84bfc5382af534df5c7461a) still has the same eight owners, threshold 2, the same five enabled modules with empty terminal pagination, zero guard and fallback handler 0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5; Vault 0xE75D77B1865Ae93c7eaa3040B038D7aA7BC02F70 strategistAddr() is still this Safe. The runtime-code text SHA-256 of the Safe proxy, all five modules and the fallback handler is identical to the recorded values. AutoWithdrawalModule safeContract() is this Safe, its OPERATOR_ROLE members are this Safe and EOA 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b, and DEFAULT_ADMIN_ROLE has the single member this Safe. Module source re-verification and the transitive reach of the other modules were not repeated; the partial certificate and its closure flags are unchanged. Re-read 2026-11-22 at pinned Ethereum block 26471665 (hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68, 2026-11-22T15:50:47.000Z, https://eth-mainnet.g.alchemy.com/v2/): Safe v1.4.1 proxy/singleton, 8 owners, threshold 2, zero guards, fallback handler, and remaining 4 modules unchanged; module 0x630c1763d38abe76301f58909fa174e7b84a7ecd was disabled via DisabledModule at Ethereum block 26327980 (tx 0x94be2c86cc4488bceea702aa09bdc82d559324942f05b4ebb6c6cdaeb474c22f).",
+        "evidence": "At Ethereum block 26101011 (2026-10-02), Vault strategistAddr() remains this Safe, with eight owners, threshold 2, five enabled modules and zero guard. All five module runtimes exactly match their Blockscout verified deployed bytecode. AutoWithdrawalModule 0x90d588fc0ec3db9c4b417db4537fe08e063d2ae5 has immutable OUSD Vault/USDC/Safe targets and an external EOA operator 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b. The operator can bypass the Safe's two-signature transaction flow for withdrawFromStrategy(address,address[],uint256[]) (0xae69f3cb), moving supported-strategy USDC back into the Vault to fund its withdrawal queue, bounded dynamically by min(queue shortfall, strategy balance). A pinned one-USDC eth_call as the Safe succeeds. This is verified reserve-transfer reach, not noninterference; it does not itself expose OUSD mint or upgrade selectors, arbitrary recipients, or delegatecall. Other modules automate mutable bribe targets, strategy rewards and OETH bridging; their complete transitive OUSD reach is not certified. No module-presence waiver, unbounded-loss claim or backing-horizon change is authored. Re-read 2026-10-27 at Ethereum block 26282972 (hash 0xdef03506e753852cf624d4103305513a8f7e0a6f48b38a35113755b329c84625, timestamp 2026-10-27T08:53:23Z, ethereum-rpc.publicnode.com): the Safe (version 1.4.1, singleton 0x41675c099f32341bf84bfc5382af534df5c7461a) still has the same eight owners, threshold 2, the same five enabled modules with empty terminal pagination, zero guard and fallback handler 0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5; Vault 0xE75D77B1865Ae93c7eaa3040B038D7aA7BC02F70 strategistAddr() is still this Safe. The runtime-code text SHA-256 of the Safe proxy, all five modules and the fallback handler is identical to the recorded values. AutoWithdrawalModule safeContract() is this Safe, its OPERATOR_ROLE members are this Safe and EOA 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b, and DEFAULT_ADMIN_ROLE has the single member this Safe. Module source re-verification and the transitive reach of the other modules were not repeated; the partial certificate and its closure flags are unchanged. Re-read 2026-11-22 at pinned Ethereum block 26471665 (hash 0x74c8c2a37821736862ce355c7c0995911a74bd9128d1ec2f9c0b53b817b81f68, 2026-11-22T15:50:47.000Z, https://eth-mainnet.g.alchemy.com/v2/): Safe v1.4.1 proxy/singleton, 8 owners, threshold 2, zero guards, fallback handler, and remaining 4 modules unchanged; module 0x630c1763d38abe76301f58909fa174e7b84a7ecd was disabled via DisabledModule at Ethereum block 26327980 (tx 0x94be2c86cc4488bceea702aa09bdc82d559324942f05b4ebb6c6cdaeb474c22f). Re-read 2026-12-22 at Ethereum block 26688604 (hash 0xc501137fa105e9c1cdeb22ea68b61d337552064404c47cc8e8b87abb6aac0016): the Safe keeps the same eight owners, threshold 2 and zero guard and now has five enabled modules. On 2026-12-18 (block 26655739, tx 0x28721e0f2fc766076d36ea5d9982201798e766e3ac3ce35cb181069d72d7d141) it enabled PauseSafeModule 0x143e9dcb5ae2f0a6b177075655acbb9ac194f97a. Its OPERATOR_ROLE is held by the Safe and by EOAs 0x739212d5bafe6aac8be49a60b7d003bd41dbf38b and 0xb8a87fdadf3e37bf476eb92b2e82b46189ba0992. Either EOA alone can pause OUSD Vault minting, withdrawal requests and claims, or rebasing, without Safe signatures. The module cannot unpause or mint.",
         "safe": {
           "owners": [
             "0x052c01a2a88fa6cba8fc2dbef39a442a140a35e3",
@@ -128,6 +128,7 @@
           ],
           "threshold": 2,
           "enabledModules": [
+            "0x143e9dcb5ae2f0a6b177075655acbb9ac194f97a",
             "0x6241f5e4ad5af39ef3ae54801e0ae431e0b70369",
             "0x6320db7a3c1b95fd5684dc725c2cda9b82fa20fa",
             "0x90d588fc0ec3db9c4b417db4537fe08e063d2ae5",
@@ -136,14 +137,14 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5",
           "version": "1.4.1",
-          "observedBlock": 26644213,
+          "observedBlock": 26688604,
           "source": "onchain",
-          "observedAt": "2026-12-16"
+          "observedAt": "2026-12-22"
         },
         "executionScope": {
           "controllerDeployment": "ethereum:0x4ff1b9d9ba8558f5eafcec096318ea0d8b541971",
-          "reviewedAt": "2026-12-16",
-          "observedAt": "2026-12-16",
+          "reviewedAt": "2026-12-22",
+          "observedAt": "2026-12-22",
           "expiresAt": "2027-01-15",
           "reviewer": "Pharos #945 Wave B renewal 2026-12-16",
           "confidence": "partial",
@@ -191,19 +192,27 @@
             {
               "label": "Pinned finalized Ethereum block 26644213 (2026-12-16T16:54:47Z, hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2): Safe v1.4.1 proxy/singleton, 8 owners, threshold 2, zero guards, fallback handler, timelock 172800, and 4 active modules verified unchanged; module 0x630c1763 remains disabled (since block 26327980)",
               "url": "https://etherscan.io/block/26644213"
+            },
+            {
+              "label": "Verified PauseSafeModule source: operator-role pause of allow-listed Vault targets without Safe signatures",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x143e9dcb5ae2f0a6b177075655acbb9ac194f97a"
+            },
+            {
+              "label": "Pinned Ethereum block 26688604 (2026-12-22T21:23:11Z, hash 0xc501137fa105e9c1cdeb22ea68b61d337552064404c47cc8e8b87abb6aac0016): Safe v1.4.1, 8 owners, threshold 2, zero guard, fallback handler unchanged, and 5 enabled modules",
+              "url": "https://etherscan.io/block/26688604"
             }
           ],
           "pin": {
-            "position": "26644213",
-            "hash": "0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2",
+            "position": "26688604",
+            "hash": "0xc501137fa105e9c1cdeb22ea68b61d337552064404c47cc8e8b87abb6aac0016",
             "runtimeIdentity": "sha256-rpc-code-text:c7404fa90f9417f24a7f3e1ee736d3f7843f419188a98921fa385dac0e8a693b",
-            "signerIdentity": "getOwners/getThreshold:8-owners:2-signatures:block-26644213"
+            "signerIdentity": "getOwners/getThreshold:8-owners:2-signatures:block-26688604"
           },
           "observedState": {
-            "position": "26644213",
-            "hash": "0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2",
+            "position": "26688604",
+            "hash": "0xc501137fa105e9c1cdeb22ea68b61d337552064404c47cc8e8b87abb6aac0016",
             "runtimeIdentity": "sha256-rpc-code-text:c7404fa90f9417f24a7f3e1ee736d3f7843f419188a98921fa385dac0e8a693b",
-            "signerIdentity": "getOwners/getThreshold:8-owners:2-signatures:block-26644213"
+            "signerIdentity": "getOwners/getThreshold:8-owners:2-signatures:block-26688604"
           },
           "inventory": "partial",
           "closure": {
@@ -254,6 +263,13 @@
             "paginationEnd": "0x0000000000000000000000000000000000000001",
             "sourceRuntimeCorrespondence": true,
             "entries": [
+              {
+                "deployment": "ethereum:0x143e9dcb5ae2f0a6b177075655acbb9ac194f97a",
+                "runtimeIdentity": "sha256-rpc-code-text:085f2132afeabbdd45efc8787bc253f838168f30f99eed08846d373a4f2a4b7e",
+                "kind": "module",
+                "pathRefs": [],
+                "mutableReachClosed": false
+              },
               {
                 "deployment": "ethereum:0x6241f5e4ad5af39ef3ae54801e0ae431e0b70369",
                 "runtimeIdentity": "sha256-rpc-code-text:40ba9718a511f0be03d9058af4ce582581644140c119c2eeecf3e8516e388801",

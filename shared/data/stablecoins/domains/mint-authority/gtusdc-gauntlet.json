@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "bounded-admin",
     "confidence": "verified",
-    "summary": "gtUSDC is an immutable MetaMorpho V1 vault (no proxy); shares minted only against USDC deposits. Vault owner is Gauntlet Safe 0xc684c6587712e5e7bdf9fd64415f23bd2b05faec, four-of-six as of Ethereum block 26197394 on 2026-10-15. No upgrade path. Base USDC issuance inherited from Circle.",
+    "summary": "gtUSDC is an immutable MetaMorpho V1 vault (no proxy); shares minted only against USDC deposits or as the performance fee on accrued interest. Vault owner is Gauntlet Safe 0xc684c6587712e5e7bdf9fd64415f23bd2b05faec, four-of-seven as of Ethereum block 26688900 on 2026-12-22. A separate three-of-seven curator Safe (0x9e33faae38ff641094fa68c65c2ce600b3410585) can also set market caps and allocation, and a three-of-seven guardian Safe (0x7084bf4db6c21e1834dd6482f6056a39a33584cd) can revoke pending changes; all three Safes share the same seven signers. No upgrade path. Base USDC issuance inherited from Circle.",
     "inheritedFrom": "usdc-circle",
     "upgradeability": {
       "model": "immutable",
@@ -30,12 +30,12 @@
       {
         "chain": "ethereum",
         "address": "0xdd0f28e19C1780eb6396170735D45153D261490D",
-        "label": "Gauntlet USDC Prime V1 MetaMorpho vault (immutable, deposit-only mint)",
+        "label": "Gauntlet USDC Prime V1 MetaMorpho vault (immutable, deposit and fee-share mint)",
         "role": "wrapper",
         "authorityType": "contract",
         "directMintAbility": "none",
         "modulesOrGuardsStatus": "none-detected",
-        "capDescription": "Vault shares minted only against deposited USDC. No EIP-1967 proxy admin or implementation slot found. The vault is immutable. Owner (0xc684c6587712e5e7bdf9fd64415f23bd2b05faec) manages vault parameters only, not minting; its separately pinned Safe configuration at Ethereum block 26197394 on 2026-10-15 is four-of-six.",
+        "capDescription": "Vault shares are minted only against deposited USDC or as the performance fee on accrued interest. No EIP-1967 proxy admin or implementation slot found. The vault is immutable. Owner (0xc684c6587712e5e7bdf9fd64415f23bd2b05faec) manages vault parameters only, not minting; its separately pinned Safe configuration at Ethereum block 26688900 on 2026-12-22 is four-of-seven.",
         "sources": [
           {
             "label": "Morpho vault page",
@@ -59,7 +59,7 @@
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "threshold": 4,
-        "signerCount": 6,
+        "signerCount": 7,
         "safe": {
           "owners": [
             "0x6c8038257c618fd7d25269fc97c04de8a5b2b843",
@@ -67,22 +67,23 @@
             "0xa3a845fcde05ea884ea033b150300f0f8bdfa01d",
             "0x1f6da8198fe51236e279009b325f107ddce4d2b6",
             "0x1d8e0b8f4ced9262c9ac0c0870bf8b45d74ad9d9",
-            "0xd0644e17c6ad2b34932cb6d8dc6026000da5ff2e"
+            "0xd0644e17c6ad2b34932cb6d8dc6026000da5ff2e",
+            "0x61e532dd50eea5cd3f7148753a399df71e70cd0a"
           ],
           "threshold": 4,
           "enabledModules": [],
-          "observedBlock": 26197394,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688798,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4"
         },
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197394,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688798,
         "failureDomainKeys": ["ethereum:0xc684c6587712e5e7bdf9fd64415f23bd2b05faec"],
         "capDescription": "Structured owner identity previously recorded only in vault prose. Owner/curator allocation and parameter powers do not authorize arbitrary vault-share issuance or replacement of immutable MetaMorpho bytecode. No blanket action delay or independent-signer credit is inferred.",
-        "evidence": "Owner relationship as of Ethereum block 26098754 on 2026-10-01: the exact gtUSDC source review records owner()=0xc684c6587712e5e7bdf9fd64415f23bd2b05faec. Configuration of that same exact Safe as of Ethereum block 26197394 on 2026-10-15 is retained from the gtUSDTp review: four-of-six, no enabled modules, zero guard and a nonzero fallback handler. This is shared-controller identity, not a fresh gtUSDC runtime read or an execution-complete fallback certificate. Private key custody and human independence remain unestablished.",
+        "evidence": "At Ethereum block 26688798 (2026-12-22T22:02:23Z) the gtUSDC owner() is Safe 0xc684c6587712e5e7bdf9fd64415f23bd2b05faec, four-of-seven with no enabled modules, zero guard and fallback handler 0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4. The seventh owner 0x61e532dd50eea5cd3f7148753a399df71e70cd0a was added on 2026-10-22. Private key custody and human independence remain unestablished.",
         "sources": [
           {
             "label": "Exact gtUSDC source and owner relationship, existing review as of 2026-10-01",
@@ -119,6 +120,133 @@
           }
         ],
         "evidence": "At Ethereum block 26095801, USDC.masterMinter() returned this address and MasterMinter.owner() returned 0xc1d9fe41d19dd52cb3ae5d1d3b0030b5d498c704. This is inherited parent issuance authority, not a local gtUSDC share minter."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x9e33faae38ff641094fa68c65c2ce600b3410585",
+        "deploymentRefs": [
+          "ethereum:0xdd0f28e19c1780eb6396170735d45153d261490d"
+        ],
+        "label": "Gauntlet USDC Prime V1 Ethereum curator parameter authority",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "threshold": 3,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0x1d8e0b8f4ced9262c9ac0c0870bf8b45d74ad9d9",
+            "0x1f6da8198fe51236e279009b325f107ddce4d2b6",
+            "0x59520256bfd073d131da8c8f58c4eef979bc64c7",
+            "0x61e532dd50eea5cd3f7148753a399df71e70cd0a",
+            "0x6c8038257c618fd7d25269fc97c04de8a5b2b843",
+            "0xa3a845fcde05ea884ea033b150300f0f8bdfa01d",
+            "0xd0644e17c6ad2b34932cb6d8dc6026000da5ff2e"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 26688900,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "safe:ethereum:0x9e33faae38ff641094fa68c65c2ce600b3410585"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688900,
+        "capDescription": "On MetaMorpho it submits market caps (increases wait the vault timelock, decreases are immediate) and can set queues and reallocate. It has no arbitrary share mint and cannot replace vault bytecode.",
+        "evidence": "At Ethereum block 26688900 the vault curator() is this Safe, three-of-seven with no modules and zero guard; timelock() is 604800 seconds. PublicAllocator 0xfd32fa2ca22c76dd6e550706ad913fc6ce91c75d is also an allocator. The owner, curator and guardian Safes share one seven-address signer set, so different Safe addresses do not establish independent people.",
+        "sources": [
+          {
+            "label": "Gauntlet curator Safe",
+            "url": "https://etherscan.io/address/0x9e33faae38ff641094fa68c65c2ce600b3410585"
+          },
+          {
+            "label": "ethereum pinned RPC role and Safe reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ]
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x7084bf4db6c21e1834dd6482f6056a39a33584cd",
+        "deploymentRefs": [
+          "ethereum:0xdd0f28e19c1780eb6396170735d45153d261490d"
+        ],
+        "label": "Gauntlet USDC Prime V1 Ethereum guardian",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "threshold": 3,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0x1d8e0b8f4ced9262c9ac0c0870bf8b45d74ad9d9",
+            "0x1f6da8198fe51236e279009b325f107ddce4d2b6",
+            "0x59520256bfd073d131da8c8f58c4eef979bc64c7",
+            "0x61e532dd50eea5cd3f7148753a399df71e70cd0a",
+            "0x6c8038257c618fd7d25269fc97c04de8a5b2b843",
+            "0xa3a845fcde05ea884ea033b150300f0f8bdfa01d",
+            "0xd0644e17c6ad2b34932cb6d8dc6026000da5ff2e"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "observedBlock": 26688900,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "safe:ethereum:0x7084bf4db6c21e1834dd6482f6056a39a33584cd"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688900,
+        "capDescription": "Can revoke pending timelock, guardian, cap and market-removal changes; it cannot raise caps or allocate.",
+        "evidence": "At Ethereum block 26688900 the vault guardian() is this Safe, three-of-seven with no modules and zero guard. The owner, curator and guardian Safes share one seven-address signer set, so different Safe addresses do not establish independent people.",
+        "sources": [
+          {
+            "label": "Gauntlet guardian Safe",
+            "url": "https://etherscan.io/address/0x7084bf4db6c21e1834dd6482f6056a39a33584cd"
+          },
+          {
+            "label": "ethereum pinned RPC role and Safe reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ]
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xf23ba16d8d577529b1db2c276ea40d9291d48579",
+        "deploymentRefs": [
+          "ethereum:0xdd0f28e19c1780eb6396170735d45153d261490d"
+        ],
+        "label": "gtUSDC allocator 0xf23ba16d8d577529b1db2c276ea40d9291d48579",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688900,
+        "capDescription": "Allocator: sets supply and withdraw queues and reallocates between markets within existing caps, with no delay. It cannot raise caps or mint shares.",
+        "evidence": "At Ethereum block 26688900 isAllocator() is true and the address has no code. It is not an owner of the Gauntlet Safes.",
+        "sources": [
+          {
+            "label": "gtUSDC allocator 0xf23ba16d8d577529b1db2c276ea40d9291d48579",
+            "url": "https://etherscan.io/address/0xf23ba16d8d577529b1db2c276ea40d9291d48579"
+          },
+          {
+            "label": "ethereum pinned RPC role and Safe reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "bounded",

@@ -1,0 +1,156 @@
+{
+  "overlays": [
+    {
+      "_order": 224,
+      "assetId": "suiusde-sui",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Ethena Whitelabel transparency API (suiUSDe backing, custodians, supply, backing ratio at 2026-07-20T00:01:46Z)",
+          "url": "https://whitelabel.ethena.fi/api/transparency"
+        },
+        {
+          "label": "Ethena Whitelabel documentation (suiUSDe backed by USDe and USDC; Ethena operates issuance, backing, custody, and reserve management)",
+          "url": "https://docs.ethena.fi/overview/ethena-whitelabel"
+        },
+        {
+          "label": "Ethena How USDe Works (volatile backing hedged with short futures of approximately equal notional; stable assets require no hedge)",
+          "url": "https://docs.ethena.fi/overview/how-usde-works"
+        },
+        {
+          "label": "Ethena backing custody overview (off-exchange settlement providers, no title transfer, periodic custodian attestations)",
+          "url": "https://docs.ethena.fi/backing-custody-and-security/overview"
+        },
+        {
+          "label": "Ethena funding-risk documentation (Reserve Fund absorbs negative-revenue periods; dynamic allocation into liquid stables)",
+          "url": "https://docs.ethena.fi/protocol-overview/risks/funding-risk"
+        },
+        {
+          "label": "Ethena liquidation-risk documentation (minimal leverage, maintenance-margin buffers, proactive margin management)",
+          "url": "https://docs.ethena.fi/protocol-overview/risks/liquidation-risk"
+        },
+        {
+          "label": "Ethena Reserve Fund documentation (loss-absorbing pool for negative revenue and backing shortfalls)",
+          "url": "https://docs.ethena.fi/protocol-overview/reserve-fund"
+        },
+        {
+          "label": "Ethena collateralization status API (total backing, Reserve Fund balance, USDe supply at 2026-07-20 06:00 UTC)",
+          "url": "https://app.ethena.fi/api/collateralization/status"
+        },
+        {
+          "label": "Ethena proof-of-reserves API (weekly HarrisAndTrotter/Chainlink/LlamaRisk reports; deltaNeutral and overCollateralized confirmed through 2026-07-17)",
+          "url": "https://app.ethena.fi/api/por"
+        },
+        {
+          "label": "Ethena collateral breakdown API (backing categories: 45.4% liquid stables, 35.0% DeFi lending, 12.5% RWA, 6.1% institutional lending, 1.0% crypto basis)",
+          "url": "https://app.ethena.fi/api/collateral-breakdown"
+        },
+        {
+          "label": "Sui eSui Dollar mainnet launch announcement (suiUSDe issued in collaboration with Ethena Labs)",
+          "url": "https://blog.sui.io/esui-dollar-suiusde-deepbook-margin/"
+        },
+        {
+          "label": "Ethereum public RPC used to independently verify the Coinbase 2 backing wallet balances at block 25572107",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "July 20, 2026 historical review; no evidence date has been advanced. suiUSDe is an Ethena Whitelabel deployment backed by USDe and USDC. The July whitelabel snapshot reported backing $13,114,642.843253 against 13,096,208.621346 suiUSDe, with 92.7% USDe and 7.3% USDC. The former hedgeCoverageRatio 1.0 and lossAbsorptionShare 0.015484 describe analogous upstream USDe hedge arrangements and the upstream Reserve Fund divided by USDe supply, not direct dedicated suiUSDe coverage. The former marginBufferPct 0.14076 is the whitelabel excess-backing percentage, not measured venue maintenance margin. These historical values remain only in analogousMetrics; direct local hedge, margin and first-loss metrics are unavailable. The July custody shares and qualitative mechanism review remain unchanged, with no current scoped metric refresh or new protective-credit claim.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "analogousMetrics": {
+        "suiUsdeBackingRatio": 1.001408,
+        "suiUsdeBackingUsd": 13114642.843253,
+        "ethenaReserveFundUsd": 62103625.90808107,
+        "usdeShareOfBacking": 0.927001,
+        "upstreamUsdeHedgeCoverageRatioJuly2026": 1,
+        "suiUsdeExcessBackingPctJuly2026": 0.14076,
+        "upstreamUsdeReserveFundShareJuly2026": 0.015484
+      },
+      "venueShares": [
+        {
+          "venueKey": "coinbase-prime-and-ethereum",
+          "share": 0.976804,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "coinbase"
+            },
+            {
+              "kind": "chain",
+              "key": "ethereum"
+            }
+          ]
+        },
+        {
+          "venueKey": "anchorage-sui",
+          "share": 0.005878,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "anchorage"
+            },
+            {
+              "kind": "chain",
+              "key": "sui"
+            }
+          ]
+        },
+        {
+          "venueKey": "ethena-mint-redeem-sui",
+          "share": 0.017318,
+          "failureDomains": [
+            {
+              "kind": "redemption-rail",
+              "key": "ethena-whitelabel"
+            },
+            {
+              "kind": "chain",
+              "key": "sui"
+            }
+          ]
+        }
+      ],
+      "components": {
+        "venueAndCustody": {
+          "quality": "adequate"
+        },
+        "hedgeReconciliation": {
+          "quality": "adequate"
+        },
+        "fundingBasisStress": {
+          "quality": "adequate"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "adequate"
+        }
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "July 20, 2026 values are analogous context: upstream USDe hedge/Reserve Fund coverage or whitelabel excess backing, not a directly measured suiUSDe hedge, exchange-maintenance-margin buffer, or dedicated first-loss tranche. No direct local metric is established.",
+          "sourceUrl": "https://docs.ethena.fi/overview/ethena-whitelabel"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "July 20, 2026 values are analogous context: upstream USDe hedge/Reserve Fund coverage or whitelabel excess backing, not a directly measured suiUSDe hedge, exchange-maintenance-margin buffer, or dedicated first-loss tranche. No direct local metric is established.",
+          "sourceUrl": "https://docs.ethena.fi/overview/ethena-whitelabel"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "July 20, 2026 values are analogous context: upstream USDe hedge/Reserve Fund coverage or whitelabel excess backing, not a directly measured suiUSDe hedge, exchange-maintenance-margin buffer, or dedicated first-loss tranche. No direct local metric is established.",
+          "sourceUrl": "https://docs.ethena.fi/overview/ethena-whitelabel"
+        }
+      }
+    }
+  ]
+}

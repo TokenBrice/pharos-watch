@@ -1,0 +1,95 @@
+{
+  "overlays": [
+    {
+      "_order": 21,
+      "assetId": "zchf-frankencoin",
+      "archetype": "cdp",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Frankencoin collateralized position and parameter documentation",
+          "url": "https://docs.frankencoin.com/positions"
+        },
+        {
+          "label": "Frankencoin challenge-auction mechanics",
+          "url": "https://docs.frankencoin.com/positions/auctions"
+        },
+        {
+          "label": "Frankencoin reserve and loss-protection documentation",
+          "url": "https://docs.frankencoin.com/reserve"
+        },
+        {
+          "label": "Frankencoin governance and immutable-contract disclosure",
+          "url": "https://docs.frankencoin.com/governance"
+        },
+        {
+          "label": "Frankencoin overview and soft-peg design",
+          "url": "https://docs.frankencoin.com/readme"
+        },
+        {
+          "label": "Pinned Frankencoin.sol loss-coverage implementation",
+          "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/c1f229e3b26050367aafcb55da294342b4cae382/contracts/stablecoin/Frankencoin.sol"
+        },
+        {
+          "label": "Frankencoin live collateral positions API",
+          "url": "https://api.frankencoin.com/ecosystem/collateral/positions/details"
+        },
+        {
+          "label": "Frankencoin live collateral price mapping API",
+          "url": "https://api.frankencoin.com/prices/mapping"
+        },
+        {
+          "label": "Frankencoin live supply and protocol TVL API",
+          "url": "https://api.frankencoin.com/ecosystem/frankencoin/info"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for finalized totalSupply, equity, and minterReserve reads",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "ChainSecurity Frankencoin v2024 audit",
+          "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/audits/V2/ChainSecurity_Frankencoin_Frankencoin_v2024.pdf"
+        }
+      ],
+      "notes": "Mechanism reviewed 2026-08-08; figures remeasured at Ethereum block 26,688,783 (2026-12-22). The API reported global ZCHF supply 31,902,643. Across 70 open positions, price-mapped collateral was CHF 41,865,390 against position debt 30,041,882, giving collateralizationRatio=1.3123 versus global supply and analogous positionDebtCollateralizationRatio=1.3936. Protocol TVL CHF 43,149,077 gives 1.3525 versus supply. eth_call returned Ethereum supply 27,880,552, equity 3,928,488, and minterReserve 7,662,207; equity plus minter reserve equals 36.33% of global supply. Documented position limits and challenge parameters, permissionless auctions, the three-layer reserve/backstop, and per-position isolation remain adequate. There is no global shutdown or unconditional recapitalization for residual bad debt, and holders have only market/soft-peg exits rather than an unconditional at-par reserve redemption, so shutdownAndBadDebt and structuralRedemption remain limited.",
+      "metrics": {
+        "collateralizationRatio": 1.3123,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Frankencoin liquidations use permissionless challenge auctions funded by external bidders who must hold or acquire the collateral asset. There is no ZCHF-denominated pool contractually committed to debt offset; equity plus minterReserve is loss-absorption capital, not bounded liquidation capacity.",
+          "sourceUrl": "https://docs.frankencoin.com/positions/auctions"
+        }
+      },
+      "analogousMetrics": {
+        "reservePoolCoverageRatio": 0.3633,
+        "equityCoverageRatio": 0.1231,
+        "minterReserveCoverageRatio": 0.2402,
+        "positionDebtCollateralizationRatio": 1.3936,
+        "protocolTvlCollateralizationRatio": 1.3525
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

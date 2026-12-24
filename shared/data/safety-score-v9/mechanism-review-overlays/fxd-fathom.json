@@ -1,0 +1,72 @@
+{
+  "overlays": [
+    {
+      "_order": 297,
+      "assetId": "fxd-fathom",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Fathom XDC deployment registry",
+          "url": "https://docs.fathom.fi/fxd-stablecoin/deployments/xdc-network"
+        },
+        {
+          "label": "XDC Network public RPC used for journaled eth_call reads at block 105423347",
+          "url": "https://rpc.xinfin.network"
+        },
+        {
+          "label": "Pinned Fathom BookKeeper and CollateralPoolConfig source",
+          "url": "https://github.com/Fathom-Fi/fathom-stablecoin-smart-contracts/tree/f63393d6a57c1f2364f7daa2ec1bb35e24fd55e4/contracts/main/stablecoin-core"
+        },
+        {
+          "label": "Pinned Fathom FixedSpreadLiquidationStrategy source (whitelisted external liquidators; no committed stability pool)",
+          "url": "https://github.com/Fathom-Fi/fathom-stablecoin-smart-contracts/blob/f63393d6a57c1f2364f7daa2ec1bb35e24fd55e4/contracts/main/stablecoin-core/liquidation-strategies/FixedSpreadLiquidationStrategy.sol"
+        },
+        {
+          "label": "Pinned Fathom ShowStopper source (per-pool cage on healthy feed, 1-13-week cooldown, pro-rata FXD collateral claims)",
+          "url": "https://github.com/Fathom-Fi/fathom-stablecoin-smart-contracts/blob/f63393d6a57c1f2364f7daa2ec1bb35e24fd55e4/contracts/main/stablecoin-core/ShowStopper.sol"
+        }
+      ],
+      "notes": "Historical July 27, 2026 funded-book snapshot; original review date retained. At XDC block 107914458 on October 2, 2026, BookKeeper reports zero debt shares for CGO and WXDC, positive debt shares only for psXDC. Dormant CGO collateral does not establish current measured unsafe funded backing. The July aggregate collateralization ratio included a different funded book and is historical only; no current coherent funded-book collateralization ratio is verified, and the active psXDC 200% minimum is a parameter, not a measured aggregate solvency ratio. Original historical review: Measured on-chain 2026-07-27 at XDC block 105423347 (reads at 2026-07-27T16:57Z; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/fxd-fathom/2026-07-27-block-105423347.json). Collateral per pool is CollateralTokenAdapter.totalShare (1:1 token accounting per the pinned source): WXDC 8,708,677.226086548 at the delayed feed's $0.0274276, CGO 0.069533 at $130.553, and psXDC 25,407,276.93102121 priced 1:1 as XDC by the protocol, totaling $935,727.82. System debt is the per-pool totalDebtShare times debtAccumulatedRate sum of 891,664.94 FXD (WXDC 255,886.96, CGO 1.01, psXDC 635,776.98), giving a collateralizationRatio of 1.049 against debt (1.184 against the FXD totalSupply of 790,345.25). liquidationCapacityRatio is not-applicable: Fathom has no committed stability pool — fixed-spread liquidations rely on whitelisted external liquidators and the uncommitted SystemDebtEngine surplus. Per-pool MCRs of 133%/117.6%/200% (WXDC/CGO/psXDC) with close factors and incentives verified on-chain at block 104920353 and unchanged in current config reads grade collateralizationParameters adequate; fixed-spread liquidation executable only by whitelisted liquidators on 15-minute-delayed single-node price feeds with a 1-hour staleness bound grades liquidationMechanics limited; no committed pool, with SystemDebtEngine surplus 423,345.83 versus recorded bad debt 322,052.37 FXD at block 104920353 (2026-07-14, point-in-time only), grades backstop limited. Three pools share BookKeeper, SystemDebtEngine, and the FXD claim, so bad debt socializes system-wide (branchIsolation limited). The pinned ShowStopper — per-pool cage on a healthy feed, 1-13-week cooldown, pro-rata FXD collateral claims, surplus settling min(surplus, bad debt) — grades shutdownAndBadDebt adequate; no protocol-value redemption in normal operation, only post-shutdown pro-rata claims plus the StableSwapModule swap path, grades structuralRedemption limited.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "No committed stability pool exists; fixed-spread liquidations rely on whitelisted external liquidators and the uncommitted SystemDebtEngine surplus, so there is no measurable committed-capital pool.",
+          "sourceUrl": "https://github.com/Fathom-Fi/fathom-stablecoin-smart-contracts/blob/f63393d6a57c1f2364f7daa2ec1bb35e24fd55e4/contracts/main/stablecoin-core/liquidation-strategies/FixedSpreadLiquidationStrategy.sol"
+        },
+        "collateralizationRatio": {
+          "state": "unavailable",
+          "rationale": "At XDC block 107914458 on October 2, 2026, BookKeeper reports zero debt shares for CGO and WXDC, positive debt shares only for psXDC. Dormant CGO collateral does not establish current measured unsafe funded backing. The July aggregate collateralization ratio included a different funded book and is historical only; no current coherent funded-book collateralization ratio is verified, and the active psXDC 200% minimum is a parameter, not a measured aggregate solvency ratio.",
+          "sourceUrl": "https://rpc.xinfin.network"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "limited"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "adequate"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      },
+      "analogousMetrics": {
+        "historicalFundedBookCollateralizationRatioJuly2026": 1.049
+      }
+    }
+  ]
+}

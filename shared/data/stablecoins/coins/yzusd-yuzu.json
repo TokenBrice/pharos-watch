@@ -7,7 +7,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Overcollateralized by diversified on-chain DeFi yield strategies (leveraged loops, Pendle liquidity, Euler lending markets) deployed on Plasma chain; backed by >$1 in on-chain assets per yzUSD",
+  "collateral": "Overcollateralized by on-chain DeFi strategy positions (leveraged stablecoin loops, tokenized credit and fund positions, lending deposits and a USDT0 liquidity buffer) held across several chains; yzUSD itself is issued on Plasma, and the Accountable dashboard reports more than $1 of assets per yzUSD",
   "pegMechanism": "Eligible investors (accredited/institutional, KYC/AML required) mint/redeem at 1:1 with USDT0; peg maintained by overcollateralization and risk tranching via yzPP junior tranche absorbing first losses",
   "mechanismArchetype": "cdp",
   "mechanismArchetypeReview": {

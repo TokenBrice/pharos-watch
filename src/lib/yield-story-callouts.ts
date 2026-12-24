@@ -24,18 +24,15 @@ export function buildYieldStoryCallouts(
   )[0] ?? null;
 
   const stableAplusRows = visibleRows
-    .filter((row) => (row.safetyGrade === "A+" || row.safetyGrade === "A") && row.apy30d > 0)
-    .sort((a, b) => {
-      const scoreA = a.yieldStability ?? -1;
-      const scoreB = b.yieldStability ?? -1;
-      return scoreB - scoreA || b.apy30d - a.apy30d || byId(a, b);
-    });
+    .filter((row): row is YieldViewModelRow & { yieldStability: number } =>
+      row.yieldStability != null && (row.safetyGrade === "A+" || row.safetyGrade === "A") && row.apy30d > 0)
+    .sort((a, b) => b.yieldStability - a.yieldStability || b.apy30d - a.apy30d || byId(a, b));
   const mostStable = stableAplusRows[0] ?? null;
 
   // E11: the tile filters rows with no measured source TVL, so a native giant
   // without a TVL figure can never win. Count the exclusions so the hero can
   // footnote them instead of presenting the tile as absolute fact.
-  const unmeasuredTvlCount = visibleRows.filter((row) => !((row.sourceTvlUsd ?? 0) > 0)).length;
+  const unmeasuredTvlCount = visibleRows.filter((row) => row.sourceTvlUsd == null).length;
 
   const largestMarket = [...visibleRows]
     .filter((row) => (row.sourceTvlUsd ?? 0) > 0)

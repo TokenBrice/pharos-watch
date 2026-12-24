@@ -3,8 +3,10 @@ import { dirname, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { createTempRepoTracker } from "./helpers/test-state.ts";
+import { runFocusedChecks } from "../maintenance/run-focused-checks.ts";
+import { runPrStaticChecks } from "../maintenance/run-pr-static-checks.ts";
 import { inspectPrCheckout, runPrChecks, type RunPrChecksOptions } from "../maintenance/run-pr-checks.ts";
-import { writePrCheckReceipt, type PrCheckReceipt } from "../lib/pr-check-receipt.mts";
+import type { GateLeaf } from "../lib/gate-lanes.mts";
 import { assertFaithfulResourceReport, assertRequiredResourceCases, decideV9Contagion, PR_QUEUE_CASES, QUEUE_CASES, RESOURCE_TEST_FILE, runV9ResourceLane } from "../maintenance/run-v9-resource-lane.ts";
 import type * as ChangedFilesModule from "../lib/changed-files.mts";
 import type * as CriticalOwnershipModule from "../lib/critical-ownership.mts";
@@ -28,7 +30,7 @@ const testEnv: NodeJS.ProcessEnv = { NODE_ENV: "test" };
 const repoRoot = resolve(import.meta.dirname, "../..");
 const temp = createTempRepoTracker("pharos-pr-checks");
 const tempDirectory = () => temp.makeRoot();
-afterEach(() => { vi.restoreAllMocks(); temp.cleanup(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); temp.cleanup(); });
 const outputOf = (writer: { write: { mock: { calls: [string][] } } }) => writer.write.mock.calls.map(([chunk]) => chunk).join("");
 const readText = (directory: string, name: string) => readFileSync(resolve(directory, name), "utf8");
 const readJson = (directory: string, name: string) => JSON.parse(readText(directory, name));
@@ -39,7 +41,6 @@ const commandResult = (cmd: string, status = 0, output?: string) => ({
 const checkout = (treeClean = true, requestedHeadSha = headSha) => ({ headSha, requestedHeadSha, mergeBase: baseSha, treeClean });
 
 function harness() {
-  const receipts: PrCheckReceipt[] = [];
   const stdout = { write: vi.fn<(chunk: string) => unknown>() };
   const stderr = { write: vi.fn<(chunk: string) => unknown>() };
   const runCommandImpl = vi.fn(async (command: { cmd: string }) => commandResult(command.cmd));
@@ -51,47 +52,16 @@ function harness() {
     runtimeVersions: () => ({ node: "24.16.0", npm: "11.13.0" }),
     inspectCheckout: () => checkout(),
     selectPlanTestFiles, runSecrets,
-    writeReceipt: (receipt) => { receipts.push(receipt); return ".tmp/receipt.json"; },
   };
-  return { options, receipts, stdout, stderr, runCommandImpl, runSecrets, selectPlanTestFiles,
-    get receipt() { return receipts[0]; },
+  return { options, stdout, stderr, runCommandImpl, runSecrets, selectPlanTestFiles,
+    get lanes(): GateLeaf[] { return JSON.parse(outputOf(stdout)).lanes; },
     get commands() { return runCommandImpl.mock.calls.map(([command]) => command.cmd); },
-    run: (argv: readonly string[] = [`--base=${baseSha}`], env = testEnv) => runPrChecks(argv, env, options),
+    run: (argv: readonly string[] = [`--base=${baseSha}`, "--json"], env = testEnv) => runPrChecks(argv, env, options),
   };
 }
 
 let h: ReturnType<typeof harness>;
 beforeEach(() => { fixture.changedFiles = ["worker/src/api/example.ts"]; h = harness(); });
-
-describe("receipt explanation dispatch", () => {
-  it("treats a missing receipt as a completed diagnostic, not readiness or a trigger to run checks", async () => {
-    const root = tempDirectory();
-    expect(await runPrChecks(["--explain-receipt"], testEnv, {
-      ...h.options, repoRoot: root,
-      inspectReceiptCheckout: () => ({ headSha, treeClean: true, baseRef: "origin/main" }),
-    })).toBe(0);
-    expect(outputOf(h.stdout)).toContain("Receipt: missing");
-    expect(h.runCommandImpl).not.toHaveBeenCalled();
-    expect(h.receipts).toEqual([]);
-  });
-
-  it("reports unreadable receipt evidence without overwriting it or falling through to the gate", async () => {
-    const root = tempDirectory();
-    const path = writePrCheckReceipt({
-      schemaVersion: 1, node: "24.16.0", npm: "11.13.0", baseSha, headSha, treeClean: true,
-      flags: {}, weakened: false, startedAt: "start", finishedAt: "finish", leaves: [], outcome: "passed",
-    }, root);
-    writeFileSync(path, "{invalid");
-    expect(await runPrChecks(["--explain-receipt"], testEnv, {
-      ...h.options, repoRoot: root,
-      inspectReceiptCheckout: () => ({ headSha, treeClean: true, baseRef: "origin/main", localBaseSha: baseSha }),
-    })).toBe(1);
-    expect(outputOf(h.stderr)).toContain("Receipt explanation failed");
-    expect(h.runCommandImpl).not.toHaveBeenCalled();
-    expect(h.receipts).toEqual([]);
-    expect(readFileSync(path, "utf8")).toBe("{invalid");
-  });
-});
 
 describe("isolated V9 resource execution", () => {
   const contagion = "evaluates a bounded nine-scenario matrix within 256 MiB of old-space";
@@ -333,8 +303,38 @@ describe("isolated V9 resource execution", () => {
     });
     expect(await h.run()).toBe(1);
     expect(calls).toHaveLength(1);
-    expect(h.receipt.leaves.filter((l) => l.id === "v9-resource")).toEqual([expect.objectContaining({ status: "failed", command: "npm run test:v9-resource" })]);
+    expect(h.lanes.filter((l) => l.id === "v9-resource")).toEqual([expect.objectContaining({ status: "failed", command: "npm run test:v9-resource" })]);
   });
+});
+
+it("summarizes failures across static pools and keeps focused success logs quiet", async () => {
+  const file = "scripts/maintenance/__tests__/freeze-validation-archive.test.ts";
+  const root = tempDirectory();
+  const env = { ...testEnv, GITHUB_STEP_SUMMARY: resolve(root, "summary") };
+  vi.stubEnv("PHAROS_STATIC_RESULTS", resolve(root, "leaves.json"));
+  vi.stubEnv("npm_lifecycle_event", "check:pr:static");
+  const { stdout, stderr } = h;
+  const runCommandImpl = vi.fn(({ cmd }: { cmd: string }) => /lint:|doc-sync/.test(cmd)
+    ? commandResult(cmd, 1, "Error: first | cause\n" + "x".repeat(4100) + "tail")
+    : commandResult(cmd, 0, "noisy success"));
+  const options = { stdout, stderr, env, runCommandImpl };
+  expect(await runPrStaticChecks({ ...options, changedFiles: [file], argv: ["--base=HEAD"] })).toBe(1);
+  vi.unstubAllEnvs();
+  expect(readJson(root, "leaves.json")).toContainEqual(expect.objectContaining({
+    id: "check:doc-sync", exitCode: 1, errorLines: ["Error: first | cause"],
+  }));
+  const summary = readText(root, "summary");
+  expect(summary).toContain("leaf | status | command | firstError");
+  expect(summary).toContain("lint:changed | failed");
+  expect(summary).toContain("check:doc-sync | failed | npm run check:doc-sync | Error: first \\| cause");
+  stderr.write.mockClear();
+  expect(await runFocusedChecks({ ...options, argv: ["--file", file] })).toBe(1);
+  expect(outputOf(stdout)).not.toContain("noisy success");
+  expect(outputOf(stderr)).toContain("tail");
+  expect(outputOf(stderr)).toContain("FAILED: npm run check:doc-sync");
+  const tests = runCommandImpl.mock.calls.find(([c]) => c.cmd.includes("vitest"))?.[0].cmd;
+  expect(tests).toContain(file);
+  expect(tests).toContain("--tagsFilter=!nightly");
 });
 
 const staticLeaf = (id: string, status: "passed" | "failed", details: object = {}) =>
@@ -346,7 +346,7 @@ describe("readiness execution", () => {
     const check = "npm run check:generated-artifacts -- --only=runbook-index";
     h.runCommandImpl.mockImplementation(async ({ cmd }) => commandResult(cmd, cmd === check ? 1 : 0));
     expect(await h.run()).toBe(1);
-    expect(h.receipt.leaves).toContainEqual(expect.objectContaining({ command: check, status: "failed" }));
+    expect(h.lanes).toContainEqual(expect.objectContaining({ command: check, status: "failed" }));
   });
 
   it.each([
@@ -357,18 +357,17 @@ describe("readiness execution", () => {
     h.runCommandImpl.mockImplementation(async (command) =>
       commandResult(command.cmd, command.cmd.includes(failed === "doc-ownership-invariants" ? "pharos-change-contract.test.ts" : failed) ? 1 : 0));
     expect(await h.run()).toBe(1);
-    expect(h.receipt.leaves).toEqual(expect.arrayContaining([
+    expect(h.lanes).toEqual(expect.arrayContaining([
       staticLeaf(failed, "failed"),
     ]));
     if (failed === "check:verified-doc-links") {
-      expect(h.receipt.leaves.filter((leaf) => leaf.id.startsWith("pr-static:"))).toEqual(expect.arrayContaining([
+      expect(h.lanes.filter((leaf) => leaf.id.startsWith("pr-static:"))).toEqual(expect.arrayContaining([
         staticLeaf("check:verified-doc-links", "failed"),
         staticLeaf("check:doc-sync", "passed"),
         staticLeaf("doc-ownership-invariants", "passed", { command: "npm exec -- vitest run scripts/__tests__/doc-ownership-registry.test.ts scripts/__tests__/pharos-change-contract.test.ts" }),
       ]));
       expect(h.runCommandImpl.mock.calls.filter(([command]) => command.cmd === "npm run check:doc-sync")).toHaveLength(1);
     }
-    expect(h.receipt.outcome).toBe("failed");
   });
 
   it("plans every selected command and test partition without executing a gate", async () => {
@@ -387,8 +386,6 @@ describe("readiness execution", () => {
     expect(output).toContain("npm run test:pr");
     expect(output).toContain("command-runner.test.ts");
     expect(output).toContain("CI partitions");
-    expect(h.receipt.outcome).toBe("incomplete");
-    expect(h.receipt.leaves.filter((leaf) => leaf.status !== "not-selected").every((leaf) => leaf.status === "skipped")).toBe(true);
   });
 
   it("fails Node 26 fast with mise guidance before refs or checks", async () => {
@@ -400,7 +397,6 @@ describe("readiness execution", () => {
     expect(inspect).not.toHaveBeenCalled();
     expect(h.runSecrets).not.toHaveBeenCalled();
     expect(outputOf(h.stderr)).toContain("mise settings add idiomatic_version_file_enable_tools node && mise install");
-    expect(h.receipt.outcome).toBe("failed");
   });
 
   it("runs later independent leaves after both nonzero and thrown failures", async () => {
@@ -411,33 +407,30 @@ describe("readiness execution", () => {
       return commandResult(command.cmd);
     });
     expect(await h.run()).toBe(1);
-    expect(h.receipt.outcome).toBe("failed");
-    expect(h.receipt.leaves).toEqual(expect.arrayContaining([
+    expect(h.lanes).toEqual(expect.arrayContaining([
       staticLeaf("lint:changed", "failed", { firstError: "Error: lint violation" }),
       staticLeaf("check:env-contract", "failed", { firstError: "spawn ENOENT" }),
       staticLeaf("check:critical-coverage-completeness", "passed"),
       expect.objectContaining({ id: "pr-tests", status: "passed" }),
     ]));
-    const output = outputOf(h.stdout);
+    const output = outputOf(h.stderr);
     expect(output).toContain("failed | 0 | npm run lint:changed");
     expect(output).toContain("spawn ENOENT");
     expect(h.runSecrets).toHaveBeenCalledWith({ baseSha, headSha, repoRoot });
   });
 
   it.each([
-    ["reports clean successful execution as passed in both the receipt and JSON", true],
-    ["keeps dirty authoring checks executable but makes their receipt and JSON incomplete", false],
+    ["reports clean successful execution as passed in JSON", true],
+    ["keeps dirty authoring checks executable but makes their JSON incomplete", false],
   ] as const)("%s", async (_name, treeClean) => {
     h.options.inspectCheckout = () => checkout(treeClean);
     expect(await h.run([`--base=${baseSha}`, "--json"])).toBe(0);
     const incompleteReasons = treeClean ? [] : ["dirty-worktree"];
-    expect(h.receipt).toMatchObject({ treeClean, weakened: !treeClean,
-      outcome: treeClean ? "passed" : "incomplete", incompleteReasons });
-    expect(JSON.parse(outputOf(h.stdout))).toMatchObject({ status: h.receipt.outcome, incompleteReasons });
+    expect(JSON.parse(outputOf(h.stdout))).toMatchObject({ status: treeClean ? "passed" : "incomplete", incompleteReasons });
     if (!treeClean) {
-      expect(h.receipt.leaves.some((leaf) => leaf.status === "passed")).toBe(true);
+      expect(h.lanes.some((leaf) => leaf.status === "passed")).toBe(true);
       expect(h.runSecrets).toHaveBeenCalledOnce();
-      expect(h.stderr.write.mock.calls.at(-1)?.[0]).toContain("dirty-worktree");
+      expect(outputOf(h.stderr)).toContain("dirty-worktree");
     }
   });
 
@@ -446,23 +439,20 @@ describe("readiness execution", () => {
     h.runSecrets.mockResolvedValue({ ok: false, exitCode: 1, summary: "Secret scan failed." });
     expect(await h.run([`--base=${baseSha}`, "--json"])).toBe(1);
     const report = JSON.parse(outputOf(h.stdout));
-    expect(h.receipt).toMatchObject({ outcome: "failed", incompleteReasons: ["dirty-worktree"] });
-    expect(report.status).toBe(h.receipt.outcome);
+    expect(report).toMatchObject({ status: "failed", incompleteReasons: ["dirty-worktree"] });
   });
 
   it("marks filtered successful invocations incomplete", async () => {
     expect(await h.run([`--base=${baseSha}`, "--testNamePattern=one case", "--json"])).toBe(0);
-    expect(h.receipt).toMatchObject({ weakened: true, outcome: "incomplete" });
     expect(h.commands.some((cmd) => cmd.includes("--testNamePattern=one case"))).toBe(true);
     const report = JSON.parse(outputOf(h.stdout));
-    expect(report.status).toBe(h.receipt.outcome);
+    expect(report.status).toBe("incomplete");
   });
 
   it("rejects forwarded test plan-only arguments before any check", async () => {
     expect(await h.run(["--plan-out=.tmp/plan.json"])).toBe(1);
     expect(h.runCommandImpl).not.toHaveBeenCalled();
     expect(h.runSecrets).not.toHaveBeenCalled();
-    expect(h.receipt.outcome).toBe("failed");
   });
 
   it("rejects an explicit head different from the checkout and binds failure to actual HEAD", async () => {
@@ -470,7 +460,6 @@ describe("readiness execution", () => {
     expect(await h.run([`--base=${baseSha}`, "--head=other"])).toBe(1);
     expect(h.runSecrets).not.toHaveBeenCalled();
     expect(h.commands.every((cmd) => cmd.startsWith("git "))).toBe(true);
-    expect(h.receipt).toMatchObject({ headSha, outcome: "failed" });
     expect(outputOf(h.stderr)).toContain("Tests inspect the checkout");
   });
 
@@ -499,11 +488,8 @@ describe("readiness execution", () => {
     fixture.changedFiles = ["worker/src/lib/evm-rpc.ts", "src/app/page.tsx"];
     expect(await h.run()).toBe(0);
     expect(h.commands.some((cmd) => /coverage:critical|check:pages-artifact/.test(cmd))).toBe(false);
-    expect(h.receipt).toMatchObject({ weakened: false, outcome: "passed" });
-    expect(h.receipt.leaves).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: "pages-artifact", status: "deferred-to-ci" }),
-    ]));
-    expect(h.receipt.leaves.some((leaf) => leaf.id === "critical-coverage")).toBe(false);
+    expect(outputOf(h.stderr)).toContain("deferred-to-ci | 0 | npm run check:pages-artifact");
+    expect(JSON.parse(outputOf(h.stdout)).status).toBe("passed");
     expect(h.runCommandImpl).toHaveBeenCalledWith(
       expect.objectContaining({ lane: "pr-static:check:critical-coverage-completeness" }),
       expect.objectContaining({ PR_BASE_SHA: baseSha, PR_HEAD_SHA: headSha }),
@@ -531,11 +517,11 @@ describe("local prepare execution", () => {
     expect(await h.run(["--base=moving-base", "--head=moving-head", "--with-pages", "--json"])).toBe(1);
     expect(starts).toEqual(starts.map((_, i) => prepare.slice(0, Math.min(i, prepare.length))));
     expect(settled).toEqual(prepare);
-    expect(h.receipt).toMatchObject({ baseSha, headSha, outcome: "failed" });
-    expect(h.receipt.leaves.filter((leaf) => prepare.includes(leaf.id)).map((leaf) => [leaf.id, leaf.status, leaf.firstError]))
+    expect(JSON.parse(outputOf(h.stdout))).toMatchObject({ base: baseSha, head: headSha, status: "failed" });
+    expect(h.lanes.filter((leaf) => prepare.includes(leaf.id)).map((leaf) => [leaf.id, leaf.status, leaf.firstError]))
       .toEqual(prepare.map((id) => [id, "failed", id === "incident-review-keys" ? "spawn ENOENT" : reason]));
     for (const id of ["pr-tests", "v9-resource", "pages-artifact", "gitleaks"]) {
-      expect(h.receipt.leaves.find((leaf) => leaf.id === id)?.status).toBe("passed");
+      expect(h.lanes.find((leaf) => leaf.id === id)?.status).toBe("passed");
     }
     expect(JSON.parse(outputOf(h.stdout)).status).toBe("failed");
     expect(outputOf(h.stderr)).toContain("npm run generate:safety-score-v9-evaluation-build");

@@ -27,6 +27,7 @@ import { DWELLIR_NATIVE_ENDPOINTS } from "@shared/lib/dwellir-native-endpoints";
 
 import { uint256 as word, addressWord } from "./safety-score-v9-supply-observation.test-support";
 import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 const CLOCK = 1790850000;
 const HASH: `0x${string}` = `0x${"a".repeat(64)}`;
 const BASE_FINALITY_MARGIN_SEC = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.finalityMarginSecByChainId.base!;
@@ -540,21 +541,21 @@ describe("reviewed economic supply observation", () => {
 
   it.each(["1e3", "-1", "0", "9".repeat(400)])("rejects invalid reviewed API amount %s", async amount => {
     const f = apiFixture();
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(apiBody(amount))));
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(apiBody(amount)));
     expect(await f.run()).toMatchObject(reconciliationFailed);
   });
 
   it.each([undefined, CLOCK - 86400, CLOCK + 1])("rejects missing, stale or future API observation time %s", async time => {
     const f = apiFixture();
     const body = apiBody(); body.data.observedAt = time;
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(body)));
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(body));
     expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode:
       time === CLOCK - 86400 ? "deployment-observation-skew" : "packet-reconciliation-failed" });
   });
 
   it.each(["malformed JSON", "HTTP error"])("fails closed on reviewed API %s", async failure => {
     const f = apiFixture();
-    vi.mocked(fetch).mockResolvedValue(failure === "malformed JSON" ? new Response("{") : new Response(JSON.stringify(apiBody()), { status: 503 }));
+    vi.mocked(fetch).mockResolvedValue(failure === "malformed JSON" ? new Response("{") : jsonResponse(apiBody(), 503));
     expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: failure === "malformed JSON" ? "deployment-state-unavailable" : "packet-reconciliation-failed" });
   });
   it("accepts an API body exactly at its UTF-8 ceiling without changing its hash", async () => {
@@ -592,7 +593,7 @@ describe("reviewed economic supply observation", () => {
     row.read = { kind: "evm-balance", safeBlockLag: 2, account: `0x${"2".repeat(40)}` };
     f.plan.exclusions = [{ id: "treasury", deploymentKey: row.deploymentKey, account: `0x${"3".repeat(40)}` }];
     f.plan.liabilityInFlightSource = apiSource("pending");
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(apiBody("1000000"))));
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(apiBody("1000000")));
     mockHoldings({ treasury: 20000000n });
     const result = await f.run();
     assert(result.status === "accepted");
@@ -716,9 +717,9 @@ describe("reviewed economic supply observation", () => {
 
   it("uses reviewed receipt subsets and API pending amounts to conserve the escrow rather than its gross receipt supply", async () => {
     const { f, escrow } = apiEscrowFixture();
-    vi.mocked(fetch).mockImplementation(async url => new Response(JSON.stringify(apiBody(
+    vi.mocked(fetch).mockImplementation(async url => jsonResponse(apiBody(
       String(url).endsWith("/receipt") ? "19000000" : "1000000",
-    ))));
+    )));
     const result = await f.run();
     expect(result).toMatchObject({ status: "accepted", attribution: {
       deployments: [expect.objectContaining({ currentSupplyUsd: 80 }), expect.objectContaining({ currentSupplyUsd: 19 })],
@@ -734,7 +735,7 @@ describe("reviewed economic supply observation", () => {
     const { f, escrow } = apiEscrowFixture();
     vi.mocked(fetch).mockImplementation(async url => String(url).endsWith(`/${failure}`)
       ? new Response("{}", { status: 503 })
-      : new Response(JSON.stringify(apiBody("19000000"))));
+      : jsonResponse(apiBody("19000000")));
     expect(await f.run()).toEqual(unavailable(failure === "receipt" ? escrow.receiptDeploymentKeys[0] : escrow.id));
   });
 
@@ -759,7 +760,7 @@ describe("reviewed economic supply observation", () => {
       f.plan.escrows[0]!.account = source.sides[0]!.oappAddress;
       f.plan.escrows[0]!.inFlightSource = source;
     }
-    vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ data: [] })));
+    vi.mocked(fetch).mockImplementation(async () => jsonResponse({ data: [] }));
     rpc.batch.mockImplementation(async (chain, calls) => calls.map(call => {
       if (call.method === "eth_getCode") return "0x6000";
       const query = call.params[0];
@@ -983,7 +984,7 @@ describe("finalized Solana mint observations", () => {
     const results: Record<string, unknown> = { getAccountInfo: account(), getBlocks: [100], getBlock: { blockTime: CLOCK - 60, blockhash: "a".repeat(44) }, ...overrides };
     vi.mocked(fetch).mockImplementation(async (_url, options) => {
       const method = JSON.parse(String(options?.body)).method as string;
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: results[method] }));
+      return jsonResponse({ jsonrpc: "2.0", id: 1, result: results[method] });
     });
   }
   it("rejects an earlier produced block that does not certify the account context slot", async () => {
@@ -1011,7 +1012,7 @@ describe("finalized Solana mint observations", () => {
     expect(await observeEconomicSolanaMint({ address: MINT, decimals: 6, clockSec: CLOCK })).toBeNull();
   });
   it("rejects oversized RPC envelopes without admitting their otherwise valid mint", async () => {
-    vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ result: account() }), { headers: { "content-length": "128001" } }));
+    vi.mocked(fetch).mockImplementation(async () => jsonResponse({ result: account() }, 200, { "content-length": "128001" }));
     expect(await observeEconomicSolanaMint({ address: MINT, decimals: 6, clockSec: CLOCK })).toBeNull();
   });
   it("propagates an already aborted Solana request", async () => {
@@ -1030,7 +1031,7 @@ describe("validated XRPL issued-currency observations", () => {
     vi.mocked(fetch).mockImplementation(async (_url, options) => {
       const method = JSON.parse(String(options?.body)).method;
       if (failure === "malformed") return new Response("{");
-      return new Response(JSON.stringify({ result: method === "gateway_balances" ? { validated: failure !== "unvalidated", ledger_index: 100, ledger_hash: hash, obligations: { USD: failure === "negative" ? "-100" : "1.00e2" } } : { ledger: { ledger_hash: failure === "hash mismatch" ? "B".repeat(64) : hash, close_time: failure === "missing time" ? undefined : CLOCK - (failure === "stale time" ? 1801 : 60) - 946684800 } } }));
+      return jsonResponse({ result: method === "gateway_balances" ? { validated: failure !== "unvalidated", ledger_index: 100, ledger_hash: hash, obligations: { USD: failure === "negative" ? "-100" : "1.00e2" } } : { ledger: { ledger_hash: failure === "hash mismatch" ? "B".repeat(64) : hash, close_time: failure === "missing time" ? undefined : CLOCK - (failure === "stale time" ? 1801 : 60) - 946684800 } } });
     });
     return f;
   }
@@ -1117,7 +1118,7 @@ describe("identity-bound non-EVM economic supply", () => {
         else result = { ok: true, result: { address: failure === "identity" ? "other-master" : master, contract_type: "jetton_master", total_supply: "100000000",
           jetton_content: { type: "onchain", data: { decimals: failure === "decimals" ? "18" : "6" } } } };
       }
-      return new Response(JSON.stringify(result));
+      return jsonResponse(result);
     });
     return f;
   }
@@ -1389,7 +1390,7 @@ describe("sUSDe diagnostic escrow observation", () => {
 
   it("compares the complete basket without inferring pending on equality", async () => {
     const r = await setup().run(), peers = r.ethereum!.peers;
-    expect(r.deployments).toHaveLength(27);
+    expect(r.deployments).toHaveLength(33);
     expect(peers.map(p => p.chain)).toEqual(expect.arrayContaining(r.deployments.filter(d => d.chain !== "ethereum").map(d => d.chain)));
     expect(new Set(peers.map(p => p.eid)).size).toBe(peers.length);
     expect(r.deployments.filter(d => d.inStockProbe)).toHaveLength(25);
@@ -1397,7 +1398,7 @@ describe("sUSDe diagnostic escrow observation", () => {
     expect(r).toMatchObject({
       ethereum: { blockHash: HASH, escrowRaw: String(25n * unit + 1n), outsideAdapterRaw: String(75n * unit - 1n) },
       probeReceiptStockRaw: String(23n * unit), probeStockDifferenceRaw: delta, ton: { rawSupply: "800000000000" },
-      blockers: expect.arrayContaining(["unpeered-catalog-deployment:metis", "uncatalogued-peer:stellar", "uncatalogued-peer:tron"]),
+      blockers: expect.arrayContaining(["unpeered-catalog-deployment:metis"]),
       aptos: { hubNamesOft: true, reciprocal: true, rawSupply: "319538008259", binding: { peer, blockHash: HASH } },
     });
     expect(chainObservation.fetchMoveFungibleAssetSupply).toHaveBeenCalledWith(oft, expect.anything(), expect.any(String), undefined,
@@ -1412,6 +1413,15 @@ describe("sUSDe diagnostic escrow observation", () => {
     });
   });
 
+  it("blocks a live hub peer that the catalogue does not list", async () => {
+    const f = setup(), meta = ACTIVE_META_BY_ID.get("susde-ethena")!;
+    const lookup = vi.spyOn(ACTIVE_META_BY_ID, "get")
+      .mockReturnValue({ ...meta, contracts: meta.contracts!.filter(d => d.chain !== "stellar") });
+    const result = await f.run();
+    lookup.mockRestore();
+    expect(result.blockers).toContain("uncatalogued-peer:stellar");
+  });
+
   it("retains independent stock on peer or census failure", async () => {
     const f = setup();
     f.signals.table = HASH;
@@ -1420,7 +1430,7 @@ describe("sUSDe diagnostic escrow observation", () => {
       Object.assign(row, { rawTokenUnits: null, status: "rejected" });
     }
     expect(await f.run()).toMatchObject({
-      census: { expected: 27, observed: 25, extraRows: 0 }, probeStockDifferenceRaw: delta, pendingRaw: null,
+      census: { expected: 33, observed: 31, extraRows: 0 }, probeStockDifferenceRaw: delta, pendingRaw: null,
       ton: { masterchainSeqno: 100 }, aptos: { ledgerVersion: "500", reciprocal: null },
       blockers: expect.arrayContaining(["census-rejected:ton", "census-rejected:aptos", "tsusde-escrow-backing-split-unknown",
         "oft-pending-unobserved", "aptos-oft-binding-unverified", "base-pin-or-identity-unverified"]),

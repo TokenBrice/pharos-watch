@@ -15,7 +15,7 @@ import {
   buildSafetyScoreV9BaselineExtensionFromNormalizedInput,
   buildSafetyScoreV9BaselineExtension,
 } from "../safety-score-v9/extension";
-import { deriveSafetyScoreV9PegScore, compileSafetyScoreV9FactSetFromNormalizedInput } from "../safety-score-v9/fact-set";
+import { deriveSafetyScoreV9PegScore } from "../safety-score-v9/fact-set";
 import { hasPublishedReserveReconciliationEvidence, resolveSafetyScoreV9AssetIssuerKey } from "../safety-score-v9/extension-mint";
 import { resolveV9MintControlGroupSeverity } from "@shared/lib/safety-score-v9/evaluate-set";
 import { addReviewedStaticReserveEvidence, resolveReviewedReserveAdmission } from "../safety-score-v9/extension-reserves";
@@ -52,7 +52,6 @@ import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-i
 import feusdRisk from "@shared/data/stablecoins/domains/risk-review/feusd-felix.json";
 import { effectiveAuthoritySignatureRequirement } from "@shared/lib/safety-score-v9/control-scope";
 import { validateMintBridgeOwnership } from "@shared/lib/stablecoins/mint-bridge-ownership";
-import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import {
@@ -61,6 +60,8 @@ import {
 } from "@shared/types/safety-score-v9-incidents";
 import { routeSafetyScoreV9NegativeIncidentReviews } from "../safety-score-v9/extension-incidents";
 import { reviewedScope } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
+import { negativeReviewEvidence } from "./safety-score-v9-fact-builders.test-support";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 
 const CLOCK_SEC = Date.UTC(2026, 6, 17) / 1_000;
 const WINDOW_SEC = Math.ceil(3 * 365.25 * 86_400);
@@ -814,7 +815,7 @@ function compileTransport(clockSec = CLOCK) {
     reviewedTransferFacts: new Map(),
     metaById: new Map([["feusd-felix", { id: "feusd-felix", bridgeRouteRisk, mechanismArchetype: "fiat-cash" as const, contracts: [{ chain: "hyperevm", address: "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70", decimals: 18 }] }]]),
   });
-  const asset = compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension).assets[0]!;
+  const asset = compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
   return { asset, control: asset.controls.find((c) => c.deploymentKey === CORE_ROUTE) };
 }
 
@@ -899,7 +900,7 @@ const meta = (overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegi
 function compileFixture(metadata: V9ExtensionRegistryMeta) {
   const fixed = makeV9FixedInput({ assetId: metadata.id, clockSec: MINT_CLOCK });
   const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([[metadata.id, metadata]]) });
-  return { extension, compiled: compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension) };
+  return { extension, compiled: compileSafetyScoreV9FactSet(fixed, extension) };
 }
 
 const mintControlKey = (assetId: string, control: MintAuthorityControl): string =>
@@ -912,16 +913,7 @@ const mintControlKey = (assetId: string, control: MintAuthorityControl): string 
 const reviewPayload = (scope: { kind: "control"; controlId: string } | { kind: "control"; controlKey: string }) => ({
   reviewId: `fixture-negative:${ASSET_ID}`, assetId: ASSET_ID, scope, reviewedAt: "2026-10-07T14:00:00Z", reviewer: "Fixture researcher",
   windowStartSec: Date.parse("2024-01-01T00:00:00Z") / 1_000, windowEndSec: MINT_CLOCK, conclusion: "no-known-incident",
-  searchedSurfaces: [
-    { kind: "issuer-status", url: "https://example.com/issuer-status", finding: "Issuer status and announcements searched for this asset and chain; no known control incident." },
-    { kind: "explorer-events", url: "https://example.com/explorer-events", finding: "Exact deployment's displayed events tab shows no Pause/EmergencyStop events; paused()=false at pinned block 123 with timestamp 2026-10-07T13:00:00Z." },
-    { kind: "incident-tracker", url: "https://example.com/incident-tracker", finding: "DefiLlama hacks, rekt.news and rail-provider security disclosures searched by issuer, asset, rail and chain; no known affected control." },
-  ],
-  sources: [
-    { label: "Primary status", url: "https://example.com/issuer-status", observedAt: "2026-10-07T14:00:00Z", location: "Status archive", excerpt: "Operational" },
-    { label: "Exact explorer and pinned emergency read", url: "https://example.com/explorer-events", observedAt: "2026-10-07T14:00:00Z", location: "Creation timestamp 2024-01-01; events tab; block 123", excerpt: "No displayed emergency event; paused=false." },
-    { label: "Incident and rail searches", url: "https://example.com/incident-tracker", observedAt: "2026-10-07T14:00:00Z", location: "Issuer/asset/rail/chain search results", excerpt: "No known affected control found." },
-  ],
+  ...negativeReviewEvidence(),
 });
 
 describe("Safety Score v9 authored mint-control identity (IR-1d)", () => {

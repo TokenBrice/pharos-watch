@@ -5,7 +5,7 @@ import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import type { RedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import type * as BackstopConfigs from "@shared/lib/redemption-backstop-configs";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 import {
   buildSafetyScoreV9RetainedRedemptionRoutes,
   buildSafetyScoreV9RouteReviews,
@@ -102,7 +102,7 @@ function compileOutputState(
   extension.assets[0]!.retainedRoutes = [
     { lane: "redemption", observation, disposition: "observed", rejection: null },
   ];
-  return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!.exitRoutes[0]!.output;
+  return compileSafetyScoreV9FactSet(fixed, extension).assets[0]!.exitRoutes[0]!.output;
 }
 
 describe("U6 authoritative redemption output valuation", () => {

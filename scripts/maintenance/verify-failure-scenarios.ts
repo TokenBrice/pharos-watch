@@ -16,11 +16,15 @@ import {
   assertCliUsage, parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested,
 } from "../lib/cli-args.mjs";
 
-const USAGE = `Usage: npm run verify:failure-scenarios -- [--coin <id>] [--block <n>] [--json] [--refresh-documents]
+const USAGE = `Usage: npm run verify:failure-scenarios -- [--coin <id>] [--block <n>] [--json]
+       npm run verify:failure-scenarios -- --coin <id> --refresh-documents --source-id <id[,id...]> --expect-fingerprint <id=sha256> [--expect-fingerprint ...]
 Read-only monthly drift report; never edits or approves scenarios.
 Default: every registered coin, including drafts, pinned to each chain's head at startup.
 --block pins the same numeric height on every required chain (heights are chain-local).
---refresh-documents explicitly records fetched source fingerprints after maintainer review.
+--refresh-documents records reviewed source fingerprints for exactly the selected sources of one coin.
+  --source-id names the reviewed document sources; every other baseline entry stays unchanged.
+  --expect-fingerprint binds each selected source to the contentHash the maintainer reviewed (repeat per source).
+  If any selected document is unavailable or now fetches with a different contentHash, nothing is written (exit 1).
 Exit 0: no changed path-breaking (invalidates) falsifier and no unchecked falsifier (unavailable still needs human review).
 Exit 1: changed path-breaking falsifier, unchecked falsifier or runtime error; 2: usage error.
 Changed re-pin triggers, figures, observations and document watches are informational and never fail the run.
@@ -119,7 +123,7 @@ async function fetchDocument(sourceId: string, url: string, publisher: string): 
 }
 
 const SUPPORTED_CHAINS = {
-  1: { chain: mainnet, envName: "ETHEREUM", alchemyNetwork: "eth-mainnet", defaults: ["https://rpc.flashbots.net", "https://eth.drpc.org", "https://eth-mainnet.public.blastapi.io", "https://ethereum.publicnode.com", "https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://rpc.ankr.com/eth"] },
+  1: { chain: mainnet, envName: "ETHEREUM", alchemyNetwork: "eth-mainnet", defaults: ["https://rpc.flashbots.net", "https://eth.drpc.org", "https://eth-mainnet.public.blastapi.io", "https://ethereum.publicnode.com", "https://ethereum-rpc.publicnode.com", "https://rpc.ankr.com/eth"] },
   56: { chain: bsc, envName: "BSC", alchemyNetwork: "bnb-mainnet", defaults: ["https://bsc-dataseed.binance.org", "https://bsc-mainnet.public.blastapi.io"] },
   137: { chain: polygon, envName: "POLYGON", alchemyNetwork: "polygon-mainnet", defaults: ["https://polygon-rpc.com", "https://polygon.drpc.org", "https://polygon-bor-rpc.publicnode.com"] },
   42161: { chain: arbitrum, envName: "ARBITRUM", alchemyNetwork: "arb-mainnet", defaults: ["https://arb1.arbitrum.io/rpc", "https://arbitrum.drpc.org", "https://arbitrum-one-rpc.publicnode.com"] },
@@ -169,6 +173,90 @@ function providerTransport(chainId: number, urls: string[]): Transport {
   };
 }
 
+export interface DocumentRefreshSelection {
+  sourceIds: ReadonlySet<string>;
+  /** sourceId -> reviewed fingerprint.contentHash */
+  expected: ReadonlyMap<string, string>;
+}
+
+export type DocumentRefreshRow = {
+  coinId: string; id: string; sourceId: string; status: "recorded" | "refused"; contentHash: string | null; reason?: string;
+};
+
+/** Validate the explicit refresh selection; usage errors exit 2 before any fetch. */
+export function parseDocumentRefreshSelection(
+  options: { refresh: boolean; coin: string | undefined; sourceIds: string | undefined; expectFingerprints: readonly string[] },
+  watchedSourceIds: ReadonlySet<string>,
+): DocumentRefreshSelection | null {
+  const { refresh, coin, sourceIds, expectFingerprints } = options;
+  if (!refresh) {
+    assertCliUsage(sourceIds === undefined && expectFingerprints.length === 0, "--source-id and --expect-fingerprint require --refresh-documents");
+    return null;
+  }
+  assertCliUsage(coin !== undefined, "--refresh-documents requires --coin <id>; source ids are scoped to one scenario");
+  assertCliUsage(sourceIds !== undefined, "--refresh-documents requires --source-id <id[,id...]> naming the reviewed sources");
+  const ids = sourceIds.split(",").map((id) => id.trim());
+  assertCliUsage(ids.every(Boolean), "--source-id must be a comma-separated list of non-empty ids");
+  const selected = new Set(ids);
+  assertCliUsage(selected.size === ids.length, "--source-id lists a source more than once");
+  for (const id of selected) assertCliUsage(watchedSourceIds.has(id), `--source-id ${id} is not a watched document source of ${coin}; choose ${[...watchedSourceIds].sort().join(", ")}`);
+  const expected = new Map<string, string>();
+  for (const entry of expectFingerprints) {
+    const match = /^([^=\s]+)=([a-f0-9]{64})$/u.exec(entry);
+    assertCliUsage(match !== null, `--expect-fingerprint ${entry} must be <sourceId>=<64 lowercase hex contentHash>`);
+    const [, id, hash] = match!;
+    assertCliUsage(selected.has(id!), `--expect-fingerprint ${id} is not listed in --source-id`);
+    assertCliUsage(!expected.has(id!), `--expect-fingerprint ${id} is given more than once`);
+    expected.set(id!, hash!);
+  }
+  const missing = [...selected].filter((id) => !expected.has(id));
+  assertCliUsage(missing.length === 0, `Every selected source needs --expect-fingerprint <id=sha256>; missing ${missing.join(", ")}`);
+  return { sourceIds: selected, expected };
+}
+
+/**
+ * Pure: replace only selected sources' baseline entries with fetched documents
+ * whose contentHash equals the reviewed fingerprint. Unselected entries stay
+ * byte-identical. Any refusal means the caller must write nothing.
+ */
+export function planDocumentRefresh(
+  baselines: ScenarioDocumentBaselines,
+  coinId: string,
+  watches: readonly { checkId: string; fetched: readonly ScenarioDocument[] }[],
+  selection: DocumentRefreshSelection,
+): { baselines: ScenarioDocumentBaselines; rows: DocumentRefreshRow[]; refused: boolean } {
+  const rows: DocumentRefreshRow[] = [];
+  const coin: Record<string, ScenarioDocument[]> = { ...baselines[coinId] };
+  for (const { checkId, fetched } of watches) {
+    const chosen = fetched.filter((document) => selection.sourceIds.has(document.sourceId));
+    if (chosen.length === 0) continue;
+    const accepted = new Map<string, ScenarioDocument>();
+    for (const document of chosen) {
+      const expected = selection.expected.get(document.sourceId)!;
+      const contentHash = document.fingerprint?.contentHash ?? null;
+      if (contentHash === expected) {
+        accepted.set(document.sourceId, document);
+        rows.push({ coinId, id: checkId, sourceId: document.sourceId, status: "recorded", contentHash });
+      } else {
+        rows.push({
+          coinId, id: checkId, sourceId: document.sourceId, status: "refused", contentHash,
+          reason: contentHash === null
+            ? `Document unavailable: ${document.unavailableReason ?? "not fetched"}; the reviewed fingerprint cannot be confirmed`
+            : `Fetched contentHash ${contentHash} differs from the reviewed ${expected}; the document changed after review`,
+        });
+      }
+    }
+    const existing = coin[checkId] ?? [];
+    const next = existing.map((entry) => accepted.get(entry.sourceId) ?? entry);
+    for (const [sourceId, document] of accepted) {
+      if (!existing.some((entry) => entry.sourceId === sourceId)) next.push(document);
+    }
+    coin[checkId] = next;
+  }
+  const refused = rows.some((row) => row.status === "refused");
+  return { baselines: refused ? baselines : { ...baselines, [coinId]: coin }, rows, refused };
+}
+
 type ReportRow = {
   id: string;
   label: string;
@@ -183,19 +271,30 @@ type ReportRow = {
 
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
-    options: { coin: { type: "string" }, block: { type: "string" }, json: { type: "boolean" }, "refresh-documents": { type: "boolean" } },
+    options: {
+      coin: { type: "string" }, block: { type: "string" }, json: { type: "boolean" }, "refresh-documents": { type: "boolean" },
+      "source-id": { type: "string" }, "expect-fingerprint": { type: "string", multiple: true },
+    },
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
   const coinId = values.coin;
   assertCliUsage(coinId === undefined || (typeof coinId === "string" && Object.hasOwn(FAILURE_SCENARIO_CHECKS, coinId)),
     `Unknown registered coin: ${String(coinId)}; choose ${Object.keys(FAILURE_SCENARIO_CHECKS).join(", ")}`);
+  const refreshSelection = parseDocumentRefreshSelection({
+    refresh: values["refresh-documents"] === true,
+    coin: typeof coinId === "string" ? coinId : undefined,
+    sourceIds: typeof values["source-id"] === "string" ? values["source-id"] : undefined,
+    expectFingerprints: Array.isArray(values["expect-fingerprint"]) ? values["expect-fingerprint"].map(String) : [],
+  }, new Set(typeof coinId === "string"
+    ? FAILURE_SCENARIO_CHECKS[coinId]!.checks.flatMap((check) => check.kind === "document" ? check.documentSources.map(({ sourceId }) => sourceId) : [])
+    : []));
   const override = values.block === undefined ? undefined : BigInt(parseCliInteger(values.block, { name: "--block", min: 0 }));
   const all = FailureScenariosByIdSchema.parse(JSON.parse(readFileSync(resolve("data/failure-scenarios.json"), "utf8")));
   const selected = typeof coinId === "string" ? [coinId] : Object.keys(FAILURE_SCENARIO_CHECKS);
   const baselines: ScenarioDocumentBaselines = existsSync(DOCUMENT_PATH)
     ? baselinesSchema.parse(JSON.parse(readFileSync(DOCUMENT_PATH, "utf8"))) : {};
   const documentCache = new Map<string, Promise<ScenarioDocument>>();
-  const refreshes: { coinId: string; id: string; sourceId: string; status: "recorded" | "unavailable" }[] = [];
+  const fetchedWatches: { coinId: string; checkId: string; fetched: ScenarioDocument[] }[] = [];
   const chainIds = [...new Set(selected.flatMap((id) => FAILURE_SCENARIO_CHECKS[id]!.chainIds))];
   const chains: Partial<Record<number, NonNullable<ScenarioCheckContext["chains"][number]>>> = {};
   const pins: Record<number, { blockNumber: string; blockHash: string; timestamp: string } | { reason: string }> = {};
@@ -250,14 +349,7 @@ runDirectCli(import.meta.url, async () => {
           return documentCache.get(key)!.then((document) => ({ ...document, sourceId }));
         }));
         context.documentWatch = { recorded: baselines[id]?.[check.id] ?? [], fetched };
-        if (values["refresh-documents"] === true) {
-          baselines[id] ??= {};
-          // A transient failure must not erase a previously reviewed fingerprint.
-          baselines[id][check.id] = fetched.map((document) => {
-            refreshes.push({ coinId: id, id: check.id, sourceId: document.sourceId, status: document.fingerprint ? "recorded" : "unavailable" });
-            return document.fingerprint ? document : baselines[id][check.id]?.find((entry) => entry.sourceId === document.sourceId) ?? document;
-          });
-        }
+        fetchedWatches.push({ coinId: id, checkId: check.id, fetched });
       }
       let result: ScenarioCheckVerdict;
       try {
@@ -281,7 +373,11 @@ runDirectCli(import.meta.url, async () => {
     }
     coins.push({ coinId: id, reviewStatus: record.review.status, falsifiers, figures, observations, documents });
   }
-  if (values["refresh-documents"] === true) writeFileSync(DOCUMENT_PATH, `${JSON.stringify(baselines, null, 2)}\n`);
+  // Only the explicitly selected, fingerprint-confirmed sources are recorded; any refusal writes nothing.
+  const refresh = refreshSelection && typeof coinId === "string"
+    ? planDocumentRefresh(baselines, coinId, fetchedWatches.filter((watch) => watch.coinId === coinId), refreshSelection)
+    : null;
+  if (refresh && !refresh.refused) writeFileSync(DOCUMENT_PATH, `${JSON.stringify(refresh.baselines, null, 2)}\n`);
   const summary = {
     falsifiers: { holds: 0, changed: 0, unavailable: 0, unchecked: 0 },
     repinTriggers: { holds: 0, repinDue: 0, unavailable: 0, unchecked: 0 },
@@ -309,7 +405,7 @@ runDirectCli(import.meta.url, async () => {
     }
   }
   const documentWatchMeaning = "Matching substance fingerprints mean the reviewed source text and printed revision are unchanged, not that the underlying condition was re-decided. Last-Modified/ETag are corroborating transport evidence only; their drift is reported without changing the verdict. Documentary conditions remain human judgements; changed or unavailable watches never fail the run.";
-  const report = { generatedAt: new Date().toISOString(), pins, providers, coins, summary, documentWatchMeaning, ...(values["refresh-documents"] === true ? { documentRefresh: refreshes } : {}) };
+  const report = { generatedAt: new Date().toISOString(), pins, providers, coins, summary, documentWatchMeaning, ...(refresh ? { documentRefresh: { written: !refresh.refused, rows: refresh.rows } } : {}) };
   if (values.json === true) {
     console.log(JSON.stringify(report, null, 2));
   } else {
@@ -341,9 +437,14 @@ runDirectCli(import.meta.url, async () => {
     console.log(`Figures: ${summary.figures.figuresToRefresh} figures to refresh, ${summary.figures.unchanged} unchanged, ${summary.figures.unavailable} unavailable.`);
     console.log(`Contextual observations: ${summary.observations.holds} holds, ${summary.observations.changed} changed, ${summary.observations.unavailable} unavailable.`);
     console.log(`Document watches: ${summary.documents.unchanged} unchanged, ${summary.documents.changed} changed, ${summary.documents.unavailable} unavailable.`);
-    if (values["refresh-documents"] === true) console.log(`Explicit document refresh: ${JSON.stringify(refreshes)}. Failed fetches never overwrite an existing reviewed fingerprint.`);
+    if (refresh) {
+      console.log(refresh.refused
+        ? "Document refresh refused: nothing was written. A selected document was unavailable or changed after review; review the new text and rerun with its fingerprint."
+        : `Document refresh recorded ${refresh.rows.length} reviewed baseline entr${refresh.rows.length === 1 ? "y" : "ies"}; unselected sources are unchanged.`);
+      for (const row of refresh.rows) console.log(`  ${row.status}\t${row.id}\t${row.sourceId}\t${row.contentHash ?? "—"}${row.reason ? `\t${row.reason}` : ""}`);
+    }
     console.log("Only a changed path-breaking falsifier or an unchecked falsifier fails this report. Unavailable always needs human review; exit 0 is not proof of complete verification.");
     console.log("Reports never mutate falsifiers or approval. Decisive changed requires maintainer review, not automatic status=met; re-pin triggers, figures and source watches are informational.");
   }
-  if (summary.falsifiers.changed || summary.falsifiers.unchecked || summary.repinTriggers.unchecked) process.exitCode = 1;
+  if (summary.falsifiers.changed || summary.falsifiers.unchecked || summary.repinTriggers.unchecked || refresh?.refused) process.exitCode = 1;
 }, { label: "verify:failure-scenarios", usage: USAGE });

@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "YieldFi yUSD has ten reviewed native issuance deployments: the Ethereum YToken and nine chain-local YTokenL2 vaults. Users can mint local vault shares against each chain's configured asset, while the common Manager exposes a discretionary mintYToken/manageAssetAndShares path with no protocol supply ceiling. The native YIELD role path remains in Mint Authority; BridgeCCIP BRIDGE/LOCKBOX burn-mint accounting, peer configuration, LockBox escrow, and Chainlink CCIP validation are scored separately under Bridge Risk. Two bytecode-less ADMIN EOAs can change the native operator set immediately, so the canonical posture remains unbounded-or-compromised; base-asset USDC/USDT issuance remains an upstream dependency.",
+    "summary": "YieldFi yUSD has ten reviewed native issuance deployments: the Ethereum YToken and nine chain-local YTokenL2 vaults. Users can mint local vault shares against each chain's configured asset, while the common Manager exposes a discretionary mintYToken/manageAssetAndShares path with no protocol supply ceiling. The native YIELD role path remains in Mint Authority; BridgeCCIP BRIDGE/LOCKBOX burn-mint accounting, peer configuration, LockBox escrow, and Chainlink CCIP validation are scored separately under Bridge Risk. Bytecode-less ADMIN EOAs can change the native operator set immediately (two on Ethereum, Arbitrum, Base, Optimism and Sonic, one on Plume, Katana, BNB Chain, Avalanche and Plasma), and on the latter five chains a single EOA can also upgrade the proxies with no delay, so the canonical posture remains unbounded-or-compromised; base-asset USDC/USDT issuance remains an upstream dependency.",
     "inheritedFrom": "usdc-circle",
     "upgradeability": {
       "model": "transparent-proxy",
@@ -35,15 +35,19 @@
       ],
       "adminAddresses": [
         "0xe26e1d2ae51dcb89e382ca7400b080e6632117b9",
+        "0x10301bdbbe307e5832a0c0fef2d4693e51d5f788",
         "0x25249946d42a5fba2b6b1d191127bcaec70bd103",
         "0xc79920d40206cc28f7b70e72d623ff7fb83004c1",
-        "0x8e31efda4453494a84fa6168d53eb1418c0b4ac4"
+        "0x8e31efda4453494a84fa6168d53eb1418c0b4ac4",
+        "0xce5c6fec3054c803d95b445d788bd1d890cfd5cd",
+        "0x944416e5df03ee4c14ec44c01495005564e6b07e",
+        "0x241ac00dc77fc1981e0483de3da3828b787b8764"
       ],
       "canChangeMintLogic": true,
-      "delaySec": 86400,
-      "controlRef": "YieldFi TimelockController proposer/executor EOA (common native upgrade path)",
-      "observedAt": "2026-07-30",
-      "observedBlock": 25648573,
+      "delaySec": 0,
+      "controlRef": "YieldFi upgrade EOA (Plume, Katana, BNB Chain, Plasma)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688738,
       "sources": [
         {
           "label": "YieldFi legacy V2 contract directory",
@@ -210,7 +214,7 @@
             "url": "https://eth.blockscout.com/api?module=logs&action=getLogs&address=0x10472f91f67c49260bdd65f016ea0757bb1fc91e&fromBlock=22364994&toBlock=25575158&topic0=0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d"
           }
         ],
-        "evidence": "Verified Administrator implementation 0xccaa27e3db44e06bd9001958de5b41301fd28002 stores roles in a plain mapping and exposes hasRole(bytes32,address). Its grantRoles and revokeRoles functions carry modifier onlyAdmin and take effect in the same transaction; the native YIELD role therefore remains an immediate authorization surface for each local Manager. ADMIN-role grants alone are deferred through scheduleAdminRole/executeAdminRole with timeLockPeriod() = 14400 seconds read at block 25575158. The Administrator's separate BRIDGE and LOCKBOX role registry is represented in Bridge Risk."
+        "evidence": "Verified Administrator implementation 0xccaa27e3db44e06bd9001958de5b41301fd28002 stores roles in a plain mapping and exposes hasRole(bytes32,address). Its grantRoles and revokeRoles functions carry modifier onlyAdmin and take effect in the same transaction; the native YIELD role therefore remains an immediate authorization surface for each local Manager. ADMIN-role grants alone are deferred through scheduleAdminRole/executeAdminRole: timeLockPeriod() is 14400 seconds on Ethereum, Arbitrum, Base, Optimism and Sonic and 0 on Plume, Katana, BNB Chain, Avalanche and Plasma. The Administrator's separate BRIDGE and LOCKBOX role registry is represented in Bridge Risk."
       },
       {
         "chain": "ethereum",
@@ -219,14 +223,9 @@
           "arbitrum:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
           "base:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
           "optimism:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "sonic:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "plume:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "katana:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "bsc:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "avalanche:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "plasma:0x4772d2e014f9fc3a820c444e3313968e9a5c8121"
+          "sonic:0x4772d2e014f9fc3a820c444e3313968e9a5c8121"
         ],
-        "label": "YieldFi Administrator ADMIN-role EOAs (common native dependency)",
+        "label": "YieldFi Administrator ADMIN-role EOAs (Ethereum, Arbitrum, Base, Optimism, Sonic)",
         "role": "minter-admin",
         "authorityType": "eoa",
         "directMintAbility": "can-authorize",
@@ -267,6 +266,39 @@
         "evidence": "Historical complete Administrator RoleGranted/RoleRevoked replay identified ADMIN holders 0xa6e98a21ea3cbe891b8a24f7233443748c17b387 and 0x241ac00dc77fc1981e0483de3da3828b787b8764. Re-verified at Ethereum block 26098748 on 2026-10-01: hasRole(keccak256(\"ADMIN\"), account) returned true and eth_getCode returned 0x for each. The verified Administrator source exposes immediate onlyAdmin grantRoles for non-ADMIN roles; Manager manageAssetAndShares exposes operator-controlled arbitrary share minting. Neither address is an on-chain Safe, multisig, or timelock. The issuer's generic MPC control description does not map these ADMIN addresses to a documented signing policy."
       },
       {
+        "chain": "plume",
+        "address": "0x241ac00dc77fc1981e0483de3da3828b787b8764",
+        "deploymentRefs": [
+          "plume:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "katana:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "bsc:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "avalanche:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "plasma:0x4772d2e014f9fc3a820c444e3313968e9a5c8121"
+        ],
+        "label": "YieldFi Administrator ADMIN-role EOA (Plume, Katana, BNB Chain, Avalanche, Plasma)",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "The single ADMIN key can grant itself or any address a YIELD role in one transaction and then mint uncapped local yUSD shares through the Manager. No timelock, quorum, or guard stands in the way.",
+        "failureDomainKeys": [
+          "eoa:evm:0x241ac00dc77fc1981e0483de3da3828b787b8764"
+        ],
+        "bypassSurfaces": [
+          "The ADMIN key can self-appoint as an operator and mint unbounded yUSD shares in the same block."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 114089869,
+        "sources": [
+          {
+            "label": "Verified YieldFi Administrator implementation (Ethereum)",
+            "url": "https://eth.blockscout.com/address/0xccaa27e3db44e06bd9001958de5b41301fd28002?tab=contract"
+          }
+        ],
+        "evidence": "hasRole(ADMIN) was true for this account and false for 0xa6e98a21ea3cbe891b8a24f7233443748c17b387 on Plume (block 114089869), Katana (51235151), BNB Chain (140911602), Avalanche (103837202) and Plasma (41001456). The account has no code."
+      },
+      {
         "chain": "ethereum",
         "address": "0xa6e98a21ea3cbe891b8a24f7233443748c17b387",
         "deploymentRefs": [
@@ -274,24 +306,20 @@
           "arbitrum:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
           "base:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
           "optimism:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "sonic:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "plume:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "katana:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "bsc:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "avalanche:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
-          "plasma:0x4772d2e014f9fc3a820c444e3313968e9a5c8121"
+          "sonic:0x4772d2e014f9fc3a820c444e3313968e9a5c8121"
         ],
-        "label": "YieldFi TimelockController proposer/executor EOA (common native upgrade path)",
+        "label": "YieldFi TimelockController proposer/executor EOA (Ethereum, Arbitrum, Base, Optimism, Sonic)",
         "role": "proxy-admin",
         "authorityType": "eoa",
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "timelockDelaySec": 86400,
         "modulesOrGuardsStatus": "none-detected",
-        "capDescription": "A single EOA holds PROPOSER, CANCELLER, and EXECUTOR on the YieldFiTimelockController. The reviewed Ethereum path owns the YToken, Manager, and Administrator ProxyAdmins, while the nine local YTokenL2 proxies and their verified implementations are included in the native multi-deployment upgrade coverage; the common-mode caveat remains that the complete per-chain proxy-admin mapping was not independently enumerated in this migration.",
+        "capDescription": "A single EOA holds PROPOSER, CANCELLER and EXECUTOR on the 86400-second timelocks that own the yUSD, Manager and Administrator ProxyAdmins on Ethereum, Arbitrum, Base, Optimism and Sonic (Optimism uses its own timelock). Plume, Katana, BNB Chain, Avalanche and Plasma have no timelock: a single EOA owns their three ProxyAdmins and can upgrade at once.",
         "failureDomainKeys": [
           "eoa:evm:0xa6e98a21ea3cbe891b8a24f7233443748c17b387",
-          "contract:ethereum:0x8e31efda4453494a84fa6168d53eb1418c0b4ac4"
+          "contract:ethereum:0x8e31efda4453494a84fa6168d53eb1418c0b4ac4",
+          "contract:optimism:0xce5c6fec3054c803d95b445d788bd1d890cfd5cd"
         ],
         "bypassSurfaces": [
           "The same EOA is one of the two Administrator ADMIN keys, so it can mint uncapped yUSD shares instantly through the role path without waiting for the timelock."
@@ -317,6 +345,66 @@
           }
         ],
         "evidence": "Verified on-chain 2026-07-30 at Ethereum block 25648573 on ethereum-rpc.publicnode.com, corroborated by eth.drpc.org: the EIP-1967 admin slots of the three YieldFi proxies resolve to three distinct OZ ProxyAdmins, vault 0x19ebd191f7a24ece672ba13a302212b5ef7f35cb to 0xe26e1d2ae51dcb89e382ca7400b080e6632117b9, Manager 0x03acc35286baae6d73d99a9f14ef13752208c8dc to 0x25249946d42a5fba2b6b1d191127bcaec70bd103, Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e to 0xc79920d40206cc28f7b70e72d623ff7fb83004c1, and owner() on each ProxyAdmin returns YieldFiTimelockController 0x8e31efda4453494a84fa6168d53eb1418c0b4ac4 with getMinDelay() = 86400. A complete RoleGranted/RoleRevoked event replay of the timelock from its deployment block 22484772 (Blockscout) shows DEFAULT_ADMIN_ROLE granted only to the timelock itself and PROPOSER_ROLE, CANCELLER_ROLE, and EXECUTOR_ROLE granted to 0xa6e98a21ea3cbe891b8a24f7233443748c17b387 with zero revocation events; live hasRole reads at block 25648573 confirm all three roles remain held, and eth_getCode returns empty bytecode for the EOA. This corrects the 2026-07-20 claim that the timelock had zero role holders and that the upgrade path was inert."
+      },
+      {
+        "chain": "plume",
+        "address": "0x944416e5df03ee4c14ec44c01495005564e6b07e",
+        "deploymentRefs": [
+          "plume:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "katana:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "bsc:0x4772d2e014f9fc3a820c444e3313968e9a5c8121",
+          "plasma:0x4772d2e014f9fc3a820c444e3313968e9a5c8121"
+        ],
+        "label": "YieldFi upgrade EOA (Plume, Katana, BNB Chain, Plasma)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "A single EOA can replace the yUSD, Manager and Administrator code on these four chains at once, and so change mint, freeze and pause logic with no delay.",
+        "failureDomainKeys": [
+          "eoa:evm:0x944416e5df03ee4c14ec44c01495005564e6b07e"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 114089869,
+        "sources": [
+          {
+            "label": "Sourcify YieldFi YToken source",
+            "url": "https://sourcify.dev/server/repository/contracts/full_match/1/0x5bf44d32260aee6b807c490e92ef0481d15ab493/sources/src/core/tokens/YToken.sol"
+          }
+        ],
+        "evidence": "owner() on ProxyAdmins 0x10301bdbbe307e5832a0c0fef2d4693e51d5f788, 0x25249946d42a5fba2b6b1d191127bcaec70bd103 and 0xc79920d40206cc28f7b70e72d623ff7fb83004c1 returns this account on Plume (block 114089869), Katana (51235151), BNB Chain (140911602) and Plasma (41001456). It has no code there. On Plasma it also holds the MINTER_AND_REDEEMER, COLLATERAL_MANAGER and REWARDER operating roles."
+      },
+      {
+        "chain": "avalanche",
+        "address": "0x241ac00dc77fc1981e0483de3da3828b787b8764",
+        "deploymentRefs": [
+          "avalanche:0x4772d2e014f9fc3a820c444e3313968e9a5c8121"
+        ],
+        "label": "YieldFi Avalanche upgrade EOA (no delay)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "A single EOA can replace the yUSD, Manager and Administrator code on Avalanche at once, with no delay.",
+        "failureDomainKeys": [
+          "eoa:evm:0x241ac00dc77fc1981e0483de3da3828b787b8764"
+        ],
+        "bypassSurfaces": [
+          "The same EOA holds the Administrator ADMIN role on Avalanche, so it can also grant itself minting rights without an upgrade."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 103837202,
+        "sources": [
+          {
+            "label": "Sourcify YieldFi YToken source",
+            "url": "https://sourcify.dev/server/repository/contracts/full_match/1/0x5bf44d32260aee6b807c490e92ef0481d15ab493/sources/src/core/tokens/YToken.sol"
+          }
+        ],
+        "evidence": "At Avalanche block 103837202, owner() on ProxyAdmins 0x10301bdbbe307e5832a0c0fef2d4693e51d5f788, 0x25249946d42a5fba2b6b1d191127bcaec70bd103 and 0xc79920d40206cc28f7b70e72d623ff7fb83004c1 returned this account, which has no code. hasRole(ADMIN) was true and timeLockPeriod() was 0."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -377,7 +465,7 @@
           "url": "https://docs.yield.fi/prime-analytics/transparency-and-analytics"
         }
       ],
-      "evidence": "Reviewed 2026-08-16: all ten authored deployments are local native YToken/YTokenL2 ERC-4626 issuance paths with chain-local assets, common Manager 0x03acc35286baae6d73d99a9f14ef13752208c8dc, and common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e. The native YIELD role path and immediate ADMIN ability to change its operators remain in Mint Authority; the Manager's BRIDGE/LOCKBOX path, BridgeCCIP contracts, peers, Ethereum LockBox, and Chainlink CCIP validation are represented separately in Bridge Risk. The reviewed Manager source provides no protocol supply ceiling, so authorityPosture remains unbounded-or-compromised and economicCapSemantics remains unbounded. The nine YTokenL2 implementations are included in upgradeability coverage alongside the three Ethereum proxy implementations; the common 86400-second Ethereum Timelock path and its ADMIN-EOA bypass remain adverse. YieldFi publishes no dated whole-supply reconciliation or independent prudential supervision, so reconciliation remains unknown and supervision remains none.",
+      "evidence": "Reviewed 2026-08-16: all ten authored deployments are local native YToken/YTokenL2 ERC-4626 issuance paths with chain-local assets, common Manager 0x03acc35286baae6d73d99a9f14ef13752208c8dc, and common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e. The native YIELD role path and immediate ADMIN ability to change its operators remain in Mint Authority; the Manager's BRIDGE/LOCKBOX path, BridgeCCIP contracts, peers, Ethereum LockBox, and Chainlink CCIP validation are represented separately in Bridge Risk. The reviewed Manager source provides no protocol supply ceiling, so authorityPosture remains unbounded-or-compromised and economicCapSemantics remains unbounded. The nine YTokenL2 implementations are included in upgradeability coverage alongside the three Ethereum proxy implementations; the 86400-second Timelock path on Ethereum, Arbitrum, Base, Optimism and Sonic, its ADMIN-EOA bypass, and the undelayed EOA upgrade path on Plume, Katana, BNB Chain, Avalanche and Plasma remain adverse. YieldFi publishes no dated whole-supply reconciliation or independent prudential supervision, so reconciliation remains unknown and supervision remains none.",
       "reviewer": "Grok wave-8 GROK-RESEARCH controls yusd-yieldfi; Kimi T56 w2 upgrade-authority correction (2026-07-30); Sol economic-posture batch 2026-08-15; Codex reconciliation wave 1 2026-08-15; Codex mint-bridge boundary migration 2026-08-16",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable",

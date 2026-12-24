@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  abiWord,
+  addressWord,
+  expectAdapterWarning,
+  expectedSlice,
   installAdapterNetwork,
   runAdapter,
   evaluateAdapterSnapshotAdmission,
@@ -121,7 +125,7 @@ describe("fetchSingleAssetReserves", () => {
     expect(result.metadata?.totalReserveUsd).toBeUndefined();
   });
 
-  it("keeps the pinned CAD book native and diagnoses ARC/missing Solana without a reserve clock", async () => {
+  it("keeps the pinned CAD book native and diagnoses missing Solana without a reserve clock", async () => {
     const { result } = await runJson("qcad-stablecorp", qcadSnapshot);
     expect(result.metadata).toMatchObject({
       freshnessMode: "unverified",
@@ -133,7 +137,7 @@ describe("fetchSingleAssetReserves", () => {
         liabilitySourceTimestamp: Math.floor(Date.parse(qcadSnapshot.chains[0].lastSyncedAt) / 1000),
         liabilityScopeComplete: false,
         missingLiabilityChains: ["solana"],
-        unreviewedLiabilityChains: ["arc"],
+        unreviewedLiabilityChains: [],
       },
     });
     for (const field of ["totalReserveUsd", "supplyUsd", "collateralizationRatio", "sourceTimestamp", "redemption"]) {
@@ -152,6 +156,7 @@ describe("fetchSingleAssetReserves", () => {
         { chain: "ETH", totalSupply: "60", lastSyncedAt: "2026-10-07T21:00:00Z" },
         { chain: "BASE", totalSupply: "40", lastSyncedAt: "2026-10-07T19:00:00Z" },
         { chain: "SOLANA", totalSupply: "0", lastSyncedAt: "2026-10-07T20:00:00Z" },
+        { chain: "ARC", totalSupply: "0", lastSyncedAt: "2026-10-07T20:00:00Z" },
       ],
     };
   }
@@ -451,14 +456,7 @@ describe("fetchAstherusEarnWrapperReserves", () => {
     const result = await runTracked();
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "astherus-earn-wrapper:usdf",
-        name: "USDF staking wrapper shares",
-        pct: 100,
-        risk: "medium",
-        coinId: "usdf-astherus",
-        depType: "wrapper",
-      },
+      expectedSlice("astherus-earn-wrapper:usdf", "USDF staking wrapper shares", 100, "medium", "usdf-astherus", "wrapper"),
     ]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
@@ -503,9 +501,7 @@ describe("fetchAstherusEarnWrapperReserves", () => {
     const unavailable = await runTracked();
     expect(unavailable.metadata?.redemption?.routeStatus).toBe("unknown");
     expect(unavailable.metadata?.redemption?.routeStatusSource).toBeUndefined();
-    expect(unavailable.warnings).toContainEqual(expect.objectContaining({
-      code: "astherus-earn-wrapper-pause-unavailable",
-    }));
+    expectAdapterWarning(unavailable, "astherus-earn-wrapper-pause-unavailable");
   });
 
   it("keeps malformed optional pause data unavailable without changing net backing", async () => {
@@ -713,14 +709,10 @@ describe("fetchInitiaWrapperVaultReserves", () => {
     const { result } = await runInitia(singleProvider());
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "initia-wrapper-vault:usdc-inj",
-        name: "Circle USDC bridged from Injective via IBC (USDC.inj)",
-        pct: 100,
-        risk: "low",
-        coinId: "usdc-circle",
-        depType: "wrapper",
-      },
+      expectedSlice(
+        "initia-wrapper-vault:usdc-inj", "Circle USDC bridged from Injective via IBC (USDC.inj)",
+        100, "low", "usdc-circle", "wrapper",
+      ),
     ]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
@@ -898,14 +890,6 @@ const M_TOKEN = "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b";
 const SWAP_FACILITY = "0xb6807116b3b1b321a390594e31ecd6e0076f6278";
 const SWAPPER = "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd";
 
-function word(value: bigint | number): `0x${string}` {
-  return `0x${BigInt(value).toString(16).padStart(64, "0")}`;
-}
-
-function addressWord(address: string): `0x${string}` {
-  return `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
-}
-
 function balanceOf(owner: string): `0x${string}` {
   return `0x70a08231${owner.slice(2).toLowerCase().padStart(64, "0")}`;
 }
@@ -951,15 +935,15 @@ function wrapperNetwork(
         : chain;
     const answer = <T extends `0x${string}`>(value: T): T | null => deployment.unavailable ? null : value;
     rpc[`${chainId}:${WRAPPER}:0xc3b6f939`] = answer(addressWord(M_TOKEN));
-    rpc[`${chainId}:${WRAPPER}:0x18160ddd`] = answer(word(deployment.supply));
-    rpc[`${chainId}:${WRAPPER}:0x313ce567`] = answer(word(6));
-    rpc[`${chainId}:${M_TOKEN}:${balanceOf(WRAPPER)}`] = answer(word(deployment.balance));
-    rpc[`${chainId}:${M_TOKEN}:0x313ce567`] = answer(word(6));
+    rpc[`${chainId}:${WRAPPER}:0x18160ddd`] = answer(abiWord(deployment.supply));
+    rpc[`${chainId}:${WRAPPER}:0x313ce567`] = answer(abiWord(6));
+    rpc[`${chainId}:${M_TOKEN}:${balanceOf(WRAPPER)}`] = answer(abiWord(deployment.balance));
+    rpc[`${chainId}:${M_TOKEN}:0x313ce567`] = answer(abiWord(6));
     if (extension) {
       rpc[`${chainId}:${WRAPPER}:0xae06b7e4`] = answer(addressWord(SWAP_FACILITY));
-      rpc[`${chainId}:${SWAP_FACILITY}:0x5c975abb`] = routeUnavailable ? null : answer(word(0));
+      rpc[`${chainId}:${SWAP_FACILITY}:0x5c975abb`] = routeUnavailable ? null : answer(abiWord(0));
       rpc[`${chainId}:${SWAP_FACILITY}:${canSwapViaPath(SWAPPER, WRAPPER, M_TOKEN)}`] =
-        routeUnavailable ? null : answer(word(1));
+        routeUnavailable ? null : answer(abiWord(1));
     }
   }
   return {
@@ -1017,7 +1001,7 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
     expect(network.rpcCalls).toHaveLength(5);
     expect(network.rpcCalls.every(c => c.viaMulticall && c.block !== "latest")).toBe(true);
     expect(result.slices).toEqual([
-      { sourceKey: "m0-wrapper-underlying:m", name: "M token held by wrapper", pct: 100, risk: "very-low", coinId: "m-m0", depType: "wrapper" },
+      expectedSlice("m0-wrapper-underlying:m", "M token held by wrapper", 100, "very-low", "m-m0", "wrapper"),
     ]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
@@ -1033,7 +1017,7 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
         freshnessKind: "same-run-onchain",
         routeStatus: "unknown",
         routeStatusSource: "static-config",
-        holderEligibility: "any-holder",
+        holderEligibility: "whitelisted-primary",
         settlementDelaySec: 0,
       },
     });
@@ -1042,10 +1026,10 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
 
   it("replays unavailable aggregates at the same block and rejects oversized words", async () => {
     const spec = wrapperNetwork({ ethereum: { supply: 10n, balance: 10n } });
-    const { network } = await runWrapper("wm-m0", baseConfig(), { ...spec, multicall: false });
+    const { network } = await runWrapper("wm-m0", baseConfig(), { ...spec, multicall: false, rpc: { ...spec.rpc, "ethereum:0xca11bde05977b3631167028862be2a173976ca11:0x82ad56cb": null } });
     expect(new Set(network.rpcCalls.map(c => c.block)).size).toBe(1);
     expect(network.rpcCalls[0].block).not.toBe("latest");
-    spec.rpc![`ethereum:${WRAPPER}:0x18160ddd`] = `${word(10)}${word(0).slice(2)}`;
+    spec.rpc![`ethereum:${WRAPPER}:0x18160ddd`] = `${abiWord(10)}${abiWord(0).slice(2)}`;
     await expect(runWrapper("wm-m0", baseConfig(), spec)).rejects.toThrow(/totalSupply/);
   });
 

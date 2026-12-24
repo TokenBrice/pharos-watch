@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { ComponentProps } from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const linkSpy = vi.hoisted(() => vi.fn());
@@ -17,10 +17,7 @@ import ComparePairPage from "@/app/compare/[slug]/page";
 import { StablecoinDetailSeoContent } from "../stablecoin-detail/static-seo-content";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 
-afterEach(() => {
-  cleanup();
-  linkSpy.mockClear();
-});
+afterEach(() => { linkSpy.mockClear(); });
 
 describe("RSS navigation", () => {
   it("renders the Digest colophon RSS entry as a native anchor, bypassing Next Link", () => {

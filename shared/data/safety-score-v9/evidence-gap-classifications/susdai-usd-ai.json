@@ -1,0 +1,549 @@
+{
+  "entries": [
+    {
+      "_order": 78,
+      "id": "uw-susdai-usd-ai-e8118e1b3aee991c",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:susdai-usd-ai:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R19)",
+      "sourcesRefs": [
+        "source:cb7e43f4cd5fea21ce7d2341",
+        "source:4b60a9feeff98d8c712190ca"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:247c345f086b6780da5d0ae0",
+        "surface:502c6b919d0f969668291a3d",
+        "surface:f08bffd1be7c2d79c0dc2fbb",
+        "surface:b0bbe157b41af52f6546671e",
+        "surface:21344511adb6b10b6191bc84",
+        "surface:703c9eeafcb66688c98852b0",
+        "surface:88b242caa475c2cda2e82a6d"
+      ],
+      "rationale": "The exact maximum from sUSDai queue request to completed USDai delivery is not published. Cash-constrained FIFO requests roll across epochs; the 30-day timer is not an end-to-end bound. Terms expressly deny a guaranteed redemption date."
+    },
+    {
+      "_order": 79,
+      "id": "w1b01-20261206-susdai-usd-ai-queue-redeem-exit-cost",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:susdai-usd-ai:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
+      "sourcesRefs": [
+        "source:428cf805b69e423e049f968f",
+        "source:6af929882d78466077c77e08",
+        "source:e5b7f706c2390acbfcfbd596",
+        "source:ae973be02b68f6fff8e9da6f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2dc7dd6d288d68a85c3b3c56",
+        "surface:0df60eb4516c9488f7e2f2e6",
+        "surface:8b1eca6899faf28354d831c2",
+        "surface:669148b8ca0143172b5fa625"
+      ],
+      "rationale": "Live USD.AI documentation read 2026-12-06 shows that redemption:susdai-usd-ai:queue-redeem has no fixed fee and no cost ceiling to curate. The sUSDai withdrawal-estimates page states that the deposit and redemption share prices differ and that the difference can vary with the timing and size of upcoming repayments because the system prorates repayments 'rather than applying a fixed redemption fee', and that 'sUSDai instead uses dynamic forward pricing'. The technical overview confirms the deposit share price uses optimistic NAV while the redemption share price uses conservative NAV and that unstaking is an asynchronous ERC-7540 redeem processed at the end of fixed windows. The Terms of Service state that holders obtain no guaranteed redemption date or exchange rate, that redemptions are subject to protocol liquidity, and that CHIP Foundation may change fee structures and protocol parameters at any time. A variable NAV spread is not an issuer fee in bps, so no feeBpsMax can be authored; the catalog's bounded-terms-gap stands and the 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
+    },
+    {
+      "_order": 80,
+      "id": "uw-susdai-usd-ai-de8d56099af9d868",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R19)",
+      "sourcesRefs": [
+        "source:cf31179aab40ca72b7497a52",
+        "source:f638d1ab9112d246aba1b990",
+        "source:9529511c7fe4a210e85175fd",
+        "source:e0fc942ca17af542373227eb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:247c345f086b6780da5d0ae0",
+        "surface:502c6b919d0f969668291a3d",
+        "surface:f08bffd1be7c2d79c0dc2fbb",
+        "surface:b0bbe157b41af52f6546671e",
+        "surface:21344511adb6b10b6191bc84",
+        "surface:703c9eeafcb66688c98852b0",
+        "surface:88b242caa475c2cda2e82a6d",
+        "surface:45566748d697fc43759e81bc",
+        "surface:b6b161fb2181f42eb86d33e0",
+        "surface:0826bd4da25e2bca680367fa"
+      ],
+      "rationale": "Whole-vault sUSDai segregation, holder insolvency remoteness and layer allocation remain undisclosed. Wilmington escrow and borrower-SPV protections are conditional loan-layer facts, not protection for the whole vault or holders."
+    },
+    {
+      "_order": 81,
+      "id": "uw-susdai-usd-ai-01a7c7a653048d9c",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R19)",
+      "sourcesRefs": [
+        "source:cf31179aab40ca72b7497a52",
+        "source:f638d1ab9112d246aba1b990",
+        "source:9529511c7fe4a210e85175fd",
+        "source:e0fc942ca17af542373227eb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:247c345f086b6780da5d0ae0",
+        "surface:502c6b919d0f969668291a3d",
+        "surface:f08bffd1be7c2d79c0dc2fbb",
+        "surface:b0bbe157b41af52f6546671e",
+        "surface:21344511adb6b10b6191bc84",
+        "surface:703c9eeafcb66688c98852b0",
+        "surface:88b242caa475c2cda2e82a6d",
+        "surface:45566748d697fc43759e81bc",
+        "surface:b6b161fb2181f42eb86d33e0",
+        "surface:0826bd4da25e2bca680367fa"
+      ],
+      "rationale": "No complete sUSDai whole-book pledge/reuse covenant, lender-of-record encumbrance roster or correlation allocation is published. Onchain lending and conditional SPV security are disclosed, but do not establish whole-dimension capital reuse."
+    },
+    {
+      "_order": 82,
+      "id": "uw-susdai-usd-ai-703a98fe71abdfa4",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R19)",
+      "sourcesRefs": [
+        "source:cf31179aab40ca72b7497a52",
+        "source:f638d1ab9112d246aba1b990",
+        "source:9529511c7fe4a210e85175fd",
+        "source:e0fc942ca17af542373227eb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:247c345f086b6780da5d0ae0",
+        "surface:502c6b919d0f969668291a3d",
+        "surface:f08bffd1be7c2d79c0dc2fbb",
+        "surface:b0bbe157b41af52f6546671e",
+        "surface:21344511adb6b10b6191bc84",
+        "surface:703c9eeafcb66688c98852b0",
+        "surface:88b242caa475c2cda2e82a6d",
+        "surface:45566748d697fc43759e81bc",
+        "surface:b6b161fb2181f42eb86d33e0",
+        "surface:0826bd4da25e2bca680367fa"
+      ],
+      "rationale": "No whole-book sUSDai borrowing/guarantee/encumbrance census or binding local leverage maximum is disclosed. GPU borrower LTV and the vault share-price formula are not the wrapper layer leverage bound; the AUP does not test entity solvency or controls."
+    },
+    {
+      "_order": 1706,
+      "id": "rs2-009-susdai-solana-deployment-control-20261030",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:susdai-usd-ai:6f5beed7b6af3c9ca50b",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:susdai-usd-ai:6f5beed7b6af3c9ca50b"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:5b86a0ecb48bc63fa7035c43",
+        "source:43de8840e0b1874c7b10564c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b0bbe157b41af52f6546671e",
+        "surface:efed6817e7c7a4d1a291db55"
+      ],
+      "rationale": "The merged Solana control aggregates the Squads 3-of-4 SPL minter and the Console OFT program-upgrade path. Its authority identities, threshold and burn-mint capability are pinned on chain, but the issuer publishes neither a deployment-scoped incident disposition nor a control-level execution inventory for this deployment; the retrieved issuer surfaces carry pricing methodology and hub contract addresses only. The residual semantics are classified as issuer non-disclosure; the separate executionScope obligation stays unreviewed because its inputs are on-chain facts that still need authored scope evidence."
+    },
+    {
+      "_order": 1707,
+      "id": "rs2-009-susdai-deployment-controls-20261030",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:5b86a0ecb48bc63fa7035c43",
+        "source:43de8840e0b1874c7b10564c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b0bbe157b41af52f6546671e",
+        "surface:efed6817e7c7a4d1a291db55"
+      ],
+      "rationale": "Reviewed control inventory exists for the canonical Arbitrum proxy path and the Solana satellite (timelock, proposer Safe, Squads minters), but the residual deployment-wide semantics are not published: no issuer surface states a deployment-scoped incident disposition, a per-deployment execution inventory or the complete LoanRouter/escrow/default-recording authority set behind the NAV inputs. Retained as issuer-undisclosed; no claim of clean incident history, zero-loss bound or known execution scope is made."
+    },
+    {
+      "_order": 2057,
+      "id": "xnd-20261106-susdai-usd-ai-capacity",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:susdai-usd-ai:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:43Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:e5a795efddd0851ff59436ca",
+        "source:ef4dfb0f5488d34178104d19"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:247c345f086b6780da5d0ae0",
+        "surface:502c6b919d0f969668291a3d"
+      ],
+      "rationale": "The exact sUSDai-to-USDai queue is documented and liquidity dependent. The reviewed terms and queue mechanics publish no executable redemption amount, funded queue allocation or end-to-end completion SLA. The utilization ceiling, treasury holdings and illustrative balances are not capacity."
+    },
+    {
+      "_order": 2282,
+      "id": "w4a-ctrl-all-susdai-solana-squads-execscope-20261207",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:susdai-usd-ai:6f5beed7b6af3c9ca50b",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "solana:sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-07T01:45:00Z",
+      "reviewer": "W4A-CTRL-ALL 2026-12-07",
+      "sourcesRefs": [
+        "source:8677ea660426baec09b469a6",
+        "source:64a2284390d5b01daa5b95f3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:de8919a983fd94acd2e19dcb",
+        "surface:7c9c55010ba7e205879a3c96",
+        "surface:8ddea6f667460fb40ef9c2b3"
+      ],
+      "rationale": "Re-verified at finalized Solana slot 478405175 (2026-12-07T01:43:22Z). The sUSDai Solana bridge controls (solana-susdai-spl-minter and solana-console-oft-upgrade) are governed by the same arbitrary-CPI Squads v4 3-of-4 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj via vault PDA GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi, behind a 48-hour (172800-second) multisig time lock as re-read on 2026-12-22 at slot 484756987. USD.AI's published contract registry omits this Squads multisig, its signer custody, and any exhaustive Solana target/liability census, and Pharos's conservative-maximal arbitrary-call closure schema is EVM-only; residual executionScope closure is therefore researched nondisclosure while retaining the documented unbounded mint and upgrade reach behind that time lock. A separate 3-of-4 Squads vault with the same members and no time lock (CrzPtmcfAGwkCsDfnoEbGHSRsWPiVEiPmryXShy9sfsz) administers the OFT peers, DVN configuration and rate limits."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 106,
+      "id": "source:cb7e43f4cd5fea21ce7d2341",
+      "value": {
+        "url": "https://docs.usd.ai/depositor/susdai.md",
+        "observedAt": "2026-10-03T22:51:36Z",
+        "datumAsOf": null,
+        "location": "Queue Processing and Critical Constraints",
+        "excerpt": "Unfulfilled requests carry to the next 30-day epoch",
+        "assertion": "FIFO may roll over indefinitely; 30 days is an epoch, not final settlement maximum."
+      }
+    },
+    {
+      "_order": 107,
+      "id": "source:4b60a9feeff98d8c712190ca",
+      "value": {
+        "url": "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service.md",
+        "observedAt": "2026-10-03T22:51:36Z",
+        "datumAsOf": "2026-09-25",
+        "location": "Nature of Holder Rights",
+        "excerpt": "or a guaranteed return, redemption date, exchange rate, or market price.",
+        "assertion": "Terms do not promise a final completion maximum."
+      }
+    },
+    {
+      "_order": 110,
+      "id": "source:cf31179aab40ca72b7497a52",
+      "value": {
+        "url": "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service.md",
+        "observedAt": "2026-10-03T22:51:36Z",
+        "datumAsOf": "2026-09-25",
+        "location": "Nature of Holder Rights",
+        "excerpt": "a User does not obtain direct ownership of a specific GPU or other physical asset, a direct contractual claim against a specific borrower",
+        "assertion": "Holder rights differ from conditional loan-level legal protections."
+      }
+    },
+    {
+      "_order": 111,
+      "id": "source:f638d1ab9112d246aba1b990",
+      "value": {
+        "url": "https://docs.usd.ai/borrower/onchain-offchain-interplay.md",
+        "observedAt": "2026-10-03T22:51:36Z",
+        "datumAsOf": null,
+        "location": "Capital Flow, Funding",
+        "excerpt": "The remainder is transferred into an offchain escrow account at the Escrow Agent, where it earns a reduced rate pending release.",
+        "assertion": "Mixed offchain escrow/loan layers prevent blanket fully-onchain allocation proof."
+      }
+    },
+    {
+      "_order": 112,
+      "id": "source:9529511c7fe4a210e85175fd",
+      "value": {
+        "url": "https://docs.usd.ai/usdai/proof-of-loans.md",
+        "observedAt": "2026-10-03T22:51:36Z",
+        "datumAsOf": "2026-07-15",
+        "location": "Scope of the Report",
+        "excerpt": "The engagement is not a financial statement audit or review",
+        "assertion": "Loan attribute AUP is not whole-vault borrowing, insolvency or reuse certification."
+      }
+    },
+    {
+      "_order": 113,
+      "id": "source:e0fc942ca17af542373227eb",
+      "value": {
+        "url": "https://files.gitbook.com/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FyihtTguEhuWiLBn09qwl%2Fuploads%2FR0FeqBaE9BClO1cNw37T%2FUSD.AI%20Issued%20Attestation%20Report%20as%20of%20July%2015%2C%202026.pdf?alt=media&token=34ae6ee1-5f94-4ce9-87e8-c98bcec11762",
+        "observedAt": "2026-10-03T22:54:25Z",
+        "datumAsOf": "2026-07-15",
+        "location": "Independent Accountant Report, page 2",
+        "excerpt": "We did not perform any procedures regarding the operating effectiveness of the Foundation's, Permian Labs’, or GPU Finance's internal controls.",
+        "assertion": "Loan attributes are inspected, but complete wrapper-layer controls/borrowing/encumbrance protections are not verified."
+      }
+    },
+    {
+      "_order": 2387,
+      "id": "source:5b86a0ecb48bc63fa7035c43",
+      "value": {
+        "url": "https://docs.usd.ai/technical-overview/technical-protocol-overview.md",
+        "observedAt": "2026-10-30T00:00:00Z",
+        "datumAsOf": null,
+        "location": "Share Pricing - Net Asset Value (NAV); Position Managers; Redemption Queue",
+        "excerpt": "The net asset value of sUSDai is the combined value of unallocated USDai and its loan positions. Loan positions are valued conservatively with the remaining balance of the loan, or optimistically with the remaining balance of the loan plus the interest accrued since last repayment. The deposit share price is computed from the optimistic net asset value, while the redemption share price is computed from the conservative net asset value. ... No service provider has discretion to increase NAV or allocate additional yield outside the disclosed methodology.",
+        "assertion": "sUSDai share pricing is the protocol's own formula-based NAV: deposit and redemption share prices derive from recorded loan principal, accrual and USDai yield, with no external market-price feed and no discretionary revaluation right. The page publishes the pricing formula but no deployment-scoped incident register, per-signer control inventory or execution-scope table for any chain."
+      }
+    },
+    {
+      "_order": 2388,
+      "id": "source:43de8840e0b1874c7b10564c",
+      "value": {
+        "url": "https://docs.usd.ai/technical-overview/contract-addresses",
+        "observedAt": "2026-10-30T00:00:00Z",
+        "datumAsOf": null,
+        "location": "Arbitrum (Hub) contract table; Solana contract table",
+        "excerpt": "Price Oracle | 0xd40a5298c6fCeD81eB5da8bB1F9328b16f741EBc ... Loan Router | 0x0C2ED170F2bB1DF1a44292Ad621B577b3C9597D1 ... Deposit Timelock | 0x0D710CC05f34d2eaD9fbA3c78d53d76a0623c9F8 ... Solana: sUSDai (OFT) | sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE",
+        "assertion": "The issuer names a protocol-side Price Oracle plus loan-router, deposit-timelock and timelock-controller contracts on the Arbitrum hub and lists the Solana sUSDai OFT mint, but publishes no feed vendor, heartbeat, deviation threshold, control-level execution scope or incident disposition for any deployment."
+      }
+    },
+    {
+      "_order": 2815,
+      "id": "source:e5a795efddd0851ff59436ca",
+      "value": {
+        "url": "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service.md",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": "2026-09-25",
+        "location": "Section 7.3(b), Redemption Risk",
+        "excerpt": "Redemptions of USDai or sUSDai for underlying Digital Currency are subject to Protocol liquidity.",
+        "assertion": "CHIP Foundation terms condition redemption on protocol liquidity and allow delay, restrictions or inability to redeem."
+      }
+    },
+    {
+      "_order": 2816,
+      "id": "source:ef4dfb0f5488d34178104d19",
+      "value": {
+        "url": "https://docs.usd.ai/depositor/susdai.md",
+        "observedAt": "2026-11-06T19:14:43Z",
+        "datumAsOf": null,
+        "location": "sUSDai Redemption Mechanics; Queue Processing; Critical Constraints",
+        "excerpt": "Unfulfilled requests carry to the next 30-day epoch",
+        "assertion": "sUSDai unstaking returns USDai from available free cash through a FIFO queue; multiple epochs may be necessary."
+      }
+    },
+    {
+      "_order": 3267,
+      "id": "source:428cf805b69e423e049f968f",
+      "value": {
+        "url": "https://docs.usd.ai/depositor/susdai/susdai-withdrawal-estimates",
+        "observedAt": "2026-12-06T15:52:25Z",
+        "datumAsOf": null,
+        "location": "Dynamic forward pricing explanation",
+        "excerpt": "The difference between these prices is usually small, but it can vary based on the timing and size of upcoming repayments. This is a series of approximations because the system linearly prorates upcoming repayments across the active loan book, rather than applying a fixed redemption fee.",
+        "assertion": "The redemption cost is a variable pricing spread that depends on repayment timing and size; no fixed redemption fee or ceiling is published."
+      }
+    },
+    {
+      "_order": 3268,
+      "id": "source:6af929882d78466077c77e08",
+      "value": {
+        "url": "https://docs.usd.ai/depositor/susdai/susdai-withdrawal-estimates",
+        "observedAt": "2026-12-06T15:52:25Z",
+        "datumAsOf": null,
+        "location": "Summary",
+        "excerpt": "Some systems use a fixed redemption fee to address this. sUSDai instead uses dynamic forward pricing to make the pricing more economically accurate.",
+        "assertion": "The protocol explicitly does not use a fixed redemption fee, so there is no bps ceiling to curate."
+      }
+    },
+    {
+      "_order": 3269,
+      "id": "source:e5b7f706c2390acbfcfbd596",
+      "value": {
+        "url": "https://docs.usd.ai/technical-overview/technical-protocol-overview",
+        "observedAt": "2026-12-06T15:52:25Z",
+        "datumAsOf": null,
+        "location": "Share Pricing - Net Asset Value",
+        "excerpt": "In general, the deposit share price is greater than or equal to the redemption share price. If there are no active loans, they are equal.",
+        "assertion": "Redemption is priced at conservative NAV at or below the deposit price; the spread is variable and depends on the active loan book."
+      }
+    },
+    {
+      "_order": 3270,
+      "id": "source:ae973be02b68f6fff8e9da6f",
+      "value": {
+        "url": "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service",
+        "observedAt": "2026-12-06T15:52:25Z",
+        "datumAsOf": null,
+        "location": "Protocol modifications",
+        "excerpt": "CHIP Foundation reserves the right, in its sole and absolute discretion and without liability to any User, to modify the Protocol at any time, including changes to fee structures, reward rates, yield parameters, supported Digital Currency, collateral requirements, or any other Protocol parameter.",
+        "assertion": "The operator may change fee structures and protocol parameters at any time, so no published pricing term is a durable ceiling."
+      }
+    },
+    {
+      "_order": 3277,
+      "id": "source:8677ea660426baec09b469a6",
+      "value": {
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-07T01:43:22Z",
+        "datumAsOf": "2026-12-07T01:43:22Z",
+        "location": "Finalized Solana Account Archive slot 478405175 (blockhash ESuisvYx2ABR3onEnLQBEhedGADTzqbXYvThDZbUK662)",
+        "excerpt": "sUSDai mint sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE mintAuthority=EFHsswyND6b1D6SDyp4xxQqUBWh7tZKQUr9ZNxudoRYe (supply 155905109.210965); Console OFT ProgramData BSmpVMLvu8r7nA1Dz4Sb3c8PEEqZagi9qtmYsrmXtbC7 upgradeAuthority=GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi (vault 0 of Squads v4 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj).",
+        "assertion": "Pinned Solana state confirms the shared arbitrary-CPI Squads v4 vault retains both 1-of-2 direct SPL mint authority and OFT program upgrade authority on sUSDai, while Solana RPC provides no global reverse-authority index of all target programs/accounts trusting that vault."
+      }
+    },
+    {
+      "_order": 3278,
+      "id": "source:64a2284390d5b01daa5b95f3",
+      "value": {
+        "url": "https://docs.usd.ai/technical-overview/contract-addresses.md",
+        "observedAt": "2026-12-07T01:44:00Z",
+        "datumAsOf": null,
+        "location": "USD.AI official contract-addresses documentation (Solana section)",
+        "excerpt": "Publishes Solana sUSDai mint sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE and OFT program BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm, but does not disclose Squads multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj, its member key custody, its complete cross-program Solana reach, or verified source-to-bytecode build provenance.",
+        "assertion": "Issuer documentation does not publish the Squads multisig authority inventory, signer custody, or exhaustive Solana target/liability reach needed for complete executionScope closure."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 240,
+      "id": "surface:247c345f086b6780da5d0ae0",
+      "value": "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service.md"
+    },
+    {
+      "_order": 241,
+      "id": "surface:502c6b919d0f969668291a3d",
+      "value": "https://docs.usd.ai/depositor/susdai.md"
+    },
+    {
+      "_order": 242,
+      "id": "surface:f08bffd1be7c2d79c0dc2fbb",
+      "value": "https://docs.usd.ai/depositor/susdai/susdai-withdrawal-estimates.md"
+    },
+    {
+      "_order": 243,
+      "id": "surface:b0bbe157b41af52f6546671e",
+      "value": "https://docs.usd.ai/technical-overview/technical-protocol-overview.md"
+    },
+    {
+      "_order": 244,
+      "id": "surface:21344511adb6b10b6191bc84",
+      "value": "https://docs.usd.ai/borrower/onchain-offchain-interplay.md"
+    },
+    {
+      "_order": 245,
+      "id": "surface:703c9eeafcb66688c98852b0",
+      "value": "https://docs.usd.ai/usdai/proof-of-loans.md"
+    },
+    {
+      "_order": 246,
+      "id": "surface:88b242caa475c2cda2e82a6d",
+      "value": "https://api.usd.ai/usdai/dashboard/proof-of-reserves?chainId=42161"
+    },
+    {
+      "_order": 247,
+      "id": "surface:45566748d697fc43759e81bc",
+      "value": "https://docs.usd.ai/borrower/faq.md"
+    },
+    {
+      "_order": 248,
+      "id": "surface:b6b161fb2181f42eb86d33e0",
+      "value": "https://raw.githubusercontent.com/usdai-foundation/usdai-contracts/66e974e884cc62ab755b144d140e9eab4f03ed79/src/StakedUSDai.sol"
+    },
+    {
+      "_order": 249,
+      "id": "surface:0826bd4da25e2bca680367fa",
+      "value": "https://files.gitbook.com/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FyihtTguEhuWiLBn09qwl%2Fuploads%2FR0FeqBaE9BClO1cNw37T%2FUSD.AI%20Issued%20Attestation%20Report%20as%20of%20July%2015%2C%202026.pdf?alt=media&token=34ae6ee1-5f94-4ce9-87e8-c98bcec11762"
+    },
+    {
+      "_order": 3321,
+      "id": "surface:efed6817e7c7a4d1a291db55",
+      "value": "https://docs.usd.ai/technical-overview/contract-addresses"
+    },
+    {
+      "_order": 3887,
+      "id": "surface:2dc7dd6d288d68a85c3b3c56",
+      "value": "https://docs.usd.ai/depositor/susdai/susdai-withdrawal-estimates"
+    },
+    {
+      "_order": 3888,
+      "id": "surface:0df60eb4516c9488f7e2f2e6",
+      "value": "https://docs.usd.ai/technical-overview/technical-protocol-overview"
+    },
+    {
+      "_order": 3889,
+      "id": "surface:8b1eca6899faf28354d831c2",
+      "value": "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service"
+    },
+    {
+      "_order": 3890,
+      "id": "surface:669148b8ca0143172b5fa625",
+      "value": "https://docs.usd.ai/depositor/faq/usdai-and-susdai-101"
+    }
+  ]
+}

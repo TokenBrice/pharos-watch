@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DigestSupplyQuantityEvidenceSchema } from "@shared/types/digest";
+import { DigestSnapshotResponseSchema, DigestSupplyQuantityEvidenceSchema } from "@shared/types/digest";
 import { getLatestSupplyPerimeterChange } from "@shared/lib/supply-perimeter-changes";
 import { CORE_STABLECOIN_AGGREGATE_UNIVERSE } from "@shared/lib/stablecoins/aggregate-universe";
 import { formatCurrency, formatIsoDate } from "@shared/lib/format";
@@ -26,6 +26,7 @@ import {
   type SafetyScorePublicationIdentity,
 } from "@shared/types/safety-score-publication";
 import { logMalformedJsonPath } from "../../lib/json-decode-observability";
+import { isWatchdogCriticalDigestDegradedSource } from "../digest-input-quality";
 import { rollupDigestInputs, type RollupSummary } from "../daily-digest/collectors-shared";
 import { currentDepegBps } from "../daily-digest/digest-evidence";
 import {
@@ -103,9 +104,7 @@ function toSpikeDepeg(signal: WeeklyDepegSignal | undefined): SpikeDepeg | null 
   };
 }
 
-function canonicalDailyCandidates(parsed: WeeklyParsedRow[], index: number): DigestEditorialCandidate[] {
-  const row = parsed[index];
-  if (!row) return [];
+function canonicalDailyCandidates(row: WeeklyParsedRow, previous?: WeeklyParsedRow): DigestEditorialCandidate[] {
   const inputData: DigestInputData = {
     ...row.inputData,
     mcap7dDelta: row.inputData.mcap7dDeltaCoverage?.coveredCoins === 0 ? null : row.inputData.mcap7dDelta ?? null,
@@ -126,7 +125,7 @@ function canonicalDailyCandidates(parsed: WeeklyParsedRow[], index: number): Dig
   };
   return row.inputData.editorialCandidates ?? buildEditorialCandidates(
     inputData,
-    index > 0 ? parsed[index - 1]?.inputData ?? null : null,
+    previous?.inputData ?? null,
   );
 }
 
@@ -166,31 +165,54 @@ function weeklyRiskKind(candidate: DigestEditorialCandidate): WeeklyRiskKind | n
 function collectCanonicalWeeklyRiskCandidates(parsed: WeeklyParsedRow[]): WeeklyRiskLeaderboardSignal[] {
   const representativeByIdentity = new Map<string, WeeklyRiskLeaderboardSignal>();
 
-  parsed.forEach((row, index) => {
-    for (const candidate of canonicalDailyCandidates(parsed, index)) {
+  parsed.forEach((row) => {
+    const keep = (weekly: WeeklyRiskLeaderboardSignal) => {
+      const existing = representativeByIdentity.get(weekly.id);
+      if (!existing || (existing.suppressReason && !weekly.suppressReason)
+        || (Boolean(existing.suppressReason) === Boolean(weekly.suppressReason) && weekly.severityScore > existing.severityScore)) {
+        representativeByIdentity.set(weekly.id, weekly);
+      }
+    };
+    for (const candidate of row.inputData.editorialCandidates ?? []) {
       const kind = weeklyRiskKind(candidate);
-      if (kind == null || kind === "depeg" || kind === "blacklist") continue;
-      if (kind === "grade" && (row.inputData.gradeTransitions?.length ?? 0) === 0) continue;
-      const identity = candidate.id;
-      const weekly: WeeklyRiskLeaderboardSignal = {
-        id: `weekly:${identity}`,
+      // Grades come only from period-admitted transitions below: a cached
+      // candidate can name a move recorded outside this week's period.
+      if (kind == null || kind === "depeg" || kind === "blacklist" || kind === "grade") continue;
+      keep({
+        id: `weekly:${candidate.id}`,
         kind,
         label: `${row.date} ${candidate.title}: ${candidate.headlineFacts.join("; ")}`,
         symbols: candidate.symbols,
         date: row.date,
         impactScore: candidate.impactScore,
         severityScore: candidate.impactScore,
+        artifactRisk: candidate.artifactRisk,
+        ...(kind === "yield" || kind === "liquidity"
+          ? { corroborated: candidate.headlineFacts.some((fact) => fact.startsWith("corroborated by")) }
+          : {}),
         ...(candidate.suppressReason ? { suppressReason: candidate.suppressReason } : {}),
-      };
-      const existing = representativeByIdentity.get(identity);
-      if (!existing || weekly.severityScore > existing.severityScore) {
-        representativeByIdentity.set(identity, weekly);
-      }
+      });
+    }
+    for (const transition of row.inputData.gradeTransitions ?? []) {
+      const delta = transition.fromScore != null && transition.toScore != null ? transition.toScore - transition.fromScore : null;
+      const impactScore = delta == null ? 0 : Math.abs(delta) * transition.mcapUsd / 1_000_000_000;
+      keep({
+        id: weeklySignalId("grade", [transition.symbol, transition.fromGrade, transition.toGrade]),
+        kind: "grade",
+        label: `${formatIsoDate(transition.recordedAt)} ${transition.symbol} grade ${transition.fromGrade} -> ${transition.toGrade}: ${formatCurrency(transition.mcapUsd)} market cap`,
+        symbols: [transition.symbol],
+        date: formatIsoDate(transition.recordedAt),
+        impactScore,
+        severityScore: impactScore,
+        artifactRisk: transition.mcapUsd < 20_000_000 ? "medium" : "low",
+      });
     }
   });
 
   return [...representativeByIdentity.values()];
 }
+
+const ARTIFACT_RISK_TIER = { none: 0, low: 0, medium: 1, high: 2 } as const;
 
 function buildWeeklyRiskLeaderboard(params: {
   parsed: WeeklyParsedRow[];
@@ -207,6 +229,7 @@ function buildWeeklyRiskLeaderboard(params: {
       symbols: [...new Set(blacklist.symbols)].slice(0, 4),
       impactScore: blacklist.impactScore,
       severityScore: blacklist.impactScore,
+      artifactRisk: blacklist.artifactRisk,
       ...(blacklist.suppressReason ? { suppressReason: blacklist.suppressReason } : {}),
     });
   }
@@ -221,12 +244,19 @@ function buildWeeklyRiskLeaderboard(params: {
       impactScore: depeg.impactScore,
       severityScore: depeg.severityScore,
       critical: depeg.critical,
+      artifactRisk: depeg.artifactRisk,
       ...(depeg.eventAt != null ? { eventAt: depeg.eventAt } : {}),
       ...(depeg.carriedOver ? { carriedOver: true } : {}),
       ...(depeg.suppressReason ? { suppressReason: depeg.suppressReason } : {}),
     });
   }
 
+  // A same-coin signal from another family is the weekly independent corroboration.
+  for (const row of rows) {
+    if (row.corroborated !== false) continue;
+    row.corroborated = rows.some((other) =>
+      other.kind !== "yield" && other.kind !== "liquidity" && other.symbols.some((symbol) => row.symbols.includes(symbol)));
+  }
   return rows
     .sort((a, b) => {
       const suppressionDelta = Number(Boolean(a.suppressReason)) - Number(Boolean(b.suppressReason));
@@ -236,7 +266,11 @@ function buildWeeklyRiskLeaderboard(params: {
       const freshCritical = (row: WeeklyRiskLeaderboardSignal): boolean =>
         Boolean(row.critical) && !row.carriedOver && (row.kind !== "depeg" || row.eventAt != null);
       const criticalDelta = Number(freshCritical(b)) - Number(freshCritical(a));
-      return suppressionDelta || criticalDelta || b.severityScore - a.severityScore || b.impactScore - a.impactScore;
+      // An uncorroborated single-source yield/liquidity flag never tops the week.
+      const gateDelta = Number(a.corroborated === false) - Number(b.corroborated === false);
+      const riskDelta = ARTIFACT_RISK_TIER[a.artifactRisk ?? "none"] - ARTIFACT_RISK_TIER[b.artifactRisk ?? "none"];
+      return suppressionDelta || criticalDelta || gateDelta || riskDelta ||
+        b.severityScore - a.severityScore || b.impactScore - a.impactScore;
     })
     .slice(0, 7);
 }
@@ -364,23 +398,15 @@ function quarantineRetractedSignals(
 }
 
 function isOptionalArrayOf<T>(value: unknown, check: (entry: unknown) => entry is T): boolean {
-  return value == null || (Array.isArray(value) && value.every(check));
+  return value === undefined || (Array.isArray(value) && value.every(check));
 }
-
-function isString(value: unknown): value is string {
-  return typeof value === "string";
-}
-
-function isRecordWithStringField(field: string): (value: unknown) => value is Record<string, unknown> {
-  return (value): value is Record<string, unknown> => isRecord(value) && typeof value[field] === "string";
-}
-
-const isSymbolRecord = isRecordWithStringField("symbol");
-const isCoinRecord = isRecordWithStringField("coin");
 
 function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(isString);
+  return Array.isArray(value) && value.every((entry) => typeof entry === "string");
 }
+
+const isSymbolRecord = (value: unknown): value is Record<string, unknown> =>
+  isRecord(value) && typeof value.symbol === "string";
 
 function isEditorialCandidateRecord(value: unknown): value is Record<string, unknown> {
   return isRecord(value)
@@ -393,79 +419,147 @@ function isEditorialCandidateRecord(value: unknown): value is Record<string, unk
     && isStringArray(value.headlineFacts);
 }
 
-function isChangeSummarySignalRecord(value: unknown): value is Record<string, unknown> {
-  return isRecord(value) && typeof value.kind === "string" && isStringArray(value.symbols);
-}
-
-function isNextTriggerRecord(value: unknown): value is Record<string, unknown> {
-  return isRecord(value)
-    && (value.candidateId == null || typeof value.candidateId === "string")
-    && (value.symbol == null || typeof value.symbol === "string");
-}
-
-function isForwardLookOutcomeRecord(value: unknown): value is Record<string, unknown> {
-  return isRecord(value) && typeof value.status === "string";
-}
-
-function isYieldAnomalyRecord(value: unknown): value is Record<string, unknown> {
-  return isRecord(value) && typeof value.symbol === "string" && isStringArray(value.warnings);
-}
-
-function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputData {
-  if (!isRecord(value)) return false;
-  if (!isOptionalArrayOf(value.topDepegs, isSymbolRecord)) return false;
-  if (!isOptionalArrayOf(value.resolvedDepegs, isSymbolRecord)) return false;
-  if (!isOptionalArrayOf(value.editorialCandidates, isEditorialCandidateRecord)) return false;
-  if (!isOptionalArrayOf(value.nextTriggers, isNextTriggerRecord)) return false;
-  if (!isOptionalArrayOf(value.liquidityShifts, isSymbolRecord)) return false;
-  if (!isOptionalArrayOf(value.degradedSources, isString)) return false;
-  if (!isOptionalArrayOf(value.gradeTransitions, isRecord)) return false;
-  if (!isOptionalArrayOf(value.standingConditions, isRecord)) return false;
-  if (!isOptionalArrayOf(value.supplyVelocity, isCoinRecord)) return false;
-  if (!isOptionalArrayOf(value.yieldAnomalies, isYieldAnomalyRecord)) return false;
-  if (!isOptionalArrayOf(value.forwardLookOutcomes, isForwardLookOutcomeRecord)) return false;
-  if (value.biggestSupplyChange != null && !isSymbolRecord(value.biggestSupplyChange)) return false;
-  if (value.stabilityIndex != null && (!isRecord(value.stabilityIndex) || typeof value.stabilityIndex.score !== "number" || typeof value.stabilityIndex.band !== "string")) return false;
-  if (value.supplyCoverage != null && !isRecord(value.supplyCoverage)) return false;
-  if (value.dataQuality != null && !isRecord(value.dataQuality)) return false;
-  if (value.safetyScores != null && !isRecord(value.safetyScores)) return false;
-  if (value.blacklistActivity != null) {
-    if (!isRecord(value.blacklistActivity) || !isOptionalArrayOf(value.blacklistActivity.topEvents, isRecord)) return false;
-  }
-  if (value.mintBurnFlows != null) {
-    if (!isRecord(value.mintBurnFlows) || !isOptionalArrayOf(value.mintBurnFlows.topPressure, isSymbolRecord)) return false;
-  }
-  if (value.dewsStress != null) {
-    if (!isRecord(value.dewsStress) || !isOptionalArrayOf(value.dewsStress.bandChanges, isSymbolRecord)) return false;
-  }
-  if (value.changeSummary != null) {
-    if (!isRecord(value.changeSummary)) return false;
-    for (const key of ["newSignals", "worsenedSignals", "improvedSignals", "resolvedSignals", "repeatedSignals"] as const) {
-      if (!Array.isArray(value.changeSummary[key]) || !value.changeSummary[key].every(isChangeSummarySignalRecord)) return false;
-    }
-  }
-  if (value.editorialAudit != null) {
-    if (!isRecord(value.editorialAudit)) return false;
-    for (const key of ["topCandidateIds", "usableCandidateIds", "suppressedCandidateIds", "momentumCandidateIds"] as const) {
-      if (!isStringArray(value.editorialAudit[key])) return false;
-    }
-    for (const key of ["requiredLeadCandidateIds", "usedCandidateIds", "modelSuppressedCandidateIds"] as const) {
-      if (!isOptionalArrayOf(value.editorialAudit[key], isString)) return false;
-    }
-  }
-  return true;
-}
+/**
+ * The snapshot API's persisted-input contract for the fields this rollup sums.
+ * Display-only blocks stay open so a legacy row is not quarantined over fields
+ * the weekly never reads.
+ */
+const PersistedDigestInputSchema = DigestSnapshotResponseSchema.shape.inputData.unwrap().pick({
+  totalMcapUsd: true,
+  supplyCoverage: true,
+  degradedSources: true,
+  dataNotes: true,
+});
+/** Cross-day sums add these: a string or fraction would concatenate or invent counts. */
+const PersistedCountSchema = z.number().int().nonnegative().nullable().optional();
 
 /**
- * A persisted `daily_digest.input_data` row. Validates the root object,
- * consumed collection shapes, and consumed entry records inside the per-row
- * error boundary so a malformed row is quarantined instead of crashing weekly
- * aggregation.
+ * A persisted `daily_digest.input_data` row: the shared snapshot schema, strict
+ * counts, and the consumed collections that schema leaves open. Validated inside
+ * the per-row error boundary so a malformed row is quarantined, not aggregated.
  */
+function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputData {
+  if (!PersistedDigestInputSchema.safeParse(value).success || !isRecord(value)) return false;
+  if (![value.activeDepegCount, value.resolvedDepegCount].every((count) => PersistedCountSchema.safeParse(count).success)) {
+    return false;
+  }
+  const isFiniteNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+  const nested = (field: unknown, key: string, check: (entry: unknown) => entry is Record<string, unknown>) =>
+    field == null || (isRecord(field) && isOptionalArrayOf(field[key], check));
+  const psiValid = value.stabilityIndex == null || (
+    isRecord(value.stabilityIndex)
+    && isFiniteNum(value.stabilityIndex.score)
+    && value.stabilityIndex.score >= 0
+    && value.stabilityIndex.score <= 100
+    && typeof value.stabilityIndex.band === "string"
+  );
+  const biggestValid = value.biggestSupplyChange == null || (
+    isRecord(value.biggestSupplyChange)
+    && typeof value.biggestSupplyChange.symbol === "string"
+    && isFiniteNum(value.biggestSupplyChange.changeUsd)
+    && isFiniteNum(value.biggestSupplyChange.currentMcap)
+  );
+  const outcomesValid = isOptionalArrayOf(
+    value.forwardLookOutcomes,
+    (entry): entry is Record<string, unknown> =>
+      isRecord(entry) && typeof entry.triggerId === "string" && typeof entry.status === "string",
+  );
+  const depegsValid = isOptionalArrayOf(
+    value.topDepegs,
+    (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.bps) && isFiniteNum(entry.mcapUsd)
+      && (entry.currentPriceUsd == null || isFiniteNum(entry.currentPriceUsd)),
+  );
+  const resolvedValid = isOptionalArrayOf(
+    value.resolvedDepegs,
+    (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.peakBps) && isFiniteNum(entry.mcapUsd) && isFiniteNum(entry.durationHours),
+  );
+  const signalKeysValid = value.depegSignalKeys == null || (
+    isRecord(value.depegSignalKeys)
+    && (value.depegSignalKeys.active == null || isStringArray(value.depegSignalKeys.active))
+    && (value.depegSignalKeys.resolved == null || isStringArray(value.depegSignalKeys.resolved))
+  );
+  const gaugeScoreValid = value.mintBurnFlows == null || (
+    isRecord(value.mintBurnFlows)
+    && (value.mintBurnFlows.gaugeScore == null
+      || (isFiniteNum(value.mintBurnFlows.gaugeScore) && value.mintBurnFlows.gaugeScore >= -100 && value.mintBurnFlows.gaugeScore <= 100))
+  );
+  const supplyChangesValid = isOptionalArrayOf(
+    value.supplyChanges7d,
+    (entry): entry is Record<string, unknown> =>
+      isRecord(entry) && typeof entry.coin === "string" && isFiniteNum(entry.change7d),
+  );
+  const velocityValid = isOptionalArrayOf(
+    value.supplyVelocity,
+    (entry): entry is Record<string, unknown> =>
+      isRecord(entry) && typeof entry.coin === "string" && isFiniteNum(entry.change1d) && isFiniteNum(entry.change7d) && typeof entry.signal === "string",
+  );
+  const yieldsValid = isOptionalArrayOf(
+    value.yieldAnomalies,
+    (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.currentApy) && isFiniteNum(entry.mcapUsd) && isStringArray(entry.warnings),
+  );
+  const liquidityValid = isOptionalArrayOf(
+    value.liquidityShifts,
+    (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.scoreDelta) && isFiniteNum(entry.mcapUsd),
+  );
+  const dewsValid = value.dewsStress == null || (
+    isRecord(value.dewsStress)
+    && isOptionalArrayOf(value.dewsStress.bandChanges, isSymbolRecord)
+    && isOptionalArrayOf(
+      value.dewsStress.elevatedCoins,
+      (entry): entry is Record<string, unknown> =>
+        isSymbolRecord(entry) && isFiniteNum(entry.score) && isFiniteNum(entry.mcapUsd),
+    )
+    // Candidate reconstruction reads elevatedCoins, bandChanges, and bandCounts
+    // when alertPlusMcapUsd + alertPlusSupplyCoverage are present; require real arrays.
+    && (value.dewsStress.alertPlusMcapUsd == null || value.dewsStress.alertPlusSupplyCoverage == null || (
+      isRecord(value.dewsStress.bandCounts)
+      && Array.isArray(value.dewsStress.elevatedCoins)
+      && Array.isArray(value.dewsStress.bandChanges)
+    ))
+    && PersistedCountSchema.safeParse(value.dewsStress.bandChangeCount).success
+  );
+  return psiValid
+    && biggestValid
+    && outcomesValid
+    && depegsValid
+    && resolvedValid
+    && signalKeysValid
+    && gaugeScoreValid
+    && supplyChangesValid
+    && velocityValid
+    && yieldsValid
+    && liquidityValid
+    && dewsValid
+    && isOptionalArrayOf(value.editorialCandidates, isEditorialCandidateRecord)
+    && isOptionalArrayOf(value.gradeTransitions, isRecord)
+    && (value.dataQuality == null || isRecord(value.dataQuality))
+    && nested(value.blacklistActivity, "topEvents", isRecord)
+    && isOptionalArrayOf(value.standingConditions, (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.ageDays))
+    && nested(value.mintBurnFlows, "topContributors", (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.contributionPts))
+    && nested(value.mintBurnFlows, "topPressure", (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.intensity) && isFiniteNum(entry.net24hUsd))
+    && (value.editorialAudit == null || (isRecord(value.editorialAudit)
+      && ["topCandidateIds", "usableCandidateIds", "suppressedCandidateIds", "momentumCandidateIds"]
+        .every((key) => isStringArray((value.editorialAudit as Record<string, unknown>)[key]))
+      && ["requiredLeadCandidateIds", "usedCandidateIds", "modelSuppressedCandidateIds"]
+        .every((key) => {
+          const ids = (value.editorialAudit as Record<string, unknown>)[key];
+          return ids == null || isStringArray(ids);
+        })));
+}
+
 const DigestInputDataRowSchema = z.custom<DigestInputData>(isValidDigestInputDataEnvelope);
 
 function parseDailyRows(
   dailyRows: DailyDigestSourceRow[],
+  safetyContext: DigestSafetyContext | undefined,
+  period: DigestEventPeriod | undefined,
 ): { parsed: WeeklyParsedRow[]; degradedSources: string[] } {
   const parsed: WeeklyParsedRow[] = [];
   const degradedSources = new Set<string>();
@@ -482,14 +576,17 @@ function parseDailyRows(
           ? `liquidity-shift-quarantined-signal:${stablecoinId}:${date}`
           : `mint-burn-pressure-quarantined-signal:${stablecoinId}:${date}`);
       }
-      parsed.push({
+      const admitted = sanitizeSafetyForWeekly({
         date,
         generatedAt: row.generated_at,
         title: quarantined.quarantines.length > 0 ? "" : row.digest_title ?? "Untitled",
         text: quarantined.quarantines.length > 0 ? "" : row.digest_text,
         inputData: quarantined.inputData,
-      });
+      }, safetyContext, period);
+      admitted.inputData.editorialCandidates = canonicalDailyCandidates(admitted, parsed.at(-1));
+      parsed.push(admitted);
     } catch (error) {
+      degradedSources.add(`weekly-daily-row-malformed:${formatIsoDate(row.generated_at)}`);
       logMalformedJsonPath(
         {
           scope: "cron",
@@ -521,70 +618,68 @@ function parseAuthoredSafetyIdentity(inputData: DigestInputData): SafetyScorePub
 }
 
 function sanitizeSafetyForWeekly(
-  parsed: WeeklyParsedRow[],
+  row: WeeklyParsedRow,
   safetyContext: DigestSafetyContext | undefined,
   period: DigestEventPeriod | undefined,
-): WeeklyParsedRow[] {
+): WeeklyParsedRow {
   const activeIdentity = safetyContext?.status === "available" ? safetyContext.identity : null;
-  return parsed.map((row) => {
-    const inputData = { ...row.inputData };
-    if (safetyContext?.status === "unavailable") {
-      // Both weekly rollups must see failed canonical evidence before counting
-      // the transitions removed below; unavailable is not an observed zero.
-      inputData.degradedSources = [
-        ...new Set([
-          ...(inputData.degradedSources ?? []),
-          `safety-canonical-snapshot:${safetyContext.reason}`,
-        ]),
-      ];
-    }
-    const authoredIdentity = parseAuthoredSafetyIdentity(inputData);
-    const copyIsComparable =
-      activeIdentity != null &&
-      authoredIdentity != null &&
-      safetyScorePublicationIdentitiesAreComparable(authoredIdentity, activeIdentity);
-    const safetyIdentity = parsePersistedSafetyIdentity(inputData.safetyScores?.provenance);
+  const inputData = { ...row.inputData };
+  if (safetyContext?.status === "unavailable") {
+    // Both weekly rollups must see failed canonical evidence before counting
+    // the transitions removed below; unavailable is not an observed zero.
+    inputData.degradedSources = [
+      ...new Set([
+        ...(inputData.degradedSources ?? []),
+        `safety-canonical-snapshot:${safetyContext.reason}`,
+      ]),
+    ];
+  }
+  const authoredIdentity = parseAuthoredSafetyIdentity(inputData);
+  const copyIsComparable =
+    activeIdentity != null &&
+    authoredIdentity != null &&
+    safetyScorePublicationIdentitiesAreComparable(authoredIdentity, activeIdentity);
+  const safetyIdentity = parsePersistedSafetyIdentity(inputData.safetyScores?.provenance);
+  if (
+    !activeIdentity ||
+    !safetyIdentity ||
+    !safetyScorePublicationIdentitiesAreComparable(safetyIdentity, activeIdentity)
+  ) {
+    delete inputData.safetyScores;
+  }
+  const accounting = DigestGradeTransitionAccountingSchema.safeParse(inputData.gradeTransitionAccounting).data;
+  if (!accounting?.complete || !activeIdentity ||
+      !safetyScorePublicationIdentitiesAreComparable(accounting.safetyScoreIdentity, activeIdentity)) {
+    delete inputData.gradeTransitionAccounting;
+  } else {
+    inputData.gradeTransitionAccounting = accounting;
+  }
+  inputData.gradeTransitions = (inputData.gradeTransitions ?? []).filter((transition) => {
+    const transitionIdentity = SafetyScorePublicationIdentitySchema.safeParse(
+      transition.safetyScoreIdentity,
+    ).data;
     if (
       !activeIdentity ||
-      !safetyIdentity ||
-      !safetyScorePublicationIdentitiesAreComparable(safetyIdentity, activeIdentity)
+      !transitionIdentity ||
+      !safetyScorePublicationIdentitiesAreComparable(transitionIdentity, activeIdentity) ||
+      !period || !Number.isFinite(transition.recordedAt) ||
+      transition.recordedAt < period.start || transition.recordedAt >= period.end
     ) {
-      delete inputData.safetyScores;
+      return false;
     }
-    const accounting = DigestGradeTransitionAccountingSchema.safeParse(inputData.gradeTransitionAccounting).data;
-    if (!accounting?.complete || !activeIdentity ||
-        !safetyScorePublicationIdentitiesAreComparable(accounting.safetyScoreIdentity, activeIdentity)) {
-      delete inputData.gradeTransitionAccounting;
-    } else {
-      inputData.gradeTransitionAccounting = accounting;
-    }
-    inputData.gradeTransitions = (inputData.gradeTransitions ?? []).filter((transition) => {
-      const transitionIdentity = SafetyScorePublicationIdentitySchema.safeParse(
-        transition.safetyScoreIdentity,
-      ).data;
-      if (
-        !activeIdentity ||
-        !transitionIdentity ||
-        !safetyScorePublicationIdentitiesAreComparable(transitionIdentity, activeIdentity) ||
-        !period || !Number.isFinite(transition.recordedAt) ||
-        transition.recordedAt < period.start || transition.recordedAt >= period.end
-      ) {
-        return false;
-      }
-      return true;
-    });
-    if (inputData.gradeTransitions.length === 0) delete inputData.gradeTransitions;
-    // The Safety Map census is Safety-derived stock evidence: it may only enter
-    // the weekly prompt when its authored identity is comparable with the
-    // active publication, never attributed to the active Safety source.
-    if (!copyIsComparable) delete inputData.safetyMap;
-    return {
-      ...row,
-      title: copyIsComparable ? row.title : "",
-      text: copyIsComparable ? row.text : "",
-      inputData,
-    };
+    return true;
   });
+  if (inputData.gradeTransitions.length === 0) delete inputData.gradeTransitions;
+  // The Safety Map census is Safety-derived stock evidence: it may only enter
+  // the weekly prompt when its authored identity is comparable with the
+  // active publication, never attributed to the active Safety source.
+  if (!copyIsComparable) delete inputData.safetyMap;
+  return {
+    ...row,
+    title: copyIsComparable ? row.title : "",
+    text: copyIsComparable ? row.text : "",
+    inputData,
+  };
 }
 
 interface WeeklyTopSignals extends Omit<WeeklyInputData["weeklySignals"], "riskLeaderboard" | "topBlacklistEvents"> {
@@ -605,8 +700,9 @@ function depegStartedBeforeWindow(
 ): boolean {
   let estimatedStartSec: number | null = null;
   const capturedAt = row.inputData.dataQuality?.generatedAt ?? row.generatedAt;
-  if (depeg.startedAt != null) {
-    estimatedStartSec = depeg.startedAt;
+  const onsetAt = depeg.incidentStartedAt ?? depeg.startedAt;
+  if (onsetAt != null) {
+    estimatedStartSec = onsetAt;
   } else if (depeg.ageHours != null) {
     estimatedStartSec = capturedAt - depeg.ageHours * HOUR_SECONDS;
   } else {
@@ -621,15 +717,16 @@ function collectWeeklyTopSignals(
   parsed: WeeklyParsedRow[],
   eventPeriod: DigestEventPeriod,
 ): WeeklyTopSignals {
-  const allDepegObservations: WeeklyDepegSignal[] = parsed.flatMap((d, index) => {
-    const dailyCandidates = canonicalDailyCandidates(parsed, index);
+  const allDepegObservations: WeeklyDepegSignal[] = parsed.flatMap((d) => {
+    const dailyCandidates = d.inputData.editorialCandidates ?? [];
     const capturedAt = d.inputData.dataQuality?.generatedAt ?? d.generatedAt;
     return [
       ...(d.inputData.topDepegs ?? []).flatMap((depeg) => {
         const startedAt = depeg.startedAt;
+        const onsetAt = depeg.incidentStartedAt ?? startedAt;
         if (startedAt != null && (startedAt >= eventPeriod.end || startedAt > capturedAt)) return [];
-        const eventAt = startedAt != null && Number.isSafeInteger(startedAt) && startedAt >= eventPeriod.start
-          ? startedAt : undefined;
+        const eventAt = onsetAt != null && Number.isSafeInteger(onsetAt) && onsetAt >= eventPeriod.start && onsetAt < eventPeriod.end
+          ? onsetAt : undefined;
         const quoteAt = depeg.priceObservedAt;
         const observedAt = quoteAt != null && Number.isSafeInteger(quoteAt) &&
           quoteAt > 0 && quoteAt <= d.generatedAt && quoteAt >= eventPeriod.start && quoteAt < eventPeriod.end &&
@@ -649,13 +746,15 @@ function collectWeeklyTopSignals(
         const carriedOver = depegStartedBeforeWindow(depeg, d, eventPeriod.start);
         const severityScore = impactScore * (carriedOver ? 0.5 : 1);
         const eventIdentity = `${depeg.stablecoinId ?? depeg.symbol.toUpperCase()}:${depeg.startedAt ?? "active"}`;
-        const magnitude = `${Math.abs(severityBps)} bps ${severityBps >= 0 ? "above" : "below"} peg`;
+        const targetRef = observedAt == null && depeg.peakBasis === "peer-relative" ? "peer median" : "peg";
+        const magnitude = `${Math.abs(severityBps)} bps ${severityBps >= 0 ? "above" : "below"} ${targetRef}`;
         const basis = observedAt != null
           ? `active, ${magnitude} observed at ${new Date(observedAt * 1000).toISOString()}`
           : `active${eventAt != null ? ` since ${formatIsoDate(eventAt)}` : ""}, stored lifetime peak ${magnitude} (peak time unknown)`;
         return [{
           id: weeklySignalId("depeg", [eventIdentity]),
           eventIdentity,
+          artifactRisk: canonicalCandidate?.artifactRisk,
           symbol: depeg.symbol,
           label: `${basis}${carriedOver ? " (carried over from before this week)" : ""}`,
           impactScore,
@@ -690,13 +789,14 @@ function collectWeeklyTopSignals(
         return [{
           id: weeklySignalId("depeg", [eventIdentity]),
           eventIdentity,
+          artifactRisk: canonicalCandidate?.artifactRisk,
           symbol: depeg.symbol,
           label: `resolved after ${depeg.durationHours}h${recoveredAt == null ? "" : ` on ${formatIsoDate(recoveredAt)}`}; stored lifetime peak ${Math.abs(depeg.peakBps)} bps (peak time unknown)`,
           impactScore,
           severityScore: impactScore,
           mcapUsd: depeg.mcapUsd,
           bps: Math.abs(depeg.peakBps),
-          ...(recoveredAt != null ? { eventAt: recoveredAt } : {}),
+          ...(recoveredAt != null ? { date: formatIsoDate(recoveredAt), eventAt: recoveredAt } : {}),
           severityBasis: "peak-fallback" as const,
           kind: "resolved" as const,
           critical: recoveredAt != null && depeg.startedAt != null && depeg.startedAt >= eventPeriod.start &&
@@ -705,17 +805,17 @@ function collectWeeklyTopSignals(
       }),
     ];
   });
-  const topDepegs = (observations: WeeklyDepegSignal[]) => observations
+  const rankedDepegs = (observations: WeeklyDepegSignal[]) => observations
     .sort((a, b) =>
-      Number(b.critical) - Number(a.critical) || b.severityScore - a.severityScore || b.impactScore - a.impactScore)
+      Number(Boolean(a.suppressReason)) - Number(Boolean(b.suppressReason))
+      || Number(b.critical && !b.carriedOver) - Number(a.critical && !a.carriedOver) || b.severityScore - a.severityScore || b.impactScore - a.impactScore)
     .filter((signal, index, sorted) =>
-      sorted.findIndex((candidate) => candidate.eventIdentity === signal.eventIdentity) === index)
-    .slice(0, 7);
-  const rankedDepegSignals = topDepegs(allDepegObservations.filter((signal) =>
+      sorted.findIndex((candidate) => candidate.eventIdentity === signal.eventIdentity) === index);
+  const rankedDepegSignals = rankedDepegs(allDepegObservations.filter((signal) =>
     signal.observedAt != null || signal.eventAt != null));
   const topDepegSignals = [
-    ...topDepegs(allDepegObservations.filter((signal) => signal.severityBasis === "current")),
-    ...topDepegs(allDepegObservations.filter((signal) => signal.severityBasis === "peak-fallback")),
+    ...rankedDepegs(allDepegObservations.filter((signal) => signal.severityBasis === "current")).slice(0, 7),
+    ...rankedDepegs(allDepegObservations.filter((signal) => signal.severityBasis === "peak-fallback")).slice(0, 7),
   ];
   const topSupplySignals = topSignals(
     parsed,
@@ -725,20 +825,25 @@ function collectWeeklyTopSignals(
         const evidence = DigestSupplyQuantityEvidenceSchema.safeParse(raw).data;
         return evidence ? `token-count change at ${evidence.valuationPriceUsd} USD per token` : null;
       };
-      const rows: { symbol: string; label: string; amountUsd: number }[] = [];
+      const rows: WeeklyInputData["weeklySignals"]["topSupplySignals"] = [];
       const mover = d.inputData.biggestSupplyChange;
       const moverBasis = supplyLabel(mover?.quantityEvidence);
       if (mover && moverBasis != null) {
-        rows.push({ symbol: mover.symbol, label: `${d.date} largest weekly mover (${moverBasis})`, amountUsd: mover.changeUsd });
+        rows.push({ ...(mover.id ? { stablecoinId: mover.id } : {}), symbol: mover.symbol,
+          label: `${d.date} largest weekly mover (${moverBasis})`, amountUsd: mover.changeUsd });
       }
       for (const velocity of d.inputData.supplyVelocity ?? []) {
         const basis = supplyLabel(velocity.quantityEvidence);
         if (basis == null) continue;
-        rows.push({ symbol: velocity.coin, label: `${d.date} ${velocity.signal} (${basis})`, amountUsd: velocity.change1d });
+        rows.push({ ...(velocity.stablecoinId ? { stablecoinId: velocity.stablecoinId } : {}), symbol: velocity.coin,
+          label: `${d.date} ${velocity.signal} (${basis})`, amountUsd: velocity.change1d });
       }
       return rows;
     },
     (row) => Math.abs(row.amountUsd),
+    7,
+    // One row per coin: seven daily reprints of one mover are not seven signals.
+    (row) => row.stablecoinId ?? row.symbol.toUpperCase(),
   );
   // DEWS orders observed market caps first (descending), then unavailable ones;
   // score breaks ties. An unavailable cap stays null rather than an invented $0.
@@ -793,6 +898,7 @@ function collectWeeklyTopSignals(
           recordedAt: transition.recordedAt,
           model: transition.model,
           safetyScoreIdentity: transition.safetyScoreIdentity,
+          ...(transition.stablecoinId ? { stablecoinId: transition.stablecoinId } : {}),
           symbol: transition.symbol,
           fromGrade: transition.fromGrade,
           toGrade: transition.toGrade,
@@ -900,7 +1006,12 @@ function buildWeeklySpikeMetrics(parsed: WeeklyParsedRow[], allDepegObservations
         : null,
     )
     .filter((entry): entry is { date: string; score: number } => entry !== null);
-  const { maxDepegByBps, maxDepegByImpact } = allDepegObservations.filter((signal) => signal.observedAt != null).reduce<{
+  // The factual weekly maximum uses raw market impact (|bps| x mcap), never the
+  // editorial ranking score with its novelty bonuses.
+  const observed = allDepegObservations
+    .filter((signal) => signal.observedAt != null)
+    .map((signal) => ({ ...signal, impactScore: getDepegMarketImpactScore(signal.bps, signal.mcapUsd) }));
+  const { maxDepegByBps, maxDepegByImpact } = observed.reduce<{
     maxDepegByBps: WeeklyDepegSignal | undefined;
     maxDepegByImpact: WeeklyDepegSignal | undefined;
   }>(
@@ -971,10 +1082,10 @@ export function buildWeeklyInputData(
   eventPeriods?: WeeklyInputData["eventPeriods"],
   blacklist?: { current: WeeklyBlacklistActivity | null; prior: WeeklyBlacklistActivity | null },
 ): WeeklyInputData | null {
-  const currentParsed = parseDailyRows(currentDailyRows);
-  const prior = parseDailyRows(priorDailyRows);
-  const parsed = sanitizeSafetyForWeekly(currentParsed.parsed, safetyContext, gradeTransitionPeriods?.current);
-  const priorParsed = sanitizeSafetyForWeekly(prior.parsed, safetyContext, gradeTransitionPeriods?.prior);
+  const currentParsed = parseDailyRows(currentDailyRows, safetyContext, gradeTransitionPeriods?.current);
+  const prior = parseDailyRows(priorDailyRows, safetyContext, gradeTransitionPeriods?.prior);
+  const parsed = currentParsed.parsed;
+  const priorParsed = prior.parsed;
   if (parsed.length < 5) return null;
 
   const psiScores = parsed.map((d) => d.inputData.stabilityIndex?.score).filter((s): s is number => s != null);
@@ -993,7 +1104,7 @@ export function buildWeeklyInputData(
   if (psiScores.length === 0) return null;
 
   const current = rollupDigestInputs(parsed.map((d) => d.inputData), undefined, gradeTransitionPeriods?.current);
-  const dominantBand = current.psiObservationDays >= 3 ? current.psiDominantBand : null;
+  const dominantBand = current.psiDominantBand;
 
   const depegPeriod = eventPeriods?.current ?? {
     start: Math.floor(Date.parse(`${parsed[0].date}T00:00:00Z`) / 1_000),
@@ -1026,10 +1137,18 @@ export function buildWeeklyInputData(
   }
   // Forward-look accountability: publishing the hit rate creates pressure
   // toward falsifiable near-term triggers (the corpus ran at ~4% hits).
+  // Each settled evaluation counts once per source edition; a still-open
+  // trigger counts as pending only from the latest edition, not once per day.
   const outcomeCounts = { hit: 0, missed: 0, pending: 0, expired: 0, unavailable: 0 };
+  const latest = parsed[parsed.length - 1];
+  const seenOutcomes = new Set<string>();
   for (const day of parsed) {
     for (const outcome of day.inputData.forwardLookOutcomes ?? []) {
-      if (outcome.status in outcomeCounts) outcomeCounts[outcome.status as keyof typeof outcomeCounts] += 1;
+      const key = `${outcome.triggerId}|${outcome.sourceDate ?? day.date}`;
+      if (!(outcome.status in outcomeCounts) || seenOutcomes.has(key)) continue;
+      if (outcome.status === "pending" && day !== latest) continue;
+      seenOutcomes.add(key);
+      outcomeCounts[outcome.status] += 1;
     }
   }
   const forwardLookScoreboard =
@@ -1068,6 +1187,9 @@ export function buildWeeklyInputData(
     ...(degradedSources.length > 0 ? { degradedSources: [...new Set(degradedSources)] } : {}),
     ...(degradedSourcesThisWeek.length > 0
       ? { degradedSourcesThisWeek: [...new Set(degradedSourcesThisWeek)] }
+      : {}),
+    ...(degradedSourcesThisWeek.some(isWatchdogCriticalDigestDegradedSource)
+      ? { criticalDegradedSourcesThisWeek: [...new Set(degradedSourcesThisWeek.filter(isWatchdogCriticalDigestDegradedSource))] }
       : {}),
     dailyDigests: parsed,
     psiRange: {

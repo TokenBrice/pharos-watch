@@ -1,3 +1,5 @@
+import { unixNowSec as nowSec } from "@shared/lib/time-constants";
+import { queryRows, queryFirst } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import type { MockTableConfig } from "@shared/test-utils/mock-d1";
@@ -18,9 +20,7 @@ import { evaluateStablecoinActivePriceCoverage } from "../../lib/stablecoin-publ
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { assessD1Capacity } from "@shared/lib/d1-capacity";
 
-const nowSec = () => Math.floor(Date.now() / 1000);
 
-const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
 const cacheKeyEntry = (key: string, first: MockTableConfig["first"]): MockTableConfig => ({
   match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: [key], rows: [], first,
 });
@@ -68,7 +68,7 @@ function makeHealthyHealthDb(now: number, options: HealthDbOptions = {}) {
   const {
     extraCacheRows = [],
     dexAge = 60,
-    blacklistEntry = { match: "blacklist_events", rows: [], first: { total: 0, missing: 0, missing_recent: 0 } },
+    blacklistEntry = queryFirst("blacklist_events", { total: 0, missing: 0, missing_recent: 0 }),
     publicationEntry = completePublicationEntry(now),
     symbolRows = [{ symbol: "USDT", latest: now - 600 }],
     statusStartedAt = now - 300,
@@ -83,22 +83,19 @@ function makeHealthyHealthDb(now: number, options: HealthDbOptions = {}) {
   return healthD1([
     publicationEntry,
     dewsPublicationEntry(now),
-    {
-      match: "cache WHERE key IN",
-      rows: [
-        { key: "stablecoins", updated_at: now - 60, value: "{}" },
-        { key: "stablecoin-charts", updated_at: now - 60, value: "{}" },
-        { key: "usds-status", updated_at: now - 60, value: "{}" },
-        ...fxRatesCacheRows(now - 60),
-        // Sentinel-backed lanes attest their own published generation; without
-        // one the reader can only fall back and must publish a degraded quality
-        // verdict, so the steady-state fixture carries them.
-        freshnessRow("dex-liquidity", "sync-dex-liquidity", now - dexAge),
-        ...(yieldSentinelAge == null ? [] : [freshnessRow("yield-data", "sync-yield-data", now - yieldSentinelAge)]),
-        freshnessRow("dews", "compute-dews", now - 60),
-        ...extraCacheRows,
-      ],
-    },
+    queryRows("cache WHERE key IN", [
+      { key: "stablecoins", updated_at: now - 60, value: "{}" },
+      { key: "stablecoin-charts", updated_at: now - 60, value: "{}" },
+      { key: "usds-status", updated_at: now - 60, value: "{}" },
+      ...fxRatesCacheRows(now - 60),
+      // Sentinel-backed lanes attest their own published generation; without
+      // one the reader can only fall back and must publish a degraded quality
+      // verdict, so the steady-state fixture carries them.
+      freshnessRow("dex-liquidity", "sync-dex-liquidity", now - dexAge),
+      ...(yieldSentinelAge == null ? [] : [freshnessRow("yield-data", "sync-yield-data", now - yieldSentinelAge)]),
+      freshnessRow("dews", "compute-dews", now - 60),
+      ...extraCacheRows,
+    ]),
     queryFirst("dex_liquidity", { age: dexAge }),
     queryFirst("yield_data", { age: 60 }),
     queryFirst("stress_signals", { age: 60 }),
@@ -106,7 +103,7 @@ function makeHealthyHealthDb(now: number, options: HealthDbOptions = {}) {
     queryFirst("mint_burn_hourly", { total: 1234 }),
     queryFirst("SELECT MAX(timestamp) as latest FROM mint_burn_events", { latest: now - 30 }),
     queryFirst("SELECT MAX(hour_ts) as latest FROM mint_burn_hourly", { latest: now - 3600 }),
-    { match: "SELECT symbol, MAX(timestamp) as latest", rows: symbolRows },
+    queryRows("SELECT symbol, MAX(timestamp) as latest", symbolRows),
     {
       match: "GROUP BY job",
       rows: producerCronRows,
@@ -132,7 +129,7 @@ function makeHealthyHealthDb(now: number, options: HealthDbOptions = {}) {
 function telegramHealthDb(deliveries: Pick<MockTableConfig, "first" | "throwError">, metadata: string | null) {
   const now = nowSec();
   return healthD1([
-    { match: "cache", rows: [] },
+    queryRows("cache"),
     queryFirst("blacklist_events", { total: 0, missing: 0 }),
     queryFirst("mint_burn_hourly", { total: 0 }),
     queryFirst("SELECT status", { status: "ok" }),
@@ -227,10 +224,7 @@ describe("handleHealth", () => {
       });
       const metadata = JSON.parse(written.metadata!);
       const body = await healthyBody(now, {
-        publicationEntry: {
-          match: STABLECOIN_COVERAGE_QUERY_MATCH, rows: [],
-          first: { started_at: now, metadata: written.metadata },
-        },
+        publicationEntry: queryFirst(STABLECOIN_COVERAGE_QUERY_MATCH, { started_at: now, metadata: written.metadata }),
       });
       const gap = body.activePriceCoverage!.missingActiveAssets[0];
       if (priorState === "missing") {
@@ -403,14 +397,11 @@ describe("handleHealth", () => {
         }], allowUnused: true },
       ] });
     }
-    const recoveredSentinel = (now: number): MockTableConfig => ({
-      match: "cache WHERE key IN",
-      rows: [{
+    const recoveredSentinel = (now: number): MockTableConfig => (queryRows("cache WHERE key IN", [{
         key: "freshness:yield-data", updated_at: now - 30, observed_at: now,
         value: JSON.stringify({ updatedAt: now - 30, source: "sync-yield-data", publishStatus: "ok", generationId: "recovered-generation" }),
         served_generation_id: "recovered-generation",
-      }],
-    });
+      }]));
 
     it("clears Delayed at once when the producer has published since the snapshot", async () => {
       const now = pinnedNow();
@@ -621,11 +612,11 @@ describe("handleHealth", () => {
     it("keeps independent circuit floors when the Safety Score recovers", async () => {
       const now = pinnedNow();
       const { entry } = await retainedSnapshot(now, lateSafety(now));
-      const db = makeHealthyHealthDb(now, { extras: [entry, { match: "key >= 'circuit:' AND key < 'circuit;'", rows: [
+      const db = makeHealthyHealthDb(now, { extras: [entry, queryRows("key >= 'circuit:' AND key < 'circuit;'", [
         { key: "circuit:defillama-stablecoins", value: openCircuitValue(now - 600) },
         { key: "circuit:coingecko-prices", value: openCircuitValue(now - 540) },
         { key: "circuit:dexscreener-prices", value: openCircuitValue(now - 480) },
-      ] }] });
+      ])] });
       const body = await healthBody(db);
       expect(body.safetyScorePublication!.acceptedAtSec).toBe(now - 60);
       expect(body.status).toBe("degraded");
@@ -754,25 +745,19 @@ describe("handleHealth", () => {
       completePublicationEntry(now),
       dewsPublicationEntry(now),
       yieldHealthEntry(now),
-      {
-        match: "GROUP BY job",
-        rows: ["sync-dex-liquidity", "sync-yield-data", "compute-dews"].map((job) => ({
-          job, started_at: now - 60, generation_id: "fixture-generation", degraded_runs_since_ok: 0,
-        })),
-      },
+      queryRows("GROUP BY job", ["sync-dex-liquidity", "sync-yield-data", "compute-dews"].map((job) => ({
+        job, started_at: now - 60, generation_id: "fixture-generation", degraded_runs_since_ok: 0,
+      }))),
       cacheKeyEntry("ops:d1-capacity:v1", {
         value: JSON.stringify({ version: 1, assessment: assessD1Capacity({ observedAt: now, databaseSizeBytes: 1_000_000_000 }) }),
         updated_at: now,
       }),
-      {
-        match: "cache WHERE key IN",
-        rows: [
-          freshnessRow("dex-liquidity", "sync-dex-liquidity", now - 60),
-          freshnessRow("yield-data", "sync-yield-data", now - 60),
-          freshnessRow("dews", "compute-dews", now - 60),
-        ],
-      },
-      { match: "cache", rows: [] },
+      queryRows("cache WHERE key IN", [
+        freshnessRow("dex-liquidity", "sync-dex-liquidity", now - 60),
+        freshnessRow("yield-data", "sync-yield-data", now - 60),
+        freshnessRow("dews", "compute-dews", now - 60),
+      ]),
+      queryRows("cache"),
       queryFirst("blacklist_events", { total: 0, missing: 0 }),
       queryFirst("mint_burn_hourly", { total: 1234 }),
       queryFirst("SELECT status", { status: "ok" }),
@@ -883,7 +868,7 @@ describe("handleHealth", () => {
   it("returns the bounded realtime Cache-Control profile", async () => {
     const now = nowSec();
     const db = healthD1([
-      { match: "cache", rows: [] },
+      queryRows("cache"),
       queryFirst("blacklist_events", { total: 0, missing: 0 }),
       queryFirst("mint_burn_hourly", { total: 0 }),
       queryFirst("SELECT status", { status: "ok" }),
@@ -893,7 +878,7 @@ describe("handleHealth", () => {
   });
 
   it("does not mark quiet majors stale when the critical lane is syncing on time", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = makeHealthyHealthDb(now, {
       symbolRows: [
         { symbol: "USDT", latest: now - 2 * 3600 }, { symbol: "GHO", latest: now - 8 * 3600 },
@@ -974,7 +959,7 @@ describe("handleHealth", () => {
   });
 
   it.each(["missing", "malformed", "mismatch"] as const)("fails closed for %s publication health", async (kind) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const entry = yieldHealthEntry(now, false, "wrong-generation");
     if (kind === "malformed") entry.first = { updated_at: now, value: "{}" };
     if (kind === "missing") entry.first = null;
@@ -989,7 +974,7 @@ describe("handleHealth", () => {
   });
 
   it("fails closed for unavailable stamped safety age when live publication is absent", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = makeHealthyHealthDb(now, {
       extras: [yieldHealthEntry(now), queryFirst("stamped_identity", {
         updated_at: now - 2 * 3600,
@@ -1003,7 +988,7 @@ describe("handleHealth", () => {
   });
 
   it("degrades health when yield rankings are serving unrated safety for lack of a stamped identity", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = makeHealthyHealthDb(now, {
       extras: [queryFirst("stamped_identity", { updated_at: now - 1800, stamped_identity: null })],
     });
@@ -1013,7 +998,7 @@ describe("handleHealth", () => {
   });
 
   it("surfaces sentinel fallback metadata when a freshness sentinel is invalid", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = makeHealthyHealthDb(now, {
       dexAge: 45,
       extraCacheRows: [
@@ -1032,7 +1017,7 @@ describe("handleHealth", () => {
   });
 
   it("reports yield-data unhealthy when a fresh table fallback has no freshness sentinel", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const body = await healthBody(makeHealthyHealthDb(now, { yieldSentinelAge: null }));
     expect(body.status).toBe("healthy");
     expect(body.caches["yield-data"]).toMatchObject({
@@ -1043,7 +1028,7 @@ describe("handleHealth", () => {
   });
 
   it("reports yield-data unhealthy when its confirmed publication has degraded quality", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const body = await healthBody(makeHealthyHealthDb(now, {
       producerCronRows: [{ job: "sync-yield-data", started_at: now - 60, degraded_runs_since_ok: 3, latest_reason: "yield-supplemental:family-degraded:aaveV3" }],
     }));
@@ -1055,7 +1040,7 @@ describe("handleHealth", () => {
   });
 
   it("names unreadable producer history as unknown quality with a warning, never clean", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const body = await healthBody(makeHealthyHealthDb(now, { producerCronError: new Error("cron lookup failed") }));
@@ -1071,7 +1056,7 @@ describe("handleHealth", () => {
   });
 
   it("reports yield-data healthy again after a clean recovery run", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const body = await healthBody(makeHealthyHealthDb(now, {
       producerCronRows: ["sync-dex-liquidity", "sync-yield-data", "compute-dews"].map((job) => ({ job, started_at: now - 60, degraded_runs_since_ok: 0 })),
     }));
@@ -1099,13 +1084,10 @@ describe("handleHealth", () => {
   it("keeps health degraded rather than stale when FX is in repeated cached-fallback with fresh usable sync", async () => {
     const now = nowSec();
     const body = await healthyBody(now, {
-      extraCacheRows: [{
-        key: "fx-rates-meta", updated_at: now - 60,
-        value: JSON.stringify({
-          usableSyncAt: now - 60, mode: "cached-fallback", sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
-          sourceModeByPeg: { peggedEUR: "cached" }, sourceCadenceByPeg: { peggedEUR: "intraday" }, consecutiveFallbackRuns: 4,
-        }),
-      }],
+      extraCacheRows: fxRatesCacheRows(now - 60, undefined, {
+        mode: "cached-fallback", sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
+        sourceModeByPeg: { peggedEUR: "cached" }, consecutiveFallbackRuns: 4,
+      }),
     });
     expect(body.status).toBe("degraded");
     expect(body.caches["fx-rates"]).toMatchObject({ mode: "cached-fallback", sourceStatus: "degraded" });
@@ -1120,10 +1102,7 @@ describe("handleHealth", () => {
   ] as const)("%s", async (_name, circuitKeys, expectedStatus) => {
     const now = nowSec();
     const db = makeHealthyHealthDb(now, {
-      extras: [{
-        match: "key >= 'circuit:' AND key < 'circuit;'",
-        rows: circuitKeys.map((key, idx) => ({ key, value: openCircuitValue(now - 600 + idx * 60) })),
-      }],
+      extras: [queryRows("key >= 'circuit:' AND key < 'circuit;'", circuitKeys.map((key, idx) => ({ key, value: openCircuitValue(now - 600 + idx * 60) })))],
     });
 
     const body = await healthBody(db);
@@ -1147,13 +1126,10 @@ describe("handleHealth", () => {
   it("filters stale removed live-reserve circuit keys from the health payload", async () => {
     const now = nowSec();
     const db = makeHealthyHealthDb(now, {
-      extras: [{
-        match: "key >= 'circuit:' AND key < 'circuit;'",
-        rows: [
+      extras: [queryRows("key >= 'circuit:' AND key < 'circuit;'", [
           { key: "circuit:live-reserves:pmusd-precious-metals", value: openCircuitValue(now - 600) },
           { key: "circuit:live-reserves:ethena", value: openCircuitValue(now - 600) },
-        ],
-      }],
+        ])],
     });
 
     const { circuits } = await healthBody(db);

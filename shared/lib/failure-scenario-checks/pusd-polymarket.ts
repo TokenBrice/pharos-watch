@@ -1,7 +1,20 @@
 import { keccak256, parseAbi, parseAbiItem, toHex, zeroAddress, zeroHash } from "viem";
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import {
+  compareEvidence,
+  memoizeRead,
+  paginateScenarioSafeModules,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
+  requireScenarioChain,
+  requireScenarioStorageWord,
+  scenarioDocumentWatch,
+  scenarioRecordedFigure,
+  scenarioSourceAddress,
+  scenarioSourceBlock,
+} from "./context";
 
 // Every check reads the current pin and compares it with values recorded in the
 // record or reviewed here at Ethereum 26,521,560 / Polygon 98,172,400, so no
@@ -11,7 +24,6 @@ const POLYGON = 137;
 const implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const guardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
 const singletonSlot = toHex(0n, { size: 32 });
-const sentinel = "0x0000000000000000000000000000000000000001";
 const managerRole = keccak256(toHex("MANAGER_ROLE"));
 // Solady OwnableRoles bits: ADMIN_ROLE (_ROLE_0) on the ramps and adapters, WRAPPER_ROLE (_ROLE_1) on pUSD.
 const exitAdminRole = 1n;
@@ -97,61 +109,24 @@ function address(context: ScenarioCheckContext, sourceId: string): Address {
   return scenarioSourceAddress(context.record, sourceId).toLowerCase() as Address;
 }
 
-function keyFigure(context: ScenarioCheckContext, label: string): string {
-  const value = context.record.keyFigures.find((entry) => entry.label === label)?.value;
-  if (!value) throw new Error(`Recorded key figure "${label}" is missing`);
-  return value;
-}
-
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string) {
-  return { verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" as const : "changed" as const, observed, recorded, reason };
-}
-
-async function codeSize(context: ScenarioCheckContext, chainId: number, target: Address): Promise<number> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  // viem represents an eth_getCode result of 0x as undefined; RPC errors throw.
-  const code = await client.getBytecode({ address: target, blockNumber });
-  return code ? (code.length - 2) / 2 : 0;
-}
-
-async function codeHash(context: ScenarioCheckContext, chainId: number, target: Address): Promise<string> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  const code = await client.getBytecode({ address: target, blockNumber });
-  if (!code || code === "0x") throw new Error(`No contract code at ${target} on chain ${chainId}`);
-  return keccak256(code);
-}
-
-async function storedAddress(context: ScenarioCheckContext, chainId: number, target: Address, slot: Hex): Promise<string> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  const value = await client.getStorageAt({ address: target, slot, blockNumber });
-  if (!value || value.length !== 66) throw new Error(`Unavailable storage word at ${target}, slot ${slot}`);
-  return `0x${value.slice(-40)}`.toLowerCase();
-}
-
 function safeState(context: ScenarioCheckContext, chainId: number, safe: Address) {
   const { blockNumber } = requireScenarioChain(context, chainId);
   return memoizeRead(context, `pusd-safe:${chainId}:${blockNumber}:${safe}`, async () => {
     const { client } = requireScenarioChain(context, chainId);
     const threshold = await client.readContract({ address: safe, abi, functionName: "getThreshold", blockNumber });
+    if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} returned invalid threshold ${threshold}`);
     const owners = await client.readContract({ address: safe, abi, functionName: "getOwners", blockNumber });
-    const guard = await client.getStorageAt({ address: safe, slot: guardSlot, blockNumber });
-    if (!guard || guard.length !== 66) throw new Error(`Safe guard storage unavailable at ${safe}`);
-    const modules: string[] = [];
-    let cursor: Address = sentinel;
-    const seen = new Set<string>();
-    do {
-      if (seen.has(cursor.toLowerCase())) throw new Error(`Safe module pagination cycles at ${safe}`);
-      seen.add(cursor.toLowerCase());
-      const [page, next] = await client.readContract({ address: safe, abi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber });
-      modules.push(...page.map((module) => module.toLowerCase()));
-      cursor = next;
-    } while (cursor.toLowerCase() !== sentinel);
+    const guard = await requireScenarioStorageWord(context, chainId, safe, guardSlot, blockNumber);
+    const modules = await paginateScenarioSafeModules(
+      (cursor) => client.readContract({ address: safe, abi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber }),
+      { cycleMessage: `Safe module pagination cycles at ${safe}` },
+    );
     return {
       threshold: threshold.toString(),
       owners: owners.map((owner) => owner.toLowerCase() as Address).sort(),
       modules: modules.sort(),
-      guard: guard.toLowerCase(),
-      singleton: await storedAddress(context, chainId, safe, singletonSlot),
+      guard,
+      singleton: await readScenarioStoredAddress(context, chainId, safe, singletonSlot, blockNumber),
     };
   });
 }
@@ -166,7 +141,7 @@ async function safeSigners(context: ScenarioCheckContext, chainId: number, sourc
   const state = await safeState(context, chainId, address(context, sourceId));
   const owners: ScenarioCheckValue[] = [];
   for (const owner of state.owners) {
-    const codeBytes = await codeSize(context, chainId, owner);
+    const codeBytes = await readScenarioCodeBytes(context, chainId, owner, blockNumber);
     if (codeBytes === 0) {
       owners.push({ address: owner, codeBytes });
       continue;
@@ -240,20 +215,23 @@ async function exitState(context: ScenarioCheckContext) {
 /** RolesUpdated grants of pUSD's wrapper role to any address outside the reviewed seven, after the Polygon pin. */
 async function newWrapperGrants(context: ScenarioCheckContext): Promise<{ scannedFrom: bigint; scannedTo: bigint; grants: string[] }> {
   const { client, blockNumber } = requireScenarioChain(context, POLYGON);
-  const pin = context.record.sources.find((source) => source.id === "pusd")?.block;
-  if (pin === undefined) throw new Error("Recorded pUSD source has no Polygon pin block; the wrapper census suffix is undefined");
+  const pin = scenarioSourceBlock(context, "pusd");
+  if (blockNumber < pin) {
+    throw new Error(`Pinned Polygon block ${blockNumber} precedes recorded pUSD wrapper census pin ${pin}`);
+  }
   const reviewedHolders = new Set([...exitContracts.map((exit) => address(context, exit.sourceId)), address(context, "onramp")]);
   const grants = new Set<string>();
   // One bounded query per million blocks; a provider that refuses the range makes the check unavailable, never holds.
-  for (let fromBlock = BigInt(pin) + 1n; fromBlock <= blockNumber; fromBlock += 1_000_000n) {
+  for (let fromBlock = pin + 1n; fromBlock <= blockNumber; fromBlock += 1_000_000n) {
     const toBlock = fromBlock + 999_999n < blockNumber ? fromBlock + 999_999n : blockNumber;
     const logs = await client.getLogs({ address: address(context, "pusd"), event: rolesUpdated, fromBlock, toBlock, strict: true });
     for (const log of logs) {
+      if (log.removed) throw new Error(`Reorged RolesUpdated log observed on pUSD at block ${log.blockNumber}`);
       const user = log.args.user.toLowerCase() as Address;
       if ((log.args.roles & wrapperRole) === wrapperRole && !reviewedHolders.has(user)) grants.add(user);
     }
   }
-  return { scannedFrom: BigInt(pin) + 1n, scannedTo: blockNumber, grants: [...grants].sort() };
+  return { scannedFrom: pin + 1n, scannedTo: blockNumber, grants: [...grants].sort() };
 }
 
 const checks: readonly ScenarioCheck[] = [
@@ -265,7 +243,7 @@ const checks: readonly ScenarioCheck[] = [
       const escrow = address(context, "escrow");
       const safeIsAdmin = await client.readContract({ address: escrow, abi, functionName: "hasRole", args: [zeroHash, address(context, "bridge-safe")], blockNumber });
       const managerRoleAdmin = await client.readContract({ address: escrow, abi, functionName: "getRoleAdmin", args: [managerRole], blockNumber });
-      return compare({ safeIsAdmin, managerRoleAdmin: managerRoleAdmin.toLowerCase() }, { safeIsAdmin: true, managerRoleAdmin: zeroHash },
+      return compareEvidence({ safeIsAdmin, managerRoleAdmin: managerRoleAdmin.toLowerCase() }, { safeIsAdmin: true, managerRoleAdmin: zeroHash },
         "If the Safe no longer holds the admin role directly, or MANAGER_ROLE gets a different admin, the immediate grant-and-migrate route no longer exists as recorded.");
     },
   },
@@ -276,8 +254,12 @@ const checks: readonly ScenarioCheck[] = [
       const { client, blockNumber } = requireScenarioChain(context, ETHEREUM);
       const escrow = address(context, "escrow");
       const implementation = (await client.readContract({ address: escrow, abi, functionName: "implementation", blockNumber })).toLowerCase() as Address;
-      return compare(
-        { implementation, proxyCodeHash: await codeHash(context, ETHEREUM, escrow), implementationCodeHash: await codeHash(context, ETHEREUM, implementation) },
+      return compareEvidence(
+        {
+          implementation,
+          proxyCodeHash: await readScenarioCodeHash(context, ETHEREUM, escrow, blockNumber, keccak256),
+          implementationCodeHash: await readScenarioCodeHash(context, ETHEREUM, implementation, blockNumber, keccak256),
+        },
         { implementation: address(context, "predicate-impl"), proxyCodeHash: reviewed.predicateProxyCodeHash, implementationCodeHash: reviewed.predicateImplementationCodeHash },
         "The reviewed implementation exposes a manager-only migrateTokens arbitrary call with no cap. Changed code is drift requiring source review, not proof that a cap now exists.",
       );
@@ -288,7 +270,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "No module or guard on the bridge Safe or the Polymarket Safe",
     async run(context) {
       const none = { modules: [], guard: zeroHash };
-      return compare(
+      return compareEvidence(
         { bridgeSafe: await safeChecks(context, ETHEREUM, "bridge-safe"), polymarketSafe: await safeChecks(context, POLYGON, "pm-safe") },
         { bridgeSafe: none, polymarketSafe: none },
         "A module or guard can add a check the recorded routes do not meet; review whether it closes either route before keeping the record.",
@@ -319,17 +301,17 @@ const checks: readonly ScenarioCheck[] = [
       const { client, blockNumber } = requireScenarioChain(context, POLYGON);
       const vault = address(context, "vault");
       const timelock = address(context, "pm-timelock");
-      const implementation = await storedAddress(context, POLYGON, vault, implementationSlot);
+      const implementation = await readScenarioStoredAddress(context, POLYGON, vault, implementationSlot, blockNumber);
       const holders: Record<string, ScenarioCheckValue> = {};
       for (const [name, role] of [["admin", 0n], ["proposer", 1n], ["executor", 2n], ["canceller", 3n]] as const) {
         holders[name] = (await client.readContract({ address: timelock, abi, functionName: "roleHolders", args: [role], blockNumber })).map((holder) => holder.toLowerCase()).sort();
       }
       const safe = [address(context, "pm-safe")];
-      return compare({
+      return compareEvidence({
         nativeOwner: (await client.readContract({ address: vault, abi, functionName: "getNativeOwner", blockNumber })).toLowerCase(),
         plugins: (await client.readContract({ address: vault, abi, functionName: "getInstalledPlugins", blockNumber })).map((plugin) => plugin.toLowerCase()).sort(),
         implementation,
-        implementationCodeHash: await codeHash(context, POLYGON, implementation as Address),
+        implementationCodeHash: await readScenarioCodeHash(context, POLYGON, implementation, blockNumber, keccak256),
         timelockRoles: holders,
       }, {
         nativeOwner: timelock, plugins: [], implementation: reviewed.vaultImplementation, implementationCodeHash: reviewed.vaultImplementationCodeHash,
@@ -344,7 +326,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const bridge = await safeSigners(context, ETHEREUM, "bridge-safe", reviewed.bridgeSafe);
       const polymarket = await safeSigners(context, POLYGON, "pm-safe", reviewed.polymarketSafe);
-      return compare({ bridgeSafe: bridge.observed, polymarketSafe: polymarket.observed }, { bridgeSafe: bridge.recorded, polymarketSafe: polymarket.recorded },
+      return compareEvidence({ bridgeSafe: bridge.observed, polymarketSafe: polymarket.observed }, { bridgeSafe: bridge.recorded, polymarketSafe: polymarket.recorded },
         "A new threshold or owner count (for example PIP-93's planned 8 of 11), signer rotation or a singleton change leaves the route standing with a different key count; re-pin the record.");
     },
   },
@@ -358,8 +340,8 @@ const checks: readonly ScenarioCheck[] = [
       const safe = address(context, "bridge-safe");
       const role = (name: string) => keccak256(toHex(name));
       const usdc = address(context, "usdc");
-      const usdcImplementation = await storedAddress(context, ETHEREUM, usdc, usdcImplementationSlot);
-      return compare({
+      const usdcImplementation = await readScenarioStoredAddress(context, ETHEREUM, usdc, usdcImplementationSlot, blockNumber);
+      return compareEvidence({
         defaultAdmins: await roleMembers(context, escrow, zeroHash),
         managers: await roleMembers(context, escrow, managerRole),
         escrowProxyOwner: (await client.readContract({ address: escrow, abi, functionName: "proxyOwner", blockNumber })).toLowerCase(),
@@ -368,8 +350,8 @@ const checks: readonly ScenarioCheck[] = [
         safeExecutor: await client.readContract({ address: timelock, abi, functionName: "hasRole", args: [role("EXECUTOR_ROLE"), safe], blockNumber }),
         openExecutor: await client.readContract({ address: timelock, abi, functionName: "hasRole", args: [role("EXECUTOR_ROLE"), zeroAddress], blockNumber }),
         usdcImplementation,
-        usdcImplementationCodeHash: await codeHash(context, ETHEREUM, usdcImplementation as Address),
-        usdcProxyAdmin: await storedAddress(context, ETHEREUM, usdc, usdcAdminSlot),
+        usdcImplementationCodeHash: await readScenarioCodeHash(context, ETHEREUM, usdcImplementation, blockNumber, keccak256),
+        usdcProxyAdmin: await readScenarioStoredAddress(context, ETHEREUM, usdc, usdcAdminSlot, blockNumber),
       }, {
         defaultAdmins: [safe], managers: [address(context, "root-chain-manager")], escrowProxyOwner: timelock,
         minDelay: "0", safeProposer: true, safeExecutor: true, openExecutor: false,
@@ -386,11 +368,11 @@ const checks: readonly ScenarioCheck[] = [
       const token = address(context, "pusd");
       const exits = await exitState(context);
       const census = await newWrapperGrants(context);
-      return compare({
+      return compareEvidence({
         exits: exits.observed,
         newWrapperGrants: census.grants,
         pusdOwner: (await client.readContract({ address: token, abi, functionName: "owner", blockNumber })).toLowerCase(),
-        pusdImplementation: await storedAddress(context, POLYGON, token, implementationSlot),
+        pusdImplementation: await readScenarioStoredAddress(context, POLYGON, token, implementationSlot, blockNumber),
       }, {
         exits: exits.recorded, newWrapperGrants: [],
         pusdOwner: address(context, "pm-timelock"), pusdImplementation: address(context, "pusd-impl"),
@@ -405,7 +387,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Bridge Safe threshold of owners",
     async run(context) {
       const state = await safeState(context, ETHEREUM, address(context, "bridge-safe"));
-      return compare(`${state.threshold} of ${state.owners.length}`, keyFigure(context, "Bridge Safe keys that empty the escrow"));
+      return compareEvidence(`${state.threshold} of ${state.owners.length}`, scenarioRecordedFigure(context, "Bridge Safe keys that empty the escrow"));
     },
   },
   {
@@ -416,7 +398,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context, ETHEREUM);
       const balance = await client.readContract({ address: address(context, "usdc"), abi, functionName: "balanceOf", args: [address(context, "escrow")], blockNumber });
-      return compare(`${(Number(balance) / 1e12).toFixed(1)}M USDC`, keyFigure(context, "USDC in the escrow behind USDC.e"), `Raw balance ${balance.toString()} (6 decimals).`);
+      return compareEvidence(`${(Number(balance) / 1e12).toFixed(1)}M USDC`, scenarioRecordedFigure(context, "USDC in the escrow behind USDC.e"), `Raw balance ${balance.toString()} (6 decimals).`);
     },
   },
   {
@@ -427,7 +409,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { usdce, native } = await vaultBalances(context);
       const share = Number((usdce * 10n ** 10n) / (usdce + native)) / 1e8;
-      return compare(`${share.toFixed(4)}%`, keyFigure(context, "pUSD vault held as bridged USDC.e"), `USDC.e ${usdce.toString()}, native USDC ${native.toString()} (6 decimals).`);
+      return compareEvidence(`${share.toFixed(4)}%`, scenarioRecordedFigure(context, "pUSD vault held as bridged USDC.e"), `USDC.e ${usdce.toString()}, native USDC ${native.toString()} (6 decimals).`);
     },
   },
   {
@@ -439,7 +421,7 @@ const checks: readonly ScenarioCheck[] = [
       const { client, blockNumber } = requireScenarioChain(context, POLYGON);
       const state = await safeState(context, POLYGON, address(context, "pm-safe"));
       const delay = await client.readContract({ address: address(context, "pm-timelock"), abi, functionName: "minDelay", blockNumber });
-      return compare(`${state.threshold} of ${state.owners.length}, ${Number(delay) / 3600} hours`, keyFigure(context, "Polymarket keys and wait to empty the vault"));
+      return compareEvidence(`${state.threshold} of ${state.owners.length}, ${Number(delay) / 3600} hours`, scenarioRecordedFigure(context, "Polymarket keys and wait to empty the vault"));
     },
   },
 ];

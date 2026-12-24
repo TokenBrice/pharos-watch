@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "XMD is minted/redeemed 1:1 by users depositing whitelisted reserve stablecoins into the xmd.treasury smart contract on XPR Network (Antelope). On-chain reads on 2026-07-20 via the public XPR Network API resolved the full authority chain: the token contract xmd.token names xmd.treasury as issuer, and both contracts' owner permission resolves to swapscold, a 2-of-4 Antelope account multisig of Metallicus operator accounts. Basket composition is governed on-chain by the xmd.treasury settoken/removetoken/setglobals actions under that same authority; no separate MTL token-holder governor contract appears in the permission chain.",
+    "summary": "XMD is minted/redeemed 1:1 by users depositing whitelisted reserve stablecoins into the xmd.treasury smart contract on XPR Network (Antelope). On-chain reads on 2026-07-20 via the public XPR Network API resolved the full authority chain: the token contract xmd.token names xmd.treasury as issuer, and both contracts' owner permission resolves to swapscold, a 2-of-4 Antelope account multisig of Metallicus operator accounts. Basket composition is governed on-chain by the xmd.treasury settoken/removetoken/setglobals actions under that same authority; no separate MTL token-holder governor contract appears in the permission chain. The separate Ethereum contract 0xa6707a8a00e94d1834ccda2856c9cf948941078d is administered by one externally owned account, 0xa31282a32ea557eea738a392e433fdc5898abe00, that can upgrade it without a delay. It held 328 XMD at Ethereum block 26689572 on 2026-12-23 and has no power over XPR Network supply, so it is not listed as a control below.",
     "controls": [
       {
         "label": "swapscold 2-of-4 Metallicus operator permission",
@@ -46,7 +46,7 @@
         "evidence": "On-chain reads 2026-07-20 via the XPR Network Antelope API: the xmd.token stat table names xmd.treasury as the XMD issuer with supply 2,552,733.883527 XMD and max_supply 0 (no hard cap); xmd.treasury last_code_update 2023-03-25. The contract mints XMD against user deposits of whitelisted basket stablecoins (tokens table: MPD, XPAX, XUSDC, XPYUSD, each mint/redeem-enabled with composition caps) and burns on redemption; active permission is the contract's own eosio.code, owner permission is swapscold (2-of-4 Metallicus multisig). Supply tracks user deposits 1:1 rather than discretionary issuer minting.",
         "chain": "xpr-network",
         "address": "xmd.treasury",
-        "capDescription": "XMD mint is bounded by user deposits of whitelisted basket stablecoins and the per-asset maxTreasuryPercent composition caps in the xmd.treasury tokens table (MPD 2%, XPAX 15%, XUSDC 60%, XPYUSD 15%); the contract cannot change those caps itself, only its swapscold owner can via settoken.",
+        "capDescription": "XMD mint on XPR Network is bounded by deposits of the listed basket tokens. The tokens table also carries maxTreasuryPercent and minSupply settings that swapscold can change via settoken; the percentage limits do not currently cap the mix (XUSDC is above 95% against a 60% setting).",
         "modulesOrGuardsStatus": "not-applicable",
         "observedAt": "2026-07-20",
         "failureDomainKeys": [
@@ -66,12 +66,38 @@
             "url": "https://help.xprnetwork.org/hc/en-us/articles/11560121183383-How-do-I-mint-Metal-Dollar-XMD"
           }
         ]
+      },
+      {
+        "label": "xmd.treasury security permission (swapscold@security)",
+        "role": "other",
+        "authorityType": "multisig",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "evidence": "XPR Network API reads at block 420582839 on 2026-12-23: the xmd.treasury security permission resolves to swapscold@security, threshold 1 over six accounts (glenn, metalcfo, metalcs, metaldev1, sgyurov, swapsledger3), and is linked to setglobals. Any one of them can pause minting and redemption or set the fee account and minimum oracle price. The permission cannot mint beyond reserves or change contract code.",
+        "chain": "xpr-network",
+        "address": "swapscold@security",
+        "threshold": 1,
+        "signerCount": 6,
+        "observedAt": "2026-12-23",
+        "observedBlock": 420582839,
+        "sources": [
+          {
+            "label": "XPR Network explorer - xmd.treasury",
+            "url": "https://explorer.xprnetwork.org/account/xmd.treasury"
+          },
+          {
+            "label": "XPR Network explorer - swapscold",
+            "url": "https://explorer.xprnetwork.org/account/swapscold"
+          }
+        ]
       }
     ],
     "upgradeability": {
       "model": "custom",
       "adminAddresses": [
-        "swapscold"
+        "swapscold",
+        "0xa31282a32ea557eea738a392e433fdc5898abe00"
       ],
       "canChangeMintLogic": true,
       "controlRef": "swapscold 2-of-4 Metallicus operator permission",
@@ -91,7 +117,7 @@
     "reconciliation": "continuous",
     "supervision": "none",
     "review": {
-      "evidence": "Metallicus/XPR Network docs and coverage describe XMD as a reserve-backed stablecoin index treasury: users mint/redeem 1:1 against a basket of fiat-backed stablecoins (USDC, PYUSD, XPAX, MPD). The previously blocking gap, the lack of a readable XPR Network RPC, is resolved: the public Antelope API (proton.eosusa.io, chain_id 384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0) was read on 2026-07-20 at head block ~393650362. Findings: (1) xmd.token stat table names issuer xmd.treasury, supply 2,552,733.883527 XMD, max_supply 0; (2) xmd.treasury tokens table lists the whitelist (MPD 2%, XPAX 15%, XUSDC 60%, XPYUSD 15% maxTreasuryPercent, mintFee/redemptionFee 0, isPaused 0) and its ABI exposes only settoken/removetoken/setglobals; (3) both xmd.token and xmd.treasury resolve their owner permission to swapscold, threshold 2 over metalcfo, swapsledger2, swapsledger3, swapsledger4, a 2-of-4 Metallicus operator multisig; (4) no MTL token-holder governor contract exists in the executable permission chain. All mint-critical authorities are now enumerated on-chain; no unilateral Metallicus mint path beyond the 2-of-4 multisig was found. Economic-posture fields reviewed 2026-08-15: the self-controlled Metallicus multisig can change basket parameters and mint logic without a timelock, while on-chain treasury balances reconcile continuously to supply and no independent attestor or named supervisor applies.", 
+      "evidence": "Metallicus/XPR Network docs and coverage describe XMD as a reserve-backed stablecoin index treasury: users mint/redeem 1:1 against a basket of fiat-backed stablecoins (USDC, PYUSD, XPAX, MPD). The previously blocking gap, the lack of a readable XPR Network RPC, is resolved: the public Antelope API (proton.eosusa.io, chain_id 384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0) was read on 2026-07-20 at head block ~393650362. Findings: (1) xmd.token stat table names issuer xmd.treasury, supply 2,552,733.883527 XMD, max_supply 0; (2) xmd.treasury tokens table lists the whitelist (MPD 2%, XPAX 15%, XUSDC 60%, XPYUSD 15% maxTreasuryPercent, mintFee/redemptionFee 0, isPaused 0) and its ABI exposes only settoken/removetoken/setglobals; (3) both xmd.token and xmd.treasury resolve their owner permission to swapscold, threshold 2 over metalcfo, swapsledger2, swapsledger3, swapsledger4, a 2-of-4 Metallicus operator multisig; (4) no MTL token-holder governor contract exists in the executable permission chain. All mint-critical authorities on XPR Network were enumerated on-chain, and no unilateral Metallicus mint path beyond the 2-of-4 multisig was found there. The later Ethereum deployment is administered by a single externally owned account. Economic-posture fields reviewed 2026-08-15: the self-controlled Metallicus multisig can change basket parameters and mint logic without a timelock, while on-chain treasury balances reconcile continuously to supply and no independent attestor or named supervisor applies.",
       "reviewer": "P2 mint-free cohort; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15",
       "sources": [

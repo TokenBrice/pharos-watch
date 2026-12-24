@@ -9,7 +9,7 @@
     "governance": "centralized"
   },
   "collateral": "U.S. government money market fund shares, U.S. dollar deposits, and other cash equivalents held for USD1 holders by BitGo Bank & Trust, N.A.",
-  "pegMechanism": "Direct 1:1 mint and redemption through BitGo Bank & Trust, N.A.; direct redemption is restricted to registered clients in Good Standing, while holders without a BitGo account rely on secondary markets",
+  "pegMechanism": "Direct 1:1 mint and redemption through BitGo Bank & Trust, N.A., less a standard 30 bps redemption fee since December 21, 2026; direct redemption is restricted to registered clients in Good Standing, while holders without a BitGo account rely on secondary markets",
   "mechanismArchetype": "fiat-cash",
   "llamaId": "262",
   "detailProvider": "defillama",
@@ -146,7 +146,7 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com",
+      "fallbackRpcUrl": "https://eth.drpc.org",
       "liabilityScope": {
         "basis": "issuer-native-supply",
         "reviewedAt": "2026-10-01",

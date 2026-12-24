@@ -1,3 +1,4 @@
+import { buildDewsStablecoinIdsDigest } from "../../dews-publication-pointer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinData } from "@shared/types/supply";
 import { buildDewsScoringResult } from "../scoring";
@@ -11,9 +12,9 @@ function stressRow(stablecoinId: string, payload: unknown, band: string, compute
   return { stablecoin_id: stablecoinId, signals_json: JSON.stringify(payload), band, computed_at: computedAt };
 }
 
-function publishedPointer(publishedAt: number) {
+function publishedPointer(publishedAt: number, ids: string[]) {
   return {
-    value: JSON.stringify({ updatedAt: publishedAt, source: "compute-dews", publishStatus: "published" }),
+    value: JSON.stringify({ updatedAt: publishedAt, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: ids.length, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(ids) }),
     updated_at: publishedAt,
   };
 }
@@ -34,20 +35,16 @@ function mockDbWithPrevRows(
     contract_address: string | null;
     timestamp: number;
   }> = [],
-  latestRows: ReturnType<typeof stressRow>[] = [],
-  publishedGeneration: number | null = 1_700_000_000,
+  publishedGeneration: number | null = prevRows[0]?.computed_at ?? null,
 ): D1Database {
-  const pointerRow = publishedGeneration == null ? null : publishedPointer(publishedGeneration);
+  const pointerRow = publishedGeneration == null ? null : publishedPointer(publishedGeneration, prevRows.filter(row => row.computed_at === publishedGeneration).map(row => row.stablecoin_id));
   const filterByCutoff = <T extends { computed_at: number }>(rows: T[], binds: unknown[]): T[] => {
     const cutoff = typeof binds[0] === "number" ? binds[0] : null;
-    return cutoff == null ? rows : rows.filter((row) => row.computed_at <= cutoff);
+    return cutoff == null ? rows : rows.filter((row) => row.computed_at === cutoff);
   };
   const stmt = (sql: string, binds: unknown[] = []) => {
     const all = async <T>() => {
-      if (sql.includes("FROM stress_signals_latest")) {
-        return { results: filterByCutoff(latestRows, binds) as unknown as T[] };
-      }
-      if (sql.includes("FROM stress_signals s")) {
+      if (sql.includes("FROM stress_signal_publication_rows")) {
         return { results: filterByCutoff(prevRows, binds) as unknown as T[] };
       }
       if (sql.includes("FROM blacklist_events")) {
@@ -169,27 +166,6 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
     expect(Number.isFinite(result?.score ?? Number.NaN)).toBe(true);
   });
 
-  it("prefers newer latest-table rows while keeping legacy-only rows", async () => {
-    const latestPayload = { signals: { supply: { value: 8, available: true } } };
-    const legacyPayload = { signals: { supply: { value: 3, available: true } } };
-    const db = mockDbWithPrevRows(
-      [
-        stressRow("usdt-tether", legacyPayload, "CALM", nowSec - 900),
-        stressRow("usdc-circle", legacyPayload, "CALM", nowSec - 700),
-      ],
-      undefined,
-      [],
-      [
-        stressRow("usdt-tether", latestPayload, "WARNING", nowSec - 300),
-      ],
-    );
-
-    const sourceState = await loadSources(db);
-
-    expect(sourceState.previousSignals.prevSignals.get("usdt-tether")?.signals.supply).toEqual({ value: 8, available: true });
-    expect(sourceState.previousSignals.prevSignals.get("usdc-circle")?.signals.supply).toEqual({ value: 3, available: true });
-  });
-
   it("ignores previous stress rows newer than the published DEWS generation", async () => {
     const publishedAt = nowSec - 600;
     const latestPayload = { signals: { supply: { value: 8, available: true } } };
@@ -197,12 +173,10 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
     const db = mockDbWithPrevRows(
       [
         stressRow("usdt-tether", legacyPayload, "CALM", publishedAt),
+        stressRow("usdt-tether", latestPayload, "WARNING", publishedAt + 300),
       ],
       undefined,
       [],
-      [
-        stressRow("usdt-tether", latestPayload, "WARNING", publishedAt + 300),
-      ],
       publishedAt,
     );
 
@@ -330,8 +304,7 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
       if (sql.includes("pharos:dews:yield-rankings-cache")) return "cache:yield-rankings";
       if (sql.includes("FROM cache WHERE key = ?")) return `cache:${String(binds[0])}`;
       if (sql.includes("FROM stability_index_samples")) return "latest-psi-score";
-      if (sql.includes("FROM stress_signals_latest")) return "previous-stress-latest";
-      if (sql.includes("FROM stress_signals s")) return "previous-stress-legacy";
+      if (sql.includes("FROM stress_signal_publication_rows")) return "previous-stress-legacy";
       return sql.replace(/\s+/g, " ").trim();
     };
 
@@ -367,7 +340,7 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
       wake?.();
     });
 
-    const failedReads = /^(dex-liquidity(?:-history)?|dex-prices|blacklist-events|previous-stress-latest|mint-burn-24h|yield-warnings|cache:yield-rankings|latest-psi-score)$/;
+    const failedReads = /^(dex-liquidity(?:-history)?|dex-prices|blacklist-events|mint-burn-24h|yield-warnings|cache:yield-rankings|latest-psi-score)$/;
     while (!settled) {
       if (pending.length === 0) {
         await new Promise<void>((resolve) => { wake = resolve; });
@@ -384,7 +357,7 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
           }] });
         } else if (call.label === "cache:dews:published-generation") {
           call.resolve({
-            value: JSON.stringify({ updatedAt: nowSec - 600, source: "compute-dews", publishStatus: "published" }),
+            value: JSON.stringify({ updatedAt: nowSec - 600, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdc-circle"]) }),
             updated_at: nowSec - 600,
           });
         } else {
@@ -404,7 +377,7 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
     expect(reversed.state.blacklist.blacklistSourceOk).toBe(false);
     expect(reversed.failures).toEqual([
       "dex-liquidity", "dex-prices", "dex-liquidity-history", "blacklist-events",
-      "stress-signals-latest", "mint-burn-hourly", "yield-data", "yield-rankings", "stability-index-samples",
+      "mint-burn-hourly", "yield-data", "yield-rankings", "stability-index-samples",
     ]);
     expect(Object.keys(reversed.state.sourceCoverage)).toEqual([
       "dexLiquidity", "dexLiquidityFreshRows", "dexLiquidityStaleRows", "dexPrices",

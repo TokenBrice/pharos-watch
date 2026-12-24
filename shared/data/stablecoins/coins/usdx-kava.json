@@ -10,7 +10,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Kava CDP collateral and protocol liquidity backing the legacy USDX debt token",
+  "collateral": "Kava CDP collateral securing open USDX positions; part of supply is uncovered debt left by past liquidations",
   "pegMechanism": "Kava Mint CDPs issued USDX against crypto collateral; governance zeroed the CDP debt limits, ending new issuance. The $1 repayment credit applies to borrowers repaying Mint debt, not a general holder right to redeem USDX for a dollar; prices may differ",
   "mechanismArchetype": "cdp",
   "mechanismArchetypeReview": {
@@ -100,6 +100,22 @@
         {
           "label": "Mintscan: Kava Proposal 222",
           "url": "https://www.mintscan.io/kava/proposals/222"
+        }
+      ]
+    },
+    {
+      "type": "warning",
+      "title": "Part of USDX supply has no collateral behind it",
+      "message": "On December 23, 2026, about 2.42 million of 7.71 million USDX (31%) was debt left by past liquidations with no collateral behind it. Kava starts auctions to cover such debt only above 100 million USDX, more than the whole supply.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Kava: CDP parameters",
+          "url": "https://api.data.kava.io/kava/cdp/v1beta1/params"
+        },
+        {
+          "label": "Kava: USDX principal by collateral",
+          "url": "https://api.data.kava.io/kava/cdp/v1beta1/totalPrincipal"
         }
       ]
     }

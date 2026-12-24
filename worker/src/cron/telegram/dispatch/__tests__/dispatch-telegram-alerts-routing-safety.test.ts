@@ -1,3 +1,4 @@
+import { buildDewsStablecoinIdsDigest } from "../../../../lib/dews-publication-pointer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanupDispatchTelegramAlertsTest,
@@ -59,7 +60,11 @@ function createDispatchHarness() {
     seed(input);
     if (input.dews?.length) {
       const computedAt = Math.max(...input.dews.map((row) => row.computedAt ?? nowS()));
+      harness.sqlite.prepare(`INSERT OR REPLACE INTO stress_signal_publication_rows (stablecoin_id, computed_at, score, band, signals_json)
+        SELECT stablecoin_id, computed_at, score, band, signals_json FROM stress_signals WHERE computed_at = ?`).run(computedAt);
+      const ids = harness.sqlite.prepare("SELECT stablecoin_id FROM stress_signal_publication_rows WHERE computed_at = ?").all(computedAt).map(row => String(row.stablecoin_id));
       harness.cache("dews:published-generation", {
+        coverageVersion: 2, expectedRowCount: ids.length, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(ids),
         updatedAt: computedAt,
         source: "compute-dews",
         publishStatus: "published",
@@ -254,8 +259,8 @@ describe("dispatchTelegramAlerts", () => {
     queueBroadcastRow(harness, now);
     const { result, metadata } = await dispatchWithMetadata(harness);
 
-    expect(result).toMatchObject({ status: "degraded", error: expect.stringContaining("fanout:") });
-    expect(metadata).toMatchObject({ messagesSent: 1, deliveryV2: { planningErrors: [expect.stringMatching(/^fanout:/)] } });
+    expect(result).toMatchObject({ status: "degraded", error: expect.stringContaining("fanout-page-failed") });
+    expect(metadata).toMatchObject({ messagesSent: 1, deliveryV2: { planningErrors: [] } });
     expectSentOnlyTo("12345");
   });
 
@@ -1072,57 +1077,51 @@ describe("dispatchTelegramAlerts", () => {
     ).toEqual({ count: 0 });
   });
 
-  it("emits worsening depeg alerts when the configured bps step is crossed", async () => {
+  it.each([
+    ["emits worsening depeg alerts when the configured bps step is crossed", {
+      deviationBps: 120, price: 0.988,
+      event: { peakDeviationBps: 260, startPrice: 0.974 },
+      global: false,
+      checkDelivery: () => {
+        expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened");
+      },
+    }],
+    ["renders the active depeg peak price when a worsening event moved far past its opening price", {
+      deviationBps: 3800, price: 0.62,
+      event: { peakDeviationBps: -5940, startPrice: 0.9884, peakPrice: 0.406 },
+      global: false,
+      checkDelivery: () => {
+        expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened to 59.4% below $1.00 ($0.4060)");
+        expect(telegramDeliveryTranscript[0]?.html).toContain("Was 38.0% at the previous check");
+        expect(telegramDeliveryTranscript[0]?.html).not.toContain("$0.9884");
+      },
+    }],
+    ["emits global worsening depeg alerts when the configured global bps step is crossed", {
+      deviationBps: 120, price: 0.988,
+      event: { peakDeviationBps: 260, startPrice: 0.974 },
+      global: true,
+      checkDelivery: () => {
+        expect(telegramDeliveryTranscript).toEqual([
+          expect.objectContaining({ chatId: "global-123", html: expect.stringContaining("depeg deepened") }),
+        ]);
+      },
+    }],
+  ] as const)("%s", async (_title, { deviationBps, price, event, global, checkDelivery }) => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
-      depeg: {
-        [USDC]: {
-          stablecoinId: USDC,
-          symbol: "USDC",
-          direction: "below",
-          deviationBps: 120,
-          price: 0.988,
-          pegReference: 1,
-        },
-      },
+      depeg: { [USDC]: { stablecoinId: USDC, symbol: "USDC", direction: "below", deviationBps, price, pegReference: 1 } },
     });
-    harness.seed({
-      depegs: [{ stablecoinId: USDC, peakDeviationBps: 260, startPrice: 0.974 }],
-      subscribers: [{ chatId: "12345" }],
-      subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true }, depegWorseningBpsStep: 100 }],
-    });
+    const subscriber = global
+      ? { subscribers: [{ chatId: "global-123", global: { depeg: true }, globalDepegWorseningBpsStep: 100 }] }
+      : {
+          subscribers: [{ chatId: "12345" }],
+          subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true }, depegWorseningBpsStep: 100 }],
+        };
+    harness.seed({ depegs: [{ stablecoinId: USDC, ...event }], ...subscriber });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata.eventsDetected.depegWorsening).toBe(1);
-    expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened");
-  });
-
-  it("renders the active depeg peak price when a worsening event moved far past its opening price", async () => {
-    const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, {
-      depeg: {
-        [USDC]: {
-          stablecoinId: USDC,
-          symbol: "USDC",
-          direction: "below",
-          deviationBps: 3800,
-          price: 0.62,
-          pegReference: 1,
-        },
-      },
-    });
-    harness.seed({
-      depegs: [{ stablecoinId: USDC, peakDeviationBps: -5940, startPrice: 0.9884, peakPrice: 0.406 }],
-      subscribers: [{ chatId: "12345" }],
-      subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true }, depegWorseningBpsStep: 100 }],
-    });
-
-    const metadata = await dispatchMetadata(harness);
-
-    expect(metadata.eventsDetected.depegWorsening).toBe(1);
-    expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened to 59.4% below $1.00 ($0.4060)");
-    expect(telegramDeliveryTranscript[0]?.html).toContain("Was 38.0% at the previous check");
-    expect(telegramDeliveryTranscript[0]?.html).not.toContain("$0.9884");
+    checkDelivery();
   });
 
   it("does not call an unalerted intermediate peak the chat's last alert", async () => {
@@ -1191,32 +1190,6 @@ describe("dispatchTelegramAlerts", () => {
     expect(metadata).toMatchObject({ eventsDetected: { depegTriggered: 1 }, messagesSent: 1, subscribersNotified: 1 });
     expect(telegramDeliveryTranscript).toEqual([
       expect.objectContaining({ chatId: "global-123", html: expect.stringContaining("2.6% below $1.00") }),
-    ]);
-  });
-
-  it("emits global worsening depeg alerts when the configured global bps step is crossed", async () => {
-    const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, {
-      depeg: {
-        [USDC]: {
-          stablecoinId: USDC,
-          symbol: "USDC",
-          direction: "below",
-          deviationBps: 120,
-          price: 0.988,
-          pegReference: 1,
-        },
-      },
-    });
-    harness.seed({
-      depegs: [{ stablecoinId: USDC, peakDeviationBps: 260, startPrice: 0.974 }],
-      subscribers: [{ chatId: "global-123", global: { depeg: true }, globalDepegWorseningBpsStep: 100 }],
-    });
-    const metadata = await dispatchMetadata(harness);
-
-    expect(metadata.eventsDetected.depegWorsening).toBe(1);
-    expect(telegramDeliveryTranscript).toEqual([
-      expect.objectContaining({ chatId: "global-123", html: expect.stringContaining("depeg deepened") }),
     ]);
   });
 
@@ -1427,7 +1400,7 @@ describe("dispatchTelegramAlerts", () => {
     expect(harness.sqlite.prepare("SELECT state FROM telegram_jobs WHERE kind = 'broadcast'").get())
       .toEqual({ state: sent ? "done" : "planning" });
     expect(mockRunTelegramRollupStep).toHaveBeenCalledTimes(1);
-    expect(mockRecordOutcome.mock.calls).toEqual([[harness.db, CIRCUIT_SOURCE.TELEGRAM_API, true]]);
+    expect(mockRecordOutcome.mock.calls).toEqual(sent ? [[harness.db, CIRCUIT_SOURCE.TELEGRAM_API, true]] : []);
     expect(telegramDeliveryTranscript).toEqual(sent ? [expect.objectContaining({ chatId: "12345" })] : []);
   });
 
@@ -1449,7 +1422,7 @@ describe("dispatchTelegramAlerts", () => {
     expect(readCacheValue(harness.sqlite, "alert:dews-snapshot")).toBeNull();
     expect(readCacheValue(harness.sqlite, "alert:reserve-observed-snapshot")).not.toBeNull();
     expect(harness.sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_jobs").get()).toEqual({ count: 0 });
-    expect(mockRecordOutcome).toHaveBeenCalledTimes(1);
+    expect(mockRecordOutcome).not.toHaveBeenCalled();
   });
 
   it("uses the eventless fast path without fan-out when snapshots are healthy and unchanged", async () => {
@@ -1510,7 +1483,6 @@ describe("dispatchTelegramAlerts", () => {
       // ALERT was the observed and alerted band; WATCH is an unsent de-escalation.
       for (const key of ["alert:dews-snapshot", "alert:dews-alertable-snapshot"])
         harness.cache(key, { [USDC]: "ALERT" }, now - 60);
-      harness.cache("dews:published-generation", { updatedAt: now, source: "compute-dews", publishStatus: "published" }, now);
     }
     const dewsBaseline = (harness: DispatchHarness) =>
       JSON.parse(String(readCacheValue(harness.sqlite, "alert:dews-snapshot")));
@@ -1518,7 +1490,7 @@ describe("dispatchTelegramAlerts", () => {
       harness.sqlite.prepare("SELECT kind, stablecoin_id FROM telegram_change_log WHERE kind = 'dews'").all();
 
     it("keeps an eventless DEWS de-escalation and its baseline across a failed change-log write", async () => {
-      const harness = createBaseDispatchHarness();
+      const harness = createDispatchHarness();
       seedDewsDeescalation(harness);
       harness.sqlite.exec(
         "CREATE TRIGGER fail_change_log BEFORE INSERT ON telegram_change_log BEGIN SELECT RAISE(ABORT, 'change log unavailable'); END",
@@ -1546,7 +1518,7 @@ describe("dispatchTelegramAlerts", () => {
 
     it("rolls back the whole batch when a later statement fails, and still drains queued rows", async () => {
       const now = nowS();
-      const harness = createBaseDispatchHarness();
+      const harness = createDispatchHarness();
       seedDewsDeescalation(harness);
       seedActiveChats(harness, now, "12345");
       seedQueuedDelivery(harness);
@@ -1564,7 +1536,7 @@ describe("dispatchTelegramAlerts", () => {
     });
 
     it("keeps a committed but unacknowledged batch: no duplicate transition on recovery", async () => {
-      const harness = createBaseDispatchHarness();
+      const harness = createDispatchHarness();
       seedDewsDeescalation(harness);
       let loseAck = true;
       const lossy = new Proxy(harness.db, {

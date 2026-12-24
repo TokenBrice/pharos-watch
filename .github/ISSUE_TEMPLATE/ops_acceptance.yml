@@ -1,0 +1,52 @@
+name: Operator Acceptance
+description: Ask the Operator one stablecoin-domain question, with options, a default if silent and local preview proof.
+title: "[Operator] "
+labels: ["ops:decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write for a stablecoin domain expert who does not read code: no repo paths, JSON diffs, lane names or CI jargon. One decision per issue.
+        Engineering, CI and test-budget calls go to cross-model agent review, not here. This issue is public: no credentials, partner or commercial detail.
+  - type: textarea
+    id: question
+    attributes:
+      label: Domain question
+      description: The choice in plain words, with the evidence the Operator needs to decide inside the question.
+      placeholder: Should Pharos count the issuer's new attestation as reserve evidence for this coin's Safety Score?
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options and default if silent
+      description: Mutually exclusive options, recommended one first, each with what readers would see. Name the default that applies if no answer arrives, and from which date.
+      value: |
+        1. (Recommended) …: what readers would see
+        2. …: what readers would see
+        Default if silent: option 1 from YYYY-MM-DD
+    validations:
+      required: true
+  - type: textarea
+    id: affected
+    attributes:
+      label: Affected coins and pages
+      description: Coins, grades or scores that would move, and the public pages that change. Write `none` when nothing moves.
+      value: |
+        | Coin | Page | Before | After |
+        | --- | --- | --- | --- |
+    validations:
+      required: true
+  - type: textarea
+    id: preview
+    attributes:
+      label: Local preview / visual proof
+      description: "Screenshots or the visual QA contact sheet from the local preview build, before and after. Write `none: no visible change` when readers see nothing new."
+    validations:
+      required: true
+  - type: input
+    id: origin
+    attributes:
+      label: Origin
+      description: The PR, issue or plan that raised the question.
+      placeholder: "PR #N or issue #N"

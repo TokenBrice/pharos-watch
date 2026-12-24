@@ -5,7 +5,7 @@
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
     "headline": "Issuer-controlled native mint budgets and upgrade powers remain economically unbounded; independent issuance reconciliation and supervision are unestablished.",
-    "summary": "XAGm has two genuinely native issuer-liability paths: the Ethereum MToken proxy and the Sui XAGM coin type. Each operator can add local mint budget through a manual budget-receive path, while durable mint execution requires the current four-hour request/execute delay; Ethereum's owner controls delayed UUPS upgrades and Sui's State owner holds the MToken package UpgradeCap. The Ethereum/Sui MTokenMessenger transfer rail is bridge machinery scored only under bridgeRouteRisk.",
+    "summary": "XAGm has two genuinely native issuer-liability paths: the Ethereum MToken proxy and the Sui XAGM coin type. Each operator can add local mint budget through a manual budget-receive path, and operator minting requires the current four-hour request/execute delay; Ethereum's owner controls delayed UUPS upgrades and Sui's State owner holds the MToken package UpgradeCap. The Ethereum/Sui MTokenMessenger transfer rail is bridge machinery scored only under bridgeRouteRisk; on Ethereum its owner can change trusted peers without delay, and inbound bridge messages mint without a mint budget check.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -58,7 +58,8 @@
         "observedAt": "2026-07-15",
         "observedBlock": 25535946,
         "bypassSurfaces": [
-          "ccReceiveMintBudgetManually adds local mint budget without a source-side reserve or global-budget check."
+          "ccReceiveMintBudgetManually adds local mint budget without a source-side reserve or global-budget check.",
+          "The reserve feed that increaseMintBudget checks, 0x20377b5e38e0e992bbdcf3502ec72ded6a5e28ab, is also the fallback feed, and this operator sets its value."
         ],
         "sources": [
           {

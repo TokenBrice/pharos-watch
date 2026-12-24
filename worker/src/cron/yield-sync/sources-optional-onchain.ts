@@ -98,13 +98,12 @@ const CoinGeckoSimplePriceSchema = z.record(z.string(), z.object({ usd: z.number
 
 async function fetchEthCallUint256(
   rpcUrl: string,
-  chain: string,
   to: string,
   data: string,
   signal?: AbortSignal,
 ): Promise<bigint | null> {
   try {
-    return await fetchEvmUint256AtBlock(chain, to, data, "latest", {
+    return await fetchEvmUint256AtBlock("ethereum", to, data, "latest", {
       extraRpcUrls: [rpcUrl],
       signal,
       timeoutMs: 10_000,
@@ -116,7 +115,7 @@ async function fetchEthCallUint256(
       level: "warn",
       event: "eth-call-failed",
       message: "eth_call failed",
-      metadata: { chain, to, data },
+      metadata: { chain: "ethereum", to, data },
       error,
     });
     return null;
@@ -163,6 +162,19 @@ function compoundDailyAprToApy(aprPercent: number): number {
   return (Math.pow(1 + aprFraction / SCRVUSD_DAYS_PER_YEAR, SCRVUSD_DAYS_PER_YEAR) - 1) * 100;
 }
 
+function ethereumReaderUrls(chainRpcs: Map<string, ChainRpcConfig> | undefined, prefix: string, label: string) {
+  const rpc = chainRpcs && getChainRpc(chainRpcs, "ethereum");
+  if (!hasRegistryRpc(rpc)) {
+    logWorkerEvent({
+      scope: "lib", job: "sync-yield-data", level: "warn",
+      event: chainRpcs ? `${prefix}-ethereum-rpc-missing` : `${prefix}-rpcs-missing`,
+      message: chainRpcs ? `No Ethereum RPC configured for ${label}` : `No chain RPCs provided for ${label}`,
+    });
+    return [];
+  }
+  return resolveRpcUrls(rpc, { order: "primary-first" });
+}
+
 export async function fetchBprotocolLqtyOnlySource(
   startSec: number,
   signal?: AbortSignal,
@@ -170,51 +182,19 @@ export async function fetchBprotocolLqtyOnlySource(
   coingeckoApiKey?: string | null,
   prices?: YieldPriceMap,
 ): Promise<ResolvedYield | null> {
-  if (!chainRpcs) {
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-yield-data",
-      level: "warn",
-      event: "bprotocol-rpcs-missing",
-      message: "No chain RPCs provided for B.Protocol LQTY-only source",
-    });
-    return null;
-  }
-  const rpc = getChainRpc(chainRpcs, "ethereum");
-  if (!hasRegistryRpc(rpc)) {
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-yield-data",
-      level: "warn",
-      event: "bprotocol-ethereum-rpc-missing",
-      message: "No Ethereum RPC configured for B.Protocol LQTY-only source",
-    });
-    return null;
-  }
+  const rpcUrls = ethereumReaderUrls(chainRpcs, "bprotocol", "B.Protocol LQTY-only source");
+  if (!rpcUrls.length) return null;
 
   const lqtyPriceUsd = await fetchCoinGeckoUsdPrice(LIQUITY_LQTY_GECKO_ID, signal, coingeckoApiKey);
   if (lqtyPriceUsd == null) return null;
 
   let totalLusdDepositsRaw: bigint | null = null;
   let totalLqtyIssuedRaw: bigint | null = null;
-  const rpcUrls = resolveRpcUrls(rpc, { order: "primary-first" });
 
   for (const rpcUrl of rpcUrls) {
     throwIfAborted(signal);
-    const lusdDeposits = await fetchEthCallUint256(
-      rpcUrl,
-      "ethereum",
-      LIQUITY_STABILITY_POOL,
-      LIQUITY_TOTAL_LUSD_DEPOSITS_SELECTOR,
-      signal,
-    );
-    const lqtyIssued = await fetchEthCallUint256(
-      rpcUrl,
-      "ethereum",
-      LIQUITY_COMMUNITY_ISSUANCE,
-      LIQUITY_TOTAL_LQTY_ISSUED_SELECTOR,
-      signal,
-    );
+    const lusdDeposits = await fetchEthCallUint256(rpcUrl, LIQUITY_STABILITY_POOL, LIQUITY_TOTAL_LUSD_DEPOSITS_SELECTOR, signal);
+    const lqtyIssued = await fetchEthCallUint256(rpcUrl, LIQUITY_COMMUNITY_ISSUANCE, LIQUITY_TOTAL_LQTY_ISSUED_SELECTOR, signal);
     if (lusdDeposits != null && lqtyIssued != null) {
       totalLusdDepositsRaw = lusdDeposits;
       totalLqtyIssuedRaw = lqtyIssued;
@@ -397,60 +377,14 @@ export async function fetchCurveScrvusdCurrentRateSource(
   chainRpcs?: Map<string, ChainRpcConfig>,
   prices?: YieldPriceMap,
 ): Promise<ResolvedYield | null> {
-  if (!chainRpcs) {
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-yield-data",
-      level: "warn",
-      event: "scrvusd-rpcs-missing",
-      message: "No chain RPCs provided for Curve scrvUSD current-rate source",
-    });
-    return null;
-  }
-  const rpc = getChainRpc(chainRpcs, "ethereum");
-  if (!hasRegistryRpc(rpc)) {
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-yield-data",
-      level: "warn",
-      event: "scrvusd-ethereum-rpc-missing",
-      message: "No Ethereum RPC configured for Curve scrvUSD current-rate source",
-    });
-    return null;
-  }
-
-  const rpcUrls = resolveRpcUrls(rpc, { order: "primary-first" });
+  const rpcUrls = ethereumReaderUrls(chainRpcs, "scrvusd", "Curve scrvUSD current-rate source");
 
   for (const rpcUrl of rpcUrls) {
     throwIfAborted(signal);
-    const totalAssetsRaw = await fetchEthCallUint256(
-      rpcUrl,
-      "ethereum",
-      SCRVUSD_VAULT,
-      SCRVUSD_TOTAL_ASSETS_SELECTOR,
-      signal,
-    );
-    const totalSupplyRaw = await fetchEthCallUint256(
-      rpcUrl,
-      "ethereum",
-      SCRVUSD_VAULT,
-      TOTAL_SUPPLY_SELECTOR,
-      signal,
-    );
-    const profitUnlockingRateRaw = await fetchEthCallUint256(
-      rpcUrl,
-      "ethereum",
-      SCRVUSD_VAULT,
-      SCRVUSD_PROFIT_UNLOCKING_RATE_SELECTOR,
-      signal,
-    );
-    const fullProfitUnlockDateRaw = await fetchEthCallUint256(
-      rpcUrl,
-      "ethereum",
-      SCRVUSD_VAULT,
-      SCRVUSD_FULL_PROFIT_UNLOCK_DATE_SELECTOR,
-      signal,
-    );
+    const totalAssetsRaw = await fetchEthCallUint256(rpcUrl, SCRVUSD_VAULT, SCRVUSD_TOTAL_ASSETS_SELECTOR, signal);
+    const totalSupplyRaw = await fetchEthCallUint256(rpcUrl, SCRVUSD_VAULT, TOTAL_SUPPLY_SELECTOR, signal);
+    const profitUnlockingRateRaw = await fetchEthCallUint256(rpcUrl, SCRVUSD_VAULT, SCRVUSD_PROFIT_UNLOCKING_RATE_SELECTOR, signal);
+    const fullProfitUnlockDateRaw = await fetchEthCallUint256(rpcUrl, SCRVUSD_VAULT, SCRVUSD_FULL_PROFIT_UNLOCK_DATE_SELECTOR, signal);
 
     if (
       totalAssetsRaw == null ||

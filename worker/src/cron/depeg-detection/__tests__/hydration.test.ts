@@ -11,7 +11,7 @@ import { MAX_OPEN_DEPEG_EVENTS } from "../../../lib/depeg-threshold-policy";
 import { PSI_ELIGIBLE_META_BY_ID, PSI_HISTORICAL_IDS } from "@shared/lib/psi-eligible";
 import { seedDexEvidence, seedOpenEvent } from "../../__tests__/detect-depegs.test-support";
 import { hydrateDepegDetection } from "../hydration";
-import { loadReopenEscalationCandidate, resolvePromotionEscalationCarryForward } from "../escalation";
+import { OPEN_DEPEG_EVENTS_BASE_SELECT, OPEN_DEPEG_EVENTS_HYDRATION_SELECT, loadReopenEscalationCandidate, resolvePromotionEscalationCarryForward } from "../escalation";
 import { loadFreshFxRates } from "../../sync-stablecoins/shared";
 import { detectDepegEvents } from "../../detect-depegs";
 import { decideDepegAsset } from "../decision-engine";
@@ -242,6 +242,20 @@ describe("hydrateDepegDetection", () => {
     const rec = resolveDirectRecovery({ existing, nativeSignal: deriveDepegSignal(0.999, 1), nativePegPrice: 0.999, primarySignal: deriveDepegSignal(0.193, 0.193)!, primaryPrice: 0.193, recoveryThreshold: 50, primarySupportsRecovery: true, primaryRecoveryContradicted: false });
     await persistDepegCommands(db, [{ type: "close-event", id: existing.id, endedAt: NOW, ...rec! }]);
     expect(qGet(sqlite, "SELECT recovery_price, close_reason FROM depeg_events WHERE id = 1")).toEqual({ recovery_price: native ? 0.999 : 0.193, close_reason: native ? "recovered-native" : "recovered-primary" });
+  });
+
+  it("pages open events through the partial index for hydration and orphan cleanup", async () => {
+    const { sqlite } = fixtures.open();
+    let orphanSql: string | undefined;
+    const db = createSqliteD1(sqlite, { onAll(sql) {
+      if (sql.startsWith("SELECT id, stablecoin_id, started_at FROM depeg_events")) orphanSql = sql;
+    } });
+    await detectDepegEvents(db, []);
+    expect(orphanSql).toBeDefined();
+    for (const sql of [OPEN_DEPEG_EVENTS_BASE_SELECT, OPEN_DEPEG_EVENTS_HYDRATION_SELECT, orphanSql!]) {
+      const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((row) => row.detail);
+      expect(plan.join("\n")).toContain("idx_depeg_open_started_id");
+    }
   });
 
   it.each([MAX_OPEN, MAX_OPEN + 2])("hydrates all %s open events and leaves native cache evidence unchanged", async (count) => {

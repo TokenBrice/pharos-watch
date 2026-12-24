@@ -1,0 +1,325 @@
+{
+  "entries": [
+    {
+      "_order": 672,
+      "id": "uw-usdx-hex-trust-e6ef208a803d361c",
+      "assetId": "usdx-hex-trust",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R04)",
+      "sourcesRefs": [
+        "source:41ac379bb620ca588688613e",
+        "source:6e7ef04b628a0eb380901bb0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8b379a2433f4797a101124fb",
+        "surface:1d39b117aa0a51313bf9ec63",
+        "surface:537c673fc9968971735947aa",
+        "surface:52c6c6467a0b2c20d2857692",
+        "surface:837697bf543e4c01267802d8"
+      ],
+      "rationale": "Current whole-book reserve composition and category weights remain undisclosed. Issuer describes Treasury/cash backing; the September 30 FCC mechanism deliberately keeps component balances private and publishes only coverage. The public bond-reserve API is an aggregate, not a complete dated holdings denominator."
+    },
+    {
+      "_order": 673,
+      "id": "uw-usdx-hex-trust-6eee7f74d6aad2de",
+      "assetId": "usdx-hex-trust",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdx-hex-trust:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R04)",
+      "sourcesRefs": [
+        "source:4a46c45469ecc59057d37030",
+        "source:5751422e72e4066396351dc0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8b379a2433f4797a101124fb",
+        "surface:1d39b117aa0a51313bf9ec63",
+        "surface:10b0fae9cfbbfa6c6b969f53"
+      ],
+      "rationale": "Exact direct HTMI offchain USDX redemption cost is not published: issuer/FAQ/disclaimer and Hex Trust help/legal surfaces disclose approved-party redemption and separate agreements but no applicable numeric or formula fee schedule. Aura account withdrawal charges are another rail and cannot establish direct issuer fees."
+    },
+    {
+      "_order": 675,
+      "id": "uw-usdx-hex-trust-e73b8d341ef3c196",
+      "assetId": "usdx-hex-trust",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R04)",
+      "sourcesRefs": [
+        "source:9b435703c95f5c048ff28562",
+        "source:f51a4b113c3fa233bd55ef11"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8b379a2433f4797a101124fb",
+        "surface:1d39b117aa0a51313bf9ec63",
+        "surface:537c673fc9968971735947aa",
+        "surface:aa66c0357a04712e8a18734e",
+        "surface:52c6c6467a0b2c20d2857692"
+      ],
+      "rationale": "FCC discloses an ecosystem coverage calculation, not the exact required recurring common-clock mint/burn and liability-to-backing reconciliation cadence. Its feed sums three token supplies and public bonds plus restricted cash; input timestamps, restricted-cash reconciliation controls and complete movement procedure remain unpublished. Do not misclassify this as no reconciliation or dismiss the new coverage mechanism."
+    },
+    {
+      "_order": 1584,
+      "id": "rs082-usdx-hex-trust-assurance-reconciliation-20261029",
+      "assetId": "usdx-hex-trust",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:55Z",
+      "reviewer": "RS-082 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:23caea527657c826c2cb35aa",
+        "source:1a964afd39082130d4623ea2",
+        "source:9761eb5c8d3d97f1dd0131f2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8b379a2433f4797a101124fb",
+        "surface:1d39b117aa0a51313bf9ec63",
+        "surface:0132de6b14e4a522a70f9f30",
+        "surface:9d603d34d7df3325f712168e"
+      ],
+      "rationale": "No dated independent reserve attestation or reserve-to-liability reconciliation is published. The issuer's reserve panel is an 'Updating Reserves in USD' placeholder, and the only reports linked under Trust and Transparency are Halborn (August 2024) and Hacken (December 2023) smart-contract audits, which speak to code and not to reserve holdings or token liabilities. The binding disclaimer states the issuer does not guarantee the accuracy, completeness or real-time availability of reserve disclosures and may rely on third-party reporting. HT Digital Assets' homepage, contact and disclaimer pages and the Hex Trust corporate site publish no reserve assurance engagement. This records a dated issuer nondisclosure over the existing 2026-08-08 typed review."
+    },
+    {
+      "_order": 2077,
+      "id": "xnd-20261106-usdx-hex-trust-capacity",
+      "assetId": "usdx-hex-trust",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usdx-hex-trust:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:95edb742785e168de411e237",
+        "source:e91398a848e7c5d4bdc39688"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8b379a2433f4797a101124fb",
+        "surface:1d39b117aa0a51313bf9ec63"
+      ],
+      "rationale": "Hex Trust USDX product materials and HTMI disclosures establish the issuer redemption channel for approved onboarded parties under agreements. The public surfaces do not publish an executable amount/limit, funded payout facility size or committed completion bound. Backing claims, custody and marketing statements are not executable redemption capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 706,
+      "id": "source:41ac379bb620ca588688613e",
+      "value": {
+        "url": "https://flare.network/news/flare-confidential-compute-makes-private-institutional-data-usable-onchain-starting-with-hex-trusts-usdx",
+        "observedAt": "2026-10-03T22:51:06Z",
+        "datumAsOf": "2026-09-30",
+        "location": "First application: Proof of Reserves for USDX",
+        "excerpt": "Only that result is published.",
+        "assertion": "Coverage conclusion is published, not reserve components or a dated category allocation."
+      }
+    },
+    {
+      "_order": 707,
+      "id": "source:6e7ef04b628a0eb380901bb0",
+      "value": {
+        "url": "https://www.htdigitalassets.com/",
+        "observedAt": "2026-10-03T22:51:06Z",
+        "datumAsOf": null,
+        "location": "Current Reserves in USD",
+        "excerpt": "Updating Reserves in USD",
+        "assertion": "Issuer publishes a placeholder, not a current composition."
+      }
+    },
+    {
+      "_order": 708,
+      "id": "source:4a46c45469ecc59057d37030",
+      "value": {
+        "url": "https://www.htdigitalassets.com/disclaimer",
+        "observedAt": "2026-10-03T22:51:06Z",
+        "datumAsOf": null,
+        "location": "Disclaimer 2",
+        "excerpt": "Minting and Redemption of USDX requires the successful completion of HTMI’s onboarding procedures",
+        "assertion": "Direct issuer redemption requires separately executed agreements, with no published applicable fee schedule."
+      }
+    },
+    {
+      "_order": 709,
+      "id": "source:5751422e72e4066396351dc0",
+      "value": {
+        "url": "https://www.htdigitalassets.com/",
+        "observedAt": "2026-10-03T22:51:06Z",
+        "datumAsOf": null,
+        "location": "Redeem 1:1 Anytime",
+        "excerpt": "USDX is tradable on exchanges and redeemable 1:1 by approved parties anytime.",
+        "assertion": "Par redemption statement does not establish complete same-notional fees."
+      }
+    },
+    {
+      "_order": 712,
+      "id": "source:9b435703c95f5c048ff28562",
+      "value": {
+        "url": "https://flare.network/news/flare-confidential-compute-makes-private-institutional-data-usable-onchain-starting-with-hex-trusts-usdx",
+        "observedAt": "2026-10-03T22:51:06Z",
+        "datumAsOf": "2026-09-30",
+        "location": "First application: Proof of Reserves for USDX",
+        "excerpt": "The extension reads both inside the TEE, checks their combined total against USDX supply across the ecosystem, and signs a result showing whether USDX is backed 1:1 or better.",
+        "assertion": "A reserve-coverage check is disclosed, but common-clock input reconciliation, mint/burn movements and a recurring whole-supply procedure cadence are not."
+      }
+    },
+    {
+      "_order": 713,
+      "id": "source:f51a4b113c3fa233bd55ef11",
+      "value": {
+        "url": "https://www.htdigitalassets.com/disclaimer",
+        "observedAt": "2026-10-03T22:51:06Z",
+        "datumAsOf": null,
+        "location": "Disclaimer 15",
+        "excerpt": "we strive to provide accurate and up-to-date information regarding the reserves backing our assets",
+        "assertion": "Issuer does not guarantee real-time availability of reserve disclosures."
+      }
+    },
+    {
+      "_order": 2289,
+      "id": "source:23caea527657c826c2cb35aa",
+      "value": {
+        "url": "https://www.htdigitalassets.com/",
+        "observedAt": "2026-10-29T19:26:55Z",
+        "datumAsOf": null,
+        "location": "Trust and Transparency / Current Reserves in USD",
+        "excerpt": "Current Reserves in USD / Updating Reserves in USD",
+        "assertion": "The issuer reserve panel is still an updating placeholder: no dated reserve figure, composition table or attestation link is published."
+      }
+    },
+    {
+      "_order": 2290,
+      "id": "source:1a964afd39082130d4623ea2",
+      "value": {
+        "url": "https://www.htdigitalassets.com/",
+        "observedAt": "2026-10-29T19:26:55Z",
+        "datumAsOf": null,
+        "location": "Trust and Transparency / Audit Reports",
+        "excerpt": "Halborn August 2024 / Hacken December 2023",
+        "assertion": "The only reports offered are 2023-2024 smart-contract security audits; no dated reserve attestation or assets-to-liability reconciliation is linked."
+      }
+    },
+    {
+      "_order": 2291,
+      "id": "source:9761eb5c8d3d97f1dd0131f2",
+      "value": {
+        "url": "https://www.htdigitalassets.com/disclaimer",
+        "observedAt": "2026-10-29T19:26:55Z",
+        "datumAsOf": null,
+        "location": "Disclaimers and Disclosures, item 15",
+        "excerpt": "we strive to provide accurate and up-to-date information regarding the reserves backing our assets but we do not guarantee the accuracy, completeness, or real-time availability of reserve disclosures, which may rely on third-party data or reporting mechanisms.",
+        "assertion": "The issuer expressly disclaims guaranteeing reserve disclosure accuracy or completeness and links no independent assurance output."
+      }
+    },
+    {
+      "_order": 2846,
+      "id": "source:95edb742785e168de411e237",
+      "value": {
+        "url": "https://www.htdigitalassets.com/",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "Buy, Hold, and Redeem USDX",
+        "excerpt": "USDX is fully backed and redeemable",
+        "assertion": "Current USDX product page documents redemption and reserve backing, without a quantified executable amount or completed-payout deadline."
+      }
+    },
+    {
+      "_order": 2847,
+      "id": "source:e91398a848e7c5d4bdc39688",
+      "value": {
+        "url": "https://www.htdigitalassets.com/disclaimer",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "Disclaimers and Disclosures; clauses 1-2",
+        "excerpt": "Minting and Redemption of USDX requires the successful completion of HTMI’s onboarding procedures",
+        "assertion": "Identifies HTMI Limited as issuer and requires onboarding plus redemption agreements; publishes no numerical redemption allowance, facility size or committed completion SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1898,
+      "id": "surface:8b379a2433f4797a101124fb",
+      "value": "https://www.htdigitalassets.com/"
+    },
+    {
+      "_order": 1899,
+      "id": "surface:1d39b117aa0a51313bf9ec63",
+      "value": "https://www.htdigitalassets.com/disclaimer"
+    },
+    {
+      "_order": 1900,
+      "id": "surface:537c673fc9968971735947aa",
+      "value": "https://flare.network/news/flare-confidential-compute-makes-private-institutional-data-usable-onchain-starting-with-hex-trusts-usdx"
+    },
+    {
+      "_order": 1901,
+      "id": "surface:52c6c6467a0b2c20d2857692",
+      "value": "https://api.htdigitalassets.com/alm-stablecoin-db/metrics/current_reserves_amount"
+    },
+    {
+      "_order": 1902,
+      "id": "surface:837697bf543e4c01267802d8",
+      "value": "https://www.hextrust.com/resources-collection/hex-trusts-usdx-launches-with-clearpool-on-flare-network"
+    },
+    {
+      "_order": 1903,
+      "id": "surface:10b0fae9cfbbfa6c6b969f53",
+      "value": "https://www.hextrust.com/legal-privacy/aura-terms-of-service"
+    },
+    {
+      "_order": 1904,
+      "id": "surface:aa66c0357a04712e8a18734e",
+      "value": "https://songbird-systems-explorer.flare.rocks/price-feeds/custom?feed=0x21555344582f555344000000000000000000000000&endTime=1790772738"
+    },
+    {
+      "_order": 3252,
+      "id": "surface:0132de6b14e4a522a70f9f30",
+      "value": "https://www.htdigitalassets.com/contact"
+    },
+    {
+      "_order": 3253,
+      "id": "surface:9d603d34d7df3325f712168e",
+      "value": "https://www.hextrust.com/"
+    }
+  ]
+}

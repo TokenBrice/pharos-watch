@@ -42,6 +42,8 @@ export interface MatchedMapping {
 
 export interface ChangeContract {
   background: DocReference[];
+  ownedOverflow: DocReference[];
+  explanations?: Record<string, string[]>;
   changedFiles: string[];
   checks: string[];
   deploy: {
@@ -131,6 +133,10 @@ export function classifyRouteContext(
   return "other-one-domain";
 }
 
+function isGuide(file: string): boolean {
+  return file === "CLAUDE.md" || /(?:^|\/)AGENTS\.md$/.test(file);
+}
+
 function selectContextMode(files: readonly string[], requested: "auto" | "contract"): ChangeContract["contextMode"] {
   if (requested === "contract") return { requested, effective: "contract", reasons: ["Explicit contract context"] };
   const surfaces = unique(files.filter((file) =>
@@ -147,28 +153,41 @@ function selectContextMode(files: readonly string[], requested: "auto" | "contra
     reasons: reasons.length > 0 ? reasons : ["Fewer than two implementation surfaces and no contract-sensitive paths"] };
 }
 
-function selectFamilyReading(family: PathFamilyRule, files: readonly string[], mode: "local" | "contract") {
+function selectFamilyReading(
+  family: PathFamilyRule, files: readonly string[], mode: "local" | "contract",
+  explain?: (refs: DocReference[] | undefined, reason: string) => void,
+) {
   const docs: DocReference[] = [];
-  const required = [...family.required ?? []];
+  const required: DocReference[] = [];
+  const extra: DocReference[] = [];
+  explain?.(family.required, family.id + " required");
+  explain?.(family.background, family.id + " background");
   const selected = new Set<ReadingSelector>();
   let includedDefaults = false;
   for (const file of files) {
     let matchedSelector = false;
     for (const selector of family.reading ?? []) {
-      if (!selector.sources.some((glob) => getRoutingRegistry().matchesOwnershipGlob(file, glob))) continue;
+      const glob = selector.sources.find((pattern) => getRoutingRegistry().matchesOwnershipGlob(file, pattern));
+      if (!glob) continue;
       matchedSelector = true;
       if (selected.has(selector)) continue;
       selected.add(selector);
       docs.push(...selector.local ?? []);
-      if (mode === "contract") docs.push(...selector.contract ?? []);
+      if (mode === "contract") {
+        extra.push(...selector.contract ?? []);
+        explain?.(selector.contract, family.id + " contract selector " + glob);
+      }
+      explain?.(selector.local, family.id + " local selector " + glob);
+      explain?.(selector.required, family.id + " required selector " + glob);
       required.push(...selector.required ?? []);
     }
     if (!matchedSelector && !includedDefaults) {
       docs.push(...family.docs);
+      explain?.(family.docs, family.id + " default");
       includedDefaults = true;
     }
   }
-  return { docs, required, hasSelector: selected.size > 0 };
+  return { docs, extra, required, familyRequired: family.required ?? [], hasSelector: selected.size > 0 };
 }
 let routingRegistry: typeof RoutingRegistry | undefined;
 function getRoutingRegistry() {
@@ -193,17 +212,24 @@ export function enumerateReadingSignatures(): ReadingSignature[] {
     cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"],
   }).split("\0").filter(Boolean);
   const representatives = new Map<string, ReadingSignature>();
-  for (const file of trackedFiles) {
-    const matched = matchers.filter(({ sources }) => sources.some((match) => match(file)));
+  for (const file of trackedFiles.sort()) {
+    const matched = matchers.filter(({ family, sources }) => (!isGuide(file) || family.id === "agent-guides") && sources.some((match) => match(file)));
     if (matched.length === 0) continue;
     const signature = matched.map(({ family, selectors }) => ({
       id: family.id,
       selectors: selectors.flatMap((sources, index) => sources.some((match) => match(file)) ? [index] : []),
     }));
+    // Partition before classification. Files sharing all reading inputs
+    // need only one representative, even for registry-wide selectors.
+    const routes = matched.map(({ family }) => ({ ...family, matchedFiles: [file] }));
+    const routeClass = classifyRouteContext({ changedFiles: [file], mappings: routes });
+    const guides = discoverScopedContext([file]);
+    const autoAdrs = getRoutingRegistry().deriveRequiredAdrs(file).map(({ doc }) => doc.anchor);
+    const autoMode = selectContextMode(isGuide(file) ? [] : [file], "auto").effective;
     for (const mode of ["auto", "contract"] as const) {
-      const contract = classifyChangedFiles([file], mode);
-      const key = JSON.stringify([mode, signature, contract.scopedContext, contract.contextMode.effective, classifyRouteContext(contract)]);
-      if (!representatives.has(key)) representatives.set(key, { file, mode, contract, signature });
+      const key = JSON.stringify([mode, signature, autoAdrs, guides, mode === "contract" ? mode : autoMode, routeClass]);
+      if (representatives.has(key)) continue;
+      representatives.set(key, { file, mode, contract: classifyChangedFiles([file], mode), signature });
     }
   }
   return [...representatives.values()];
@@ -222,6 +248,7 @@ function uniqueDocs(values: readonly DocReference[]): DocReference[] {
 }
 
 function fileMatchesRule(file: string, rule: PathFamilyRule): boolean {
+  if (isGuide(file) && rule.id !== "agent-guides") return false;
   return rule.sourceGlobs.some((glob) => getRoutingRegistry().matchesOwnershipGlob(file, glob));
 }
 
@@ -386,9 +413,20 @@ export function classifyChangedFiles(files: readonly string[], context: "auto" |
   return classifyChangedFilesWithSource(files, "explicit files", context);
 }
 
-export function classifyChangedFilesWithSource(files: readonly string[], source: ChangeSource, context: "auto" | "contract" = "auto"): ChangeContract {
+export function classifyChangedFilesWithSource(files: readonly string[], source: ChangeSource, context: "auto" | "contract" = "auto", explain = false): ChangeContract {
   const changedFiles = normalizeChangedFiles(files);
-  const contextMode = selectContextMode(changedFiles, context);
+  const contextMode = selectContextMode(changedFiles.filter((file) => !isGuide(file)), context);
+  const explanations: Record<string, string[]> = Object.create(null);
+  const record = explain ? (refs: DocReference[] = [], reason: string) => {
+    for (const doc of refs) {
+      const reasons = explanations[formatDocReference(doc)] ??= [];
+      if (!reasons.includes(reason)) reasons.push(reason);
+    }
+  } : undefined;
+  const autoAdrs = changedFiles.flatMap((file) => getRoutingRegistry().deriveRequiredAdrs(file).map(({ doc, target }) => {
+    record?.([doc], "auto-ADR enforcement " + target + (file === target ? "" : " imported by " + file));
+    return doc;
+  }));
   const { PATH_FAMILIES, SKILL_HINTS, createOwnershipGlobMatcher } = getRoutingRegistry();
   const skills = SKILL_HINTS
     .filter((hint) => changedFiles.some((file) => hint.sources.some((glob) => createOwnershipGlobMatcher(glob)(file))))
@@ -402,18 +440,26 @@ export function classifyChangedFilesWithSource(files: readonly string[], source:
 
   // Reading relevance is independent of mapping order, which controls checks.
   const readings = matchedFamilies.map((family) => ({
-    ...selectFamilyReading(family, family.matchedFiles, contextMode.effective), tier: family.tier,
+    ...selectFamilyReading(family, family.matchedFiles, contextMode.effective, record), tier: family.tier,
   })).sort((a, b) =>
     Number(a.tier === "fallback") - Number(b.tier === "fallback") || Number(b.hasSelector) - Number(a.hasSelector));
-  const requiredDocs = uniqueDocs(readings.flatMap((reading) => reading.required));
+  // Put file-specific obligations ahead of family-wide lists in bounded hooks.
+  const requiredDocs = uniqueDocs([
+    ...readings.flatMap((reading) => reading.required), ...autoAdrs,
+    ...readings.flatMap((reading) => reading.familyRequired),
+  ]);
   const requiredKeys = new Set(requiredDocs.map((doc) => `${doc.path}#${doc.anchor ?? ""}`));
-  const rankedDocs = uniqueDocs(readings.flatMap((reading) => reading.docs));
+  // A mode upgrade must never displace a local read at the single-file cap.
+  const rankedDocs = uniqueDocs([...readings.flatMap((reading) => reading.docs), ...readings.flatMap((reading) => reading.extra)]);
   const ordinaryDocs = rankedDocs.filter((doc) => !requiredKeys.has(`${doc.path}#${doc.anchor ?? ""}`));
-  const selectedDocs = changedFiles.length === 1 ? ordinaryDocs.slice(0, MAX_SINGLE_PATH_READ_FIRST_DOCS) : ordinaryDocs;
-  const docs = uniqueDocs([...selectedDocs, ...requiredDocs]);
+  const extras = new Set(readings.flatMap((reading) => reading.extra.map(formatDocReference)));
+  const selectedDocs = ordinaryDocs.filter((doc, index) => changedFiles.length !== 1 ||
+    index < MAX_SINGLE_PATH_READ_FIRST_DOCS || extras.has(formatDocReference(doc)));
+  const docs = uniqueDocs([...selectedDocs, ...readings.flatMap((reading) => [...reading.familyRequired, ...reading.required]), ...autoAdrs]);
+  const ownedOverflow = ordinaryDocs.filter((doc) => !selectedDocs.includes(doc));
   const readFirstDocKeys = new Set(docs.map((doc) => `${doc.path}#${doc.anchor ?? ""}`));
   const background = uniqueDocs([
-    ...ordinaryDocs.slice(selectedDocs.length),
+    ...ownedOverflow,
     ...matchedFamilies.flatMap((family) => family.background),
   ]).filter((doc) => !readFirstDocKeys.has(`${doc.path}#${doc.anchor ?? ""}`));
   const scopedContext = unique([
@@ -431,6 +477,8 @@ export function classifyChangedFilesWithSource(files: readonly string[], source:
 
   return {
     background,
+    ownedOverflow,
+    ...(explain ? { explanations } : {}),
     changedFiles,
     checks: unmappedPaths.length > 0 ? [] : checks,
     deploy: {
@@ -515,8 +563,7 @@ function sumContextSizes(sizes: readonly ContextSize[]): ContextSize {
 }
 
 /**
- * Explicit route-rendering boundary: no document reads in classification,
- * focused check selection, or hooks. By default the document snapshot lasts
+ * Only explicit routes measure the selected Markdown bodies. By default the document snapshot lasts
  * one invocation. A batch reader may share `documents` while files are
  * unchanged; discard that cache after any edit. Ranges always remain per-route.
  */

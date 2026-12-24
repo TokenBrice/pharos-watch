@@ -1,3 +1,4 @@
+import { markPreExecutionRetryable } from "./idempotency";
 import type {
   ApiKeyCreateResponse,
   ApiKeyListResponse,
@@ -85,7 +86,7 @@ export async function createApiKey(
 ): Promise<ApiKeyCreateResponse | Response> {
   const effectivePepper = requireApiKeyPepper(pepper);
   if (effectivePepper instanceof Response) {
-    return effectivePepper;
+    return markPreExecutionRetryable(effectivePepper);
   }
 
   const spec = resolveCreateApiKeySpec(body, nowSec);
@@ -365,7 +366,7 @@ export async function deactivateApiKey(
 }
 
 export async function rotateApiKey(
-  db: ApiKeyDb & { batch(statements: MinimalD1Statement[]): Promise<MinimalD1RunResult[]> },
+  db: ApiKeyBatchDb,
   pepper: string | undefined,
   id: number,
   nowSec = getNowSec(),
@@ -373,7 +374,7 @@ export async function rotateApiKey(
 ): Promise<ApiKeyRotateResponse | Response> {
   const effectivePepper = requireApiKeyPepper(pepper);
   if (effectivePepper instanceof Response) {
-    return effectivePepper;
+    return markPreExecutionRetryable(effectivePepper);
   }
 
   const existing = await selectApiKeyById(db, id);

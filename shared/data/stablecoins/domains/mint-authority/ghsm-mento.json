@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "GHSm remains a reserve-backed Mento V2 FX token issued through the USDm/GHSm Broker pool, not a borrower-specific V3 CDP. Its token and Broker are mutable under the Mento Timelock's two-day delay. The token also authorizes the Celo Validators address; its GHSm-specific issuance reach remains unresolved. D14: issuance is economically unbounded because the token owner can set an arbitrary Broker/minter with no token-level collateral check; the two-day delay does not bound the amount. D29 is not certified because the authorized Validators proxy has separate Celo Governance upgrade authority.",
+    "summary": "GHSm remains a reserve-backed Mento V2 FX token issued through the USDm/GHSm Broker pool, not a borrower-specific V3 CDP. Its token and Broker are mutable by Celo Governance. The token also authorizes the Celo Validators address; its current code mints only registry USDm, but Celo Governance can upgrade it or retarget the Registry to reach GHSm. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period. D14: issuance is economically unbounded because the token owner can set an arbitrary Broker/minter with no token-level collateral check. D29 is not certified: governor-only issuance under Celo Governance, including its hotfix path, has not been reviewed.",
     "upgradeability": {
       "model": "custom",
       "proxyAddresses": [
@@ -14,13 +14,12 @@
         "0x434563b0604be100f04b7ae485bcafe3c9d8850e"
       ],
       "adminAddresses": [
-        "0x890db8a597940165901372dd7db61c9f246e2147"
+        "0xd533ca259b330c7a88f74e000a3faea2d63b7972"
       ],
       "canChangeMintLogic": true,
-      "delaySec": 172800,
-      "controlRef": "Mento Timelock (GHSm token owner)",
-      "observedAt": "2026-10-01",
-      "observedBlock": 78936852,
+      "controlRef": "Celo Governance - GHSm token owner and proxy admin",
+      "observedAt": "2026-12-22",
+      "observedBlock": 86072640,
       "sources": [
         {
           "label": "Mento V3 deployments",
@@ -63,23 +62,38 @@
       },
       {
         "chain": "celo",
-        "address": "0x890DB8A597940165901372Dd7DB61C9f246e2147",
-        "label": "Mento Timelock (GHSm token owner)",
-        "role": "timelock",
-        "authorityType": "timelock",
+        "address": "0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972",
+        "label": "Celo Governance - GHSm token owner and proxy admin",
+        "role": "minter-admin",
+        "authorityType": "dao-governor",
         "directMintAbility": "can-authorize",
-        "timelockDelaySec": 172800,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 78936852,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86072640,
         "sources": [
           {
-            "label": "Mento V3 deployments",
-            "url": "https://docs.mento.org/mento-v3/build/deployments/addresses"
+            "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
+          },
+          {
+            "label": "Verified StableTokenV2 implementation",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x434563b0604be100f04b7ae485bcafe3c9d8850e"
+          },
+          {
+            "label": "GHSm token on Celo Blockscout",
+            "url": "https://celo.blockscout.com/address/0xfaea5f3404bba20d3cc2f8c4b0a888f55a3c7313"
+          },
+          {
+            "label": "Ownership transfer to Celo Governance, block 82330884",
+            "url": "https://celo.blockscout.com/tx/0x3a01a8692b95d443f6a5664fb155edd981576e271a121a78c01e0834a86aaeb0"
+          },
+          {
+            "label": "Security Council Safe on Ethereum",
+            "url": "https://etherscan.io/address/0x4092a77baf58fef0309452ceacb09221e556e112"
           }
         ],
-        "evidence": "At Celo block 78936852, GHSm.owner() and its EIP-1967 admin slot both resolved to this Timelock; getMinDelay() returned 172800. GHSm's implementation remained 0x434563b0604be100f04b7ae485bcafe3c9d8850e. The Broker proxy _getOwner() also returned this Timelock. StableTokenV2 owner-only setBroker/setValidators/setExchange functions can change token minters. Historical July proposer/executor observations are not re-asserted as current membership."
+        "evidence": "At Celo block 86072640, GHSm owner() and its EIP-1967 admin slot, and the owner and proxy admin of the Mento Broker and BiPoolManager, resolve to Celo Governance. It also owns the Validators proxy and the Celo Registry. It can set the token's broker, validators and exchange minters, upgrade the token, Broker and BiPoolManager, configure trading limits and create or remove pools. Ordinary proposals need approval by the 3-of-14 approver multisig 0x41822d8A191fcfB1cfcA5F7048818aCd8eE933d3 and a passing 604800-second referendum. A hotfix approved by that multisig and by the Security Council can execute immediately without a referendum, so no minimum execution delay is credited. The Security Council address 0x51a3a77baF58fef0309452CeaCB09221e556f223 is the Celo alias of Ethereum Safe 0x4092a77baf58fef0309452ceacb09221e556e112, a 2-of-2 whose owners are two 6-of-8 Safes (Ethereum block 26688607). The hotfix execution window has been 86400 seconds since Celo block 82407646 (2026-11-10)."
       },
       {
         "chain": "celo",
@@ -87,10 +101,10 @@
         "label": "Celo Validators (GHSm-authorized mint address)",
         "role": "direct-minter",
         "authorityType": "contract",
-        "directMintAbility": "can-authorize",
-        "canRaiseCap": true,
-        "observedAt": "2026-10-05",
-        "observedBlock": 79301985,
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-23",
+        "observedBlock": 86113849,
         "sources": [
           {
             "label": "GHSm StableTokenV2 verified onlyMinter authorization",
@@ -117,14 +131,14 @@
             "url": "https://celo.blockscout.com/block/79301985"
           }
         ],
-        "evidence": "At Celo block 79301985 (hash 0x14e025b0199a6cfb75e97f1645b92a85fa791b2e423d4fbf341c9aaeec2bd217), GHSm.validators() returned this proxy. Its implementation was 0x13b0b89f3242f815c1fc6c9cf56e1ab5aea4dc58; both ValidatorsProxy._getOwner() and Registry.owner() returned Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972, independently of Mento governance. The verified proxy exposes owner-only _setImplementation(address), accepting any deployed contract. The verified Registry exposes owner-only setAddressFor(string,address), so Celo Governance can retarget StableToken from observed USDm 0x765de816845861e75a25fca122bb6898b8b1282a to GHSm. Current mintStableToEpochManager(amount) is restricted to the registry's EpochManager 0xf424b5e85b290b66ac20f8a9eab75e25a526725e and currently mints USDm, not GHSm. Governance implementation 0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a executes arbitrary proposal destinations/data only after proposal approval, passing support and Execution stage; its hotfix route requires both approver and securityCouncil approval and an execution window, whose configured duration was zero at the pin. This resolves the separate upgrade/retarget authorization path, not a currently callable public GHSm mint. Replacement code at the already token-authorized Validators address can invoke GHSm.mint(to,value), whose verified onlyMinter gate imposes no economic ceiling. The can-authorize/raiseable finding is conservative latent issuance reach; no complete execution-scope certificate or governor-only issuance closure is claimed."
+        "evidence": "At Celo block 86113849, GHSm validators() returned this proxy, which StableTokenV2 onlyMinter admits. Its implementation 0x13b0b89f3242f815c1fc6c9cf56e1ab5aea4dc58 only mints Registry StableToken (USDm) to the calling EpochManager, so it cannot currently mint GHSm. Celo Governance owns the proxy and the Registry and can change that; the power is recorded on the Celo Governance control."
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "continuous",
     "supervision": "none",
     "review": {
-      "evidence": "Re-reviewed 2026-10-01 at Celo block 78936852. MGP-18 and the live token confirm GHSm remains on its V2 Broker FX pool; the previously authored BorrowerOperations is not authorized to mint GHSm. The token implementation/admin and enforced 172800-second Timelock delay were re-pinned. The Broker proxy is also owned by the Timelock, while the Validators address has a separate observed proxy owner. Its GHSm-specific issuance reach is separately governed latent authorization, not assumed bounded by the current USDm-only code. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, not the migration Safe; the implementation slot resolves to verified StableTokenV2 0x434563b0604be100f04b7ae485bcafe3c9d8850e. Read-only setBroker(0x000000000000000000000000000000000000dead) from that owner succeeds, and mint(chosenRecipient,1e18) from the configured Broker succeeds. Verified setBroker accepts an arbitrary address; onlyMinter gates mint by caller identity and imposes no collateral/deposit check or economic ceiling. The 172800-second Timelock delay does not make arbitrary minter authorization economically bounded. D29 screening confirms MentoGovernor proposer/canceller membership, open execution, Timelock administration, and no such Safe roles; the separately observed canceller 0xe6951c4176aab41097c6f5fe11e9c515b7108acd is not asserted to have mint power. The governor uses the verified lock-escrowed veMENTO contract. However validators() on this token resolves to 0xaeb865bca93ddc8f47b8e29f40c5399ce34d0c58, whose proxy owner is separate Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972: independently replacing this token-authorized implementation is not rooted in MentoGovernor. Current Validators targets registry USDm, not this token; that observation does not close its independent upgrade path. Complete governor-only issuance closure is therefore not certified and no governedIssuance or complete executionScope is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged. K03's 2026-10-05 source review and block 79301985 observations answer the separate governance/authorization question: owner-only proxy replacement and Registry.setAddressFor are callable by Celo Governance through approved passing proposals in Execution stage, with a separately guarded hotfix mechanism. The Validators control is now conservatively can-authorize/raiseable; this resolves its previously unknown latent reach without certifying complete execution scope or favorable governed-issuance closure.",
+      "evidence": "Re-reviewed 2026-10-01 at Celo block 78936852. MGP-18 and the live token confirm GHSm remains on its V2 Broker FX pool; the previously authored BorrowerOperations is not authorized to mint GHSm. The token implementation/admin and enforced 172800-second Timelock delay were re-pinned. The Broker proxy is also owned by the Timelock, while the Validators address has a separate observed proxy owner. Its GHSm-specific issuance reach is separately governed latent authorization, not assumed bounded by the current USDm-only code. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, not the migration Safe; the implementation slot resolves to verified StableTokenV2 0x434563b0604be100f04b7ae485bcafe3c9d8850e. Read-only setBroker(0x000000000000000000000000000000000000dead) from that owner succeeds, and mint(chosenRecipient,1e18) from the configured Broker succeeds. Verified setBroker accepts an arbitrary address; onlyMinter gates mint by caller identity and imposes no collateral/deposit check or economic ceiling. The 172800-second Timelock delay does not make arbitrary minter authorization economically bounded. D29 screening confirms MentoGovernor proposer/canceller membership, open execution, Timelock administration, and no such Safe roles; the separately observed canceller 0xe6951c4176aab41097c6f5fe11e9c515b7108acd is not asserted to have mint power. The governor uses the verified lock-escrowed veMENTO contract. However validators() on this token resolves to 0xaeb865bca93ddc8f47b8e29f40c5399ce34d0c58, whose proxy owner is separate Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972: independently replacing this token-authorized implementation is not rooted in MentoGovernor. Current Validators targets registry USDm, not this token; that observation does not close its independent upgrade path. Complete governor-only issuance closure is therefore not certified and no governedIssuance or complete executionScope is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged. K03's 2026-10-05 source review and block 79301985 observations answer the separate governance/authorization question: owner-only proxy replacement and Registry.setAddressFor are callable by Celo Governance through approved passing proposals in Execution stage, with a separately guarded hotfix mechanism. The Validators control is now conservatively can-authorize/raiseable; this resolves its previously unknown latent reach without certifying complete execution scope or favorable governed-issuance closure. Re-read 2026-12-22 at Celo block 86072640: the owner and proxy admin of the GHSm token, Broker and BiPoolManager are Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972. The Mento Timelock transferred the token and Broker, and the BiPoolManager proxy admin, at block 82330884 (2026-11-09, MGP-19); the Mento migration Safe transferred BiPoolManager ownership at block 83011949 (2026-11-17). The Mento Timelock, MentoGovernor and migration Safe statements above describe the state before those transfers, and the Validators path is no longer under a separate authority. No timelock delay is credited, because a Celo Governance hotfix approved by the approver multisig and the Security Council can execute without a referendum. Its execution window was zero until block 82407646 (2026-11-10) and is now 86400 seconds.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U4MentoFamily)",
       "reviewedAt": "2026-10-03",
       "sources": [

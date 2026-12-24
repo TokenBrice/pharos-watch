@@ -10,7 +10,7 @@ import {
   buildDexDeploymentCoverage,
   normalizeDexScoreDetails,
   normalizeTopPools,
-  selectTrendBaseline,
+  selectLiquidityObservation,
 } from "../../lib/dex-liquidity-response";
 import { makeClockedCurveNavPayload, makeCoinbaseRouteObservation, NAV_CURVE_POOL_ID } from "./p4-route-response.test-support";
 
@@ -24,7 +24,7 @@ describe("stored trend evidence admission", () => {
   ])("skips invalid coverage before selecting a baseline ($coverage_class/$coverage_confidence)", (coverage) => {
     const valid = { stablecoin_id: "usdc-circle", total_tvl_usd: 100, snapshot_date: 999,
       coverage_class: "primary", coverage_confidence: 0.5, methodology_version: null };
-    expect(selectTrendBaseline([{ ...valid, ...coverage, snapshot_date: 1_000 }, valid], 1_000, 10, null)).toBe(valid);
+    expect(selectLiquidityObservation([{ ...valid, ...coverage, snapshot_date: 1_000 }, valid], 1_000, 10)).toBe(valid);
   });
 });
 
@@ -155,83 +155,13 @@ describe("normalizeTopPools", () => {
   });
 });
 
-describe("selectTrendBaseline", () => {
-  it("uses the nearest eligible row and ignores low-confidence history", () => {
-    const targetSec = 1_700_000_000;
-    const history = [
-      {
-        stablecoin_id: "usdt-tether",
-        total_tvl_usd: 200,
-        snapshot_date: targetSec - 60,
-        coverage_class: "primary",
-        coverage_confidence: 0.4,
-        methodology_version: null,
-      },
-      {
-        stablecoin_id: "usdt-tether",
-        total_tvl_usd: 100,
-        snapshot_date: targetSec - 120,
-        coverage_class: "primary",
-        coverage_confidence: 0.9,
-        methodology_version: null,
-      },
-      {
-        stablecoin_id: "usdt-tether",
-        total_tvl_usd: 300,
-        snapshot_date: targetSec + 30,
-        coverage_class: "primary",
-        coverage_confidence: 0.9,
-        methodology_version: null,
-      },
-    ];
-
-    expect(selectTrendBaseline(history, targetSec, 12 * 3600, null)).toEqual(history[2]);
-  });
-
-  it("includes exact confidence and tolerance boundaries but excludes nonpositive TVL", () => {
-    const target = 1_700_000_000;
-    const candidate = {
-      stablecoin_id: "usdt-tether", total_tvl_usd: 100, snapshot_date: target + 60,
-      coverage_class: "primary", coverage_confidence: 0.5, methodology_version: null,
-    };
-    expect(selectTrendBaseline([
-      { ...candidate, snapshot_date: target, total_tvl_usd: 0 },
-      { ...candidate, snapshot_date: target, total_tvl_usd: -1 },
-      { ...candidate, snapshot_date: target, coverage_confidence: 0.499 },
-      candidate,
-    ], target, 60, null)).toEqual(candidate);
-    expect(selectTrendBaseline([{ ...candidate, snapshot_date: target + 61 }], target, 60, null)).toBeNull();
-  });
-
-  it.each([
-    ["6.95", "6.92", false],
-    ["6.95", "6.94", true],
-    ["6.92", "6.91", false],
-    [null, null, true],
-    [null, "3.2", true],
-    ["6.95", null, false],
-  ] as const)("compares TVL epochs for current=%s history=%s", (current, historical, compatible) => {
-    const row = { stablecoin_id: "usdt-tether", total_tvl_usd: 100, snapshot_date: 1000,
-      coverage_class: "primary", coverage_confidence: 0.9, methodology_version: historical };
-    expect(selectTrendBaseline([row], 1000, 60, current)).toBe(compatible ? row : null);
-  });
-
-  it("skips a nearer cross-epoch row without changing the nearest-date policy", () => {
-    const row = { stablecoin_id: "usdt-tether", total_tvl_usd: 100, snapshot_date: 1000,
-      coverage_class: "primary", coverage_confidence: 0.9, methodology_version: "6.92" };
-    const compatible = { ...row, snapshot_date: 990, methodology_version: "6.94" };
-    expect(selectTrendBaseline([row, compatible], 1000, 60, "6.95")).toBe(compatible);
-  });
-
-  it("never interprets omitted current or historical version projections as explicit legacy NULL", () => {
-    const unprojected = { stablecoin_id: "usdt-tether", total_tvl_usd: 100, snapshot_date: 1000,
-      coverage_class: "primary", coverage_confidence: 0.9 };
-    // @ts-expect-error A stored legacy row must explicitly project methodology_version: null.
-    expect(selectTrendBaseline([unprojected], 1000, 60, null)).toBeNull();
-    // @ts-expect-error A comparator identity is mandatory, even for legacy rows.
-    expect(selectTrendBaseline([{ ...unprojected, methodology_version: null }], 1000, 60)).toBeNull();
-  });
-});
+function verifiedEmptyDeployment(provider_set_json: string) {
+  return {
+    stablecoin_id: "usdt-tether", chain: "ethereum", contract_address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+    outcome: "verified_no_pools" as const, provider_set_json, reason: "verified empty",
+    observed_pool_count: 0, observed_at: 100, waiver_owner: null, waiver_reason: null, waiver_expires_at: null,
+  };
+}
 
 describe("buildDexDeploymentCoverage", () => {
   it.each(["krusdc-keyrock", "arcusdc-galaxy"])("suppresses persisted unsupported waiver for supported Arc deployment %s", (stablecoinId) => {
@@ -251,19 +181,7 @@ describe("buildDexDeploymentCoverage", () => {
     ["valid JSON of the wrong shape", '{"coingecko":1}'],
     ["an unregistered provider identity", JSON.stringify(["bogus"])],
   ])("drops a deployment whose persisted provider set is %s", (_label, providerSetJson) => {
-    const coverage = buildDexDeploymentCoverage([{
-      stablecoin_id: "usdt-tether",
-      chain: "ethereum",
-      contract_address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
-      outcome: "verified_no_pools" as const,
-      provider_set_json: providerSetJson,
-      reason: "verified empty",
-      observed_pool_count: 0,
-      observed_at: 100,
-      waiver_owner: null,
-      waiver_reason: null,
-      waiver_expires_at: null,
-    }], 150).get("usdt-tether");
+    const coverage = buildDexDeploymentCoverage([verifiedEmptyDeployment(providerSetJson)], 150).get("usdt-tether");
 
     // R1: unreadable provider evidence is not an affirmative empty provider
     // list (what an unsupported chain publishes) nor a raw non-array value that
@@ -277,19 +195,7 @@ describe("buildDexDeploymentCoverage", () => {
     const rows = [
       // Registry-true deployments: rows keyed outside the current registry are
       // filtered out as superseded identities before coverage is built.
-      {
-        stablecoin_id: "usdt-tether",
-        chain: "ethereum",
-        contract_address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
-        outcome: "verified_no_pools" as const,
-        provider_set_json: JSON.stringify(["coingecko"]),
-        reason: "verified empty",
-        observed_pool_count: 0,
-        observed_at: 100,
-        waiver_owner: null,
-        waiver_reason: null,
-        waiver_expires_at: null,
-      },
+      verifiedEmptyDeployment(JSON.stringify(["coingecko"])),
       {
         stablecoin_id: "usdt-tether",
         chain: "tron",

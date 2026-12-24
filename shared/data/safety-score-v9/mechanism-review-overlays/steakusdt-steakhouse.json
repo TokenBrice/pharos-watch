@@ -1,0 +1,57 @@
+{
+  "overlays": [
+    {
+      "_order": 159,
+      "assetId": "steakusdt-steakhouse",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-21",
+      "sources": [
+        {
+          "label": "app.morpho.org",
+          "url": "https://app.morpho.org/ethereum/vault/0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9/steakhouse-prime-instant"
+        },
+        {
+          "label": "steakhouse.financial",
+          "url": "https://www.steakhouse.financial/docs"
+        },
+        {
+          "label": "Verified Morpho Vault V2 source: ERC-4626 entry and exit paths, gates, adapters and timelocks",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9?fields=abi,sources,compilation"
+        },
+        {
+          "label": "steakUSDT Morpho Vault V2 on Etherscan: immutable bytecode and owner() chain to the Steakhouse Safe",
+          "url": "https://etherscan.io/address/0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9"
+        },
+        {
+          "label": "Morpho ordinary/in-kind exit and market-liquidity limits, retrieved in C04/C13/C17 on 2026-10-20",
+          "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+        },
+        {
+          "label": "Curator terms/disclaimer; retrieved in C04/C13 on 2026-10-20; not an independent financial attestation",
+          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        }
+      ],
+      "notes": "Content as of 2026-10-20: C13 verified exact Ethereum VaultV2 0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9 at block 26236622, hash 0x942fd9743fc8fc922b4b1ef4058834d2a5254ce8dba3037cf1ad33f999e80fe5, 2026-10-20T21:55:35Z. Runtime corresponds to exact source; asset is canonical USDT and totalSupply is 60604793745194339929586049 raw eighteen-decimal shares. Zero permanently abdicated share gates establish local access, not parent freeze immunity or whole-vault realization capacity. Historical block 25572024 reports totalAssets 73950778905536 raw six-decimal USDT and totalSupply 72461388106837006229635377 raw shares; these historical figures are not refreshed current holdings. Limited holderClaim, liabilityConservation and positionCustody describe operational residual NAV redemption, share accounting and immediate on-chain contracts, not direct legal rights against Tether reserves or independently assured ultimate-collateral custody. Limited defaultRecovery describes proportional loss exposure and source-defined realization only, without funded recovery or guaranteed cash. Legal allocation, competing-creditor and insolvency priority remain unestablished. This protocol-position row removes the fiat-cash oracle exemption without treating Tether reserve reporting as a child financial attestation.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The exact contract claim and curator disclosures do not establish enforceable whole-holder allocation, all competing-creditor claims, legal encumbrance or insolvency priority. Intentional strategy lending is not legal repledging permission.",
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

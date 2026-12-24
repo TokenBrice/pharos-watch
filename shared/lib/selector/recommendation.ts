@@ -1,4 +1,3 @@
-import type { ReportCardGrade } from "../../types/report-card-grade";
 import { selectLowestSubDimension } from "./lowest-sub-dimension";
 import { round1 } from "../math";
 import type { ScoredEntry } from "./scoring";
@@ -172,7 +171,8 @@ export function buildRecommendation(
   if (entry.row.supplyUsd == null) {
     return null;
   }
-  const safetyGrade: ReportCardGrade = entry.row.safetyGrade ?? "NR";
+  const safetyGrade = entry.row.safetyGrade;
+  if (safetyGrade == null) return null;
   const contextKeys = Array.from(new Set([...lowest.contextKeys, ...extraContextKeys]));
   const lowestWithContext = {
     ...lowest,

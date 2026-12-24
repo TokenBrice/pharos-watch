@@ -1,0 +1,1177 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 157,
+      "reviewId": "i13usnb-nusd-nexus-9751131beab31b4d18b8-20261011",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "kind": "control",
+        "routeId": "blast:0x3194b0a295d87fdaa54df852c248f7a6baf6c6e0",
+        "controlId": "nusd-blast-minter-role"
+      },
+      "reviewedAt": "2026-10-11T06:00:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I13USNb)",
+      "windowStartSec": 1709245175,
+      "windowEndSec": 1791698424,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:225c884487bb052018ecab9d",
+        "surface:b22e5890ed6854a53ba64e29",
+        "surface:26bf16dd1382cbba8453d97a",
+        "surface:41c3778e3ece5b67e114491a",
+        "surface:fa1907cd5d597269dcc42ff8",
+        "surface:c0a4c26f29ffb2890904d146"
+      ],
+      "sourcesRefs": [
+        "source:cf79533b2ac5a710295cfab7",
+        "source:a4ea2c10de2076951d889a0b",
+        "source:735c1ddacdfacaea61a4dd40",
+        "source:00ae5db025d2401df8857ee5",
+        "source:47c8b34ab7241c0b329e1068",
+        "source:2da0f4fe8f16973c3c10cf94",
+        "source:75ae713dde94a8f464cfbc07",
+        "source:bf28ff25abfa27de29962c4a",
+        "source:5fb5c0b75c2201aa2e1b9fd5"
+      ]
+    },
+    {
+      "_order": 471,
+      "assetId": "nusd-nexus",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xb6c473756050de474286bed418b77aeac39b02af",
+        "controlId": "nusd-polygon-minter-role"
+      },
+      "reviewId": "j17iusd-nusd-nexus-423a9a3f09bcd2dda716-20261011",
+      "reviewer": "Sol curation campaign 2026-10-11 (J17IUSD)",
+      "windowStartSec": 1629083504,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3c0834ba2d07b725c5806962",
+        "surface:d284909906d593d1dc480aef",
+        "surface:48cc5b429cc2199403f9a235",
+        "surface:79e327501afbf496702abc62"
+      ],
+      "sourcesRefs": [
+        "source:3d88631b45bfaa4c845d07c2",
+        "source:10100ab07d38d4b148fb48d6",
+        "source:f530b380378fae40dfa09e8c",
+        "source:e050bf8f02f68b89ab41d4e2",
+        "source:d7f671bc87604dd157cc3d55",
+        "source:cbc24d2415bbee9b8506b287",
+        "source:067e5cbdd8a0ae4467938d08",
+        "source:789a792836de15121927f782",
+        "source:5059a886bd85c8af9fc1ea22",
+        "source:f99b1fdea7ae645fb8b09648",
+        "source:7014980d95df5c6a99e7516c"
+      ],
+      "reviewedAt": "2026-10-11T07:39:21Z",
+      "windowEndSec": 1791704361,
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on polygon beside the minter this review searched. The added controls were not part of this search."
+      }
+    },
+    {
+      "_order": 472,
+      "assetId": "nusd-nexus",
+      "scope": {
+        "kind": "control",
+        "routeId": "boba:0x6b4712ae9797c199edd44f897ca09bc57628a1cf",
+        "controlId": "nusd-boba-minter-role"
+      },
+      "reviewId": "j17iusd-nusd-nexus-bb1a2fbede2154ea6405-20261011",
+      "reviewer": "Sol curation campaign 2026-10-11 (J17IUSD)",
+      "windowStartSec": 1636678883,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3c0834ba2d07b725c5806962",
+        "surface:d284909906d593d1dc480aef",
+        "surface:48cc5b429cc2199403f9a235",
+        "surface:dcca0bc797de72c0da8da1ca"
+      ],
+      "sourcesRefs": [
+        "source:8e36be2a697645e8f8c7d662",
+        "source:3d88631b45bfaa4c845d07c2",
+        "source:97d4d3d2bbd1bc2980dc0f21",
+        "source:1466518cd2a070ed8bb9f2a0",
+        "source:8494e571089c018edd53e430",
+        "source:54a0624b9bf0d6b937c56aa5",
+        "source:10100ab07d38d4b148fb48d6",
+        "source:5059a886bd85c8af9fc1ea22",
+        "source:f99b1fdea7ae645fb8b09648",
+        "source:7014980d95df5c6a99e7516c"
+      ],
+      "reviewedAt": "2026-10-11T07:39:21Z",
+      "windowEndSec": 1791704361,
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on boba beside the minter this review searched. The added controls were not part of this search."
+      }
+    },
+    {
+      "_order": 473,
+      "assetId": "nusd-nexus",
+      "scope": {
+        "kind": "control",
+        "routeId": "metis:0x961318fc85475e125b99cc9215f62679ae5200ab",
+        "controlId": "nusd-metis-minter-role"
+      },
+      "reviewId": "j17iusd-nusd-nexus-e3970afca5c1713d7116-20261011",
+      "reviewer": "Sol curation campaign 2026-10-11 (J17IUSD)",
+      "windowStartSec": 1645928717,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3c0834ba2d07b725c5806962",
+        "surface:d284909906d593d1dc480aef",
+        "surface:48cc5b429cc2199403f9a235",
+        "surface:118326246d8a749bc90f562b"
+      ],
+      "sourcesRefs": [
+        "source:6154db52e957c634f3add37e",
+        "source:3d839b06468f4256d092844d",
+        "source:eac4b9855251ef72a1d5ad02",
+        "source:4a86bfb22931f36c22c3b9c7",
+        "source:b0d63724f21f35a6c3d38aa4",
+        "source:3d88631b45bfaa4c845d07c2",
+        "source:10100ab07d38d4b148fb48d6",
+        "source:5059a886bd85c8af9fc1ea22",
+        "source:f99b1fdea7ae645fb8b09648",
+        "source:7014980d95df5c6a99e7516c"
+      ],
+      "reviewedAt": "2026-10-11T07:39:21Z",
+      "windowEndSec": 1791704361,
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on metis beside the minter this review searched. The added controls were not part of this search."
+      }
+    },
+    {
+      "_order": 583,
+      "reviewId": "h16nusd-nusd-nexus-4ac91a4c7821e4d82765-20261011",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x2913e812cf0dcca30fb28e6cac3d2dcff4497688",
+        "controlId": "nusd-arbitrum-minter-role"
+      },
+      "reviewedAt": "2026-10-11T10:45:09Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H16NUSD)",
+      "windowStartSec": 1630261934,
+      "windowEndSec": 1791715509,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:490ae5c72a1199bec267417a",
+        "surface:4f3bb761125d4432c5219081",
+        "surface:b0afed534fd405dba1da07ed",
+        "surface:b24f4e5a8dff976282b93bb6"
+      ],
+      "sourcesRefs": [
+        "source:e1fcd6e1c82c4640195cc2b6",
+        "source:39d71d6a4e5ef772c45f715a",
+        "source:7915257a4515e15d4899c34e",
+        "source:91559c6793c0f37af38dfdb6",
+        "source:adee38e42b3b4a2969f83214",
+        "source:55358e34f3ed325526934f69",
+        "source:81cba1d3d18f8d490f5fceed",
+        "source:61be714f143927a2d5d316fb",
+        "source:0e3ae1cae9133a1dcabcd7b5",
+        "source:09b03e6e751b7fc72b52a46c",
+        "source:6e6481595410e49e79cc5deb",
+        "source:b9b386afabeecacc53bf9786",
+        "source:cbc2c438ba7c79b3bb0ed1fe",
+        "source:72848a0b5e534074a2cea4aa",
+        "source:4347146e3f22799aa231b573"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on arbitrum beside the minter this review searched. The added controls were not part of this search."
+      }
+    },
+    {
+      "_order": 584,
+      "reviewId": "h16nusd-nusd-nexus-80fbbb9e65af7c8166ca-20261011",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x67c10c397dd0ba417329543c1a40eb48aaa7cd00",
+        "controlId": "nusd-optimism-minter-role"
+      },
+      "reviewedAt": "2026-10-11T10:45:09Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H16NUSD)",
+      "windowStartSec": 1630261934,
+      "windowEndSec": 1791715509,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:490ae5c72a1199bec267417a",
+        "surface:4f3bb761125d4432c5219081",
+        "surface:b0afed534fd405dba1da07ed",
+        "surface:3c763a1798656df29be92e1d"
+      ],
+      "sourcesRefs": [
+        "source:da76cf388cb98539d5362011",
+        "source:39d71d6a4e5ef772c45f715a",
+        "source:61be714f143927a2d5d316fb",
+        "source:794f7ca95726851bd7b34c60",
+        "source:75a13e04ba48317898e5bed4",
+        "source:925578ac2cb0284feb006a36",
+        "source:e1d24cb3f803528f64b2f138",
+        "source:e58cf5eada0b77183b15b056",
+        "source:0e3ae1cae9133a1dcabcd7b5",
+        "source:09b03e6e751b7fc72b52a46c",
+        "source:e565383c013bde1c414c47d7",
+        "source:b9b386afabeecacc53bf9786",
+        "source:cbc2c438ba7c79b3bb0ed1fe",
+        "source:72848a0b5e534074a2cea4aa",
+        "source:1d507d102e7b5f13e9ad8ca7"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on optimism beside the minter this review searched. The added controls were not part of this search."
+      }
+    },
+    {
+      "_order": 585,
+      "reviewId": "h16nusd-nusd-nexus-a0cb749c986df85f5929-20261011",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x23b891e5c62e0955ae2bd185990103928ab817b3",
+        "controlId": "nusd-bsc-minter-role"
+      },
+      "reviewedAt": "2026-10-11T10:45:09Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H16NUSD)",
+      "windowStartSec": 1629083555,
+      "windowEndSec": 1791715509,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:490ae5c72a1199bec267417a",
+        "surface:4f3bb761125d4432c5219081",
+        "surface:b4fc6b60956e0953de2f4425",
+        "surface:a45d8346cf6d18f188de6207",
+        "surface:468dedc7e4f683823153c14b"
+      ],
+      "sourcesRefs": [
+        "source:e17a13d44608f89dbc78a1aa",
+        "source:39d71d6a4e5ef772c45f715a",
+        "source:b1888561406f4378d8694ebe",
+        "source:e07c485f29436ae8a85dab89",
+        "source:61be714f143927a2d5d316fb",
+        "source:0e3ae1cae9133a1dcabcd7b5",
+        "source:09b03e6e751b7fc72b52a46c",
+        "source:b9b386afabeecacc53bf9786",
+        "source:cbc2c438ba7c79b3bb0ed1fe",
+        "source:72848a0b5e534074a2cea4aa",
+        "source:e80b0a33461ad7400fa33336",
+        "source:7d41ba65f5bd915073557870"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on bsc beside the minter this review searched. The added controls were not part of this search."
+      }
+    },
+    {
+      "_order": 622,
+      "reviewId": "i202-nusd-nexus-6b3d7a176f1339434313-20261011",
+      "assetId": "nusd-nexus",
+      "scope": {
+        "kind": "control",
+        "routeId": "aurora:0x07379565cd8b0cae7c60dc78e7f601b34af2a21c",
+        "controlId": "nusd-aurora-minter-role"
+      },
+      "reviewedAt": "2026-10-11T12:41:28Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I202)",
+      "windowStartSec": 1640599579,
+      "windowEndSec": 1791722488,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:cc9c59ffb701bc19c395b493",
+        "surface:2853f0c0f91d764fb8a9b1bf",
+        "surface:0d98dd07184bd7c9640b1be3",
+        "surface:73bdbc61b16997465c600582",
+        "surface:66b131ec1f2996f620a63486"
+      ],
+      "sourcesRefs": [
+        "source:07a8ea69cbcdfda7376af8cb",
+        "source:399108c0dd8c305e7079f451",
+        "source:c5f569ddb8deb87609905956",
+        "source:72cc8f433b296900842094c2",
+        "source:f0ddc279cee71a2b779b47fc",
+        "source:21381a0f97c38f14f6134c1b",
+        "source:7d3e12adc895dbc64ba28044",
+        "source:d8c4ad681890cf41e462c88a",
+        "source:ef04c6d7541d4702089889c0",
+        "source:3b0974777a22ee63ef39d5fc"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on aurora beside the minter this review searched. The added controls were not part of this search."
+      }
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 656,
+      "id": "source:cf79533b2ac5a710295cfab7",
+      "value": {
+        "label": "Pinned current emergency state",
+        "url": "https://api-blast-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:56:00.472Z",
+        "location": "blast block41444145 /2026-10-11T05:55:05.000Z; artifact I13USNb-nusd-blast-recent-paused.json",
+        "excerpt": "paused()=false on exact SynapseBridge controller 0x55769baf6ec39b3bf4aae948eb890ea33307ef3c at block41444145 /2026-10-11T05:55:05.000Z, hash0xf1fa6870f2b376431c6e1506fb7a36a6b6605a77928cd12830b0b9e380ce6cf4; keyless endpoint https://api-blast-mainnet-archive.n.dwellir.com; retained I13USNb-nusd-blast-recent-paused.json. I13USNb-nusd-blast-legacy-disabled.json: block41444145 /2026-10-11T05:55:05.000Z, hash0xf1fa6870f2b376431c6e1506fb7a36a6b6605a77928cd12830b0b9e380ce6cf4; keyless endpoint https://api-blast-mainnet-archive.n.dwellir.com; isLegacySendDisabled()=false."
+      }
+    },
+    {
+      "_order": 657,
+      "id": "source:735c1ddacdfacaea61a4dd40",
+      "value": {
+        "label": "Exact token creation boundary",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/81457/transactions/0xa8fb50f234e82a0df61451134487d35b18a9e6f3929847bc138e8a9ae97d5dc4",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "blast creation block217680",
+        "excerpt": "Exact token 0x3194b0a295d87fdaa54df852c248f7a6baf6c6e0 creation at 2024-02-29T22:19:35Z; windowStartSec binds this deployment rather than a sibling launch date."
+      }
+    },
+    {
+      "_order": 658,
+      "id": "source:00ae5db025d2401df8857ee5",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://blastscan.io/address/0x3194b0a295d87fdaa54df852c248f7a6baf6c6e0#events",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Exact deployment bounded display",
+        "excerpt": "Exact token explorer page and displayed event detail were inspected. Receipt at block40832465 /2026-09-27T02:05:45Z displays exact-token Transfer, including a burn to zero. No adverse emergency event was identified in that bounded detail. Direct event-panel loader returned Invalid ABI; this negative review uses displayed decoded receipt detail and recent pinned controller state, not an empty loader or a lifetime census."
+      }
+    },
+    {
+      "_order": 659,
+      "id": "source:47c8b34ab7241c0b329e1068",
+      "value": {
+        "label": "Verified emergency-state ABI and implementation",
+        "url": "https://blastscan.io/address/0x5b0000258c622551a1c7c45b9f860ef90200005b#code",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Exact deployed verified source/ABI",
+        "excerpt": "Emergency-state getters inspected before deriving selectors: paused(); SynapseBridge isLegacySendDisabled()."
+      }
+    },
+    {
+      "_order": 660,
+      "id": "source:2da0f4fe8f16973c3c10cf94",
+      "value": {
+        "label": "Exact token decoded event receipt",
+        "url": "https://blastscan.io/tx/0x5de040b4577a84163f08db6114080b6ffc8b9630b0d12c368569a04f4a751353#eventlog",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Decoded receipt event display",
+        "excerpt": "Exact token explorer page and displayed event detail were inspected. Receipt at block40832465 /2026-09-27T02:05:45Z displays exact-token Transfer, including a burn to zero. No adverse emergency event was identified in that bounded detail. Direct event-panel loader returned Invalid ABI; this negative review uses displayed decoded receipt detail and recent pinned controller state, not an empty loader or a lifetime census."
+      }
+    },
+    {
+      "_order": 661,
+      "id": "source:75ae713dde94a8f464cfbc07",
+      "value": {
+        "label": "Issuer exact deployment registry",
+        "url": "https://docs.synapseprotocol.com/docs/Contracts/Intermediate-Tokens",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Contract address registry",
+        "excerpt": "Issuer Intermediate Tokens list binds this exact Blast nUSD deployment. Issuer legacy bridge disclosures and the complete November2021 Synapse Metapool postmortem were reviewed. The issuer reports no lost funds, identifies an AMM virtual-price bug rather than core bridge-contract failure, and describes a precautionary pause. That 2021 event predates this exact Blast deployment by over two years; no exact Blast-control adverse incident was identified. Current SIN/RFQ security is not substituted for legacy nUSD history."
+      }
+    },
+    {
+      "_order": 662,
+      "id": "source:bf28ff25abfa27de29962c4a",
+      "value": {
+        "label": "Synapse primary November2021 postmortem",
+        "url": "https://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Full postmortem retrieved via https://r.jina.ai/http://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4",
+        "excerpt": "Issuer states that while no funds were lost there was a Saddle Metapool bug, not related to core Synapse bridging contracts; pause concerned then-active chains, before Blast deployment."
+      }
+    },
+    {
+      "_order": 2477,
+      "id": "source:3d88631b45bfaa4c845d07c2",
+      "value": {
+        "label": "Full incident tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:26:19.289Z",
+        "location": "All 1299 rows, all fields; terms and matching rows in J17IUSD-tracker-search.json",
+        "excerpt": "Full 1299-row https://api.llama.fi/hacks response searched across every field for issuer, asset, rail and packet-chain terms. No Synapse/nUSD/TrueUSD/TUSD/USD1/World Liberty/CCIP exact label match; FinNexus/Nexus Mutual and initial... substring hits are different identities. Multichain, Polygon/native MATIC, HECO, Saddle and unrelated chain cases are retained leads, not automatically attributed to this deployment."
+      }
+    },
+    {
+      "_order": 2478,
+      "id": "source:10100ab07d38d4b148fb48d6",
+      "value": {
+        "label": "Issuer legacy nUSD identity registry",
+        "url": "https://docs.synapseprotocol.com/docs/Contracts/Intermediate-Tokens",
+        "observedAt": "2026-10-11T07:27:27.360Z",
+        "location": "Intermediate Tokens nUSD rows; incomplete-inventory disclaimer",
+        "excerpt": "Exact chain-specific nUSD deployments are listed; this is identity evidence, not a whole-supply or safety census."
+      }
+    },
+    {
+      "_order": 2481,
+      "id": "source:d7f671bc87604dd157cc3d55",
+      "value": {
+        "label": "Pinned exact SynapseBridge emergency state",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:20:31.266Z",
+        "location": "agents/curation-campaign/research/J17IUSD-nusd-polygon-emergency.json; numbered block 95331960",
+        "excerpt": "Exact-address explorer JSON API supplies 50 decoded token logs, only Transfer and Approval on this retrieved paginated page. No pause/freeze/emergency event identified in this bounded page; not a lifetime census. Exact SynapseERC20 verified ABI exposes no token pause/freeze/rate-limit getter. Controller 0x8f5bbb2bb8c2ee94639e55d5f41de9b4839c1280 at polygon block 95331960 / hash 0xc7c056debd26760d0177019d960ba6b6efecf7fdfd9a760a6f3b8cb803be3e00 / timestamp 2026-10-11T07:19:52.000Z: paused()=false; isLegacySendDisabled()=false. Keyless endpoint https://polygon-mainnet.g.alchemy.com/v2/; helper artifact J17IUSD-nusd-polygon-emergency.json. Current state does not certify history, supply share, cap authority or controller closure."
+      }
+    },
+    {
+      "_order": 2482,
+      "id": "source:cbc24d2415bbee9b8506b287",
+      "value": {
+        "label": "Exact deployment explorer JSON events/transactions",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xb6c473756050de474286bed418b77aeac39b02af/logs",
+        "observedAt": "2026-10-11T07:15:55.255Z",
+        "location": "items/result; pagination retained in J17IUSD-explorer-surfaces.json",
+        "excerpt": "Exact-address explorer JSON API supplies 50 decoded token logs, only Transfer and Approval on this retrieved paginated page. No pause/freeze/emergency event identified in this bounded page; not a lifetime census."
+      }
+    },
+    {
+      "_order": 2483,
+      "id": "source:067e5cbdd8a0ae4467938d08",
+      "value": {
+        "label": "Exact deployed token emergency getter census",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xca3281e99E2b7A2a889158944c409bF41F3c140d",
+        "observedAt": "2026-10-11T07:24:28.029Z",
+        "location": "Verified implementation ABI",
+        "excerpt": "SynapseERC20 ABI has no global paused/frozen/rate-limit getter; nonexistence is not a returned false value."
+      }
+    },
+    {
+      "_order": 2484,
+      "id": "source:789a792836de15121927f782",
+      "value": {
+        "label": "Exact token creation",
+        "url": "https://polygonscan.com/tx/0xbc4acbccdae20ea77dff25be0f293679632d5378ef66a7e16225635a8ff95011",
+        "observedAt": "2026-10-11T07:27:27.359Z",
+        "location": "Exact creator transaction; token address/created event; dated timestamp",
+        "excerpt": "First deployment activity 2021-08-16T03:11:44Z for polygon:0xb6c473756050de474286bed418b77aeac39b02af."
+      }
+    },
+    {
+      "_order": 2485,
+      "id": "source:5059a886bd85c8af9fc1ea22",
+      "value": {
+        "label": "Primary Synapse precautionary pause and restoration report",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4",
+        "observedAt": "2026-10-11T07:22:44.808Z",
+        "location": "Summary and incident/November7 restoration timeline",
+        "excerpt": "No funds were lost; flaw confined to Saddle-derived AMM, not core Synapse bridging contracts. Bridge returned fully functioning and all pending user transactions processed. Polygon precautionary pause is disclosed; Boba and Metis deployments postdate the event."
+      }
+    },
+    {
+      "_order": 2486,
+      "id": "source:f99b1fdea7ae645fb8b09648",
+      "value": {
+        "label": "Rekt bounded index search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:22:44.808Z",
+        "location": "Current index plus targeted site search",
+        "excerpt": "Rekt index and targeted Synapse/nUSD/TrueUSD/TUSD bridge/chain searches inspected. Retrieved Saddle REKT2 discusses the 2021 Synapse near-miss in shared AMM code; HECO/HTX article concerns a different bridge and token escrow, not these exact controls. No exact-control incident identified by this bounded search; not a complete archive claim."
+      }
+    },
+    {
+      "_order": 2487,
+      "id": "source:7014980d95df5c6a99e7516c",
+      "value": {
+        "label": "Rekt Synapse historical lead",
+        "url": "https://rekt.news/saddle-finance-rekt2",
+        "observedAt": "2026-10-11T07:27:27.360Z",
+        "location": "Saddle Finance REKT2",
+        "excerpt": "Shared Saddle AMM near-miss, not a new realized incident on this exact bridge control."
+      }
+    },
+    {
+      "_order": 2488,
+      "id": "source:8e36be2a697645e8f8c7d662",
+      "value": {
+        "label": "Pinned exact SynapseBridge emergency state",
+        "url": "https://api-boba-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:24:04.692Z",
+        "location": "agents/curation-campaign/research/J17IUSD-nusd-boba-emergency.json; numbered block 40349108",
+        "excerpt": "Exact-address explorer JSON API supplies 20 recent token transfers bound by contractAddress to boba:0x6b4712ae9797c199edd44f897ca09bc57628a1cf. This is an admitted Wave F transfer-table substitute, not a decoded lifetime event census. Exact SynapseERC20 verified ABI exposes no token pause/freeze/rate-limit getter. Controller 0x432036208d2717394d2614d6697c46df3ed69540 at boba block 40349108 / hash 0x7cf016f433a3401883fe03aeaf623d049bc7241c2625eee2b07d49c734de6e7d / timestamp 2026-10-11T07:17:37.000Z: paused()=false; current verified implementation exposes no isLegacySendDisabled getter. Keyless endpoint https://api-boba-mainnet.n.dwellir.com; helper artifact J17IUSD-nusd-boba-emergency.json. Current state does not certify history, supply share, cap authority or controller closure."
+      }
+    },
+    {
+      "_order": 2489,
+      "id": "source:97d4d3d2bbd1bc2980dc0f21",
+      "value": {
+        "label": "Exact deployment explorer JSON events/transactions",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/288/etherscan/api?module=account&action=tokentx&contractaddress=0x6b4712ae9797c199edd44f897ca09bc57628a1cf&page=1&offset=20&sort=desc",
+        "observedAt": "2026-10-11T07:15:55.255Z",
+        "location": "items/result; pagination retained in J17IUSD-explorer-surfaces.json",
+        "excerpt": "Exact-address explorer JSON API supplies 20 recent token transfers bound by contractAddress to boba:0x6b4712ae9797c199edd44f897ca09bc57628a1cf. This is an admitted Wave F transfer-table substitute, not a decoded lifetime event census."
+      }
+    },
+    {
+      "_order": 2490,
+      "id": "source:1466518cd2a070ed8bb9f2a0",
+      "value": {
+        "label": "Exact deployed token emergency getter census",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/288/etherscan/api?module=contract&action=getabi&address=0x6b4712ae9797c199edd44f897ca09bc57628a1cf",
+        "observedAt": "2026-10-11T07:24:28.029Z",
+        "location": "Verified implementation ABI",
+        "excerpt": "SynapseERC20 ABI has no global paused/frozen/rate-limit getter; nonexistence is not a returned false value."
+      }
+    },
+    {
+      "_order": 2491,
+      "id": "source:8494e571089c018edd53e430",
+      "value": {
+        "label": "Exact token creation receipt binding",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/288/etherscan/api?module=proxy&action=eth_getTransactionReceipt&txhash=0x07b9439dc7307149709268f17e0eb7d42c49cc892efadd07af1d800b39785b87",
+        "observedAt": "2026-10-11T07:28:06.095Z",
+        "location": "Creation logs/SynapseERC20Created event",
+        "excerpt": "Creation receipt names exact packet token address, not a sibling deployment."
+      }
+    },
+    {
+      "_order": 2492,
+      "id": "source:54a0624b9bf0d6b937c56aa5",
+      "value": {
+        "label": "Exact token creation",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/288/transactions/0x07b9439dc7307149709268f17e0eb7d42c49cc892efadd07af1d800b39785b87",
+        "observedAt": "2026-10-11T07:27:27.360Z",
+        "location": "Exact creator transaction; token address/created event; dated timestamp",
+        "excerpt": "First deployment activity 2021-11-12T01:01:23Z for boba:0x6b4712ae9797c199edd44f897ca09bc57628a1cf."
+      }
+    },
+    {
+      "_order": 2493,
+      "id": "source:6154db52e957c634f3add37e",
+      "value": {
+        "label": "Exact deployment explorer JSON events/transactions",
+        "url": "https://andromeda-explorer.metis.io/api/v2/addresses/0x961318fc85475e125b99cc9215f62679ae5200ab/logs",
+        "observedAt": "2026-10-11T07:15:04.266Z",
+        "location": "items/result; pagination retained in J17IUSD-explorer-surfaces.json",
+        "excerpt": "Exact-address explorer JSON API supplies 50 decoded token logs, only Transfer and Approval on this retrieved paginated page. No pause/freeze/emergency event identified in this bounded page; not a lifetime census."
+      }
+    },
+    {
+      "_order": 2494,
+      "id": "source:3d839b06468f4256d092844d",
+      "value": {
+        "label": "Exact deployed token emergency getter census",
+        "url": "https://andromeda-explorer.metis.io/api/v2/smart-contracts/0x9508BF380c1e6f751D97604732eF1Bae6673f299",
+        "observedAt": "2026-10-11T07:24:56.284Z",
+        "location": "Verified implementation ABI",
+        "excerpt": "SynapseERC20 ABI has no global paused/frozen/rate-limit getter; nonexistence is not a returned false value."
+      }
+    },
+    {
+      "_order": 2495,
+      "id": "source:eac4b9855251ef72a1d5ad02",
+      "value": {
+        "label": "Exact token creation",
+        "url": "https://andromeda-explorer.metis.io/api/v2/transactions/0xf215627f316a91ecc069a0f2d42677e3db490ce1bc100608aff4f837e45165e5",
+        "observedAt": "2026-10-11T07:27:27.360Z",
+        "location": "Exact creator transaction; token address/created event; dated timestamp",
+        "excerpt": "First deployment activity 2022-02-27T02:25:17Z for metis:0x961318fc85475e125b99cc9215f62679ae5200ab."
+      }
+    },
+    {
+      "_order": 2496,
+      "id": "source:4a86bfb22931f36c22c3b9c7",
+      "value": {
+        "label": "Exact token creation receipt binding",
+        "url": "https://andromeda-explorer.metis.io/api/v2/transactions/0xf215627f316a91ecc069a0f2d42677e3db490ce1bc100608aff4f837e45165e5/logs",
+        "observedAt": "2026-10-11T07:28:06.095Z",
+        "location": "Creation logs/SynapseERC20Created event",
+        "excerpt": "Creation receipt names exact packet token address, not a sibling deployment."
+      }
+    },
+    {
+      "_order": 2497,
+      "id": "source:b0d63724f21f35a6c3d38aa4",
+      "value": {
+        "label": "Pinned exact SynapseBridge emergency state",
+        "url": "https://andromeda.metis.io/?owner=1088",
+        "observedAt": "2026-10-11T07:20:31.588Z",
+        "location": "agents/curation-campaign/research/J17IUSD-nusd-metis-emergency.json; numbered block 23264144",
+        "excerpt": "Exact-address explorer JSON API supplies 50 decoded token logs, only Transfer and Approval on this retrieved paginated page. No pause/freeze/emergency event identified in this bounded page; not a lifetime census. Exact SynapseERC20 verified ABI exposes no token pause/freeze/rate-limit getter. Controller 0x06fea8513ff03a0d3f61324da709d4cf06f42a5c at metis block 23264144 / hash 0x1c615349f7c5597b584c21d27d23d4af4d7eb6589c92693fc8de9a3e0950393f / timestamp 2026-10-11T07:17:09.000Z: paused()=false; isLegacySendDisabled()=false. Keyless endpoint https://andromeda.metis.io/?owner=1088; helper artifact J17IUSD-nusd-metis-emergency.json. Current state does not certify history, supply share, cap authority or controller closure."
+      }
+    },
+    {
+      "_order": 3210,
+      "id": "source:e1fcd6e1c82c4640195cc2b6",
+      "value": {
+        "label": "Exact first activity pinned receipt",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T10:33:27.795Z",
+        "location": "H16NUSD-arbitrum-first-receipt.json",
+        "excerpt": "Pinned exact first-mint activity tx0xd6a79a647e57ca47342e3d49d54f21794ee24ac68decec2cb44adeb2a9ad4219 at block1697919/hash0xbf881d6daaf19c549187c88ad3deaf9c8350de850cb567a26eedd2174667033e/timestamp2021-09-27T22:10:35.000Z; status0x1, contractAddress:null; exact-token Transfer from zero and controller TokenMint name this token. This is first retrieved activity, NOT creation. Null creation metadata stays unknown. Campaign-E issuer-launch fallback uses earlier primary nUSD launch2021-08-29T18:32:14Z, never this first mint as birth."
+      }
+    },
+    {
+      "_order": 3211,
+      "id": "source:39d71d6a4e5ef772c45f715a",
+      "value": {
+        "label": "Retained full DefiLlama search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:26:19.289Z",
+        "location": "J17IUSD-tracker-search.json; every field/all1299 rows",
+        "excerpt": "Reuse J17IUSD-tracker-search.json at original 2026-10-11T07:26:19.289Z: all1299 DefiLlama Hacks rows searched across all fields for issuer/asset/rail/chain terms; Synapse/nUSD have no matches, FinNexus/Nexus Mutual are different identities. Bounded Rekt Synapse/nUSD/chain search and retrieved Saddle/dForce reports reviewed; dForce was exploited, Synapse was funding transport. Tracker nonappearance is not lifetime proof."
+      }
+    },
+    {
+      "_order": 3212,
+      "id": "source:7915257a4515e15d4899c34e",
+      "value": {
+        "label": "Pinned exact current controller flags",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:34:44.895Z",
+        "location": "H16NUSD-arbitrum-alchemy-emergency.json",
+        "excerpt": "Exact-address explorer JSON token log page contains50 decoded Transfer/Approval entries; no pause/freeze/emergency identified in this bounded page, not a lifetime census. Current verified SynapseERC20 clone 0x809dc529f07651bd43a172e8db6f4a7a0d771036 exposes no token global pause/freeze/rate-limit getter. Exact source-corresponding SynapseBridge controller 0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9 maps to verified implementation0x5b0000258c622551a1c7c45b9f860ef90200005b. At arbitrum block513791576, hash0x62672e516917d63fbb433ade582b9a317b16140ee1c2776b754d55de96e8a54b, timestamp2026-10-11T10:33:42.000Z, paused()=false and isLegacySendDisabled()=false; no controller freeze/rate-limit getter in verified ABI. Endpoint https://arb-mainnet.g.alchemy.com/v2/; artifact H16NUSD-arbitrum-alchemy-emergency.json. These flags do not certify history or supply shares."
+      }
+    },
+    {
+      "_order": 3213,
+      "id": "source:91559c6793c0f37af38dfdb6",
+      "value": {
+        "label": "Retained exact token JSON event page",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x2913e812cf0dcca30fb28e6cac3d2dcff4497688/logs",
+        "observedAt": "2026-10-11T07:15:55.255Z",
+        "location": "J17IUSD-explorer-surfaces.json;50 paginated entries",
+        "excerpt": "Exact-address explorer JSON token log page contains50 decoded Transfer/Approval entries; no pause/freeze/emergency identified in this bounded page, not a lifetime census. Current verified SynapseERC20 clone 0x809dc529f07651bd43a172e8db6f4a7a0d771036 exposes no token global pause/freeze/rate-limit getter. Exact source-corresponding SynapseBridge controller 0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9 maps to verified implementation0x5b0000258c622551a1c7c45b9f860ef90200005b. At arbitrum block513791576, hash0x62672e516917d63fbb433ade582b9a317b16140ee1c2776b754d55de96e8a54b, timestamp2026-10-11T10:33:42.000Z, paused()=false and isLegacySendDisabled()=false; no controller freeze/rate-limit getter in verified ABI. Endpoint https://arb-mainnet.g.alchemy.com/v2/; artifact H16NUSD-arbitrum-alchemy-emergency.json. These flags do not certify history or supply shares."
+      }
+    },
+    {
+      "_order": 3214,
+      "id": "source:adee38e42b3b4a2969f83214",
+      "value": {
+        "label": "Current controller implementation identity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Verified EIP1967 proxy implementation mapping",
+        "excerpt": "Exact-address explorer JSON token log page contains50 decoded Transfer/Approval entries; no pause/freeze/emergency identified in this bounded page, not a lifetime census. Current verified SynapseERC20 clone 0x809dc529f07651bd43a172e8db6f4a7a0d771036 exposes no token global pause/freeze/rate-limit getter. Exact source-corresponding SynapseBridge controller 0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9 maps to verified implementation0x5b0000258c622551a1c7c45b9f860ef90200005b. At arbitrum block513791576, hash0x62672e516917d63fbb433ade582b9a317b16140ee1c2776b754d55de96e8a54b, timestamp2026-10-11T10:33:42.000Z, paused()=false and isLegacySendDisabled()=false; no controller freeze/rate-limit getter in verified ABI. Endpoint https://arb-mainnet.g.alchemy.com/v2/; artifact H16NUSD-arbitrum-alchemy-emergency.json. These flags do not certify history or supply shares."
+      }
+    },
+    {
+      "_order": 3215,
+      "id": "source:55358e34f3ed325526934f69",
+      "value": {
+        "label": "Verified exact token emergency-getter census",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x809dc529f07651bd43a172e8db6f4a7a0d771036",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Current SynapseERC20 ABI",
+        "excerpt": "No global token pause/freeze/rate-limit getter; no nonexistent false value inferred."
+      }
+    },
+    {
+      "_order": 3216,
+      "id": "source:81cba1d3d18f8d490f5fceed",
+      "value": {
+        "label": "Exact first activity explorer logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0xd6a79a647e57ca47342e3d49d54f21794ee24ac68decec2cb44adeb2a9ad4219/logs",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Exact token Transfer and controller TokenMint",
+        "excerpt": "Pinned exact first-mint activity tx0xd6a79a647e57ca47342e3d49d54f21794ee24ac68decec2cb44adeb2a9ad4219 at block1697919/hash0xbf881d6daaf19c549187c88ad3deaf9c8350de850cb567a26eedd2174667033e/timestamp2021-09-27T22:10:35.000Z; status0x1, contractAddress:null; exact-token Transfer from zero and controller TokenMint name this token. This is first retrieved activity, NOT creation. Null creation metadata stays unknown. Campaign-E issuer-launch fallback uses earlier primary nUSD launch2021-08-29T18:32:14Z, never this first mint as birth."
+      }
+    },
+    {
+      "_order": 3217,
+      "id": "source:61be714f143927a2d5d316fb",
+      "value": {
+        "label": "Issuer exact legacy nUSD deployments",
+        "url": "https://docs.synapseprotocol.com/docs/Contracts/Intermediate-Tokens",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Intermediate Tokens nUSD table; incomplete inventory disclaimer",
+        "excerpt": "Lists exact Arbitrum, Optimism and BSC packet addresses. Identity only, not whole-liability or security census."
+      }
+    },
+    {
+      "_order": 3218,
+      "id": "source:0e3ae1cae9133a1dcabcd7b5",
+      "value": {
+        "label": "Bounded issuer announcement index",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Displayed Medium collection entries",
+        "excerpt": "Visible index ends December2025 and includes November2021 postmortem. Searched by Synapse/nUSD/bridge and named chains; no complete/current archive claimed."
+      }
+    },
+    {
+      "_order": 3219,
+      "id": "source:09b03e6e751b7fc72b52a46c",
+      "value": {
+        "label": "Issuer precautionary pause and restoration report",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Full November2021 primary postmortem",
+        "excerpt": "Exact-chain issuer registry, bounded issuer Medium index and full primary November2021 Synapse postmortem reviewed. Issuer confines the near-miss to the Saddle-derived Avalanche AMM, expressly not core bridging contracts; validators rejected malicious mint, precautionary bridge pause ended November7 and pending user transactions were processed. No known incident on this exact bridge control identified by these searches; not a financial or lifetime absence certificate. The substantive Avalanche/Harmony/Cronos predecessor blockers remain open and are not cleared by this review."
+      }
+    },
+    {
+      "_order": 3220,
+      "id": "source:6e6481595410e49e79cc5deb",
+      "value": {
+        "label": "Issuer nUSD launch fallback",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol/synapses-mainnet-launch-the-hadean-phase-d09fc74b2272",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Published Time2021-08-29T18:32:14Z; launch announcement",
+        "excerpt": "Pinned exact first-mint activity tx0xd6a79a647e57ca47342e3d49d54f21794ee24ac68decec2cb44adeb2a9ad4219 at block1697919/hash0xbf881d6daaf19c549187c88ad3deaf9c8350de850cb567a26eedd2174667033e/timestamp2021-09-27T22:10:35.000Z; status0x1, contractAddress:null; exact-token Transfer from zero and controller TokenMint name this token. This is first retrieved activity, NOT creation. Null creation metadata stays unknown. Campaign-E issuer-launch fallback uses earlier primary nUSD launch2021-08-29T18:32:14Z, never this first mint as birth."
+      }
+    },
+    {
+      "_order": 3221,
+      "id": "source:b9b386afabeecacc53bf9786",
+      "value": {
+        "label": "Rekt bounded asset/rail search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:22:44.808Z",
+        "location": "Targeted Synapse/nUSD and exact-chain search; predecessor retained index",
+        "excerpt": "Saddle AMM and dForce reports inspected as leads, not exact bridge incidents; not complete archive."
+      }
+    },
+    {
+      "_order": 3222,
+      "id": "source:cbc2c438ba7c79b3bb0ed1fe",
+      "value": {
+        "label": "Rekt dForce affected-contract scope",
+        "url": "https://rekt.news/dforce-network-rekt/",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "2023 dForce wstETH/ETH read-only reentrancy",
+        "excerpt": "Names dForce as exploited protocol on Arbitrum/Optimism and Synapse only as attacker funding transport. No exact nUSD bridge-control incident assigned."
+      }
+    },
+    {
+      "_order": 3223,
+      "id": "source:72848a0b5e534074a2cea4aa",
+      "value": {
+        "label": "Rekt adjacent Saddle scope",
+        "url": "https://rekt.news/saddle-finance-rekt2",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Saddle sUSD metapool and historical Synapse near-miss",
+        "excerpt": "2022 Saddle sUSD metapool exploit is distinct from these nUSD bridge token/controllers; historical2021 Synapse lead checked against issuer primary report."
+      }
+    },
+    {
+      "_order": 3224,
+      "id": "source:4347146e3f22799aa231b573",
+      "value": {
+        "label": "Verified exact controller emergency ABI",
+        "url": "https://sourcify.dev/server/v2/contract/42161/0x5b0000258c622551a1c7c45b9f860ef90200005b?fields=abi",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "SynapseBridge ABI",
+        "excerpt": "paused and isLegacySendDisabled getters; no controller freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 3225,
+      "id": "source:da76cf388cb98539d5362011",
+      "value": {
+        "label": "Exact first activity pinned receipt",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T10:33:26.931Z",
+        "location": "H16NUSD-optimism-first-receipt.json",
+        "excerpt": "Pinned exact first-mint activity tx0x07d29c8ee2e0088da93a97c260b46a0c0e90acb1e6294c0b99144a3ea06e680e at block6051047/hash0x62cc9aa389f717749319bb9b02f840c166619048aaa517ce73ed194841962609/timestamp2022-04-20T03:07:31.000Z; status0x1, contractAddress:null; exact-token Transfer from zero and controller TokenMint name this token. This is first retrieved activity, NOT creation. Null creation metadata stays unknown. Campaign-E issuer-launch fallback uses earlier primary nUSD launch2021-08-29T18:32:14Z, never this first mint as birth."
+      }
+    },
+    {
+      "_order": 3226,
+      "id": "source:794f7ca95726851bd7b34c60",
+      "value": {
+        "label": "Retained exact token JSON event page",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x67c10c397dd0ba417329543c1a40eb48aaa7cd00/logs",
+        "observedAt": "2026-10-11T07:15:55.255Z",
+        "location": "J17IUSD-explorer-surfaces.json;50 paginated entries",
+        "excerpt": "Exact-address explorer JSON token log page contains50 decoded Transfer/Approval entries; no pause/freeze/emergency identified in this bounded page, not a lifetime census. Current verified SynapseERC20 clone 0x9508bf380c1e6f751d97604732ef1bae6673f299 exposes no token global pause/freeze/rate-limit getter. Exact source-corresponding SynapseBridge controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b maps to verified implementation0x5b0000258c622551a1c7c45b9f860ef90200005b. At optimism block158058007, hash0x2127b23800f7fa6b7de49415ec669df5be50069b7b2af3d202249bcc3c5498a2, timestamp2026-10-11T10:33:11.000Z, paused()=false and isLegacySendDisabled()=false; no controller freeze/rate-limit getter in verified ABI. Endpoint https://opt-mainnet.g.alchemy.com/v2/; artifact H16NUSD-optimism-alchemy-emergency.json. These flags do not certify history or supply shares."
+      }
+    },
+    {
+      "_order": 3227,
+      "id": "source:75a13e04ba48317898e5bed4",
+      "value": {
+        "label": "Current controller implementation identity",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xaf41a65f786339e7911f4acdad6bd49426f2dc6b",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Verified EIP1967 proxy implementation mapping",
+        "excerpt": "Exact-address explorer JSON token log page contains50 decoded Transfer/Approval entries; no pause/freeze/emergency identified in this bounded page, not a lifetime census. Current verified SynapseERC20 clone 0x9508bf380c1e6f751d97604732ef1bae6673f299 exposes no token global pause/freeze/rate-limit getter. Exact source-corresponding SynapseBridge controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b maps to verified implementation0x5b0000258c622551a1c7c45b9f860ef90200005b. At optimism block158058007, hash0x2127b23800f7fa6b7de49415ec669df5be50069b7b2af3d202249bcc3c5498a2, timestamp2026-10-11T10:33:11.000Z, paused()=false and isLegacySendDisabled()=false; no controller freeze/rate-limit getter in verified ABI. Endpoint https://opt-mainnet.g.alchemy.com/v2/; artifact H16NUSD-optimism-alchemy-emergency.json. These flags do not certify history or supply shares."
+      }
+    },
+    {
+      "_order": 3228,
+      "id": "source:925578ac2cb0284feb006a36",
+      "value": {
+        "label": "Verified exact token emergency-getter census",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0x9508bf380c1e6f751d97604732ef1bae6673f299",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Current SynapseERC20 ABI",
+        "excerpt": "No global token pause/freeze/rate-limit getter; no nonexistent false value inferred."
+      }
+    },
+    {
+      "_order": 3229,
+      "id": "source:e1d24cb3f803528f64b2f138",
+      "value": {
+        "label": "Exact first activity explorer logs",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0x07d29c8ee2e0088da93a97c260b46a0c0e90acb1e6294c0b99144a3ea06e680e/logs",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Exact token Transfer and controller TokenMint",
+        "excerpt": "Pinned exact first-mint activity tx0x07d29c8ee2e0088da93a97c260b46a0c0e90acb1e6294c0b99144a3ea06e680e at block6051047/hash0x62cc9aa389f717749319bb9b02f840c166619048aaa517ce73ed194841962609/timestamp2022-04-20T03:07:31.000Z; status0x1, contractAddress:null; exact-token Transfer from zero and controller TokenMint name this token. This is first retrieved activity, NOT creation. Null creation metadata stays unknown. Campaign-E issuer-launch fallback uses earlier primary nUSD launch2021-08-29T18:32:14Z, never this first mint as birth."
+      }
+    },
+    {
+      "_order": 3230,
+      "id": "source:e58cf5eada0b77183b15b056",
+      "value": {
+        "label": "Pinned exact current controller flags",
+        "url": "https://opt-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:34:44.425Z",
+        "location": "H16NUSD-optimism-alchemy-emergency.json",
+        "excerpt": "Exact-address explorer JSON token log page contains50 decoded Transfer/Approval entries; no pause/freeze/emergency identified in this bounded page, not a lifetime census. Current verified SynapseERC20 clone 0x9508bf380c1e6f751d97604732ef1bae6673f299 exposes no token global pause/freeze/rate-limit getter. Exact source-corresponding SynapseBridge controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b maps to verified implementation0x5b0000258c622551a1c7c45b9f860ef90200005b. At optimism block158058007, hash0x2127b23800f7fa6b7de49415ec669df5be50069b7b2af3d202249bcc3c5498a2, timestamp2026-10-11T10:33:11.000Z, paused()=false and isLegacySendDisabled()=false; no controller freeze/rate-limit getter in verified ABI. Endpoint https://opt-mainnet.g.alchemy.com/v2/; artifact H16NUSD-optimism-alchemy-emergency.json. These flags do not certify history or supply shares."
+      }
+    },
+    {
+      "_order": 3231,
+      "id": "source:e565383c013bde1c414c47d7",
+      "value": {
+        "label": "Issuer nUSD launch fallback",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol/synapses-mainnet-launch-the-hadean-phase-d09fc74b2272",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Published Time2021-08-29T18:32:14Z; launch announcement",
+        "excerpt": "Pinned exact first-mint activity tx0x07d29c8ee2e0088da93a97c260b46a0c0e90acb1e6294c0b99144a3ea06e680e at block6051047/hash0x62cc9aa389f717749319bb9b02f840c166619048aaa517ce73ed194841962609/timestamp2022-04-20T03:07:31.000Z; status0x1, contractAddress:null; exact-token Transfer from zero and controller TokenMint name this token. This is first retrieved activity, NOT creation. Null creation metadata stays unknown. Campaign-E issuer-launch fallback uses earlier primary nUSD launch2021-08-29T18:32:14Z, never this first mint as birth."
+      }
+    },
+    {
+      "_order": 3232,
+      "id": "source:1d507d102e7b5f13e9ad8ca7",
+      "value": {
+        "label": "Verified exact controller emergency ABI",
+        "url": "https://sourcify.dev/server/v2/contract/10/0x5b0000258c622551a1c7c45b9f860ef90200005b?fields=abi",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "SynapseBridge ABI",
+        "excerpt": "paused and isLegacySendDisabled getters; no controller freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 3233,
+      "id": "source:e17a13d44608f89dbc78a1aa",
+      "value": {
+        "label": "Exact factory creation and bounded role-log pins",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T10:43:29.886Z",
+        "location": "H16NUSD-bsc-creation-receipt.json and H16NUSD-bsc-role-50000-logs.json",
+        "excerpt": "Creation/first-activity tx0x7057445ab1d049d6c00255efd722249949b516e332ea3f65c16e03892b58718c, block10068078/hash0x75baa0eb0d3fe3059b7e0deff8e460cb38d40d1244ea11ef4ab3d950a5f30aca/time2021-08-16T03:12:35Z, receipt status0x1, contractAddress:null because factory clone deployment. Exact token RoleGranted emitter plus factory0xccabe4f1dabcda1ffb3eb3335c022deff51dc1db creation log data name0x23b891e5c62e0955ae2bd185990103928ab817b3. This earlier boundary precedes issuer August29 launch. Pinned exact nUSD token RoleGranted/RoleRevoked/RoleAdminChanged filter over50000 inclusive blocks126954324–127004323 (2026-10-11T04:17:49Z–10:32:53Z) returned empty, reason empty-result-not-proof-of-absence; all100 provider chunks succeeded. This is bounded role-event observation, not lifetime incident absence. Creation receipt binds exact token by its emitted RoleGranted and factory SynapseERC20Created token-address data. At127004323/hash0x450bb0c1319ca896e656d2aa5cdb221539d3c9415d452fb5170656e01acffdb9/time2026-10-11T10:32:53Z, token code is EIP1167 clone to exact verified SynapseERC200x5f300aec9573bec1ed161e07bb6564e03154e68a (no token pause/freeze/rate-limit getter); controller0xd123f70ae324d34a9e76b67a27bf77593ba8749f implementation slot binds verified SynapseBridge0x5b0000258c622551a1c7c45b9f860ef90200005b, paused()=false and isLegacySendDisabled()=false. No controller freeze/rate-limit getter. Alchemy successful pin does not erase Dwellir pruned-state failures."
+      }
+    },
+    {
+      "_order": 3234,
+      "id": "source:b1888561406f4378d8694ebe",
+      "value": {
+        "label": "Firsthand Nerve affected-AMM disposition",
+        "url": "https://blocksec.com/blog/the-analysis-of-nerve-bridge-security-incident",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "November18,2021 report names Nerve fUSDT/UST metapools",
+        "excerpt": "Real Nerve loss preserved. MetaSwap0xd0fbf0a224563d5ffc8a57e4fda6ae080ebcf3d3 and SwapUtils0x02338ee742ddcde44488640f4edf1aa947e670e7 are distinct AMM subjects, not exact nUSD SynapseERC20/controller; no incident fanout by project lineage."
+      }
+    },
+    {
+      "_order": 3235,
+      "id": "source:e07c485f29436ae8a85dab89",
+      "value": {
+        "label": "Pinned BSC implementation and emergency flags",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:43:19.869Z",
+        "location": "H16NUSD-bsc-current-alchemy-emergency.json",
+        "excerpt": "Pinned exact nUSD token RoleGranted/RoleRevoked/RoleAdminChanged filter over50000 inclusive blocks126954324–127004323 (2026-10-11T04:17:49Z–10:32:53Z) returned empty, reason empty-result-not-proof-of-absence; all100 provider chunks succeeded. This is bounded role-event observation, not lifetime incident absence. Creation receipt binds exact token by its emitted RoleGranted and factory SynapseERC20Created token-address data. At127004323/hash0x450bb0c1319ca896e656d2aa5cdb221539d3c9415d452fb5170656e01acffdb9/time2026-10-11T10:32:53Z, token code is EIP1167 clone to exact verified SynapseERC200x5f300aec9573bec1ed161e07bb6564e03154e68a (no token pause/freeze/rate-limit getter); controller0xd123f70ae324d34a9e76b67a27bf77593ba8749f implementation slot binds verified SynapseBridge0x5b0000258c622551a1c7c45b9f860ef90200005b, paused()=false and isLegacySendDisabled()=false. No controller freeze/rate-limit getter. Alchemy successful pin does not erase Dwellir pruned-state failures."
+      }
+    },
+    {
+      "_order": 3236,
+      "id": "source:e80b0a33461ad7400fa33336",
+      "value": {
+        "label": "Verified BSC controller ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x5b0000258c622551a1c7c45b9f860ef90200005b?fields=abi",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Exact runtime match SynapseBridge ABI",
+        "excerpt": "Pinned implementation slot matches this address; paused()/isLegacySendDisabled() cover exposed emergency state, no freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 3237,
+      "id": "source:7d41ba65f5bd915073557870",
+      "value": {
+        "label": "Verified BSC token ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x5f300aec9573bec1ed161e07bb6564e03154e68a?fields=abi",
+        "observedAt": "2026-10-11T10:45:09Z",
+        "location": "Exact runtime match SynapseERC20 ABI; all functions/events inspected",
+        "excerpt": "AccessControl role event filters are RoleGranted(bytes32,address,address), RoleRevoked(bytes32,address,address), RoleAdminChanged(bytes32,bytes32,bytes32). Token exposes no pause/freeze/rate-limit/upgrade getter or event."
+      }
+    },
+    {
+      "_order": 3543,
+      "id": "source:399108c0dd8c305e7079f451",
+      "value": {
+        "label": "Exact factory deployment metadata",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/addresses/0x07379565cd8b0cae7c60dc78e7f601b34af2a21c",
+        "observedAt": "2026-10-11T12:36:19.440Z",
+        "location": "Exact-address creation_transaction_hash and own current implementation metadata",
+        "excerpt": "Creation hash links exact token to the successful first-activity transaction; implementation identity is independently pinned to the verified own-chain source."
+      }
+    },
+    {
+      "_order": 3544,
+      "id": "source:c5f569ddb8deb87609905956",
+      "value": {
+        "label": "Exact bounded explorer JSON events",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/addresses/0x07379565cd8b0cae7c60dc78e7f601b34af2a21c/logs",
+        "observedAt": "2026-10-11T12:35:42.057Z",
+        "location": "Returned first 50 rows; next_page_params retained in I202-native-surfaces.json",
+        "excerpt": "Exact address log page retrieved successfully. Returned decoded rows: Approval(address indexed owner, address indexed spender, uint256 value); Transfer(address indexed from, address indexed to, uint256 value). No emergency event on the returned first page; pagination remains and this is not lifetime absence. Exact Aurora SynapseBridge controller 0xaed5b25be1c3163c907a471082640450f928ddfe paused=false and isLegacySendDisabled=false at block 219523539/hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf/time 2026-10-11T12:23:05Z. Pinned EIP1967 slot binds own verified SynapseBridge implementation 0x5b0000258c622551a1c7c45b9f860ef90200005b; pinned token EIP1167 code binds own verified SynapseERC20 0x84a420459cd31c3c34583f67e0f0fb191067d32f. SynapseERC20 ABI has no pause/freeze/rate getter; SynapseBridge has no additional freeze/rate getter. No nonexistent getter treated as false; no lifetime incident census."
+      }
+    },
+    {
+      "_order": 3545,
+      "id": "source:72cc8f433b296900842094c2",
+      "value": {
+        "label": "Own verified deployed interface",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/smart-contracts/0x5B0000258c622551A1c7C45b9f860Ef90200005B",
+        "observedAt": "2026-10-11T12:35:41.501Z",
+        "location": "Exact native explorer source/ABI; is_verified=true; SynapseBridge",
+        "excerpt": "Own chain deployed ABI inspected; no interface is transplanted from a sibling. Exact Aurora SynapseBridge controller 0xaed5b25be1c3163c907a471082640450f928ddfe paused=false and isLegacySendDisabled=false at block 219523539/hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf/time 2026-10-11T12:23:05Z. Pinned EIP1967 slot binds own verified SynapseBridge implementation 0x5b0000258c622551a1c7c45b9f860ef90200005b; pinned token EIP1167 code binds own verified SynapseERC20 0x84a420459cd31c3c34583f67e0f0fb191067d32f. SynapseERC20 ABI has no pause/freeze/rate getter; SynapseBridge has no additional freeze/rate getter. No nonexistent getter treated as false; no lifetime incident census."
+      }
+    },
+    {
+      "_order": 3546,
+      "id": "source:f0ddc279cee71a2b779b47fc",
+      "value": {
+        "label": "Own verified deployed interface",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/smart-contracts/0x84A420459cd31C3c34583F67E0f0fB191067D32f",
+        "observedAt": "2026-10-11T12:35:42.475Z",
+        "location": "Exact native explorer source/ABI; is_verified=true; SynapseERC20",
+        "excerpt": "Own chain deployed ABI inspected; no interface is transplanted from a sibling. Exact Aurora SynapseBridge controller 0xaed5b25be1c3163c907a471082640450f928ddfe paused=false and isLegacySendDisabled=false at block 219523539/hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf/time 2026-10-11T12:23:05Z. Pinned EIP1967 slot binds own verified SynapseBridge implementation 0x5b0000258c622551a1c7c45b9f860ef90200005b; pinned token EIP1167 code binds own verified SynapseERC20 0x84a420459cd31c3c34583f67e0f0fb191067d32f. SynapseERC20 ABI has no pause/freeze/rate getter; SynapseBridge has no additional freeze/rate getter. No nonexistent getter treated as false; no lifetime incident census."
+      }
+    },
+    {
+      "_order": 3547,
+      "id": "source:21381a0f97c38f14f6134c1b",
+      "value": {
+        "label": "Exact deployment creation or first-activity witness",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/transactions/0x573ee817332ab381315a02e409aa3d09309dd8b61c26bb3c3848bbd7ba83f668",
+        "observedAt": "2026-10-11T12:36:19.510Z",
+        "location": "Successful exact explorer transaction; creation metadata joins token; original first timestamp",
+        "excerpt": "Exact aurora:0x07379565cd8b0cae7c60dc78e7f601b34af2a21c; successful transaction 0x573ee817332ab381315a02e409aa3d09309dd8b61c26bb3c3848bbd7ba83f668 at block 56092558; timestamp 2021-12-27T10:06:19Z. Factory transaction may have null top-level created_contract; token address metadata plus exact activity supplies first-activity witness, not a fabricated top-level receipt contractAddress."
+      }
+    },
+    {
+      "_order": 3548,
+      "id": "source:7d3e12adc895dbc64ba28044",
+      "value": {
+        "label": "Pinned emergency state and exact implementation/rail bindings",
+        "url": "https://mainnet.aurora.dev",
+        "observedAt": "2026-10-11T12:38:39.886Z",
+        "location": "I202-nusd-aurora-emergency.json; batch; block 219523539; hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf; timestamp 2026-10-11T12:23:05.000Z; actual observedAt 2026-10-11T12:34:29.555Z | I202-nusd-clone-binding.json; eth_getCode; block 219523539; hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf; timestamp 2026-10-11T12:23:05.000Z; actual observedAt 2026-10-11T12:38:39.886Z",
+        "excerpt": "Exact Aurora SynapseBridge controller 0xaed5b25be1c3163c907a471082640450f928ddfe paused=false and isLegacySendDisabled=false at block 219523539/hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf/time 2026-10-11T12:23:05Z. Pinned EIP1967 slot binds own verified SynapseBridge implementation 0x5b0000258c622551a1c7c45b9f860ef90200005b; pinned token EIP1167 code binds own verified SynapseERC20 0x84a420459cd31c3c34583f67e0f0fb191067d32f. SynapseERC20 ABI has no pause/freeze/rate getter; SynapseBridge has no additional freeze/rate getter. No nonexistent getter treated as false; no lifetime incident census. Multiple reads on this one endpoint are folded into one source; each original observation is retained in location."
+      }
+    },
+    {
+      "_order": 3549,
+      "id": "source:d8c4ad681890cf41e462c88a",
+      "value": {
+        "label": "Synapse issuer announcement index",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol",
+        "observedAt": "2026-10-11T12:41:00.473Z",
+        "location": "Displayed Medium issuer index, last visible December 2025; search for Synapse/nUSD/bridge/Aurora",
+        "excerpt": "Bounded issuer collection and postmortem consulted; no complete or up-to-date announcement archive claimed."
+      }
+    },
+    {
+      "_order": 3550,
+      "id": "source:ef04c6d7541d4702089889c0",
+      "value": {
+        "label": "Issuer primary AMM and precautionary bridge-pause disposition",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4",
+        "observedAt": "2026-10-11T12:40:56.687Z",
+        "location": "Full primary November 10 2021 report; scope and November 6–7 timeline",
+        "excerpt": "Issue confined to Saddle-derived AMM, not core Synapse bridging contracts. Validators rejected malicious mint; bridge returned to fully functioning and pending user transactions were processed November 7. Event predates the exact Aurora nUSD first activity on December 27. No sibling Avalanche/Harmony/Cronos blocker is cleared."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 347,
+      "id": "surface:225c884487bb052018ecab9d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.synapseprotocol.com/docs/Contracts/Intermediate-Tokens",
+        "finding": "Issuer Intermediate Tokens list binds this exact Blast nUSD deployment. Issuer legacy bridge disclosures and the complete November2021 Synapse Metapool postmortem were reviewed. The issuer reports no lost funds, identifies an AMM virtual-price bug rather than core bridge-contract failure, and describes a precautionary pause. That 2021 event predates this exact Blast deployment by over two years; no exact Blast-control adverse incident was identified. Current SIN/RFQ security is not substituted for legacy nUSD history."
+      }
+    },
+    {
+      "_order": 348,
+      "id": "surface:b22e5890ed6854a53ba64e29",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://blastscan.io/address/0x3194b0a295d87fdaa54df852c248f7a6baf6c6e0#events",
+        "finding": "Exact token explorer page and displayed event detail were inspected. Receipt at block40832465 /2026-09-27T02:05:45Z displays exact-token Transfer, including a burn to zero. No adverse emergency event was identified in that bounded detail. Direct event-panel loader returned Invalid ABI; this negative review uses displayed decoded receipt detail and recent pinned controller state, not an empty loader or a lifetime census."
+      }
+    },
+    {
+      "_order": 349,
+      "id": "surface:26bf16dd1382cbba8453d97a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-blast-mainnet-archive.n.dwellir.com",
+        "finding": "paused()=false on exact SynapseBridge controller 0x55769baf6ec39b3bf4aae948eb890ea33307ef3c at block41444145 /2026-10-11T05:55:05.000Z, hash0xf1fa6870f2b376431c6e1506fb7a36a6b6605a77928cd12830b0b9e380ce6cf4; keyless endpoint https://api-blast-mainnet-archive.n.dwellir.com; retained I13USNb-nusd-blast-recent-paused.json. I13USNb-nusd-blast-legacy-disabled.json: block41444145 /2026-10-11T05:55:05.000Z, hash0xf1fa6870f2b376431c6e1506fb7a36a6b6605a77928cd12830b0b9e380ce6cf4; keyless endpoint https://api-blast-mainnet-archive.n.dwellir.com; isLegacySendDisabled()=false."
+      }
+    },
+    {
+      "_order": 350,
+      "id": "surface:c0a4c26f29ffb2890904d146",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4",
+        "finding": "Full issuer November2021 postmortem retrieved through keyless text mirror https://r.jina.ai/http://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4. Core bridge-contract bug expressly excluded; no lost funds; exact Blast deployment did not exist in2021."
+      }
+    },
+    {
+      "_order": 1243,
+      "id": "surface:3c0834ba2d07b725c5806962",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4",
+        "finding": "Issuer exact-token registry and primary Nov6/7 2021 postmortem searched for nUSD/Synapse and exact bridge/chain. The report places the near-miss in the Saddle-derived Avalanche AMM, explicitly not core Synapse bridging contracts; validators rejected the malicious mint, precautionary bridge pause ended Nov7 and pending user transactions were processed. No known incident on this exact control identified. This is not an issuer-wide financial or lifetime absence certificate."
+      }
+    },
+    {
+      "_order": 1246,
+      "id": "surface:79e327501afbf496702abc62",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xb6c473756050de474286bed418b77aeac39b02af/logs",
+        "finding": "Exact-address explorer JSON API supplies 50 decoded token logs, only Transfer and Approval on this retrieved paginated page. No pause/freeze/emergency event identified in this bounded page; not a lifetime census. Exact SynapseERC20 verified ABI exposes no token pause/freeze/rate-limit getter. Controller 0x8f5bbb2bb8c2ee94639e55d5f41de9b4839c1280 at polygon block 95331960 / hash 0xc7c056debd26760d0177019d960ba6b6efecf7fdfd9a760a6f3b8cb803be3e00 / timestamp 2026-10-11T07:19:52.000Z: paused()=false; isLegacySendDisabled()=false. Keyless endpoint https://polygon-mainnet.g.alchemy.com/v2/; helper artifact J17IUSD-nusd-polygon-emergency.json. Current state does not certify history, supply share, cap authority or controller closure."
+      }
+    },
+    {
+      "_order": 1247,
+      "id": "surface:dcca0bc797de72c0da8da1ca",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/288/etherscan/api?module=account&action=tokentx&contractaddress=0x6b4712ae9797c199edd44f897ca09bc57628a1cf&page=1&offset=20&sort=desc",
+        "finding": "Exact-address explorer JSON API supplies 20 recent token transfers bound by contractAddress to boba:0x6b4712ae9797c199edd44f897ca09bc57628a1cf. This is an admitted Wave F transfer-table substitute, not a decoded lifetime event census. Exact SynapseERC20 verified ABI exposes no token pause/freeze/rate-limit getter. Controller 0x432036208d2717394d2614d6697c46df3ed69540 at boba block 40349108 / hash 0x7cf016f433a3401883fe03aeaf623d049bc7241c2625eee2b07d49c734de6e7d / timestamp 2026-10-11T07:17:37.000Z: paused()=false; current verified implementation exposes no isLegacySendDisabled getter. Keyless endpoint https://api-boba-mainnet.n.dwellir.com; helper artifact J17IUSD-nusd-boba-emergency.json. Current state does not certify history, supply share, cap authority or controller closure."
+      }
+    },
+    {
+      "_order": 1248,
+      "id": "surface:118326246d8a749bc90f562b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://andromeda-explorer.metis.io/api/v2/addresses/0x961318fc85475e125b99cc9215f62679ae5200ab/logs",
+        "finding": "Exact-address explorer JSON API supplies 50 decoded token logs, only Transfer and Approval on this retrieved paginated page. No pause/freeze/emergency event identified in this bounded page; not a lifetime census. Exact SynapseERC20 verified ABI exposes no token pause/freeze/rate-limit getter. Controller 0x06fea8513ff03a0d3f61324da709d4cf06f42a5c at metis block 23264144 / hash 0x1c615349f7c5597b584c21d27d23d4af4d7eb6589c92693fc8de9a3e0950393f / timestamp 2026-10-11T07:17:09.000Z: paused()=false; isLegacySendDisabled()=false. Keyless endpoint https://andromeda.metis.io/?owner=1088; helper artifact J17IUSD-nusd-metis-emergency.json. Current state does not certify history, supply share, cap authority or controller closure."
+      }
+    },
+    {
+      "_order": 1565,
+      "id": "surface:490ae5c72a1199bec267417a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4",
+        "finding": "Exact-chain issuer registry, bounded issuer Medium index and full primary November2021 Synapse postmortem reviewed. Issuer confines the near-miss to the Saddle-derived Avalanche AMM, expressly not core bridging contracts; validators rejected malicious mint, precautionary bridge pause ended November7 and pending user transactions were processed. No known incident on this exact bridge control identified by these searches; not a financial or lifetime absence certificate. The substantive Avalanche/Harmony/Cronos predecessor blockers remain open and are not cleared by this review."
+      }
+    },
+    {
+      "_order": 1566,
+      "id": "surface:4f3bb761125d4432c5219081",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reuse J17IUSD-tracker-search.json at original 2026-10-11T07:26:19.289Z: all1299 DefiLlama Hacks rows searched across all fields for issuer/asset/rail/chain terms; Synapse/nUSD have no matches, FinNexus/Nexus Mutual are different identities. Bounded Rekt Synapse/nUSD/chain search and retrieved Saddle/dForce reports reviewed; dForce was exploited, Synapse was funding transport. Tracker nonappearance is not lifetime proof."
+      }
+    },
+    {
+      "_order": 1567,
+      "id": "surface:b0afed534fd405dba1da07ed",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Targeted search plus retrieved Saddle and dForce articles; unrelated AMM/loan incidents not attributed by transport/name similarity."
+      }
+    },
+    {
+      "_order": 1568,
+      "id": "surface:b24f4e5a8dff976282b93bb6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x2913e812cf0dcca30fb28e6cac3d2dcff4497688/logs",
+        "finding": "Exact-address explorer JSON token log page contains50 decoded Transfer/Approval entries; no pause/freeze/emergency identified in this bounded page, not a lifetime census. Current verified SynapseERC20 clone 0x809dc529f07651bd43a172e8db6f4a7a0d771036 exposes no token global pause/freeze/rate-limit getter. Exact source-corresponding SynapseBridge controller 0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9 maps to verified implementation0x5b0000258c622551a1c7c45b9f860ef90200005b. At arbitrum block513791576, hash0x62672e516917d63fbb433ade582b9a317b16140ee1c2776b754d55de96e8a54b, timestamp2026-10-11T10:33:42.000Z, paused()=false and isLegacySendDisabled()=false; no controller freeze/rate-limit getter in verified ABI. Endpoint https://arb-mainnet.g.alchemy.com/v2/; artifact H16NUSD-arbitrum-alchemy-emergency.json. These flags do not certify history or supply shares."
+      }
+    },
+    {
+      "_order": 1569,
+      "id": "surface:3c763a1798656df29be92e1d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x67c10c397dd0ba417329543c1a40eb48aaa7cd00/logs",
+        "finding": "Exact-address explorer JSON token log page contains50 decoded Transfer/Approval entries; no pause/freeze/emergency identified in this bounded page, not a lifetime census. Current verified SynapseERC20 clone 0x9508bf380c1e6f751d97604732ef1bae6673f299 exposes no token global pause/freeze/rate-limit getter. Exact source-corresponding SynapseBridge controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b maps to verified implementation0x5b0000258c622551a1c7c45b9f860ef90200005b. At optimism block158058007, hash0x2127b23800f7fa6b7de49415ec669df5be50069b7b2af3d202249bcc3c5498a2, timestamp2026-10-11T10:33:11.000Z, paused()=false and isLegacySendDisabled()=false; no controller freeze/rate-limit getter in verified ABI. Endpoint https://opt-mainnet.g.alchemy.com/v2/; artifact H16NUSD-optimism-alchemy-emergency.json. These flags do not certify history or supply shares."
+      }
+    },
+    {
+      "_order": 1570,
+      "id": "surface:b4fc6b60956e0953de2f4425",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/saddle-finance-rekt2",
+        "finding": "Saddle/Nerve AMM lead inspected; primary BlockSec Nerve report names fUSDT/UST metapools, not this exact SynapseERC20/controller. Do not erase the separate real Nerve loss."
+      }
+    },
+    {
+      "_order": 1571,
+      "id": "surface:a45d8346cf6d18f188de6207",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "Pinned exact nUSD token RoleGranted/RoleRevoked/RoleAdminChanged filter over50000 inclusive blocks126954324–127004323 (2026-10-11T04:17:49Z–10:32:53Z) returned empty, reason empty-result-not-proof-of-absence; all100 provider chunks succeeded. This is bounded role-event observation, not lifetime incident absence. Creation receipt binds exact token by its emitted RoleGranted and factory SynapseERC20Created token-address data. At127004323/hash0x450bb0c1319ca896e656d2aa5cdb221539d3c9415d452fb5170656e01acffdb9/time2026-10-11T10:32:53Z, token code is EIP1167 clone to exact verified SynapseERC200x5f300aec9573bec1ed161e07bb6564e03154e68a (no token pause/freeze/rate-limit getter); controller0xd123f70ae324d34a9e76b67a27bf77593ba8749f implementation slot binds verified SynapseBridge0x5b0000258c622551a1c7c45b9f860ef90200005b, paused()=false and isLegacySendDisabled()=false. No controller freeze/rate-limit getter. Alchemy successful pin does not erase Dwellir pruned-state failures."
+      }
+    },
+    {
+      "_order": 1572,
+      "id": "surface:468dedc7e4f683823153c14b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned exact nUSD token RoleGranted/RoleRevoked/RoleAdminChanged filter over50000 inclusive blocks126954324–127004323 (2026-10-11T04:17:49Z–10:32:53Z) returned empty, reason empty-result-not-proof-of-absence; all100 provider chunks succeeded. This is bounded role-event observation, not lifetime incident absence. Creation receipt binds exact token by its emitted RoleGranted and factory SynapseERC20Created token-address data. At127004323/hash0x450bb0c1319ca896e656d2aa5cdb221539d3c9415d452fb5170656e01acffdb9/time2026-10-11T10:32:53Z, token code is EIP1167 clone to exact verified SynapseERC200x5f300aec9573bec1ed161e07bb6564e03154e68a (no token pause/freeze/rate-limit getter); controller0xd123f70ae324d34a9e76b67a27bf77593ba8749f implementation slot binds verified SynapseBridge0x5b0000258c622551a1c7c45b9f860ef90200005b, paused()=false and isLegacySendDisabled()=false. No controller freeze/rate-limit getter. Alchemy successful pin does not erase Dwellir pruned-state failures."
+      }
+    },
+    {
+      "_order": 1693,
+      "id": "surface:cc9c59ffb701bc19c395b493",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol",
+        "finding": "Bounded issuer collection and postmortem consulted; no complete or up-to-date announcement archive claimed."
+      }
+    },
+    {
+      "_order": 1694,
+      "id": "surface:2853f0c0f91d764fb8a9b1bf",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://r.jina.ai/http://medium.com/synapse-protocol/11-06-2021-post-mortem-of-synapse-metapool-exploit-3003b4df4ef4",
+        "finding": "Issue confined to Saddle-derived AMM, not core Synapse bridging contracts. Validators rejected malicious mint; bridge returned to fully functioning and pending user transactions were processed November 7. Event predates the exact Aurora nUSD first activity on December 27. No sibling Avalanche/Harmony/Cronos blocker is cleared."
+      }
+    },
+    {
+      "_order": 1695,
+      "id": "surface:66b131ec1f2996f620a63486",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/addresses/0x07379565cd8b0cae7c60dc78e7f601b34af2a21c/logs",
+        "finding": "Bounded first-page exact-address explorer JSON events, not lifetime absence. Exact Aurora SynapseBridge controller 0xaed5b25be1c3163c907a471082640450f928ddfe paused=false and isLegacySendDisabled=false at block 219523539/hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf/time 2026-10-11T12:23:05Z. Pinned EIP1967 slot binds own verified SynapseBridge implementation 0x5b0000258c622551a1c7c45b9f860ef90200005b; pinned token EIP1167 code binds own verified SynapseERC20 0x84a420459cd31c3c34583f67e0f0fb191067d32f. SynapseERC20 ABI has no pause/freeze/rate getter; SynapseBridge has no additional freeze/rate getter. No nonexistent getter treated as false; no lifetime incident census."
+      }
+    }
+  ]
+}

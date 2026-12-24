@@ -3,8 +3,9 @@
 import {
   assert,
   formatError,
-  isDirectRun,
+  runSmokeCli,
   parseCliOptions,
+  smokeValue,
   parseNonNegativeInt,
   parsePositiveInt,
   readBooleanEnv,
@@ -14,6 +15,7 @@ import {
   retrySmokeResult,
 } from "../lib/smoke-runtime.mjs";
 import { assertRedemptionResponse } from "../lib/smoke-redemption-assertions.mjs";
+import { DependencyScenariosResponseSchema } from "@shared/types/dependency-scenarios";
 import { ENDPOINT_DEFINITIONS } from "@shared/lib/api-endpoints/definitions";
 
 // Strict site-only transports keep router coverage, but the public API host
@@ -54,42 +56,16 @@ function parseArgs(argv) {
     scope: (process.env.SMOKE_API_SCOPE ?? "full").trim().toLowerCase() || "full",
   };
   parseCliOptions(argv, {
-    "--base-url": ({ readValue }) => {
-      args.baseUrl = readValue();
-      return "value";
-    },
-    "--base": ({ readValue }) => {
-      args.baseUrl = readValue();
-      return "value";
-    },
-    "--timeout-ms": ({ readValue }) => {
-      args.timeoutMs = parsePositiveInt(readValue(), args.timeoutMs);
-      return "value";
-    },
-    "--retry-count": ({ readValue }) => {
-      args.retryCount = parseNonNegativeInt(readValue(), args.retryCount);
-      return "value";
-    },
-    "--retry-delay-ms": ({ readValue }) => {
-      args.retryDelayMs = parsePositiveInt(readValue(), args.retryDelayMs);
-      return "value";
-    },
-    "--scope": ({ readValue }) => {
-      args.scope = readValue().trim().toLowerCase();
-      return "value";
-    },
-    "--canary": () => {
-      args.scope = "canary";
-    },
-    "--full": () => {
-      args.scope = "full";
-    },
-    "--require-api-key": () => {
-      args.requireApiKey = true;
-    },
-    "--allow-unauthenticated": () => {
-      args.requireApiKey = false;
-    },
+    "--base-url": smokeValue((value) => { args.baseUrl = value; }),
+    "--base": smokeValue((value) => { args.baseUrl = value; }),
+    "--timeout-ms": smokeValue((value) => { args.timeoutMs = parsePositiveInt(value, args.timeoutMs); }),
+    "--retry-count": smokeValue((value) => { args.retryCount = parseNonNegativeInt(value, args.retryCount); }),
+    "--retry-delay-ms": smokeValue((value) => { args.retryDelayMs = parsePositiveInt(value, args.retryDelayMs); }),
+    "--scope": smokeValue((value) => { args.scope = value.trim().toLowerCase(); }),
+    "--canary": () => { args.scope = "canary"; },
+    "--full": () => { args.scope = "full"; },
+    "--require-api-key": () => { args.requireApiKey = true; },
+    "--allow-unauthenticated": () => { args.requireApiKey = false; },
   });
   return args;
 }
@@ -128,7 +104,8 @@ async function fetchJson(baseUrl, endpointPath, timeoutMs) {
   let body;
   try {
     body = await res.json();
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
     body = null;
   }
 
@@ -307,10 +284,7 @@ export const ENDPOINT_ASSERTIONS = {
   },
   "/api/dependency-scenarios/v1": (result) => {
     assert(result.status === 200, `/api/dependency-scenarios/v1 returned ${result.status}`);
-    const body = stripMeta(result.body);
-    assert(["current", "earlier-generation", "stale", "unavailable"].includes(body?.freshness?.status), "Invalid scenario freshness");
-    assert(body.freshness.status === "current" ? body.artifact?.schemaVersion === 2 && body.freshness.reason === null && body.freshness.sourcePublicationGenerationId === body.freshness.acceptedPublicationGenerationId : typeof body.freshness.reason === "string", "Scenario freshness lacks generation, artifact or reason");
-    assert(Number.isInteger(body.freshness.budgetSec) && body.freshness.budgetSec > 0, "Scenario freshness lacks budget");
+    const body = DependencyScenariosResponseSchema.parse(stripMeta(result.body));
     return `scenario artifact ${body.freshness.status}`;
   },
   "/api/depeg-resolver": (result) => {
@@ -580,9 +554,4 @@ async function run() {
   console.log("[smoke-api] All checks passed.");
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  run().catch((error) => {
-    console.error(`[smoke-api] FAILED: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
-  });
-}
+runSmokeCli(import.meta.url, process.argv[1], "smoke-api", run);

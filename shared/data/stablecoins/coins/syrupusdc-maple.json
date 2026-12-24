@@ -2,7 +2,7 @@
   "id": "syrupusdc-maple",
   "name": "Maple syrupUSDC",
   "symbol": "syrupUSDC",
-  "oneLiner": "syrupUSDC is Maple's ERC-4626 receipt for USDC lent to institutional borrowers as overcollateralized fixed-rate loans; withdrawals served by a FIFO queue.",
+  "oneLiner": "syrupUSDC is Maple's ERC-4626 receipt for a USDC pool funding overcollateralized institutional loans and other yield strategies; withdrawals use a FIFO queue.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized-dependent",
@@ -12,7 +12,7 @@
   "pegReferenceId": "usdc-circle",
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
-  "collateral": "USDC deposits lent to institutional borrowers via overcollateralized, fixed-rate loans on Maple Finance",
+  "collateral": "USDC deposits allocated to overcollateralized, fixed-rate institutional loans and additional yield strategies on Maple Finance",
   "pegMechanism": "ERC-4626 vault; USDC deposited into Maple lending pools, NAV appreciates with accrued interest; protocol withdrawals are requested onchain and serviced through a FIFO queue as liquidity becomes available",
   "mechanismArchetype": "rwa-credit-fund",
   "archetypeOverride": true,
@@ -123,6 +123,11 @@
       "chain": "arc",
       "address": "0x0dc6b79f3c3854e4d74514fd4d29be6c96beee39",
       "decimals": 6
+    },
+    {
+      "chain": "xlayer",
+      "address": "0xd503b0581aa504e75b345bf4cb8c359d8d1a042f",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",
@@ -166,7 +171,7 @@
     {
       "type": "warning",
       "title": "Multi-day exit queues and self-lending scrutiny",
-      "message": "syrupUSDC carries institutional credit risk with no first-loss cover, and FIFO withdrawals averaged 45 hours in October and November 2026. A November 19 Bitquery report documented up to 70% historical self-borrowing by Maple wallets and 47% depositor concentration in Sky, alongside executive exits; Maple's $1.89B check is not an audit.",
+      "message": "syrupUSDC carries institutional credit risk with no first-loss cover. Most FIFO withdrawals in October and November 2026 cleared within minutes, but queues formed on several days, and requests made on October 31 waited a median of about 45 hours. A November 19 Bitquery report documented up to 70% historical self-borrowing by Maple wallets and 47% depositor concentration in Sky, alongside executive exits; Maple's $1.89B check is not an audit.",
       "asOf": "2026-11-26",
       "sources": [
         {

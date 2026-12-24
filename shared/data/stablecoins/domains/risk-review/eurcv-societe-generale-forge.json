@@ -5,16 +5,16 @@
     "sources": [
       {
         "label": "EURCV verified SmartCoin V4 implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b"
+        "url": "https://sourcify.dev/server/v2/contract/1/0xdd97c532fe49726111d0db1a34982128cd24a200?fields=sources"
       }
     ],
-    "evidence": "The current Ethereum implementation exposes registrar-controlled freezing, unfreezing and wipeFrozenAddress(). At pinned Ethereum block 26095802 the implementation slot resolved to this verified SmartCoin V4 source and getOperators() identified registrar 0x7de0bbdfcd4a6a956f149befcca30d6b5bc5da69. The existing Yes verdict is confirmed from contract controls rather than inferred governance.",
-    "reviewer": "Sol curation pass 2026-10-01 (CurA29KAU)",
-    "reviewedAt": "2026-10-01"
+    "evidence": "The current Ethereum implementation exposes registrar-controlled freezing, unfreezing and wipeFrozenAddress(). At pinned Ethereum block 26688430 the implementation slot resolved to verified SmartCoin V4 source at 0xdd97c532fe49726111d0db1a34982128cd24a200 and getOperators() identified registrar 0x988405ca90b79493c6a89f50bc0c4f75625b8073. The existing Yes verdict is confirmed from contract controls rather than inferred governance.",
+    "reviewer": "Sol curation pass 2026-10-01 (CurA29KAU); controller re-read 2026-12-22",
+    "reviewedAt": "2026-12-22"
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "The September 2026 white paper lists issuer-native EURCV on Ethereum, Solana, XRP Ledger, Stellar and Canton. The following authority observations and historical supply partition cover only the four reviewed Ethereum ERC-20, Solana Token-2022, XRP Ledger issued-currency and Stellar credit-asset deployments; Canton identity and authority remain unverified in the catalog. Each deployment's issuing authority was read directly on-chain on 2026-07-20; no lock-and-mint or third-party bridge leg carries the claim. Pinned ledger reads on 2026-07-21 sum to 128,041,811.64 EURCV across the four issuer-native deployments. Stellar carries 15,030,600 EURCV, or 11.73882172%, so the chain:stellar common-mode exposure is attributed and remains above the 10% materiality threshold.",
+    "summary": "The September 2026 white paper lists issuer-native EURCV on Ethereum, Solana, XRP Ledger, Stellar and Canton. The following authority observations cover only the four reviewed Ethereum ERC-20, Solana Token-2022, XRP Ledger issued-currency and Stellar credit-asset deployments; Canton identity and authority remain unverified in the catalog. Each deployment's issuing authority was read directly on-chain on 2026-12-22, after SG-FORGE replaced the keys on all four ledgers on 2026-11-18; no lock-and-mint or third-party bridge leg carries the claim. Ethereum carries most of the supply; on 2026-12-22 Stellar held 15,030,600 EURCV, about 2% of the four-ledger total.",
     "reviewedAt": "2026-07-21",
     "reviewer": "Kimi P2 control cohort dc-1 (lead usdt-tether); Phase 3 cur-2 non-EVM controller reads (2026-07-20); SOL-KEYSTONE supply attribution (2026-07-21)",
     "confidence": "verified",
@@ -82,10 +82,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain 2026-07-20 (validated ledger 105731713): gateway_balances on issuer rUNaS5sqRuxZz6V7rBGhoSaZiVYA3ut4UL reports obligations of 10,000,000 for currency 4555524356... ('EURCV'). account_info shows defaultRipple true, allowTrustLineClawback true, globalFreeze false, noFreeze false, disableMasterKey false, and account_objects returns no SignerList, so the issuer's master key is the sole issuing authority. XRPL issued currencies are minted as obligations of this account, so the deployment is issuer-native rather than a bridged representation. At validated ledger 105759574 on 2026-07-21, gateway_balances still reported 10,000,000 EURCV, 7.80994885% of summed issuer-native supply.",
+        "reviewNote": "Verified on-chain 2026-12-22 (validated ledger 109169860): gateway_balances on issuer rUNaS5sqRuxZz6V7rBGhoSaZiVYA3ut4UL reports obligations of 10,000,000 for currency 4555524356... ('EURCV'). account_info shows defaultRipple true, allowTrustLineClawback true, globalFreeze false, noFreeze false, disableMasterKey true and RegularKey rDr2yR3ehFf93ka57DLbf4Uef6n3TM615m, and account_objects returns no SignerList, so that single regular key is the sole issuing authority (set, and the master key disabled, on 2026-11-18). XRPL issued currencies are minted as obligations of this account, so the deployment is issuer-native rather than a bridged representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-21",
-        "observedBlock": 105759574,
+        "observedAt": "2026-12-22",
+        "observedBlock": 109169860,
         "sources": [
           {
             "label": "SG Forge CoinVertible product page (chain availability)",
@@ -108,10 +108,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain 2026-07-20 via Horizon (account last_modified_ledger 60369778): issuing account GCEYGIVOLAVBF2TG2RUSGTUJCIN75KEX3NGLMY4VPL4GFE5L355AXW3G issues asset code EURCV (credit_alphanum12) with auth_required, auth_revocable and auth_clawback_enabled set and auth_immutable false. Signers are the master key plus GCYYFR4SR4RDSWTN64LSE4BGF2UQEDYZ32QTD7TMQXO6TXSGEDWP652D, each weight 1, with low/med/high thresholds all 0, so any single SG Forge key can issue. Stellar credit assets are direct obligations of this issuing account, so the deployment is issuer-native rather than a bridged representation. At Horizon ledger 63585933 on 2026-07-21, EURCV balances totaled 15,030,600, or 11.73882172% of summed issuer-native supply.",
+        "reviewNote": "Verified on-chain 2026-12-22 via Horizon (account last_modified_ledger 65545962): issuing account GCEYGIVOLAVBF2TG2RUSGTUJCIN75KEX3NGLMY4VPL4GFE5L355AXW3G issues asset code EURCV (credit_alphanum12) with auth_required, auth_revocable and auth_clawback_enabled set and auth_immutable false. The master key has weight 0 and the only signer is GDWULC7IJPMLRI675MPY5ECBBJGHUMV6HLJC4MKXMASXKM52EKUIFAMI (weight 1), with low/med/high thresholds all 0, so that single key can issue (rotated on 2026-11-18). Stellar credit assets are direct obligations of this issuing account, so the deployment is issuer-native rather than a bridged representation. At ledger 66136457, EURCV balances totaled 15,030,600.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-21",
-        "observedBlock": 63585933,
+        "observedAt": "2026-12-22",
+        "observedBlock": 66136457,
         "sources": [
           {
             "label": "SG Forge CoinVertible product page (chain availability)",
@@ -138,10 +138,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain 2026-07-20 (getAccountInfo, slot 434131854): Token-2022 mint DghpMkatCiUsofbTmid3M3kAbDTPqDwKiYHnudXeGG52 owned by program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb, tokenMetadata name 'EUR CoinVertible' symbol EURCV, decimals 2, supply 102390519 raw (EUR 1,023,905.19). mintAuthority = freezeAuthority = permanentDelegate = mintCloseAuthority = metadata updateAuthority = 5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt, the SG Forge 'registrar' key named in the mint's own additionalMetadata. Issuance is direct to this mint with no lock/escrow leg, so this is issuer-native issuance rather than a bridged representation. At slot 434385635 on 2026-07-21, getTokenSupply returned 103,672,138 raw, or 1,036,721.38 EURCV and 0.80967409% of summed issuer-native supply; the recorded authorities remained unchanged.",
+        "reviewNote": "Verified on-chain 2026-12-22 (getAccountInfo, slot 484742997): Token-2022 mint DghpMkatCiUsofbTmid3M3kAbDTPqDwKiYHnudXeGG52 owned by program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb, tokenMetadata name 'EUR CoinVertible' symbol EURCV, decimals 2, supply 156434890 raw (EUR 1,564,348.90). mintAuthority = freezeAuthority = permanentDelegate = mintCloseAuthority = transfer-hook authority = metadata updateAuthority = A6r1Nrim3kH3aGaJ9BVVW2FMJcCaCW7NH9W6PNoXyUYF, a system-owned keypair wallet that received these authorities from 5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt on 2026-11-18; the mint's additionalMetadata 'registrar' field still names the old key. Issuance is direct to this mint with no lock/escrow leg, so this is issuer-native issuance rather than a bridged representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-21",
-        "observedBlock": 434385635,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484742997,
         "sources": [
           {
             "label": "SG Forge CoinVertible product page (chain availability)",

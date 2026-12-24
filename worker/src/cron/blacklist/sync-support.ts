@@ -1,25 +1,10 @@
+import type { processFetchedBlacklistRows } from "./post-fetch";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import type { BlacklistScanResult } from "../../lib/blacklist/shared";
 import { stripSensitive } from "../../lib/safe-error-message";
 import { BLACKLIST_API_ERROR_CONFIG_LIMIT } from "../../lib/cron-metadata-persistence";
 
-export { loadBlacklistConfigStates } from "../../lib/blacklist/config-states";
-
-type ProcessedRows = {
-  insertedRows: number;
-  enrichCounters: {
-    attempted: number;
-    succeeded: number;
-    failed: number;
-  };
-  currentBalanceCacheCounters: {
-    updated: number;
-    failed: number;
-    skippedDueBudget: number;
-    budgetExhausted: boolean;
-    deferredToDebt: number;
-  };
-};
+type ProcessedRows = Awaited<ReturnType<typeof processFetchedBlacklistRows>>;
 
 type SyncBlacklistStatus = "ok" | "degraded" | "error";
 
@@ -49,21 +34,7 @@ export type SyncBlacklistApiErrorConfig = {
   failureSamples?: string[];
 };
 
-type SyncBlacklistCounters = {
-  totalInsertedRows: number;
-  enrichCounters: {
-    attempted: number;
-    succeeded: number;
-    failed: number;
-  };
-  currentBalanceCacheCounters: {
-    updated: number;
-    failed: number;
-    skippedDueBudget: number;
-    budgetExhausted: boolean;
-    deferredToDebt: number;
-  };
-};
+export type SyncBlacklistCounters = Omit<ProcessedRows, "insertedRows"> & { totalInsertedRows: number };
 
 export function recordProcessedRows(counters: SyncBlacklistCounters, processed: ProcessedRows): void {
   counters.enrichCounters.attempted += processed.enrichCounters.attempted;

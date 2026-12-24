@@ -53,7 +53,9 @@ export interface FinalizeReserveSyncRunArgs {
   coinsWithErrors: string[];
   coinsWithWarnings: string[];
   breaker: LiveReserveBreakerOutcome;
-  deferredTail: LiveReserveDeferredTailOutcome;
+  deferredTail: LiveReserveDeferredTailOutcome & Partial<Record<
+    "cursorTailState" | "cursorTailError" | "cursorTailCompletedAt" | "cursorTailFailedAt", null
+  >>;
   checkpointOwned: boolean;
   attemptFailureSummaries: ReserveSyncAttemptFailureGroup[];
   persistedFailures?: readonly ReserveSyncStateRecord[];
@@ -404,12 +406,14 @@ export async function finalizeReserveSyncRun(args: FinalizeReserveSyncRunArgs): 
   const gradingCounts = { ...requiredCounts, ...cohortGrading,
     skipped: requiredCounts.skipped + (previous?.circuitSkipped ?? 0) };
   const hasRequiredFailure = !cohortGrading.complete || hasRequiredReserveSyncFailure(gradingCounts);
+  const admittedNone = args.checkpointOwned && args.counts.attemptedCoins === 0 && args.counts.deferredCoins > 0;
   const measuredStatus = resolveReserveSyncRunStatus({ ...args, counts: gradingCounts });
-  const runStatus = !cohortGrading.complete && measuredStatus === "ok" ? "degraded" : measuredStatus;
+  const runStatus = (admittedNone || !cohortGrading.complete) && measuredStatus === "ok" ? "degraded" : measuredStatus;
   if (args.checkpointIdentity) {
     await setLiveReserveCheckpointCohortGrading(args.db, args.checkpointIdentity, cohortGrading);
   }
   const reasons = [
+    ...(admittedNone ? ["reserve-slice-admitted-none"] : []),
     ...(cohortGrading.failed > 0 || !cohortGrading.complete ? ["reserve-adapter-or-persistence-failed"] : []),
     ...(args.counts.deferredCoins > 0 || args.counts.deferredSkipped > 0
       ? [args.checkpointOwned ? "reserve-continuation-pending" : "reserve-run-budget-deferred"] : []),
@@ -425,7 +429,7 @@ export async function finalizeReserveSyncRun(args: FinalizeReserveSyncRunArgs): 
       ...(args.counts.latestPublishedAt != null ? { outputPublishedAt: args.counts.latestPublishedAt } : {}),
       ...(runStatus !== "ok"
         ? {
-            reason: hasRequiredFailure
+            reason: admittedNone ? "reserve-slice-admitted-none" : hasRequiredFailure
               ? "reserve-adapter-or-persistence-failed"
               : cohortGrading.circuitSkipped > 0
                 ? "reserve-circuit-open"
@@ -460,16 +464,12 @@ export async function finalizeReserveSyncRun(args: FinalizeReserveSyncRunArgs): 
       skipped: args.counts.skipped,
       total: args.total,
       warningCount: args.warningMessages.length,
-      runBudgetTruncated: args.counts.deferredCoins > 0 && !args.checkpointOwned,
+      runBudgetTruncated: false,
       continuationPending: args.counts.deferredCoins > 0 && args.checkpointOwned,
       deferredCoins: args.counts.deferredCoins,
       nextCursorStablecoinId: args.deferredTail.nextCursorStablecoinId,
       deferredAt: args.deferredTail.cursorRecordedAt,
-      cursorTailState: args.deferredTail.cursorTailState,
-      cursorTailError: args.deferredTail.cursorTailError,
       cursorRecordedAt: args.deferredTail.cursorRecordedAt,
-      cursorTailCompletedAt: args.deferredTail.cursorTailCompletedAt,
-      cursorTailFailedAt: args.deferredTail.cursorTailFailedAt,
       runBudgetTruncationCount: args.deferredTail.runBudgetTruncationCount,
       budgetMs: args.budgetConfig.runBudgetMs,
       workBudgetMs: args.budgetConfig.workBudgetMs,

@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "GBPe is minted through Monerium's licensed EMI flow. Ethereum is a direct token and the five other tracked deployments are UUPS proxies; three chain-local 3-of-6 Safes with the same six owners control the complete deployment set.",
+    "summary": "GBPe is minted through Monerium's licensed EMI flow. Ethereum is a legacy token frontend backed by an upgradeable UUPS controller and the five other tracked deployments are UUPS proxies; three chain-local 3-of-6 Safes with the same six owners control upgrades across the complete deployment set.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -20,10 +20,11 @@
         "0x3bce82cf1a2bc357f956dd494713fe11dc54780f",
         "0x2d80dbf04d0802abd7a342dafa5d7cb42bfbb52f",
         "0xc4759ed641da77cbdc9fa2f37e9260a29bf7cc52",
-        "0x646beea7a02fdada34c8e118949fe32350ab2206"
+        "0x646beea7a02fdada34c8e118949fe32350ab2206",
+        "0x78a20b7af85156b4389a349aa4c96efc2e509768"
       ],
       "implementationAddresses": [
-        "0x7ba92741bf2a568abc6f1d3413c58c6e0244f8fd",
+        "0x763701a6ce1d8e4de678d2c8d9f2bca3fd089c35",
         "0x2ba8cbba75c70fa47107e836bed8c3b3b41bf7be",
         "0x0f04844cf6426b854466953e1ba89710bf7cf4ad",
         "0xddfe2c5f94909420cf55827fffa09a7ff9b2ab77",
@@ -89,7 +90,8 @@
         ],
         "bypassSurfaces": [
           "Each chain-local Safe can replace mint logic for its own UUPS deployment with no on-chain timelock.",
-          "The three Safe addresses share the same six owner keys, so a common 3-of-6 signer quorum spans all upgrade domains."
+          "The three Safe addresses share the same six owner keys, so a common 3-of-6 signer quorum spans all upgrade domains.",
+          "The Ethereum Safe can repoint the frontend with setController."
         ],
         "sources": [
           {
@@ -117,7 +119,7 @@
             "url": "https://polygon-bor-rpc.publicnode.com"
           }
         ],
-        "evidence": "Current owner() and EIP-1967 reads covered all six deployments. Ethereum is direct code with owner Safe 0x5591...; Gnosis, Linea, Base, and Polygon use Safe 0x8001...; Arbitrum uses Safe 0xd4d43.... Each Safe returned threshold 3 and the same six owners. The five non-Ethereum tokens resolve to the implementation addresses listed in the upgradeability record; Ethereum's implementation slot is zero."
+        "evidence": "Current owner() and EIP-1967 reads covered all six deployments. Ethereum 0x7ba9... is a legacy frontend owned by Safe 0x5591... that forwards to UUPS controller 0x78a20B7AF85156B4389a349Aa4c96efC2E509768 (implementation 0x763701a6ce1d8e4dE678D2C8d9f2BcA3FD089C35, same owner); Gnosis, Linea, Base, and Polygon use Safe 0x8001...; Arbitrum uses Safe 0xd4d43.... Each Safe returned threshold 3 and the same six owners. The five non-Ethereum tokens resolve to the implementation addresses listed in the upgradeability record; only the Ethereum frontend's own implementation slot is zero."
       },
       {
         "deploymentRefs": [
@@ -163,20 +165,21 @@
         "safe": {
           "version": "1.3.0",
           "owners": [
-            "0x98f3Ae9569F88513cf260b850730d42d9470CFe2",
-            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
             "0x02C4D14022F7779e5f1eD4224a4BDE3e166E35F0",
+            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
+            "0x99F2F9a81F9E38Bb0B91d23603D8ECC2d0CfFD28",
             "0xcb124a864489382d072aaA19F715C4CD836e57bE",
-            "0x63bD39AC130879203766663D0408da306C553263",
-            "0x26338dc69fC608719F444d5B8726f7Fd2c7a4787"
+            "0xEb063c49b09221C3567ce3924Ddf727f4ec3d9B2",
+            "0xeBa38f2deb4F14Db1A4801d32c10E9554557518A"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xf48f2B2d2a534e402487b3ee7C18c33Aec0Fe5e4",
           "masterCopy": "0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552",
-          "observedBlock": 25294994,
-          "source": "safe-api"
+          "observedAt": "2026-12-23",
+          "observedBlock": 26691881,
+          "source": "onchain"
         },
         "sources": [
           {
@@ -184,7 +187,7 @@
             "url": "https://safe-transaction-mainnet.safe.global/api/v1/safes/0x5591A6495d726C7EFafb9a9DAD32695D137b4d9f/"
           }
         ],
-        "evidence": "At Ethereum block 25294994: GBPe owner() returned 0x5591A6495d726C7EFafb9a9DAD32695D137b4d9f. Safe API confirmed threshold 3, 6 owners (same as EURE Safe), no modules, zero guard, fallbackHandler 0xf48f2B2d2a534e402487b3ee7C18c33Aec0Fe5e4, masterCopy 0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552 (v1.3.0). EIP-1967 proxy admin slot = zero."
+        "evidence": "At Ethereum block 25294994: GBPe owner() returned 0x5591A6495d726C7EFafb9a9DAD32695D137b4d9f. Safe API confirmed threshold 3, 6 owners (same as EURE Safe), no modules, zero guard, fallbackHandler 0xf48f2B2d2a534e402487b3ee7C18c33Aec0Fe5e4, masterCopy 0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552 (v1.3.0). EIP-1967 proxy admin slot = zero. At Ethereum block 26691881 on 2026-12-23, the Safe returned threshold 3, the six owners recorded here, no enabled modules and a zero guard."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -213,7 +216,7 @@
           "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
         }
       ],
-      "evidence": "Pinned 2026-10-01 RPC reads covered all six tracked GBPe deployments: Ethereum block 26096044, Gnosis 48529856, Linea 32198775, Arbitrum 510594785, Base 52025596 and Polygon 94756934. Ethereum's implementation slot remained zero; the five other deployments resolved to their recorded implementations. Their three chain-local owner Safe addresses returned threshold 3, the same six signer addresses and empty enabled-module lists. These observations establish owner, implementation and quorum continuity, not a complete census of role holders, live mint allowances or guards. Monerium's current issuer repository documents system-role minting against admin-adjusted allowances and owner-controlled maximum allowances/upgrades. The Central Bank of Iceland register identifies Monerium hf., company 5505121060, as a supervised electronic-money institution; it does not independently identify GBPe as a notified MiCA white-paper token. The explicitly authored prudential field refers to issuer supervision, not an independent GBPe reserve-to-liability attestation. The financial-information page still lists entity-wide accounts through 2024 and says public attestations are being prepared, so GBPe-specific reconciliation remains unknown.",
+      "evidence": "Pinned 2026-10-01 RPC reads covered all six tracked GBPe deployments: Ethereum block 26096044, Gnosis 48529856, Linea 32198775, Arbitrum 510594785, Base 52025596 and Polygon 94756934. Ethereum is a legacy frontend that forwards to upgradeable controller 0x78a20B7AF85156B4389a349Aa4c96efC2E509768 (implementation 0x763701a6ce1d8e4dE678D2C8d9f2BcA3FD089C35); the five other deployments resolved to their recorded implementations. Their three chain-local owner Safe addresses returned threshold 3, the same six signer addresses and empty enabled-module lists. These observations establish owner, implementation and quorum continuity, not a complete census of role holders, live mint allowances or guards. Monerium's current issuer repository documents system-role minting against admin-adjusted allowances and owner-controlled maximum allowances/upgrades. The Central Bank of Iceland register identifies Monerium hf., company 5505121060, as a supervised electronic-money institution; it does not independently identify GBPe as a notified MiCA white-paper token. The explicitly authored prudential field refers to issuer supervision, not an independent GBPe reserve-to-liability attestation. The financial-information page still lists entity-wide accounts through 2024 and says public attestations are being prepared, so GBPe-specific reconciliation remains unknown.",
       "reviewer": "Codex SOL-V mint-tier research; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15"
     }

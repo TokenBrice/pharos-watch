@@ -1,3 +1,4 @@
+import { unixNowSec as nowSecond } from "@shared/lib/time-constants";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
@@ -8,9 +9,8 @@ import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/
 import { summarizeDexVolumeWindow, type DexPoolVolumeObservationInput } from "@shared/lib/dex-volume-availability";
 import { DexLiquidityMapSchema } from "@shared/types/dex-liquidity";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
-import { makeClockedCurveNavApiRows } from "./p4-route-response.test-support";
+import { makeClockedCurveNavApiRows, expectHeaders, expectNoStore, queryRows } from "./p4-route-response.test-support";
 
-const queryRows = (match: string, rows: MockTableConfig["rows"] = []): MockTableConfig => ({ match, rows });
 
 function mockDexD1(tables: MockTableConfig[]) {
   return mockD1([...tables, { match: "FROM dex_deployment_outcomes", rows: [] }, { match: "cron_runs", rows: [], first: null }]);
@@ -54,7 +54,6 @@ function insertTrend(sqlite: Sqlite, id: string, observedAt: number, dayTvl: num
     insert.run(id, tvl, snapshotDate - days * 86_400, version, recordedVolume(observedAt - days * 86_400, 0));
   }
 }
-const nowSecond = () => Math.floor(Date.now() / 1000);
 
 function recordedVolume(asOfSec: number, volume24hUsd: number | null) {
   const clock = { asOfSec, maxObservationAgeSec: 86_400 };
@@ -155,7 +154,7 @@ describe("handleDexLiquidity", () => {
   });
 
   it("withholds TVL trends when a current version projection is omitted", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecond();
     const unprojected = makeDexLiquidityRow({ updated_at: now, volume_availability_json: recordedVolume(now, 10_000_000) });
     Reflect.deleteProperty(unprojected, "methodology_version");
     const db = mockDexD1([
@@ -187,13 +186,17 @@ describe("handleDexLiquidity", () => {
       const res = await handleDexLiquidity(db);
       expect(await res.json()).toEqual({});
       if (offset == null) {
-        expect(res.headers.get("X-Data-Updated-At")).toBe("unknown");
-        expect(res.headers.get("X-Data-Age")).toBe("unavailable");
-        expect(res.headers.get("X-Data-Freshness-Reason")).toBe("producer-history-missing");
-        expect(res.headers.get("Cache-Control")).toBe("no-store");
+        expectHeaders(res, {
+          "X-Data-Updated-At": "unknown",
+          "X-Data-Age": "unavailable",
+          "X-Data-Freshness-Reason": "producer-history-missing",
+          "Cache-Control": "no-store",
+        });
       } else {
-        expect(res.headers.get("X-Data-Updated-At")).toBe(String(now + offset));
-        expect(res.headers.get("X-Data-Age")).toBe(String(-offset));
+        expectHeaders(res, {
+          "X-Data-Updated-At": String(now + offset),
+          "X-Data-Age": String(-offset),
+        });
         expect(res.headers.get("Warning")?.includes("stale") ?? false).toBe(offset === -3 * 86400);
       }
     });
@@ -212,7 +215,7 @@ describe("handleDexLiquidity", () => {
     if (failed) {
       expect(body["usdt-tether"].warning).toContain("dex-advisory-read-failed");
       expect(res.headers.get("Warning")).toContain("dex-advisory-read-failed");
-      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expectNoStore(res);
     } else {
       expect(body["usdt-tether"].warning).toBeNull();
       expect(res.headers.get("Warning")).toBeNull();
@@ -437,7 +440,13 @@ describe("handleDexLiquidity", () => {
       .toEqual([["dex_liquidity", "dex_liquidity_history", "dex_prices"]]);
   });
 
-  it("falls back to row timestamps when cron freshness lookups fail", async () => {
+  it("withholds the empty table clock when the confirmed output lookup fails", async () => {
+    const res = await handleDexLiquidity(dexDb([], { extra: [{ match: "SELECT MAX(", rows: [], throwError: new Error("output lookup failed") }] }));
+    expect(await readJsonResponse(res, 200)).toEqual({});
+    expectHeaders(res, { "X-Data-Updated-At": "unknown", "X-Data-Freshness-Reason": "freshness-lookup-failed", "Cache-Control": "no-store" });
+  });
+
+  it("uses row timestamps when the producer advisory lookup fails", async () => {
     const staleRow = makeDexLiquidityRow({ updated_at: 1_700_000_000 });
     const db = mockDexD1([
       queryRows("dex_liquidity_history"),
@@ -445,7 +454,6 @@ describe("handleDexLiquidity", () => {
         stablecoin_id: "usdt-tether", dex_price_usd: 0.999, deviation_from_primary_bps: -10, source_pool_count: 2, source_total_tvl: 1_250_000,
         price_sources_json: JSON.stringify([{ source: "curve", aggregateObservedAt: 1_699_999_950 }]), updated_at: 1_700_000_010,
       }]),
-      { match: "MAX(started_at)", rows: [], throwError: new Error("cron max unavailable") },
       { match: "ORDER BY started_at DESC", rows: [], throwError: new Error("cron latest unavailable") },
       queryRows("dex_liquidity", [staleRow]),
     ]);
@@ -540,7 +548,7 @@ describe("handleDexLiquidity", () => {
     const age = Number(res.headers.get("X-Data-Age"));
     expect(age).toBeGreaterThanOrEqual(before - scoreUpdatedAt);
     expect(age).toBeLessThanOrEqual(after - scoreUpdatedAt);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
   });
 });
 

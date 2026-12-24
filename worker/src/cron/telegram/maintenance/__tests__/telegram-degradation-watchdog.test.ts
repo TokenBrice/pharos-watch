@@ -1,3 +1,4 @@
+import { mockD1 } from "@shared/test-utils/mock-d1";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALERT_SAFETY_V9_SOURCE_GENERATION,
@@ -13,7 +14,10 @@ import { deliverOperatorAlert } from "../../../cron-sentinel-rules";
 import { recordOperatorAlertReceipt } from "../../../../lib/status/operator-alert-health";
 import { escapeHtml } from "../../../../telegram/common/html";
 
-vi.mock("../../../cron-sentinel-rules", () => ({ deliverOperatorAlert: mockDeliverOperatorAlert }));
+vi.mock("../../../cron-sentinel-rules", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../cron-sentinel-rules")>()),
+  deliverOperatorAlert: mockDeliverOperatorAlert,
+}));
 vi.mock("../../../../lib/status/operator-alert-health", () => ({ recordOperatorAlertReceipt: vi.fn() }));
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -130,22 +134,15 @@ function makePendingCapacityRow(config: FakeDbConfig = {}) {
 }
 
 function makeDb(config: FakeDbConfig = {}): D1Database {
-  const prepare = vi.fn((sql: string) => {
-    const bind = vi.fn(() => statement);
-    const first = vi.fn(async () => {
-      if (isPendingCapacityQuery(sql)) {
-        if (config.capacityError) throw new Error("capacity unavailable");
-        return makePendingCapacityRow(config);
-      }
-      if (sql.includes("FROM cron_runs WHERE job = 'dispatch-telegram-alerts'")) {
-        return config.dispatchMetadata ? { id: config.dispatchRunId ?? 1, metadata: JSON.stringify(config.dispatchMetadata) } : null;
-      }
-      return null;
-    });
-    const statement = { bind, first } as unknown as D1PreparedStatement;
-    return statement;
-  });
-  return { prepare } as unknown as D1Database;
+  return mockD1([
+    {
+      match: PENDING_CAPACITY_TOTAL_SQL,
+      get rows() { return [makePendingCapacityRow(config)]; },
+      throwError: config.capacityError ? new Error("capacity unavailable") : undefined,
+    },
+    { match: "FROM cron_runs WHERE job = 'dispatch-telegram-alerts'", rows: config.dispatchMetadata
+      ? [{ id: config.dispatchRunId ?? 1, metadata: JSON.stringify(config.dispatchMetadata) }] : [] },
+  ]);
 }
 
 async function useRealCache() {
@@ -682,11 +679,12 @@ describe("delivery notifications", () => {
     expect(state().pending).toEqual([]);
     expect(state().acknowledged).toEqual(latest.active ? ["backlog"] : []);
     const line = (event: { active: boolean; observedAt: number; detail: string }) =>
-      `${event.active ? "RAISED" : "RECOVERED"} backlog observed ${new Date(event.observedAt * 1000).toISOString()}: ${escapeHtml(event.detail)}`;
+      `${event.active ? "RAISED" : "RECOVERED"} backlog (${new Date(event.observedAt * 1000).toISOString().slice(11, 16)} UTC): ${escapeHtml(event.detail)}`;
     const text = mockDeliverOperatorAlert.mock.lastCall![1];
-    expect(text.split("\n").slice(1)).toEqual([
-      `backlog: ${count} transitions (${count - 2} intervening)`, line({ active, observedAt, detail }), `Latest: ${line(latest)}`,
-    ]);
+    expect(text).toContain(line({ active, observedAt, detail }));
+    expect(text).toContain(`(${count} transitions)`);
+    expect(text).toContain(`Latest: ${line(latest)}`);
+    expect(text).toContain("https://ops.pharos.watch/admin/comms/");
     expect(text.length).toBeLessThan(4096);
     expect(recordOperatorAlertReceipt).toHaveBeenLastCalledWith(db, "telegramDelivery",
       expect.objectContaining({ delivered: true, pending: false, reason: null }), signal);

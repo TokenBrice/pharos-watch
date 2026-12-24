@@ -11,7 +11,7 @@
     "pegCurrency": "CAD",
     "governance": "centralized"
   },
-  "collateral": "Canadian dollar reserves held 1:1 in trust for token holders by Tetra Trust",
+  "collateral": "Canadian dollar reserves held 1:1 in trust by Tetra Trust and used only to fund CADD redemptions",
   "collateralQuality": "rwa",
   "pegMechanism": "Direct 1:1 mint and redemption of CADD for CAD through CAD Digital's regulated issuance framework",
   "mechanismArchetype": "fiat-cash",

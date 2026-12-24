@@ -7,7 +7,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "USDC-denominated Mix-Yield Token (MYT) vault shares on Base, allocated across DAO-selected ERC-4626 USDC yield vaults",
+  "collateral": "USDC-denominated Mix-Yield Token (MYT) vault shares on Base, allocated across DAO-selected ERC-4626 USDC yield vaults and a direct Morpho Blue savUSD/USDC lending market",
   "pegMechanism": "Self-repaying loans and fixed-term transmutation: borrowers mint alUSDb against MYT vault shares and can repay at face value; holders can stake alUSDb in the Transmuter, where total staked alUSDb cannot exceed total issued debt. Stakes vest linearly over a 28-day term (12,096,000 Base blocks at 200 ms), and vested alUSDb settles at face value into an equivalent value of MYT collateral, subject to bad-debt haircuts and strategy liquidity. A 1% early-exit fee applies to unvested amounts. alUSDb is a separate token from alUSD and is not bridged to or from other chains.",
   "mechanismArchetype": "cdp",
   "llamaId": "491",

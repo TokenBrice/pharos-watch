@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createMockD1Preset } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, createMockD1Preset } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -20,13 +20,14 @@ function jsonResp(body: unknown, status = 200) {
 
 const emptyTronResponse = () => jsonResp({ success: true, data: [] });
 
-vi.mock("../../lib/blacklist-contracts", () => ({
+vi.mock("../../lib/blacklist-contracts", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/blacklist-contracts")>(),
   CONTRACT_CONFIGS: [
     {
       configKey: "ethereum-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
       chain: { chainId: "ethereum", chainName: "Ethereum", evmChainId: 1, explorerUrl: "https://etherscan.io", type: "evm" },
       stablecoinId: "usdc-circle", stablecoin: "USDC",
-      contractAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", decimals: 6,
+      contractAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", decimals: 6, startBlock: 1,
       events: [{ signature: "Blacklisted(address)", topicHash: "0xffa4e6181777692565cf28528fc88fd1516ea86b56da075235fa575af6a4b855", eventType: "blacklist", hasAmount: false }],
     },
     {
@@ -44,17 +45,6 @@ vi.mock("../../lib/blacklist-contracts", () => ({
       events: [{ signature: "AddedBlackList(address)", topicHash: "0x42e160154868087d6bfdc0ca23d96a1c1cfa32f1b72ba9c306f83367e8cfd27b", eventType: "blacklist", hasAmount: false }],
     },
   ],
-  getBlacklistTopicHashes: (config: { events: Array<{ topicHash: string }> }) => [...new Set(config.events.map((e) => e.topicHash))],
-  getBlacklistTopicQueries: (config: { events: Array<{ topicHash: string; indexedTopicFilter?: { index: 1 | 2; value: string } }> }) =>
-    config.events.map((e) => (e.indexedTopicFilter ? { topicHash: e.topicHash, indexedTopic: e.indexedTopicFilter } : { topicHash: e.topicHash })),
-  getBlacklistEventByTopic: (
-    config: { events: Array<{ topicHash: string; signature: string; eventType: string; hasAmount: boolean }> },
-    topicHash: string | null | undefined,
-  ) => (topicHash ? config.events.find((e) => e.topicHash.toLowerCase() === topicHash.toLowerCase()) : undefined),
-  getBlacklistEventBySignature: (
-    config: { events: Array<{ signature: string; eventType: string; hasAmount: boolean }> },
-    signature: string | null | undefined,
-  ) => (signature ? config.events.find((e) => e.signature === signature || e.signature.split("(")[0] === signature) : undefined),
   getBlacklistConfigsForSymbolAndChain: () => [],
   getBlacklistConfigByContract: () => undefined,
 }));
@@ -82,14 +72,14 @@ vi.mock("../../lib/alchemy-logs", async (importOriginal) => ({
   resolveBlockTimestamps: vi.fn(async () => new Map()),
 }));
 
-vi.mock("../../lib/evm-logs", () => ({
+vi.mock("../../lib/evm-logs", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/evm-logs")>(),
   createBudget: vi.fn((limit = 900) => ({ count: 0, limit })),
   budgetExhausted: vi.fn((b: { count: number; limit: number }) => b.count >= b.limit),
   createRateLimiter: vi.fn((requestsPerSecond: number) =>
     Object.assign(async <T>(fn: () => Promise<T>) => fn(), { requestsPerSecond }),
   ),
   decodeAddress: vi.fn((hex: string) => "0x" + hex.slice(-40)),
-  decodeUint256: vi.fn(() => 1000000),
   decodeUint256Word: vi.fn((hex: string | null | undefined) =>
     typeof hex === "string" && /^(0x)?[0-9a-fA-F]{64}$/.test(hex) ? 1000000 : null,
   ),
@@ -129,10 +119,6 @@ vi.mock("@shared/types/chain-identity", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@shared/types/chain-identity")>();
   return {
     ...actual,
-    CHAIN_META: {
-      ethereum: { name: "Ethereum", evmChainId: 1, explorerUrl: "https://etherscan.io", type: "evm" },
-      tron: { name: "Tron", evmChainId: null, explorerUrl: "https://tronscan.org", type: "tron" },
-    },
     resolveChainId: (chain: string | number) =>
       typeof chain === "number" ? actual.resolveChainId(chain) : chain.trim().toLowerCase(),
     normalizeChainId: (chain: string) => chain.trim().toLowerCase(),
@@ -217,13 +203,10 @@ function makeDb(syncStateRows: Record<string, unknown>[] = [], tables: Parameter
 
 function openCircuitDb(circuitKey: string, openedAt: number) {
   return mockD1([
-    {
-      match: "FROM cache WHERE key = ?", matchBinds: [circuitKey],
-      rows: [{
-        key: circuitKey, updated_at: openedAt,
-        value: JSON.stringify({ state: "open", consecutiveFailures: 3, lastFailureAt: openedAt, lastSuccessAt: null, openedAt }),
-      }],
-    },
+    matchCacheLookup([{
+      key: circuitKey, updated_at: openedAt,
+      value: JSON.stringify({ state: "open", consecutiveFailures: 3, lastFailureAt: openedAt, lastSuccessAt: null, openedAt }),
+    }], { matchBinds: [circuitKey] }),
     { match: "blacklist_sync_state", rows: [] },
     { match: "blacklist_events", rows: [] },
   ]);
@@ -468,13 +451,14 @@ describe("syncBlacklist", () => {
       if (urlStr.includes("api.trongrid.io/jsonrpc")) {
         return jsonResp({ jsonrpc: "2.0", id: 1, result: "0x00000000000000000000000000000000000000000000000000000000000f4240" });
       }
+      if (urlStr.includes("/walletsolidity/")) return new Response(null, { status: 400 });
       return emptyTronResponse();
     });
     await syncBlacklist(buildTestOpts({ db }));
 
     expect(history.findIndex((sql) => sql.includes("INSERT INTO blacklist_current_balances"))).toBeGreaterThanOrEqual(0);
     expect(sqlite.prepare("SELECT amount_native, amount_usd_at_event, amount_source, amount_status FROM blacklist_events WHERE tx_hash = ?").all("ef".repeat(32))).toEqual([{
-      amount_native: null, amount_usd_at_event: null, amount_source: "unavailable", amount_status: "recoverable_pending",
+      amount_native: null, amount_usd_at_event: null, amount_source: "unavailable", amount_status: "provider_failed",
     }]);
     expect(sqlite.prepare("SELECT amount_native, amount_usd FROM blacklist_current_balances WHERE chain_id = 'tron'").all()).toEqual([{
       amount_native: 1, amount_usd: 1,
@@ -895,6 +879,23 @@ describe("syncBlacklist", () => {
 
     expect(findStateFinalization(db, `base-${BASE_USDC}`)?.binds[0]).toBeGreaterThan(19_950_000);
     expect(findStateFinalization(db, `ethereum-${ETH_USDC}`)?.binds[0]).toBeGreaterThan(0);
+  });
+
+  it("withholds the EVM cursor when neither prior coverage nor a deployment floor exists", async () => {
+    const config = CONTRACT_CONFIGS[0];
+    const prior = config.startBlock;
+    delete config.startBlock;
+    try {
+      const db = makeDb();
+      installFetch(emptyTronResponse);
+      const result = await syncBlacklist(buildTestOpts({ db }));
+      expect(findStateFinalization(db, config.configKey)?.binds[0]).toBe(0);
+      expect(JSON.parse(String(result.metadata)).coverageFailureConfigs).toContainEqual(expect.objectContaining({
+        configKey: config.configKey, samples: ["missing-bootstrap-block"],
+      }));
+    } finally {
+      config.startBlock = prior;
+    }
   });
 
   it("falls back to RPC log scans for paid-only Etherscan chains", async () => {

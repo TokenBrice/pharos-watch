@@ -1,5 +1,5 @@
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
-import { toErrorMessage } from "@shared/lib/error-utils";
+import { degradedResult, errorResult, failedResult, okResult, unavailableResult } from "./canary-check-results";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import {
   classifyStablecoinPublicationGap,
@@ -7,51 +7,6 @@ import {
 import { getCompletedSupplySnapshot } from "./supply-snapshot-completion";
 
 const MAX_REPORTED_IDS = 20;
-const MAX_ERROR_CHARS = 800;
-
-function boundedText(value: string, maxChars = MAX_ERROR_CHARS): string {
-  return value.length <= maxChars ? value : `${value.slice(0, maxChars)}...`;
-}
-
-function okResult(metadata: Record<string, unknown>) {
-  return {
-    status: "ok" as const,
-    severity: "info" as const,
-    executionStatus: "completed" as const,
-    executionFailureReason: null,
-    metadata,
-  };
-}
-
-function degradedResult(error: string, metadata: Record<string, unknown>) {
-  return {
-    status: "degraded" as const,
-    severity: "warning" as const,
-    executionStatus: "completed" as const,
-    executionFailureReason: null,
-    error,
-    metadata,
-  };
-}
-
-function errorResult(error: string, metadata: Record<string, unknown>) {
-  return {
-    status: "error" as const,
-    severity: "error" as const,
-    executionStatus: "completed" as const,
-    executionFailureReason: null,
-    error,
-    metadata,
-  };
-}
-
-function failedResult(reason: string, metadata: Record<string, unknown>) {
-  return {
-    ...errorResult(reason, metadata),
-    executionStatus: "failed" as const,
-    executionFailureReason: reason,
-  };
-}
 
 function formatPercent(ratio: number): string {
   return `${(ratio * 100).toFixed(1)}%`;
@@ -86,7 +41,7 @@ export async function checkSupplyHistoryDailyCoverage(
       expectedActiveCount: marker.expectedActiveCount,
       accountedActiveCount: marker.accountedActiveCount,
       writtenRows: marker.ownedRowIds?.length ?? null,
-      coverageIdentityVerified: marker.coverageIdentityVerified,
+      coverageIdentityVerified: false,
     };
     if (marker.snapshotDate !== expectedDate) {
       return degradedResult(
@@ -97,16 +52,21 @@ export async function checkSupplyHistoryDailyCoverage(
 
     const row = await runWithOverloadRetry(() =>
       db
-        .prepare("SELECT COUNT(*) AS count FROM supply_history WHERE snapshot_date = ?")
-        .bind(marker.snapshotDate)
-        .first<{ count: number | null }>(),
+        .prepare(`SELECT (SELECT COUNT(*) FROM supply_history WHERE snapshot_date = ?1) AS count,
+          (SELECT COUNT(*) FROM json_each(?2) expected WHERE NOT EXISTS (
+            SELECT 1 FROM supply_history h WHERE h.snapshot_date = ?1 AND h.stablecoin_id = expected.value
+          )) AS missingOwnedRows`)
+        .bind(marker.snapshotDate, JSON.stringify(marker.ownedRowIds ?? []))
+        .first<{ count: number; missingOwnedRows: number }>(),
     );
-    if (row?.count == null || !Number.isInteger(row.count) || row.count < 0) {
+    if (row?.count == null || !Number.isInteger(row.count) || row.count < 0 || !Number.isInteger(row.missingOwnedRows) || row.missingOwnedRows < 0) {
       return failedResult("supply-history-row-count-unavailable", baseMetadata);
     }
     const metadata = {
       ...baseMetadata,
+      coverageIdentityVerified: marker.coverageIdentityVerified && row.missingOwnedRows === 0,
       persistedRows: row.count,
+      missingOwnedRows: marker.ownedRowIds == null ? null : row.missingOwnedRows,
       unavailableCount: marker.unavailableActiveIds?.length ?? null,
       unavailableActiveIds: marker.unavailableActiveIds?.slice(0, MAX_REPORTED_IDS) ?? null,
       band: marker.unavailableActiveIds != null && marker.expectedActiveCount != null
@@ -122,6 +82,7 @@ export async function checkSupplyHistoryDailyCoverage(
         metadata,
       );
     }
+    if (row.missingOwnedRows > 0) return errorResult("supply-snapshot-owned-rows-missing", metadata);
     if (marker.unavailableActiveIds == null || marker.expectedActiveCount == null) {
       return degradedResult("supply-snapshot-unavailable-evidence-missing", metadata);
     }
@@ -142,8 +103,6 @@ export async function checkSupplyHistoryDailyCoverage(
     }
     return okResult(metadata);
   } catch (error) {
-    return failedResult("canary-source-unavailable", {
-      error: boundedText(toErrorMessage(error)),
-    });
+    return unavailableResult(error);
   }
 }

@@ -33,7 +33,7 @@ import {
   generateV9MissingDataRegistry,
 } from "./generate-safety-score-v9-missing-data-registry.ts";
 import { PRIORITY_BANDS, priorityBand } from "../lib/safety-score-v9-missing-data-work-types.ts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const POLICY_PATH = new URL(
   "../../shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
@@ -45,7 +45,7 @@ const STREAMS = [
     key: "CTRL",
     title: "Control — mint / upgrade / control identity",
     ceiling: "cause-scoped control components; no missing-data cap",
-    fix: "Resolve the asset's mintAuthority block in shared/data/stablecoins/domains/mint-authority/<id>.json and related control reviews in shared/data/stablecoins/domains/risk-review/<id>.json: mint path, authority type + threshold, cap semantics, upgradeability model and controlRef, per-control evidence with sources. Mostly deterministic explorer/RPC reads (proxy admin slots, owner()/minters(), multisig thresholds); RPC endpoints and structural-blocker notes are in the mint-authority verified-campaign memory. Multichain assets need every deployment's authority graph.",
+    fix: "Resolve the asset's mintAuthority block in shared/data/stablecoins/domains/mint-authority/<id>.json and related control reviews in shared/data/stablecoins/domains/risk-review/<id>.json: mint path, authority type + threshold, cap semantics, upgradeability model and controlRef, per-control evidence with sources. Mostly deterministic explorer/RPC reads (proxy admin slots, owner()/minters(), multisig thresholds); Follow the pinned evidence rules in docs/process/agent-artifacts.md. Multichain assets need every deployment's authority graph.",
   },
   {
     key: "ORCL",
@@ -70,7 +70,7 @@ const STREAMS = [
     title: "Mechanism — curated overlay for measured-ratio archetypes",
     archetypes: ["cdp", "synthetic-delta-neutral", "algorithmic", "rwa-credit-fund"],
     ceiling: "comparable ordinary-family uncertainty credit; proven A/B excluded",
-    fix: "Author a sourced overlay in shared/data/safety-score-v9/mechanism-review-overlays-v1.json (archetype-specific components + REQUIRED measured metrics, e.g. CDP collateralizationRatio/liquidationCapacityRatio). NO FABRICATION: only author when an honest live source exists (bold-liquity via api.liquity.org is the template). CONFIRMED BLOCKED (2026-07-13 + independently re-verified by mechanism batch 01, 2026-07-14 — do not re-research): DAI/USDS (auction Hole limits are governance caps, not committed liquidation capital; no reproducible system CR), USDe (reserve fund observable, hedge notional/margin buffers not public), USDD (vault-only CR must not be applied to total supply; non-vault issuance routes), USDf-Falcon (insurance fund observable, empty venue map, no hedge measurements), crvUSD (PegKeeper share needs decomposition), LUSD (needs on-chain TCR read — the one actionable path). Expect most of this stream to stay blocked until issuers publish ratios or on-chain readers are built.",
+    fix: "Author a sourced overlay in shared/data/safety-score-v9/mechanism-review-overlays/<id>.json (archetype-specific components + REQUIRED measured metrics, e.g. CDP collateralizationRatio/liquidationCapacityRatio). NO FABRICATION: only author when an honest live source exists (bold-liquity via api.liquity.org is the template). CONFIRMED BLOCKED (2026-07-13 + independently re-verified by mechanism batch 01, 2026-07-14 — do not re-research): DAI/USDS (auction Hole limits are governance caps, not committed liquidation capital; no reproducible system CR), USDe (reserve fund observable, hedge notional/margin buffers not public), USDD (vault-only CR must not be applied to total supply; non-vault issuance routes), USDf-Falcon (insurance fund observable, empty venue map, no hedge measurements), crvUSD (PegKeeper share needs decomposition), LUSD (needs on-chain TCR read — the one actionable path). Expect most of this stream to stay blocked until issuers publish ratios or on-chain readers are built.",
   },
   {
     key: "EXIT",
@@ -82,7 +82,7 @@ const STREAMS = [
     key: "PEG",
     title: "Peg — missing peg rows",
     ceiling: "measured deviation and bounded uncertainty; no missing-data cap",
-    fix: "Ensure the asset has a peg row (pegCurrency resolvable, price feed tracked) or a reviewed NAV/not-applicable ruling (flags.navToken for pure NAV designs). OTHER-peg assets need the peg building blocks first — check the GELT/OTHER-peg parked memory before grinding.",
+    fix: "Ensure the asset has a peg row (pegCurrency resolvable, price feed tracked) or a reviewed NAV/not-applicable ruling (flags.navToken for pure NAV designs). OTHER-peg assets need the peg building blocks first — check parked claim groups in the reviewed curation ledger.",
   },
   {
     key: "DEP",
@@ -289,7 +289,7 @@ lines.push(`Supply availability: ${knownCards.length} known (including observed 
 lines.push(`Rated share of known supply only: ${knownSupplySubtotal > 0 ? `${(100 * ratedKnownSupplySubtotal / knownSupplySubtotal).toFixed(2)}%` : "unavailable (zero known-supply denominator)"}; not full-cohort supply coverage.`);
 lines.push("");
 lines.push("```bash");
-lines.push("# 0. npx tsx scripts/maintenance/generate-stablecoin-per-coin-asset.ts  # generated catalog aggregate is gitignored and goes stale against coin edits");
+lines.push("# 0. npm run bootstrap:generated  # rebuild the catalog and evidence registries after edits");
 lines.push("# 1. fresh exact capture + replay");
 lines.push("# 2. npm run safety-score-v9:curation-worklist -- --replay <replay.json> --output <this file>");
 lines.push("#    add --include-documentation to append the non-scoring documentation band");
@@ -454,37 +454,25 @@ async function collectParkedClaimGroups(ledgerPath) {
   return parked;
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-function arg(name) {
-  const index = process.argv.indexOf(name);
-  return index === -1 ? null : process.argv[index + 1];
-}
+const USAGE = `Usage: npm run safety-score-v9:curation-worklist -- --replay <replay.json>
+  [--output <md>] [--ledger <reviewed-ledger.json|segment-dir>] [--include-documentation] [--json]`;
 
-const replayPath = arg("--replay");
-if (!replayPath) {
-  console.error(
-    "Usage: npm run safety-score-v9:curation-worklist -- --replay <replay.json> " +
-    "[--output <md>] [--ledger <reviewed-ledger.json|segment-dir>] [--include-documentation]",
-  );
-  process.exit(2);
-}
-const policy = JSON.parse(readFileSync(POLICY_PATH, "utf8"));
-const replay = JSON.parse(readFileSync(replayPath, "utf8"));
-const registry = generateV9MissingDataRegistry({
-  replay,
-  policy,
-  catalogEntries: loadPerCoinStablecoinEntries(),
-});
-const output = renderCurationWorklist(replay, registry, replayPath, {
-  includeDocumentation: process.argv.includes("--include-documentation"),
-  documentationGaps: collectDocumentationGaps(replay, policy),
-  parkedClaimGroups: await collectParkedClaimGroups(arg("--ledger")),
-});
-const outputPath = arg("--output");
-if (outputPath) {
-  writeFileSync(outputPath, output);
-  console.log(`Wrote curation worklist to ${outputPath}`);
-} else {
-  console.log(output);
-}
-}
+runDirectCli(import.meta.url, async () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
+    replay: { type: "string" }, output: { type: "string" }, ledger: { type: "string" },
+    "include-documentation": { type: "boolean" }, json: { type: "boolean" },
+  } });
+  if (writeCliHelpIfRequested(values, USAGE)) return;
+  const replayPath = requireCliString(values.replay, "--replay");
+  const policy = JSON.parse(readFileSync(POLICY_PATH, "utf8"));
+  const replay = JSON.parse(readFileSync(replayPath, "utf8"));
+  const registry = generateV9MissingDataRegistry({ replay, policy, catalogEntries: loadPerCoinStablecoinEntries() });
+  const output = renderCurationWorklist(replay, registry, replayPath, {
+    includeDocumentation: values["include-documentation"] === true,
+    documentationGaps: collectDocumentationGaps(replay, policy),
+    parkedClaimGroups: await collectParkedClaimGroups(values.ledger),
+  });
+  if (values.output) writeFileSync(values.output, output);
+  if (values.json) console.log(JSON.stringify(values.output ? { output: values.output } : { markdown: output }));
+  else console.log(values.output ? `Wrote curation worklist to ${values.output}` : output);
+}, { label: "safety-score-v9:curation-worklist", usage: USAGE });

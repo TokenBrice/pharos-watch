@@ -11,11 +11,9 @@ import { useBlacklistSummary } from "@/hooks/use-blacklist-events";
 import type { BlacklistStablecoin } from "@shared/types/blacklist";
 import { getBlacklistLedgerStablecoinById } from "@shared/lib/blacklist-contract-specs";
 import { QueryStateNotice } from "@/components/query-error-notice";
-import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import { DataHealthBanner } from "@/components/data-health-banner";
-import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
-import { deriveDataHealth } from "@/lib/data-health";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
+import { ModuleFreshnessStamp, useModuleDataHealth } from "./module-data-health";
 
 interface BlacklistSectionProps {
   stablecoinId: string;
@@ -27,17 +25,14 @@ function useBlacklistVisibility(stablecoinId: string, symbol: BlacklistStablecoi
   const isSupported = resolvedSymbol !== null && resolvedSymbol === symbol;
   const query = useBlacklistSummary({ enabled: isSupported });
   const { data: summary, isLoading } = query;
-  const healthInput = {
+  const health = useModuleDataHealth({
     ...DATA_HEALTH_PRESETS.blacklist,
     label: "Blacklist activity data",
     dataUpdatedAt: query.dataUpdatedAt,
     meta: query.meta,
     error: query.error,
-    isLoading,
     hasData: !!summary,
-  };
-  const nowMs = useFreshnessBoundary([healthInput]);
-  const health = deriveDataHealth(healthInput, nowMs ?? query.dataUpdatedAt);
+  });
 
   if (!isSupported) return { visible: false } as const;
   if (!isLoading && !query.error && summary && (summary.stats.perCoinTotalEvents[resolvedSymbol] ?? 0) === 0) {
@@ -65,13 +60,7 @@ export function BlacklistSection({ stablecoinId, symbol }: BlacklistSectionProps
       <DetailModuleCard
         title={<MethodologyLabel topic="blacklistTracker">Blacklist activity</MethodologyLabel>}
         bodyClassName="space-y-4"
-        headerRight={<FreshnessIndicator
-            compact
-            updatedAtMs={state.health.dataUpdatedAt}
-            staleAfterMs={state.health.staleTime}
-            health={state.health}
-            labelPrefix="Updated"
-          />}
+        headerRight={<ModuleFreshnessStamp health={state.health} />}
       >
           <p className="mt-1 text-sm text-muted-foreground">
             Addresses the issuer has frozen, released, or destroyed on this asset.
@@ -90,7 +79,7 @@ export function BlacklistSection({ stablecoinId, symbol }: BlacklistSectionProps
           ) : (
             <>
               <BlacklistDetailStats symbol={symbol} stats={summary.stats} isLoading={false} />
-              <BlacklistDetailChart data={summary.stats.perCoinQuarterlyEventTypes[symbol]} isLoading={false} />
+              <BlacklistDetailChart data={summary.stats.perCoinQuarterlyEventTypes[symbol]} />
             </>
           )}
       </DetailModuleCard>

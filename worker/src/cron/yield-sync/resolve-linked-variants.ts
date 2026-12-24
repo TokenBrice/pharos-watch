@@ -16,7 +16,9 @@ function inferLinkedVariantDeploymentPlace(
 ): YieldDeploymentPlace | null {
   if (variantKind === "strategy-vault") return "strategy-vault";
   if (variantKind === "savings-passthrough") return "native-wrapper";
-  if (variantKind === "risk-absorption" || variantKind === "bond-maturity") return "structured-tranche";
+  if (variantKind === "senior-tranche" || variantKind === "risk-absorption" || variantKind === "bond-maturity") {
+    return "structured-tranche";
+  }
   if (childYieldType === "lp-receipt") return "lp-or-dex";
   if (childYieldType === "lending-vault") return "strategy-vault";
   if (childYieldType === "nav-appreciation" || childYieldType === "rebase") return "native-wrapper";

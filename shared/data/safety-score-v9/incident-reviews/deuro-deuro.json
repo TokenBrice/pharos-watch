@@ -1,0 +1,496 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 384,
+      "reviewId": "j28deuro-deuro-deuro-14a0fc1707f980d99fc6-20261011",
+      "assetId": "deuro-deuro",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xc2ff25dd99e467d2589b2c26edd270f220f14e47",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:26:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J28DEURO)",
+      "windowStartSec": 1742973973,
+      "windowEndSec": 1791703596,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:77ec01ac53c2d6109bd2cea4",
+        "surface:bf93d32c6761d4c2be330d0b",
+        "surface:688aa85f40ccc36d560e159d",
+        "surface:3227891556316b309f19199c",
+        "surface:67e70edba685aa67c4153063",
+        "surface:0fa78c4cfc6a858d05049546",
+        "surface:1335d2477cef397109460723"
+      ],
+      "sourcesRefs": [
+        "source:b51b806f34576dee5c8acbbc",
+        "source:141053d57638618fdfcb0fbb",
+        "source:1abf78e80fd817d952527f1f",
+        "source:539b2db0a61767e96ad8fc15",
+        "source:9ed6d6fd170e2ff718fde1ab",
+        "source:0ccf14c642bcae9a64ee09ad",
+        "source:b42658c7033f9a656bc58508",
+        "source:252bb5b777b60d6d854e7631",
+        "source:e5649f32031cb7fc7b065f5c",
+        "source:1da627a647b4842a0d602128",
+        "source:c69396b1881423641f1ab2d4"
+      ]
+    },
+    {
+      "_order": 385,
+      "reviewId": "j28deuro-deuro-deuro-92f6463e71f009c41d57-20261011",
+      "assetId": "deuro-deuro",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x5e85faf503621830ca857a5f38b982e0cc57d537",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:26:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J28DEURO)",
+      "windowStartSec": 1742923501,
+      "windowEndSec": 1791703596,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:77ec01ac53c2d6109bd2cea4",
+        "surface:bf93d32c6761d4c2be330d0b",
+        "surface:688aa85f40ccc36d560e159d",
+        "surface:c57c29ff8d142f62857ce602",
+        "surface:8702b57b81c532f1b6a3278d",
+        "surface:074b6a22f0afe5874f92fec0",
+        "surface:2ff53864e50d355631b7df24",
+        "surface:5b8d84f2daa985dee08f9d98"
+      ],
+      "sourcesRefs": [
+        "source:bb74bdbe495d77159968200d",
+        "source:b51b806f34576dee5c8acbbc",
+        "source:72242626be16281e936c1bac",
+        "source:2b0ec1225612bf022999ad06",
+        "source:dc28ba96776fb5565c839f44",
+        "source:79ccea233716a2d02cfe80f1",
+        "source:84c973b0e0b772fbf6a5c7ab",
+        "source:7a4cd2eccfc8c0d87caab369",
+        "source:d59a9174f66e7856aa9a386b",
+        "source:e5649f32031cb7fc7b065f5c",
+        "source:1da627a647b4842a0d602128",
+        "source:c69396b1881423641f1ab2d4"
+      ]
+    },
+    {
+      "_order": 631,
+      "reviewId": "fd07-deuro-optimism-20261020",
+      "assetId": "deuro-deuro",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "optimism:0x1b5f7fa46ed0f487f049c42f374ca4827d65a264",
+        "controlKinds": [
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-20T22:23:20Z",
+      "reviewer": "FD07 bottom-up refinement 2026-10-21",
+      "windowStartSec": 1788220800,
+      "windowEndSec": 1792535000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:bd42dbaf3e6aa0f6f51cb07c",
+        "surface:24643fa783e8ed96276034c3",
+        "surface:77c581ae4e458cd0ca3c4bc3"
+      ],
+      "sourcesRefs": [
+        "source:7a1da09d034061990f053abf",
+        "source:830d735719d1385b7ca1f3f9",
+        "source:06877a2c3ca14879b3dceb4b"
+      ]
+    },
+    {
+      "_order": 632,
+      "reviewId": "fd07-deuro-base-20261020",
+      "assetId": "deuro-deuro",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "base:0x1b5f7fa46ed0f487f049c42f374ca4827d65a264",
+        "controlKinds": [
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-20T22:23:20Z",
+      "reviewer": "FD07 bottom-up refinement 2026-10-21",
+      "windowStartSec": 1788220800,
+      "windowEndSec": 1792535000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:bd42dbaf3e6aa0f6f51cb07c",
+        "surface:24643fa783e8ed96276034c3",
+        "surface:51acb31bbbc9e46e4ddc0c27"
+      ],
+      "sourcesRefs": [
+        "source:7a1da09d034061990f053abf",
+        "source:830d735719d1385b7ca1f3f9",
+        "source:c7ac547dbd2fe4a77a789859"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1929,
+      "id": "source:141053d57638618fdfcb0fbb",
+      "value": {
+        "label": "Primary rail incident disposition",
+        "url": "https://forum.polygon.technology/t/polygon-pos-rpc-incident-post-incident-summary/21487",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Security/liveness disclosure; exact affected control and reported impact",
+        "excerpt": "Primary June2026 security/liveness release retrospective states state-sync edge cases were fixed before production/hardfork and no mainnet disruption. December2025 RPC/explorer outage report says the chain remained online without block-production/consensus/network-safety impact. Draft Heimdall migration is not an executed incident. These are not demonstrated dEURO mint/supply-integrity incidents or unresolved adverse bridge failures."
+      }
+    },
+    {
+      "_order": 1930,
+      "id": "source:1abf78e80fd817d952527f1f",
+      "value": {
+        "label": "Primary rail incident disposition",
+        "url": "https://forum.polygon.technology/t/summary-of-security-and-liveness-releases-review-post/21970",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Security/liveness disclosure; exact affected control and reported impact",
+        "excerpt": "Primary June2026 security/liveness release retrospective states state-sync edge cases were fixed before production/hardfork and no mainnet disruption. December2025 RPC/explorer outage report says the chain remained online without block-production/consensus/network-safety impact. Draft Heimdall migration is not an executed incident. These are not demonstrated dEURO mint/supply-integrity incidents or unresolved adverse bridge failures."
+      }
+    },
+    {
+      "_order": 1931,
+      "id": "source:539b2db0a61767e96ad8fc15",
+      "value": {
+        "label": "Pinned current transport implementation identities",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:22:15.826Z",
+        "location": "research/J28DEURO-polygon-implementations-alchemy.json",
+        "excerpt": "At numeric block95319501, hash0xf7792463a93cdf8f84e851f22d645be3bae65df68d24c11a8389aba10b6184aa, timestamp2026-10-11T02:08:23.000Z, pinned current token implementation() and ChildChainManager implementation() bind verified implementations0xe4025850e6477e3974b0ad85cff1966671678fb6,0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5. Complete verified token and ChildChainManager ABIs expose no global pause/freeze/rate-limit/emergency-state getter. There is no exposed getter to pin; no failing paused() probe is promoted into false/no-pause evidence. This determination is limited to this current token and named transport contract, not every validator or L1 contract."
+      }
+    },
+    {
+      "_order": 1932,
+      "id": "source:9ed6d6fd170e2ff718fde1ab",
+      "value": {
+        "label": "Exact explorer-served event page",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xc2ff25dd99e467d2589b2c26edd270f220f14e47/logs",
+        "observedAt": "2026-10-11T07:23:39Z",
+        "location": "Default descending page;50rows; pagination retained in J28DEURO-explorer-substitutes.json",
+        "excerpt": "Recovered exact explorer JSON displayed first page of50rows with pagination, not a lifetime census: blocks91095669–94710790. Decoded labels are Approval and Transfer; no emergency/pause label in this page. Under Wave F the exact explorer-served JSON substitutes for its logs tab. First activity is separately evidenced by the exact creation/deposit transaction."
+      }
+    },
+    {
+      "_order": 1933,
+      "id": "source:0ccf14c642bcae9a64ee09ad",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0xbc2d3072bb321908d63f72b7082b2bb53e4cdbe39b652e069a91f62088f2a9cb",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Block69514140; exact token creation/first mint",
+        "excerpt": "Exact deployment first activity timestamp2025-03-26T07:26:13Z; created_contract matches Polygon token."
+      }
+    },
+    {
+      "_order": 1934,
+      "id": "source:b42658c7033f9a656bc58508",
+      "value": {
+        "label": "Complete verified current implementation ABI",
+        "url": "https://polygon.blockscout.com/api?module=contract&action=getabi&address=0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Verified implementation full ABI",
+        "excerpt": "At numeric block95319501, hash0xf7792463a93cdf8f84e851f22d645be3bae65df68d24c11a8389aba10b6184aa, timestamp2026-10-11T02:08:23.000Z, pinned current token implementation() and ChildChainManager implementation() bind verified implementations0xe4025850e6477e3974b0ad85cff1966671678fb6,0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5. Complete verified token and ChildChainManager ABIs expose no global pause/freeze/rate-limit/emergency-state getter. There is no exposed getter to pin; no failing paused() probe is promoted into false/no-pause evidence. This determination is limited to this current token and named transport contract, not every validator or L1 contract."
+      }
+    },
+    {
+      "_order": 1935,
+      "id": "source:252bb5b777b60d6d854e7631",
+      "value": {
+        "label": "Complete verified current implementation ABI",
+        "url": "https://polygon.blockscout.com/api?module=contract&action=getabi&address=0xe4025850e6477e3974b0ad85cff1966671678fb6",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Verified implementation full ABI",
+        "excerpt": "At numeric block95319501, hash0xf7792463a93cdf8f84e851f22d645be3bae65df68d24c11a8389aba10b6184aa, timestamp2026-10-11T02:08:23.000Z, pinned current token implementation() and ChildChainManager implementation() bind verified implementations0xe4025850e6477e3974b0ad85cff1966671678fb6,0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5. Complete verified token and ChildChainManager ABIs expose no global pause/freeze/rate-limit/emergency-state getter. There is no exposed getter to pin; no failing paused() probe is promoted into false/no-pause evidence. This determination is limited to this current token and named transport contract, not every validator or L1 contract."
+      }
+    },
+    {
+      "_order": 1937,
+      "id": "source:1da627a647b4842a0d602128",
+      "value": {
+        "label": "Official dEURO exact token/bridge roster",
+        "url": "https://www.deuro.com/index.html",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Polygon and Arbitrum deployment links",
+        "excerpt": "Issuer links Polygon token0xc2ff25dd99e467d2589b2c26edd270f220f14e47 and Arbitrum token0x5e85faf503621830ca857a5f38b982e0cc57d537 to their canonical bridges."
+      }
+    },
+    {
+      "_order": 1938,
+      "id": "source:c69396b1881423641f1ab2d4",
+      "value": {
+        "label": "Official dEURO announcements",
+        "url": "https://x.com/dEURO_com",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Retrieved official profile/posts and indexed issuer bridge incident searches",
+        "excerpt": "Official issuer announcements and current exact deployment/bridge roster inspected; bounded indexed issuer dEURO bridge/incident/exploit/pause searches found no exact Polygon or Arbitrum adverse disclosure. Marketing claims are not security certificates. Monitoring site unavailability is replaced by this issuer-announcements group, not treated as affirmative status."
+      }
+    },
+    {
+      "_order": 1939,
+      "id": "source:bb74bdbe495d77159968200d",
+      "value": {
+        "label": "Pinned current transport implementation identities",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:19:56.543Z",
+        "location": "research/J28DEURO-arbitrum-implementations.json",
+        "excerpt": "At numeric block513737469, hash0xf5999b284261f180f1c3b2938cd242d6c37568f9dadc2914a5d32bc443898918, timestamp2026-10-11T06:11:49.000Z, pinned current token beacon implementation() and gateway EIP1967 implementation storage bind verified implementations0x3f770ac673856f105b586bb393d122721265ad46,0x1dcf7d03574fbc7c205f41f2e116ee094a652e93. Complete verified token and L2ERC20Gateway ABIs expose no global pause/freeze/rate-limit/emergency-state getter. There is no exposed getter to pin; no failing paused() probe is promoted into false/no-pause evidence. This determination is limited to this current token and named transport contract, not every validator or L1 contract."
+      }
+    },
+    {
+      "_order": 1940,
+      "id": "source:72242626be16281e936c1bac",
+      "value": {
+        "label": "Exact explorer-served event page",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5e85faf503621830ca857a5f38b982e0cc57d537/logs",
+        "observedAt": "2026-10-11T07:23:39Z",
+        "location": "Default descending page;50rows; pagination retained in J28DEURO-explorer-substitutes.json",
+        "excerpt": "Recovered exact explorer JSON displayed first page of50rows with pagination, not a lifetime census: blocks322560338–471263644. Decoded labels are Transfer; no emergency/pause label in this page. Under Wave F the exact explorer-served JSON substitutes for its logs tab. First activity is separately evidenced by the exact creation/deposit transaction."
+      }
+    },
+    {
+      "_order": 1941,
+      "id": "source:2b0ec1225612bf022999ad06",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0xe7ece5d23c8bb92cde14a1a52d9d740c3a276e2e1c586b29546b04fd055472cf",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Block319457594; exact token creation/first mint",
+        "excerpt": "Exact deployment first activity timestamp2025-03-25T17:25:01Z; Gateway finalizeInboundTransfer mints100 dEURO to exact Arbitrum token."
+      }
+    },
+    {
+      "_order": 1942,
+      "id": "source:dc28ba96776fb5565c839f44",
+      "value": {
+        "label": "Complete verified current implementation ABI",
+        "url": "https://arbitrum.blockscout.com/api?module=contract&action=getabi&address=0x1dcf7d03574fbc7c205f41f2e116ee094a652e93",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Verified implementation full ABI",
+        "excerpt": "At numeric block513737469, hash0xf5999b284261f180f1c3b2938cd242d6c37568f9dadc2914a5d32bc443898918, timestamp2026-10-11T06:11:49.000Z, pinned current token beacon implementation() and gateway EIP1967 implementation storage bind verified implementations0x3f770ac673856f105b586bb393d122721265ad46,0x1dcf7d03574fbc7c205f41f2e116ee094a652e93. Complete verified token and L2ERC20Gateway ABIs expose no global pause/freeze/rate-limit/emergency-state getter. There is no exposed getter to pin; no failing paused() probe is promoted into false/no-pause evidence. This determination is limited to this current token and named transport contract, not every validator or L1 contract."
+      }
+    },
+    {
+      "_order": 1943,
+      "id": "source:79ccea233716a2d02cfe80f1",
+      "value": {
+        "label": "Complete verified current implementation ABI",
+        "url": "https://arbitrum.blockscout.com/api?module=contract&action=getabi&address=0x3f770ac673856f105b586bb393d122721265ad46",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Verified implementation full ABI",
+        "excerpt": "At numeric block513737469, hash0xf5999b284261f180f1c3b2938cd242d6c37568f9dadc2914a5d32bc443898918, timestamp2026-10-11T06:11:49.000Z, pinned current token beacon implementation() and gateway EIP1967 implementation storage bind verified implementations0x3f770ac673856f105b586bb393d122721265ad46,0x1dcf7d03574fbc7c205f41f2e116ee094a652e93. Complete verified token and L2ERC20Gateway ABIs expose no global pause/freeze/rate-limit/emergency-state getter. There is no exposed getter to pin; no failing paused() probe is promoted into false/no-pause evidence. This determination is limited to this current token and named transport contract, not every validator or L1 contract."
+      }
+    },
+    {
+      "_order": 1944,
+      "id": "source:84c973b0e0b772fbf6a5c7ab",
+      "value": {
+        "label": "Primary rail incident disposition",
+        "url": "https://forum.arbitrum.foundation/t/security-council-emergency-action-2-10-2026/31530",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Security/liveness disclosure; exact affected control and reported impact",
+        "excerpt": "Primary April21 action freezes/moves specifically Kelp-exploiter ETH, not this dEURO token. May24 Bridge/Timelock intervention states no funds ever at risk and no impact on user transactions. October2 action pauses only NEW Stylus activations; EVM execution/deployment remain unaffected. Installation of a proof-conflict settlement guard is a capability, not evidence settlement was paused. These primary control/impact dispositions supersede the earlier rail-cache shorthand and do not establish an exact dEURO bridge incident."
+      }
+    },
+    {
+      "_order": 1945,
+      "id": "source:7a4cd2eccfc8c0d87caab369",
+      "value": {
+        "label": "Primary rail incident disposition",
+        "url": "https://forum.arbitrum.foundation/t/security-council-emergency-action-21-04-2026/30803",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Security/liveness disclosure; exact affected control and reported impact",
+        "excerpt": "Primary April21 action freezes/moves specifically Kelp-exploiter ETH, not this dEURO token. May24 Bridge/Timelock intervention states no funds ever at risk and no impact on user transactions. October2 action pauses only NEW Stylus activations; EVM execution/deployment remain unaffected. Installation of a proof-conflict settlement guard is a capability, not evidence settlement was paused. These primary control/impact dispositions supersede the earlier rail-cache shorthand and do not establish an exact dEURO bridge incident."
+      }
+    },
+    {
+      "_order": 1946,
+      "id": "source:d59a9174f66e7856aa9a386b",
+      "value": {
+        "label": "Primary rail incident disposition",
+        "url": "https://forum.arbitrum.foundation/t/security-council-emergency-action-24-05-2026/30910",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Security/liveness disclosure; exact affected control and reported impact",
+        "excerpt": "Primary April21 action freezes/moves specifically Kelp-exploiter ETH, not this dEURO token. May24 Bridge/Timelock intervention states no funds ever at risk and no impact on user transactions. October2 action pauses only NEW Stylus activations; EVM execution/deployment remain unaffected. Installation of a proof-conflict settlement guard is a capability, not evidence settlement was paused. These primary control/impact dispositions supersede the earlier rail-cache shorthand and do not establish an exact dEURO bridge incident."
+      }
+    },
+    {
+      "_order": 3619,
+      "id": "source:7a1da09d034061990f053abf",
+      "value": {
+        "label": "dEURO public governance announcements",
+        "url": "https://github.com/orgs/d-EURO/discussions",
+        "observedAt": "2026-10-20T22:23:20Z",
+        "location": "Public discussion index inspected; current visible topics and issuer-linked governance forum",
+        "excerpt": "Visible topics concern base-rate proposals, nDEPS pricing and referral support. No dEURO Base or Optimism token security incident is disclosed in the inspected index; this is a scoped no-known-incident search, not proof of universal absence."
+      }
+    },
+    {
+      "_order": 3620,
+      "id": "source:830d735719d1385b7ca1f3f9",
+      "value": {
+        "label": "Complete independent incident dataset query",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-20T22:22:24.372Z",
+        "location": "Full 1313-row response searched for dEURO, Decentralized Euro, d-EURO and exact L2 token 0x1b5f7fa46ed0f487f049c42f374ca4827d65a264",
+        "excerpt": "No matching incident entry found. Other Euro or bridge incidents were not attributed to dEURO."
+      }
+    },
+    {
+      "_order": 3621,
+      "id": "source:06877a2c3ca14879b3dceb4b",
+      "value": {
+        "label": "Exact optimism dEURO token event search",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x1b5f7fa46ed0f487f049c42f374ca4827d65a264/logs",
+        "observedAt": "2026-10-20T22:23:20Z",
+        "location": "First 50 descending events; oldest entry precedes the finite search-window start; exact token identity",
+        "excerpt": "Exact token event index first 50 entries runs from 2026-01-24 back to 2025-10-23, before the 2026-09-01 search-window start. Inspected entries are Mint and Transfer; the verified immutable token exposes no emergency pause or upgrade method. No token-specific incident indication was found. The index is not an exhaustive proof of bridge-wide operational health."
+      }
+    },
+    {
+      "_order": 3622,
+      "id": "source:c7ac547dbd2fe4a77a789859",
+      "value": {
+        "label": "Exact base dEURO token event search",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x1b5f7fa46ed0f487f049c42f374ca4827d65a264/logs",
+        "observedAt": "2026-10-20T22:23:20Z",
+        "location": "First 50 descending events; oldest entry precedes the finite search-window start; exact token identity",
+        "excerpt": "Exact token event index first 50 entries runs from 2026-10-08 back to 2026-02-18, covering the 2026-09-01 search-window start. Nine visible events within the search window are ordinary Transfers; no token-specific incident indication was found. The verified immutable token exposes no emergency pause or upgrade method. This is not proof of bridge-wide operational health."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 969,
+      "id": "surface:77ec01ac53c2d6109bd2cea4",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/dEURO_com",
+        "finding": "Official issuer announcements and current exact deployment/bridge roster inspected; bounded indexed issuer dEURO bridge/incident/exploit/pause searches found no exact Polygon or Arbitrum adverse disclosure. Marketing claims are not security certificates. Monitoring site unavailability is replaced by this issuer-announcements group, not treated as affirmative status."
+      }
+    },
+    {
+      "_order": 972,
+      "id": "surface:3227891556316b309f19199c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.polygon.technology/t/summary-of-security-and-liveness-releases-review-post/21970",
+        "finding": "Primary June2026 security/liveness release retrospective states state-sync edge cases were fixed before production/hardfork and no mainnet disruption. December2025 RPC/explorer outage report says the chain remained online without block-production/consensus/network-safety impact. Draft Heimdall migration is not an executed incident. These are not demonstrated dEURO mint/supply-integrity incidents or unresolved adverse bridge failures."
+      }
+    },
+    {
+      "_order": 973,
+      "id": "surface:67e70edba685aa67c4153063",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.polygon.technology/t/polygon-pos-rpc-incident-post-incident-summary/21487",
+        "finding": "Primary June2026 security/liveness release retrospective states state-sync edge cases were fixed before production/hardfork and no mainnet disruption. December2025 RPC/explorer outage report says the chain remained online without block-production/consensus/network-safety impact. Draft Heimdall migration is not an executed incident. These are not demonstrated dEURO mint/supply-integrity incidents or unresolved adverse bridge failures."
+      }
+    },
+    {
+      "_order": 974,
+      "id": "surface:0fa78c4cfc6a858d05049546",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xc2ff25dd99e467d2589b2c26edd270f220f14e47/logs",
+        "finding": "Recovered exact explorer JSON displayed first page of50rows with pagination, not a lifetime census: blocks91095669–94710790. Decoded labels are Approval and Transfer; no emergency/pause label in this page. Under Wave F the exact explorer-served JSON substitutes for its logs tab. First activity is separately evidenced by the exact creation/deposit transaction."
+      }
+    },
+    {
+      "_order": 975,
+      "id": "surface:1335d2477cef397109460723",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "finding": "At numeric block95319501, hash0xf7792463a93cdf8f84e851f22d645be3bae65df68d24c11a8389aba10b6184aa, timestamp2026-10-11T02:08:23.000Z, pinned current token implementation() and ChildChainManager implementation() bind verified implementations0xe4025850e6477e3974b0ad85cff1966671678fb6,0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5. Complete verified token and ChildChainManager ABIs expose no global pause/freeze/rate-limit/emergency-state getter. There is no exposed getter to pin; no failing paused() probe is promoted into false/no-pause evidence. This determination is limited to this current token and named transport contract, not every validator or L1 contract."
+      }
+    },
+    {
+      "_order": 976,
+      "id": "surface:c57c29ff8d142f62857ce602",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.arbitrum.foundation/t/security-council-emergency-action-21-04-2026/30803",
+        "finding": "Primary April21 action freezes/moves specifically Kelp-exploiter ETH, not this dEURO token. May24 Bridge/Timelock intervention states no funds ever at risk and no impact on user transactions. October2 action pauses only NEW Stylus activations; EVM execution/deployment remain unaffected. Installation of a proof-conflict settlement guard is a capability, not evidence settlement was paused. These primary control/impact dispositions supersede the earlier rail-cache shorthand and do not establish an exact dEURO bridge incident."
+      }
+    },
+    {
+      "_order": 977,
+      "id": "surface:8702b57b81c532f1b6a3278d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.arbitrum.foundation/t/security-council-emergency-action-24-05-2026/30910",
+        "finding": "Primary April21 action freezes/moves specifically Kelp-exploiter ETH, not this dEURO token. May24 Bridge/Timelock intervention states no funds ever at risk and no impact on user transactions. October2 action pauses only NEW Stylus activations; EVM execution/deployment remain unaffected. Installation of a proof-conflict settlement guard is a capability, not evidence settlement was paused. These primary control/impact dispositions supersede the earlier rail-cache shorthand and do not establish an exact dEURO bridge incident."
+      }
+    },
+    {
+      "_order": 978,
+      "id": "surface:074b6a22f0afe5874f92fec0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.arbitrum.foundation/t/security-council-emergency-action-2-10-2026/31530",
+        "finding": "Primary April21 action freezes/moves specifically Kelp-exploiter ETH, not this dEURO token. May24 Bridge/Timelock intervention states no funds ever at risk and no impact on user transactions. October2 action pauses only NEW Stylus activations; EVM execution/deployment remain unaffected. Installation of a proof-conflict settlement guard is a capability, not evidence settlement was paused. These primary control/impact dispositions supersede the earlier rail-cache shorthand and do not establish an exact dEURO bridge incident."
+      }
+    },
+    {
+      "_order": 979,
+      "id": "surface:2ff53864e50d355631b7df24",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5e85faf503621830ca857a5f38b982e0cc57d537/logs",
+        "finding": "Recovered exact explorer JSON displayed first page of50rows with pagination, not a lifetime census: blocks322560338–471263644. Decoded labels are Transfer; no emergency/pause label in this page. Under Wave F the exact explorer-served JSON substitutes for its logs tab. First activity is separately evidenced by the exact creation/deposit transaction."
+      }
+    },
+    {
+      "_order": 980,
+      "id": "surface:5b8d84f2daa985dee08f9d98",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "At numeric block513737469, hash0xf5999b284261f180f1c3b2938cd242d6c37568f9dadc2914a5d32bc443898918, timestamp2026-10-11T06:11:49.000Z, pinned current token beacon implementation() and gateway EIP1967 implementation storage bind verified implementations0x3f770ac673856f105b586bb393d122721265ad46,0x1dcf7d03574fbc7c205f41f2e116ee094a652e93. Complete verified token and L2ERC20Gateway ABIs expose no global pause/freeze/rate-limit/emergency-state getter. There is no exposed getter to pin; no failing paused() probe is promoted into false/no-pause evidence. This determination is limited to this current token and named transport contract, not every validator or L1 contract."
+      }
+    },
+    {
+      "_order": 1737,
+      "id": "surface:bd42dbaf3e6aa0f6f51cb07c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/orgs/d-EURO/discussions",
+        "finding": "Visible topics concern base-rate proposals, nDEPS pricing and referral support. No dEURO Base or Optimism token security incident is disclosed in the inspected index; this is a scoped no-known-incident search, not proof of universal absence."
+      }
+    },
+    {
+      "_order": 1738,
+      "id": "surface:24643fa783e8ed96276034c3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1313-row response searched for dEURO, Decentralized Euro, d-EURO and exact L2 token 0x1b5f7fa46ed0f487f049c42f374ca4827d65a264; no matching entry."
+      }
+    },
+    {
+      "_order": 1739,
+      "id": "surface:77c581ae4e458cd0ca3c4bc3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x1b5f7fa46ed0f487f049c42f374ca4827d65a264/logs",
+        "finding": "Exact token event index first 50 entries runs from 2026-01-24 back to 2025-10-23, before the 2026-09-01 search-window start. Inspected entries are Mint and Transfer; the verified immutable token exposes no emergency pause or upgrade method. No token-specific incident indication was found. The index is not an exhaustive proof of bridge-wide operational health."
+      }
+    },
+    {
+      "_order": 1740,
+      "id": "surface:51acb31bbbc9e46e4ddc0c27",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x1b5f7fa46ed0f487f049c42f374ca4827d65a264/logs",
+        "finding": "Exact token event index first 50 entries runs from 2026-10-08 back to 2026-02-18, covering the 2026-09-01 search-window start. Nine visible events within the search window are ordinary Transfers; no token-specific incident indication was found. The verified immutable token exposes no emergency pause or upgrade method. This is not proof of bridge-wide operational health."
+      }
+    }
+  ]
+}

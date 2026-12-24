@@ -2,13 +2,13 @@
   "id": "satusd-river",
   "name": "River Stablecoin",
   "symbol": "satUSD",
-  "oneLiner": "satUSD is River's omni-CDP stablecoin overcollateralized by BTC, ETH, BNB, and LSTs; collateral stays source-chain and satUSD is minted via LayerZero OFT.",
+  "oneLiner": "satUSD is River's stablecoin, minted against BTC, ETH, BNB and LST troves and internally for its Prime and Smart Vaults; LayerZero OFT links connected chains.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
   "collateral": "BTC, ETH, BNB, and liquid staking tokens through Omni-CDP; Prime Vault custodian-held BTC and Smart Vault deposits including USDT/USDC support internally minted satUSD",
-  "pegMechanism": "Omni-CDP overcollateralized by BTC, ETH, BNB, or LSTs; collateral stays on its source chain and destination satUSD uses LayerZero messaging. Holder collateral redemption selects least-collateralized positions. The reviewed Base WBTC trove requires TCR at least 110% and a 14-day deployment bootstrap; its fee uses dynamic base rate plus a current 0.5% floor capped at 5%, and actual proceeds are WBTC rather than native BTC or cash. Prime and Smart Vault maturity withdrawals are distinct deposit-holder paths: their internally minted satUSD never enters user wallets. Other collateral/deployment phases require separate execution reviews",
+  "pegMechanism": "Omni-CDP overcollateralized by BTC, ETH, BNB, or LSTs; collateral stays on its source chain and destination satUSD uses LayerZero messaging. Holder collateral redemption selects least-collateralized positions. Redemption on a branch requires TCR at or above that branch's minimum collateral ratio and a 14-day deployment bootstrap; the fee is a dynamic base rate plus a 0.5% floor, capped at 5%, and proceeds are that branch's collateral token (for example WBTC or WETH), not native BTC or cash. A branch with no open troves or with a stale price feed cannot be redeemed. Prime and Smart Vault maturity withdrawals are distinct deposit-holder paths: their internally minted satUSD never enters user wallets. Other collateral/deployment phases require separate execution reviews",
   "mechanismArchetype": "cdp",
   "llamaId": "218",
   "detailProvider": "defillama",
@@ -59,13 +59,28 @@
       "decimals": 18
     },
     {
+      "chain": "bob",
+      "address": "0x78fea795cbfcc5ffd6fb5b845a4f53d25c283bdb",
+      "decimals": 18
+    },
+    {
       "chain": "bitlayer",
       "address": "0xba50ddac6b2f5482ca064efac621e0c7c0f6a783",
       "decimals": 18
     },
     {
+      "chain": "bitlayer",
+      "address": "0xa1e63cb2ce698cfd3c2ac6704813e3b870fedadf",
+      "decimals": 18
+    },
+    {
       "chain": "bsquared",
       "address": "0x8dd8b12d55c73c08294664a5915475ed1c8b1f6f",
+      "decimals": 18
+    },
+    {
+      "chain": "bsquared",
+      "address": "0x62b4b8f5a03e40b9daaf95c7a6214969406e28c3",
       "decimals": 18
     },
     {
@@ -76,6 +91,11 @@
     {
       "chain": "bevm",
       "address": "0x2031c8848775a5efb7cff2a4edbe3f04c50a1478",
+      "decimals": 18
+    },
+    {
+      "chain": "bevm",
+      "address": "0xf2692468666e459d87052f68ae474e36c1a34fbb",
       "decimals": 18
     },
     {

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
+import { cleanupFrontendTest, installNoopResizeObserver, queryWrapper } from "@/test-utils/frontend";
 import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { MarketDataSection } from "@/components/stablecoin-detail/market-data-section";
@@ -15,21 +16,16 @@ import { STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS } from "@/lib/api-query-descripto
 vi.mock("@/components/lazy-section", () => ({ LazySection: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/components/chart-primitives/mcap-chart", () => ({ McapChart: () => <div /> }));
 vi.mock("@/components/chart-primitives/peg-deviation-chart", () => ({ PegDeviationChart: () => <div /> }));
-class ResizeObserverStub { observe() {} disconnect() {} }
-
 function CachedMarketData() {
   const history = useSupplyHistory("usdt-tether", STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS);
   return <MarketDataSection stablecoinId="usdt-tether" supplyHistory={history.data} pegCurrency="USD" updatedAtMs={history.dataUpdatedAt} />;
 }
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+afterEach(cleanupFrontendTest);
 
 describe("usePrefetchStablecoin", () => {
   it.each(["1y", "All"])("warms the first-paint key and leaves %s expansion separate", async (range) => {
-    vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+    installNoopResizeObserver();
     const requests: string[] = [];
     const history = [
       { date: 1_700_000_000, circulatingUsd: 100, price: 1 },
@@ -42,7 +38,7 @@ describe("usePrefetchStablecoin", () => {
       return new Promise<Response>(() => {});
     }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const wrapper = queryWrapper(client);
     const prefetch = renderHook(() => usePrefetchStablecoin(), { wrapper });
     act(() => prefetch.result.current("usdt-tether"));
     const firstPaintKey = ["supply-history", "usdt-tether", STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS];

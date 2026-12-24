@@ -99,6 +99,51 @@
           "url": "https://bnb-mainnet.g.alchemy.com/v2/"
         }],
         "evidence": "At BSC block 127773112 (2026-10-15T10:47:08Z), minters(address)=true, xgld() binds the native token, exchangeRateProvider() binds 0x7bbe7fdcd6bdffd7f767a9531b6210b87b3e46e7, and owner() is the timelock. The 15283-byte runtime matches the current exact-match Sourcify onchainBytecode. Complete creation-to-pin role events plus hasRole show DEFAULT_ADMIN=timelock; MINTER and SECURE_OPERATOR={0xcd7b228608996220f4dc08b44137772b29fb1362, 0x0a4db0575ce1518ba1d008cf7cc08aeb05f57b0e}; COLLATERAL_MANAGER=0xcd7b228608996220f4dc08b44137772b29fb1362; GATEKEEPER=0x939657ed1e743bb825528563a3a102ed254f150f; PAUSER={0x939657ed1e743bb825528563a3a102ed254f150f, 0xd35bc3127fad1252c195e7d9003cdb77b3bfa5f6}. paused() is false and the mutable globalMaxMintPerBlock is 1000000000000000 raw units. Source requires secured collateral and an authorized minter; order signatures authenticate the benefactor or an accepted delegated signer, not a separately established backend oracle signer. XAUt orders use the administered exchange rate; other asset amounts are signed order inputs. These local checks and mutable per-block limits do not constrain the active original minter or the owner's ability to authorize another minter."
+      },
+      {
+        "chain": "bsc",
+        "address": "0xd76dcfda9bcfcb62ae6fbdee9500ff8a1b264b47",
+        "deploymentRefs": [
+          "bsc:0xe60106a5cab7e7c64830919d36ab20caaf50ac91"
+        ],
+        "label": "XGLDBoostProxy upgrade Safe (4-of-6)",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "threshold": 4,
+        "signerCount": 6,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 4,
+          "owners": [
+            "0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6",
+            "0x2010161b0ecf277908beac2ff80538cda9b4090b",
+            "0x62a0abb7fa5498f2fbaaca7d0bc52f8836204e8b",
+            "0x89289931348c050c7030fce5e798c5cfbe725e14",
+            "0xb17ec02641cbb05932041853ffec86a7191e91cc",
+            "0xcf52952eab895abc2576df732a5a71b128734c8d"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 140993330,
+          "source": "onchain"
+        },
+        "capDescription": "Can replace the XGLDBoostProxy code, which holds MINTER_ROLE on XGLDMinting, without a timelock. XGLDMinting still applies its own order checks and per-block mint limit.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 140993330,
+        "evidence": "At BSC block 140993227 XGLDBoostProxy 0x0a4db0575ce1518ba1d008cf7cc08aeb05f57b0e had implementation 0x96a7380aa22f38295381ff05f91ea3a91c17fbd3 and ProxyAdmin 0x17068cf4b184cb640c3298ed3045596b8fda463b, whose owner is this Safe. A second 4-of-6 Safe with the same owners, 0x45db0352692848fd788765bd8ee4a2c646545cb0, holds its DEFAULT_ADMIN_ROLE.",
+        "sources": [
+          {
+            "label": "XGLDBoostProxy verified source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x96a7380AA22F38295381ff05F91EA3a91c17fbD3?fields=sources,abi"
+          },
+          {
+            "label": "XGLDBoostProxy on BscScan",
+            "url": "https://bscscan.com/address/0x0a4db0575ce1518ba1d008cf7cc08aeb05f57b0e"
+          }
+        ]
       }
     ],
     "upgradeability": {

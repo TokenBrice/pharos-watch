@@ -1,0 +1,111 @@
+{
+  "entries": [
+    {
+      "_order": 151,
+      "id": "uw-skymoneyusdtsavings-sky-7f41ccaf9160f56e",
+      "assetId": "skymoneyusdtsavings-sky",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7a4b36606279199f96624221",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R28)",
+      "sourcesRefs": [
+        "source:0e11d985a13b33572b7b828d",
+        "source:7fecb71c5b93aa3a3c8ca12d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d06c508fac9afe418246fff0",
+        "surface:cddf7dc1a547143f8c0ca1db",
+        "surface:9c2c7db410bb0bdd230cbe5b",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:df58331b0037f39bedead7f4",
+        "surface:bc263a359d7ce743200d0972",
+        "surface:4b164771dbd687a345ea2bd7"
+      ],
+      "rationale": "The reviewed gap concerns the entire deployed Morpho lender-claim slice, separately from immediate idle underlying. Issuer FAQs, governing terms section 1.9, product risks, Morpho withdrawal/audit documentation and exact vault/adapter source disclose liquidity-dependent ordinary withdrawal and separate force-deallocation, but publish no full-slice realization horizon or maximum repayment/withdrawal completion time. Complete pinned adapter census shows live lending exposure; idle balance cannot establish immediate liquidity for the deployed lender claims. Conditional current balances are not a time guarantee."
+    },
+    {
+      "_order": 929,
+      "id": "uw-skymoneyusdtsavings-sky-78c8ebc826c92fdc",
+      "assetId": "skymoneyusdtsavings-sky",
+      "scope": {
+        "componentKey": "control:mint-meta:skymoneyusdtsavings-sky:070a32986c8eec98f55f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:5ddaef74d289cd3d7f1ec92a",
+        "source:35077e129b3581900e065775"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:29faf8d73222aebb268e3459",
+        "surface:d06c508fac9afe418246fff0",
+        "surface:34c6f072dfd2944008185ce2",
+        "surface:cddf7dc1a547143f8c0ca1db",
+        "surface:9c2c7db410bb0bdd230cbe5b",
+        "surface:8ee48840a69df65a5fe43186",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:df58331b0037f39bedead7f4"
+      ],
+      "rationale": "Exact Ethereum USDT Savings parameter-control Safe 0x3f32bc09d41ee699844f8296e806417d6bf61bba has no disclosed offchain signer custody, human independence or signing approval assurance. Sky.money names curation/exposure-limit responsibilities and describes non-custodial supplied assets; neither establishes custody of privileged Safe owner keys. Sky protocol governance is not substituted for this local controller. Typed custody question retained."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 995,
+      "id": "source:5ddaef74d289cd3d7f1ec92a",
+      "value": {
+        "url": "https://sky.money/vaults",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": null,
+        "location": "Who curates the vaults?",
+        "excerpt": "It selects which lending markets each vault may use and sets exposure limits for each",
+        "assertion": "Curator parameter responsibilities named without Safe owner key-custody policy."
+      }
+    },
+    {
+      "_order": 996,
+      "id": "source:35077e129b3581900e065775",
+      "value": {
+        "url": "https://sky.money/blog/what-are-sky-vaults",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": "2026-08-07",
+        "location": "What Sky Vaults are live now / USDT Savings",
+        "excerpt": "The vault supplies USDT into that market, where sUSDS is posted as collateral, and your yield tracks the market's borrowing activity.",
+        "assertion": "Specific USDT Savings strategy disclosed, not parameter-controller signer assurance."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 451,
+      "id": "surface:df58331b0037f39bedead7f4",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x23f5e9c35820f4bab695ac1f19c203cc3f8e1e11"
+    },
+    {
+      "_order": 452,
+      "id": "surface:bc263a359d7ce743200d0972",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x6c5d5d47a39fe9f8ca14731a9a42bd31d64fb40d"
+    },
+    {
+      "_order": 2471,
+      "id": "surface:29faf8d73222aebb268e3459",
+      "value": "https://sky.money/"
+    }
+  ]
+}

@@ -1,0 +1,324 @@
+{
+  "entries": [
+    {
+      "_order": 455,
+      "id": "uw-rwausdi-multipli-4dd91782a8ed91c3",
+      "assetId": "rwausdi-multipli",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:rwausdi-multipli:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:485c935360318c2cc1471a1b",
+        "source:ef102bb89b75eee92a2bb526"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:15d7c14ce0c14b68e510c7d3",
+        "surface:0553cb8f4447521ea7dc7547",
+        "surface:553c9affc90cab27135a4dc0",
+        "surface:00974f2755c3a79b8ff93059",
+        "surface:5e861f5bcb5820c02a714e52",
+        "surface:f1691f5d71452f4ae366f80d",
+        "surface:2a89f62116d68031d6e2295b",
+        "surface:c501b9eeb6fe7492cd2f41c7"
+      ],
+      "rationale": "No finite maturityDaysMax is public for actual Li Mines, Gold, Real Estate or Cu Mines instruments. AFI's current reserve breakdown gives categories/values; proofs commit identifiers and values, not tenors or loan terms; weekly reports give solvency/peg totals. Exact institutional docs say scheduled bespoke exits without numerical maximum or fee schedule. General legal fees and liquid rwaUSD auction mechanics are not substituted for rwaUSDi holder terms. The admitted Gold 'other' slice is not silently reclassified as allocated bullion."
+    },
+    {
+      "_order": 456,
+      "id": "uw-rwausdi-multipli-dc2c6b53c5a1d339",
+      "assetId": "rwausdi-multipli",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:rwausdi-multipli:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:485c935360318c2cc1471a1b",
+        "source:ef102bb89b75eee92a2bb526"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:15d7c14ce0c14b68e510c7d3",
+        "surface:0553cb8f4447521ea7dc7547",
+        "surface:553c9affc90cab27135a4dc0",
+        "surface:00974f2755c3a79b8ff93059",
+        "surface:5e861f5bcb5820c02a714e52",
+        "surface:f1691f5d71452f4ae366f80d",
+        "surface:2a89f62116d68031d6e2295b",
+        "surface:c501b9eeb6fe7492cd2f41c7"
+      ],
+      "rationale": "No finite maturityDaysMax is public for actual Li Mines, Gold, Real Estate or Cu Mines instruments. AFI's current reserve breakdown gives categories/values; proofs commit identifiers and values, not tenors or loan terms; weekly reports give solvency/peg totals. Exact institutional docs say scheduled bespoke exits without numerical maximum or fee schedule. General legal fees and liquid rwaUSD auction mechanics are not substituted for rwaUSDi holder terms. The admitted Gold 'other' slice is not silently reclassified as allocated bullion."
+    },
+    {
+      "_order": 457,
+      "id": "uw-rwausdi-multipli-db81b3af33c5b2d8",
+      "assetId": "rwausdi-multipli",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:049788a93743d79096c9f5b4",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:485c935360318c2cc1471a1b",
+        "source:ef102bb89b75eee92a2bb526"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:15d7c14ce0c14b68e510c7d3",
+        "surface:0553cb8f4447521ea7dc7547",
+        "surface:553c9affc90cab27135a4dc0",
+        "surface:00974f2755c3a79b8ff93059",
+        "surface:5e861f5bcb5820c02a714e52",
+        "surface:f1691f5d71452f4ae366f80d",
+        "surface:2a89f62116d68031d6e2295b",
+        "surface:c501b9eeb6fe7492cd2f41c7"
+      ],
+      "rationale": "No finite maturityDaysMax is public for actual Li Mines, Gold, Real Estate or Cu Mines instruments. AFI's current reserve breakdown gives categories/values; proofs commit identifiers and values, not tenors or loan terms; weekly reports give solvency/peg totals. Exact institutional docs say scheduled bespoke exits without numerical maximum or fee schedule. General legal fees and liquid rwaUSD auction mechanics are not substituted for rwaUSDi holder terms. The admitted Gold 'other' slice is not silently reclassified as allocated bullion."
+    },
+    {
+      "_order": 458,
+      "id": "uw-rwausdi-multipli-8e33b2baebd69826",
+      "assetId": "rwausdi-multipli",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2fc38e026d4a9e76c80ee919",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:485c935360318c2cc1471a1b",
+        "source:ef102bb89b75eee92a2bb526"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:15d7c14ce0c14b68e510c7d3",
+        "surface:0553cb8f4447521ea7dc7547",
+        "surface:553c9affc90cab27135a4dc0",
+        "surface:00974f2755c3a79b8ff93059",
+        "surface:5e861f5bcb5820c02a714e52",
+        "surface:f1691f5d71452f4ae366f80d",
+        "surface:2a89f62116d68031d6e2295b",
+        "surface:c501b9eeb6fe7492cd2f41c7"
+      ],
+      "rationale": "No finite maturityDaysMax is public for actual Li Mines, Gold, Real Estate or Cu Mines instruments. AFI's current reserve breakdown gives categories/values; proofs commit identifiers and values, not tenors or loan terms; weekly reports give solvency/peg totals. Exact institutional docs say scheduled bespoke exits without numerical maximum or fee schedule. General legal fees and liquid rwaUSD auction mechanics are not substituted for rwaUSDi holder terms. The admitted Gold 'other' slice is not silently reclassified as allocated bullion."
+    },
+    {
+      "_order": 459,
+      "id": "uw-rwausdi-multipli-f5fd5d26b376905d",
+      "assetId": "rwausdi-multipli",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:b8c47ee06ac13285a6474824",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:485c935360318c2cc1471a1b",
+        "source:ef102bb89b75eee92a2bb526"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:15d7c14ce0c14b68e510c7d3",
+        "surface:0553cb8f4447521ea7dc7547",
+        "surface:553c9affc90cab27135a4dc0",
+        "surface:00974f2755c3a79b8ff93059",
+        "surface:5e861f5bcb5820c02a714e52",
+        "surface:f1691f5d71452f4ae366f80d",
+        "surface:2a89f62116d68031d6e2295b",
+        "surface:c501b9eeb6fe7492cd2f41c7"
+      ],
+      "rationale": "No finite maturityDaysMax is public for actual Li Mines, Gold, Real Estate or Cu Mines instruments. AFI's current reserve breakdown gives categories/values; proofs commit identifiers and values, not tenors or loan terms; weekly reports give solvency/peg totals. Exact institutional docs say scheduled bespoke exits without numerical maximum or fee schedule. General legal fees and liquid rwaUSD auction mechanics are not substituted for rwaUSDi holder terms. The admitted Gold 'other' slice is not silently reclassified as allocated bullion."
+    },
+    {
+      "_order": 460,
+      "id": "uw-rwausdi-multipli-503fbbf4b91f0b84",
+      "assetId": "rwausdi-multipli",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cdc61e7c755c198d7fd859d1",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:485c935360318c2cc1471a1b",
+        "source:ef102bb89b75eee92a2bb526"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:15d7c14ce0c14b68e510c7d3",
+        "surface:0553cb8f4447521ea7dc7547",
+        "surface:553c9affc90cab27135a4dc0",
+        "surface:00974f2755c3a79b8ff93059",
+        "surface:5e861f5bcb5820c02a714e52",
+        "surface:f1691f5d71452f4ae366f80d",
+        "surface:2a89f62116d68031d6e2295b",
+        "surface:c501b9eeb6fe7492cd2f41c7"
+      ],
+      "rationale": "No finite maturityDaysMax is public for actual Li Mines, Gold, Real Estate or Cu Mines instruments. AFI's current reserve breakdown gives categories/values; proofs commit identifiers and values, not tenors or loan terms; weekly reports give solvency/peg totals. Exact institutional docs say scheduled bespoke exits without numerical maximum or fee schedule. General legal fees and liquid rwaUSD auction mechanics are not substituted for rwaUSDi holder terms. The admitted Gold 'other' slice is not silently reclassified as allocated bullion."
+    },
+    {
+      "_order": 2048,
+      "id": "xnd-20261106-rwausdi-multipli-capacity",
+      "assetId": "rwausdi-multipli",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:rwausdi-multipli:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:44Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:6f453324a2cf9f5d539cde90",
+        "source:4f8975894a45219cde97c22d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5046b616acfcdc605b884150",
+        "surface:51b89800d224dab0ab0cc6c2"
+      ],
+      "rationale": "Multipli identifies rwaUSDi as the permissioned illiquid credit class, with redemptions aligned to asset cash flows and separate timelines. These reviewed product/risk surfaces publish no executable amount, committed facility or concrete completion bound for the configured route. Asset values, generic schedules and liquidity-class design do not establish capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 513,
+      "id": "source:485c935360318c2cc1471a1b",
+      "value": {
+        "url": "https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design/rwausdi-the-institutional-credit-layer-for-tokenized-private-markets.md",
+        "observedAt": "2026-10-03T22:54:00Z",
+        "datumAsOf": null,
+        "location": "Core Problem and How rwaUSDi Works",
+        "excerpt": "Redemptions are scheduled, not instant",
+        "assertion": "Exact rwaUSDi docs describe delayed, asset-specific institutional schedules and longer tenors but publish no numeric maximum maturity for the four current reserves or holder-redemption SLA/fee."
+      }
+    },
+    {
+      "_order": 514,
+      "id": "source:ef102bb89b75eee92a2bb526",
+      "value": {
+        "url": "https://docs.multipli.fi/legal/protocol-terms-of-use.md",
+        "observedAt": "2026-10-03T22:57:25Z",
+        "datumAsOf": "2026-06-19",
+        "location": "Section 8.3 Modification and Pass-Through",
+        "excerpt": "Protocol reserves the right to modify Protocol fees or pass through increases in third-party costs at any time.",
+        "assertion": "General protocol terms disclose categories and variable fee liability, not an exact applicable rwaUSDi offchain-issuer fee or completed-settlement maximum."
+      }
+    },
+    {
+      "_order": 2806,
+      "id": "source:6f453324a2cf9f5d539cde90",
+      "value": {
+        "url": "https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design/rwausdi-the-institutional-credit-layer-for-tokenized-private-markets",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Borrowing Efficiency Through Isolation",
+        "excerpt": "Redemptions align with asset cash flows",
+        "assertion": "Identifies the permissioned rwaUSDi credit structure and delayed/defined redemption schedules without publishing an actual schedule, amount or funded redemption facility."
+      }
+    },
+    {
+      "_order": 2807,
+      "id": "source:4f8975894a45219cde97c22d",
+      "value": {
+        "url": "https://docs.multipli.fi/risks/liquidity-and-redemption-risk",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Liquidity segmentation, rwaUSDi",
+        "excerpt": "Those assets are routed into separate, isolated liquidity classes, such as rwaUSDi",
+        "assertion": "Assigns scheduled redemptions and bespoke settlement assets to rwaUSDi rather than liquid rwaUSD, without an executable redemption amount or completion deadline."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1323,
+      "id": "surface:15d7c14ce0c14b68e510c7d3",
+      "value": "https://docs.multipli.fi/llms.txt"
+    },
+    {
+      "_order": 1324,
+      "id": "surface:0553cb8f4447521ea7dc7547",
+      "value": "https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design/rwausdi-the-institutional-credit-layer-for-tokenized-private-markets.md"
+    },
+    {
+      "_order": 1325,
+      "id": "surface:553c9affc90cab27135a4dc0",
+      "value": "https://docs.multipli.fi/risks/liquidity-and-redemption-risk.md"
+    },
+    {
+      "_order": 1326,
+      "id": "surface:00974f2755c3a79b8ff93059",
+      "value": "https://docs.multipli.fi/legal/protocol-terms-of-use.md"
+    },
+    {
+      "_order": 1327,
+      "id": "surface:5e861f5bcb5820c02a714e52",
+      "value": "https://api.afiprotocol.xyz/por/multipli/rwaUSDi/graph/reserve-breakdown"
+    },
+    {
+      "_order": 1328,
+      "id": "surface:f1691f5d71452f4ae366f80d",
+      "value": "https://api.afiprotocol.xyz/por/multipli/rwaUSDi/proofs"
+    },
+    {
+      "_order": 1329,
+      "id": "surface:2a89f62116d68031d6e2295b",
+      "value": "https://api.afiprotocol.xyz/por/multipli/rwaUSDi/periodic-report?pageNo=1&offset=20"
+    },
+    {
+      "_order": 1330,
+      "id": "surface:c501b9eeb6fe7492cd2f41c7",
+      "value": "https://eth.blockscout.com/tx/0x1d2b91e085e9a3693adae7161a49a7c38a68ce212d83266a3e879fd89bcd3243"
+    },
+    {
+      "_order": 3541,
+      "id": "surface:5046b616acfcdc605b884150",
+      "value": "https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design/rwausdi-the-institutional-credit-layer-for-tokenized-private-markets"
+    },
+    {
+      "_order": 3542,
+      "id": "surface:51b89800d224dab0ab0cc6c2",
+      "value": "https://docs.multipli.fi/risks/liquidity-and-redemption-risk"
+    }
+  ]
+}

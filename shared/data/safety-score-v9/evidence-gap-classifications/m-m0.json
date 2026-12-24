@@ -1,0 +1,184 @@
+{
+  "entries": [
+    {
+      "_order": 65,
+      "id": "uw-m-m0-36739942efe7915c",
+      "assetId": "m-m0",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:48Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R43)",
+      "sourcesRefs": [
+        "source:99df3f199d4f4f6626b7c31c",
+        "source:809a21dd2496988567f09672"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c67c50042368630a396ac56",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:97841ced98c7368747fab971",
+        "surface:c6a48d8eaad1ae23d134fa06",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:660eb83fabab27708b4139d8",
+        "surface:f075c14a055cbf149e0db5a5",
+        "surface:8df05255e8cf47188e9a9148",
+        "surface:27e5204b918e6c03113a861d",
+        "surface:ddaa5b21ae0b392194f95e4c",
+        "surface:51bdaabf91e73551c20411df"
+      ],
+      "rationale": "No current whole-slice maximum liquidity horizon for the aggregate M0 eligible-collateral position is published on the searched surfaces. Historical T+1 minter redemption is not an all-minter/full-position guarantee. Wrapper code adds facility, pause and freeze conditions; atomic unwrap to M is not unrestricted realization at known USD value. No immediate/one-day bound is inferred."
+    },
+    {
+      "_order": 1378,
+      "id": "campaign-l31m-m-offchain-cost-20261011",
+      "assetId": "m-m0",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:m-m0:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L31M)",
+      "sourcesRefs": [
+        "source:625c1e9a4d0f3902f591946f",
+        "source:29e218f2a87b02ededffa56b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:27e5204b918e6c03113a861d",
+        "surface:8df05255e8cf47188e9a9148",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:3f3f23528e59c5d3869476a9"
+      ],
+      "rationale": "Retrieved issuer website terms and M0 liquidity documentation do not publish a binding fee or all-in cost maximum for the exact direct M institutional offchain-issuer redemption route. The issuer explicitly places services under separate written agreements. Onchain burnM repays minter debt; SwapFacility no-trading-fee conversions are a different route. Therefore direct issuer cost remains researched nondisclosure, with no numerical cost or at-par executable exit inferred."
+    },
+    {
+      "_order": 2267,
+      "id": "r4-20261124-m-m0-exit-capacity",
+      "assetId": "m-m0",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:m-m0:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T08:45:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:3ae9131a545de2bdd28745bd",
+        "source:5b035e7e4e713cd257900ff6",
+        "source:c3b5c4cf8b46f59540cccb65"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f8ba77bf392738cb30cdc3e",
+        "surface:d227a73cb1f1102a542a9b95",
+        "surface:9bf511ba245d1ff15df18c34",
+        "surface:74c37050995307b1002d2b8b",
+        "surface:d281d97764f3923c9ff063c4",
+        "surface:840d616d51e6cdfd62b63069",
+        "surface:f2f6e2f849b274a743c3cd9e",
+        "surface:27e5204b918e6c03113a861d"
+      ],
+      "rationale": "No executable redemption capacity bound, daily liquidity cap, or funded cash floor is published for the direct institutional M (M0) offchain-issuer redemption route. M0's MinterGateway documentation confirms that on-chain burnM(minter, amount) only reduces a Minter's $M debt obligation while backing U.S. Treasury collateral is held off-chain in Minter SPVs; on-chain collateral attestations are reserve-backing telemetry rather than executable USD payout capacity. M0's Liquidity documentation states that primary-market direct redemption requires onboarding with an Issuer and that Onchain Orchestration relies on dynamic solver quotes without a published aggregate capacity floor. Minter One Ltd (MXON) Website Terms of Use (March 2026, Section 2) explicitly state that \"Any services provided by Minter One will be subject to separate written agreements entered into between Minter One and the relevant counterparty\" and publish no redemption capacity schedule."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1577,
+      "id": "source:625c1e9a4d0f3902f591946f",
+      "value": {
+        "url": "https://www.mxon.co/terms-of-use",
+        "observedAt": "2026-10-10T23:34:49Z",
+        "datumAsOf": null,
+        "location": "Website Terms of Use, Section 2; last updated March 2026 (month-only)",
+        "excerpt": "Any services provided by Minter One will be subject to separate written agreements entered into between Minter One and the relevant counterparty.",
+        "assertion": "The primary issuer terms defer commercial service terms to private counterparty agreements and publish no direct M institutional redemption fee or all-in cost bound. A month-only update is retained as text, not fabricated as an exact datum date."
+      }
+    },
+    {
+      "_order": 1578,
+      "id": "source:29e218f2a87b02ededffa56b",
+      "value": {
+        "url": "https://docs.m0.org/build/accessing-liquidity",
+        "observedAt": "2026-10-10T23:34:49Z",
+        "datumAsOf": null,
+        "location": "Primary Market Liquidity (Direct with Issuers) and M0 Swap Facility",
+        "excerpt": "For large-scale minting/redeeming of your stablecoin extension directly against supported stablecoins or USD. This involves an onboarding process with the Issuer of the desired stablecoin.",
+        "assertion": "Primary-market issuer access requires onboarding; no published institutional M redemption fee schedule is given. The separate no-trading-fees claim applies to approved extension-to-extension SwapFacility conversions and cannot be imported into the offchain M issuer route."
+      }
+    },
+    {
+      "_order": 3187,
+      "id": "source:3ae9131a545de2bdd28745bd",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/minting-burning.md",
+        "observedAt": "2026-11-24T08:33:45Z",
+        "datumAsOf": null,
+        "location": "Minting & Burning (MinterGateway) — Burning $M and Collateral System",
+        "excerpt": "$M tokens can be burned to reduce a Minter's outstanding debt. ... $M is backed by offchain collateral, typically real-world assets like U.S. Treasury Bills held in Special Purpose Vehicles (SPVs).",
+        "assertion": "On-chain burnM() only decrements Minter debt without transferring USD/USDC on-chain; off-chain collateral backing does not provide an on-chain executable redemption capacity bound."
+      }
+    },
+    {
+      "_order": 3188,
+      "id": "source:5b035e7e4e713cd257900ff6",
+      "value": {
+        "url": "https://docs.m0.org/raw/build/accessing-liquidity.md",
+        "observedAt": "2026-11-24T08:33:45Z",
+        "datumAsOf": null,
+        "location": "Liquidity — Primary Market Liquidity (Direct with Issuers) and Supported Routes",
+        "excerpt": "For large-scale minting/redeeming of your stablecoin extension directly against supported stablecoins or USD. This involves an onboarding process with the Issuer of the desired stablecoin. ... Check the API, not this page, before you build a route. Chain and asset coverage changes regularly.",
+        "assertion": "M0 liquidity documentation defers direct primary redemption to issuer onboarding and solver quotes without publishing any numeric redemption capacity floor or daily bound."
+      }
+    },
+    {
+      "_order": 3189,
+      "id": "source:c3b5c4cf8b46f59540cccb65",
+      "value": {
+        "url": "https://www.mxon.co/terms-of-use",
+        "observedAt": "2026-11-24T08:32:10Z",
+        "datumAsOf": null,
+        "location": "Minter One Ltd Website Terms of Use (Last updated: March 2026), Section 2",
+        "excerpt": "Nothing on this Website constitutes an offer or solicitation to provide services, and no binding agreement is created by use of the Website or submission of the contact form. Any services provided by Minter One will be subject to separate written agreements entered into between Minter One and the relevant counterparty.",
+        "assertion": "MXON (Minter One) places all institutional issuance and redemption services under private bilateral agreements and discloses no public redemption capacity bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3813,
+      "id": "surface:d227a73cb1f1102a542a9b95",
+      "value": "https://docs.m0.org/raw/build/accessing-liquidity.md"
+    },
+    {
+      "_order": 3814,
+      "id": "surface:d281d97764f3923c9ff063c4",
+      "value": "https://docs.m0.org/raw/issuers/overview.md"
+    },
+    {
+      "_order": 3815,
+      "id": "surface:840d616d51e6cdfd62b63069",
+      "value": "https://docs.m0.org/raw/protocol/roles.md"
+    },
+    {
+      "_order": 3816,
+      "id": "surface:f2f6e2f849b274a743c3cd9e",
+      "value": "https://docs.m0.org/raw/api-reference/protocol/recipes/network-supply.md"
+    }
+  ]
+}

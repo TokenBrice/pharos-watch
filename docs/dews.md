@@ -249,7 +249,7 @@ Storage, retention, exact publication proofs and machine-readable run diagnostic
 
 **Single coin:** `?stablecoin=usdt-tether&days=30` returns `current` plus daily `history` (default 30 days, range 1–365). Unknown and pre-launch IDs return `404 Unknown stablecoin`. Quarantined, delisted and frozen tracked IDs retain single-coin history access.
 
-Readers validate the accepted pointer's timestamp, row count and ID digest, using its exact buffered generation if latest materialization is incomplete, never a partially newer write. Telegram and smoothing share that loader. A null scoring result writes no row: if peers publish without that asset, aggregate `missingCount` increases and single-coin `current` is null. Held/zero-result runs preserve the prior accepted generation and its original age. PSI requires complete exact-generation coverage.
+Readers validate the accepted pointer's timestamp, row count and ID digest, by reading its exact buffered generation. Telegram and smoothing share that loader. A null scoring result writes no row: if peers publish without that asset, aggregate `missingCount` increases and single-coin `current` is null. Held/zero-result runs preserve the prior accepted generation and its original age. PSI requires complete exact-generation coverage.
 
 Without a valid accepted publication pointer, current API data is unavailable (`current: null` for a single coin), Telegram has no current rows, and smoothing has no previous evidence, even if diagnostic latest or rolling rows are fresh. Supported legacy accepted pointers still bound their fallback reads; absence of a pointer is not legacy acceptance. The first healthy accepted publication restores these readers without synthesizing a bootstrap pointer.
 

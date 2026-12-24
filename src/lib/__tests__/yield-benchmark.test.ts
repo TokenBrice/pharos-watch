@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  YIELD_BENCHMARK_AGE_FALLBACK_BOUND_SEC,
   getYieldBenchmarkDisplayLabel,
   getYieldRankingBenchmarkKey,
   resolveYieldBenchmarkAge,
@@ -12,8 +11,8 @@ import {
 import type { YieldBenchmarkKey } from "@shared/types/yield-vocabulary";
 import type { YieldBenchmarkRegistry, YieldRanking, YieldRankingProvenance } from "@shared/types/yield";
 import type { YieldRankingSummary } from "@shared/types/yield-summary";
-import { makeYieldProvenance, makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
-import { classifyYieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
+import { makeYieldBenchmarks, makeYieldProvenance, makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
+import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC, classifyYieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
 import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
 import { getYieldBenchmarkSelectionMode } from "@/lib/yield-workbench-row";
 import { resolveYieldZone } from "@/lib/yield-scatter";
@@ -47,32 +46,7 @@ describe("Yield benchmarks", () => {
     });
   });
   const BENCHMARKS: YieldBenchmarkRegistry = {
-    USD: {
-      key: "USD",
-      label: "USD 3M T-Bill",
-      currency: "USD",
-      rate: 4.25,
-      recordDate: "2026-03-26",
-      fetchedAt: 1774483200,
-      ageSeconds: 0,
-      source: "fred-dgs3mo",
-      isFallback: false,
-      fallbackMode: null,
-      isProxy: false,
-    },
-    EUR: {
-      key: "EUR",
-      label: "EUR 3M compounded €STR",
-      currency: "EUR",
-      rate: 1.94,
-      recordDate: "2026-03-26",
-      fetchedAt: 1774483200,
-      ageSeconds: 0,
-      source: "ecb-estr-3m",
-      isFallback: false,
-      fallbackMode: null,
-      isProxy: false,
-    },
+    ...makeYieldBenchmarks({ recordDate: "2026-03-26", fetchedAt: 1774483200, ageSeconds: 0 }),
     CHF: {
       key: "CHF",
       label: "CHF 3M compounded SARON",
@@ -120,7 +94,7 @@ describe("Yield benchmarks", () => {
     it("flags a record older than the default daily-series bound", () => {
       const age = resolveYieldBenchmarkAge({ ageSeconds: 60, recordDate: "2026-08-01" }, NOW);
       expect(age.stale).toBe(true);
-      expect(age.boundSeconds).toBe(YIELD_BENCHMARK_AGE_FALLBACK_BOUND_SEC);
+      expect(age.boundSeconds).toBe(YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD);
       expect(age.marker).toBe("42d old");
     });
 

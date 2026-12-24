@@ -2,7 +2,7 @@
   "id": "btcusd-btcfi",
   "name": "Bitcoin USD",
   "symbol": "BtcUSD",
-  "oneLiner": "BtcUSD is BTCFi's Bifrost-native dollar stablecoin, borrowed against Bitcoin collateral through a shared lending market.",
+  "oneLiner": "BtcUSD is BTCFi's Bifrost-native dollar stablecoin, borrowed against Bitcoin and yen-stablecoin collateral through a shared lending market.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
@@ -47,6 +47,27 @@
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "custodyModel": "unknown",
   "governanceQuality": "single-entity",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Base BtcUSD exceeds the bridge vault balance",
+      "message": "On December 14, 2026, about 2.89 million BtcUSD was paid out of the Bifrost bridge vault. On December 23 the vault held 848,505 BtcUSD while 3,734,259 BtcUSD remained outstanding on Base.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Bifrost: bridge vault",
+          "url": "https://explorer.mainnet.bifrostnetwork.com/address/0xD85EB87caB9041ad00764b95796702b1104F42D7"
+        },
+        {
+          "label": "BaseScan: BtcUSD",
+          "url": "https://basescan.org/token/0xe4b20925d9e9a62f1e492e15a81dc0de62804dd4"
+        }
+      ],
+      "chains": [
+        "base"
+      ]
+    }
+  ],
   "liveReservesConfig": {
     "adapter": "btcfi",
     "version": 1,

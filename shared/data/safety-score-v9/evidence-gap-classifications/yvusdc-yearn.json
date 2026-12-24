@@ -1,0 +1,155 @@
+{
+  "entries": [
+    {
+      "_order": 616,
+      "id": "rs078-yvusdc-yearn-reserve-liquidity-20261029",
+      "assetId": "yvusdc-yearn",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d6a9bcc0843a719d27fea561",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:31:00Z",
+      "reviewer": "RS-078 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:8753ea7f7a06b5a25997cb0b",
+        "source:41480023b72f23754e1240e1",
+        "source:36695470bb7a8d7af1ded33a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:aafa38e9908cdc0f87a04231",
+        "surface:49302ccc927d11b6a69ad72e",
+        "surface:ba22cd04fc69bac2f2f56bd5",
+        "surface:d6632566fba9d1abd728790a"
+      ],
+      "rationale": "The maximum realization horizon for the USDC routed through the Yearn v3 strategy allocator is still not published. The issuer's updated curation report (2026-10-13, block 26181162) and the pinned read at block 26300400 agree that the vault has no price-oracle path and that withdrawals iterate only the four-strategy default queue (use_default_queue true, withdraw_limit_module 0). The stcUSD/USDC Pawn Broker market is 31.2% of totalDebt at the pinned block (6,056,520.434627 of 19,412,981.763316 USDC, summing exactly to totalDebt), is absent from the default queue, and holds 38 wei of idle USDC, so releasing it needs a discretionary Brain callDebt() followed by the 7-day CALL_DURATION before the position is even liquidatable. A discretionary start plus a 7-day repay window plus unspecified liquidation time is not a maximum whole-allocation realization time, and idle fell to 38 wei from the 35,003 USDC recorded on 2026-10-22, so the booked idle slice cannot bridge the gap. Replaces uw-yvusdc-yearn-9d891affca5b9062 with the updated issuer report and a fresh pinned read."
+    },
+    {
+      "_order": 617,
+      "id": "uw-yvusdc-yearn-e8be1d1caa2e1408",
+      "assetId": "yvusdc-yearn",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R50)",
+      "sourcesRefs": [
+        "source:e37f3290c6097247ea6aed85"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:49302ccc927d11b6a69ad72e",
+        "surface:aafa38e9908cdc0f87a04231",
+        "surface:ea167aa1bb3351a4f72a3687",
+        "surface:1246369e98d8c427b0a42c9f",
+        "surface:9907f592298cd1df0a9816a7",
+        "surface:80fa4059ad4847c018a94625",
+        "surface:7adc3c3022af3eccae26fbd8"
+      ],
+      "rationale": "Whole-allocation legal custody/escrow safeguards, statutory segregation and bankruptcy-remoteness rights are not published for this yvUSDC lending book. Public contracts show technical custody/accounting and borrower transfers, not complete lender-of-record, borrower legal entity or insolvency rights. This is not evidence of adverse absence; no structural N/A or zero unknown custody is asserted."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 652,
+      "id": "source:e37f3290c6097247ea6aed85",
+      "value": {
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/v3",
+        "observedAt": "2026-10-03T22:54:30Z",
+        "datumAsOf": null,
+        "location": "Public issuer disclosure",
+        "excerpt": "Yearn's v3 yVaults are a decentralized suite of yield-generating products built to fit any need.",
+        "assertion": "Technical contract custody and decentralized allocation do not disclose statutory segregation or insolvency rights for the whole mixed lending book."
+      }
+    },
+    {
+      "_order": 2086,
+      "id": "source:8753ea7f7a06b5a25997cb0b",
+      "value": {
+        "url": "https://curation.yearn.fi/report/yearn-yvusdc/",
+        "observedAt": "2026-10-29T19:27:00Z",
+        "datumAsOf": "2026-10-13",
+        "location": "Key Risks; Pawn Broker queue note (snapshot block 26181162)",
+        "excerpt": "The Pawn Broker (~30.7%, ~$6.04M) is not in the default withdrawal queue, and its idle USDC is 1 wei. With use_default_queue() = true, users cannot reach it. Releasing the capital needs a Brain callDebt() and up to 7 days for repayment.",
+        "assertion": "The issuer documents that the largest funded leg is unreachable through the default queue and that release starts with a discretionary management call, not with a published maximum realization time."
+      }
+    },
+    {
+      "_order": 2087,
+      "id": "source:41480023b72f23754e1240e1",
+      "value": {
+        "url": "https://etherscan.io/block/26300400",
+        "observedAt": "2026-10-29T19:27:00Z",
+        "datumAsOf": "2026-10-29T19:09:59Z",
+        "location": "Pinned batch: totalAssets, totalIdle, totalDebt, use_default_queue, withdraw_limit_module, get_default_queue, strategies(address)",
+        "excerpt": "Block 26300400 hash 0x61b467fcce24b1d5d7aaa8e86429b326d19f2bd19fc0453c68d9ef73e82426ca: totalAssets 19412981763354 = totalIdle 38 + totalDebt 19412981763316; default queue four strategies (0x39c0..0a52, 0x7130..0f8f, 0x68ae..45a3, 0x654a..753a); current_debt sums exactly to totalDebt; Pawn Broker 0xe63a2abc24cd9538398d825a4bfe5778d25687df current_debt 6056520434627 and not queued; withdraw_limit_module 0; use_default_queue true; isShutdown false.",
+        "assertion": "The pinned state confirms a 31.2% non-queue debt leg against 38 wei idle, with no withdrawal-limit module and no oracle surface in the conversion path."
+      }
+    },
+    {
+      "_order": 2088,
+      "id": "source:36695470bb7a8d7af1ded33a",
+      "value": {
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/v3",
+        "observedAt": "2026-10-29T19:27:00Z",
+        "datumAsOf": null,
+        "location": "Yearn v3 vault documentation",
+        "excerpt": "Vault shares convert from accounted total assets; withdrawals follow the vault's withdrawal queue.",
+        "assertion": "The protocol documentation describes queue-based withdrawal accounting and publishes no per-allocation completion bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1761,
+      "id": "surface:aafa38e9908cdc0f87a04231",
+      "value": "https://curation.yearn.fi/report/yearn-yvusdc/"
+    },
+    {
+      "_order": 1762,
+      "id": "surface:ea167aa1bb3351a4f72a3687",
+      "value": "https://curation.yearn.fi/report/yearn-yvdai/"
+    },
+    {
+      "_order": 1763,
+      "id": "surface:49302ccc927d11b6a69ad72e",
+      "value": "https://docs.yearn.fi/getting-started/products/yvaults/v3"
+    },
+    {
+      "_order": 1764,
+      "id": "surface:9907f592298cd1df0a9816a7",
+      "value": "https://docs.yearn.fi/developers/v3/overview"
+    },
+    {
+      "_order": 1765,
+      "id": "surface:d6632566fba9d1abd728790a",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x1ab62413e0cf2ebeb73da7d40c70e7202ae14467"
+    },
+    {
+      "_order": 1766,
+      "id": "surface:7adc3c3022af3eccae26fbd8",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xe63a2abc24cd9538398d825a4bfe5778d25687df"
+    },
+    {
+      "_order": 1767,
+      "id": "surface:1246369e98d8c427b0a42c9f",
+      "value": "https://yearn.fi"
+    },
+    {
+      "_order": 3176,
+      "id": "surface:ba22cd04fc69bac2f2f56bd5",
+      "value": "https://etherscan.io/block/26300400"
+    }
+  ]
+}

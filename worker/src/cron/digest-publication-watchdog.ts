@@ -5,7 +5,7 @@ import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { throwIfAborted } from "../lib/abort";
 import { getCache, setCache } from "../lib/db-cache";
 import { isSafetyMapManifestDataCurrent, readSafetyMapManifestDate, type SafetyMapManifestDateObservation } from "../lib/digest-safety-map";
-import { escapeHtml, type TelegramCreds } from "../telegram/delivery/telegram";
+import type { TelegramCreds } from "../telegram/delivery/telegram";
 import type { CronResult } from "../lib/cron-logger";
 import {
   DIGEST_META_TYPE_SQL,
@@ -15,8 +15,15 @@ import {
 } from "../lib/digest-sql-filters";
 import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { recordOperatorAlertReceipt } from "../lib/status/operator-alert-health";
-import { deliverOperatorAlert } from "./cron-sentinel-rules";
-import { REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES } from "./digest-input-quality";
+import { deliverOperatorAlert, DIGEST_PUBLICATION_CONDITIONS } from "./cron-sentinel-rules";
+import {
+  enqueueOperatorQueueItem,
+  formatOperatorAlertCard,
+  OPERATOR_ADMIN_URLS,
+  OPERATOR_DIGEST_QUEUE_KEY,
+} from "./operator-alert-policy";
+import { dailyTwitterMarkerKey, readTwitterLedgerDelivered, weeklyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
+import { isWatchdogCriticalDigestDegradedSource } from "./digest-input-quality";
 import { SAFETY_MAP_READY_AFTER_SEC } from "./safety-map-producer-kick";
 
 const DIGEST_WATCHDOG_STATE_KEY = "digest-publication-watchdog:state:v1";
@@ -27,23 +34,6 @@ const DIGEST_PUBLICATION_ALERT_COOLDOWN_SEC = 30 * 60;
 const DIGEST_DUE_GRACE_SEC = 25 * 60;
 const DAILY_DIGEST_DUE_AFTER_SEC = CRON_SCHEDULE_CADENCES.daily0805Utc.offsetSec + DIGEST_DUE_GRACE_SEC;
 const WEEKLY_DIGEST_DUE_AFTER_SEC = CRON_SCHEDULE_CADENCES.daily0810Utc.offsetSec + DIGEST_DUE_GRACE_SEC;
-
-/**
- * Single source for the condition set. The union is derived from it and every
- * persisted-state validator reads it, so adding a condition cannot silently
- * miss one of the checks.
- */
-const DIGEST_PUBLICATION_CONDITIONS = [
-  "daily-row",
-  "daily-telegram",
-  "daily-twitter",
-  "daily-inputs",
-  "weekly-row",
-  "weekly-telegram",
-  "weekly-twitter",
-  "weekly-inputs",
-  "map-producer-lag",
-] as const;
 
 type DigestPublicationCondition = typeof DIGEST_PUBLICATION_CONDITIONS[number];
 
@@ -75,15 +65,9 @@ const DigestPublicationWatchdogStateSchema = z.object({
   recovered: z.unknown().optional(),
 });
 
-/** Pre-ledger same-day Twitter marker: a delivery claim is read only from these two keys. */
-const TwitterLedgerMarkerSchema = z.object({
-  state: z.unknown().optional(),
-  sentAt: z.unknown().optional(),
-});
-
 interface DigestPublicationObservation {
   condition: DigestPublicationCondition;
-  state: ConditionState;
+  state: ConditionState | "unknown";
   detail: string;
   advisory: boolean;
 }
@@ -152,50 +136,30 @@ function buildAlertText(
   stale: readonly DigestPublicationObservation[],
   recovered: readonly DigestPublicationObservation[],
 ): string {
-  const sections: string[] = [];
   const stalePublication = stale.filter((observation) => !observation.advisory);
-  const staleAdvisories = stale.filter((observation) => observation.advisory);
+  const details: string[] = [];
   if (stalePublication.length > 0) {
-    sections.push(
-      `<b>Late digest conditions</b>: ${stalePublication.map((observation) => `${escapeHtml(conditionLabel(observation.condition))} (${escapeHtml(observation.detail)})`).join(", ")}`,
-    );
-  }
-  if (staleAdvisories.length > 0) {
-    sections.push(
-      `<b>Producer-lag notice</b>: ${staleAdvisories.map((observation) => `${escapeHtml(observation.detail)}`).join(", ")}. Digest publication remains unblocked.`,
-    );
+    for (const observation of stalePublication) {
+      details.push(`Late ${conditionLabel(observation.condition)}: ${observation.detail}`);
+    }
   }
   if (recovered.length > 0) {
-    sections.push(
-      `<b>Recovered conditions</b>: ${recovered.map((observation) => escapeHtml(conditionLabel(observation.condition))).join(", ")}`,
-    );
+    details.push(`Recovered: ${recovered.map((observation) => conditionLabel(observation.condition)).join(", ")}`);
   }
-  return `<b>Digest publication watchdog</b>\n\nUTC ${escapeHtml(date)}\n${sections.join("\n")}`;
-}
-
-/**
- * Whether a Twitter digest ledger marker records an actual delivery. Marker
- * presence alone never proves a tweet: the ledger inserts `queued`, advances
- * to `sending`, and only then attempts the post. Both editions carry their own
- * marker key, so daily and weekly are asserted independently.
- */
-async function readTwitterLedgerDelivered(
-  db: D1Database,
-  markerKey: string,
-  signal?: AbortSignal,
-): Promise<boolean> {
-  const marker = await getCache(db, markerKey, signal, undefined, { waitOutResourceWindow: true });
-  if (!marker) return false;
-  const parsed = parseJsonObjectWithSchema(marker.value, TwitterLedgerMarkerSchema);
-  if (!parsed) {
-    // A legacy plain marker is not JSON, but the ledger's pre-ledger contract
-    // treated its presence as already delivered.
-    return marker.value === "sent";
-  }
-  // Older same-day markers predate the durable ledger and are still
-  // treated as duplicate-safe by the publisher.
-  return parsed.state === "sent"
-    || (parsed.state == null && typeof parsed.sentAt === "number");
+  const hasLate = stalePublication.length > 0;
+  return formatOperatorAlertCard({
+    tier: hasLate ? "P1" : "resolved",
+    area: "Digest",
+    headline: hasLate
+      ? `Digest publication late (${date} UTC)`
+      : `Digest publication recovered (${date} UTC)`,
+    details,
+    ...(hasLate ? {
+      publicImpact: "Daily/weekly editorial digest is missing or incomplete on public channels.",
+      owner: "Engineering / coding agent (check digest outbox and daily-digest cron).",
+    } : {}),
+    adminUrl: OPERATOR_ADMIN_URLS.comms,
+  });
 }
 
 /**
@@ -250,7 +214,7 @@ async function readCriticalDegradedSources(
     if (!Array.isArray(parsed) || !parsed.every((source) => typeof source === "string")) return unreadable;
     return {
       state: "readable",
-      sources: parsed.filter((source) => (REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES as readonly string[]).includes(source)),
+      sources: parsed.filter(isWatchdogCriticalDigestDegradedSource),
     };
   } catch {
     return unreadable;
@@ -274,131 +238,59 @@ async function readPublicationObservations(
   const observations: DigestPublicationObservation[] = [];
   let map: SafetyMapManifestDateObservation | null = null;
 
-  if (options.dailyDue) {
-    const dailyRow = await readFirst<{ present: number }>(
-      db,
-      `SELECT 1 AS present
-         FROM daily_digest
-        WHERE generated_at >= ? AND generated_at <= ?
-          AND (${NON_WEEKLY_DIGEST_SQL_FILTER})
-          AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
-          AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-        LIMIT 1`,
-      [dayStartSec, nowSec],
-      signal,
-    );
-    const telegram = await readFirst<{ state: string }>(
-      db,
-      "SELECT state FROM telegram_digest_outbox WHERE edition_key = ?",
-      [`daily:${date}`],
-      signal,
-    );
-    const twitterSent = await readTwitterLedgerDelivered(db, `daily-digest:twitter-sent:${date}`, signal);
+  for (const [kind, due, scopeDate, startSec] of [
+    ["daily", options.dailyDue, date, dayStartSec],
+    ["weekly", options.weeklyDue, weeklyDate, weekStartSec],
+  ] as const) {
+    if (!due) continue;
+    const weekly = kind === "weekly";
+    const kindFilter = weekly ? `${DIGEST_META_TYPE_SQL} = 'weekly'` : NON_WEEKLY_DIGEST_SQL_FILTER;
     const criticalInputs = await readCriticalDegradedSources(
       db,
-      "$.dataQuality.degradedSources",
-      // Each filter is an OR chain; parenthesise them so AND cannot rebind across them.
-      `(${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})`,
-      dayStartSec,
+      weekly ? "$.degradedSourcesThisWeek" : "$.dataQuality.degradedSources",
+      `(${kindFilter}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})`,
+      startSec,
       nowSec,
       signal,
     );
+    const present = criticalInputs.state !== "missing";
+    const telegram = await readFirst<{ state: string }>(
+      db,
+      "SELECT state FROM telegram_digest_outbox WHERE edition_key = ?",
+      [`${kind}:${scopeDate}`],
+      signal,
+    );
+    const twitterSent = await readTwitterLedgerDelivered(db,
+      weekly ? weeklyTwitterMarkerKey(scopeDate) : dailyTwitterMarkerKey(scopeDate), signal);
     observations.push(
       {
-        condition: "daily-row",
-        state: dailyRow ? "ok" : "stale",
-        detail: dailyRow ? "present" : "no non-blocked row for today",
+        condition: `${kind}-row`,
+        state: present ? "ok" : "stale",
+        detail: present ? "present" : `no non-blocked row for ${scopeDate}`,
         advisory: false,
       },
       {
-        condition: "daily-telegram",
+        condition: `${kind}-telegram`,
         state: telegram?.state === "sent" ? "ok" : "stale",
         detail: telegram?.state === "sent" ? "sent" : `outbox ${telegram?.state ?? "missing"}`,
         advisory: false,
       },
       {
-        condition: "daily-twitter",
+        condition: `${kind}-twitter`,
         state: twitterSent ? "ok" : "stale",
         detail: twitterSent ? "sent" : "ledger not delivered",
         advisory: false,
       },
       {
-        condition: "daily-inputs",
-        state: criticalInputs.state === "unreadable"
-          || (criticalInputs.state === "readable" && criticalInputs.sources.length > 0) ? "stale" : "ok",
+        condition: `${kind}-inputs`,
+        state: criticalInputs.state === "missing" ? "unknown"
+          : criticalInputs.state === "unreadable" || criticalInputs.sources.length > 0 ? "stale" : "ok",
         detail: criticalInputs.state === "missing"
           ? "no published row to inspect"
           : criticalInputs.state === "unreadable"
             ? criticalInputs.reason
             : criticalInputs.sources.length > 0
               ? `degraded: ${criticalInputs.sources.join(", ")}`
-              : "no regime-critical degraded source",
-        advisory: false,
-      },
-    );
-  }
-
-  if (options.weeklyDue) {
-    const weeklyRow = await readFirst<{ present: number }>(
-      db,
-      `SELECT 1 AS present
-         FROM daily_digest
-        WHERE generated_at >= ? AND generated_at <= ?
-          AND ${DIGEST_META_TYPE_SQL} = 'weekly'
-          AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
-          AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-        LIMIT 1`,
-      [weekStartSec, nowSec],
-      signal,
-    );
-    const weeklyTelegram = await readFirst<{ state: string }>(
-      db,
-      "SELECT state FROM telegram_digest_outbox WHERE edition_key = ?",
-      [`weekly:${weeklyDate}`],
-      signal,
-    );
-    const weeklyTwitterSent = await readTwitterLedgerDelivered(
-      db,
-      `weekly-recap:twitter-sent:${weeklyDate}`,
-      signal,
-    );
-    const weeklyCriticalInputs = await readCriticalDegradedSources(
-      db,
-      "$.degradedSourcesThisWeek",
-      `${DIGEST_META_TYPE_SQL} = 'weekly' AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})`,
-      weekStartSec,
-      nowSec,
-      signal,
-    );
-    observations.push(
-      {
-        condition: "weekly-row",
-        state: weeklyRow ? "ok" : "stale",
-        detail: weeklyRow ? "present" : "no non-blocked row for today",
-        advisory: false,
-      },
-      {
-        condition: "weekly-telegram",
-        state: weeklyTelegram?.state === "sent" ? "ok" : "stale",
-        detail: weeklyTelegram?.state === "sent" ? "sent" : `outbox ${weeklyTelegram?.state ?? "missing"}`,
-        advisory: false,
-      },
-      {
-        condition: "weekly-twitter",
-        state: weeklyTwitterSent ? "ok" : "stale",
-        detail: weeklyTwitterSent ? "sent" : "ledger not delivered",
-        advisory: false,
-      },
-      {
-        condition: "weekly-inputs",
-        state: weeklyCriticalInputs.state === "unreadable"
-          || (weeklyCriticalInputs.state === "readable" && weeklyCriticalInputs.sources.length > 0) ? "stale" : "ok",
-        detail: weeklyCriticalInputs.state === "missing"
-          ? "no published row to inspect"
-          : weeklyCriticalInputs.state === "unreadable"
-            ? weeklyCriticalInputs.reason
-            : weeklyCriticalInputs.sources.length > 0
-              ? `degraded: ${weeklyCriticalInputs.sources.join(", ")}`
               : "no regime-critical degraded source",
         advisory: false,
       },
@@ -473,7 +365,11 @@ export async function runDigestPublicationWatchdog(
 
   for (const observation of observations) {
     const sameScope = isWeeklyCondition(observation.condition) ? sameWeek : sameDay;
-    const prior = sameScope ? previous?.statuses[observation.condition] ?? "ok" : "ok";
+    const prior = sameScope ? previous?.statuses[observation.condition] : undefined;
+    if (observation.state === "unknown") {
+      if (prior) nextStatuses[observation.condition] = prior;
+      continue;
+    }
     nextStatuses[observation.condition] = observation.state;
     if (observation.state === "stale") {
       if (prior !== "stale" && !alerted.has(observation.condition)) {
@@ -486,7 +382,45 @@ export async function runDigestPublicationWatchdog(
     }
   }
 
-  const nextState = JSON.stringify({
+  const blockingStaleTransitions = stale.filter((observation) => !observation.advisory);
+  const advisoryStaleTransitions = stale.filter((observation) => observation.advisory);
+  const blockingRecoveredTransitions = recovered.filter((observation) => !observation.advisory);
+
+  const transitions = {
+    stale: stale.map((observation) => observation.condition),
+    recovered: recovered.map((observation) => observation.condition),
+    sent: false,
+    queuedDigest: false,
+    cooldown: false,
+  };
+  let alertDeliveryFailed = false;
+  let queueInvalid = false;
+  const hasBlockingTransition = blockingStaleTransitions.length > 0 || blockingRecoveredTransitions.length > 0;
+
+  if (advisoryStaleTransitions.length > 0) {
+    // Advisory map-producer-lag routes to P3 Daily Ops Digest (09:00 CET silent);
+    // digest publication itself remains unblocked.
+    const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_DIGEST_QUEUE_KEY, {
+      key: `digest-advisory:${date}:map-producer-lag`,
+      source: "digest-publication",
+      area: "Digest",
+      headline: `Safety Score map producer lagging (${date} UTC)`,
+      details: advisoryStaleTransitions.map((observation) => `${observation.detail} (digest publication unblocked)`),
+      adminUrl: OPERATOR_ADMIN_URLS.comms,
+      queuedAtSec: nowSec,
+    }, signal);
+    if (enqueue.enqueued) {
+      transitions.queuedDigest = true;
+    } else {
+      queueInvalid = true;
+      for (const observation of advisoryStaleTransitions) {
+        alerted.delete(observation.condition);
+        delete nextStatuses[observation.condition];
+      }
+    }
+  }
+
+  const commitNextState = JSON.stringify({
     date,
     weekDate,
     statuses: nextStatuses,
@@ -494,65 +428,54 @@ export async function runDigestPublicationWatchdog(
     recovered: [...recoveredToday],
   } satisfies DigestPublicationWatchdogState);
 
-  const transitions = {
-    stale: stale.map((observation) => observation.condition),
-    recovered: recovered.map((observation) => observation.condition),
-    sent: false,
-    cooldown: false,
-  };
-  let alertDeliveryFailed = false;
-  if (stale.length > 0 || recovered.length > 0) {
-    // The map check is deliberately advisory. It must not consume the shared
-    // publication-alert cooldown, otherwise a 07:45 map notice could hide a
-    // genuinely late daily edition at its due time.
-    const hasBlockingTransition = [...stale, ...recovered].some((observation) => !observation.advisory);
+  if (hasBlockingTransition) {
     const lastAlertAt = Number(alertCache?.value);
-    const cooldown = hasBlockingTransition && Number.isFinite(lastAlertAt)
+    const cooldown = Number.isFinite(lastAlertAt)
       && nowSec - lastAlertAt < DIGEST_PUBLICATION_ALERT_COOLDOWN_SEC;
     transitions.cooldown = cooldown;
     const creds = options.operatorTelegramCreds ?? null;
     if (!cooldown && creds) {
       const delivery = await deliverOperatorAlert(
         creds,
-        buildAlertText(date, stale, recovered),
+        buildAlertText(date, blockingStaleTransitions, blockingRecoveredTransitions),
         signal,
       );
       if (delivery.ok) {
         transitions.sent = true;
-        await setCache(db, DIGEST_WATCHDOG_STATE_KEY, nextState, signal, { waitOutResourceWindow: true });
-        if (hasBlockingTransition) {
-          await setCache(db, DIGEST_WATCHDOG_ALERT_KEY, String(nowSec), signal, { waitOutResourceWindow: true });
-        }
+        await setCache(db, DIGEST_WATCHDOG_STATE_KEY, commitNextState, signal, { waitOutResourceWindow: true });
+        await setCache(db, DIGEST_WATCHDOG_ALERT_KEY, String(nowSec), signal, { waitOutResourceWindow: true });
       } else {
         alertDeliveryFailed = true;
       }
     }
-  } else {
-    await setCache(db, DIGEST_WATCHDOG_STATE_KEY, nextState, signal, { waitOutResourceWindow: true });
+  } else if (!queueInvalid) {
+    await setCache(db, DIGEST_WATCHDOG_STATE_KEY, commitNextState, signal, { waitOutResourceWindow: true });
   }
 
-  const pendingTransition = (stale.length > 0 || recovered.length > 0) && !transitions.sent;
-  const credentialsMissing = pendingTransition && options.operatorTelegramCreds == null;
+  const pendingTransition = (hasBlockingTransition && !transitions.sent) || queueInvalid;
+  const credentialsMissing = hasBlockingTransition && !transitions.sent && options.operatorTelegramCreds == null;
   await recordOperatorAlertReceipt(db, "digest", {
     nowSec,
     operatorConfigured: options.operatorTelegramCreds != null,
     pending: pendingTransition,
     delivered: transitions.sent,
-    reason: transitions.sent ? null
-      : alertDeliveryFailed ? "operator-alert-delivery-failed"
-        : credentialsMissing ? "operator-alert-credentials-missing"
-          : transitions.cooldown ? "operator-alert-cooldown" : null,
+    reason: queueInvalid ? "operator-alert-queue-invalid"
+      : transitions.sent ? null
+        : alertDeliveryFailed ? "operator-alert-delivery-failed"
+          : credentialsMissing ? "operator-alert-credentials-missing"
+            : transitions.cooldown ? "operator-alert-cooldown" : null,
   }, signal);
 
   const blockingStale = observations.filter((observation) => (
     !observation.advisory && observation.state === "stale"
   ));
   return {
-    status: alertDeliveryFailed || credentialsMissing ? "degraded" : "ok",
+    status: alertDeliveryFailed || credentialsMissing || queueInvalid ? "degraded" : "ok",
     itemCount: blockingStale.length,
     metadata: JSON.stringify({
-      ...(alertDeliveryFailed ? { reason: "operator-alert-delivery-failed" }
-        : credentialsMissing ? { reason: "operator-alert-credentials-missing" } : {}),
+      ...(queueInvalid ? { reason: "operator-alert-queue-invalid" }
+        : alertDeliveryFailed ? { reason: "operator-alert-delivery-failed" }
+          : credentialsMissing ? { reason: "operator-alert-credentials-missing" } : {}),
       ...(blockingStale.length > 0 ? { quality: { reason: "digest-publication-findings" } } : {}),
       firedRuleIds: observations.filter((observation) => observation.state === "stale").map((observation) => observation.condition),
       date,

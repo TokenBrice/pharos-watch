@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ApiFetchError } from "@/lib/api";
@@ -72,13 +73,13 @@ describe("DEWSDetail retained evidence", () => {
     });
     const { container } = render(<DEWSDetail stablecoinId="usdc-circle" />);
     act(() => vi.advanceTimersByTime(0));
-    expect(screen.getByText("Depeg Early Warning")).toBeTruthy();
+    expectText("Depeg Early Warning");
     // Measured zero stays a reading; the failed sub-signal is named with a plain reason.
     expect(container.querySelector("[data-dews-score]")?.textContent).toBe("0");
-    expect(screen.getByText(/blacklist activity \(freeze tracker read failed\)/)).toBeTruthy();
+    expectText(/blacklist activity \(freeze tracker read failed\)/);
     expect(container.textContent).not.toContain("blacklist-source-failed");
     expect(chartMock.mock.calls.at(-1)![0].data.map((point: { supply: number | null }) => point.supply)).toEqual([30, null]);
-    expect(screen.queryByText(/Connection issue|Failed to load|Waiting for first sync/)).toBeNull();
+    expectNoText(/Connection issue|Failed to load|Waiting for first sync/);
     expect(container.querySelector("[data-health-state]")).toBeNull();
     expect(refetch).not.toHaveBeenCalled();
   });
@@ -87,10 +88,10 @@ describe("DEWSDetail retained evidence", () => {
     const refetch = vi.fn();
     useDetailMock.mockReturnValue({ isLoading: false, error: new TypeError("Failed to fetch"), data: undefined, refetch });
     render(<DEWSDetail stablecoinId="usdc-circle" />);
-    expect(screen.getByText("Connection issue")).toBeTruthy();
+    expectText("Connection issue");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Depeg Early Warning")).toBeNull();
+    expectNoText("Depeg Early Warning");
   });
 
   it("hides the module when a successful read has no current row", () => {
@@ -101,10 +102,10 @@ describe("DEWSDetail retained evidence", () => {
       refetch: vi.fn(),
     });
     render(<DEWSDetail stablecoinId="usdc-circle" />);
-    expect(screen.queryByText(/DEWS score unavailable/)).toBeNull();
-    expect(screen.queryByText(/No DEWS data available yet|next computation cycle/)).toBeNull();
-    expect(screen.queryByText(/Connection issue|Failed to load/)).toBeNull();
-    expect(screen.queryByText("Depeg Early Warning")).toBeNull();
+    expectNoText(/DEWS score unavailable/);
+    expectNoText(/No DEWS data available yet|next computation cycle/);
+    expectNoText(/Connection issue|Failed to load/);
+    expectNoText("Depeg Early Warning");
   });
 
   it("ages this detail's own generation and warns only past the shared twelve-hour band", () => {
@@ -119,7 +120,7 @@ describe("DEWSDetail retained evidence", () => {
     expect(banner()).toBeNull();
     act(() => vi.advanceTimersByTime(1));
     expect(banner()?.getAttribute("data-health-state")).toBe("stale");
-    expect(screen.getByText("Depeg Early Warning")).toBeTruthy();
+    expectText("Depeg Early Warning");
     expect(chartMock).toHaveBeenCalled();
     expect(refetch).not.toHaveBeenCalled();
   });
@@ -131,7 +132,7 @@ describe("DEWSDetail retained evidence", () => {
     });
     const { container } = render(<DEWSDetail stablecoinId="usdc-circle" />);
     expect(container.querySelector("[data-health-state]")?.getAttribute("data-health-state")).toBe("unavailable");
-    expect(screen.getByText("Depeg Early Warning")).toBeTruthy();
+    expectText("Depeg Early Warning");
   });
 });
 
@@ -146,8 +147,8 @@ describe("DEWSDetail", () => {
         expect(pill.className.includes("text-muted-foreground")).toBe(quiet);
         expect(pill.closest("button")?.textContent).toContain("3 of 8 signals");
       }
-      expect(screen.getByText(quiet ? "Limited signal coverage." : "Several stress signals are elevated.")).toBeTruthy();
-      expect(screen.queryByText(/No early signs|nothing points to a depeg/)).toBeNull();
+      expectText(quiet ? "Limited signal coverage." : "Several stress signals are elevated.");
+      expectNoText(/No early signs|nothing points to a depeg/);
     },
   );
 
@@ -177,7 +178,7 @@ describe("DEWSDetail", () => {
     expect(formatter(0, "black")[0]).toBe("0/100");
     expect(container.querySelector("[data-dews-unscored]")?.textContent).toContain("blacklist activity (freeze tracker read failed)");
     expect(container.textContent).not.toContain("blacklist-source-failed");
-    expect(screen.queryByText(/not applicable/)).toBeNull();
+    expectNoText(/not applicable/);
     // Both modes read on the fixed 0–100 threat ladder, never an auto-scaled axis.
     expect(yAxisMock.mock.calls.at(-1)![0].domain).toEqual([0, 100]);
     expect(bandAreaMock.mock.calls.slice(-5).map(([props]) => [props.y1, props.y2, props.label.value])).toEqual([
@@ -228,7 +229,7 @@ describe("DEWSDetail", () => {
     } });
     const { container } = render(<DEWSDetail stablecoinId="fixture" />);
     const rows = [...container.querySelectorAll<HTMLElement>("[data-dews-signal]")];
-    expect(screen.getByText("No early signs of depeg stress.")).toBeTruthy();
+    expectText("No early signs of depeg stress.");
     // One row-major list at every width; the odd last signal spans the lg row.
     expect(rows.map((row) => row.dataset.dewsSignal)).toEqual(["diverg", "supply", "pool", "liq"]);
     expect(screen.getAllByLabelText(/out of 100$/).map((element) => element.textContent)).toEqual(["80", "55", "0", "0"]);
@@ -236,6 +237,6 @@ describe("DEWSDetail", () => {
     expect(rows.every((row) => row.className.includes("lg:odd:last:col-span-2"))).toBe(true);
     // A measured zero reads at full contrast, not dimmed as if disabled.
     expect(rows[2].className).not.toMatch(/opacity/);
-    expect(screen.getByText(/Largest input: cross-source divergence/)).toBeTruthy();
+    expectText(/Largest input: cross-source divergence/);
   });
 });

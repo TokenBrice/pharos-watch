@@ -21,7 +21,7 @@ import {
   V9_CANDIDATE_POLICY_V1,
 } from "@shared/lib/safety-score-v9/policy";
 import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
-import type { V9DocumentationAssetFacts, V9DocumentationClassification } from "@shared/lib/safety-score-v9/documentation";
+import type { V9DocumentationAssetFacts, V9DocumentationClassification, V9DocumentationPillarWitness } from "@shared/lib/safety-score-v9/documentation";
 import { createV9OpenEvidenceCounter, type V9OpenEvidenceCounter } from "@shared/lib/safety-score-v9/open-questions";
 import { deepFreeze } from "@shared/types/safety-score-v9-immutable";
 import {
@@ -628,6 +628,7 @@ export function publicDependencyMetadata(
     dependencyTypes: new Map(asset.dependencies.edges
       .filter((edge) => edge.economicRole === "serial-claim" || edge.economicRole === "basket-exposure")
       .map((edge) => [`${edge.economicRole === "serial-claim" ? "serial" : "basket"}:${edge.upstreamAssetId}`, edge.dependencyType] as const)),
+    wrapperForm: asset.wrapperLocalFacts.applicability === "wrapper" ? asset.wrapperLocalFacts.form : null,
     dependencyCoverage,
   };
 }
@@ -735,10 +736,33 @@ function createDocumentationState(assets: CompiledV9FactSetV3["assets"]): Docume
 }
 
 /**
- * Classify one evaluated asset's gaps into the publication union. A route-scoped
- * diagnostic is documentation only on a route the evaluator admitted, so the
- * asset joins the union once its Exit result exists; an inherited witness keeps
- * resolving at its owner (fail closed until that owner registers).
+ * Admitted-route enrichment, classified local gaps and pillar witnesses for one
+ * evaluated asset. A route-scoped diagnostic is documentation only on a route the
+ * evaluator admitted, so the asset joins the union once its Exit result exists.
+ */
+export function classifyV9DocumentationAsset(
+  envelope: V9ValidatedPolicyEnvelope,
+  asset: V9EvaluatedAsset,
+  facts: V9DocumentationAssetFacts,
+): { gaps: ReadonlyMap<string, V9DocumentationClassification>; card: { assetId: string; pillars: V9DocumentationPillarWitness[] } } {
+  const admittedExitRouteKeys = new Set<string>();
+  for (const route of asset.exit.routes) if (route.included) admittedExitRouteKeys.add(route.routeKey);
+  return {
+    gaps: collectV9DocumentationGapIds(envelope, [{ ...facts, admittedExitRouteKeys }]),
+    card: {
+      assetId: asset.assetId,
+      pillars: DOCUMENTATION_PILLARS.map((pillar) => ({
+        pillar,
+        evidenceLevel: asset.scoreInput.pillars[pillar].evidenceLevel,
+        limitingCauseGapIds: asset.scoreInput.pillars[pillar].limitingCauseGapIds,
+      })),
+    },
+  };
+}
+
+/**
+ * Classify one evaluated asset's gaps into the publication union. An inherited
+ * witness keeps resolving at its owner (fail closed until that owner registers).
  */
 function registerDocumentationAsset(
   state: DocumentationState,
@@ -746,27 +770,10 @@ function registerDocumentationAsset(
   asset: V9EvaluatedAsset,
   facts: V9DocumentationAssetFacts,
 ): void {
-  const admittedExitRouteKeys = new Set<string>();
-  for (const route of asset.exit.routes) if (route.included) admittedExitRouteKeys.add(route.routeKey);
-  const enriched: V9DocumentationAssetFacts = {
-    ...facts,
-    admittedExitRouteKeys,
-  };
-  const localDocumentationGapIds = new Set<string>();
-  for (const [gapId, classification] of collectV9DocumentationGapIds(envelope, [enriched])) {
-    localDocumentationGapIds.add(gapId);
-    state.gapIds.set(gapId, classification);
-  }
+  const { gaps, card } = classifyV9DocumentationAsset(envelope, asset, facts);
+  for (const [gapId, classification] of gaps) state.gapIds.set(gapId, classification);
   // Keep only classified ids and witnesses, not the evaluator's current shard.
-  state.cards.push({
-    assetId: asset.assetId,
-    localDocumentationGapIds,
-    pillars: DOCUMENTATION_PILLARS.map((pillar) => ({
-      pillar,
-      evidenceLevel: asset.scoreInput.pillars[pillar].evidenceLevel,
-      limitingCauseGapIds: asset.scoreInput.pillars[pillar].limitingCauseGapIds,
-    })),
-  });
+  state.cards.push({ ...card, localDocumentationGapIds: new Set(gaps.keys()) });
 }
 
 /** Count after registration so inherited gaps use the advancing owner union. */

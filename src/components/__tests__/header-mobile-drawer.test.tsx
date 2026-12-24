@@ -19,16 +19,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => pathnameMock(),
 }));
 
-vi.mock("next/link", async () => {
-  const { forwardRef } = await import("react");
-  return {
-    default: forwardRef<HTMLAnchorElement, ComponentProps<"a"> & { prefetch?: boolean }>(
-      function MockLink({ prefetch: _prefetch, ...props }, ref) {
-        return <a ref={ref} {...props} />;
-      },
-    ),
-  };
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/components/pharos-logo", () => ({
   PharosLogo: ({ size }: { size?: number }) => <span data-testid="pharos-logo" data-size={size} aria-hidden="true" />,

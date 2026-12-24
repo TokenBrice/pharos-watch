@@ -138,8 +138,10 @@ describe("case-study publication metadata", () => {
     const html = renderBody("usdc-svb-2023");
     const relatedSectionStart = html.indexOf("Related case studies");
     const pagerStart = html.indexOf('aria-label="Case study pager"');
+    expect(relatedSectionStart).toBeGreaterThanOrEqual(0);
+    expect(pagerStart).toBeGreaterThan(relatedSectionStart);
     const relatedSlice = html.slice(relatedSectionStart, pagerStart);
-    expect(relatedSlice).not.toContain("/learn/case-studies/dai-black-thursday/");
+    expect(relatedSlice).not.toMatch(/href="\/learn\/case-studies\/dai-black-thursday\/?"/);
   });
 
   it("falls back to the publication date when a study has no sitemap date", () => {

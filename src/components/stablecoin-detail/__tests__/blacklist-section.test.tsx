@@ -6,10 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 afterEach(() => vi.useRealTimers());
 vi.mock("@/hooks/use-hydrated", () => ({ useHydrated: () => true }));
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 
 vi.mock("@/hooks/use-blacklist-events", () => ({
@@ -55,7 +52,7 @@ function summaryStub(overrides: Record<string, unknown> = {}) {
         ...overrides,
       },
     },
-    isLoading: false, isError: false,
+    isLoading: false, isError: false, dataUpdatedAt: Date.now(),
   } as unknown as ReturnType<typeof useBlacklistSummary>;
 }
 

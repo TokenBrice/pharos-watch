@@ -35,6 +35,38 @@ export const SCANNER_BLIND_SPOT_MODULES: Record<string, string> = {
     "Payload schema and version of the external PharosVille API contract. Its only local importer is shared/lib/pharosville-api-contract.ts, which the standalone app consumes (entry above), so no production import edge exists.",
   "worker/src/lib/og-harfbuzz.ts":
     "Wrangler's [alias] table maps the external `harfbuzzjs` specifier to this module; its only importer is satori inside node_modules, so no local static import edge exists.",
+  "worker/scripts/lib/v9-resource-offline.mjs":
+    "Preloaded dynamically via `pathToFileURL(resolve(root, ...))` by scripts/maintenance/qualify-worker-memory.mjs and V9 resource budget tests.",
+  "worker/scripts/lib/v9-resource-heavy-warm-probe.ts":
+    "Diagnostic heavy-warm probe entrypoint spawned by path from worker/src/lib/__tests__/safety-score-v9-resource-budget.test-support.ts.",
+  "scripts/lib/first-execution-imports.mjs":
+    "Node `--import` loader hook exercised via child-process spawn in scripts/__tests__/first-execution-acceptance.test.ts.",
+  "scripts/lib/critical-coverage-filter.mts":
+    "Vitest coverage-filter helper imported by scripts/__tests__/critical-ownership.test.ts.",
+  "scripts/lib/isolate-local-state-registry-check.ts":
+    "Static registry contract helper imported by scripts/__tests__/isolate-local-state-registry.test.ts.",
+  "scripts/lib/markdown-fixture-release.ts":
+    "Shared fixture release constant imported by scripts/__tests__/generate-markdown-exports.test.ts.",
+  "scripts/lib/mechanism-measurement/measure.ts":
+    "Operator-retained frozen non-shock CDP replay engine (DEC-20261221-1 OP-23); exercised by scripts/__tests__/measure-cdp-mechanism-metrics.test.ts.",
+  "scripts/lib/mechanism-measurement/evidence-envelope.ts":
+    "Operator-retained frozen non-shock CDP replay dependency (DEC-20261221-1 OP-23), imported by scripts/lib/mechanism-measurement/measure.ts.",
+  "scripts/lib/mechanism-measurement/families/fx-protocol.ts":
+    "Operator-retained frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by scripts/lib/mechanism-measurement/measure.ts.",
+  "scripts/lib/mechanism-measurement/families/gho.ts":
+    "Operator-retained frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by scripts/lib/mechanism-measurement/measure.ts.",
+  "scripts/lib/mechanism-measurement/families/liquity-v1.ts":
+    "Operator-retained frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by scripts/lib/mechanism-measurement/measure.ts.",
+  "scripts/lib/mechanism-measurement/families/liquity-v2-enumerated.ts":
+    "Operator-retained frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by scripts/lib/mechanism-measurement/measure.ts.",
+  "scripts/lib/mechanism-measurement/families/mento-conversion.ts":
+    "Operator-retained frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by scripts/lib/mechanism-measurement/measure.ts.",
+  "scripts/lib/mechanism-measurement/families/resupply.ts":
+    "Operator-retained frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by scripts/lib/mechanism-measurement/measure.ts.",
+  "scripts/lib/mechanism-measurement/families/wrapper.ts":
+    "Operator-retained frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by scripts/lib/mechanism-measurement/measure.ts.",
+  "scripts/lib/mechanism-measurement/families/yamato.ts":
+    "Operator-retained frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by scripts/lib/mechanism-measurement/measure.ts.",
 };
 
 /** Exports whose only consumers are invisible to the static scan. */
@@ -49,4 +81,4 @@ export const DEBT_EXPORTS: Record<string, string> = {};
  * test fixtures import. The count is report-only: the scan fails only when it
  * grows past this number; lower it when deletions shrink the count.
  */
-export const TEST_ONLY_EXPORT_BASELINE = 1251;
+export const TEST_ONLY_EXPORT_BASELINE = 1131;

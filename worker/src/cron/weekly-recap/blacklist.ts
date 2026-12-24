@@ -81,6 +81,13 @@ interface BlacklistActivityRow {
   event_count: number;
   known_usd: number;
   unpriced_count: number;
+  freeze_count: number;
+  freeze_usd: number;
+}
+
+/** The recap's Monday 00:00 UTC cutoff yields whole-second, half-open, non-empty periods. */
+function isEventPeriod(period: DigestEventPeriod): boolean {
+  return Number.isSafeInteger(period.start) && Number.isSafeInteger(period.end) && period.start < period.end;
 }
 
 function prepareBlacklistActivity(db: D1Database, period: DigestEventPeriod) {
@@ -88,7 +95,9 @@ function prepareBlacklistActivity(db: D1Database, period: DigestEventPeriod) {
       `SELECT stablecoin AS symbol, chain_name, event_type, amount_usd_at_event, timestamp,
               COUNT(*) OVER () AS event_count,
               TOTAL(amount_usd_at_event) OVER () AS known_usd,
-              COUNT(*) OVER () - COUNT(amount_usd_at_event) OVER () AS unpriced_count
+              COUNT(*) OVER () - COUNT(amount_usd_at_event) OVER () AS unpriced_count,
+              SUM(event_type = 'blacklist') OVER () AS freeze_count,
+              TOTAL(CASE WHEN event_type = 'blacklist' THEN amount_usd_at_event END) OVER () AS freeze_usd
        FROM blacklist_events
        WHERE timestamp >= ? AND timestamp < ? AND ${BLACKLIST_PUBLIC_EVENT_SQL}
          AND event_type IN ('blacklist', 'destroy')
@@ -106,14 +115,20 @@ function decodeBlacklistActivity(
   const coverage = receipt && (receipt.eventPeriod.start > period.start || receipt.eventPeriod.end < period.end)
     ? { receipt, reason: "weekly-blacklist-period-not-covered" as const }
     : evidence;
-  if (!result.success || !Array.isArray(result.results)) return null;
+  if (!isEventPeriod(period) || !result.success || !Array.isArray(result.results)) return null;
   const rows = result.results;
   const first = rows[0];
+  const freezeCount = first?.freeze_count ?? 0;
+  const freezeAmountUsd = first?.freeze_usd ?? 0;
   return {
     coverage,
     eventCount: first?.event_count ?? 0,
     totalAmountUsd: first?.known_usd ?? 0,
     unpricedEventCount: first?.unpriced_count ?? 0,
+    freezeCount,
+    destroyCount: (first?.event_count ?? 0) - freezeCount,
+    freezeAmountUsd,
+    destroyAmountUsd: (first?.known_usd ?? 0) - freezeAmountUsd,
     editorialEligible: first != null && (
       first.event_count >= 2 || first.unpriced_count > 0 || (first.amount_usd_at_event ?? 0) > 10_000_000
     ),

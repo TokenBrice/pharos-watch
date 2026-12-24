@@ -9,7 +9,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Synapse stable-swap pool assets backed by DAI, USDC, and USDT liquidity across supported bridge deployments",
+  "collateral": "DAI, USDC, and USDT held in the Synapse nexus pool on Ethereum; nUSD on other chains is a bridge representation of that pool token",
   "pegMechanism": "Bridge-liquidity stable asset minted and redeemed through Synapse pool routes, with the dollar peg inherited from the underlying stablecoin basket and pool arbitrage",
   "links": [
     {
@@ -136,7 +136,7 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com",
+      "fallbackRpcUrl": "https://eth.drpc.org",
       "branches": [
         {
           "name": "DAI",

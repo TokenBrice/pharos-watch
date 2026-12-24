@@ -1,0 +1,476 @@
+{
+  "entries": [
+    {
+      "_order": 934,
+      "id": "uw-susdc-spark-v1-8fdaf54d2cb84e16",
+      "assetId": "susdc-spark-v1",
+      "scope": {
+        "componentKey": "control:mint-meta:susdc-spark-v1:75da56f34f36a70e803b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:04Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K01)",
+      "sourcesRefs": [
+        "source:4d457e960c79d98a709b440f",
+        "source:ca09e2fa1bbddc8838d0a6aa",
+        "source:a2a1beb978961fa67de868c0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a0c6d7e12f8e338e6935f7f5",
+        "surface:bcf9c151f60b4b8cb7aa671d",
+        "surface:a7a63960ce072fe9e0273c13",
+        "surface:ddeeb8140f19b39c1e774648",
+        "surface:5c757d1e2e3f799fc3c03b26",
+        "surface:53e70f12dbe1bbad26932e9e",
+        "surface:d925da3b9ddb1049bb0de562",
+        "surface:ea06af889cee31161cca5da4",
+        "surface:7a2709202f06a2dc84a70630",
+        "surface:f4d75e29f75e7894fd908808",
+        "surface:807e1134f60c1f9f490d691d",
+        "surface:9fa442aec60274690e0b4074",
+        "surface:c09edd46532df3d1bcaf9c96"
+      ],
+      "rationale": "Required: human-control independence, operational signing policy and key-custody assurance for the participants governing Legacy UsdcVault SPARK_PROXY 0x3300f198988e4c9c63f75df86de36421f06af8c4. Primary docs disclose token voting, spell review and delayed execution; investor self-custody and individual institutional SKY-holder custody do not bind the complete identified execution chain. No controller-specific custody/independence assurance was found. C applies only to off-chain custody safeguards, not known authority or delay. Typed question remains."
+    },
+    {
+      "_order": 1218,
+      "id": "lane31-susdc-spark-v1-b960090cee7342cd035b7614-liquidity",
+      "assetId": "susdc-spark-v1",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:b960090cee7342cd035b7614",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "reviewedAt": "2026-10-09T10:36:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane31Standard)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "sourcesRefs": [
+        "source:b5f1de23b9f0cb8ba63efb26",
+        "source:525da1c8d6ec2c5b642fe486"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f3a4885a52baedf13b9272c1",
+        "surface:bcf9c151f60b4b8cb7aa671d"
+      ],
+      "rationale": "The exact Legacy UsdcVault source exposes withdrawal/redeem via sUSDS plus the PSM and exit via transfer of sUSDS shares. It does not give holders a withdrawal path to the separate idle USDC balance or a guaranteed horizon to realize that balance. Generic token transferability does not establish recoverability from the vault; no immediate liquidity label or measured loss is inferred. Existing dated gross inventory and weights remain unchanged."
+    },
+    {
+      "_order": 1219,
+      "id": "lane31-susdc-spark-v1-ebb03fdaa45aff68fadba313-liquidity",
+      "assetId": "susdc-spark-v1",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:ebb03fdaa45aff68fadba313",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "reviewedAt": "2026-10-09T10:36:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane31Standard)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "sourcesRefs": [
+        "source:17a4902be0671fbe5f18cbea",
+        "source:525da1c8d6ec2c5b642fe486"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f3a4885a52baedf13b9272c1",
+        "surface:bcf9c151f60b4b8cb7aa671d"
+      ],
+      "rationale": "The exact Legacy UsdcVault source exposes withdrawal/redeem via sUSDS plus the PSM and exit via transfer of sUSDS shares. It does not give holders a withdrawal path to the separate idle USDS balance or a guaranteed horizon to realize that balance. Generic token transferability does not establish recoverability from the vault; no immediate liquidity label or measured loss is inferred. Existing dated gross inventory and weights remain unchanged."
+    },
+    {
+      "_order": 1544,
+      "id": "rs-080-susdc-spark-v1-arbitrum-reserve-liquidity-20261029",
+      "assetId": "susdc-spark-v1",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:7421715d45fbb696b66763f7",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:51Z",
+      "reviewer": "SprintRS080 research sprint 2026-10-29 (RS-080)",
+      "sourcesRefs": [
+        "source:701ed49582e866751c1f966e",
+        "source:610e245cdfe264a9e1ad8f88",
+        "source:1e646a7e575e4406b6bb2ffd",
+        "source:7c3e973ad2928ccc431ccd37"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bcf9c151f60b4b8cb7aa671d",
+        "surface:e5003fd1823c185dade99340",
+        "surface:22196c4e2f9219cbed6fb833",
+        "surface:af398d26c30c6f5da410924d",
+        "surface:c43725cdb8877ccf483175ed"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire bridged sUSDS receipt held by the Legacy UsdcVault on arbitrum (slice 63.09% of the asset at the 2026-10-15 composition pin). The issuer's own savings documentation publishes only an atomic-redemption idle buffer of up to $10 million per vault, an asynchronous intents path described as 'usually fulfilled within a few minutes' that the issuer lists for V2 vaults on Ethereum and X Layer rather than the legacy sUSDC vault, and a general assurance that the Spark Liquidity Layer keeps liquidity available on all supported networks; none of them states a maximum completion bound, and no surface states how fast the chain-local bridged sUSDS receipt converts into USDC for a whole slice. Vault idle USDC at the composition pin is zero on arbitrum, so the slice depends entirely on that unpublished realization path. No immediate label, measured loss or re-weighted percentage is inferred; the 2026-10-15 composition, chain assignment and slice percentage are unchanged."
+    },
+    {
+      "_order": 1545,
+      "id": "rs-080-susdc-spark-v1-base-reserve-liquidity-20261029",
+      "assetId": "susdc-spark-v1",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:90b926b76f812b5bf363d80e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:51Z",
+      "reviewer": "SprintRS080 research sprint 2026-10-29 (RS-080)",
+      "sourcesRefs": [
+        "source:701ed49582e866751c1f966e",
+        "source:610e245cdfe264a9e1ad8f88",
+        "source:1e646a7e575e4406b6bb2ffd",
+        "source:7c3e973ad2928ccc431ccd37"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bcf9c151f60b4b8cb7aa671d",
+        "surface:e5003fd1823c185dade99340",
+        "surface:22196c4e2f9219cbed6fb833",
+        "surface:af398d26c30c6f5da410924d",
+        "surface:c43725cdb8877ccf483175ed"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire bridged sUSDS receipt held by the Legacy UsdcVault on base (slice 1.19% of the asset at the 2026-10-15 composition pin). The issuer's own savings documentation publishes only an atomic-redemption idle buffer of up to $10 million per vault, an asynchronous intents path described as 'usually fulfilled within a few minutes' that the issuer lists for V2 vaults on Ethereum and X Layer rather than the legacy sUSDC vault, and a general assurance that the Spark Liquidity Layer keeps liquidity available on all supported networks; none of them states a maximum completion bound, and no surface states how fast the chain-local bridged sUSDS receipt converts into USDC for a whole slice. Vault idle USDC at the composition pin is $37.71 on base, so the slice depends entirely on that unpublished realization path. No immediate label, measured loss or re-weighted percentage is inferred; the 2026-10-15 composition, chain assignment and slice percentage are unchanged."
+    },
+    {
+      "_order": 1546,
+      "id": "rs-080-susdc-spark-v1-optimism-reserve-liquidity-20261029",
+      "assetId": "susdc-spark-v1",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:4d0669ee8f55769e0b498bd5",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:51Z",
+      "reviewer": "SprintRS080 research sprint 2026-10-29 (RS-080)",
+      "sourcesRefs": [
+        "source:701ed49582e866751c1f966e",
+        "source:610e245cdfe264a9e1ad8f88",
+        "source:1e646a7e575e4406b6bb2ffd",
+        "source:7c3e973ad2928ccc431ccd37"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bcf9c151f60b4b8cb7aa671d",
+        "surface:e5003fd1823c185dade99340",
+        "surface:22196c4e2f9219cbed6fb833",
+        "surface:af398d26c30c6f5da410924d",
+        "surface:c43725cdb8877ccf483175ed"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire bridged sUSDS receipt held by the Legacy UsdcVault on optimism (slice 0.53% of the asset at the 2026-10-15 composition pin). The issuer's own savings documentation publishes only an atomic-redemption idle buffer of up to $10 million per vault, an asynchronous intents path described as 'usually fulfilled within a few minutes' that the issuer lists for V2 vaults on Ethereum and X Layer rather than the legacy sUSDC vault, and a general assurance that the Spark Liquidity Layer keeps liquidity available on all supported networks; none of them states a maximum completion bound, and no surface states how fast the chain-local bridged sUSDS receipt converts into USDC for a whole slice. Vault idle USDC at the composition pin is zero on optimism, so the slice depends entirely on that unpublished realization path. No immediate label, measured loss or re-weighted percentage is inferred; the 2026-10-15 composition, chain assignment and slice percentage are unchanged."
+    },
+    {
+      "_order": 1547,
+      "id": "rs-080-susdc-spark-v1-unichain-reserve-liquidity-20261029",
+      "assetId": "susdc-spark-v1",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:fce41eadacbcf55fd6413d00",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:51Z",
+      "reviewer": "SprintRS080 research sprint 2026-10-29 (RS-080)",
+      "sourcesRefs": [
+        "source:701ed49582e866751c1f966e",
+        "source:610e245cdfe264a9e1ad8f88",
+        "source:1e646a7e575e4406b6bb2ffd",
+        "source:7c3e973ad2928ccc431ccd37"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bcf9c151f60b4b8cb7aa671d",
+        "surface:e5003fd1823c185dade99340",
+        "surface:22196c4e2f9219cbed6fb833",
+        "surface:af398d26c30c6f5da410924d",
+        "surface:c43725cdb8877ccf483175ed"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire bridged sUSDS receipt held by the Legacy UsdcVault on unichain (slice 0.026% of the asset at the 2026-10-15 composition pin). The issuer's own savings documentation publishes only an atomic-redemption idle buffer of up to $10 million per vault, an asynchronous intents path described as 'usually fulfilled within a few minutes' that the issuer lists for V2 vaults on Ethereum and X Layer rather than the legacy sUSDC vault, and a general assurance that the Spark Liquidity Layer keeps liquidity available on all supported networks; none of them states a maximum completion bound, and no surface states how fast the chain-local bridged sUSDS receipt converts into USDC for a whole slice. Vault idle USDC at the composition pin is zero on unichain, so the slice depends entirely on that unpublished realization path. No immediate label, measured loss or re-weighted percentage is inferred; the 2026-10-15 composition, chain assignment and slice percentage are unchanged."
+    },
+    {
+      "_order": 2163,
+      "id": "night-20261124-susdc-spark-v1-base-idle-usdc-liquidity",
+      "assetId": "susdc-spark-v1",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e8681e58d72c669b67676991",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:6ee5187d88373c0021abcc99",
+        "source:dafaf919aebf73c9701d839b",
+        "source:51597af9bb50d683d8b01b71"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:09f8385d6048e2bfaa399341",
+        "surface:bcf9c151f60b4b8cb7aa671d",
+        "surface:2e1efbbd1c3cd8efd062c0ac"
+      ],
+      "rationale": "Exact counterpart to lane31-susdc-spark-v1-b960090cee7342cd035b7614-liquidity (Ethereum idle USDC) for the Base Legacy UsdcVaultL2 idle USDC slice reserve:e8681e58d72c669b67676991 (spark-usdc-v1:base:usdc). Verified UsdcVaultL2.sol source and pinned Base finalized block 61433290 (2026-11-23T23:37:13Z, impl 0x6acc02ddd82206a44ff4ec13977e63d1a29c7723, idle USDC 37.709641) confirm that totalAssets(), _doWithdraw(), _doRedeem(), and exit() operate exclusively through bridged sUSDS shares and PSM3; holders have no withdrawal path to the separate idle USDC dust and Spark documentation states no realization horizon for it. No immediate label or measured loss is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1004,
+      "id": "source:4d457e960c79d98a709b440f",
+      "value": {
+        "url": "https://docs.spark.finance/governance/",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": null,
+        "location": "Implementation Process",
+        "excerpt": "Execution: The Spark Spell is executed through the established Sky Spell process",
+        "assertion": "Describes the governance execution process but not operational signing-key custody or independent human-control assurance for the Legacy UsdcVault SPARK_PROXY ward."
+      }
+    },
+    {
+      "_order": 1005,
+      "id": "source:ca09e2fa1bbddc8838d0a6aa",
+      "value": {
+        "url": "https://developers.skyeco.com/protocol/governance/chief/",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": null,
+        "location": "Gotchas",
+        "excerpt": "In general, when we refer to the “hat”, it can be any address — be it a single-use contract like ds-spell, a multi-use contract or an individual’s wallet.",
+        "assertion": "Contract authorization and token-weighted voting do not certify real-world signing-policy independence or custody of the governance participants."
+      }
+    },
+    {
+      "_order": 1006,
+      "id": "source:a2a1beb978961fa67de868c0",
+      "value": {
+        "url": "https://docs.spark.finance/mica/4",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": "2025-06-11",
+        "location": "I.3 Crypto-Assets-related Risks",
+        "excerpt": "Participants are solely responsible for securing their wallet access and recovery information.",
+        "assertion": "SPK-holder self-custody disclosure is not an exact operational-key attestation for the reviewed Legacy sUSDC Sky execution chain."
+      }
+    },
+    {
+      "_order": 1307,
+      "id": "source:b5f1de23b9f0cb8ba63efb26",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf943cb8d5f06f2bbf352878ebef3ec5c537a20ba",
+        "observedAt": "2026-10-09T10:36:33Z",
+        "datumAsOf": null,
+        "location": "UsdcVault.sol totalAssets, _doWithdraw, _doRedeem and exit",
+        "excerpt": "totalAssets returns convertToAssets(totalSupply); _doWithdraw/_doRedeem withdraw/redeem sUSDS and call psm.buyGem; exit transfers sUSDS shares.",
+        "assertion": "These holder paths do not establish a realization horizon for idle USDC held separately by Legacy UsdcVault."
+      }
+    },
+    {
+      "_order": 1308,
+      "id": "source:525da1c8d6ec2c5b642fe486",
+      "value": {
+        "url": "https://docs.spark.finance/products/spark-savings",
+        "observedAt": "2026-10-09T10:36:33Z",
+        "datumAsOf": null,
+        "location": "Legacy Vaults and Savings Vaults V2 liquidity sections",
+        "excerpt": "sUSDC (V1) deposits USDC into the Sky Savings Rate; Savings Vaults V2 keep an idle liquidity buffer in the vault for instant withdrawals.",
+        "assertion": "The legacy sUSDC V1 identity is separate from V2 idle-liquidity claims; no realization bound is stated for separate residual USDC/USDS balances in Legacy UsdcVault."
+      }
+    },
+    {
+      "_order": 1309,
+      "id": "source:17a4902be0671fbe5f18cbea",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf943cb8d5f06f2bbf352878ebef3ec5c537a20ba",
+        "observedAt": "2026-10-09T10:36:33Z",
+        "datumAsOf": null,
+        "location": "UsdcVault.sol totalAssets, _doWithdraw, _doRedeem and exit",
+        "excerpt": "totalAssets returns convertToAssets(totalSupply); _doWithdraw/_doRedeem withdraw/redeem sUSDS and call psm.buyGem; exit transfers sUSDS shares.",
+        "assertion": "These holder paths do not establish a realization horizon for idle USDS held separately by Legacy UsdcVault."
+      }
+    },
+    {
+      "_order": 2109,
+      "id": "source:701ed49582e866751c1f966e",
+      "value": {
+        "url": "https://docs.spark.finance/products/spark-savings",
+        "observedAt": "2026-10-29T19:22:51Z",
+        "datumAsOf": null,
+        "location": "Liquidity",
+        "excerpt": "Savings Vault contracts maintain a liquidity buffer of up to $10 million to serve typical withdrawal volume via atomic redemptions. For larger-scale withdrawals, Spark offers an asynchronous liquidity intents mechanism allowing users to sign a withdrawal request for any amount, with the withdrawal then fulfilled rapidly via the Spark Liquidity Layer; large withdrawal requests are usually fulfilled within a few minutes.",
+        "assertion": "The published instant atomic-redemption buffer is capped at up to $10 million per vault and the larger-withdrawal path is described as 'usually ... within a few minutes'; neither is a maximum cash-realization interval for an entire reserve slice."
+      }
+    },
+    {
+      "_order": 2110,
+      "id": "source:610e245cdfe264a9e1ad8f88",
+      "value": {
+        "url": "https://docs.spark.finance/products/spark-savings",
+        "observedAt": "2026-10-29T19:22:51Z",
+        "datumAsOf": null,
+        "location": "FAQ - Can I withdraw at any time?",
+        "excerpt": "There are no lockup periods for any of the Savings Vaults. Spark Savings Vaults V2 keep an idle liquidity buffer in the vault for instant withdrawals. For larger withdrawals from vaults that support intents (spUSDC, spUSDT, spETH and spPYUSD on Ethereum Mainnet, and spUSDC and spUSDT on X Layer) that exceed the currently available idle liquidity, the app can submit a Savings Liquidity Intents request to the Spark Liquidity Layer, which is usually fulfilled within a few minutes.",
+        "assertion": "The issuer states no lockup period and no maximum completion bound: the only timing language is 'usually fulfilled within a few minutes', scoped to V2 vaults on Ethereum and X Layer."
+      }
+    },
+    {
+      "_order": 2111,
+      "id": "source:1e646a7e575e4406b6bb2ffd",
+      "value": {
+        "url": "https://docs.spark.finance/products/spark-savings/guides/liquidity-intents",
+        "observedAt": "2026-10-29T19:22:51Z",
+        "datumAsOf": null,
+        "location": "Savings Liquidity Intents - introduction",
+        "excerpt": "The flow launched on Ethereum Mainnet for Spark Savings USDC and Spark Savings USDT. The intents contracts are now also enabled for Spark Savings ETH and Spark Savings PYUSD on Ethereum, and for Spark Savings USDC and Spark Savings USDT on X Layer.",
+        "assertion": "The asynchronous path that carries any completion estimate is limited to V2 vaults on Ethereum and X Layer; it does not cover the legacy sUSDC vault or withdrawals on the four L2 deployments."
+      }
+    },
+    {
+      "_order": 2112,
+      "id": "source:7c3e973ad2928ccc431ccd37",
+      "value": {
+        "url": "https://docs.spark.finance/products/spark-savings/guides/tutorial",
+        "observedAt": "2026-10-29T19:22:51Z",
+        "datumAsOf": null,
+        "location": "Withdraw Savings - Note",
+        "excerpt": "Spark Savings Vaults V2 keep an idle liquidity buffer for instant withdrawals. For larger withdrawals from vaults that support Savings Liquidity Intents (spUSDC, spUSDT, spETH and spPYUSD on Ethereum Mainnet, and spUSDC and spUSDT on X Layer) that exceed the currently available idle liquidity, the app may use Savings Liquidity Intents, which submit an asynchronous withdrawal request to the Spark Liquidity Layer. These requests are usually fulfilled within a few minutes.",
+        "assertion": "Even the step-by-step withdrawal guide publishes only 'usually fulfilled within a few minutes' for V2 intents, with no maximum realisation interval for a chain-local bridged sUSDS receipt."
+      }
+    },
+    {
+      "_order": 3086,
+      "id": "source:6ee5187d88373c0021abcc99",
+      "value": {
+        "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol",
+        "observedAt": "2026-11-23T23:58:41Z",
+        "datumAsOf": null,
+        "location": "UsdcVaultL2.sol totalAssets, _doWithdraw, _doRedeem, and exit",
+        "excerpt": "totalAssets() calls psm.previewSwapExactIn(susds, usdc, totalSupply); _doWithdraw/_doRedeem swap susds via psm.swapExactOut/swapExactIn; exit() calls GemLike(susds).transfer(receiver, shares).",
+        "assertion": "Base Legacy UsdcVaultL2 exposes holder withdrawal/redeem only through sUSDS via PSM3 and exit via transfer of bridged sUSDS shares, providing no holder recovery path or realization horizon for separate idle USDC dust held by the vault."
+      }
+    },
+    {
+      "_order": 3087,
+      "id": "source:dafaf919aebf73c9701d839b",
+      "value": {
+        "url": "https://api-base-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-23T23:37:13Z",
+        "datumAsOf": "2026-11-23T23:37:13Z",
+        "location": "Base finalized block 61433290 (hash 0x58d9983f4b67651b3229c404f0bf328d887bc4af6d1802b7691c7f6772ba6af0): UsdcVaultL2 0x3128a0f7f0ea68e7b7c9b00afa7e41045828e858",
+        "excerpt": "getImplementation()=0x6acc02ddd82206a44ff4ec13977e63d1a29c7723, totalSupply=3420238570254295497117743, held sUSDS=3420238570254295497117743, totalAssets=3821745.114004 USDC, idle USDC balanceOf(vault)=37.709641 USDC.",
+        "assertion": "Pinned Base on-chain state confirms the vault implementation is unchanged and still holds 37.709641 idle USDC outside totalAssets/sUSDS redemption accounting."
+      }
+    },
+    {
+      "_order": 3088,
+      "id": "source:51597af9bb50d683d8b01b71",
+      "value": {
+        "url": "https://docs.spark.finance/products/spark-savings",
+        "observedAt": "2026-11-23T23:58:41Z",
+        "datumAsOf": null,
+        "location": "Spark Savings Legacy V1 vs V2 liquidity documentation",
+        "excerpt": "sUSDC (V1) deposits USDC into the Sky Savings Rate; Savings Vaults V2 keep an idle liquidity buffer in the vault for instant withdrawals.",
+        "assertion": "Spark documentation distinguishes Legacy V1 from V2 idle-buffer claims and states no realization horizon for separate residual idle USDC held by the Base Legacy UsdcVaultL2."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2490,
+      "id": "surface:a0c6d7e12f8e338e6935f7f5",
+      "value": "https://docs.spark.finance/governance/"
+    },
+    {
+      "_order": 2491,
+      "id": "surface:5c757d1e2e3f799fc3c03b26",
+      "value": "https://www.skyeco.com/governance"
+    },
+    {
+      "_order": 2492,
+      "id": "surface:53e70f12dbe1bbad26932e9e",
+      "value": "https://developers.skyeco.com/protocol/governance/chief/"
+    },
+    {
+      "_order": 2494,
+      "id": "surface:ea06af889cee31161cca5da4",
+      "value": "https://makerdao.com/en/governance"
+    },
+    {
+      "_order": 2496,
+      "id": "surface:f4d75e29f75e7894fd908808",
+      "value": "https://www.esma.europa.eu/"
+    },
+    {
+      "_order": 2497,
+      "id": "surface:9fa442aec60274690e0b4074",
+      "value": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Ethereum.sol"
+    },
+    {
+      "_order": 2498,
+      "id": "surface:c09edd46532df3d1bcaf9c96",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x3300f198988e4c9c63f75df86de36421f06af8c4"
+    },
+    {
+      "_order": 2704,
+      "id": "surface:f3a4885a52baedf13b9272c1",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xf943cb8d5f06f2bbf352878ebef3ec5c537a20ba"
+    },
+    {
+      "_order": 3186,
+      "id": "surface:e5003fd1823c185dade99340",
+      "value": "https://docs.spark.finance/products/spark-savings/guides/liquidity-intents"
+    },
+    {
+      "_order": 3187,
+      "id": "surface:22196c4e2f9219cbed6fb833",
+      "value": "https://docs.spark.finance/products/spark-savings/guides/tutorial"
+    },
+    {
+      "_order": 3188,
+      "id": "surface:af398d26c30c6f5da410924d",
+      "value": "https://developers.skyeco.com/"
+    },
+    {
+      "_order": 3189,
+      "id": "surface:c43725cdb8877ccf483175ed",
+      "value": "https://docs.sky.money/legal/home.md"
+    },
+    {
+      "_order": 3734,
+      "id": "surface:09f8385d6048e2bfaa399341",
+      "value": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol"
+    },
+    {
+      "_order": 3735,
+      "id": "surface:2e1efbbd1c3cd8efd062c0ac",
+      "value": "https://api-base-mainnet.n.dwellir.com"
+    }
+  ]
+}

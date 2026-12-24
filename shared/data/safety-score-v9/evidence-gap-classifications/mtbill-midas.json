@@ -1,0 +1,498 @@
+{
+  "entries": [
+    {
+      "_order": 113,
+      "id": "uw-mtbill-midas-e2bf1a21df13d14a",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:06cf154ed434467ebc84bcc0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R38)",
+      "sourcesRefs": [
+        "source:7e6cf81ee991f479ab63ed0d",
+        "source:6b2fe2b8ff5c0b62df27ac00"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a6b040b395cddc5c823b583c",
+        "surface:76ba5e64a376528b42a7b677",
+        "surface:892b855b4ca2a6891d28cdc7",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:fdbb83ab01b95c92025f1527",
+        "surface:c78b793e4f24920c9d8ae5d7",
+        "surface:04454cddf0c573aef625dcbd"
+      ],
+      "rationale": "Current Invesco and transfer-agent disclosures publish normal market-day dealing and a capped, conditional liquidity facility, but no entire-position realization horizon for Midas's USTB shares. New manager risk disclosures expressly permit delayed/suspended protocol redemption. The SEC preliminary proposed registered fund cannot establish the operative private fund's bound. This is nondisclosure of this exact public whole-slice bound, not a claim that routine dealing is absent or that a failed page proves silence."
+    },
+    {
+      "_order": 116,
+      "id": "uw-mtbill-midas-29bc2d8735a1d968",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:mtbill-midas:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R59)",
+      "sourcesRefs": [
+        "source:715ff300bef5c71e057e3323",
+        "source:9a69f3b87c06a897083263a0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:04454cddf0c573aef625dcbd",
+        "surface:59ae90d519011fa411adf37d",
+        "surface:fa1b5571162e169c0a07cf61",
+        "surface:9ce8e5e3adb22ab298d28c1e",
+        "surface:892b855b4ca2a6891d28cdc7",
+        "surface:97e0d82e4fd105b919434fe9"
+      ],
+      "rationale": "The current signed July 2026 mTBILL final terms and incorporated overview disclose conditional redemption, realisation, gates, holdback and disruption postponement, but no unconditional maximum for delivery of the complete same-notional proceeds. Generic 1-7 business-day queue language and typical two-day processing are not that datum. This conclusion rests on the successfully retrieved governing terms, not the site's Cloudflare access failure."
+    },
+    {
+      "_order": 1136,
+      "id": "campaign-Lane08Midas-3a4fa6495f9f6488",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:06cf154ed434467ebc84bcc0",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane08Midas)",
+      "sourcesRefs": [
+        "source:bf8f58f64546ebe1589edf08",
+        "source:7ef29c87c1b8ee426cb6ab91"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:76ba5e64a376528b42a7b677",
+        "surface:a6b040b395cddc5c823b583c"
+      ],
+      "rationale": "Reviewed manager and transfer-agent disclosures identify the exact USTB fund-share instrument and dealing process but do not publish a hard maximum contractual maturity for the shares. Underlying short-duration Treasury holdings, WAM and investor redemption rights are not that datum. No numeric maturity, zero tenor or not-applicable label is fabricated; governing private fund documents would be needed for an open-ended applicability proof."
+    },
+    {
+      "_order": 1137,
+      "id": "campaign-Lane08Midas-4879af9f3ee847c0",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:73d591005fcab70e93e48de3",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane08Midas)",
+      "sourcesRefs": [
+        "source:1cd449bdf6523c0eaf2791a1",
+        "source:80efc35652f7a8054d23765b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eef105109ccb58dad98f96ba",
+        "surface:98218ebea007e9a881dbba6e"
+      ],
+      "rationale": "No instrument-level whole-residual liquidity horizon is disclosed for the retained unclassified mTBILL portfolio residual. The rounded current disclosure is a separately dated book and is not substituted for the October 1 weights. Without residual instrument identity and exact legal terms, no Treasury/fund-share characteristic or whole-position realization bound is inferred."
+    },
+    {
+      "_order": 1138,
+      "id": "campaign-Lane08Midas-b4873f9bd500b91d",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:73d591005fcab70e93e48de3",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane08Midas)",
+      "sourcesRefs": [
+        "source:1cd449bdf6523c0eaf2791a1",
+        "source:80efc35652f7a8054d23765b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eef105109ccb58dad98f96ba",
+        "surface:98218ebea007e9a881dbba6e"
+      ],
+      "rationale": "No instrument-level whole-residual maturity maximum is disclosed for the retained unclassified mTBILL portfolio residual. The rounded current disclosure is a separately dated book and is not substituted for the October 1 weights. Without residual instrument identity and exact legal terms, no Treasury/fund-share characteristic or whole-position realization bound is inferred."
+    },
+    {
+      "_order": 1310,
+      "id": "w2l03midas-mtbill-buidl-liquidity-20261009",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:7578c872c37b77eb35704c63",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "reviewedAt": "2026-10-09T11:45:51Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L03Midas)",
+      "sourcesRefs": [
+        "source:b184b3146eda9a366b411244"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:3cd696bfb1fd38736ae7f2b1"
+      ],
+      "rationale": "Recovered substantive primary distributor disclosure previously inaccessible in wave 1. It publishes good-order, finality and bank-account prerequisites, ordinary daily redemption and generally same-day payment, but no guaranteed full-position elapsed USD-realization bound or current withdrawal numerator/denominator. The optional Circle BUIDL/USDC facility is explicitly discretionary and not guaranteed. Retain liquidityHorizon unknown; do not convert normal dealing targets to stressed realization or a guaranteed calendar-day horizon. The May 4, 2024 source date is unchanged; this is new source-recovery research, not a reserve-composition refresh."
+    },
+    {
+      "_order": 1458,
+      "id": "nr1-mtbill-residual-classification-20261020",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-residual",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:73d591005fcab70e93e48de3",
+        "requiredDatum": "reserveClassification"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-20T22:17:46Z",
+      "reviewer": "NR1 bottom-up refinement 2026-10-21",
+      "sourcesRefs": [
+        "source:17b7a67c63569b1fa35a55e7",
+        "source:3312e348efaa5bfcef353d63"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eef105109ccb58dad98f96ba",
+        "surface:dc29d6c9f54045fb31915377",
+        "surface:c23d3da4c729ff04428bcb0a"
+      ],
+      "rationale": "Current primary mTBILL API, the registry-linked October 20 SAVE checkpoint and canonical issuer documentation were successfully retrieved. Rounded USTB/BUIDL positions leave a nonzero unidentified remainder; the checkpoint supplies only aggregate protocol equity and no itemized residual. Retain the current captured/curated remainder and all dates and weights. Research changes U to C for the exact residual-classification question, not to known composition and not to zero. Complete instrument/obligor identification and a matched full book remain required."
+    },
+    {
+      "_order": 1800,
+      "id": "rs015-mtbill-midas-oracle-profile-20261030",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:609687b5261f39ccaf88c2e9",
+        "source:4dd9f8eed6277f37e42b7b33"
+      ]
+    },
+    {
+      "_order": 1801,
+      "id": "rs015-mtbill-midas-oracle-tier-20261030",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:609687b5261f39ccaf88c2e9",
+        "source:4dd9f8eed6277f37e42b7b33"
+      ]
+    },
+    {
+      "_order": 2269,
+      "id": "r4-20261124-mtbill-midas-exit-capacity",
+      "assetId": "mtbill-midas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:mtbill-midas:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T08:45:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:cef13ad44eade2626a37723c",
+        "source:81e6a57b7367ed2ef9ab1842"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9fa457888368458fd6e6fef0",
+        "surface:a3c6a754e78e7642e918d774",
+        "surface:0020641864ec6f3ef44ca230"
+      ],
+      "rationale": "No committed executable redemption capacity floor, funded payout allocation, or current queue depth is published for the Midas mTBILL offchain-issuer redemption route. The signed Final Terms (dated 2026-07-14, Section 3) specify a 1-business-day Realisation Period, \"Minimum Investment Amount: not applicable\", \"Maximum Investment Amount: not applicable\", and \"Redemption Gates: 25% of the aggregate number of outstanding mTokens per settlement day\"; per the 2026 Base Prospectus, Redemption Gates cap redemptions per period with excess requests deferred rather than guaranteeing funded liquidity. The 2026 Base Prospectus further states that \"Instant redemption may be made available by the Issuer but is not guaranteed and depends on the availability of sufficient liquidity\" sourced from external liquidity arrangements. Consistent with the mHYPER precedent, neither the 25% upper gate nor unguaranteed instant capacity establishes executable standard-route capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 151,
+      "id": "source:7e6cf81ee991f479ab63ed0d",
+      "value": {
+        "url": "https://www.invesco.com/us/en/institutional/strategies/money-market-and-liquidity/ustb.html",
+        "observedAt": "2026-10-03T23:50:25Z",
+        "datumAsOf": null,
+        "location": "Summary of Risk Factors, Protocol Redeem",
+        "excerpt": "If the Liquidity Facility is unavailable or the provider fails to fund advances, Protocol Redeems may be delayed or suspended.",
+        "assertion": "The current fund manager discloses conditional liquidity and delay/suspension, not a realization horizon for the entire Midas-held USTB share position."
+      }
+    },
+    {
+      "_order": 152,
+      "id": "source:6b2fe2b8ff5c0b62df27ac00",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/invesco-ustb.md",
+        "observedAt": "2026-10-03T23:50:25Z",
+        "datumAsOf": null,
+        "location": "Redeeming",
+        "excerpt": "Proceeds are delivered immediately (including non-business days, subject to available liquidity) for payout requests in USDC, or same-day for USD if received before 1pm ET.",
+        "assertion": "Conditional available-liquidity and USD cutoff instructions do not publish the whole-position realization bound required by liquidityHorizon."
+      }
+    },
+    {
+      "_order": 156,
+      "id": "source:715ff300bef5c71e057e3323",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FUDquVH8yRhSxnVqxp0X4%2F20260714_mTBILL_FT_signed_final.pdf?alt=media",
+        "observedAt": "2026-10-03T22:52:36Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Part A section 3; Overview, Market disruption and Redemption",
+        "excerpt": "A market disruption event may delay inter alia subscriptions, redemptions and settlement of redemption amounts.",
+        "assertion": "One-business-day realisation, 25% daily gates and up-to-5% holdback are disclosed; they do not establish a maximum to final delivery of the entire requested notional."
+      }
+    },
+    {
+      "_order": 157,
+      "id": "source:9a69f3b87c06a897083263a0",
+      "value": {
+        "url": "https://midas-docs.gitbook.io/midas-docs/how-does-it-work/issuance-and-redemption.md",
+        "observedAt": "2026-10-03T22:52:36Z",
+        "datumAsOf": null,
+        "location": "Standard Mode",
+        "excerpt": "Midas will acknowledge the request and process it as quickly as possible, typically within two business days.",
+        "assertion": "The generic documentation describes typical processing, not a contractual calendar-time final settlement maximum."
+      }
+    },
+    {
+      "_order": 1158,
+      "id": "source:bf8f58f64546ebe1589edf08",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/invesco-ustb.md",
+        "observedAt": "2026-10-09T10:36:52Z",
+        "datumAsOf": null,
+        "location": "Fund information, Redeeming and Documents",
+        "excerpt": "Shares of the Fund are issued as USTB tokens; Fund documents and statements are available in the Investor Portal.",
+        "assertion": "Public instrument and market-day redemption disclosures contain no hard maximum contractual maturity of the fund-share claim; Treasury bill tenor is not fund-share maturity."
+      }
+    },
+    {
+      "_order": 1159,
+      "id": "source:7ef29c87c1b8ee426cb6ab91",
+      "value": {
+        "url": "https://www.invesco.com/us/en/institutional/strategies/money-market-and-liquidity/ustb.html",
+        "observedAt": "2026-10-09T10:36:52Z",
+        "datumAsOf": null,
+        "location": "About the fund and Summary of Risk Factors",
+        "excerpt": "Ownership in the Fund is represented by USTB, held either as a token or in book-entry record keeping.",
+        "assertion": "Issuer investment objective and risks describe shares, not a legally binding maximum maturity for Midas-held USTB units."
+      }
+    },
+    {
+      "_order": 1160,
+      "id": "source:1cd449bdf6523c0eaf2791a1",
+      "value": {
+        "url": "https://api-prod.midas.app/api/transparency?token=mTBILL",
+        "observedAt": "2026-10-09T10:36:52Z",
+        "datumAsOf": "2026-09-18T12:06:10Z",
+        "location": "main_positions and assets_by_protocol",
+        "excerpt": "USTB; BUIDL; total",
+        "assertion": "The exact-product disclosure names rounded USTB/BUIDL positions but not instruments, obligors or contractual terms of the retained unclassified rounding residual."
+      }
+    },
+    {
+      "_order": 1161,
+      "id": "source:80efc35652f7a8054d23765b",
+      "value": {
+        "url": "https://midas-docs.gitbook.io/midas-docs/tokens/mtbill.md",
+        "observedAt": "2026-10-09T10:36:52Z",
+        "datumAsOf": null,
+        "location": "mTBILL Features",
+        "excerpt": "The portfolio for mTBILL is exclusively composed of short-duration US Treasury Bills with a maturity below 3 months",
+        "assertion": "General portfolio description does not identify the retained residual instrument or establish its own maturity or realization horizon."
+      }
+    },
+    {
+      "_order": 1469,
+      "id": "source:b184b3146eda9a366b411244",
+      "value": {
+        "url": "https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652",
+        "observedAt": "2026-10-09T11:45:51Z",
+        "datumAsOf": "2024-05-04",
+        "location": "Plan Design 9 and 11, full redemption, finality, payment, and Circle secondary sale",
+        "excerpt": "Payment of redemption proceeds will generally be made on the applicable Redemption Date, provided that payment details have already been provided to the Transfer Agent. Circle secondary-market sale is at the sole discretion of Circle and is not guaranteed.",
+        "assertion": "Daily dealing and generally same-business-day wire processing do not establish an unconditional whole-position final USD realization maximum; no current same-snapshot full-position availability is published in this disclosure."
+      }
+    },
+    {
+      "_order": 1722,
+      "id": "source:17b7a67c63569b1fa35a55e7",
+      "value": {
+        "url": "https://api-prod.midas.app/api/transparency?token=mTBILL",
+        "observedAt": "2026-10-20T22:11:06Z",
+        "datumAsOf": "2026-10-20T21:06:19Z",
+        "location": "reports.main_positions.pv_usd; reports.assets_by_protocol.equity; reports.assets_by_protocol_chain.equity",
+        "excerpt": "USTB 73.8; BUIDL 4.821; equity total 78.6276929124 (USD millions).",
+        "assertion": "The complete reported aggregate is larger than the rounded named holdings by $6,692.9124. The source does not identify the instrument or obligor of that remainder; the Ethereum/Base aggregate gap is included in it, not a second reserve."
+      }
+    },
+    {
+      "_order": 1723,
+      "id": "source:3312e348efaa5bfcef353d63",
+      "value": {
+        "url": "https://gateway.pinata.cloud/ipfs/QmZTPuoV1fKZ3ej9Fvs58bS3SWJWVP1GZkQQg217xs6NWH",
+        "observedAt": "2026-10-20T22:17:46Z",
+        "datumAsOf": "2026-10-20T09:00:00Z",
+        "location": "claims[onetoken_report]; metadata.proofId; Ethereum registry block 26236714",
+        "excerpt": "onetoken_report equity: total=78.6272269627, wallet=78.6272269627; liabilities={}.",
+        "assertion": "The recovered registry-linked checkpoint authenticates aggregate protocol equity only. It contains no itemized residual instrument or custodian disclosure, and an empty signed liabilities object does not prove complete obligations."
+      }
+    },
+    {
+      "_order": 2467,
+      "id": "source:609687b5261f39ccaf88c2e9",
+      "value": {
+        "url": "https://midas-docs.gitbook.io/midas-docs/defi-integration/price-oracle",
+        "observedAt": "2026-10-30T11:10:00Z",
+        "datumAsOf": null,
+        "location": "Price Oracle - methodology and verification",
+        "excerpt": "The oracle infrastructure is built using a proof-of-reserve design. ... Ankura Trust is engaged as verification agent to provide an independent verification for assets that are held off-chain (e.g. mTBILL). The verification agents checks daily that the collateral meets the eligibility criteria and verifies reference price of the respective underlying.",
+        "assertion": "Midas publishes the reference-value proof-of-reserve oracle design, its update model, and the named independent verifier with daily verification of the reference price."
+      }
+    },
+    {
+      "_order": 2468,
+      "id": "source:4dd9f8eed6277f37e42b7b33",
+      "value": {
+        "url": "https://midas-docs.gitbook.io/midas-docs/resources/smart-contracts-addresses",
+        "observedAt": "2026-10-30T11:10:00Z",
+        "datumAsOf": null,
+        "location": "mTBILL Smart Contracts - per-chain mTBILL/USD Oracle",
+        "excerpt": "mTBILL/USD Oracle 0x056339C044055819E8Db84E71f5f2E1F536b2E5b (Ethereum); 0x70E58b7A1c884fFFE7dbce5249337603a28b8422 (Base); 0xF76d11D4473EA49a420460B72798fc3B38D4d0CF (Oasis); 0xb701ABEA3E4b6EAdAc4F56696904c5F551d2617b (Plume); 0x0Ca36aF4915a73DAF06912dd256B8a4737131AE7 (Rootstock); 0x80dA45b66c4CBaB140aE53c9accB01BE4F41B7Dd (Etherlink).",
+        "assertion": "The issuer publishes the mTBILL/USD oracle contract address on every supported chain, so the oracle path identity is public."
+      }
+    },
+    {
+      "_order": 3192,
+      "id": "source:cef13ad44eade2626a37723c",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FUDquVH8yRhSxnVqxp0X4%2F20260714_mTBILL_FT_signed_final.pdf?alt=media&token=bf215cdc-f549-474d-8ca9-5a1810fabeb8",
+        "observedAt": "2026-11-24T08:32:20Z",
+        "datumAsOf": "2026-07-14",
+        "location": "mTBILL Signed Final Terms (2026-07-14), Section 3 — Subscription, Redemption",
+        "excerpt": "Maximum Investment Amount not applicable Minimum Investment Amount not applicable Realisation Period 1 Business Day Redemption Fees up to 0.05% Redemption Gates 25% of the aggregate number of outstanding mTokens per settlement day",
+        "assertion": "The signed mTBILL Final Terms disclose a 25% per settlement day Redemption Gate (upper cap) and no minimum/maximum investment amounts, but publish no funded executable capacity floor or queue depth."
+      }
+    },
+    {
+      "_order": 3193,
+      "id": "source:81e6a57b7367ed2ef9ab1842",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FkVT2uAi2AipgeMIyZAJe%2FMidas%20Software%20GmbH%20Base%20Prospectus%202026.pdf?alt=media&token=d80ceabb-07a6-4dc4-9020-70ec86b4f42f",
+        "observedAt": "2026-11-24T08:32:22Z",
+        "datumAsOf": null,
+        "location": "Midas Software GmbH Base Prospectus 2026 — Redemption Gates and Instant Redemption Capacity",
+        "excerpt": "Where specified, Redemption Gates may cap redemptions per period, with excess requests deferred. ... Instant redemption may be made available by the Issuer but is not guaranteed and depends on the availability of sufficient liquidity. ... The Issuer may source such capacity from external liquidity arrangements",
+        "assertion": "The 2026 Base Prospectus confirms Redemption Gates are deferral caps and that Instant Redemption Capacity is non-guaranteed and dependent on external liquidity availability."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 339,
+      "id": "surface:a6b040b395cddc5c823b583c",
+      "value": "https://www.invesco.com/us/en/institutional/strategies/money-market-and-liquidity/ustb.html"
+    },
+    {
+      "_order": 344,
+      "id": "surface:c78b793e4f24920c9d8ae5d7",
+      "value": "https://www.sec.gov/Archives/edgar/data/1982577/000110465925042142/tm2513524d1_n1a.htm"
+    },
+    {
+      "_order": 353,
+      "id": "surface:9ce8e5e3adb22ab298d28c1e",
+      "value": "https://midas-docs.gitbook.io/midas-docs/tokens/mtbill/independent-reporting.md"
+    },
+    {
+      "_order": 354,
+      "id": "surface:97e0d82e4fd105b919434fe9",
+      "value": "https://midas.app/transparency?token=mtbill"
+    },
+    {
+      "_order": 2661,
+      "id": "surface:eef105109ccb58dad98f96ba",
+      "value": "https://api-prod.midas.app/api/transparency?token=mTBILL"
+    },
+    {
+      "_order": 2662,
+      "id": "surface:98218ebea007e9a881dbba6e",
+      "value": "https://midas-docs.gitbook.io/midas-docs/tokens/mtbill.md"
+    },
+    {
+      "_order": 2784,
+      "id": "surface:3cd696bfb1fd38736ae7f2b1",
+      "value": "https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652"
+    },
+    {
+      "_order": 2912,
+      "id": "surface:dc29d6c9f54045fb31915377",
+      "value": "https://gateway.pinata.cloud/ipfs/QmZTPuoV1fKZ3ej9Fvs58bS3SWJWVP1GZkQQg217xs6NWH"
+    },
+    {
+      "_order": 3817,
+      "id": "surface:9fa457888368458fd6e6fef0",
+      "value": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FUDquVH8yRhSxnVqxp0X4%2F20260714_mTBILL_FT_signed_final.pdf?alt=media&token=bf215cdc-f549-474d-8ca9-5a1810fabeb8"
+    },
+    {
+      "_order": 3818,
+      "id": "surface:a3c6a754e78e7642e918d774",
+      "value": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FkVT2uAi2AipgeMIyZAJe%2FMidas%20Software%20GmbH%20Base%20Prospectus%202026.pdf?alt=media&token=d80ceabb-07a6-4dc4-9020-70ec86b4f42f"
+    }
+  ]
+}

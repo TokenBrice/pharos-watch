@@ -1,0 +1,89 @@
+{
+  "overlays": [
+    {
+      "_order": 285,
+      "assetId": "jpyt-dephaser",
+      "archetype": "cdp",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "DePhaser JPYT documentation (1:1 USD-collateral yen wrapper; USDT/USDC locked and routed to Aave; recalculated-rate redemption; no liquidation)",
+          "url": "https://docs.dephaser.com/"
+        },
+        {
+          "label": "DePhaser money-flow doc: Chainlink rate at mint, collateral supplied to Aave, redemption burns JPYT at the average Lock-In Exchange Rate across active positions",
+          "url": "https://docs.dephaser.com/how-it-works/money-flow"
+        },
+        {
+          "label": "DePhaser Terms of Service (effective 2024-09-12): redemption at recalculated average rate, FX risk on user, termination clause keeps locked-in-position obligations enforceable",
+          "url": "https://docs.dephaser.com/policy/terms-of-service"
+        },
+        {
+          "label": "DePhaser contract source (UsdtDepositManager.sol, Deploy.s.sol): permissionless two-step redemption, operator limited to feeds/fee/cooldown and profit/fee withdrawal, UUPS upgradeable, Chainlink USDT/USD and JPY/USD feeds",
+          "url": "https://github.com/0xDephaser/contracts"
+        },
+        {
+          "label": "SolidProof audit dated 2024-10-16 (Optimism): JPYT 0xc47da4cb..., USDT DepositManager proxy 0x77c1e40f5e7bb19c34d81f986fb13fe655f23cd9, implementation 0xb46aaeeb...",
+          "url": "https://github.com/0xDephaser/contracts/blob/main/audits/SmartContract_Audit_Solidproof_Dephaser.pdf"
+        },
+        {
+          "label": "SolidProof audit dated 2025-09-12 (Optimism + Base): adds UsdcDepositManager.sol; Base USDC DepositManager proxy 0x0eab9d66adb8527cd7c0e7e7c1782580431ec276, implementation 0xf3b4eaaa...",
+          "url": "https://github.com/solidproof/Projects/blob/main/2025/Dephaser/SmartContract_Audit_Solidproof_Dephaser.pdf"
+        },
+        {
+          "label": "Optimism public RPC: eth_call reads of JPYT totalSupply and USDT DepositManager state (totalDepositToken, totalMintedJpy, aToken balance, fee, cooldown, Aave profit) at block 154797593",
+          "url": "https://optimism-rpc.publicnode.com"
+        },
+        {
+          "label": "Base public RPC: eth_call reads of JPYT totalSupply and USDC DepositManager state at block 49202308",
+          "url": "https://base-rpc.publicnode.com"
+        }
+      ],
+      "notes": "2026-07-27 replace of the 2026-07-20 review, upgraded from docs-only to docs + contract-source + on-chain verification. Mechanism (confirmed in source, github.com/0xDephaser/contracts src/UsdtDepositManager.sol): users deposit USDT (Optimism) or USDC (Base); a protocol fee is applied (currently 0 bps on both chains); the collateral is supplied to Aave v3 (Optimism Pool 0x794a61358D6845594F94dc1DB02A252b5b4814aD); JPYT is minted at Chainlink USDT/USD (0xECef79E109e997bCA29c1c0897ec9d7b03647F5E) and JPY/USD (0x536944c3A71FEb7c1E5C66Ee37d1a148d8D8f619) rates. Redemption is permissionless and two-step: requestWithdrawal burns JPYT and withdraws from Aave at the average Lock-In rate (totalMintedJpy/totalDepositToken), executeWithdrawal pays out after cooldownBlocks (10 on both chains); there is no operator approval gate. The OPERATOR role sets price feeds, fee, and cooldown, and can withdraw collected fees and the Aave yield surplus; setPriceFeed accepts any feed address that reports non-zero decimals, and the reported price sizes each mint without a bound; the manager is UUPS-upgradeable by an admin role. ON-CHAIN MEASUREMENT: Optimism block 154,797,593 (2026-07-27T23:12:43Z, optimism-rpc.publicnode.com) - JPYT totalSupply 6,641,129.78 exactly equals totalMintedJpy; totalDepositToken 40,544.29 USDT; aOptUSDT (0x6ab707aca953edaefbc4fd23ba73294241490620) balance of proxy 0x77c1e40f5e7bb19c34d81f986fb13fe655f23cd9 = 44,786.34 USDT, reserves/deposits 1.104628. Base block 49,202,308 (same timestamp, base-rpc.publicnode.com) - supply 992,314.93 exactly equals totalMintedJpy; deposits 6,060.53 USDC; aBasUSDC (0x4e65fe4dba92790696d040ac24aa414708f5c0ab) balance of proxy 0x0eab9d66adb8527cd7c0e7e7c1782580431ec276 = 6,892.20 USDC, reserves/deposits 1.137227. Combined 7,633,444.71 JPYT backed by 46,604.82 USD of deposits plus 5,073.72 USD of accrued Aave yield (aggregate reserves/deposits 1.108867). Average lock-in rates: 163.80 (Optimism) and 163.73 (Base) JPY per USD - redeemers bear USD/JPY drift versus spot, as documented. GRADES: collateralizationParameters limited (1:1-by-USD-value mint rule documented and now verified live on-chain on both chains); structuralRedemption limited (documented and verified two-step redemption at the average rate; fee 0 bps, cooldown 10 blocks); shutdownAndBadDebt limited, NEW this review: redemption is contract-level and permissionless (no operator gate in source; parameters verified on-chain), any reserve shortfall socializes pro-rata through the average-rate redemption pool rather than being recapitalized, and the Terms of Service (effective 2024-09-12) state that outstanding obligations related to locked-in positions remain enforceable upon termination; no unconditional recapitalization or formal wind-down runbook exists, matching the limited mainline for protocols without unconditional recapitalization. backstop left uncurated: the only loss buffer is the emergent Aave yield surplus (getCurrentAaveProfit = 4,242.05 USDT on Optimism and 831.67 USDC on Base at the pinned blocks), which the operator can withdraw at any time (withdrawAaveProfit) and which is not published or committed as a backstop. Both CDP metrics stay not-applicable (fully-reserved 1:1 FX wrapper; no debt positions, no liquidation). No reserve attestation exists for DePhaser; the on-chain reads above are the first pinned verification of the 1:1 backing. SolidProof audits pinned: 2024-10-16 (Optimism) and 2025-09-12 (Optimism + Base), both naming the deployed proxy and implementation addresses. 2026-08-08 completion pass: backstop is explicit unavailable. The only observed surplus is withdrawable Aave yield and no source establishes committed loss-absorption capital, so missing backstop evidence is not converted to a weak grade.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "JPYT is a fully-reserved 1:1 FX wrapper (USD-denominated USDT/USDC reserves back a JPY-denominated liability); there is no over-collateralized debt position and the protocol publishes no CDP collateralization ratio, with USD/JPY FX borne by redeemers via a recalculated redemption rate.",
+          "sourceUrl": "https://docs.dephaser.com/"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "JPYT has no liquidation mechanism or stability pool (a 1:1 reserve wrapper with no over-collateralized positions to liquidate).",
+          "sourceUrl": "https://docs.dephaser.com/"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "No liquidation mechanism exists; JPYT is a 1:1 reserve wrapper with no over-collateralized debt positions to liquidate.",
+          "sourceUrl": "https://docs.dephaser.com/"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "Single collateral route (USDT/USDC locked and routed into Aave); there are no isolated per-collateral branches to assess.",
+          "sourceUrl": "https://docs.dephaser.com/"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "backstop": {
+          "applicability": "unavailable",
+          "rationale": "DePhaser publishes no committed insurance fund, stability pool, junior tranche, or binding recapitalization facility. The verified manager's Aave-yield surplus is withdrawable by the operator and therefore is not an enforceable backstop.",
+          "sourceUrl": "https://github.com/0xDephaser/contracts"
+        }
+      }
+    }
+  ]
+}

@@ -3,12 +3,12 @@
   "name": "Hydrated Dollar",
   "symbol": "HOLLAR",
   "brand": "Hydration",
-  "oneLiner": "HOLLAR is Hydration's overcollateralized dollar stablecoin, minted from DOT, ETH, BTC, and stablecoin collateral on an Aave v3 fork with HSM-anchored peg swaps.",
+  "oneLiner": "HOLLAR is Hydration's dollar, minted mainly against collateral on Aave v3 forks; 1,293,000 HOLLAR from a Treasury write-off has no borrower collateral.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Overcollateralized by DOT, ETH, vDOT, WBTC, tBTC, USDT, USDC, GIGADOT, GIGAETH, GIGAHDX and BIL on the Hydration appchain; built on Aave v3-forked code",
+  "collateral": "DOT, vDOT, ETH, tBTC, USDT, USDC, PRIME, SOL, other listed assets and LP tokens posted by borrowers on Hydration's Aave v3-forked money market, plus staked HDX (GIGAHDX) and BIL in separate markets, and aUSDT or aUSDC in the Stability Module. 1,293,000 HOLLAR from a December 2026 Treasury write-off has no borrower collateral behind it.",
   "pegMechanism": "Overcollateralized CDP with automated partial liquidations per block; peg stabilized by the HOLLAR Stability Module (HSM), which enables direct stablecoin swaps near $1 and deploys received stablecoins into yield strategies",
   "mechanismArchetype": "cdp",
   "implementationLaunchDate": "2025-09-22",
@@ -57,5 +57,19 @@
     }
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",
-  "governanceQuality": "dao-governance"
+  "governanceQuality": "dao-governance",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Part of HOLLAR supply has no collateral after an exploit",
+      "message": "An exploit on December 3, 2026 borrowed apyUSD out of Hydration's money market. Governance wrote off part of the loss by minting 1,293,000 HOLLAR, about 13% of supply, with no borrower collateral behind it.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Hydration referendum 475",
+          "url": "https://hydration.subsquare.io/referenda/475"
+        }
+      ]
+    }
+  ]
 }

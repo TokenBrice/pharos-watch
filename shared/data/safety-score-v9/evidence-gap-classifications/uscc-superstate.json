@@ -1,0 +1,379 @@
+{
+  "entries": [
+    {
+      "_order": 480,
+      "id": "uw-uscc-superstate-553ffbe0bde60ee3",
+      "assetId": "uscc-superstate",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-15T11:01:29Z",
+      "reviewer": "Rev_UsccSuperstate primary-source and pinned-state review",
+      "sourcesRefs": [
+        "source:1ba14f86056b02f685ef2de8"
+      ]
+    },
+    {
+      "_order": 802,
+      "id": "uw-uscc-superstate-dd1a5fda253cd806",
+      "assetId": "uscc-superstate",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fdc45afb487699e7b5f6038b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:01:29Z",
+      "reviewer": "Rev_UsccSuperstate primary-source and pinned-state review",
+      "sourcesRefs": [
+        "source:5dc9b48fd4113bd5bfdeed4f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1221a31e56f021c1e629eb55",
+        "surface:e24a65d0c587ce6b681ba07a",
+        "surface:d7f796bbe7eb8cd0e7936be3",
+        "surface:97347d2ce4b7f3cecfb02d3e",
+        "surface:063d0050e5ab206c667f7249",
+        "surface:bf165a2d37db27430d530a21",
+        "surface:6241dd783474e7b6847e313d"
+      ],
+      "rationale": "The exact liquidityHorizon for the entire captured fund-share position is not published. Public T+1/T+2 ordinary redemption schedules and daily liquidity describe requests, while the latest linked factsheet permits terminating redemptions. None supplies a maximum for full-position realization; no one-day/seven-day bucket is inferred."
+    },
+    {
+      "_order": 803,
+      "id": "uw-uscc-superstate-4305f42e35615461",
+      "assetId": "uscc-superstate",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fdc45afb487699e7b5f6038b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:46:16Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R13)",
+      "sourcesRefs": [
+        "source:f3515cbc1103451c9fe0fbdc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1221a31e56f021c1e629eb55",
+        "surface:e24a65d0c587ce6b681ba07a",
+        "surface:97347d2ce4b7f3cecfb02d3e",
+        "surface:063d0050e5ab206c667f7249",
+        "surface:bf165a2d37db27430d530a21",
+        "surface:6241dd783474e7b6847e313d"
+      ],
+      "rationale": "No maturityDaysMax, fixed expiry or governing perpetual/open-ended clause for the USCC fund-share claim is publicly supplied by the issuer fund page, latest linked factsheet, investor terms or public contract documentation. Offering materials are provided to qualified offerees, not linked publicly. Do not substitute underlying dated futures maturities or write zero."
+    },
+    {
+      "_order": 1015,
+      "id": "uw-uscc-superstate-7b0030be6af7e564",
+      "assetId": "uscc-superstate",
+      "scope": {
+        "componentKey": "control:mint-meta:uscc-superstate:3485da534d980b71b612",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:8e222e8901baf516fc99a1f3",
+        "source:77a45faedcbb7c7cd8d4064f",
+        "source:8d3f430e1bc61e673124ed42"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bc751b0916f5dfa07011d039",
+        "surface:5d2f419fa3a2d85d28f4fcd7",
+        "surface:6241dd783474e7b6847e313d",
+        "surface:d510793f6007d050a8d88776",
+        "surface:1221a31e56f021c1e629eb55"
+      ],
+      "rationale": "keyCustody, independent human control and signing/approval policy of USCC Solana mint authority LEZGws32A591zEyNrnqjdbTxTw9AYg6wbVCCRAvMoHX remain undisclosed. Superstate names Turnkey generically, but neither that page nor public role/audit/terms material binds it to this exact mint key/role. This is C for missing controller binding/policy, not B for Turnkey technology and not absence of all provider disclosures. Do not infer an mpc/hsm attestation or independence; retain typed question."
+    },
+    {
+      "_order": 2139,
+      "id": "uscc-superstate-exit-cost-20261123",
+      "assetId": "uscc-superstate",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:uscc-superstate:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:6aadc39cbaa1fb11d20c3e76",
+        "source:bcfa079b30b0a801371cf9e4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d510793f6007d050a8d88776",
+        "surface:892b855b4ca2a6891d28cdc7",
+        "surface:07f435069c97960b1b463831",
+        "surface:fdbb83ab01b95c92025f1527",
+        "surface:bf165a2d37db27430d530a21",
+        "surface:1221a31e56f021c1e629eb55"
+      ],
+      "rationale": "No all-in per-redemption cost bound is publicly disclosed for the Bitwise USCC offchain-issuer redemption route. Superstate's redemption guide assigns token burn/transfer gas fees and USD bank wire fees to the investor without a ceiling, and the October 31, 2026 USCC factsheet publishes only the 0.95% annual NAV-accrued expense ratio (0.75% management fee plus 0.20% other expenses, subject to change). Binding private Fund Documents are not publicly published."
+    },
+    {
+      "_order": 2140,
+      "id": "uscc-superstate-exit-settlement-20261123",
+      "assetId": "uscc-superstate",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:uscc-superstate:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:2db73d128f59af386dcf5498",
+        "source:9bb8d1eee098c7e3af7f970e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d510793f6007d050a8d88776",
+        "surface:892b855b4ca2a6891d28cdc7",
+        "surface:07f435069c97960b1b463831",
+        "surface:bf165a2d37db27430d530a21",
+        "surface:1221a31e56f021c1e629eb55"
+      ],
+      "rationale": "No unconditional end-to-end settlement completion SLA is publicly disclosed for the Bitwise USCC offchain-issuer redemption route. While Superstate's operational guide describes T+1 delivery before the 5pm ET market-day cutoff (T+2 after), the October 31, 2026 USCC factsheet (footnote †) states that 'The redemption program may be modified or terminated at any time, in which case investors may not be able to redeem shares in the future', and governing private Fund Documents are not publicly available."
+    },
+    {
+      "_order": 2141,
+      "id": "uscc-superstate-exit-capacity-20261123",
+      "assetId": "uscc-superstate",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:uscc-superstate:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:ec4d106a6df76aec994160c1",
+        "source:3fc296c5812035456b7943ac"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d510793f6007d050a8d88776",
+        "surface:892b855b4ca2a6891d28cdc7",
+        "surface:fdbb83ab01b95c92025f1527",
+        "surface:bf165a2d37db27430d530a21",
+        "surface:1221a31e56f021c1e629eb55"
+      ],
+      "rationale": "No funded or executable redemption capacity bound is publicly disclosed for the Bitwise USCC offchain-issuer route. Unlike Invesco USTB (which exposes USTB RedemptionIdle Proxy), USCC has no on-chain redemption liquidity pool, relies on offchainRedeem() against an actively managed crypto-carry portfolio whose October 31, 2026 factsheet states 'The redemption program may be modified or terminated at any time', and publishes no committed daily or immediate redemption facility."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 537,
+      "id": "source:1ba14f86056b02f685ef2de8",
+      "value": {
+        "url": "https://superstate.com/assets/uscc",
+        "observedAt": "2026-10-15T11:01:29Z",
+        "datumAsOf": "2026-10-13",
+        "location": "Holdings table and disclaimer 4: signed futures notional values; positive USDC",
+        "excerpt": "Notional Value is the Quantity multiplied by the Asset's last provided price; Portfolio % is the percentage that each Asset's Notional Value comprises of the overall USCC Assets.",
+        "assertion": "Current public holdings include negative BTC, ETH, SOL and XRP futures notionals and a positive USDC position. These are signed notional exposures, not derivative fair-value reserve assets; ReserveSlice nonnegative weights cannot faithfully encode this book. Retain B for the public composition/reader boundary, without fabricating normalized reserves."
+      }
+    },
+    {
+      "_order": 881,
+      "id": "source:5dc9b48fd4113bd5bfdeed4f",
+      "value": {
+        "url": "https://bitwise-materials.s3.us-east-1.amazonaws.com/public/fact-sheets/Fact-Sheet_USCC_Bitwise-Crypto-Carry-Fund.pdf",
+        "observedAt": "2026-10-15T11:01:29Z",
+        "datumAsOf": "2026-09-30",
+        "location": "September 30, 2026 factsheet p.1 Fund Details, liquidity footnote",
+        "excerpt": "The redemption program may be modified or terminated at any time, in which case investors may not be able to redeem shares in the future.",
+        "assertion": "Daily dealing is disclosed but is not a guaranteed whole-fund-share realization bound."
+      }
+    },
+    {
+      "_order": 882,
+      "id": "source:f3515cbc1103451c9fe0fbdc",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc",
+        "observedAt": "2026-10-04T23:46:16Z",
+        "datumAsOf": null,
+        "location": "Fund information and Documents",
+        "excerpt": "Shares of the fund are issued as USCC tokens on Ethereum, Solana, and Plume, or held in book-entry by Superstate.",
+        "assertion": "The scoped instrument is a fund share; portfolio futures expiries do not establish share maturity."
+      }
+    },
+    {
+      "_order": 1069,
+      "id": "source:8e222e8901baf516fc99a1f3",
+      "value": {
+        "url": "https://docs.superstate.com/investors/security.md",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Private Key Management",
+        "excerpt": "Facilitated by Turnkey. See their documentation",
+        "assertion": "Generic Superstate key-management provider is disclosed; exact USCC Solana mint-authority key/role and independent approval policy are not named."
+      }
+    },
+    {
+      "_order": 1070,
+      "id": "source:77a45faedcbb7c7cd8d4064f",
+      "value": {
+        "url": "https://docs.superstate.com/investors/smart-contracts",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "SVM contracts / Solana Mainnet",
+        "excerpt": "USCC Token 2022",
+        "assertion": "Exact token identity, permissioning and allowlist program design are disclosed, not operational mint-key custody."
+      }
+    },
+    {
+      "_order": 1071,
+      "id": "source:8d3f430e1bc61e673124ed42",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc.md",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Fund documents",
+        "excerpt": "Fund documents and statements are available in the [Investor Portal]",
+        "assertion": "Investor documents are portal-gated; public USCC terms do not bind Turnkey or an approval policy to the identified Solana mint signer."
+      }
+    },
+    {
+      "_order": 3055,
+      "id": "source:6aadc39cbaa1fb11d20c3e76",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/redeem.md",
+        "observedAt": "2026-11-23T23:19:00Z",
+        "datumAsOf": null,
+        "location": "Redeem — Fees section",
+        "excerpt": "Gas fees to burn or transfer tokens, and bank fees on USD wires, are the investor's responsibility.",
+        "assertion": "Superstate's redemption documentation assigns gas and bank wire fees to the investor without publishing a numeric cap or fund-specific redemption fee schedule."
+      }
+    },
+    {
+      "_order": 3056,
+      "id": "source:bcfa079b30b0a801371cf9e4",
+      "value": {
+        "url": "https://bitwise-materials.s3.us-east-1.amazonaws.com/public/fact-sheets/Fact-Sheet_USCC_Bitwise-Crypto-Carry-Fund.pdf",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": "2026-10-31",
+        "location": "Fund Details — Expense Ratio footnote ** (page 1)",
+        "excerpt": "The Expense Ratio includes the Fund's Management Fee of 0.75% and other expenses of 0.20%. Other expenses are based on the Fund's most recent annual report and are subject to change.",
+        "assertion": "The October 31, 2026 USCC factsheet publishes only the annual NAV-accrued expense ratio (0.95%) and discloses no per-redemption fee schedule or all-in redemption cost bound."
+      }
+    },
+    {
+      "_order": 3057,
+      "id": "source:2db73d128f59af386dcf5498",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc.md",
+        "observedAt": "2026-11-23T23:19:00Z",
+        "datumAsOf": null,
+        "location": "Bitwise USCC — Redeeming section",
+        "excerpt": "Proceeds are paid as U.S. Dollars to a bank account, USDC to an Ethereum address, or USDC to a Solana address. Proceeds are delivered T+1 for requests received before 5pm ET, or T+2 after.",
+        "assertion": "Operational investor docs state T+1 before 5pm ET and T+2 after on market days, without publishing binding governing Fund Documents or a calendar-day completion ceiling."
+      }
+    },
+    {
+      "_order": 3058,
+      "id": "source:9bb8d1eee098c7e3af7f970e",
+      "value": {
+        "url": "https://bitwise-materials.s3.us-east-1.amazonaws.com/public/fact-sheets/Fact-Sheet_USCC_Bitwise-Crypto-Carry-Fund.pdf",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": "2026-10-31",
+        "location": "Fund Details — Liquidity footnote † (page 1)",
+        "excerpt": "The redemption program may be modified or terminated at any time, in which case investors may not be able to redeem shares in the future.",
+        "assertion": "The October 31, 2026 USCC factsheet expressly reserves the right to modify or terminate the redemption program at any time, confirming no unconditional end-to-end settlement guarantee is published."
+      }
+    },
+    {
+      "_order": 3059,
+      "id": "source:ec4d106a6df76aec994160c1",
+      "value": {
+        "url": "https://bitwise-materials.s3.us-east-1.amazonaws.com/public/fact-sheets/Fact-Sheet_USCC_Bitwise-Crypto-Carry-Fund.pdf",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": "2026-10-31",
+        "location": "Fund Details — Liquidity footnote † and Top Holdings (page 1)",
+        "excerpt": "The redemption program may be modified or terminated at any time, in which case investors may not be able to redeem shares in the future. ... AUM $179.57 million ... Cash 38,899,933.16 21.66%",
+        "assertion": "Month-end fund holdings and non-GAAP AUM are portfolio snapshots of a discretionary crypto-carry fund whose redemption program may be modified or terminated at any time, not a committed executable redemption capacity bound."
+      }
+    },
+    {
+      "_order": 3060,
+      "id": "source:3fc296c5812035456b7943ac",
+      "value": {
+        "url": "https://docs.superstate.com/investors/smart-contracts.md",
+        "observedAt": "2026-11-23T23:19:00Z",
+        "datumAsOf": null,
+        "location": "EVM contracts — Ethereum Mainnet",
+        "excerpt": "USCC Token Proxy - https://etherscan.io/address/0x14d60e7fdc0d71d8611742720e4c50e7a974020c ... USTB RedemptionIdle Proxy - https://etherscan.io/address/0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf",
+        "assertion": "Superstate publishes an on-chain RedemptionIdle liquidity contract only for USTB, not for USCC; USCC exposes only offchainRedeem() with no published funded redemption buffer."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2235,
+      "id": "surface:97347d2ce4b7f3cecfb02d3e",
+      "value": "https://superstate.com/terms"
+    },
+    {
+      "_order": 2236,
+      "id": "surface:bf165a2d37db27430d530a21",
+      "value": "https://bitwise-materials.s3.us-east-1.amazonaws.com/public/fact-sheets/Fact-Sheet_USCC_Bitwise-Crypto-Carry-Fund.pdf"
+    },
+    {
+      "_order": 2237,
+      "id": "surface:6241dd783474e7b6847e313d",
+      "value": "https://docs.superstate.com/investors/smart-contracts"
+    },
+    {
+      "_order": 2582,
+      "id": "surface:bc751b0916f5dfa07011d039",
+      "value": "https://docs.superstate.com/llms.txt"
+    },
+    {
+      "_order": 2583,
+      "id": "surface:5d2f419fa3a2d85d28f4fcd7",
+      "value": "https://docs.superstate.com/investors/security.md"
+    },
+    {
+      "_order": 3713,
+      "id": "surface:07f435069c97960b1b463831",
+      "value": "https://docs.superstate.com/investors/tokenized-funds/nav-income-and-yield.md"
+    }
+  ]
+}

@@ -41,7 +41,7 @@ export const content: ArchetypeContent = {
     },
     {
       headline: "Redemption queue under stress",
-      body: "Most synthetic-delta-neutral tokens enforce a multi-day redemption cooldown so the protocol can unwind hedges in order. Ethena's sUSDe runs on a 1-to-7-day cooldown that adjusts to the share of backing held in liquid stablecoins versus perpetual positions. In a panic this is precisely when holders want instant exit, and the cooldown is what forces the redemption queue to clear in the order positions can be sold rather than in the order claims arrive.",
+      body: "Most synthetic-delta-neutral tokens enforce a multi-day redemption cooldown so the protocol can unwind hedges in order. Ethena's sUSDe cooldown is set by its admin anywhere from zero to 90 days and has been zero since 26 November 2026, so sUSDe currently redeems for USDe at once. In a panic instant exit is precisely what holders want, and a cooldown, where one is in force, is what makes the redemption queue clear in the order positions can be sold rather than in the order claims arrive.",
     },
   ],
   representativeCoins: [
@@ -59,7 +59,7 @@ export const content: ArchetypeContent = {
     },
     {
       coinId: "ftusd-flying-tulip",
-      note: "Borrow-and-stake example. Stablecoin collateral is lent on Ethereum and Sonic, native assets are borrowed and staked into matched exposure, ftUSD remains non-yielding, and sftUSD is the opt-in yield wrapper. Flying Tulip indexes the feed, while the underlying reserve balances are publicly verifiable on-chain.",
+      note: "Borrow-and-stake example. Stablecoin collateral is lent on Ethereum, Sonic and BNB Smart Chain, native assets are borrowed and staked into matched exposure, ftUSD remains non-yielding, and sftUSD is the opt-in yield wrapper. Flying Tulip indexes the feed, while the underlying reserve balances are publicly verifiable on-chain.",
     },
     {
       coinId: "usr-resolv",
@@ -149,7 +149,7 @@ export const content: ArchetypeContent = {
       name: "Stream Finance xUSD",
       date: "2025-11",
       obituary:
-        "Yield-bearing synthetic dollar that collapsed when an external fund manager disclosed a $93M loss. xUSD plunged from $1 to $0.26, freezing ~$160M in user deposits, and the same loss propagated to deUSD and Stables Labs USDX. A single off-chain counterparty took three coins down at once.",
+        "Yield-bearing synthetic dollar that collapsed when an external fund manager disclosed a $93M loss. xUSD fell from about $1.26 to an initial 24-hour low near $0.26 and about $0.24 by November 5, freezing ~$160M in user deposits, and the same loss propagated to deUSD and Stables Labs USDX. A single off-chain counterparty took three coins down at once.",
       coinId: "xusd-stream-finance-xusd-2025-11",
     },
     {

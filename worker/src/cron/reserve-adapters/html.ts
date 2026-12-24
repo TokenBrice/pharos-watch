@@ -154,3 +154,22 @@ export function extractEscapedJsonValueAfterKey(
 
   throw htmlParseError(adapterName, `unterminated ${key}`);
 }
+
+export function decodeUrlish(value: string): string {
+  // Webflow may encode an already encoded upload filename. Decode only the
+  // text used for classification/date discovery; preserve the exact href.
+  for (let pass = 0; pass < 2; pass++) {
+    try {
+      const decoded = decodeURIComponent(value);
+      if (decoded === value) break;
+      value = decoded;
+    } catch {
+      break;
+    }
+  }
+  return value;
+}
+
+export function decodedAnchorLabel(href: string, text: string): string {
+  return `${decodeUrlish(href)} ${decodeUrlish(text)}`;
+}

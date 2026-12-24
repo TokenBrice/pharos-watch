@@ -28,8 +28,8 @@
         "url": "https://github.com/ethereum-optimism/optimism/blob/develop/packages/contracts-bedrock/src/universal/StandardBridge.sol"
       },
       {
-        "label": "Base L2 Standard Bridge v1.1.0 verified implementation",
-        "url": "https://base.blockscout.com/address/0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010"
+        "label": "Base L2 Standard Bridge v1.13.0 verified implementation",
+        "url": "https://base.blockscout.com/address/0xff312c3496f0848cd94d71dc06c434d487a46a10"
       },
       {
         "label": "OP Mainnet L2 Standard Bridge v1.13.2 verified implementation",
@@ -326,10 +326,10 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "REMOTE_TOKEN() = Ethereum sDAI 0x83f20f44975d03b1b09e64809b757c47f942beea",
-          "pausersAdminsUpgraders": "L2StandardBridge EIP-1967 implementation = 0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010; corrected admin slot = ProxyAdmin 0x4200000000000000000000000000000000000018, whose owner() = 0x8cc51c3008b3f03fe483b28b8db90e19cf076a6d. Ultimate owner controls and bridge pause state were not established."
+          "pausersAdminsUpgraders": "L2StandardBridge EIP-1967 implementation = 0xff312c3496f0848cd94d71dc06c434d487a46a10 (verified version 1.13.0, upgraded 2026-11-04 at block 53508490); admin slot = ProxyAdmin 0x4200000000000000000000000000000000000018, whose owner() = 0x8cc51c3008b3f03fe483b28b8db90e19cf076a6d, the L1-to-L2 alias of the 2-of-2 Ethereum Safe 0x7bb41c3008b3f03fe483b28b8db90e19cf07595c. paused() returns false and the bridge source has no pause switch."
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 52024123,
+        "observedAt": "2026-12-23",
+        "observedBlock": 74123160,
         "sources": [
           {
             "label": "Base sDAI matched source",
@@ -340,7 +340,7 @@
             "url": "https://docs.base.org/base-chain/specs/protocol/bridging/bridges"
           }
         ],
-        "evidence": "Pinned Base block 52024123: token BRIDGE() is the L2StandardBridge predeploy and REMOTE_TOKEN() is Ethereum sDAI. The token's EIP-1967 implementation, corrected admin, and beacon slots are zero, while its bridge is an upgradeable proxy. Rechecked matched OptimismMintableERC20 source on 2026-10-03: mint(address,uint256) is onlyBridge and forwards the entire arbitrary amount to inherited ERC20 _mint, with no numeric cap or cap setter. The cap is unbounded, not an unidentified fixed limit; no capDescription/canRaiseCap bound is authored. At Base block 52139192 BRIDGE and REMOTE_TOKEN were re-read unchanged. No Safe threshold, key custody, timelock, or pause protection is asserted."
+        "evidence": "Pinned Base block 52024123: token BRIDGE() is the L2StandardBridge predeploy and REMOTE_TOKEN() is Ethereum sDAI. The token's EIP-1967 implementation, corrected admin, and beacon slots are zero, while its bridge is an upgradeable proxy. Rechecked matched OptimismMintableERC20 source on 2026-10-03: mint(address,uint256) is onlyBridge and forwards the entire arbitrary amount to inherited ERC20 _mint, with no numeric cap or cap setter. The cap is unbounded, not an unidentified fixed limit; no capDescription/canRaiseCap bound is authored. At Base block 52139192 BRIDGE and REMOTE_TOKEN were re-read unchanged. No Safe threshold, key custody, timelock, or pause protection is asserted. At Base block 74123160 on 2026-12-23, BRIDGE and REMOTE_TOKEN were unchanged."
       },
       {
         "id": "optimism-standard-bridge",

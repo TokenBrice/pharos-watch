@@ -1,0 +1,57 @@
+{
+  "overlays": [
+    {
+      "_order": 382,
+      "assetId": "sparkusdc-spark",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Morpho exact vault portfolio and control API, accessed 2026-10-02",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Verified exact vault deployment and source",
+          "url": "https://base.blockscout.com/api/v2/smart-contracts/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a"
+        },
+        {
+          "label": "Credential-free RPC endpoint; pinned read in review notes",
+          "url": "https://base-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Morpho vault framework and holder exit mechanics",
+          "url": "https://docs.morpho.org/curate/tutorials-v1/vault-creation/"
+        },
+        {
+          "label": "Morpho V1.1 exact last-exiter loss treatment and voluntary asset-injection procedure; reviewed 2026-10-07",
+          "url": "https://docs.morpho.org/curate/tutorials-v1/bad-debt/"
+        },
+        {
+          "label": "Base block 52630636, 2026-10-15T07:50:19Z: full queue, accounting, runtime and ordinary holder exit",
+          "url": "https://api-base-mainnet-archive.n.dwellir.com"
+        }
+      ],
+      "notes": "Reviewed Base block 52630636 (2026-10-15T07:50:19Z; hash 0xd29b0a40afb66cf6503e9627bbb4546f867c64172fb6f01822879425dc73b8a5): totalSupply=439882075988993114685529010 (18 decimals), totalAssets=476165762076098 (6-decimal USDC), convertToAssets(10^18)=1082485, lostAssets=0. Full three-market supply/withdraw queues retain cbBTC, WETH and zero-collateral branches; only cbBTC contributes nonzero accounted asset units. All local positions have zero borrowing and posted collateral. The 49154985 donated idle USDC base units are excluded by native totalAssets and ordinary market withdrawals, correcting the previous reserve-denominator wording. Ordinary one-share redemption from an actual holder returns 1082485 USDC base units in eth_call without overrides or broadcast. Limited holderClaim rests on exact immutable withdrawal code and that scoped executable claim, not a whole-supply stressed exit. Limited liabilityConservation is reproducible operational accounting, not independent financial assurance. Limited positionCustody identifies immediate onchain contracts, not legal priority or ultimate custodian guarantees. Allocation/encumbrance remains unavailable: complete competing creditor and enforceable legal rights are not established. Limited defaultRecovery retains the exact adverse V1.1 last-exiter procedure: _accruedFeeAndAssets adds lostAssets to totalAssets, so a realized loss need not reduce the reported share price; last depositors can bear the shortfall absent voluntary injection on behalf of address(1). No funded backstop, enforceable priority, actual current loss or guaranteed recovery is asserted. Empty native-family metrics and all component quality labels are unchanged.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed code and current accounting inventory do not establish enforceable allocation, all competing creditor claims or independently reconciled encumbrance and insolvency priority.",
+          "sourceUrl": "https://api.morpho.org/graphql"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

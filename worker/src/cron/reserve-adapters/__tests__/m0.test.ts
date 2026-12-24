@@ -12,7 +12,15 @@ import type { OnchainLogEntry } from "../onchain";
 import { adaptM0Collateral, adaptM0OnchainCollateral } from "../m0";
 import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
-import { expectWarningEffect, expectWarnings, installAdapterNetwork, runAdapter, runAdapterWithFakeTimers } from "./reserve-adapter.test-support";
+import {
+  adapterFixture,
+  expectedSlice,
+  expectWarningEffect,
+  expectWarnings,
+  installAdapterNetwork,
+  runAdapter,
+  runAdapterWithFakeTimers,
+} from "./reserve-adapter.test-support";
 
 // The CollateralUpdated scan is the only M0 on-chain fallback step the adapter
 // harness cannot answer (it routes eth_call/block methods only), so it is
@@ -56,23 +64,10 @@ describe("adaptM0Collateral", () => {
     const ctusd = { ...ctusdCoin, reserves: ctusdReserves.reserves } as unknown as StablecoinMeta;
     const usdat = { ...usdatCoin, reserves: usdatReserves.reserves } as unknown as StablecoinMeta;
 
-    expect(ctusd?.reserves).toEqual([
-      expect.objectContaining({
-        name: "M token held by Citrea USD",
-        pct: 100,
-        coinId: "m-m0",
-        depType: "wrapper",
-      }),
-    ]);
-    expect(ctusd?.liveReservesConfig).toMatchObject({
-      adapter: "m0-wrapper-underlying",
-      breakerScope: "ctusd-citrea",
-      params: {
-        mode: "m-extension",
-        expectedMTokenAddress: "0x866A2BF4E572CbcF37D5071A7a58503Bfb36be1b",
-        expectedSwapFacilityAddress: "0xB6807116b3B1B321a390594e31ECD6e0076f6278",
-      },
-    });
+    // ctUSD left M in its December 10, 2026 upgrade: no M slice and no live M read.
+    expect(ctusd?.reserves).toMatchObject([{ unclassifiedResidual: true, pct: 100 }]);
+    expect(ctusd?.reserves?.[0]?.coinId).toBeUndefined();
+    expect(ctusd?.liveReservesConfig).toBeUndefined();
 
     expect(usdat?.reserves).toMatchObject([
       { coinId: "pyusd-paypal", pct: 0, depType: "collateral", intermediary: { label: "MoonPay PYUSDx" } },
@@ -188,21 +183,20 @@ describe("adaptM0Collateral", () => {
 });
 
 describe("fetchM0Reserves", () => {
+  const runM0 = adapterFixture("m0", "m-m0");
+
   it.each(["usdn-noble", "xo-exodus", "usdk-kast"])(
     "rejects gateway collateral as local backing for %s before fetching",
     async (id) => {
       const network = installAdapterNetwork({});
-      await expect(runAdapter("m0", "m-m0", {
-        coin: { id }, network, ctx: { m0ApiKey: "test-key" },
-      })).rejects.toThrow("extension backing requires its own wrapper observation");
+      await expect(runM0(network, { coin: { id }, ctx: { m0ApiKey: "test-key" } })).rejects.toThrow("extension backing requires its own wrapper observation");
       expect(network.requests).toEqual([]);
       expect(getReserveAdapter("m0")?.sharedSourceMode).toBe("none");
     },
   );
 
   it("fetches the keyed GraphQL payload through the shared network harness", async () => {
-    const { result, network } = await runAdapter("m0", "m-m0", {
-      network: {
+    const { result, network } = await runM0({
         json: {
           "https://protocol-api.m0.org/graphql": async (request: Request) => {
             expect(request.method).toBe("POST");
@@ -217,29 +211,17 @@ describe("fetchM0Reserves", () => {
             return SAMPLE_PAYLOAD;
           },
         },
-      },
-      ctx: { m0ApiKey: "test-key" },
-      nowSec: 1_787_171_387 + 3_600,
-    });
+      }, { ctx: { m0ApiKey: "test-key" }, nowSec: 1_787_171_387 + 3_600 });
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "m0:eligible-collateral",
-        name: "U.S. Treasury bills & cash (M0 eligible collateral)",
-        pct: 100,
-        risk: "very-low",
-      },
+      expectedSlice("m0:eligible-collateral", "U.S. Treasury bills & cash (M0 eligible collateral)", 100, "very-low"),
     ]);
     expect(network.requests).toEqual([{ url: "https://protocol-api.m0.org/graphql", method: "POST" }]);
   });
 
   it("fails closed before fetching when M0_API_KEY is not configured", async () => {
     for (const m0ApiKey of [undefined, "   "]) {
-      await expect(runAdapter("m0", "m-m0", {
-        network: { json: { "https://protocol-api.m0.org/graphql": SAMPLE_PAYLOAD } },
-        ctx: { m0ApiKey },
-        nowSec: 1_787_171_387 + 3_600,
-      })).rejects.toThrow(/M0_API_KEY not configured/);
+      await expect(runM0({ json: { "https://protocol-api.m0.org/graphql": SAMPLE_PAYLOAD } }, { ctx: { m0ApiKey }, nowSec: 1_787_171_387 + 3_600 })).rejects.toThrow(/M0_API_KEY not configured/);
     }
   });
 });
@@ -327,12 +309,7 @@ describe("adaptM0OnchainCollateral", () => {
     const result = adaptM0OnchainCollateral(observation);
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "m0:eligible-collateral",
-        name: "U.S. Treasury bills & cash (M0 eligible collateral)",
-        pct: 100,
-        risk: "very-low",
-      },
+      expectedSlice("m0:eligible-collateral", "U.S. Treasury bills & cash (M0 eligible collateral)", 100, "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
@@ -426,12 +403,7 @@ describe("fetchM0Reserves on-chain fallback", () => {
     expectWarnings(result, [code]);
     expectWarningEffect(result, code, unavailable ? "degraded" : "info");
     expect(result.slices).toEqual([
-      {
-        sourceKey: "m0:eligible-collateral",
-        name: "U.S. Treasury bills & cash (M0 eligible collateral)",
-        pct: 100,
-        risk: "very-low",
-      },
+      expectedSlice("m0:eligible-collateral", "U.S. Treasury bills & cash (M0 eligible collateral)", 100, "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",

@@ -3,8 +3,7 @@ import {
   type LiveReserveAdapterParamsByKey,
 } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -19,7 +18,7 @@ import {
 } from "../../lib/evm-rpc";
 import { encodeAddressCallData, encodeUint256, BALANCE_OF_SELECTOR, DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import {
   addressObservation,
   boolObservation,
@@ -27,10 +26,10 @@ import {
   rawObservation,
   uint256Observation,
   type EvmObservationTransportCall,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import { compositionPctFromRaw, normalizeSlices, decimalNumberFromBigInt } from "./slice-math";
 import { reserveDegradedWarning, reserveInfoWarning } from "./warnings";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 
 const ADAPTER_KEY = "xdai-bridge";
 const ETHEREUM_CHAIN = "ethereum";
@@ -582,20 +581,11 @@ function adaptXdaiBridgeResponse(
   };
 }
 
-function readParams(config: LiveReservesConfig): XdaiBridgeParams {
-  return parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
-}
-
-export async function fetchXdaiBridgeReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchXdaiBridgeReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   if (config.inputs.primary.kind !== "onchain-evm") {
     throw new Error(`${ADAPTER_KEY} adapter requires an onchain-evm primary input`);
   }
-  const params = readParams(config);
+  const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
   const deadlineMs = Date.now() + DEFAULTS.attemptBudgetMs;
   const [ethereumAnchor, gnosisAnchor] = await Promise.all([
@@ -702,4 +692,4 @@ export async function fetchXdaiBridgeReserves(
     recheckBlockHash(GNOSIS_CHAIN, gnosisBlock, params, signal, ctx, deadlineMs),
   ]);
   return adaptXdaiBridgeResponse(observation, params);
-}
+};

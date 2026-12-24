@@ -46,7 +46,7 @@ export async function setSubscriberSnooze(
   db: D1Database,
   chatId: string,
   username: string | null,
-  untilSec: number,
+  untilSec: number | null,
   options: TelegramOperationBatchOptions = {},
 ): Promise<void> {
   const { sql, binds } = buildSubscriberUpsert({
@@ -142,15 +142,5 @@ export async function clearAlertSnooze(
   username: string | null,
   options: TelegramOperationBatchOptions = {},
 ): Promise<void> {
-  const { sql, binds } = buildSubscriberUpsert({
-    kind: "preference",
-    chatId,
-    username,
-    nowSec: unixNow(),
-    alertSnoozeUntilTs: null,
-  });
-  await executeAtomicBatch(
-    db,
-    appendTelegramOperationStatements([db.prepare(sql).bind(...binds)], options),
-  );
+  await setSubscriberSnooze(db, chatId, username, null, options);
 }

@@ -1,3 +1,5 @@
+import { subgraphGatewayUrl, SubgraphPageSchema } from "./subgraph-helpers";
+import { parseStrictFiniteDecimal } from "./direct-api-json";
 import { z } from "zod";
 import { chunkArray } from "@shared/lib/collections";
 import { logWorkerEventArgs } from "../../lib/structured-log";
@@ -5,7 +7,8 @@ import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
 import { USER_AGENT } from "../../lib/constants";
-import { makeDexApiFetchResult, type DexApiPool } from "../../lib/dex-api-common";
+import type { DexApiPool } from "../../lib/dex-api-types";
+import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { classifyClPoolType } from "./direct-source-helpers";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
@@ -44,30 +47,15 @@ export function buildPancakePageSkips(cursor: string | null): number[] {
   ];
 }
 
-type V3Pool = {
-  id: string;
-  feeTier: string;
-  totalValueLockedUSD: string;
-  totalValueLockedToken0: string;
-  totalValueLockedToken1: string;
-  token0Price: string;
-  token1Price: string;
-  token0: { id: string; symbol: string; decimals: unknown };
-  token1: { id: string; symbol: string; decimals: unknown };
-};
-
-type PoolHourData = {
-  periodStartUnix: number;
-  volumeUSD: string;
-  pool: { id: string };
-};
-
-// Only the collection must be an array: pool scalars are decoded leniently
-// below (parseFloat skips, parseTokenDecimals defaults), never page-fatal.
-const PoolsDataSchema = z.object({ pools: z.custom<V3Pool[]>((value) => Array.isArray(value)).optional() });
-const PoolHourDataPageSchema = z.object({
-  poolHourDatas: z.custom<PoolHourData[]>((value) => Array.isArray(value)).optional(),
+const TokenSchema = z.object({ id: z.string(), symbol: z.string(), decimals: z.unknown().optional() });
+const PoolSchema = z.object({
+  id: z.string().min(1), token0: TokenSchema, token1: TokenSchema,
+  feeTier: z.unknown().optional(), totalValueLockedUSD: z.unknown().optional(), totalValueLockedToken0: z.unknown().optional(),
+  totalValueLockedToken1: z.unknown().optional(), token1Price: z.unknown().optional(),
 });
+const PoolsDataSchema = z.object({ pools: z.array(z.unknown()) });
+const PoolHourDataPageSchema = z.object({ poolHourDatas: z.array(z.unknown()) });
+const HourSchema = z.object({ pool: z.object({ id: z.string() }), periodStartUnix: z.number(), volumeUSD: z.unknown().optional() });
 
 function parseTokenDecimals(value: unknown): number {
   if (typeof value === "string" && value.trim() === "") return 18;
@@ -125,13 +113,6 @@ function summarizeBodySnippet(body: string): string {
     .slice(0, 120);
 }
 
-// `data` stays opaque because each caller's `dataSchema` is its own page decoder;
-// `errors[].message` is the only envelope field this reader dereferences.
-const SubgraphEnvelopeSchema = z.object({
-  data: z.unknown().optional(),
-  errors: z.array(z.object({ message: z.string().nullable().optional() })).nullable().optional(),
-});
-
 function describeSchemaFailure(error: z.ZodError): string {
   const issue = error.issues[0];
   return `${issue?.path.join(".") || "root"}: ${issue?.message}`;
@@ -178,7 +159,7 @@ async function fetchSubgraphJson<T>(
     );
   }
 
-  const envelope = SubgraphEnvelopeSchema.safeParse(body);
+  const envelope = SubgraphPageSchema.safeParse(body);
   if (!envelope.success) throw new Error(`malformed-response: ${describeSchemaFailure(envelope.error)}`);
   const json = envelope.data;
   if (json.errors?.length) {
@@ -216,7 +197,7 @@ export async function fetchPancakeSwapPools(
 
   for (const { chain, subgraphId } of Object.values(PANCAKESWAP_V3_SUBGRAPHS)) {
     throwIfAborted(signal);
-    const subgraphUrl = `https://gateway.thegraph.com/api/${graphApiKey}/subgraphs/id/${subgraphId}`;
+    const subgraphUrl = subgraphGatewayUrl(graphApiKey, subgraphId);
     const sourceKey = `pancakeswap-v3:${chain}`;
     const nowSec = Math.floor(Date.now() / 1000);
     const paginationState = await readDexSourcePaginationState(db, sourceKey);
@@ -237,8 +218,12 @@ export async function fetchPancakeSwapPools(
         if (!Array.isArray(data.pools)) throw new Error("malformed-response: pools must be an array");
         chainPagesFetched++;
         pagesFetched++;
-        const pagePools = data.pools;
-        if (pagePools.length === 0) {
+        const pagePools = data.pools.flatMap((row) => {
+          const parsed = PoolSchema.safeParse(row);
+          return parsed.success ? [parsed.data] : [];
+        });
+        if (pagePools.length !== data.pools.length) warnings.push(`${chain} page ${displayPage} skipped malformed pools`);
+        if (data.pools.length === 0) {
           cycleCompleted = true;
           nextCursor = PAGE_SIZE;
           break;
@@ -266,9 +251,21 @@ export async function fetchPancakeSwapPools(
             }
 
             const malformedPoolIds = new Set<string>();
-            for (const row of hourData.poolHourDatas) {
+            const requested = new Set(poolIdBatch.map((id) => id.toLowerCase()));
+            const seenHours = new Set<string>();
+            for (const raw of hourData.poolHourDatas) {
+              const parsed = HourSchema.safeParse(raw);
+              if (!parsed.success) {
+                for (const id of requested) malformedPoolIds.add(id);
+                continue;
+              }
+              const row = parsed.data;
               const poolId = row.pool.id.toLowerCase();
-              const volume = parseFloat(row.volumeUSD);
+              if (!requested.has(poolId)) continue;
+              const key = `${poolId}:${row.periodStartUnix}`;
+              if (seenHours.has(key)) continue;
+              seenHours.add(key);
+              const volume = parseStrictFiniteDecimal(row.volumeUSD) ?? NaN;
               if (
                 !Number.isFinite(volume) || volume < 0 ||
                 row.periodStartUnix % HOUR_SECONDS !== 0 ||
@@ -308,15 +305,15 @@ export async function fetchPancakeSwapPools(
         }
 
         for (const pool of pagePools) {
-          const tvlUsd = parseFloat(pool.totalValueLockedUSD);
+          const tvlUsd = parseStrictFiniteDecimal(pool.totalValueLockedUSD) ?? NaN;
           if (!Number.isFinite(tvlUsd) || tvlUsd <= 0) continue;
 
-          const feeTier = parseInt(pool.feeTier, 10);
+          const feeTier = parseStrictFiniteDecimal(pool.feeTier) ?? NaN;
           const feeBps = Number.isFinite(feeTier) && feeTier > 0 ? feeTier / 100 : null;
-          const reserve0 = parseFloat(pool.totalValueLockedToken0);
-          const reserve1 = parseFloat(pool.totalValueLockedToken1);
+          const reserve0 = parseStrictFiniteDecimal(pool.totalValueLockedToken0) ?? NaN;
+          const reserve1 = parseStrictFiniteDecimal(pool.totalValueLockedToken1) ?? NaN;
           // DexApiPool.price is token1 per token0 — the ratio the subgraph publishes as token1Price.
-          const token0PerToken1Price = parseFloat(pool.token1Price);
+          const token0PerToken1Price = parseStrictFiniteDecimal(pool.token1Price) ?? NaN;
           const volumeObserved = volumeObservedPoolIds.has(pool.id.toLowerCase());
 
           pools.push({
@@ -349,7 +346,7 @@ export async function fetchPancakeSwapPools(
           });
         }
 
-        if (pagePools.length < PAGE_SIZE) {
+        if (data.pools.length < PAGE_SIZE) {
           cycleCompleted = true;
           nextCursor = PAGE_SIZE;
           break;

@@ -89,6 +89,7 @@ export interface ScheduledSlotHealthSummary {
   queryFailed: boolean;
 }
 
+const SEVERITY_RANK = { info: 0, warning: 1, error: 2 } as const;
 const CRON_HISTORY_ROWS_PER_JOB = 10;
 // Upper bound on one attempt's duration (scheduled invocations stop well within an hour).
 const CRON_OUTPUT_LOOKBACK_DURATION_SLACK_SEC = 3_600;
@@ -809,9 +810,8 @@ export async function loadCronHealth(
       : isCorroboration ? ["sync-stablecoins"] : [];
     for (const job of jobs) {
       const previous = latestEventByJob.get(job);
-      const severityRank = { info: 0, warning: 1, error: 2 };
       if (!previous || previous.recordedAt < event.recordedAt
-        || (previous.recordedAt === event.recordedAt && severityRank[event.severity] > severityRank[previous.severity])) {
+        || (previous.recordedAt === event.recordedAt && SEVERITY_RANK[event.severity] > SEVERITY_RANK[previous.severity])) {
         latestEventByJob.set(job, event);
       }
     }

@@ -1,9 +1,6 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import {
-  DIRECT_API_POOL_MIN_TVL_USD,
-  makeDexApiFetchResult,
-  type DexApiPool,
-} from "../../lib/dex-api-common";
+import type { DexApiPool } from "../../lib/dex-api-types";
+import { DIRECT_API_POOL_MIN_TVL_USD, makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { rethrowIfAborted, sleepWithSignal } from "../../lib/abort";
 import { USER_AGENT } from "../../lib/constants";
 import {
@@ -15,7 +12,7 @@ import { resolveRateLimitDelayMs } from "../../lib/fetch-retry";
 import {
   buildDirectApiRequestSignal,
 } from "./direct-api-policy";
-import { isDexApiRecord } from "./direct-api-json";
+import { isDexApiRecord, parseStrictFiniteDecimal } from "./direct-api-json";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
   readDexSourcePaginationState,
@@ -204,7 +201,7 @@ export async function fetchOrcaPools(signal?: AbortSignal, db?: D1Database): Pro
     }
 
     successfulPages++;
-    if (json.data.length === 0) {
+    if (json.data.length === 0 && !getOrcaNextCursor(json.meta)) {
       cycleCompleted = true;
       resumeCursor = page === 1 ? null : refreshedHeadCursor;
       break;
@@ -222,12 +219,12 @@ export async function fetchOrcaPools(signal?: AbortSignal, db?: D1Database): Pro
       }
 
       const pool = rawPool;
-      const tvlUsd = parseFloat(pool.tvlUsdc);
-      const price = parseFloat(pool.price);
+      const tvlUsd = parseStrictFiniteDecimal(pool.tvlUsdc) ?? NaN;
+      const price = parseStrictFiniteDecimal(pool.price) ?? NaN;
       const volumeText = pool.stats?.["24h"]?.volume;
-      const volume = volumeText == null ? Number.NaN : parseFloat(volumeText);
-      const balA = parseFloat(pool.tokenBalanceA);
-      const balB = parseFloat(pool.tokenBalanceB);
+      const volume = parseStrictFiniteDecimal(volumeText) ?? NaN;
+      const balA = parseStrictFiniteDecimal(pool.tokenBalanceA) ?? NaN;
+      const balB = parseStrictFiniteDecimal(pool.tokenBalanceB) ?? NaN;
       const decimalsValid = Number.isInteger(pool.tokenA.decimals) &&
         pool.tokenA.decimals >= 0 && pool.tokenA.decimals <= 255 &&
         Number.isInteger(pool.tokenB.decimals) &&

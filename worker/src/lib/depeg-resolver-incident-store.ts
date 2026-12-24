@@ -8,7 +8,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { DDR_INELIGIBLE_AUDIT_VERDICTS } from "@shared/types/depeg-audit";
 import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
 import { auditVerdictNotInSql } from "./depeg-audit";
-import { DDR_PUBLIC_PREDICTION_DELAY_SEC, DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC, DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/depeg-resolver";
 import { stableJsonStringifyV1 } from "@shared/lib/depeg-resolver/hash";
 import { executeAtomicBatch, runChunkedInRead } from "./db";
 import {
@@ -251,7 +251,7 @@ function optionEffectiveAt(options: EnsureCanonicalIncidentsOptions): number {
 }
 
 function optionPolicyDelaySec(options?: { policyDelaySec?: number }): number {
-  return options?.policyDelaySec ?? DDR_PUBLIC_PREDICTION_DELAY_SEC;
+  return options?.policyDelaySec ?? DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC;
 }
 
 function optionLimit(options?: { limit?: number }): number | null {
@@ -418,7 +418,7 @@ function buildFreshIncident(args: {
 
 function mapIncidentRow(
   row: IncidentRow,
-  policyDelaySec = DDR_PUBLIC_PREDICTION_DELAY_SEC,
+  policyDelaySec = DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC,
   superseding?: DdrCanonicalIncident,
 ): DdrCanonicalIncident {
   const policyMembership =
@@ -493,7 +493,7 @@ function mapIncidentRow(
 async function loadIncidentsByEventIds(
   db: D1Database,
   eventIds: number[],
-  policyDelaySec = DDR_PUBLIC_PREDICTION_DELAY_SEC,
+  policyDelaySec = DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC,
 ): Promise<Map<number, DdrCanonicalIncident>> {
   const linked = new Map<number, DdrCanonicalIncident>();
   const rows = await runChunkedInRead(
@@ -1098,9 +1098,12 @@ export async function ensureCanonicalIncidents(
       identityByEventId.set(event.eventId, { sourceFingerprint, incidentKey });
     }),
   );
+  // The PK is incident_key regardless of state, so a closed-pre-lock or
+  // superseded row collides just as hard as an active one (V03-B01).
   const collidingKeys = new Set(
     (await loadCanonicalIncidents(db, {
       incidentKeys: [...identityByEventId.values()].map((identity) => identity.incidentKey),
+      includeSuperseded: true,
     })).map((incident) => incident.incidentKey),
   );
 
@@ -1179,7 +1182,7 @@ export async function loadCanonicalIncidents(
   filters: LoadCanonicalIncidentsFilters = {},
 ): Promise<DdrCanonicalIncident[]> {
   const policyDelaySec = optionPolicyDelaySec(filters);
-  if (filters.eventIds && filters.eventIds.length > 0) {
+  if (filters.eventIds) {
     return [...(await loadIncidentsByEventIds(db, filters.eventIds, policyDelaySec)).values()];
   }
 

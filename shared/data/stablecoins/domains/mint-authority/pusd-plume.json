@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "pUSD's Ethereum and Plume BoringVaults share a 3-of-6 Safe owner and RolesAuthority. The current authorized enter callers on both chains are the collateral-bound LayerZero Teller 0x16424e… and NestVaultOFT 0xf6aada…. The issuer-documented predicate proxy 0x6104fe… forwards deposits to the Teller; the former 0x41bdb4… label identified an unrelated Executor proxy. The Safe can call enter with zero assets, replace authorized callers, and upgrade the Nest native-deposit implementation without a timelock; bridge-credit powers are reviewed separately.",
+    "summary": "pUSD's Ethereum and Plume BoringVaults share a 3-of-6 Safe owner and RolesAuthority. On Ethereum the authorized enter callers are the collateral-bound LayerZero Teller 0x16424e… and NestVaultOFT 0xf6aada…. On Plume NestVaultOFT 0xf6aada… is authorized, while the Teller is paused and no longer allowed to call enter (read 2026-12-23). The issuer-documented predicate proxy 0x6104fe… forwards deposits to the Teller; the former 0x41bdb4… label identified an unrelated Executor proxy. The Safe can call enter with zero assets, replace authorized callers, and upgrade the Nest native-deposit implementation without a timelock; bridge-credit powers are reviewed separately.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -59,8 +59,8 @@
           "The same Safe owns RolesAuthority and can change enter permissions immediately on both native deployments.",
           "The Safe owns ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da on both chains and can replace NestVaultOFT's native-deposit mint logic without a timelock."
         ],
-        "observedAt": "2026-10-29",
-        "observedBlock": 26300200,
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691912,
         "failureDomainKeys": [
           "ethereum:0xa08a0dc480bd60d1d56c8eec6c722125eafea982",
           "plume:0xa08a0dc480bd60d1d56c8eec6c722125eafea982"
@@ -70,29 +70,33 @@
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
-            "0x66a0c12a7bf3dd40dda33cd43beb553d2d7fbf7f",
-            "0x98be74d3d5604904d0686eef9b4267f681f9520a",
-            "0xcef3d04f13a6c1a7614657641ab574c2d29d4cc6",
-            "0x4e1d7121544a586b0a1c35d7e196b0dd9ba7f572",
-            "0x0fcabe7b2410d31d9516ac27d2992f040a1b29a9",
-            "0x6d303f4e0e3406c397855551a006c8b33d4f3240"
+            "0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3",
+            "0x635123a42549896177612eaa6f8218f752b03783",
+            "0x8583383122c98985d50a49ddb8dd1e550ac49631",
+            "0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4",
+            "0xe57f85ddf8923ebf787d09e4d20968d266731199",
+            "0xeb74798214b99fc36c065238cb4d8555c5fb3f89"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x017062a1de2fe6b99be3d9d37841fed19f573804",
           "version": "GnosisSafeL2 (masterCopy=0xfb1bffc9d739b8d520daf37df666da4c687191ea)",
-          "observedBlock": 26300200,
+          "observedBlock": 26691912,
           "source": "onchain"
         },
         "executionScope": {
           "controllerDeployment": "ethereum:0xa08a0dc480bd60d1d56c8eec6c722125eafea982",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
+          "reviewedAt": "2026-12-23",
+          "observedAt": "2026-12-23",
           "expiresAt": "2027-01-27",
           "reviewer": "OMP W0 renewal 2026-10-29 (R-MINT-4)",
           "confidence": "verified",
           "sources": [
+            {
+              "label": "Ethereum re-read 2026-12-23 at block 26691912: threshold 3, six new owners, no modules, zero guard, unchanged proxy, singleton and fallback handler code",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
             {
               "label": "Ethereum RPC re-read 2026-10-29 at block 26300200 (hash 0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09, timestamp 2026-10-29T18:29:47Z): threshold 3, the same six owner addresses, empty module pagination ending at sentinel 0x1, zero guard slot, fallback handler 0x017062a1de2fe6b99be3d9d37841fed19f573804, singleton 0xfb1bffc9d739b8d520daf37df666da4c687191ea and VERSION 1.3.0",
               "url": "https://api-ethereum-mainnet.n.dwellir.com"
@@ -119,16 +123,16 @@
             }
           ],
           "pin": {
-            "position": "26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
+            "position": "26691912",
+            "hash": "0x15e113750cb8144fc107ca2a6e17a5c75bdf7515f4e7d4e6677deb6b30fdc13f",
             "runtimeIdentity": "sha256:5b8bff324e02136edb0775bd77aa0fe773c1e23092305fe63f50a9e92f5b8faf",
-            "signerIdentity": "threshold=3;owners=0x66a0c12a7bf3dd40dda33cd43beb553d2d7fbf7f,0x98be74d3d5604904d0686eef9b4267f681f9520a,0xcef3d04f13a6c1a7614657641ab574c2d29d4cc6,0x4e1d7121544a586b0a1c35d7e196b0dd9ba7f572,0x0fcabe7b2410d31d9516ac27d2992f040a1b29a9,0x6d303f4e0e3406c397855551a006c8b33d4f3240"
+            "signerIdentity": "threshold=3;owners=0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0x635123a42549896177612eaa6f8218f752b03783,0x8583383122c98985d50a49ddb8dd1e550ac49631,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0xe57f85ddf8923ebf787d09e4d20968d266731199,0xeb74798214b99fc36c065238cb4d8555c5fb3f89"
           },
           "observedState": {
-            "position": "26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
+            "position": "26691912",
+            "hash": "0x15e113750cb8144fc107ca2a6e17a5c75bdf7515f4e7d4e6677deb6b30fdc13f",
             "runtimeIdentity": "sha256:5b8bff324e02136edb0775bd77aa0fe773c1e23092305fe63f50a9e92f5b8faf",
-            "signerIdentity": "threshold=3;owners=0x66a0c12a7bf3dd40dda33cd43beb553d2d7fbf7f,0x98be74d3d5604904d0686eef9b4267f681f9520a,0xcef3d04f13a6c1a7614657641ab574c2d29d4cc6,0x4e1d7121544a586b0a1c35d7e196b0dd9ba7f572,0x0fcabe7b2410d31d9516ac27d2992f040a1b29a9,0x6d303f4e0e3406c397855551a006c8b33d4f3240"
+            "signerIdentity": "threshold=3;owners=0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0x635123a42549896177612eaa6f8218f752b03783,0x8583383122c98985d50a49ddb8dd1e550ac49631,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0xe57f85ddf8923ebf787d09e4d20968d266731199,0xeb74798214b99fc36c065238cb4d8555c5fb3f89"
           },
           "inventory": "complete",
           "closure": {
@@ -189,10 +193,10 @@
                 "arbitraryCallVerified": true,
                 "sourceRuntimeCorrespondence": "verified",
                 "executorPin": {
-                  "position": "26300200",
-                  "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
+                  "position": "26691912",
+                  "hash": "0x15e113750cb8144fc107ca2a6e17a5c75bdf7515f4e7d4e6677deb6b30fdc13f",
                   "runtimeIdentity": "sha256:5b8bff324e02136edb0775bd77aa0fe773c1e23092305fe63f50a9e92f5b8faf",
-                  "signerIdentity": "threshold=3;owners=0x66a0c12a7bf3dd40dda33cd43beb553d2d7fbf7f,0x98be74d3d5604904d0686eef9b4267f681f9520a,0xcef3d04f13a6c1a7614657641ab574c2d29d4cc6,0x4e1d7121544a586b0a1c35d7e196b0dd9ba7f572,0x0fcabe7b2410d31d9516ac27d2992f040a1b29a9,0x6d303f4e0e3406c397855551a006c8b33d4f3240"
+                  "signerIdentity": "threshold=3;owners=0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0x635123a42549896177612eaa6f8218f752b03783,0x8583383122c98985d50a49ddb8dd1e550ac49631,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0xe57f85ddf8923ebf787d09e4d20968d266731199,0xeb74798214b99fc36c065238cb4d8555c5fb3f89"
                 },
                 "sourceRuntimeIdentity": "sha256:382183ad763afbcc7f7728a6dbd6fd51b46843b0e1ebdc33a0def6e7939f4aa2",
                 "observedSourceRuntimeIdentity": "sha256:382183ad763afbcc7f7728a6dbd6fd51b46843b0e1ebdc33a0def6e7939f4aa2",
@@ -221,7 +225,7 @@
             ]
           }
         },
-        "evidence": "Reverified by CurM16cNGN on 2026-10-01 at pinned Ethereum block 26096009 and Plume block 96626677: BoringVault and RolesAuthority owners remain Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982. Both Safes are 3-of-6 with the listed signer set, no enabled modules, zero guard storage, fallback handler 0x017062a1de2fe6b99be3d9d37841fed19f573804 and masterCopy 0xfb1bffc9d739b8d520daf37df666da4c687191ea. The previous signer 0x315e376ca228d8e1376cccad2abb0b4aa8a77f3a is absent; current signer 0x0fcabe7b2410d31d9516ac27d2992f040a1b29a9 is present. The vault implementation, admin and beacon EIP-1967 slots remain zero and authority() remains 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 on both chains. No signer key-custody claim is made. Independent October 7 review re-read Ethereum block 26096009/hash 0x306169c923cfb804fae6da57fc4fdd42ac620570b6ba07a29fb8200f8e1bba29 (2026-10-01T07:35:11Z) through the keyless Dwellir endpoint: all six owners and threshold 3 match; empty module pagination terminates at sentinel 0x1; guard is zero; the singleton and CompatibilityFallbackHandler bytecodes exactly match verified explorer source. GnosisSafe.execTransaction and Executor.execute admit arbitrary target/value/calldata CALL and DELEGATECALL with no executor delay. The handler's signature validation retains Safe authorization and simulate uses simulateAndRevert, so it grants no persistent unsigned bypass. This certificate closes the conservative adverse maximal execution envelope, including self-authorized mutation of modules/guard/handler and delegated storage; it does not claim a downstream target allowlist, custody independence, or that all reachable contracts implement every capability. Plume and the remaining native deposit controller scopes are not promoted by this Ethereum-only certificate. Renewal re-read 2026-10-29 at Ethereum block 26300200 (hash 0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09, timestamp 2026-10-29T18:29:47Z, keyless Dwellir endpoint): getThreshold returns 3, getOwners returns the same six recorded owner addresses, getModulesPaginated(0x1,100) returns no module with next=0x1, the guard slot is zero, the fallback slot is 0x017062a1de2fe6b99be3d9d37841fed19f573804, proxy slot0 is 0xfb1bffc9d739b8d520daf37df666da4c687191ea and VERSION is 1.3.0. This renewal re-pins the certificate; it adds or removes no path.",
+        "evidence": "Reverified by CurM16cNGN on 2026-10-01 at pinned Ethereum block 26096009 and Plume block 96626677: BoringVault and RolesAuthority owners remain Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982. Both Safes are 3-of-6 with the listed signer set, no enabled modules, zero guard storage, fallback handler 0x017062a1de2fe6b99be3d9d37841fed19f573804 and masterCopy 0xfb1bffc9d739b8d520daf37df666da4c687191ea. The previous signer 0x315e376ca228d8e1376cccad2abb0b4aa8a77f3a is absent; current signer 0x0fcabe7b2410d31d9516ac27d2992f040a1b29a9 is present. The vault implementation, admin and beacon EIP-1967 slots remain zero and authority() remains 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 on both chains. No signer key-custody claim is made. Independent October 7 review re-read Ethereum block 26096009/hash 0x306169c923cfb804fae6da57fc4fdd42ac620570b6ba07a29fb8200f8e1bba29 (2026-10-01T07:35:11Z) through the keyless Dwellir endpoint: all six owners and threshold 3 match; empty module pagination terminates at sentinel 0x1; guard is zero; the singleton and CompatibilityFallbackHandler bytecodes exactly match verified explorer source. GnosisSafe.execTransaction and Executor.execute admit arbitrary target/value/calldata CALL and DELEGATECALL with no executor delay. The handler's signature validation retains Safe authorization and simulate uses simulateAndRevert, so it grants no persistent unsigned bypass. This certificate closes the conservative adverse maximal execution envelope, including self-authorized mutation of modules/guard/handler and delegated storage; it does not claim a downstream target allowlist, custody independence, or that all reachable contracts implement every capability. Plume and the remaining native deposit controller scopes are not promoted by this Ethereum-only certificate. Renewal re-read 2026-10-29 at Ethereum block 26300200 (hash 0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09, timestamp 2026-10-29T18:29:47Z, keyless Dwellir endpoint): getThreshold returns 3, getOwners returns the same six recorded owner addresses, getModulesPaginated(0x1,100) returns no module with next=0x1, the guard slot is zero, the fallback slot is 0x017062a1de2fe6b99be3d9d37841fed19f573804, proxy slot0 is 0xfb1bffc9d739b8d520daf37df666da4c687191ea and VERSION is 1.3.0. This renewal re-pins the certificate; it adds or removes no path. At Ethereum block 26691912 (2026-12-23) all six owners had been replaced by the set now listed; threshold, modules, guard, fallback handler and singleton were unchanged.",
         "sources": [
           {
             "label": "pUSD BoringVault on Etherscan",

@@ -33,7 +33,7 @@ import type {
   TelegramMiniAppActiveDepeg,
   TelegramMiniAppState,
 } from "../types";
-import { ChoiceChips, ListRow, ListSection } from "./List";
+import { ChoiceChips, CoinRowTitle, ListRow, ListSection } from "./List";
 
 type StripTone = "positive" | "neutral" | "warn" | "danger";
 
@@ -297,7 +297,7 @@ export function HomeScreen({
     push({ name: "settings" });
   };
 
-  const presetsSection = state.presets.length > 0 || hasAnyGlobal || (!allPresetsFollowed && canEdit) ? (
+  const presetsSection = state.presets.length > 0 || hasAnyGlobal || ((!allPresetsFollowed || !hasAnyGlobal) && canEdit) ? (
     <ListSection title="Presets">
       {state.presets.map((preset) => (
         <ListRow
@@ -316,9 +316,9 @@ export function HomeScreen({
           onClick={() => push({ name: "group", groupId: "all" })}
         />
       ) : null}
-      {!allPresetsFollowed && canEdit ? (
+      {(!allPresetsFollowed || !hasAnyGlobal) && canEdit ? (
         <ListRow
-          title="Follow a preset"
+          title={allPresetsFollowed ? ALL_STABLECOINS_LABEL : "Follow a preset"}
           tone="accent"
           leading={<Plus className="h-4 w-4 text-[color:var(--telegram-link,var(--mini-accent))]" aria-hidden="true" />}
           onClick={() => push({ name: "add-group" })}
@@ -378,12 +378,7 @@ export function HomeScreen({
           <ListRow
             key={coin.stablecoinId}
             ariaLabel={secondaryName ? `${coin.symbol}, ${secondaryName}, ${summary}` : `${coin.symbol}, ${summary}`}
-            title={(
-              <>
-                <span className="font-medium">{coin.symbol}</span>
-                {secondaryName ? <> <span className="text-muted-foreground">{secondaryName}</span></> : null}
-              </>
-            )}
+            title={<CoinRowTitle symbol={coin.symbol} secondaryName={secondaryName} />}
             subtitle={coinSnoozed ? <span className="tabular-nums">{summary}</span> : summary}
             chevron
             className="min-h-[3.25rem]"

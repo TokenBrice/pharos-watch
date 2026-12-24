@@ -1,0 +1,202 @@
+{
+  "overlays": [
+    {
+      "_order": 152,
+      "assetId": "nusd-neutrl",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Neutrl Funding Risks (re-opened 2026-07-27; dynamic allocation, reserve fund for negative funding, real-time funding monitoring, calendar-futures option)",
+          "url": "https://docs.neutrl.finance/risks/funding-risks"
+        },
+        {
+          "label": "Neutrl Margin Risks (re-opened 2026-07-27; leverage limits, 50% utilization alerts, automated top-ups, multi-exchange diversification, stress tests, reserve fund, 24/7 coverage)",
+          "url": "https://docs.neutrl.finance/risks/margin-risks"
+        },
+        {
+          "label": "Neutrl How Neutrl Works (delta-neutral duration-matched strategies; Fireblocks/Copper/Ceffu custody)",
+          "url": "https://docs.neutrl.finance/protocol-design/how-neutrl-works"
+        },
+        {
+          "label": "Neutrl NUSD documentation (crypto assets + liquid synthetic dollars and corresponding short futures; KYC redemption; AssetReserve buffer)",
+          "url": "https://docs.neutrl.finance/protocol-design/nusd"
+        },
+        {
+          "label": "Neutrl Portfolio Allocation (liquid reserves / hedged OTC / delta-neutral funding+basis sleeves; dynamic reallocation)",
+          "url": "https://docs.neutrl.finance/protocol-design/portfolio-allocation"
+        },
+        {
+          "label": "Neutrl Protocol Revenue (OTC discounts, perpetual funding arbitrage / basis trading, yield-bearing stables)",
+          "url": "https://docs.neutrl.finance/protocol-design/protocol-revenue"
+        },
+        {
+          "label": "Accountable Neutrl reserve API snapshot (ts 2026-07-27T22:41:46.555Z; collateralization 1.04066; reserves $61,504,400.34; supply $59,101,340.35; venue and type splits)",
+          "url": "https://cache.accountable.capital/dashboard/neutrl"
+        },
+        {
+          "label": "Neutrl Accountable Proof of Solvency UI (designated real-time reserve dashboard)",
+          "url": "https://accountable.neutrl.finance/"
+        },
+        {
+          "label": "Ethereum PublicNode RPC — eth_call NUSD totalSupply() at block 25627233",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Serenity Research Dec 2025 independent NUSD review (basis/funding hedges + OTC locked tokens hedged in perps; paywalled beyond intro)",
+          "url": "https://serenityresearch.substack.com/p/serenity-premium-on-chain-hedge-funds-03e"
+        },
+        {
+          "label": "Cube Exchange What is NUSD (Apr 2026 secondary analysis; cites 4pillars risk review; forced deleveraging / exchange-margin failure modes)",
+          "url": "https://www.cube.exchange/what-is/nusd"
+        },
+        {
+          "label": "4pillars Evaluating Risk Architecture in Neutrl (cited by Cube; site login/security-walled at research time — not re-read in full)",
+          "url": "https://research.4pillars.io/en/research/evaluating-risk-architecture-in-neutrl"
+        },
+        {
+          "label": "Neutrl minting documentation (Router.sol to AssetReserve.sol to Minter flow, oracle valuation, maxMintPerBlock rate limit)",
+          "url": "https://docs.neutrl.finance/protocol-mechanics/minting"
+        },
+        {
+          "label": "1RPC Ethereum archive RPC (alternate eth_call endpoint used for the block 25627233 re-verification after PublicNode began token-gating archive calls)",
+          "url": "https://1rpc.io/eth"
+        }
+      ],
+      "notes": "Remeasured 2026-07-27 from Neutrl's designated Accountable reserve API (snapshot ts 2026-07-27T22:41:46.555Z, verifiability 100): total reserves $61,504,400.34 against total supply $59,101,340.35 gives collateralization 1.04066 and therefore marginBufferPct 4.065999 (down from 5.675083 on 2026-07-20); an eth_call totalSupply() on the NUSD token 0xe556aba6fe6036275ec1f87eda296be72c811bce at Ethereum block 25627233 (2026-07-27T22:47:47Z) returned 58,843,762.36394257 NUSD, ~0.44% below the dashboard supply (timing/coverage gap noted, not averaged into a hybrid ratio). lossAbsorptionShare is 0.04066, the same measured reserve excess over supply — the proxy caveat is carried forward: Neutrl documents a reserve fund capitalized from protocol revenue for negative-funding and margin support, but Accountable does not itemize a separate insurance/reserve-fund balance distinct from total reserves and no junior tranche or explicit first-loss pool is published. hedgeCoverageRatio = 1 remains a DOCUMENTED POLICY figure, not an observed measurement: Neutrl states collateral is deployed into delta-neutral, duration-matched strategies backed by crypto assets and liquid synthetic dollars with corresponding short futures, but no position-level net delta or hedge-notional inventory is published, and the JLP (~16.2% of reserves at the pin) and OTC Aggregate (~17.0%) buckets' hedge completeness is unverified. The venue split at the pin shows material CEX concentration (Bybit 38.74% of reserves, Binance 4.78%, OKX 0.32%) plus a 58.2% liquid Stablecoin sleeve; the 2026-07-20 venueShares snapshot is retained unchanged because the packet did not restate venue shares. NEW this review: fundingBasisStress and marginAndLiquidation land at limited — the dedicated Funding Risks and Margin Risks pages (re-opened 2026-07-27) document dynamic TVL reallocation between OTC and funding-arbitrage sleeves, a reserve fund for negative funding, real-time funding monitoring, leverage limits with alerts at a stated 50% utilization threshold, automated collateral top-ups, multi-exchange diversification, stress tests, and 24/7 coverage; the grade stays limited because no published quantitative funding-stress outputs, per-venue maintenance-margin utilization, liquidation-threshold compliance proof, or separately itemized reserve-fund balance exists, and the ~39% Bybit concentration undercuts the diversification claim. Redemption terms are unchanged: KYC/KYB-gated redemptions served from an AssetReserve instant buffer with a queued path. An archive-capable RPC (1rpc.io/eth) was added to sources because PublicNode began token-gating archive eth_call. The original note explicitly identifies 1 as a documented policy figure and says no position-level hedge-notional inventory or net delta is published. A strategy target does not establish observed whole-book hedge coverage. The original 4.065999 value was calculated from aggregate reserve excess over NUSD supply. It is not exchange account equity less maintenance margin and does not measure liquidation headroom; the Margin Risks page describes policies without a current margin-balance schedule. The original 0.04066 value reused aggregate reserve excess. The Funding Risks page says a reserve fund is maintained, but neither it nor the historical Accountable snapshot identifies a separately funded first-loss balance, seniority or enforceable allocation relative to all NUSD liabilities.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The original note explicitly identifies 1 as a documented policy figure and says no position-level hedge-notional inventory or net delta is published. A strategy target does not establish observed whole-book hedge coverage.",
+          "sourceUrl": "https://docs.neutrl.finance/protocol-design/nusd"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The original 4.065999 value was calculated from aggregate reserve excess over NUSD supply. It is not exchange account equity less maintenance margin and does not measure liquidation headroom; the Margin Risks page describes policies without a current margin-balance schedule.",
+          "sourceUrl": "https://docs.neutrl.finance/risks/margin-risks"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "The original 0.04066 value reused aggregate reserve excess. The Funding Risks page says a reserve fund is maintained, but neither it nor the historical Accountable snapshot identifies a separately funded first-loss balance, seniority or enforceable allocation relative to all NUSD liabilities.",
+          "sourceUrl": "https://docs.neutrl.finance/risks/funding-risks"
+        }
+      },
+      "analogousMetrics": {
+        "reserveToSupplyRatio": 1.04066,
+        "assetReserveBufferShare": 0.032387
+      },
+      "venueShares": [
+        {
+          "venueKey": "bybit",
+          "share": 0.35852,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "bybit"
+            }
+          ]
+        },
+        {
+          "venueKey": "otc-aggregate-undisclosed",
+          "share": 0.156246,
+          "failureDomains": []
+        },
+        {
+          "venueKey": "fordefi",
+          "share": 0.151005,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "fordefi"
+            }
+          ]
+        },
+        {
+          "venueKey": "ethereum-onchain",
+          "share": 0.118815,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "ethereum"
+            }
+          ]
+        },
+        {
+          "venueKey": "ceffu",
+          "share": 0.066635,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "ceffu"
+            }
+          ]
+        },
+        {
+          "venueKey": "binance",
+          "share": 0.061618,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "binance"
+            }
+          ]
+        },
+        {
+          "venueKey": "fireblocks",
+          "share": 0.051811,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "fireblocks"
+            }
+          ]
+        },
+        {
+          "venueKey": "asset-reserve-onchain",
+          "share": 0.032387,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "ethereum"
+            }
+          ]
+        },
+        {
+          "venueKey": "okx",
+          "share": 0.002963,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "okx"
+            }
+          ]
+        }
+      ],
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

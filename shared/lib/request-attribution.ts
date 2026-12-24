@@ -22,7 +22,8 @@ export function requestAttributionInverseRate(deliveryPath?: SiteDataRequestDeli
     ? 1
     : REQUEST_SOURCE_SAMPLE_INVERSE_RATE;
 }
-export const REQUEST_ATTRIBUTION_PRUNE_INTERVAL_SEC = 3600;
+export const REQUEST_ATTRIBUTION_FLUSH_DELAY_MS = 10;
+export const REQUEST_ATTRIBUTION_BATCH_SIZE = 50;
 const REQUEST_SOURCE_ATTRIBUTION_DISABLED_ENV = "REQUEST_SOURCE_ATTRIBUTION_DISABLED";
 
 const SAME_SITE_FETCH_VALUES = new Set(["same-site", "same-origin"]);
@@ -127,10 +128,7 @@ export interface BufferedAttributionEntry {
 export interface CreateBufferedAttributionRecorderOptions<TEntry extends BufferedAttributionEntry> {
   batchSize: number;
   flushDelayMs: number;
-  pruneIntervalSec: number;
-  retentionSec: number;
   insertSql: string;
-  pruneSql: readonly string[];
   logLabel: string;
   buildKey: (entry: TEntry) => string;
   bindInsertParams: (entry: TEntry) => unknown[];
@@ -138,16 +136,13 @@ export interface CreateBufferedAttributionRecorderOptions<TEntry extends Buffere
 }
 
 export interface BufferedAttributionRecorder<TEntry extends BufferedAttributionEntry, TDb extends AttributionDb = AttributionDb> {
-  record: (db: TDb, entry: TEntry, nowSec: number) => Promise<void>;
-  maybePrune: (db: TDb, nowSec: number) => Promise<void>;
+  record: (db: TDb, entry: TEntry) => Promise<void>;
   reset: () => void;
 }
 
 export function createBufferedAttributionRecorder<TEntry extends BufferedAttributionEntry, TDb extends AttributionDb = AttributionDb>(
   options: CreateBufferedAttributionRecorderOptions<TEntry>,
 ): BufferedAttributionRecorder<TEntry, TDb> {
-  let lastPruneBucket: number | null = null;
-  let pendingPrune: Promise<void> | null = null;
   const buffered = new Map<string, TEntry>();
   let pendingFlush: Promise<void> | null = null;
   let automaticRetryBudget = 0;
@@ -155,39 +150,12 @@ export function createBufferedAttributionRecorder<TEntry extends BufferedAttribu
 
   function reset(): void {
     generation++;
-    lastPruneBucket = null;
-    pendingPrune = null;
     buffered.clear();
     pendingFlush = null;
     automaticRetryBudget = 0;
   }
 
-  async function maybePrune(db: TDb, nowSec: number): Promise<void> {
-    const pruneBucket = nowSec - (nowSec % options.pruneIntervalSec);
-    if (lastPruneBucket !== pruneBucket && !pendingPrune) {
-      lastPruneBucket = pruneBucket;
-      const cutoff = nowSec - options.retentionSec;
-      const prunePromise = Promise.all(
-        options.pruneSql.map((sql) => db.prepare(sql).bind(cutoff).run()),
-      )
-        .then(() => {})
-        .catch((error: unknown) => {
-          console.warn(`[request-attribution] ${options.logLabel} prune failed:`, error);
-        })
-        .finally(() => {
-          if (pendingPrune === prunePromise) {
-            pendingPrune = null;
-          }
-        });
-      pendingPrune = prunePromise;
-    }
-
-    if (pendingPrune) {
-      await pendingPrune;
-    }
-  }
-
-  async function flush(db: TDb, nowSec: number): Promise<void> {
+  async function flush(db: TDb): Promise<void> {
     while (buffered.size > 0) {
       const entries = Array.from(buffered.values());
       buffered.clear();
@@ -228,10 +196,9 @@ export function createBufferedAttributionRecorder<TEntry extends BufferedAttribu
       }
     }
 
-    await maybePrune(db, nowSec);
   }
 
-  function scheduleFlush(db: TDb, nowSec: number): Promise<void> {
+  function scheduleFlush(db: TDb): Promise<void> {
     if (pendingFlush) {
       return pendingFlush;
     }
@@ -243,7 +210,7 @@ export function createBufferedAttributionRecorder<TEntry extends BufferedAttribu
     })
       .then(() => {
         if (flushGeneration !== generation) return;
-        return flush(db, nowSec);
+        return flush(db);
       })
       .catch((error: unknown) => {
         flushFailed = true;
@@ -263,16 +230,16 @@ export function createBufferedAttributionRecorder<TEntry extends BufferedAttribu
           automaticRetryBudget--;
         }
 
-        // A failed atomic chunk or rows recorded during the final prune need a
+        // A failed atomic chunk or rows recorded during flush completion need a
         // fresh delayed flush. The retry budget prevents a persistent D1 error
         // from turning this follow-up into an unbounded timer loop.
-        return scheduleFlush(db, Math.floor(Date.now() / 1000));
+        return scheduleFlush(db);
       });
     pendingFlush = flushPromise;
     return flushPromise;
   }
 
-  async function record(db: TDb, entry: TEntry, nowSec: number): Promise<void> {
+  async function record(db: TDb, entry: TEntry): Promise<void> {
     const key = options.buildKey(entry);
     const existing = buffered.get(key);
     if (existing) {
@@ -282,8 +249,8 @@ export function createBufferedAttributionRecorder<TEntry extends BufferedAttribu
     }
 
     automaticRetryBudget = 1;
-    await scheduleFlush(db, nowSec);
+    await scheduleFlush(db);
   }
 
-  return { record, maybePrune, reset };
+  return { record, reset };
 }

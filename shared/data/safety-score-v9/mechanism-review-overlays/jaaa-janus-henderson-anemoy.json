@@ -1,0 +1,56 @@
+{
+  "overlays": [
+    {
+      "_order": 210,
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Anemoy JAAA fund page: identifies the tokenized Janus Henderson Anemoy AAA CLO Fund, Janus Henderson securitized-credit management, AAA-rated CLO strategy, and daily-liquidity positioning",
+          "url": "https://www.anemoy.io/funds/jaaa"
+        },
+        {
+          "label": "Janus Henderson AAA CLO UCITS ETF product page (same flagship AAA CLO strategy): portfolio characteristics as of 2026-06-30 — weighted average life 4.92 years, average CLO rating AAA, >=80% AAA-at-purchase mandate, effective duration 0.10 years",
+          "url": "https://www.janushenderson.com/en-gb/adviser/product/usd-aaa-clo-active-core-ucits-etf/"
+        },
+        {
+          "label": "rwa.xyz JAAA registry page: BVI SIBA / BVI FSC regulatory framework, bankruptcy-remote account segregation, daily subscription and redemption, service providers (Trident Trust fund administrator, MHA Cayman auditor, Circle crypto custodian), 0.40% management fee",
+          "url": "https://app.rwa.xyz/assets/JAAA"
+        },
+        {
+          "label": "Pinned on-chain read: eth_call name()/symbol()/decimals() on 0x5a0f93d040de44e78f251b03c43be9cf317dcf64 (Ethereum mainnet) at block 0x186332f via this public RPC endpoint; returned 'Janus Henderson AAA CLO Fund' / 'JAAA' / 6",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "JAAA is the share token of the Janus Henderson Anemoy AAA CLO Fund, a BVI Professional Fund (SIBA, regulated by the BVI FSC) issued by Anemoy on Centrifuge rails and sub-advised by Janus Henderson. Contract identity verified on-chain: eth_call name()/symbol()/decimals() on 0x5a0f93d040de44e78f251b03c43be9cf317dcf64 at block 0x186332f via https://ethereum-rpc.publicnode.com returned 'Janus Henderson AAA CLO Fund'/'JAAA'/6, matching the manifest contract. rwa.xyz registry records daily subscription and daily redemption at NAV, bankruptcy-remote account segregation, Trident Trust as fund administrator, MHA Cayman as auditor, and Circle as crypto custodian. weightedAverageMaturityDays=1796: derived from Janus Henderson's published weighted average life of 4.92 years for its flagship AAA CLO strategy (portfolio characteristics as of 2026-06-30; 4.92 x 365 = 1795.8, rounded to 1796). Anemoy presents JAAA as the tokenized version of this flagship strategy; the BVI fund itself does not publish a WAL figure, so 1796 is a manager strategy-level proxy, flagged as such. valuationCadenceDays=1: daily NAV cadence supported by rwa.xyz's daily subscription/redemption fields and Anemoy's daily-liquidity description; a Chainlink NAVLink JAAA NAV feed is listed in the asset registry but its page returned HTTP 429 during review and could not be independently fetched. NOT established: the BVI fund's own offering memorandum (access-gated to professional investors), the custodian of the underlying CLO securities, fund-specific portfolio holdings or WAL, any tokenholder recovery/wind-down waterfall, and any fund-level financial attestation beyond NAV reporting.",
+      "metrics": {
+        "weightedAverageMaturityDays": 1796,
+        "valuationCadenceDays": 1
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "adequate"
+        },
+        "seniority": {
+          "quality": "adequate"
+        },
+        "legalEnforceability": {
+          "quality": "adequate"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "adequate"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

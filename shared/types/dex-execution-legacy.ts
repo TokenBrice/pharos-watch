@@ -1,25 +1,18 @@
 import { z } from "zod";
-import { DexAmmExecutionTokenSchema, DexAmmExecutionModelSchema } from "./dex-execution";
+import {
+  DexAmmExecutionTokenSchema,
+  DexAmmExecutionModelSchema,
+  createDexSolidlyStateReserveFields,
+  createDexSolidlyStateTailFields,
+} from "./dex-execution";
 
 /** Archival reader only: these variants no longer have a producer or simulator. */
 const RetiredSolidlyStateSchema = z.object({
   variant: z.enum(["aerodrome", "velodrome", "shadow"]),
   stable: z.boolean(),
-  reserve0: z.string().max(78).regex(/^[1-9][0-9]*$/),
-  reserve1: z.string().max(78).regex(/^[1-9][0-9]*$/),
+  ...createDexSolidlyStateReserveFields(),
   fee: z.number().int().nonnegative().lt(1_000_000),
-  blockNumber: z.number().int().positive(),
-  blockHash: z.string().regex(/^0x[0-9a-fA-F]{64}$/),
-  blockTimestamp: z.number().int().positive().optional(),
-  sourceGenerationId: z.string().min(1).optional(),
-  factoryAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
-  poolAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
-  verifiedQuoteCount: z.number().int().positive(),
-  quoteChecks: z.array(z.object({
-    tokenInIndex: z.number().int().min(0).max(1),
-    amountIn: z.string().max(78).regex(/^[1-9][0-9]*$/),
-    amountOut: z.string().max(78).regex(/^[0-9]+$/),
-  })).min(1).max(32),
+  ...createDexSolidlyStateTailFields(),
 }).refine((state) => state.variant === "shadow" || state.stable === false, {
   message: "Only retired Solidly variants belong to the archival reader",
 });

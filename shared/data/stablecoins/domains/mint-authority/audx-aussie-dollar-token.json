@@ -4,26 +4,35 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "AUDX is issued by TAU Pty Ltd (trading as AUDX Token); minting and 1:1 AUD redemption run through the issuer's centralized backend against AUD cash and government-backed instruments held in reserve.",
+    "summary": "AUDX is issued by TAU Pty Ltd (trading as AUDX Token); minting and 1:1 AUD redemption run through the issuer's centralized backend against Australian-dollar reserves held in designated bank accounts.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
+        "base:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "conflux:0x47a365e29697c700c75d58936b3d93a8a20a43c9",
         "ethereum:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "polygon:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "redbelly:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "xdc:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
       ],
       "proxyAddresses": [
         "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "0x47a365e29697c700c75d58936b3d93a8a20a43c9",
+        "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
         "0xd687759f35bb747a29246a4b9495c8f52c49e00c"
       ],
       "implementationAddresses": [
-        "0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d",
-        "0x6f128c6fabfb23759163d6796d7f212dccde25eb",
+        "0x0695bd8bef38930400141ee435615ca9a6d0607b",
+        "0x0ea60e9ef1f093fa9941e0959f0605e8c4799463",
         "0x54fc2f58cedc4a8813603865e46f4b2f1e641861",
-        "0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e"
+        "0x7e19a5a3c7fd664b16924bb376ca1e01e04f7f9c",
+        "0xc616fd0e43dbacfedb9c7a8cf6669d83c4cc42b1",
+        "0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e",
+        "0x7e19a5a3c7fd664b16924bb376ca1e01e04f7f9c"
       ],
       "adminAddresses": [
         "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
@@ -32,16 +41,16 @@
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "AUDX UUPS UPGRADER_ROLE (Ethereum)",
-      "observedAt": "2026-07-15",
-      "observedBlock": 25534481,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688870,
       "sources": [
         {
-          "label": "Ethereum Blockscout AUDX verified implementation",
-          "url": "https://eth.blockscout.com/address/0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d"
+          "label": "Ethereum AUDX implementation",
+          "url": "https://etherscan.io/address/0x0695bd8bef38930400141ee435615ca9a6d0607b"
         },
         {
-          "label": "Polygon Blockscout AUDX verified implementation",
-          "url": "https://polygon.blockscout.com/address/0x6f128c6fabfb23759163d6796d7f212dccde25eb"
+          "label": "Polygon AUDX implementation",
+          "url": "https://polygonscan.com/address/0x0ea60e9ef1f093fa9941e0959f0605e8c4799463"
         },
         {
           "label": "XDC Scan AUDX verified proxy",
@@ -68,9 +77,12 @@
     "controls": [
       {
         "deploymentRefs": [
+          "base:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
           "conflux:0x47a365e29697c700c75d58936b3d93a8a20a43c9",
           "ethereum:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
           "polygon:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "redbelly:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
           "xdc:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
         ],
         "label": "TAU Pty Ltd issuance backend",
@@ -84,18 +96,21 @@
         "evidence": "Issuer-managed mint/redeem: TAU Pty Ltd creates AUDX supply against custodied AUD reserves targeting 1 AUDX = 1 AUD; no permissionless or user-collateralized mint route is described."
       },
       {
-        "label": "AUDX DEFAULT_ADMIN + MINTER_ROLE (Ethereum + Polygon + XDC)",
+        "label": "AUDX DEFAULT_ADMIN + MINTER_ROLE (Ethereum + Polygon + XDC + Base + Redbelly + Ink)",
         "role": "direct-minter",
         "authorityType": "eoa",
         "address": "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
         "deploymentRefs": [
           "ethereum:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
           "polygon:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
-          "xdc:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          "xdc:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "base:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "redbelly:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
         ],
         "directMintAbility": "direct",
         "canRaiseCap": true,
-        "evidence": "Historical role grants remain recorded in the prior review. Pinned 2026-10-01 reads at Ethereum 26095997, Polygon 94756557, and XDC 107873731 confirm this address holds DEFAULT_ADMIN_ROLE, MINTER_ROLE, and UPGRADER_ROLE on those deployments, but none of those three roles on Conflux at block 158033031. Fresh MINTER_ROLE reads at Ethereum 26098746, Polygon 94778655, and XDC 107888005 remain true. Ethereum and Polygon runtime code is EIP-7702 delegation designator 0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b; XDC returns 0x. The delegate is Fireblocks UniversalGaslessDelegate: verified source authorizes execution by the EOA itself or one ECDSA signature recovering that EOA, not an on-chain multisig. This identifies the delegate implementation without proving the issuer's off-chain MPC, HSM, quorum, or key-custody policy. No protective-control upgrade is inferred.",
+        "evidence": "Historical role grants remain recorded in the prior review. Pinned 2026-10-01 reads at Ethereum 26095997, Polygon 94756557, and XDC 107873731 confirm this address holds DEFAULT_ADMIN_ROLE, MINTER_ROLE, and UPGRADER_ROLE on those deployments, but none of those three roles on Conflux at block 158033031. Fresh MINTER_ROLE reads at Ethereum 26098746, Polygon 94778655, and XDC 107888005 remain true. Ethereum and Polygon runtime code is EIP-7702 delegation designator 0xef01000000fb7702036ff9f76044a501ac1aa74cbab16b; XDC returns 0x. The delegate is Fireblocks UniversalGaslessDelegate: verified source authorizes execution by the EOA itself or one ECDSA signature recovering that EOA, not an on-chain multisig. This identifies the delegate implementation without proving the issuer's off-chain MPC, HSM, quorum, or key-custody policy. No protective-control upgrade is inferred. Reads on 2026-12-22 at Base 73937307, Redbelly 3313766 and Ink 64479434 confirm the same address holds DEFAULT_ADMIN_ROLE, MINTER_ROLE and UPGRADER_ROLE there.",
         "sources": [
           {
             "label": "Ethereum Blockscout AUDX contract",
@@ -144,9 +159,9 @@
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-15",
-        "observedBlock": 25534481,
-        "evidence": "At Ethereum block 25534481, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d and the admin slot was zero. The implementation returned the canonical proxiableUUID and UPGRADE_INTERFACE_VERSION = 5.0.0. EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 held UPGRADER_ROLE; a same-implementation upgradeToAndCall eth_call from that address succeeded. Verified source gates _authorizeUpgrade with onlyRole(UPGRADER_ROLE).",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688870,
+        "evidence": "Re-read 2026-12-22 at Ethereum block 26688870: the implementation is 0x0695bd8bef38930400141ee435615ca9a6d0607b since the 18 November 2026 upgrade at block 26438451, and this EOA still holds UPGRADER_ROLE. No verified source was found for the new implementation. At Ethereum block 25534481, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d and the admin slot was zero. The implementation returned the canonical proxiableUUID and UPGRADE_INTERFACE_VERSION = 5.0.0. EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 held UPGRADER_ROLE; a same-implementation upgradeToAndCall eth_call from that address succeeded. Verified source gates _authorizeUpgrade with onlyRole(UPGRADER_ROLE).",
         "sources": [
           {
             "label": "Ethereum Blockscout AUDX verified implementation",
@@ -170,9 +185,9 @@
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-15",
-        "observedBlock": 90246996,
-        "evidence": "At Polygon block 90246996, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x6f128c6fabfb23759163d6796d7f212dccde25eb and the admin slot was zero. The implementation returned the canonical proxiableUUID and UPGRADE_INTERFACE_VERSION = 5.0.0. EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 held UPGRADER_ROLE. Verified source gates _authorizeUpgrade with onlyRole(UPGRADER_ROLE), permitting this EOA to replace mint logic without a contract-enforced delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99514872,
+        "evidence": "Re-read 2026-12-22 at Polygon block 99514872: the implementation is 0x0ea60e9ef1f093fa9941e0959f0605e8c4799463 since the 18 November 2026 upgrade at block 97505000, and this EOA still holds UPGRADER_ROLE. No verified source was found for the new implementation. At Polygon block 90246996, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x6f128c6fabfb23759163d6796d7f212dccde25eb and the admin slot was zero. The implementation returned the canonical proxiableUUID and UPGRADE_INTERFACE_VERSION = 5.0.0. EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 held UPGRADER_ROLE. Verified source gates _authorizeUpgrade with onlyRole(UPGRADER_ROLE), permitting this EOA to replace mint logic without a contract-enforced delay.",
         "sources": [
           {
             "label": "Polygon Blockscout AUDX verified implementation",
@@ -218,9 +233,9 @@
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-15",
-        "observedBlock": 104935021,
-        "evidence": "At XDC block 104935021, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e and the admin slot was zero. The implementation returned the canonical proxiableUUID and UPGRADE_INTERFACE_VERSION = 5.0.0. EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 held UPGRADER_ROLE, and a same-implementation upgradeToAndCall eth_call from that address succeeded.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 110645415,
+        "evidence": "Re-read 2026-12-22 at XDC block 110645415: the implementation is 0x7e19a5a3c7fd664b16924bb376ca1e01e04f7f9c since the 18 November 2026 upgrade at block 109496913, and this EOA still holds UPGRADER_ROLE. No verified source was found for the new implementation. At XDC block 104935021, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e and the admin slot was zero. The implementation returned the canonical proxiableUUID and UPGRADE_INTERFACE_VERSION = 5.0.0. EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 held UPGRADER_ROLE, and a same-implementation upgradeToAndCall eth_call from that address succeeded.",
         "sources": [
           {
             "label": "XDC Scan AUDX verified proxy",
@@ -231,13 +246,145 @@
             "url": "https://rpc.xinfin.network"
           }
         ]
+      },
+      {
+        "chain": "base",
+        "address": "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
+        "deploymentRefs": [
+          "base:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX UUPS UPGRADER_ROLE (Base)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73937312,
+        "evidence": "At Base block 73937312, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0xc616fd0e43dbacfedb9c7a8cf6669d83c4cc42b1, the admin slot was zero, and EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 held UPGRADER_ROLE, so it can replace mint logic with no contract-enforced delay.",
+        "sources": [
+          {
+            "label": "Base AUDX proxy",
+            "url": "https://basescan.org/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "chain": "redbelly",
+        "address": "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
+        "deploymentRefs": [
+          "redbelly:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX UUPS UPGRADER_ROLE (Redbelly)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 3313766,
+        "evidence": "At Redbelly block 3313766, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e, the admin slot was zero, and EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 held UPGRADER_ROLE, so it can replace mint logic with no contract-enforced delay.",
+        "sources": [
+          {
+            "label": "Redbelly AUDX proxy",
+            "url": "https://redbelly.routescan.io/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xbb3cbf248152753444c135e9ee41a98031bb4f08",
+        "deploymentRefs": [
+          "ethereum:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX Chainlink CCIP BurnMintTokenPool (Ethereum)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688880,
+        "evidence": "At Ethereum block 26688880, BurnMintTokenPool 2.0.0 0xbb3cbf248152753444c135e9ee41a98031bb4f08 held MINTER_ROLE, granted by issuer EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 at block 26438956. It mints AUDX for messages arriving over Chainlink CCIP and its lanes connect to Base and Ink. That EOA owns the pool and its hooks contract 0x901740800f89f733ea403200c6849006a4d7ab1f and is the CCIP token administrator, so it can change lanes, rate limits and the sender allowlist without delay. The allowlist was enabled and held only issuer treasury wallet 0x033e71780021712c1590e82b0c913e9e9d02e619.",
+        "sources": [
+          {
+            "label": "Ethereum AUDX CCIP token pool",
+            "url": "https://etherscan.io/address/0xbb3cbf248152753444c135e9ee41a98031bb4f08"
+          }
+        ]
+      },
+      {
+        "chain": "base",
+        "address": "0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d",
+        "deploymentRefs": [
+          "base:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX Chainlink CCIP BurnMintTokenPool (Base)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73938017,
+        "evidence": "At Base block 73938017, BurnMintTokenPool 2.0.0 0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d held MINTER_ROLE, granted by issuer EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 at block 58892654. It mints AUDX for messages arriving over Chainlink CCIP and its lanes connect to Ethereum. That EOA owns the pool and its hooks contract 0x73e6a99ee0352cf398923bc63066d694b7d7a815 and is the CCIP token administrator, so it can change lanes, rate limits and the sender allowlist without delay. The allowlist was enabled and held only issuer treasury wallet 0x033e71780021712c1590e82b0c913e9e9d02e619.",
+        "sources": [
+          {
+            "label": "Base AUDX CCIP token pool",
+            "url": "https://basescan.org/address/0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d"
+          }
+        ]
+      },
+      {
+        "chain": "ink",
+        "address": "0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28",
+        "deploymentRefs": [
+          "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX UUPS UPGRADER_ROLE (Ink)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64479438,
+        "evidence": "At Ink block 64479438, the EIP-1967 implementation slot on AUDX proxy 0xd687759f35bb747a29246a4b9495c8f52c49e00c held 0x7e19a5a3c7fd664b16924bb376ca1e01e04f7f9c, the admin slot was zero, and EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 held UPGRADER_ROLE, so it can replace mint logic with no contract-enforced delay.",
+        "sources": [
+          {
+            "label": "Ink AUDX proxy",
+            "url": "https://explorer.inkonchain.com/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          }
+        ]
+      },
+      {
+        "chain": "ink",
+        "address": "0x1c745907911617a7be1adbf491cc749c45729733",
+        "deploymentRefs": [
+          "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "label": "AUDX Chainlink CCIP BurnMintTokenPool (Ink)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64479568,
+        "evidence": "At Ink block 64479568, BurnMintTokenPool 2.0.0 0x1c745907911617a7be1adbf491cc749c45729733 held MINTER_ROLE, granted by issuer EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 at block 61894193. It mints AUDX for messages arriving over Chainlink CCIP and its lanes connect to Ethereum. That EOA owns the pool and its hooks contract 0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d and is the CCIP token administrator, so it can change lanes, rate limits and the sender allowlist without delay. The allowlist was enabled and held only issuer treasury wallet 0x033e71780021712c1590e82b0c913e9e9d02e619.",
+        "sources": [
+          {
+            "label": "Ink AUDX CCIP token pool",
+            "url": "https://explorer.inkonchain.com/address/0x1c745907911617a7be1adbf491cc749c45729733"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "periodic",
     "supervision": "attestation-only",
     "review": {
-      "evidence": "AUDX issuer materials describe a single-entity issuer-managed mint and redemption path against fully backed AUD reserves. Exact-block reads confirm four UUPS deployment controls: Ethereum (25534481), Polygon (90246996), Conflux eSpace (152097341), and XDC (104935021) resolve through the canonical EIP-1967 implementation slot with a zero proxy-admin slot and UPGRADE_INTERFACE_VERSION 5.0.0. Ethereum, Polygon, and XDC use EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28; Conflux uses EOA 0x1274d87337eb9091e22b9686ae34ad54c989c883. Each EOA holds DEFAULT_ADMIN_ROLE, MINTER_ROLE, and UPGRADER_ROLE on its deployment. Verified Ethereum and Polygon implementation source gates _authorizeUpgrade with onlyRole(UPGRADER_ROLE); same-implementation upgradeToAndCall eth_call succeeded for Ethereum, Conflux, and XDC. No contract-enforced timelock was observed. Mint-tier review (2026-07-15): Aura Partners performs monthly independent limited-assurance reconciliation; the latest report covers 2026-05-31 and was signed 2026-06-09. AUSTRAC records match TAU Pty Ltd, but AUSTRAC enrollment is AML registration rather than prudential stablecoin-issuer supervision. Economic-posture fields reviewed 2026-08-15: issuer-controlled EOAs hold direct mint, default-admin, and immediate UUPS upgrade roles across all deployments; monthly independent reserve reconciliation exists without prudential issuer supervision.",
+      "evidence": "AUDX issuer materials describe a single-entity issuer-managed mint and redemption path against fully backed AUD reserves. Exact-block reads confirm four UUPS deployment controls: Ethereum (25534481), Polygon (90246996), Conflux eSpace (152097341), and XDC (104935021) resolve through the canonical EIP-1967 implementation slot with a zero proxy-admin slot and UPGRADE_INTERFACE_VERSION 5.0.0. Ethereum, Polygon, and XDC use EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28; Conflux uses EOA 0x1274d87337eb9091e22b9686ae34ad54c989c883. Each EOA holds DEFAULT_ADMIN_ROLE, MINTER_ROLE, and UPGRADER_ROLE on its deployment. Verified Ethereum and Polygon implementation source gates _authorizeUpgrade with onlyRole(UPGRADER_ROLE); same-implementation upgradeToAndCall eth_call succeeded for Ethereum, Conflux, and XDC. No contract-enforced timelock was observed. Mint-tier review (2026-07-15): Aura Partners performs monthly independent limited-assurance reconciliation; the latest report covers 2026-05-31 and was signed 2026-06-09. AUSTRAC records match TAU Pty Ltd, but AUSTRAC enrollment is AML registration rather than prudential stablecoin-issuer supervision. Economic-posture fields reviewed 2026-08-15: issuer-controlled EOAs hold direct mint, default-admin, and immediate UUPS upgrade roles across all deployments; monthly independent reserve reconciliation exists without prudential issuer supervision. Re-read 2026-12-22: Ethereum, Polygon, XDC, Base and Ink were upgraded on 2026-11-18 to implementations with crosschain and CCIP-admin functions, and issuer-owned Chainlink CCIP BurnMintTokenPool contracts hold MINTER_ROLE on Ethereum, Base and Ink, with sends allowlisted to issuer treasury wallet 0x033e71780021712c1590e82b0c913e9e9d02e619.",
       "reviewer": "Codex SOL-V mint-tier research; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15",
       "sources": [

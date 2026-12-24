@@ -1,3 +1,4 @@
+import { AGENT_HARNESS_DIRS } from "./scripts/lib/agent-harness-dirs.mjs";
 import { configDefaults, defineConfig } from "vitest/config";
 import type { Plugin } from "vite";
 import path from "path";
@@ -33,7 +34,7 @@ function wasmStubPlugin(): Plugin {
 const baseTestExcludes = [
   ...configDefaults.exclude,
   ...worktreeExcludes,
-  ".claude/**",
+  ...AGENT_HARNESS_DIRS.map((prefix) => `${prefix}**`),
   "agents/**",
   ".next/**",
   "out/**",
@@ -183,7 +184,6 @@ export default defineConfig({
       "satori/standalone": path.resolve(__dirname, "worker/src/__mocks__/satori-stub.ts"),
       "satori/yoga.wasm": path.resolve(__dirname, "worker/src/__mocks__/wasm-module-stub.ts"),
       "@cf-wasm/resvg/workerd": path.resolve(__dirname, "worker/src/__mocks__/resvg-stub.ts"),
-      "@resvg/resvg-wasm": path.resolve(__dirname, "worker/src/__mocks__/resvg-stub.ts"),
       // Wrangler aliases harfbuzzjs to the Worker WASM loader; the real package's Promise export
       // makes Vite's namespace thenable. A measurer built from this stub fails closed, like satori.
       // Exact match only: scripts reach the real package through createRequire, which Vite never aliases.

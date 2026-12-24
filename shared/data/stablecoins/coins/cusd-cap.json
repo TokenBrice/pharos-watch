@@ -2,7 +2,7 @@
   "id": "cusd-cap",
   "name": "Cap cUSD",
   "symbol": "CUSD",
-  "oneLiner": "CUSD is Cap's USD stablecoin minted against regulated stablecoins and tokenized money-market funds, with borrower guarantees via shared security networks.",
+  "oneLiner": "CUSD is Cap's USD stablecoin minted against USDC, with borrower guarantees via shared security networks.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized-dependent",
@@ -37,7 +37,7 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com",
+      "fallbackRpcUrl": "https://eth.drpc.org",
       "assets": [
         {
           "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",

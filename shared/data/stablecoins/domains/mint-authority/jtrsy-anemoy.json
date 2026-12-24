@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "JTRSY is a non-upgradeable Centrifuge Tranche token using a ward-based auth system, identical architecture to JAAA. Active wards are Root (0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f), BalanceSheet (0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e), and Spoke (0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB). Mint authority ultimately resolves to the Centrifuge protocol 4-of-9 Safe via Root's ProtocolGuardian.",
+    "summary": "JTRSY is a non-upgradeable Centrifuge Tranche token using a ward-based auth system. Since Centrifuge's V3.3 migration the token's wards are the chain's Root contract and the ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4); BalanceSheet and the old Spoke were removed. The registrar takes mint calls from the V3.3 Spoke (0xFD45a51C54D9A5C96019a61664AD69480c52ee97), used by pool-registered manager contracts, and from the SpokeHandler (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) for inbound cross-chain transfers. The pool's Hub manager is a single EOA (0x7Bf090B97f896fB77e852CC98aa52A8Cb7DC02eC): after a 6-hour Hub policy delay it can add pool managers or token wards. Routine issuance against approved investor deposits near fund NAV is not delayed. The Centrifuge protocol 5-of-9 Safe (0x9711730060C73Ee7Fcfe1890e8A0993858a7D225) can schedule new Root wards with a 48-hour delay. On Solana one key (BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4) holds mint, freeze and permanent-delegate authority.",
     "upgradeability": {
       "model": "immutable",
       "implementationAddresses": [
@@ -32,8 +32,8 @@
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "present",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095795,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Centrifuge protocol docs - vaults",
@@ -44,7 +44,7 @@
             "url": "https://etherscan.io/token/0x8c213ee79581ff4984583c6a801e5263418c4b86"
           }
         ],
-        "evidence": "At Ethereum block 26,095,795 on 2026-10-01, wards(Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f), wards(BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e), and wards(Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) each returned 1. The verified Tranche/Auth source permits authorized wards to rely or deny other wards. The earlier review traced Root's ProtocolGuardian to the protocol Safe; that intervening guardian path was not re-enumerated in this observation.",
+        "evidence": "At Ethereum block 26,688,430 on 2026-12-22, the JTRSY token's wards are Root (0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f) and ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4); BalanceSheet (0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e) and Spoke (0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) return 0. Root has a 48-hour delay for scheduled relies. ProtocolGuardian (0x92f6056041d1bb3228eb6feb93e4c545213cae3f, and the earlier 0xCEb7eD5d5B3bAD3088f6A1697738B60d829635c6) is a Root ward controlled by the protocol Safe (0x9711730060C73Ee7Fcfe1890e8A0993858a7D225). The V3.3 migration contract (0x3f1Eb2DC6B31a0f7defE5f39345fC575839D3429) also remains a Root ward and is not locked. Its operator is the EOA that manages the pools (0x7Bf090B97f896fB77e852CC98aa52A8Cb7DC02eC); its verified source takes further permissions only inside operator-run migration steps, and both fund pools read as Activated.",
         "chain": "ethereum",
         "address": "0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f",
         "deploymentRefs": [
@@ -55,33 +55,34 @@
         ]
       },
       {
-        "label": "Centrifuge protocol Gnosis Safe (4-of-9)",
+        "label": "Centrifuge protocol Gnosis Safe (5-of-9)",
         "role": "minter-admin",
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
-        "threshold": 4,
+        "threshold": 5,
         "signerCount": 9,
+        "timelockDelaySec": 172800,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
-            "0xb307f0b2eDdB84EF63f3F9dc99a3A1a66D68EB3a",
             "0x044671aCf58340Ac9d7AB782D3F93D1943fE24Bf",
-            "0x701Da7A0c8ee46521955CC29D32943d47E2c02b9",
-            "0x5e7A86178252Aeae9cBDa30f9C342c71799A3EE1",
-            "0xE9441B34f71659cCA2bfE90d98ee0e57D9CAD28F",
-            "0x4d47a7a89478745200Bd51c26bA87664538Df541",
             "0x080001dBE12fA46A1d7C03fa0Cbf1839E367F155",
-            "0xd55114BfE98a2ca16202Aa741BeE571765292616",
-            "0x9eDec77dd2651Ce062ab17e941347018AD4eAEA9"
+            "0x5e7A86178252Aeae9cBDa30f9C342c71799A3EE1",
+            "0x701Da7A0c8ee46521955CC29D32943d47E2c02b9",
+            "0x9665D127Dc5b72BC00E06C97c3A3c6813f184E24",
+            "0x9eDec77dd2651Ce062ab17e941347018AD4eAEA9",
+            "0xb307f0b2eDdB84EF63f3F9dc99a3A1a66D68EB3a",
+            "0xBe6B03a6F5A022861d40343c5670B6dB3E703421",
+            "0xE9441B34f71659cCA2bfE90d98ee0e57D9CAD28F"
           ],
-          "threshold": 4,
+          "threshold": 5,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
           "version": "1.4.1",
-          "observedBlock": 26095795,
-          "observedAt": "2026-10-01",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "sources": [
@@ -90,11 +91,11 @@
             "url": "https://app.safe.global/eth:0x9711730060C73Ee7Fcfe1890e8A0993858a7D225"
           }
         ],
-        "evidence": "Pinned Ethereum RPC at block 26,095,795 on 2026-10-01 confirms the nine recorded owners, threshold 4, Safe version 1.4.1, no enabled modules, zero guard, and the recorded CompatibilityFallbackHandler. This observation confirms Safe state, not signer independence or off-chain key custody.",
+        "evidence": "Pinned Ethereum RPC at block 26,688,430 on 2026-12-22: threshold 5 of 9 owners, Safe 1.4.1, no enabled modules, zero guard, CompatibilityFallbackHandler. Owner 0xb307f0b2eDdB84EF63f3F9dc99a3A1a66D68EB3a is itself a 1-of-2 Safe. The Safe controls ProtocolGuardian and can schedule new Root wards that take effect after Root's 48-hour delay; it has no direct token ward. Any single Safe owner can pause the protocol through ProtocolGuardian, while unpausing needs the Safe. This observation confirms Safe state, not signer independence or off-chain key custody.",
         "chain": "ethereum",
         "address": "0x9711730060C73Ee7Fcfe1890e8A0993858a7D225",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095795,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "deploymentRefs": [
           "ethereum:0x8c213ee79581ff4984583c6a801e5263418c4b86"
         ],
@@ -111,14 +112,44 @@
         "authorityType": "issuer-backend",
         "directMintAbility": "direct",
         "canRaiseCap": true,
-        "evidence": "Anemoy operates the permissioned same-day subscription/redemption rail for JTRSY on Centrifuge, restricted to whitelisted non-U.S. Professional Investors at fund NAV. Actual on-chain minting executed by BalanceSheet ward."
+        "evidence": "Anemoy operates the permissioned same-day subscription/redemption rail for JTRSY on Centrifuge, restricted to whitelisted non-U.S. Professional Investors at fund NAV. On EVM chains, shares are minted through the Spoke (0xFD45a51C54D9A5C96019a61664AD69480c52ee97) and ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4) by the pool-registered AsyncRequestManager 0x6Be399321C6c4Ea0C1446FA5bDC05DB4a01C3851. OnOffRamp 0x2B9764fFf3632E11325672e2776d892617D7A5FC is also a registered manager on Ethereum, Base, BSC, Arbitrum, Monad, Pharos and Plume, but it only moves assets."
+      },
+      {
+        "label": "Centrifuge Hub pool manager (single EOA)",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 21600,
+        "modulesOrGuardsStatus": "not-applicable",
+        "sources": [
+          {
+            "label": "Centrifuge HubRegistry",
+            "url": "https://etherscan.io/address/0xC81236A945503DdA6eCC4E544A5060a554e58745"
+          },
+          {
+            "label": "Centrifuge protocol deployments",
+            "url": "https://docs.centrifuge.io/developer/protocol/deployments/"
+          }
+        ],
+        "evidence": "Sole Hub manager of pool 281474976710662 on HubRegistry 0xC81236A945503DdA6eCC4E544A5060a554e58745 (no code). Under Hub policy 0x1306B144985EE8d488C9326B0Ac4F727536B0575, manager changes and manager calls mature after 6 hours and a policy replacement after 24 hours. The manager can register new spoke managers (which call Spoke.issue) or add token wards through ShareTokenRegistrar. Ordinary issuance against investor deposits through the request manager is not delayed when its price stays within the policy deviation bound.",
+        "chain": "ethereum",
+        "address": "0x7Bf090B97f896fB77e852CC98aa52A8Cb7DC02eC",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "deploymentRefs": [
+          "ethereum:0x8c213ee79581ff4984583c6a801e5263418c4b86"
+        ],
+        "failureDomainKeys": [
+          "eoa:ethereum:0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec"
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "unknown",
     "supervision": "prudential",
     "review": {
-      "evidence": "At Ethereum block 25,296,225: JTRSY Tranche is non-upgradeable, ward-based. Wards identical to JAAA: Root (0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f), BalanceSheet (0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e), Spoke (0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB). Protocol guardian routes to Centrifuge 4-of-9 Safe (0x9711730060C73Ee7Fcfe1890e8A0993858a7D225, v1.4.1, no modules). Cross-chain deployments share the same Centrifuge protocol ward architecture. Economic-posture fields reviewed 2026-08-15: the issuer rail and undelayed Centrifuge Safe can authorize mint wards, the NAV feed does not establish whole-supply reconciliation, and the compliance sidecar identifies BVI FSC regulation for JTRSY.",
+      "evidence": "At Ethereum block 26,688,430 (2026-12-22): JTRSY Tranche is non-upgradeable and ward-based. After Centrifuge's V3.3 migration every EVM deployment has two wards, the local Root (0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f; 0xdc9456e7e20f15029C8231Ec433a20F404b7235E on Monad, Pharos, X Layer and Arc) and ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4). The registrar's callers are the Spoke (0xFD45a51C54D9A5C96019a61664AD69480c52ee97) and SpokeHandler (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4). The pool Hub manager is EOA 0x7Bf090B97f896fB77e852CC98aa52A8Cb7DC02eC under a 6-hour policy delay. The Centrifuge 5-of-9 Safe (0x9711730060C73Ee7Fcfe1890e8A0993858a7D225, v1.4.1, no modules) schedules Root wards with a 48-hour delay. Economic-posture fields reviewed 2026-08-15: the issuer rail, the pool Hub manager EOA (6-hour delay) and the Centrifuge Safe (48-hour Root delay) can authorize mint paths, the NAV feed does not establish whole-supply reconciliation, and the compliance sidecar identifies BVI FSC regulation for JTRSY.",
       "reviewer": "Claude Phase 0c continuation; Kimi P2 control cohort dc-4 (lead dai-makerdao); Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15",
       "sources": [

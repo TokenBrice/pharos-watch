@@ -1,0 +1,99 @@
+{
+  "overlays": [
+    {
+      "_order": 326,
+      "assetId": "susd1plus-lorenzo",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Lorenzo sUSD1+ OTF vault detail API",
+          "url": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/vault/detail/56/0x4F2760B32720F013E900DC92F65480137391199b"
+        },
+        {
+          "label": "Lorenzo sUSD1+ OTF performance API",
+          "url": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/vault/performance/56/0x4F2760B32720F013E900DC92F65480137391199b"
+        },
+        {
+          "label": "Lorenzo sUSD1+ portfolio-composition and risk-metrics API",
+          "url": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/invest/strategy/0x4F2760B32720F013E900DC92F65480137391199b/56"
+        },
+        {
+          "label": "Lorenzo OTF detailedTVL and aggregatedTVL GraphQL API",
+          "url": "https://lorenzo-api.lorenzo-protocol.xyz/v1/graphql/otf"
+        },
+        {
+          "label": "Lorenzo FAL security and custody design",
+          "url": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/technical-design/security.md"
+        },
+        {
+          "label": "Lorenzo FAL delta-neutral execution overview",
+          "url": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer.md"
+        },
+        {
+          "label": "Lorenzo FAL withdrawal and settlement-cycle workflow",
+          "url": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/technical-design/integration-workflows/operational-details.md"
+        },
+        {
+          "label": "Lorenzo OTF guide with minimum hold and biweekly settlement",
+          "url": "https://lorenzo-protocol.ghost.io/your-quick-guide-to-joining-the-lorenzo-usd1-otf-testnet/"
+        },
+        {
+          "label": "BNB Chain public RPC used for on-chain supply anchoring",
+          "url": "https://bsc-dataseed.binance.org"
+        }
+      ],
+      "notes": "sUSD1+ is a wrapper-local strategy vault and correctly overrides its USD1 parent's fiat archetype: the live vault API names Funding Rate, Basis Trading and RWA Yield, while FAL docs describe off-chain CeFi/delta-neutral execution. On 2026-08-08 the live APIs reported TVL $82,464,743.21, supply 79,846,323.56 and unit NAV 1.032793. detailedTVL itemized named Binance/Bybit/OKX accounts plus Cobo transit, but grandTotal was only $1,336,986.08 (about 1.62% of aggregate TVL); the material Binance account showed $1,336,485.77 spot, $0.00 futures and $500.28 portfolio, one Bybit key was invalid, and Cobo transit was zero. The structured custody surface plus on-chain aggregate anchor supports only limited venue/custody. Correction reviewed 2026-10-20 without renewing the August 8 evidence pin: an incomplete public subset and zero futures in one disclosed account do not establish a whole-portfolio hedge deficiency, so hedge reconciliation is unavailable rather than weak. No quantitative funding stress, margin headroom, or funded loss absorber is disclosed, so those components and all three metrics remain unavailable. Historical settlement-cycle evidence supporting limited unwind capacity is retained; the current March 27, 2026 guide describes a normal 3-6 day cycle with possible extensions, not a guaranteed maximum.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "Searched the live vault detail, performance, portfolio-composition and GraphQL detailedTVL surfaces on 2026-08-08. They publish strategy labels and a partial exchange-equity slice but no protocol-wide long/short notionals or net delta; detailedTVL covered only about 1.62% of aggregate TVL.",
+          "sourceUrl": "https://lorenzo-api.lorenzo-protocol.xyz/v1/graphql/otf"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The live APIs and FAL security docs publish no initial/maintenance margin, liquidation threshold, exchange margin balance, or excess-margin percentage. riskMetrics.capitalUtilization is not margin headroom.",
+          "sourceUrl": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/invest/strategy/0x4F2760B32720F013E900DC92F65480137391199b/56"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Searched the live vault, performance, portfolio, detailedTVL, FAL security and settlement disclosures. No insurance fund, reserve fund, junior tranche, or quantified sponsor first-loss capital is published.",
+          "sourceUrl": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/vault/detail/56/0x4F2760B32720F013E900DC92F65480137391199b"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The source discloses only about 1.62% of aggregate TVL and no whole-portfolio long/short inventory or net delta. Zero futures in one disclosed account and the undisclosed remainder do not measure a hedge shortfall. The original August 8 evidence pin is preserved; current vault and strategy APIs still do not disclose a reconciled hedge inventory.",
+          "sourceUrl": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/invest/strategy/0x4F2760B32720F013E900DC92F65480137391199b/56"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "The vault labels funding-rate and basis-trading strategies, but the reviewed APIs and FAL docs publish no funding distribution, threshold, stress scenario, strategy-switch rule, or funded response to prolonged negative basis.",
+          "sourceUrl": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/vault/detail/56/0x4F2760B32720F013E900DC92F65480137391199b"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "Searched the live vault/detail, performance, portfolio-risk and detailedTVL surfaces. None publishes exchange margin balances, maintenance requirements, liquidation thresholds, margin-call procedures, or measured headroom.",
+          "sourceUrl": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/invest/strategy/0x4F2760B32720F013E900DC92F65480137391199b/56"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed vault APIs, detailedTVL, security docs and OTF guide do not disclose funded first-loss capital, insurance, a junior tranche, or an enforceable sponsor loss commitment.",
+          "sourceUrl": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/technical-design/security.md"
+        }
+      }
+    }
+  ]
+}

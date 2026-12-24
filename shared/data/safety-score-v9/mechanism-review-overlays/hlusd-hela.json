@@ -1,0 +1,43 @@
+{
+  "overlays": [
+    {
+      "_order": 199,
+      "assetId": "hlusd-hela",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "StableHodl HLUSD backing description",
+          "url": "https://docs.stablehodl.com/overview/about-hlusd"
+        },
+        {
+          "label": "HeLa HLUSD mint/burn governance and insurance-fund description",
+          "url": "https://docs.helalabs.com/hlusd/stablecoin-governance"
+        },
+        {
+          "label": "HeLa Labs HLUSD product site",
+          "url": "https://www.helalabs.com/"
+        }
+      ],
+      "notes": "Reviewed 2026-08-08 under the strict fiat-cash evidence standard. StableHodl and HeLa self-describe HLUSD as a 1:1 fiat-collateralized stablecoin backed by stablecoins supported by offchain fiat or equivalents; governance docs describe role-controlled mint/burn and a fee-funded community insurance pool. They do not publish a holder redemption agreement, reserve inventory, named reserve stablecoin or account, trust/segregation vehicle, bankruptcy treatment, named custodian, reserve report, or independent reconciliation. The coin metadata's reference to an Australian institution was not substantiated by the reviewed official pages. Because only unanchored marketing and governance descriptions are available, all three fiat-cash components remain unavailable rather than receiving an unsupported limited grade. No runtime inheritance applies: the coin directly resolves to fiat-cash and variantOf is null.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "Official HLUSD pages assert 1:1 fiat-collateralized backing but publish no holder redemption terms, actual reserve inventory, trust or segregated-account instrument, bankruptcy-remoteness analysis, or external legal/regulatory anchor for the claim.",
+          "sourceUrl": "https://docs.stablehodl.com/overview/about-hlusd"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The StableHodl, HeLa governance, and HeLa Labs pages name no reserve bank, custodian, stablecoin account, allocation, anti-rehypothecation control, failure response, replacement process, or successor-custody arrangement.",
+          "sourceUrl": "https://docs.stablehodl.com/overview/about-hlusd"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed official pages publish no dated reserve report, public reserve inventory, proof-of-reserves feed, independent attestation, audit, or assets-and-liabilities reconciliation for HLUSD; the community insurance pool is not reserve assurance.",
+          "sourceUrl": "https://docs.helalabs.com/hlusd/stablecoin-governance"
+        }
+      }
+    }
+  ]
+}

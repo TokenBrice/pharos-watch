@@ -151,6 +151,15 @@ describe("DDR historical context", () => {
     expect(loaded.context.liqByCoin.get("usdc-circle")?.liquidity_score).toBe(80);
   });
 
+  it("withholds liquidity evidence stamped beyond the DDR assessment clock", async () => {
+    const { sqlite, db } = fixtures.open();
+    seedResolverInputs(sqlite);
+    sqlite.prepare("INSERT INTO dex_liquidity (stablecoin_id, symbol, liquidity_score, updated_at) VALUES ('usdc-circle', 'USDC', 9, ?)").run(NOW_SEC + 86400);
+    const loaded = await loadDdrContext(db, [activeRow()], NOW_SEC);
+    if (loaded.kind !== "ok") throw new Error(loaded.reason);
+    expect(loaded.context.liqByCoin.has("usdc-circle")).toBe(false);
+  });
+
   it("measures active-event TVL change against the onset baseline", async () => {
     const { sqlite, db } = fixtures.open();
     seedResolverInputs(sqlite);

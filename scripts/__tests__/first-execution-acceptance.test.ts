@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { evaluatePostDeployFirstExecutions as monitor, renderPostDeployFirstExecutionSummary as render } from "../ci/check-post-deploy-first-execution";
+import { runPostDeployFirstExecutionCheck, changedCronJobs, evaluatePostDeployFirstExecutions as monitor, renderPostDeployFirstExecutionSummary as render } from "../ci/check-post-deploy-first-execution";
 import { evaluateFirstExecutionAcceptance as evaluate, runFirstExecutionAcceptanceCli as runCli } from "../lib/first-execution-acceptance.mts";
 
 const notBefore = 1_800_000_000;
@@ -96,11 +96,46 @@ describe("post-deploy first-execution monitor", () => {
   const deployments = { "stablecoin-api": [deploy(workerVersion)], "stablecoin-heavy": [deploy(heavy)] };
   const nowSec = notBefore + 120;
   const cronRuns = byJob(coins, dex, v9);
-  const check = (patch: Partial<Parameters<typeof monitor>[0]> = {}) =>
-    monitor({ nowSec, lookbackSec: 21_600, deployments, cronRuns, publishedStablecoins: publication(), ...patch });
+  const check = (patch: Partial<Parameters<typeof monitor>[0]> = {}) => {
+    const input = { nowSec, lookbackSec: 22_500, deployments, cronRuns, publishedStablecoins: publication(), ...patch };
+    const active = (input.deployments as typeof deployments)["stablecoin-api"]?.[0];
+    const critical = ["sync-fx-rates", "reserve-recovery", "sync-blacklist", "sync-mint-burn", "sync-yield-data"];
+    if (active && input.cronRuns) input.cronRuns = {
+      ...Object.fromEntries(critical.map(name => [name, [{ ...coins, job: name, worker_version: active.id, metadata: null,
+        started_at: Math.max(Date.parse(active.created_on) / 1000 + 1, input.nowSec - 10) }]])),
+      "pharos-reserve-continuation": [], "pharos-v9-continuation": [], ...input.cronRuns,
+    };
+    return monitor(input);
+  };
+
+  it("checks changed jobs, critical producers and both event-driven consumers", () => {
+    expect(check({ diffUnavailable: true })).toMatchObject({ status: "unavailable", reason: "deployment-diff-unavailable" });
+    expect(changedCronJobs(["worker/src/cron/reserve-adapter-runner.ts"])).toContain("sync-live-reserves");
+    expect(changedCronJobs(["worker/src/cron/tbill-sources/publication.ts"])).toContain("fetch-tbill-rate");
+    const changedFiles = ["worker/src/cron/digest/publish.ts", "worker/src/handlers/scheduled/daily-0800.ts"];
+    const changed = check({ changedFiles, cronRuns: { ...cronRuns, "daily-digest": [] } });
+    expect(changed.jobs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ job: "daily-digest", outcome: "pending" }),
+      expect.objectContaining({ job: "fetch-tbill-rate", outcome: "unavailable" }),
+      expect.objectContaining({ job: "sync-blacklist", outcome: "passed" }),
+      expect.objectContaining({ job: "pharos-reserve-continuation", outcome: "skip" }),
+    ]));
+    const queue = "pharos-v9-continuation";
+    expect(check({ cronRuns: { ...cronRuns, [queue]: [{ ...v9, job: queue, status: "error" }] } }).status).toBe("failed");
+    expect(check({ deploySha: "b".repeat(40) }).status).toBe("unavailable");
+  });
+
+  it("retains a recurrence marker only after three same-reason failures", () => {
+    const rows = [1, 2, 3].map(id => ({ ...dex, id, status: "degraded", degraded_reason: "source-stale" }));
+    const summary = (count: number) => render(check({ cronRuns: { ...cronRuns, [dex.job]: rows.slice(0, count) } }), nowSec);
+    expect(summary(2)).not.toContain("<!-- recurring:");
+    expect(summary(3)).toContain("<!-- recurring: stablecoin-heavy:sync-dex-liquidity:source-stale -->");
+    rows[1].status = "ok";
+    expect(summary(3)).not.toContain("<!-- recurring:");
+  });
 
   // An active version past the lookback stays graded until it records a confirmed execution.
-  it.each([[4_499, "pending"], [4_500, "failed"], [21_601, "failed"]] as const)("grades missing runs at age %s", (age, status) => {
+  it.each([[4_499, "pending"], [4_500, "failed"], [22_501, "failed"]] as const)("grades missing runs at age %s", (age, status) => {
     expect(check({ nowSec: notBefore + age, cronRuns: byJob(coins, v9, { ...dex, worker_version: workerVersion }) }).status).toBe(status);
   });
 
@@ -195,6 +230,13 @@ describe("post-deploy first-execution monitor", () => {
     expect(check({ deployments: history, cronRuns: byJob(coins, error, newRun(dex), v9) }).status).toBe("failed");
     const recovered = check({ deployments: history, cronRuns: byJob(coins, error, newRun(dex), newRun(v9)) });
     expect(recovered.status).toBe("passed");
+    const newest = deploy(heavy.replace("bbbb", "1111"), startedAt + 5);
+    const pending = check({
+      deployments: { ...history, "stablecoin-heavy": [newest, ...history["stablecoin-heavy"]] },
+      cronRuns: byJob(coins, error, newRun(dex), newRun(v9)),
+    });
+    expect(pending.status).toBe("pending");
+    expect(pending.jobs).toContainEqual(expect.objectContaining({ job: dex.job, outcome: "recovered" }));
     expect(recovered.jobs).toEqual(expect.arrayContaining([
       expect.objectContaining({ job: dex.job, outcome: "recovered" }),
       expect.objectContaining({ job: v9.job, reason: "superseded-before-first-slot" }),
@@ -252,6 +294,34 @@ describe("post-deploy first-execution monitor", () => {
     })).toMatchObject({ status: "unavailable", jobs: expect.arrayContaining([expect.objectContaining({ job, reason: "cron-runs-truncated" })]) });
     expect(check({ ...args, publishedStablecoins: null, cronRuns: byJob(recent, error, healthy, { ...v9, started_at: later }) }))
       .toMatchObject({ status: "unavailable", reason: "publication-input-unavailable", canCloseIssue: false });
+    // A historical queue pagination gap strictly older than the active deploy does not mark it truncated.
+    const oldQueueGap = {
+      first: Array.from({ length: 100 }, (_, i) => ({ id: i + 1, job: "pharos-v9-continuation", started_at: notBefore + i, status: "ok", duration_ms: 100, worker_version: heavy, metadata: null })),
+      latest: Array.from({ length: 100 }, (_, i) => ({ id: 500 + i, job: "pharos-v9-continuation", started_at: later - 500 + i, status: "ok", duration_ms: 100, worker_version: heavy, metadata: null })),
+    };
+    const freshHeavy = workerVersion.replace("aaaa", "dddd");
+    const freshVerdict = check({
+      deployments: { ...deployments, "stablecoin-heavy": [deploy(freshHeavy, later + 10), deploy(heavy, later - 1000)] },
+      nowSec: later + 30, publishedStablecoins: publication(later + 20),
+      cronRuns: { ...byJob({ ...coins, started_at: later + 20, metadata: { ...metadata, syncStartSec: later + 20 } }, { ...dex, started_at: later + 20, worker_version: freshHeavy }, { ...v9, started_at: later + 20, worker_version: freshHeavy }),
+        "pharos-v9-continuation": oldQueueGap },
+    });
+    expect(freshVerdict.jobs.find((entry) => entry.deployment?.workerVersion === freshHeavy && entry.job === "pharos-v9-continuation"))
+      .toMatchObject({ outcome: "skip", reason: "no-queue-delivery" });
+  });
+
+  it("keeps known failures actionable when publication evidence is unavailable", () => {
+    const openIssue = { number: 10, body: "<!-- post-deploy-failed-jobs: stablecoin-heavy:sync-dex-liquidity -->" };
+    const patch = { openIssue, publishedStablecoins: null };
+    const result = check({ ...patch, cronRuns: byJob(coins, { ...dex, status: "degraded", degraded_reason: "source-stale" }, v9) });
+    expect(result).toMatchObject({ status: "failed", canCloseIssue: false, reason: "publication-input-unavailable" });
+    expect(result.jobs.filter(entry => [job, dex.job, v9.job].includes(entry.job))).toMatchObject([
+      { job, outcome: "unavailable" }, { job: dex.job, outcome: "failed", degradedReason: "source-stale" },
+      { job: v9.job, outcome: "passed" },
+    ]);
+    expect(render(result, nowSec)).toContain("degraded_reason: `source-stale`");
+    expect(check({ ...patch, cronRuns: byJob({ ...coins, status: "error" }, dex, v9) }).status).toBe("failed");
+    expect(check(patch)).toMatchObject({ status: "unavailable", canCloseIssue: false });
   });
 
   it("accepts Worker deployments without a CI SHA", () => {
@@ -261,16 +331,20 @@ describe("post-deploy first-execution monitor", () => {
   });
 
   it.each([{ deployments: {} }, { openIssue: {} }, { cronRuns: null }, { cronRuns: { ...cronRuns, [job]: [{ ...coins, metadata: "broken" }] } },
-    { cronRuns: { ...cronRuns, [job]: Array(100).fill(coins) } }, { publishedStablecoins: null },
-    { publishedStablecoins: null, cronRuns: byJob({ ...coins, status: "error" }, dex, v9) }])("reports unavailable evidence %#", (patch) => {
+    { cronRuns: { ...cronRuns, [job]: Array(100).fill(coins) } }, { publishedStablecoins: null }])("reports unavailable evidence %#", (patch) => {
     expect(check(patch)).toMatchObject({ status: "unavailable", canCloseIssue: false });
   });
 
   it("reports a missing Cloudflare file at the CLI boundary", () => {
-    const cli = spawnSync(process.execPath, [
-      "--experimental-strip-types", "--import", "./scripts/lib/first-execution-imports.mjs", "scripts/ci/check-post-deploy-first-execution.ts",
-    ], { encoding: "utf8", env: { NODE_ENV: "test", POST_DEPLOY_EVIDENCE_DIR: join(tmpdir(), "nonexistent-pharos-evidence") } });
-    expect(cli.status, cli.stderr).toBe(0);
-    expect(JSON.parse(cli.stdout)).toMatchObject({ status: "unavailable", reason: "deployment-input-unavailable", canCloseIssue: false });
+    using output = vi.spyOn(console, "log").mockImplementation(() => {});
+    const directory = mkdtempSync(join(tmpdir(), "pharos-missing-evidence-"));
+    try {
+      runPostDeployFirstExecutionCheck(directory);
+      expect(JSON.parse(output.mock.lastCall![0])).toMatchObject({
+        status: "unavailable", reason: "deployment-input-unavailable", canCloseIssue: false,
+      });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });

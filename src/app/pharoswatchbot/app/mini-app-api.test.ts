@@ -6,22 +6,18 @@ import {
   TELEGRAM_MINI_APP_CATALOG_VERSION_PARAM,
   TELEGRAM_MINI_APP_CONTRACT_VERSION,
   TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM,
-  TelegramMiniAppStateSchema,
   createTelegramMiniAppSnapshot,
-  telegramMiniAppStateRevision,
-  type TelegramMiniAppState,
 } from "@shared/lib/telegram-mini-app-contract";
 import { SchemaValidationError } from "@/lib/api";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import {
-  postMiniAppBulkWatchlistPreview,
   postMiniAppContext,
   postMiniAppSnapshot,
   refreshMiniAppBundleOnce,
 } from "./mini-app-api";
 import { makeMiniAppState } from "@shared/test-utils/telegram-mini-app-state";
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen, act, renderHook } from "@testing-library/react";
+import { fireEvent, render, screen, act, renderHook } from "@testing-library/react";
 import { AddCoinsScreen } from "./components/AddCoinsScreen";
 import { CoinScreen } from "./components/CoinScreen";
 import {
@@ -35,28 +31,9 @@ import { applyTelegramTheme, canUseTelegramPopup, getTelegramLaunchContext, type
 import { telegramThemeContrastRatio } from "./telegram-theme";
 
 const { catalog: _catalog, ...mutableState } = makeMiniAppState();
-const legacyState: TelegramMiniAppState = {
-  ...mutableState,
-  catalog: {
-    recommendedPresets: [{ id: "usd-top25", label: "USD Top 25" }],
-    searchableCoins: [{ stablecoinId: "legacy", symbol: "OLD", name: "Old Worker" }],
-  },
-};
-const normalizedLegacyState = (() => {
-  const s = TelegramMiniAppStateSchema.parse(legacyState);
-  const { catalog: _c, ...mutable } = s;
-  return { state: s, mutable };
-})();
-
 const SESSION = "/api/telegram-mini-app/session";
-const MUTATE = "/api/telegram-mini-app/mutate";
 const postSignedSession = () => postMiniAppSnapshot(SESSION, { initData: "signed" });
 const mockSession = (route: Record<string, unknown>) => mockFetch([{ match: SESSION, ...route } as NonNullable<Parameters<typeof mockFetch>[0]>[number]], { requireMatch: true });
-const BULK_PREVIEW_RESULT = {
-  kind: "bulk-watchlist-preview", expectedPreferenceGeneration: 1, previewFingerprint: "preview-v1-12-deadbeef",
-  adds: ["usdc-circle"], removes: [], unchanged: [], sourceImpact: [],
-  undo: { expectedPreferenceGeneration: 2, expectedFingerprint: "preview-v1-12-deadbeef", restoreDirectRows: [], removeStablecoinIds: ["usdc-circle"] },
-};
 const memStorage = () => {
   const values = new Map<string, string>();
   return { values, storage: { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => { values.set(k, v); } } };
@@ -74,11 +51,10 @@ describe("Mini App versioned API client", () => {
     expect(snapshot.state.catalog.searchableCoins.length).toBeGreaterThan(300);
     expect(snapshot.stateRevision).toBe(createTelegramMiniAppSnapshot(mutableState, 1_800_000_000).stateRevision);
     expect(snapshot.serverNowSec).toBe(1_800_000_000);
-    expect(snapshot.supportsV10).toBe(true);
   });
 
   it("appends one version pair after an existing query", async () => {
-    const fetchMock = mockSession({ body: legacyState });
+    const fetchMock = mockSession({ body: createTelegramMiniAppSnapshot(mutableState) });
     await postMiniAppSnapshot(`${SESSION}?source=test`, { initData: "signed" });
     const requestUrl = new URL(String(fetchMock.mock.calls[0]?.[0]), "https://pharos.watch");
     expect(requestUrl.searchParams.get("source")).toBe("test");
@@ -86,14 +62,9 @@ describe("Mini App versioned API client", () => {
     expect(requestUrl.searchParams.getAll(TELEGRAM_MINI_APP_CATALOG_VERSION_PARAM)).toEqual([TELEGRAM_MINI_APP_CATALOG_VERSION]);
   });
 
-  it("keeps a new client compatible with an old Worker's full-catalog response", async () => {
-    mockSession({ body: legacyState });
-    const snapshot = await postSignedSession();
-    expect(snapshot.state.catalog.searchableCoins).toEqual(legacyState.catalog.searchableCoins);
-    expect(snapshot.state.subscriber).not.toHaveProperty("recap");
-    expect(snapshot.stateRevision).toBe(telegramMiniAppStateRevision(normalizedLegacyState.mutable));
-    expect(snapshot.supportsV10).toBe(false);
-    expect(snapshot.serverNowSec).toBeUndefined();
+  it("rejects unversioned full-catalog state", async () => {
+    mockSession({ body: makeMiniAppState() });
+    await expect(postSignedSession()).rejects.toBeInstanceOf(SchemaValidationError);
   });
 
   it("posts versioned scoped context requests and enforces contract and catalog versions", async () => {
@@ -147,30 +118,6 @@ describe("Mini App versioned API client", () => {
     await expect(postSignedSession()).rejects.toMatchObject({ status: 504, code: null, retryAfterSec: 45 });
   });
 
-  it.each([
-    ["contractVersion", "worker-contract-next", "contract-version-mismatch"],
-    ["catalogVersion", "worker-catalog-next", "catalog-version-mismatch"],
-  ] as const)("rejects a bulk watchlist preview with an incompatible %s", async (field, value, code) => {
-    mockFetch([{
-      match: MUTATE,
-      body: { contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION, catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION, [field]: value, result: BULK_PREVIEW_RESULT },
-    }], { requireMatch: true });
-    await expect(postMiniAppBulkWatchlistPreview(MUTATE, {
-      initData: "signed", operation: { kind: "preview-bulk-watchlist", addStablecoinIds: ["usdc-circle"], removeStablecoinIds: [] },
-    })).rejects.toMatchObject({ status: 409, code });
-  });
-
-  it("uses the versioned signed transport for bulk watchlist previews", async () => {
-    const fetchMock = mockFetch([{
-      match: MUTATE,
-      body: { contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION, catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION, result: BULK_PREVIEW_RESULT },
-    }], { requireMatch: true });
-    await expect(postMiniAppBulkWatchlistPreview(MUTATE, {
-      initData: "signed", operation: { kind: "preview-bulk-watchlist", stablecoinIds: ["usdc-circle"], action: "add" },
-    })).resolves.toMatchObject({ result: { adds: ["usdc-circle"] } });
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM);
-  });
-
   it("stores only a non-identifying version flag and refreshes once per target", () => {
     const { values, storage } = memStorage(), refresh = vi.fn();
     const versions = { contractVersion: "3", catalogVersion: "catalog-v3-next" };
@@ -204,8 +151,6 @@ const state = makeMiniAppState({ catalog: { recommendedPresets: [], searchableCo
 const baseScreenProps = { state, nowSec: 0, canEdit: true, busy: false, pendingOperation: null, onMutate: () => {} };
 
 describe("Mini App NAV peg labels", () => {
-  afterEach(cleanup);
-
   it("renders the catalog peg label on a coin screen instead of the raw peg code", () => {
     render(createElement(CoinScreen, { ...baseScreenProps, coinId: NAV_COIN.stablecoinId, webApp: null, onRemove: () => {} }));
     expect(screen.getByText(/USDe NAV/)).toBeTruthy();
@@ -231,8 +176,6 @@ const RELAUNCH_CASES: [MiniAppScreen, string][] = [
 ];
 
 describe("Mini App navigation", () => {
-  afterEach(() => cleanup());
-
   describe("initialStackFromStartParam", () => {
     it.each<[string | null, MiniAppScreen[]]>([
       [null, [{ name: "home" }]],

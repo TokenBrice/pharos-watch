@@ -23,6 +23,14 @@ export interface SafetyScoreCompactCard extends Pick<Card, "score" | "grade" | "
   }) | null;
 }
 
+function compactPillar(pillar: Card["pillars"][Pillar]) {
+  return {
+    score: pillar.score,
+    inclusion: pillar.aggregationDisposition ?? "included",
+    causes: pillar.limitedEvidenceCauses ?? [],
+  };
+}
+
 /** Clocks and generation-addressed route keys are lineage, not score movement. */
 export function buildSafetyScoreCompactCard(card: Card): SafetyScoreCompactCard {
   const primary = card.breakdowns?.exit.primaryRoute;
@@ -37,21 +45,9 @@ export function buildSafetyScoreCompactCard(card: Card): SafetyScoreCompactCard 
       causes: card.partialEvidence.causes,
     },
     pillars: {
-      backing: {
-        score: card.pillars.backing.score,
-        inclusion: card.pillars.backing.aggregationDisposition ?? "included",
-        causes: card.pillars.backing.limitedEvidenceCauses ?? [],
-      },
-      exit: {
-        score: card.pillars.exit.score,
-        inclusion: card.pillars.exit.aggregationDisposition ?? "included",
-        causes: card.pillars.exit.limitedEvidenceCauses ?? [],
-      },
-      control: {
-        score: card.pillars.control.score,
-        inclusion: card.pillars.control.aggregationDisposition ?? "included",
-        causes: card.pillars.control.limitedEvidenceCauses ?? [],
-      },
+      backing: compactPillar(card.pillars.backing),
+      exit: compactPillar(card.pillars.exit),
+      control: compactPillar(card.pillars.control),
     },
     pegMultiplier: card.pegMultiplier,
     bindingCap: card.bindingCap === null ? null : {

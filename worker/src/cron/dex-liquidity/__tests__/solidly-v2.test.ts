@@ -54,7 +54,7 @@ function captureHarness(deploymentIndex = 0, tokenInIndex: 0 | 1 = 0, overrides:
     fetchBlockNumber: vi.fn(async () => fixture.blockNumber),
     fetchBlockHeader: vi.fn(async () => ({ number: fixture.blockNumber, timestamp: overrides.headerTimestamp ?? NOW,
       hash: (++headerReads > 1 && overrides.reorg ? `0x${"e".repeat(64)}` : fixture.blockHash) as `0x${string}` })),
-    fetchCodeAtBlock: vi.fn(async (_chain: string | undefined, address: string) => (address === deployment.factoryAddress ? "0x01" : address === deployment.implementationAddress ? "0x02" : "0x03") as `0x${string}`),
+    fetchCodeAtBlock: vi.fn(async (_chain: string | undefined, address: string) => ({ status: "available" as const, code: (address === deployment.factoryAddress ? "0x01" : address === deployment.implementationAddress ? "0x02" : "0x03") as `0x${string}` })),
     hashCode: (code: `0x${string}`) => code === "0x01" ? (overrides.codeMismatch ? `0x${"0".repeat(64)}` : deployment.factoryCodeHash) as `0x${string}` : code === "0x02" ? deployment.implementationCodeHash : deployment.poolCodeHash,
     fetchMulticall: vi.fn(async (_chain: string | undefined, calls: readonly EvmMulticall3Call[]): Promise<EvmMulticall3Result[]> => calls.map((call) => {
       let returnData: `0x${string}` = "0x";
@@ -158,8 +158,8 @@ describe("Solidly V2 surviving stable diagnostics", () => {
     [{ decimalsMismatch: true }, "incomplete-exact-capture"],
     [{ reorg: true }, "transport-unavailable"],
     [{ paused: true }, "paused-or-swap-disabled"],
-    [{ headerTimestamp: NOW - 10801 }, "transport-unavailable"],
-    [{ headerTimestamp: NOW + 61 }, "transport-unavailable"],
+    [{ headerTimestamp: NOW - 10801 }, "stale-observation"],
+    [{ headerTimestamp: NOW + 61 }, "stale-observation"],
     [{ priceTimestamp: NOW - 1801 }, "incomplete-exact-capture"],
     [{ priceTimestamp: NOW + 1 }, "incomplete-exact-capture"],
     [{ missingPriceClock: true }, "incomplete-exact-capture"],

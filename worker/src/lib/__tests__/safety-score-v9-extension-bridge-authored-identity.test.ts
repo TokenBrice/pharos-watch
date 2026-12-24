@@ -4,7 +4,8 @@ import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import { BridgeRouteRiskProfileSchema } from "@shared/types/stablecoin-meta-control-schemas";
 import type { V9AllocationScopeIdentityReview } from "@shared/types/safety-score-v9-allocation";
-import type { BridgeRouteControl, BridgeRouteDeployment, BridgeRouteRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
+import type { BridgeRouteDeployment } from "@shared/types/stablecoin-meta-control-schemas";
+import { bridgeFixtures, negativeReviewEvidence } from "./safety-score-v9-fact-builders.test-support";
 import usdatRisk from "@shared/data/stablecoins/domains/risk-review/usdat-saturn.json";
 import xgldRisk from "@shared/data/stablecoins/domains/risk-review/xgld-unitas.json";
 import {
@@ -24,13 +25,8 @@ import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension-share
 import { createAssetBuildContext } from "../safety-score-v9/fact-set-context";
 import { buildWrapperLocalFacts } from "../safety-score-v9/fact-set-wrapper";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
-import {
-  compileSafetyScoreV9FactSetFromFixedInput,
-  compileSafetyScoreV9FactSetFromNormalizedInput,
-} from "../safety-score-v9/fact-set";
-import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { makeV9FixedInput, makeV9TwoAssetFixedInput, v9Status } from "../../test-helpers/v9-fixed-input";
-import { alphaMeta, metaMap, reviewedResearchMeta } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, alphaMeta, metaMap, reviewedResearchMeta } from "./safety-score-v9-fact-set.test-support";
 import { keccak256, toHex } from "viem/utils";
 import { sha256HexFromBytes } from "@shared/lib/sha256";
 import type { ChainRpcConfig } from "../chain-registry";
@@ -38,7 +34,6 @@ import * as evmRpc from "../evm-rpc";
 import {
   LANE_ADMIN_EVENT_MAX_LOG_PAGES,
   screenLaneAdminEvents,
-  screenLaneAdminEventsBatch,
   type LaneAdminEventEmitter,
   type LaneAdminEventScreeningTarget,
 } from "../safety-score-v9/bridge-lane-admin-events";
@@ -55,7 +50,6 @@ import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import {
   LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP,
   laneIncidentCertificateCacheKey,
-  loadLaneIncidentCertificate,
   loadLaneIncidentCertificates,
   persistLaneIncidentCertificates,
   resolveLaneIncidentCertificateMaxAgeSec,
@@ -72,8 +66,10 @@ import {
 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import {
-  SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET,
-  SUPPLY_ATTRIBUTION_JOURNAL_STORE_RETENTION_SEC,
+  BOUNDED_JOURNAL_MAX_ROWS_PER_ASSET,
+  BOUNDED_JOURNAL_RETENTION_SEC,
+} from "../bounded-journal-store";
+import {
   appendSupplyAttributionJournalV1,
   loadSupplyAttributionJournalByIdV1,
 } from "../safety-score-v9/supply-attribution-journal-store";
@@ -83,55 +79,15 @@ const SOURCE = { label: "Fixture review", url: "https://example.com/review" };
 const BASE_ROUTE = "base:0x3333333333333333333333333333333333333333";
 const ASSET_ID = "fixture-authored-bridge";
 
-function route(id: string, overrides: Partial<BridgeRouteDeployment> = {}): BridgeRouteDeployment {
-  const separator = id.indexOf(":");
-  const chain = id.slice(0, separator);
-  return {
-    id,
-    destinationChain: chain,
-    contractAddress: id.slice(separator + 1),
-    protocol: "Fixture transfer rail",
-    issuanceModel: "native-issuance",
-    routeClass: "native",
-    riskTier: "single-chain-or-native",
-    semantics: "native-mint",
-    scope: "canonical",
-    reviewDisposition: "reviewed",
-    observedAt: "2026-10-01",
-    sources: [SOURCE],
-    ...overrides,
-  };
-}
-
-function bridgeControl(overrides: Partial<BridgeRouteControl> = {}): BridgeRouteControl {
-  return {
-    id: "fixture-bridge-control",
-    label: "Fixture structured bridge controller",
-    routeRefs: [BASE_ROUTE],
-    capabilities: ["bridge-mint"],
-    controllerChain: "base",
-    controllerAddress: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    authorityType: "contract",
-    sources: [SOURCE],
-    ...overrides,
-  };
-}
-
-function bridgeProfile(
-  routes: BridgeRouteDeployment[],
-  overrides: Partial<BridgeRouteRiskProfile> = {},
-): BridgeRouteRiskProfile {
-  return {
-    tier: "issuer-native-burn-mint",
-    summary: "The fixture has reviewed native and transfer-rail deployments.",
-    reviewedAt: "2026-10-01",
-    reviewer: "Fixture reviewer",
-    confidence: "verified",
-    sources: [SOURCE],
-    routes,
-    ...overrides,
-  };
-}
+const { route, bridgeControl, bridgeProfile } = bridgeFixtures("2026-10-01", SOURCE, BASE_ROUTE);
+const REPRESENTATION_ROUTE = {
+  issuanceModel: "bridge-representation", routeClass: "third-party", riskTier: "external-lock-mint", semantics: "lock-mint", scope: "peripheral",
+} as const;
+const PRODUCER_ROUTE_KEY = "unmatched-chain:fixture:producer-uuid-a";
+const unmatchedSupplyReview = (deploymentRouteKey: string): NonNullable<Parameters<typeof adaptBridgeReview>[1]> => ({
+  selectedBridgeRoutes: [{ deploymentRouteKey, supplyUsd: 2_000_000, supplyShare: 0.2, reviewState: "unmatched" }],
+  selectedRouteSupplyShare: 0, unknownRouteSupplyShare: 0.2, unreviewedRouteSupplyShare: 0, failureDomains: [],
+});
 
 function meta(overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
   return { id: ASSET_ID, mechanismArchetype: "fiat-cash", ...overrides };
@@ -156,7 +112,7 @@ function compileFixture(metadata: V9ExtensionRegistryMeta, clockSec = CLOCK) {
   const extension = buildSafetyScoreV9BaselineExtension(fixed, {
     metaById: new Map([[metadata.id, metadata]]),
   });
-  const compiled = compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension);
+  const compiled = compileSafetyScoreV9FactSet(fixed, extension);
   return { extension, compiled };
 }
 
@@ -180,16 +136,7 @@ const NEGATIVE_REVIEW = V9NegativeIncidentReviewSchema.parse({
   windowStartSec: Date.parse("2024-01-01T00:00:00Z") / 1_000,
   windowEndSec: CLOCK,
   conclusion: "no-known-incident",
-  searchedSurfaces: [
-    { kind: "issuer-status", url: "https://example.com/issuer-status", finding: "Issuer status and announcements searched for this asset and chain; no known control incident." },
-    { kind: "explorer-events", url: "https://example.com/explorer-events", finding: "Exact deployment's displayed events tab shows no Pause/EmergencyStop events; paused()=false at pinned block 123 with timestamp 2026-10-07T13:00:00Z. Displayed tab is bounded, not a lifetime log census." },
-    { kind: "incident-tracker", url: "https://example.com/incident-tracker", finding: "DefiLlama hacks, rekt.news and rail-provider security disclosures searched by issuer, asset, rail and chain; no known affected control." },
-  ],
-  sources: [
-    { label: "Primary status", url: "https://example.com/issuer-status", observedAt: "2026-10-07T14:00:00Z", location: "Status archive", excerpt: "Operational" },
-    { label: "Exact explorer and pinned emergency read", url: "https://example.com/explorer-events", observedAt: "2026-10-07T14:00:00Z", location: "Creation timestamp 2024-01-01; events tab; block 123", excerpt: "No displayed emergency event; paused=false." },
-    { label: "Incident and rail searches", url: "https://example.com/incident-tracker", observedAt: "2026-10-07T14:00:00Z", location: "Issuer/asset/rail/chain search results", excerpt: "No known affected control found." },
-  ],
+  ...negativeReviewEvidence("Exact deployment's displayed events tab shows no Pause/EmergencyStop events; paused()=false at pinned block 123 with timestamp 2026-10-07T13:00:00Z. Displayed tab is bounded, not a lifetime log census."),
 });
 
 describe("Safety Score v9 authored bridge-control identity", () => {
@@ -223,30 +170,12 @@ describe("Safety Score v9 authored bridge-control identity", () => {
   });
 
   it("leaves digest-only control forms without authored identity", () => {
-    const fallback = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE, {
-      issuanceModel: "bridge-representation",
-      routeClass: "third-party",
-      riskTier: "external-lock-mint",
-      semantics: "lock-mint",
-      scope: "peripheral",
-    })]) })).controls[0]!;
+    const fallback = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE, REPRESENTATION_ROUTE)]) })).controls[0]!;
     expect(fallback.controlKey.startsWith("bridge-meta:")).toBe(true);
     expect(fallback.authoredControlId).toBeUndefined();
     expect(fallback.authoredControlIds).toBeUndefined();
 
-    const supplyReview: NonNullable<Parameters<typeof adaptBridgeReview>[1]> = {
-      selectedBridgeRoutes: [{
-        deploymentRouteKey: "unmatched-chain:fixture:producer-uuid-a",
-        supplyUsd: 2_000_000,
-        supplyShare: 0.2,
-        reviewState: "unmatched",
-      }],
-      selectedRouteSupplyShare: 0,
-      unknownRouteSupplyShare: 0.2,
-      unreviewedRouteSupplyShare: 0,
-      failureDomains: [],
-    };
-    const supplyControl = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)]) }), supplyReview)
+    const supplyControl = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)]) }), unmatchedSupplyReview(PRODUCER_ROUTE_KEY))
       .controls.find((control) => control.controlKey.startsWith("bridge-supply:"));
     expect(supplyControl).toBeDefined();
     expect(supplyControl!.authoredControlId).toBeUndefined();
@@ -258,19 +187,7 @@ describe("Safety Score v9 authored bridge-control identity", () => {
       const metadata = meta({
         bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)], { controls: [bridgeControl()] }),
       });
-      const supplyReview: NonNullable<Parameters<typeof adaptBridgeReview>[1]> = {
-        selectedBridgeRoutes: [{
-          deploymentRouteKey: producerRouteKey,
-          supplyUsd: 2_000_000,
-          supplyShare: 0.2,
-          reviewState: "unmatched",
-        }],
-        selectedRouteSupplyShare: 0,
-        unknownRouteSupplyShare: 0.2,
-        unreviewedRouteSupplyShare: 0,
-        failureDomains: [],
-      };
-      const adapted = adapt(metadata, supplyReview);
+      const adapted = adapt(metadata, unmatchedSupplyReview(producerRouteKey));
       const { compiled } = compileFixture(metadata);
       return {
         adapted: adapted.controls.find((control) => control.controlKey.startsWith("bridge-meta:"))!,
@@ -278,7 +195,7 @@ describe("Safety Score v9 authored bridge-control identity", () => {
         gaps: compiled.assets[0]!.gaps.map((gap) => gap.gapId),
       };
     };
-    const first = build("unmatched-chain:fixture:producer-uuid-a");
+    const first = build(PRODUCER_ROUTE_KEY);
     const second = build("unmatched-chain:fixture:producer-uuid-b");
     // The producer recomputation changes digest identity for its own row...
     expect(first.producer.controlKey).not.toBe(second.producer.controlKey);
@@ -306,13 +223,7 @@ describe("Safety Score v9 authored bridge-control identity", () => {
   });
 
   it("fails closed on census upper bounds that are unreviewed or at the documentation bar", () => {
-    const representationRoute = route("base:0x4444444444444444444444444444444444444444", {
-      issuanceModel: "bridge-representation",
-      routeClass: "third-party",
-      riskTier: "external-lock-mint",
-      semantics: "lock-mint",
-      scope: "peripheral",
-    });
+    const representationRoute = route("base:0x4444444444444444444444444444444444444444", REPRESENTATION_ROUTE);
     const metadata = meta({ bridgeRouteRisk: bridgeProfile([representationRoute]) });
     type SupplyReview = NonNullable<Parameters<typeof adaptBridgeReview>[1]>;
     const supplyReview = (row: SupplyReview["selectedBridgeRoutes"][number]): SupplyReview => ({
@@ -392,7 +303,7 @@ describe("reviewed bridge representation allocation identity", () => {
       metaById: metaMap(meta, alphaMeta({ id: "beta" })),
     });
     const wrapper = structuredClone(extension.assets.find((row) => row.assetId === "alpha")!);
-    const asset = structuredClone(compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets
+    const asset = structuredClone(compileSafetyScoreV9FactSet(fixed, extension).assets
       .find((row) => row.assetId === "alpha")!);
     asset.economicControlReview.mint.status = v9Status("missing", "v9.control.mint-review");
     asset.economicControlReview.mint.upgrade = { state: "immutable", controlKey: null };
@@ -818,7 +729,7 @@ describe("pinned multi-emitter lane screening", () => {
     expect(result).not.toHaveProperty("certificate");
   });
 
-  it("fails closed on a log emitted for a family its emitter did not declare", async () => {
+  it("skips out-of-scope (address, family) logs in multi-emitter union filters (V05-B08)", async () => {
     harness({ logs: [laneLog(OAPP, "DelegateSet", 950)] });
 
     const result = await screenLaneAdminEvents(
@@ -826,8 +737,8 @@ describe("pinned multi-emitter lane screening", () => {
       options(),
     );
 
-    expect(result).toMatchObject({ outcome: "failed", failureReason: "malformed-read" });
-    expect(result).not.toHaveProperty("certificate");
+    expect(admitted(result).finding).toBe("no-material-admin-event");
+    expect(admitted(result).eventCounts).toEqual({ DelegateSet: 0, Paused: 0 });
   });
 
   it("fails closed when the pinned range end is not finalized or is ahead of the producer clock", async () => {
@@ -851,20 +762,6 @@ describe("pinned multi-emitter lane screening", () => {
       .toMatchObject({ outcome: "failed", failureReason: "unsupported-chain" });
     expect(await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"])]), options(new Map())))
       .toMatchObject({ outcome: "failed", failureReason: "unsupported-chain" });
-  });
-
-  it("screens a batch of lanes sequentially in input order", async () => {
-    const { maxInFlight } = harness();
-    const secondSubject = `ethereum:0x${"22".repeat(20)}`;
-
-    const results = await screenLaneAdminEventsBatch([
-      target([emitter(OAPP, ["Paused"])]),
-      target([emitter(OAPP, ["PeerSet"])], { subjectDeploymentKey: secondSubject }),
-    ], options());
-
-    expect(results.map((result) => result.outcome)).toEqual(["admitted", "admitted"]);
-    expect(results.map((result) => admitted(result).subjectDeploymentKey)).toEqual([SUBJECT, secondSubject]);
-    expect(maxInFlight()).toBe(1);
   });
 });
 
@@ -927,8 +824,16 @@ function certificateTarget() {
   }) };
 }
 
+async function loadOne(
+  db: D1Database,
+  target: { deploymentKey: string; screeningSetId: string },
+  opts: Parameters<typeof loadLaneIncidentCertificates>[2],
+): Promise<LaneIncidentCertificateRead> {
+  return (await loadLaneIncidentCertificates(db, [target], opts)).get(target.deploymentKey)!;
+}
+
 function load(db: D1Database) {
-  return loadLaneIncidentCertificate(db, certificateTarget(), { nowSec: NOW });
+  return loadOne(db, certificateTarget(), { nowSec: NOW });
 }
 
 function expectCurrent(read: LaneIncidentCertificateRead) {
@@ -946,7 +851,7 @@ describe("lane incident certificate store", () => {
       expect(() => laneIncidentCertificateCacheKey({ ...input, fromBlock })).toThrow("non-negative safe integer");
     }
     expect(() => laneIncidentCertificateCacheKey({ ...input, subjectDeploymentKey: "bad|lane" })).toThrow("separator");
-    await expect(loadLaneIncidentCertificate(mockD1(), certificateTarget(), { nowSec: -1 })).rejects.toThrow("clock");
+    await expect(loadOne(mockD1(), certificateTarget(), { nowSec: -1 })).rejects.toThrow("clock");
   });
 
   it.each(["bad", "9007199254740992-0000000000000001"])("rejects malformed window key %s", async (window) => {
@@ -974,7 +879,7 @@ describe("lane incident certificate store", () => {
     const foreign = { ...chain()[1], screeningPolicyDigest: "f".repeat(64), toBlock: 999 };
     await persistLaneIncidentCertificates(db, rows(current, foreign), NOW);
     expect(expectCurrent(await load(db)).certificate).toEqual(current);
-    expect((await loadLaneIncidentCertificate(db, { ...certificateTarget(), screeningSetId: "0".repeat(64) }, { nowSec: NOW })).state).toBe("missing");
+    expect((await loadOne(db, { ...certificateTarget(), screeningSetId: "0".repeat(64) }, { nowSec: NOW })).state).toBe("missing");
   });
   it("round trips a canonical row", async () => {
     const { db, sqlite } = fixtures.open();
@@ -997,7 +902,7 @@ describe("lane incident certificate store", () => {
     expect(read.coveredThroughSec).toBe(NOW - 3_000);
     expect(read.windowCount).toBe(1);
     expect(read.expiresAtSec).toBe(NOW - 3_000 + 2_592_000);
-    expect((await loadLaneIncidentCertificate(db, certificateTarget(), { nowSec: NOW - 4_000 })).state).toBe("future-window");
+    expect((await loadOne(db, certificateTarget(), { nowSec: NOW - 4_000 })).state).toBe("future-window");
   });
 
   it("reports contiguous coverage", async () => {
@@ -1042,10 +947,10 @@ describe("lane incident certificate store", () => {
     await persistLaneIncidentCertificates(db, rows(only), NOW);
     const before = sqlite.prepare("SELECT value, updated_at FROM cache").get();
 
-    const atBoundary = expectCurrent(await loadLaneIncidentCertificate(db, certificateTarget(), { nowSec: NOW, policy }));
+    const atBoundary = expectCurrent(await loadOne(db, certificateTarget(), { nowSec: NOW, policy }));
     expect(atBoundary.expiresAtSec).toBe(NOW);
 
-    const expired = await loadLaneIncidentCertificate(db, certificateTarget(), { nowSec: NOW + 1, policy });
+    const expired = await loadOne(db, certificateTarget(), { nowSec: NOW + 1, policy });
     expect(expired).toMatchObject({ state: "expired", expiredBySec: 1, expiresAtSec: NOW });
     expect(sqlite.prepare("SELECT value, updated_at FROM cache").get()).toEqual(before);
   });
@@ -1121,6 +1026,43 @@ describe("lane incident certificate store", () => {
     expect(read.certificate).toEqual(windows[windows.length - 1]);
   });
 
+  it("prunes oldest adjacent-block windows with distinct timestamps and keeps rows across a block gap", async () => {
+    const { db, sqlite } = fixtures.open();
+    // Producer chains fromBlock = prior.toBlock + 1 with strictly advancing
+    // per-block timestamps (windowStartSec = prior.windowEndSec + 12).
+    const adjacent = Array.from({ length: LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP + 2 }, (_, index) =>
+      certificate({
+        fromBlock: 100 + index * 101,
+        toBlock: 200 + index * 101,
+        windowStartSec: NOW - 10_000 + index * 1_012,
+        windowEndSec: NOW - 9_000 + index * 1_012,
+      }),
+    );
+    for (const [index, window] of adjacent.entries()) {
+      const result = await persistLaneIncidentCertificates(db, rows(window), NOW);
+      expect(result.pruned).toBe(index >= LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP ? 1 : 0);
+    }
+
+    const read = expectCurrent(await load(db));
+    expect(read.windowCount).toBe(LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP);
+    expect(read.coveredFromSec).toBe(adjacent[2]?.windowStartSec);
+    expect(read.certificate).toEqual(adjacent[adjacent.length - 1]);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cache").get()).toEqual({
+      count: LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP,
+    });
+
+    // A skipped block keeps every row so the coverage gap stays visible.
+    const last = adjacent[adjacent.length - 1]!;
+    const afterGap = certificate({
+      fromBlock: last.toBlock + 2,
+      toBlock: last.toBlock + 102,
+      windowStartSec: last.windowEndSec + 12,
+      windowEndSec: last.windowEndSec + 1_012,
+    });
+    expect(await persistLaneIncidentCertificates(db, rows(afterGap), NOW)).toEqual({ written: 1, pruned: 0 });
+    expect(await load(db)).toMatchObject({ state: "coverage-gap", gapFromBlock: last.toBlock, gapToBlock: afterGap.fromBlock });
+  });
+
 });
 
 const DIGEST = "a".repeat(64);
@@ -1163,212 +1105,152 @@ function record(
   });
 }
 
+const STALE_REJECTION = {
+  admissionCode: "supply-attribution.admission.rejected-stale",
+  fallbackCode: "supply-attribution.fallback.aggregate-only",
+  rejectionCode: "safe-block-unavailable",
+  sourceObservedAtSec: null,
+  contentSha256: null,
+} as const;
+const journalCount = (sqlite: DatabaseSync) =>
+  sqlite.prepare("SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal").get();
+const synthesizeWithoutLeaf = (current: ReturnType<typeof record>) => {
+  const { journalId: _journalId, rejectionCode: _rejectionCode, ...legacyPayload } = current;
+  return SupplyAttributionJournalV1Schema.parse({ ...legacyPayload, journalId: computeSupplyAttributionJournalIdV1(legacyPayload) });
+};
+
 describe("Safety Score V9 supply attribution journal store", () => {
   it("persists immutable attempts and loads only the latest bounded prior rows", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const first = record("supply-attribution:1", 100);
-      const second = record("supply-attribution:2", 200, {
-        admissionCode: "supply-attribution.admission.rejected-stale",
-        fallbackCode: "supply-attribution.fallback.aggregate-only",
-        rejectionCode: "safe-block-unavailable",
-        sourceObservedAtSec: null,
-        failedRouteId: null,
-        contentSha256: null,
-      });
-      const third = record("supply-attribution:3", 300);
-      await expect(
-        appendSupplyAttributionJournalV1(db, [third, first, second], 400),
-      ).resolves.toEqual({ accepted: 3, assets: 1 });
-      await expect(
-        loadSupplyAttributionJournalByIdV1(db, ["wm-m0"], 250),
-      ).resolves.toEqual({ "wm-m0": [first, second] });
-      await expect(
-        appendSupplyAttributionJournalV1(db, [third], 401),
-      ).resolves.toEqual({ accepted: 1, assets: 1 });
-      expect(
-        sqlite
-          .prepare(
-            "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-          )
-          .get(),
-      ).toEqual({ count: 3 });
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const first = record("supply-attribution:1", 100);
+    const second = record("supply-attribution:2", 200, STALE_REJECTION);
+    const third = record("supply-attribution:3", 300);
+    await expect(
+      appendSupplyAttributionJournalV1(db, [third, first, second], 400),
+    ).resolves.toEqual({ accepted: 3, assets: 1 });
+    await expect(
+      loadSupplyAttributionJournalByIdV1(db, ["wm-m0"], 250),
+    ).resolves.toEqual({ "wm-m0": [first, second] });
+    await expect(
+      appendSupplyAttributionJournalV1(db, [third], 401),
+    ).resolves.toEqual({ accepted: 1, assets: 1 });
+    expect(journalCount(sqlite)).toEqual({ count: 3 });
 
-      const { journalId: _journalId, ...secondPayload } = second;
-      const conflicting = createSupplyAttributionJournalV1({
-        ...secondPayload,
-        admissionCode:
-          "supply-attribution.admission.rejected-reconciliation",
-        rejectionCode: "packet-reconciliation-failed",
-      });
-      await expect(
-        appendSupplyAttributionJournalV1(db, [conflicting], 402),
-      ).rejects.toThrow(/UNIQUE constraint failed/);
-    } finally {
-      sqlite.close();
-    }
+    const { journalId: _journalId, ...secondPayload } = second;
+    const conflicting = createSupplyAttributionJournalV1({
+      ...secondPayload,
+      admissionCode:
+        "supply-attribution.admission.rejected-reconciliation",
+      rejectionCode: "packet-reconciliation-failed",
+    });
+    await expect(
+      appendSupplyAttributionJournalV1(db, [conflicting], 402),
+    ).rejects.toThrow(/UNIQUE constraint failed/);
   });
 
   it("loads immutable V1 rows written before leaf diagnostics", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const current = record("supply-attribution:legacy", 100, {
-        admissionCode: "supply-attribution.admission.rejected-stale",
-        fallbackCode: "supply-attribution.fallback.aggregate-only",
-        rejectionCode: "safe-block-unavailable",
-        sourceObservedAtSec: null,
-        contentSha256: null,
-      });
-      const {
-        journalId: _journalId,
-        rejectionCode: _rejectionCode,
-        ...legacyPayload
-      } = current;
-      const legacy = SupplyAttributionJournalV1Schema.parse({
-        ...legacyPayload,
-        journalId: computeSupplyAttributionJournalIdV1(legacyPayload),
-      });
-      const payloadJson = JSON.stringify(legacy);
-      sqlite
-        .prepare(
-          `INSERT INTO safety_score_v9_supply_attribution_journal (
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const current = record("supply-attribution:legacy", 100, STALE_REJECTION);
+    const legacy = synthesizeWithoutLeaf(current);
+    const payloadJson = JSON.stringify(legacy);
+    sqlite
+      .prepare(
+        `INSERT INTO safety_score_v9_supply_attribution_journal (
              journal_id, schema_version, lane, asset_id, attempt_id,
              attempted_at, completed_at, source_id, admission_code,
              fallback_code, payload_json, payload_bytes, recorded_at
            ) VALUES (?, 1, 'supply-attribution', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .run(
-          legacy.journalId,
-          legacy.assetId,
-          legacy.attemptId,
-          legacy.attemptedAtSec,
-          legacy.completedAtSec,
-          legacy.sourceId,
-          legacy.admissionCode,
-          legacy.fallbackCode,
-          payloadJson,
-          new TextEncoder().encode(payloadJson).byteLength,
-          101,
-        );
+      )
+      .run(
+        legacy.journalId,
+        legacy.assetId,
+        legacy.attemptId,
+        legacy.attemptedAtSec,
+        legacy.completedAtSec,
+        legacy.sourceId,
+        legacy.admissionCode,
+        legacy.fallbackCode,
+        payloadJson,
+        new TextEncoder().encode(payloadJson).byteLength,
+        101,
+      );
 
-      await expect(
-        loadSupplyAttributionJournalByIdV1(db, ["wm-m0"], 200),
-      ).resolves.toEqual({ "wm-m0": [legacy] });
-    } finally {
-      sqlite.close();
-    }
+    await expect(
+      loadSupplyAttributionJournalByIdV1(db, ["wm-m0"], 200),
+    ).resolves.toEqual({ "wm-m0": [legacy] });
   });
 
   it("rejects new writes that bypass the exact rejection leaf factory guard", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const current = record("supply-attribution:missing-leaf", 100, {
-        admissionCode: "supply-attribution.admission.rejected-stale",
-        fallbackCode: "supply-attribution.fallback.aggregate-only",
-        rejectionCode: "safe-block-unavailable",
-        sourceObservedAtSec: null,
-        contentSha256: null,
-      });
-      const {
-        journalId: _journalId,
-        rejectionCode: _rejectionCode,
-        ...legacyPayload
-      } = current;
-      const synthesizedWithoutLeaf = SupplyAttributionJournalV1Schema.parse({
-        ...legacyPayload,
-        journalId: computeSupplyAttributionJournalIdV1(legacyPayload),
-      });
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const current = record("supply-attribution:missing-leaf", 100, STALE_REJECTION);
+    const synthesizedWithoutLeaf = synthesizeWithoutLeaf(current);
 
-      await expect(
-        appendSupplyAttributionJournalV1(
-          db,
-          [synthesizedWithoutLeaf],
-          200,
-        ),
-      ).rejects.toThrow(/exact leaf code/);
-      expect(
-        sqlite
-          .prepare(
-            "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-          )
-          .get(),
-      ).toEqual({ count: 0 });
-    } finally {
-      sqlite.close();
-    }
+    await expect(
+      appendSupplyAttributionJournalV1(
+        db,
+        [synthesizedWithoutLeaf],
+        200,
+      ),
+    ).rejects.toThrow(/exact leaf code/);
+    expect(journalCount(sqlite)).toEqual({ count: 0 });
   });
 
   it("prunes by per-asset count and retention", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const capped = Array.from(
-        { length: SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET + 1 },
-        (_, index) =>
-          record(
-            `supply-attribution:cap:${String(index).padStart(2, "0")}`,
-            100 + index,
-          ),
-      );
-      await appendSupplyAttributionJournalV1(db, capped, 1_000);
-      expect(
-        sqlite
-          .prepare(
-            "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-          )
-          .get(),
-      ).toEqual({
-        count: SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET,
-      });
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const capped = Array.from(
+      { length: BOUNDED_JOURNAL_MAX_ROWS_PER_ASSET + 1 },
+      (_, index) =>
+        record(
+          `supply-attribution:cap:${String(index).padStart(2, "0")}`,
+          100 + index,
+        ),
+    );
+    await appendSupplyAttributionJournalV1(db, capped, 1_000);
+    expect(journalCount(sqlite)).toEqual({
+      count: BOUNDED_JOURNAL_MAX_ROWS_PER_ASSET,
+    });
 
-      const currentNow =
-        1_000 + SUPPLY_ATTRIBUTION_JOURNAL_STORE_RETENTION_SEC + 1;
-      await appendSupplyAttributionJournalV1(
-        db,
-        [record("supply-attribution:current", currentNow)],
-        currentNow,
-      );
-      expect(
-        sqlite
-          .prepare(
-            "SELECT attempt_id FROM safety_score_v9_supply_attribution_journal",
-          )
-          .all(),
-      ).toEqual([{ attempt_id: "supply-attribution:current" }]);
-    } finally {
-      sqlite.close();
-    }
+    const currentNow =
+      1_000 + BOUNDED_JOURNAL_RETENTION_SEC + 1;
+    await appendSupplyAttributionJournalV1(
+      db,
+      [record("supply-attribution:current", currentNow)],
+      currentNow,
+    );
+    expect(
+      sqlite
+        .prepare(
+          "SELECT attempt_id FROM safety_score_v9_supply_attribution_journal",
+        )
+        .all(),
+    ).toEqual([{ attempt_id: "supply-attribution:current" }]);
   });
 
   it("rejects inactive assets and future records before writing", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const { journalId: _journalId, ...payload } = record(
-        "supply-attribution:inactive",
-        100,
-      );
-      const inactive = createSupplyAttributionJournalV1({
-        ...payload,
-        assetId: "not-a-tracked-asset",
-      });
-      await expect(
-        appendSupplyAttributionJournalV1(db, [inactive], 200),
-      ).rejects.toThrow(/inactive asset/);
-      await expect(
-        appendSupplyAttributionJournalV1(
-          db,
-          [record("supply-attribution:future", 201)],
-          200,
-        ),
-      ).rejects.toThrow(/future record/);
-      expect(
-        sqlite
-          .prepare(
-            "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-          )
-          .get(),
-      ).toEqual({ count: 0 });
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const { journalId: _journalId, ...payload } = record(
+      "supply-attribution:inactive",
+      100,
+    );
+    const inactive = createSupplyAttributionJournalV1({
+      ...payload,
+      assetId: "not-a-tracked-asset",
+    });
+    await expect(
+      appendSupplyAttributionJournalV1(db, [inactive], 200),
+    ).rejects.toThrow(/inactive asset/);
+    await expect(
+      appendSupplyAttributionJournalV1(
+        db,
+        [record("supply-attribution:future", 201)],
+        200,
+      ),
+    ).rejects.toThrow(/future record/);
+    expect(journalCount(sqlite)).toEqual({ count: 0 });
   });
 });

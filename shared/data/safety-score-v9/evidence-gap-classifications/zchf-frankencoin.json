@@ -1,0 +1,632 @@
+{
+  "entries": [
+    {
+      "_order": 397,
+      "id": "uw-zchf-frankencoin-c7a547e4dd48ec94",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:104ccc28dbe0c6b0efe0386f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R45)",
+      "sourcesRefs": [
+        "source:d1a09f36c9a8a2b0b380156c",
+        "source:3df3024aecf9241d43d66819"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71d324777c497ef346a6149b",
+        "surface:a85fa6333832a1078eb46174",
+        "surface:7af9d5666d76ca4762b52c29",
+        "surface:47432081b53ae6dd63bda04b",
+        "surface:f0be9dce661f2dbe72c95473",
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:b505a7342f0d99d84cd503bc",
+        "surface:a0bcc1170eab83aadaaa951a",
+        "surface:222ad223e811f31864f816d7",
+        "surface:1013fdb8dbcd055f74beb17a",
+        "surface:4849ef00229d723e1f11e1de",
+        "surface:0cce599faa4ec6554b8d687e",
+        "surface:26daae3afd56ec7ffdbf5835"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for these seven exact Frankencoin collateral slices. The API publishes positions and challenge periods; protocol terms permit partial bidding, postponed returns and conditional withdrawals. Gold issuer redemption, equity trading or Ondo atomic redemption does not release collateral held by a Frankencoin borrower position or guarantee whole-slice final proceeds. This classifies the missing scoped horizon, not token transfer speed."
+    },
+    {
+      "_order": 398,
+      "id": "uw-zchf-frankencoin-a2f88f83a4be2ded",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:27b25b267717e34136aeb99a",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R45)",
+      "sourcesRefs": [
+        "source:d1a09f36c9a8a2b0b380156c",
+        "source:3df3024aecf9241d43d66819"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71d324777c497ef346a6149b",
+        "surface:a85fa6333832a1078eb46174",
+        "surface:7af9d5666d76ca4762b52c29",
+        "surface:47432081b53ae6dd63bda04b",
+        "surface:f0be9dce661f2dbe72c95473",
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:b505a7342f0d99d84cd503bc",
+        "surface:a0bcc1170eab83aadaaa951a",
+        "surface:222ad223e811f31864f816d7",
+        "surface:1013fdb8dbcd055f74beb17a",
+        "surface:4849ef00229d723e1f11e1de",
+        "surface:0cce599faa4ec6554b8d687e",
+        "surface:26daae3afd56ec7ffdbf5835"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for these seven exact Frankencoin collateral slices. The API publishes positions and challenge periods; protocol terms permit partial bidding, postponed returns and conditional withdrawals. Gold issuer redemption, equity trading or Ondo atomic redemption does not release collateral held by a Frankencoin borrower position or guarantee whole-slice final proceeds. This classifies the missing scoped horizon, not token transfer speed."
+    },
+    {
+      "_order": 399,
+      "id": "uw-zchf-frankencoin-c4bc970f95d1c6c3",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:335532902cd57c0d26304c33",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R45)",
+      "sourcesRefs": [
+        "source:d1a09f36c9a8a2b0b380156c",
+        "source:3df3024aecf9241d43d66819"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71d324777c497ef346a6149b",
+        "surface:a85fa6333832a1078eb46174",
+        "surface:7af9d5666d76ca4762b52c29",
+        "surface:47432081b53ae6dd63bda04b",
+        "surface:f0be9dce661f2dbe72c95473",
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:b505a7342f0d99d84cd503bc",
+        "surface:a0bcc1170eab83aadaaa951a",
+        "surface:222ad223e811f31864f816d7",
+        "surface:1013fdb8dbcd055f74beb17a",
+        "surface:4849ef00229d723e1f11e1de",
+        "surface:0cce599faa4ec6554b8d687e",
+        "surface:26daae3afd56ec7ffdbf5835"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for these seven exact Frankencoin collateral slices. The API publishes positions and challenge periods; protocol terms permit partial bidding, postponed returns and conditional withdrawals. Gold issuer redemption, equity trading or Ondo atomic redemption does not release collateral held by a Frankencoin borrower position or guarantee whole-slice final proceeds. This classifies the missing scoped horizon, not token transfer speed."
+    },
+    {
+      "_order": 400,
+      "id": "uw-zchf-frankencoin-11e68fd95e5a318b",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:655027ec95a7828a8bc2fd61",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R45)",
+      "sourcesRefs": [
+        "source:d1a09f36c9a8a2b0b380156c",
+        "source:3df3024aecf9241d43d66819"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71d324777c497ef346a6149b",
+        "surface:a85fa6333832a1078eb46174",
+        "surface:7af9d5666d76ca4762b52c29",
+        "surface:47432081b53ae6dd63bda04b",
+        "surface:f0be9dce661f2dbe72c95473",
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:b505a7342f0d99d84cd503bc",
+        "surface:a0bcc1170eab83aadaaa951a",
+        "surface:222ad223e811f31864f816d7",
+        "surface:1013fdb8dbcd055f74beb17a",
+        "surface:4849ef00229d723e1f11e1de",
+        "surface:0cce599faa4ec6554b8d687e",
+        "surface:26daae3afd56ec7ffdbf5835"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for these seven exact Frankencoin collateral slices. The API publishes positions and challenge periods; protocol terms permit partial bidding, postponed returns and conditional withdrawals. Gold issuer redemption, equity trading or Ondo atomic redemption does not release collateral held by a Frankencoin borrower position or guarantee whole-slice final proceeds. This classifies the missing scoped horizon, not token transfer speed."
+    },
+    {
+      "_order": 401,
+      "id": "uw-zchf-frankencoin-96870e087aad420d",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:94e15e62d417d140f8fcabc0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R45)",
+      "sourcesRefs": [
+        "source:d1a09f36c9a8a2b0b380156c",
+        "source:3df3024aecf9241d43d66819"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71d324777c497ef346a6149b",
+        "surface:a85fa6333832a1078eb46174",
+        "surface:7af9d5666d76ca4762b52c29",
+        "surface:47432081b53ae6dd63bda04b",
+        "surface:f0be9dce661f2dbe72c95473",
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:b505a7342f0d99d84cd503bc",
+        "surface:a0bcc1170eab83aadaaa951a",
+        "surface:222ad223e811f31864f816d7",
+        "surface:1013fdb8dbcd055f74beb17a",
+        "surface:4849ef00229d723e1f11e1de",
+        "surface:0cce599faa4ec6554b8d687e",
+        "surface:26daae3afd56ec7ffdbf5835"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for these seven exact Frankencoin collateral slices. The API publishes positions and challenge periods; protocol terms permit partial bidding, postponed returns and conditional withdrawals. Gold issuer redemption, equity trading or Ondo atomic redemption does not release collateral held by a Frankencoin borrower position or guarantee whole-slice final proceeds. This classifies the missing scoped horizon, not token transfer speed."
+    },
+    {
+      "_order": 402,
+      "id": "uw-zchf-frankencoin-d07aa6f80f726470",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:acc26fa06966901a9fafd690",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R45)",
+      "sourcesRefs": [
+        "source:d1a09f36c9a8a2b0b380156c",
+        "source:3df3024aecf9241d43d66819"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71d324777c497ef346a6149b",
+        "surface:a85fa6333832a1078eb46174",
+        "surface:7af9d5666d76ca4762b52c29",
+        "surface:47432081b53ae6dd63bda04b",
+        "surface:f0be9dce661f2dbe72c95473",
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:b505a7342f0d99d84cd503bc",
+        "surface:a0bcc1170eab83aadaaa951a",
+        "surface:222ad223e811f31864f816d7",
+        "surface:1013fdb8dbcd055f74beb17a",
+        "surface:4849ef00229d723e1f11e1de",
+        "surface:0cce599faa4ec6554b8d687e",
+        "surface:26daae3afd56ec7ffdbf5835"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for these seven exact Frankencoin collateral slices. The API publishes positions and challenge periods; protocol terms permit partial bidding, postponed returns and conditional withdrawals. Gold issuer redemption, equity trading or Ondo atomic redemption does not release collateral held by a Frankencoin borrower position or guarantee whole-slice final proceeds. This classifies the missing scoped horizon, not token transfer speed."
+    },
+    {
+      "_order": 403,
+      "id": "uw-zchf-frankencoin-b1bbdeace03f5158",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d89f0f33e2f6cd9e9da154f0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R45)",
+      "sourcesRefs": [
+        "source:d1a09f36c9a8a2b0b380156c",
+        "source:3df3024aecf9241d43d66819"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71d324777c497ef346a6149b",
+        "surface:a85fa6333832a1078eb46174",
+        "surface:7af9d5666d76ca4762b52c29",
+        "surface:47432081b53ae6dd63bda04b",
+        "surface:f0be9dce661f2dbe72c95473",
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:b505a7342f0d99d84cd503bc",
+        "surface:a0bcc1170eab83aadaaa951a",
+        "surface:222ad223e811f31864f816d7",
+        "surface:1013fdb8dbcd055f74beb17a",
+        "surface:4849ef00229d723e1f11e1de",
+        "surface:0cce599faa4ec6554b8d687e",
+        "surface:26daae3afd56ec7ffdbf5835"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for these seven exact Frankencoin collateral slices. The API publishes positions and challenge periods; protocol terms permit partial bidding, postponed returns and conditional withdrawals. Gold issuer redemption, equity trading or Ondo atomic redemption does not release collateral held by a Frankencoin borrower position or guarantee whole-slice final proceeds. This classifies the missing scoped horizon, not token transfer speed."
+    },
+    {
+      "_order": 1285,
+      "id": "campaign-l48-zchf-frankencoin-maturity",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:430edf15d89a2f52bcf12137",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane48Initia)",
+      "sourcesRefs": [
+        "source:d3bd0c176d53810d412ce172",
+        "source:2a4ac86355c4463ceb5af26c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2acde52995b52b53497a6b36",
+        "surface:1013fdb8dbcd055f74beb17a",
+        "surface:57912f811611183f2160b736",
+        "surface:b50bed1a07bf432789d573b5"
+      ],
+      "rationale": "No hard maturityDaysMax for the exact held LENDS SHA equity is disclosed in the issuer-linked agreement. Section 10 governs an agreement term, not share repayment, and replacement shares may persist after termination. The PDF includes an unfilled SHA reference and an older source-contract address; no current exact-token whole-exposure maturity-applicability bound is admitted."
+    },
+    {
+      "_order": 1928,
+      "id": "rs2-040-zchf-crv-liquidity-20261030",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:04c81a6e682ebd47ddf63ee4",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T12:05:00Z",
+      "reviewer": "SprintRS040 research sprint 2026-10-30 (RS2-040)",
+      "sourcesRefs": [
+        "source:429b7fddfaba973b9dc583bb",
+        "source:c54cb22e86fd1fa82058c7a6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3115fc400903c0529102840c",
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:e1a69a6a41acab77ec326aad"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for the live Frankencoin CRV collateral position (single v2 position 0xC862bDC0417eC73980ee79AAE0eEFDEA68f88615, challengePeriod 43,200 s). The protocol docs make any challenge run a fixed-price phase followed by a declining-price phase with no deadline, allow partial bids that leave collateral under challenge, and allow postponed collateral returns. A challenge period and an auction mechanism are not a whole-position maximum realization interval, so the required liquidityHorizon stays unbound rather than 'immediate'."
+    },
+    {
+      "_order": 1929,
+      "id": "rs2-040-zchf-sgg-liquidity-20261030",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d36f7d1b428ea69ffb947b24",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T12:05:00Z",
+      "reviewer": "SprintRS040 research sprint 2026-10-30 (RS2-040)",
+      "sourcesRefs": [
+        "source:429b7fddfaba973b9dc583bb",
+        "source:c54cb22e86fd1fa82058c7a6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3115fc400903c0529102840c",
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:e1a69a6a41acab77ec326aad"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for the live Frankencoin SGG collateral position (single v2 position 0x6a7FB6975f2F4DEfA6Df02b4ca4A768Bd02e7937, challengePeriod 172,800 s). The protocol docs make any challenge run a fixed-price phase followed by a declining-price phase with no deadline, allow partial bids that leave collateral under challenge, and allow postponed collateral returns. The Swissgrams token terms describe a proportional co-ownership claim redeemable through the issuer and do not bound the time to realize a whole Frankencoin position, so the required liquidityHorizon stays unbound."
+    },
+    {
+      "_order": 2198,
+      "id": "night-20261123-zchf-wxauh-liquidity",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:bb11c473f5b906a4ce9c9d10",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:32:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-1)",
+      "sourcesRefs": [
+        "source:e12cf5d675aab8105e145604",
+        "source:c76d4a141da4012c7f99bf06",
+        "source:dfd47eb678ea4ca8abb076a3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:3115fc400903c0529102840c",
+        "surface:88264284f32b58bbbdd555fb",
+        "surface:25305e8916e6058d6f8c1536"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for the live Frankencoin wXAUH collateral position (v2 position 0x557995b06c83b4C303b5FAc45f074283AE50b818, challengePeriod 172,800 s, 100 wXAUH). Frankencoin challenge auctions run a fixed-price phase followed by a declining-price phase with no hard realization deadline, allow partial bids, and permit postponed returns. Herculis XAUH Terms v1.1 require KYC and a 500 XAUH minimum for physical gold redemption with no guaranteed cash-realization maximum, so liquidityHorizon remains undisclosed."
+    },
+    {
+      "_order": 2199,
+      "id": "night-20261123-zchf-spcxx-liquidity",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:f80a1f3e0ba8b5c11c664aed",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:32:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-1)",
+      "sourcesRefs": [
+        "source:e12cf5d675aab8105e145604",
+        "source:c76d4a141da4012c7f99bf06",
+        "source:d7db1413672a328a7bd721e0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cc441d38d694ea381cd935ad",
+        "surface:3115fc400903c0529102840c",
+        "surface:ba4de02b3d90dc1ce919527b",
+        "surface:be4011daba3205dfaaa186c3"
+      ],
+      "rationale": "No whole-position realization-time maximum is disclosed for the live Frankencoin SPCXx collateral position (v2 position 0xfc538fD2cFFa6Acd0923172dbd79B3b7512c29BD, challengePeriod 86,400 s, 100 SPCXx). Frankencoin challenge auctions have no hard deadline for completing full-position liquidation and permit partial bids and postponed returns, while Backed Assets tracker-certificate primary redemption runs through Authorized Participants against underlying SpaceX equity sales without a protocol-level maximum realization bound. liquidityHorizon therefore stays issuer-undisclosed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 458,
+      "id": "source:d1a09f36c9a8a2b0b380156c",
+      "value": {
+        "url": "https://docs.frankencoin.com/positions/auctions.md",
+        "observedAt": "2026-10-03T23:46:29Z",
+        "datumAsOf": null,
+        "location": "Auction Design and bid settlement",
+        "excerpt": "Partial bids can leave more collateral under challenge.",
+        "assertion": "Auction phases are disclosed but do not promise complete realization of any entire collateral slice within a bounded time."
+      }
+    },
+    {
+      "_order": 459,
+      "id": "source:3df3024aecf9241d43d66819",
+      "value": {
+        "url": "https://docs.frankencoin.com/positions/adjust.md",
+        "observedAt": "2026-10-03T23:52:21Z",
+        "datumAsOf": null,
+        "location": "Adding or withdrawing collateral",
+        "excerpt": "Active challenges and cooldowns restrict withdrawals.",
+        "assertion": "Borrower repayment and native collateral transfer are conditional, not a full-slice final-cash-settlement SLA."
+      }
+    },
+    {
+      "_order": 1427,
+      "id": "source:d3bd0c176d53810d412ce172",
+      "value": {
+        "url": "https://shares.lend.ch/",
+        "observedAt": "2026-10-09T10:31:48Z",
+        "datumAsOf": null,
+        "location": "Token Overview and Switzerlend AG C1 Shares SHA (LENDS)",
+        "excerpt": "Switzerlend AG C1 Shares SHA (LENDS)",
+        "assertion": "Issuer page identifies the same LENDS equity token 0x343324f53cbeee3ee6d171f2a20f005964c98047 used by Frankencoin collateral mapping."
+      }
+    },
+    {
+      "_order": 1428,
+      "id": "source:2a4ac86355c4463ceb5af26c",
+      "value": {
+        "url": "https://storage.googleapis.com/aktionariat/public/40880/100926f2-49f5-4958-ace3-ecaabeef4526/LENDS_TOKEN_Agreement.pdf",
+        "observedAt": "2026-10-09T10:31:48Z",
+        "datumAsOf": null,
+        "location": "Sections 1.4 and 10",
+        "excerpt": "The Issuer is under no obligation to offer or repurchase the Share Tokens and may stop the Open Trading at any time or limit the Open Trading to selling or buying only.",
+        "assertion": "The agreement term ending 31 December 2033 renews or terminates with optional purchase/replacement shares; it is not a contractual maximum repayment tenor for the collateral. The public PDF retains placeholder/current-contract binding uncertainty, so no whole-exposure open-ended proof is claimed."
+      }
+    },
+    {
+      "_order": 2629,
+      "id": "source:429b7fddfaba973b9dc583bb",
+      "value": {
+        "url": "https://docs.frankencoin.com/positions/auctions",
+        "observedAt": "2026-10-30T12:01:00Z",
+        "datumAsOf": null,
+        "location": "The auction has two phases / How to Participate in Ongoing Auctions",
+        "excerpt": "Declining-price phase: if collateral remains challenged, the auction price falls towards zero. ... Partial bids can leave more collateral under challenge. ... Some collateral returns can be postponed.",
+        "assertion": "The published challenge-auction design sells challenged collateral in a fixed-price phase followed by an unbounded declining-price phase, permits partial bids that leave the remaining amount under challenge, and permits postponed collateral returns; it states no maximum time to realize a whole collateral position."
+      }
+    },
+    {
+      "_order": 2630,
+      "id": "source:c54cb22e86fd1fa82058c7a6",
+      "value": {
+        "url": "https://api.frankencoin.com/ecosystem/collateral/positions/details",
+        "observedAt": "2026-10-30T12:01:00Z",
+        "datumAsOf": "2026-10-30",
+        "location": "CRV position 0xC862bDC0417eC73980ee79AAE0eEFDEA68f88615; SGG position 0x6a7FB6975f2F4DEfA6Df02b4ca4A768Bd02e7937",
+        "excerpt": "\"symbol\":\"CRV\" ... \"challengePeriod\":43200 ... \"closed\":false ; \"symbol\":\"SGG\" ... \"challengePeriod\":172800 ... \"closed\":false",
+        "assertion": "Both open questions are single live Frankencoin v2 collateral positions (CRV 0xD533a949740bb3306d119CC777fa900bA034cd52; SGG 0x2Bd214946806DbEE88Dd3b44b26A21759723d8A2) with published challenge periods only and no published realization deadline."
+      }
+    },
+    {
+      "_order": 3116,
+      "id": "source:e12cf5d675aab8105e145604",
+      "value": {
+        "url": "https://api.frankencoin.com/ecosystem/collateral/positions/details",
+        "observedAt": "2026-11-23T23:19:40Z",
+        "datumAsOf": "2026-11-23T23:19:40Z",
+        "location": "Active v2 collateral positions for wXAUH (0x557995b06c83b4C303b5FAc45f074283AE50b818, challengePeriod 172800 s) and SPCXx (0xfc538fD2cFFa6Acd0923172dbd79B3b7512c29BD, challengePeriod 86400 s)",
+        "excerpt": "wXAUH collateral 0xC174B12B3195D9887e8dA7aA886EC11c13101060 has challengePeriod 172800 s; SPCXx collateral 0x68fa48B1C2FE52b3D776E1953e0E782b5044Ce28 has challengePeriod 86400 s.",
+        "assertion": "Live position metadata discloses challenge periods only and publishes no whole-position realization time maximum."
+      }
+    },
+    {
+      "_order": 3117,
+      "id": "source:c76d4a141da4012c7f99bf06",
+      "value": {
+        "url": "https://docs.frankencoin.com/positions/auctions",
+        "observedAt": "2026-11-23T23:20:00Z",
+        "datumAsOf": null,
+        "location": "Frankencoin challenges and auctions documentation",
+        "excerpt": "Challenges start with a fixed-price phase and transition to a declining-price phase with no hard deadline; partial bids leave collateral under challenge and returns may be postponed.",
+        "assertion": "Frankencoin liquidation auctions define a challengePeriod rather than a bounded maximum time to realize a whole collateral position into cash or ZCHF."
+      }
+    },
+    {
+      "_order": 3118,
+      "id": "source:dfd47eb678ea4ca8abb076a3",
+      "value": {
+        "url": "https://xauh.gold/xauh-terms-and-conditions.pdf",
+        "observedAt": "2026-11-23T23:26:13Z",
+        "datumAsOf": "2026-09-24",
+        "location": "Herculis Gold Coin (XAUH) Terms v1.1, sections 2.3, 9 and Key commercial terms",
+        "excerpt": "Physical redemption requires 500 XAUH minimum, KYC verification, and custody logistics confirmation; nothing guarantees immediate or bounded whole-position cash realization.",
+        "assertion": "XAUH redemption terms publish no unconditional maximum realization horizon for a Frankencoin wXAUH collateral position."
+      }
+    },
+    {
+      "_order": 3119,
+      "id": "source:d7db1413672a328a7bd721e0",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/655f3efc4be468487052e35a/6a748b81c9b1aca19a11c102_Backed_Assets_Base%20Prospectus_20260727.pdf",
+        "observedAt": "2026-11-23T23:25:42Z",
+        "datumAsOf": "2026-07-27",
+        "location": "Backed Assets Base Prospectus (2026-07-27), section 2.5.1.3 and redemption terms",
+        "excerpt": "Investor Put Option redemption operates through Authorized Participants and depends on underlying equity sale execution, with no guaranteed whole-position realization maximum for a Frankencoin auction.",
+        "assertion": "Backed Base Prospectus does not establish a bounded whole-position liquidation horizon for SPCXx pledged in Frankencoin."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1152,
+      "id": "surface:71d324777c497ef346a6149b",
+      "value": "https://docs.frankencoin.com/positions.md"
+    },
+    {
+      "_order": 1153,
+      "id": "surface:a85fa6333832a1078eb46174",
+      "value": "https://docs.frankencoin.com/positions/auctions.md"
+    },
+    {
+      "_order": 1154,
+      "id": "surface:7af9d5666d76ca4762b52c29",
+      "value": "https://docs.frankencoin.com/reserve.md"
+    },
+    {
+      "_order": 1155,
+      "id": "surface:47432081b53ae6dd63bda04b",
+      "value": "https://docs.frankencoin.com/risks.md"
+    },
+    {
+      "_order": 1156,
+      "id": "surface:f0be9dce661f2dbe72c95473",
+      "value": "https://docs.frankencoin.com/positions/adjust.md"
+    },
+    {
+      "_order": 1157,
+      "id": "surface:cc441d38d694ea381cd935ad",
+      "value": "https://api.frankencoin.com/ecosystem/collateral/positions/details"
+    },
+    {
+      "_order": 1158,
+      "id": "surface:b505a7342f0d99d84cd503bc",
+      "value": "https://quitt.ch/wp-content/uploads/tokenterms.pdf"
+    },
+    {
+      "_order": 1159,
+      "id": "surface:a0bcc1170eab83aadaaa951a",
+      "value": "https://www.bossinfo.com/wp-content/uploads/Boss_Info_AG-Registration_Regulations-CMTA_compatible_220524_signiert-1.pdf"
+    },
+    {
+      "_order": 1160,
+      "id": "surface:222ad223e811f31864f816d7",
+      "value": "https://realunit.ch/wp-content/uploads/2023/10/230929_RegV-EN-RealUnit-Schweiz-AG_final.pdf"
+    },
+    {
+      "_order": 1161,
+      "id": "surface:1013fdb8dbcd055f74beb17a",
+      "value": "https://shares.lend.ch/"
+    },
+    {
+      "_order": 1162,
+      "id": "surface:4849ef00229d723e1f11e1de",
+      "value": "https://www.aktionariat.com/tokenized-companies"
+    },
+    {
+      "_order": 1163,
+      "id": "surface:26daae3afd56ec7ffdbf5835",
+      "value": "https://docs.ondo.finance/ondo-stocks/overview.md"
+    },
+    {
+      "_order": 2750,
+      "id": "surface:2acde52995b52b53497a6b36",
+      "value": "https://api.frankencoin.com/prices/mapping"
+    },
+    {
+      "_order": 2751,
+      "id": "surface:57912f811611183f2160b736",
+      "value": "https://storage.googleapis.com/aktionariat/public/40880/100926f2-49f5-4958-ace3-ecaabeef4526/LENDS_TOKEN_Agreement.pdf"
+    },
+    {
+      "_order": 2752,
+      "id": "surface:b50bed1a07bf432789d573b5",
+      "value": "https://storage.googleapis.com/aktionariat/public/40880/869c7faa-0f1c-4d52-a5ae-b4f4c129d1a4/Registration_Agreement_Lend_signed.pdf"
+    },
+    {
+      "_order": 3453,
+      "id": "surface:3115fc400903c0529102840c",
+      "value": "https://docs.frankencoin.com/positions/auctions"
+    },
+    {
+      "_order": 3454,
+      "id": "surface:e1a69a6a41acab77ec326aad",
+      "value": "https://swissgrams.com/token-terms"
+    },
+    {
+      "_order": 3749,
+      "id": "surface:88264284f32b58bbbdd555fb",
+      "value": "https://xauh.gold/xauh-terms-and-conditions.pdf"
+    },
+    {
+      "_order": 3750,
+      "id": "surface:25305e8916e6058d6f8c1536",
+      "value": "https://xauh.gold/"
+    },
+    {
+      "_order": 3751,
+      "id": "surface:ba4de02b3d90dc1ce919527b",
+      "value": "https://assets.backed.fi/products/spacex-xstock"
+    },
+    {
+      "_order": 3752,
+      "id": "surface:be4011daba3205dfaaa186c3",
+      "value": "https://www.backedassets.fi/legal-documentation"
+    }
+  ]
+}

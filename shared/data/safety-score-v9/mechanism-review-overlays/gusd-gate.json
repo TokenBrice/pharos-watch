@@ -1,0 +1,52 @@
+{
+  "overlays": [
+    {
+      "_order": 48,
+      "assetId": "gusd-gate",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Gate GUSD product disclosure",
+          "url": "https://www.gate.com/gusd"
+        },
+        {
+          "label": "Gate GUSD minting and redemption page",
+          "url": "https://www.gate.com/staking/USDT?isDebtType=1&pid=33"
+        },
+        {
+          "label": "Gate GUSD product article dated 2026-03-27",
+          "url": "https://www.gate.com/learn/articles/gate-gusd-a-new-low-risk-high-return-choice-for-flexible-principal-protected-savings"
+        },
+        {
+          "label": "Gate exchange proof-of-reserves page",
+          "url": "https://www.gate.com/proof-of-reserves"
+        }
+      ],
+      "notes": "Gate's current pages market GUSD as a principal-protected flexible investment product, show 1:1 minting and redemption in USDT, USDC, or USD1, and attribute returns to Gate ecosystem revenue, tokenized Treasuries or other RWAs, and stablecoin-backed yield assets. The dated product article further claims real-asset backing, independent third-party custody, and proof of reserves for all GUSD tokens, but names no custodian and links no GUSD-specific report. Gate's proof-of-reserves page describes an exchange customer-asset Merkle-tree/zk-SNARK process and a January 2024 implementation audit; it does not identify GUSD reserve assets or reconcile GUSD backing to token liabilities. Under the canonical mechanism-overlay evidence standard, mutable product pages and marketing claims without a pinned legal instrument, holdings schedule, independent administrator, or product-specific reconciliation cannot support a quality grade. The old lossRecoveryDesign=weak grade is replaced with unavailable because missing evidence is not an observed weakness. All four tbill components remain bounded pending product-specific evidence.",
+      "metrics": {},
+      "components": {
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "Gate's exchange proof-of-reserves process covers custody of exchange customer assets, not a GUSD-specific reserve-to-liability reconciliation, and the reviewed GUSD pages publish no dated independent report, loss waterfall, recapitalization commitment, or recovery mechanism.",
+          "sourceUrl": "https://www.gate.com/proof-of-reserves"
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed disclosures call some backing short-term Treasuries and advertise fast or standard redemption, but publish no dated holdings-level maturity table, measured WAM, asset allocation, liquidity buffer, stress analysis, or enforceable redemption-capacity commitment.",
+          "sourceUrl": "https://www.gate.com/gusd"
+        },
+        "fundClaimAndSeniority": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed GUSD pages promise principal protection and 1:1 redemption but publish no enforceable product terms, issuing vehicle, segregation instrument, security interest, insolvency treatment, or holder seniority.",
+          "sourceUrl": "https://www.gate.com/staking/USDT?isDebtType=1&pid=33"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed GUSD pages show a fixed 1:1 conversion rate and daily reward distribution but no independently administered reserve NAV methodology, valuation inputs, cadence, or dated NAV reconciliation for the mixed backing basket.",
+          "sourceUrl": "https://www.gate.com/gusd"
+        }
+      }
+    }
+  ]
+}
