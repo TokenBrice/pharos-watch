@@ -61,7 +61,7 @@ export const SUPPLEMENTAL_FAMILY_COUNT_DROP_ACCEPT_RUNS = 6;
  * | price-derived daily snapshot      | 24h     | 27h   | 30h   |
  * | rate-derived daily benchmark      | 24h     | 30h   | 36h   |
  * | slow NAV oracles                  | 24h     | 48h   | 72h   |
- * | JLTXX business-day distribution   | 24h     | 72h   | 120h  |
+ * | JLTXX business-day distribution   | 24h     | 84h   | 144h  |
  *
  * `aging` is the midpoint between a class cadence and its stale bound
  * ("missed its refresh slot, not yet stale"), which is exactly 2x the producer
