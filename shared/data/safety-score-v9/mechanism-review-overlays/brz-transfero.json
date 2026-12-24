@@ -4,45 +4,33 @@
       "_order": 201,
       "assetId": "brz-transfero",
       "archetype": "fiat-cash",
-      "reviewedAt": "2026-10-01",
+      "reviewedAt": "2026-12-24T11:23:16Z",
       "sources": [
         {
-          "label": "Transfero current BRZ product and reserve disclosure",
+          "label": "BRZ Token Holder Terms v1.0, effective December 15 2026 (read December 24 2026)",
+          "url": "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf"
+        },
+        {
+          "label": "Transfero BRZ product page, which links the Holder Terms (read December 24 2026)",
           "url": "https://transfero.com/brz-stablecoin"
+        },
+        {
+          "label": "Central Bank of Brazil institution register: Transfero Instituição de Pagamento Ltda., CNPJ 47.133.056, listed as authorized and active (checked December 24 2026)",
+          "url": "https://www.bcb.gov.br/estabilidadefinanceira/encontreinstituicao"
         },
         {
           "label": "Transfero March 2024 BRZ reserve report",
           "url": "https://framerusercontent.com/assets/V47VWlW1vweuthJeGg6C3tF8WCs.pdf"
-        },
-        {
-          "label": "Transfero BRZ whitepaper",
-          "url": "https://framerusercontent.com/assets/GFtIQP1hPK7HoQ6lvk68orcX3o.pdf"
-        },
-        {
-          "label": "Transfero BaaSiC documentation archive recovered from April 17, 2026",
-          "url": "https://web.archive.org/web/20260417161808/https://docs.transfero.com/"
-        },
-        {
-          "label": "Transfero user terms (payment-account and merchant-wallet scope)",
-          "url": "https://transfero.app/help-center/terms"
-        },
-        {
-          "label": "CMT historical proof-of-funds memorandum, October 23, 2020",
-          "url": "https://panoramacrypto.com/wp-content/uploads/2020/11/report-pt.pdf"
         }
       ],
-      "notes": "Round-2 evidence re-opened 2026-10-01. Current product page still links the issuer March 31, 2024 reserve report. The report names no bank, account instrument, reserve-manager allocation or performed liability census. The whitepaper describes reserve managers and mint/burn workflows, not an executed holder trust. Recovered payment-account terms segregate merchant wallet balances, which does not establish BRZ-wide backing segregation. A 2025 BRX trade-finance document names Banco Genial/Stark Bank for a debenture/CR workflow, not the current whole BRZ reserve book. The recovered 2020 CMT memorandum explicitly excludes due diligence/audit and is historical. No qualifying current legal/custody-continuity evidence or independent reserve reconciliation was established; the two unavailable dispositions remain bounded, not measured weak. Assurance is omitted so the compiler retains the actual stale report fallback.",
+      "notes": "Read again on December 24 2026, because Holder Terms took effect on December 15 2026. The October 1 review had found no holder claim, no named reserve institution and no reserve restrictions. Claim and segregation moves from unavailable to limited. Section 5.1 gives every eligible holder a contractual right to redeem at BRL 1.00, however the token was bought; 5.5 limits the grounds for refusal; 6.2 and 6.4 keep the reserve in accounts used only for BRZ and apart from the issuer's operating funds. It goes no higher because section 9.4 says the reserve belongs to the issuer and holders may rank with its other unsecured creditors, and redemption requires onboarding. Custody continuity moves from unavailable to limited. Section 6.2 names Transfero Instituição de Pagamento Ltda., which the central bank register lists as an authorized payment institution; 6.4 bars lending, pledging or repo use of the reserve; 9.1 and 9.2 set out replacement of a distributor and an orderly wind-down. It goes no higher because the institution is under common control with the issuer (2.5), the account is in the institution's own name, no replacement reserve institution is named and no independent check covers these terms. The issuer's latest reserve report is still the one for March 31 2024, so assurance is left to that dated record and is not rated here.",
       "metrics": {},
       "components": {
         "claimAndSegregation": {
-          "applicability": "unavailable",
-          "rationale": "Reopened current issuer page, March 2024 report, whitepaper and payment-account terms on 2026-10-01. Reserve-manager and merchant-wallet segregation statements do not establish an operative BRZ-wide holder claim or reserve trust. No enforceable whole-token segregation instrument or qualifying current external anchor was established.",
-          "sourceUrl": "https://transfero.com/brz-stablecoin"
+          "quality": "limited"
         },
         "custodyContinuity": {
-          "applicability": "unavailable",
-          "rationale": "Reopened issuer report/whitepaper and recovered BaaSiC documentation archive on 2026-10-01. The reserve institution remains unnamed in the current linked report. BRX trade-finance bank names concern a debenture/CR workflow, not current whole-token custody, and no replacement/continuity or anti-reuse terms were established.",
-          "sourceUrl": "https://framerusercontent.com/assets/V47VWlW1vweuthJeGg6C3tF8WCs.pdf"
+          "quality": "limited"
         }
       }
     }
