@@ -218,9 +218,14 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
 
 const claimOf = (findingKey: string) => findingKey.split("#")[0]!;
 
+/** What the operator showed. Two values may both be in the record, so verdicts alone cannot confirm each other. */
+const observed = (fact: ControlFact, { safe, implementation, admin, adminOwner, owner }: ContractState) => JSON.stringify({
+  safe: safe && [safe.threshold, ...safe.owners.toSorted()], implementation, admin: [admin, adminOwner], "admin-owner": adminOwner, owner,
+}[fact] ?? null);
+
 /**
  * A match needs one operator, or two when the open issue lists the value. A difference or an unexpected empty value is
- * read again from a second one. Two different answers, or an empty value that no second operator confirms, count as not read.
+ * read again from a second one. Two different values, or an empty value that no second operator confirms, count as not read.
  */
 export async function compareControls(
   coins: readonly ControlledCoin[], earlier: readonly Finding[] = [], read: ControlReader = createControlReader(),
@@ -234,19 +239,20 @@ export async function compareControls(
   const unsettled = new Set<string>();
   let [compared, nothing, elsewhere] = [0, 0, 0];
   const judge = async (rows: readonly Claim[], operators: readonly string[]) => {
-    const answers = new Map(rows.map((row) => [row, [] as ReturnType<Claim["judge"]>[]]));
+    const answers = new Map(rows.map((row) => [row, [] as { verdict: ReturnType<Claim["judge"]>; value: string }[]]));
     const facts = new Set(rows.map((row) => row.fact));
     let answered = 0;
     for (const url of operators) {
       const state = await read(url, rows[0]!.address, facts).catch(() => null);
       if (!state) continue;
-      for (const [row, seen] of answers) seen.push(row.judge(state));
-      if (++answered === 2 || ![...answers].some(([{ key }, [first]]) => typeof first === "string" || inIssue.has(key))) break;
+      for (const [row, seen] of answers) seen.push({ verdict: row.judge(state), value: observed(row.fact, state) });
+      if (++answered === 2 || ![...answers].some(([{ key }, [first]]) => typeof first?.verdict === "string" || inIssue.has(key))) break;
     }
-    for (const [row, [first, second]] of answers) {
+    for (const [row, [answer, second]] of answers) {
+      const first = answer?.verdict;
       const empty = !first && first !== false;
-      if (empty || second !== first) unsettled.add(row.key);
-      if (first === undefined || (second === undefined ? first === "" : second !== first)) unread.set(row.key, row.chain);
+      if (empty || second?.value !== answer?.value) unsettled.add(row.key);
+      if (first === undefined || (second === undefined ? first === "" : second.value !== answer?.value)) unread.set(row.key, row.chain);
       else if (empty) nothing += 1;
       else if (first === false) elsewhere += 1;
       else {

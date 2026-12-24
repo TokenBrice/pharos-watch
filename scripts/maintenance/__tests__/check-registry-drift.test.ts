@@ -73,10 +73,10 @@ describe("registry drift", () => {
   const addr = (digit: string) => `0x${digit.repeat(40)}`;
 
   it("reports a changed Safe, proxy or owner only after a real comparison", async () => {
-    const [token, admin, safe, impl, owners] = [addr("a"), addr("b"), addr("c"), addr("d"), [addr("1"), addr("2")]];
+    const [token, admin, safe, impl, impl2, owners] = [addr("a"), addr("b"), addr("c"), addr("d"), addr("6"), [addr("1"), addr("2")]];
     const coins: ControlledCoin[] = [{ id: "x", contracts: [{ chain: "ethereum", address: token }, { chain: "base", address: token }], mintAuthority: {
       controls: [{ chain: "ethereum", address: safe, deploymentRefs: [`ethereum:${token}`], authorityType: "safe", threshold: 2, signerCount: 2, safe: { owners } }],
-      upgradeability: { deploymentRefs: [`ethereum:${token}`], proxyAddresses: [token, addr("e")], implementationAddresses: [impl], adminAddresses: [admin, "0x77777777...77"] },
+      upgradeability: { deploymentRefs: [`ethereum:${token}`], proxyAddresses: [token, addr("e")], implementationAddresses: [impl, impl2], adminAddresses: [admin, "0x77777777...77"] },
     } }];
     const recorded: ContractState = { safe: { threshold: 2, owners }, implementation: impl, admin, adminOwner: safe, owner: safe };
     let earlier: { key: string; text: string }[] = [];
@@ -89,7 +89,7 @@ describe("registry drift", () => {
     };
     const [same, moved] = [{}, { implementation: addr("9") }];
     expect(await check(same, moved)).toEqual([5, true, false]);
-    expect(await check(moved, moved)).toEqual([5, `implementation is ${addr("9")}, recorded ${impl}`, false, false]);
+    expect(await check(moved, moved)).toEqual([5, `implementation is ${addr("9")}, recorded ${impl}, ${impl2}`, false, false]);
     expect(await check(moved, null)).toEqual([5, expect.stringMatching(/ \(one operator\)$/), true, false]);
     // Two answers that disagree, or a proxy form the check cannot read, settle nothing.
     const none = { implementation: null };
@@ -104,9 +104,10 @@ describe("registry drift", () => {
       expect(await check({ owner })).toEqual([5, `owner() is ${owner}, not named in the record (one operator)`, true, false]);
     }
     expect(await check(null)).toEqual([0, true, true]);
-    // A value the open issue lists needs two equal answers before its finding goes.
+    // A value the open issue lists needs two equal answers before its finding goes. Two recorded implementations are not equal.
     earlier = [{ key: `x:ethereum:${token}:implementation#0`, text: "" }];
-    expect([await check(same), await check(same, moved), await check(same, same)]).toEqual([[5, true, false], [4, true, false], [5, false, false]]);
+    expect([await check(same), await check(same, moved), await check(same, { implementation: impl2 }), await check(same, { safe: { threshold: 2, owners: owners.toReversed() } })])
+      .toEqual([[5, true, false], [4, true, false], [4, true, false], [5, false, false]]);
     // An owner that the record names elsewhere, in full or shortened, was read and settles its finding.
     earlier = [{ key: `x:ethereum:${token}:owner#0`, text: "" }];
     for (const owner of [owners[1], addr("7")]) expect(await check({ owner }, { owner })).toEqual([4, false, false]);
