@@ -62,18 +62,6 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
     ],
     reason: "Re-reviewed 2026-12-24 11:49 UTC. The December deposits left the single Base vault again. At block 74612805 (11:48:56 UTC, 0x9a47977b89578d6775cf2e2e378cbc64144451a2faa027f6a318d97a25ce3632), three RPC operators read 2,876,124 shares and 3,139,166 USDC of totalAssets, down from 19,271,881 shares and 21,022,969 USDC on Dec 19. convertToAssets(1e18) is 1.091456 USDC, so the share price did not fall. Pharos publishes $3.14M. This supersedes the $21.02M review.",
   },
-  {
-    stablecoinId: "eusd-own",
-    baselineUsd: 9_793.95,
-    reviewedAt: Date.UTC(2026, 11, 24, 11, 49) / 1000,
-    expiresAt: Date.UTC(2027, 0, 7, 11, 49) / 1000,
-    evidenceUrls: [
-      "https://stablecoins.llama.fi/stablecoin/484",
-      "https://api.coingecko.com/api/v3/coins/own-eusd",
-      "https://github.com/own-protocol/own-v2/blob/main/docs/contracts-robinhood.md",
-    ],
-    reason: "Re-reviewed 2026-12-24 11:49 UTC (#2705). More eUSD was burned on Robinhood Chain. Block 145613164 (11:48:56 UTC, 0xe6fcbbffaa5ef44bcb3e03fb28c77779e21d15e20733e15724db71a61c1ac24f) reads totalSupply() = 9,793.945467230751 eUSD on 0x8b84d644cecaee6d21373f37e1ba00f85ed7cdb7, down from 18,134.13 on Dec 18; a second RPC operator returned the same supply eleven blocks later, and block 145575808 (10:35:31 UTC) had it already. DefiLlama 484 showed 15,794 on Dec 20 and 11,901 on Dec 22. Matches DefiLlama 484 ($9,793.95) and CoinGecko own-eusd ($9,793.48).",
-  },
 ];
 
 export interface ReviewedSupplyCarry {

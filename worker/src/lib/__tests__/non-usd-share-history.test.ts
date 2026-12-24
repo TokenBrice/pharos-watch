@@ -389,6 +389,7 @@ describe("non-USD share producer aggregation", () => {
     expect(actualMembers.get("fpi-frax")).toEqual({ bucket: "fiat-non-usd", inactiveFrom: cutover });
     expect(actualMembers.get("eutbl-spiko")).toEqual({ bucket: "fiat-non-usd", inactiveFrom: cutover });
     expect(actualMembers.get("usdcx-movement")).toEqual({ bucket: "usd", inactiveFrom: unix("2026-11-27T00:00:00Z") });
+    expect(actualMembers.get("eusd-own")).toEqual({ bucket: "usd", activeFrom: unix("2026-11-27T00:00:00Z"), inactiveFrom: unix("2026-12-25T00:00:00Z") });
     expect(actualMembers.get("jpydf-deltaforesight")).toEqual({ bucket: "fiat-non-usd", activeFrom: unix("2026-11-27T00:00:00Z"), inactiveFrom: null });
     expect(actualMembers.get("aeur-anchored-coins")).toEqual({
       bucket: "fiat-non-usd",

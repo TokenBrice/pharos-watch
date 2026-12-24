@@ -7380,25 +7380,11 @@
   },
   "eusd-own": {
     "title": "Robinhood Chain CDP dollar backed mostly by USDG",
-    "text": "Own eUSD is an overcollateralized dollar stablecoin on Robinhood Chain with {{supplyUsd}} in supply, minted through four risk-grouped collateral managers, Fables concentrated-liquidity LP vaults managed by EUSDLiquidityManager, and a 1:1 USDG peg stability module. On-chain reads at the November 27, 2026 review show net external backing dominated by Paxos USDG across the PSM and Fables LP vaults, alongside smaller frxUSD LP, legacy tokenized S&P 500 (eSPY) and WETH collateral positions; protocol-minted eUSD sitting inside LP ranges is excluded from external reserves. Holders can swap out 1:1 for USDG at zero fee while PSM reserves last, a route the module cannot pause, or redeem permissionlessly against riskiest positions at oracle price. The eUSD token contract is non-proxy with no transfer freeze list, yet a 3-of-5 Safe holds DEFAULT_ADMIN_ROLE without a timelock, permitting immediate minter-proxy upgrades or allowance-free burns. The economic-control pillar of the {{grade}} report card reflects that key structure. In addition, frxUSD collateral prices off the USDG Chainlink feed rather than a native feed. Security reports published in Own's repository are multi-agent adversarial reviews rather than named third-party firm audits, leaving governance custody and oracle proxy basis as the durable constraints.",
+    "text": "Own eUSD is an overcollateralized dollar stablecoin on Robinhood Chain with about 9,794 eUSD in circulation on December 24, 2026, minted through four risk-grouped collateral managers, Fables concentrated-liquidity LP vaults managed by EUSDLiquidityManager, and a 1:1 USDG peg stability module. On-chain reads at the November 27, 2026 review show net external backing dominated by Paxos USDG across the PSM and Fables LP vaults, alongside smaller frxUSD LP, legacy tokenized S&P 500 (eSPY) and WETH collateral positions; protocol-minted eUSD sitting inside LP ranges is excluded from external reserves. Holders can swap out 1:1 for USDG at zero fee while PSM reserves last, a route the module cannot pause, or redeem permissionlessly against riskiest positions at oracle price. The eUSD token contract is non-proxy with no transfer freeze list, yet a 3-of-5 Safe holds DEFAULT_ADMIN_ROLE without a timelock, permitting immediate minter-proxy upgrades or allowance-free burns. In addition, frxUSD collateral prices off the USDG Chainlink feed rather than a native feed. Security reports published in Own's repository are multi-agent adversarial reviews rather than named third-party firm audits, leaving governance custody and oracle proxy basis as the durable constraints. Pharos removed eUSD from active tracking on December 25, 2026 because it trades too rarely for a current price, not because of a reported failure.",
     "updatedAt": "2026-12-24",
     "authoredBy": "ai",
     "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-12-07"
-      },
-      {
-        "token": "supplyUsd",
-        "placeholder": "{{supplyUsd}}",
-        "source": "stablecoin.circulating-usd",
-        "factsAsOf": "2026-12-07"
-      }
-    ]
+    "factsAsOf": "2026-12-24"
   },
   "usdcx-canton": {
     "title": "Canton Network dollar backed by Circle xReserve",

@@ -66,13 +66,14 @@ export function getCoreAggregatePostCutoverEntrySec(stablecoinId: string): numbe
 }
 
 /**
- * Effective UTC exclusion dates (YYYY-MM-DD, exclusive at 00:00:00Z) for v1 core
+ * Effective UTC exclusion dates (YYYY-MM-DD, exclusive at 00:00:00Z) for core
  * members reclassified out of `core-stablecoin` after `CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE`,
  * so historical charts, non-USD share series, and PSI replays do not backdate
  * post-cutover reclassifications to the v2 cutover day.
  */
 export const CORE_AGGREGATE_V2_POST_CUTOVER_EXIT_DATES: Readonly<Record<string, string>> = {
   "usdcx-movement": "2026-11-27",
+  "eusd-own": "2026-12-25",
 };
 
 export function getCoreAggregatePostCutoverExitSec(stablecoinId: string): number | null {

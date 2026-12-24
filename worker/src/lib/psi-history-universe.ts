@@ -55,14 +55,14 @@ export function buildPsiHistoricalMembership(options: {
     const launchFrom = launchStart == null ? -Infinity : Date.parse(launchStart) / 1000;
 
     const windows: Array<{ from: number; until: number }> = [];
+    const postCutoverExitSec = isHistoricalShadow || currentCoreIds.has(coin.id)
+      ? null
+      : getCoreAggregatePostCutoverExitSec(coin.id);
 
     // Pre-cutover v1 window (< cutoverSec). Members active at the v1 snapshot commit
     // stay in v1 history until the cutover (or their reviewed post-cutover exit date
     // when later reclassified out of core-stablecoin) so published history is never restated.
     if (isHistoricalShadow || v1ActiveIds.has(coin.id)) {
-      const postCutoverExitSec = !isHistoricalShadow && !currentCoreIds.has(coin.id)
-        ? getCoreAggregatePostCutoverExitSec(coin.id)
-        : null;
       const rawFrozen = coin.frozenAt == null ? NaN : Date.parse(coin.frozenAt) / 1000;
       const v1Until = postCutoverExitSec != null && postCutoverExitSec > cutoverSec
         ? (Number.isFinite(rawFrozen) && rawFrozen > cutoverSec ? Math.min(rawFrozen, postCutoverExitSec) : postCutoverExitSec)
@@ -96,6 +96,10 @@ export function buildPsiHistoricalMembership(options: {
           }
         }
       }
+    } else if (postCutoverExitSec != null && !v1ActiveIds.has(coin.id)) {
+      // Admitted after the v1 snapshot and reclassified out later: published days stay.
+      const v2From = Math.max(launchFrom, cutoverSec, getCoreAggregatePostCutoverEntrySec(coin.id) ?? -Infinity);
+      if (v2From < postCutoverExitSec) windows.push({ from: v2From, until: postCutoverExitSec });
     }
 
     if (windows.length > 0) {
