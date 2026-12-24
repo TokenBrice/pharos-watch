@@ -16,7 +16,7 @@ import {
   makeReviewedMintInput,
   noBridgeReview as noBridge,
 } from "./safety-score-v9-fixtures.test-support";
-import type { V9BridgeControlReview, V9EconomicControlAssetFacts, V9MintMechanismReview } from "../safety-score-v9/control-primitives";
+import type { V9BridgeControlReview, V9EconomicControlAssetFacts, V9MintMechanismReview, V9EconomicControlResult } from "../safety-score-v9/control-primitives";
 import {
   isV9BridgeRouteComponentFor,
   isV9DeploymentControlComponentKey,
@@ -88,6 +88,11 @@ function boundedReviewResult(
 
 const REVIEWED_COMPONENT_KEY = "bridge:ethereum:0xreviewed:bridge:reviewed";
 
+function expectUnverifiedBridge(result: V9EconomicControlResult) {
+  expect(result.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:unverified" }));
+  expect(result.components.map((component) => component.componentKey)).not.toContain(REVIEWED_COMPONENT_KEY);
+}
+
 describe("Safety Score v9 control bridge sections", () => {
   it("does not invent bridge risk from retained unmatched dust after native-census admission", () => {
     const share = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality.nativeInventoryUnmatchedDustShareMax;
@@ -130,16 +135,14 @@ describe("Safety Score v9 control bridge sections", () => {
     expect(MATERIAL_SHARE_THRESHOLD).toBeLessThanOrEqual(0.2);
     const result = boundedReviewResult(0.2);
 
-    expect(result.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:unverified" }));
-    expect(result.components.map((component) => component.componentKey)).not.toContain(REVIEWED_COMPONENT_KEY);
+    expectUnverifiedBridge(result);
     expect(result.reasons.map((reason) => reason.code)).toContain("runtime-bridge-materiality-unavailable");
   });
 
   it("fails closed when the unattributed supply share of a bounded bridge review is unavailable", () => {
     const result = boundedReviewResult(null);
 
-    expect(result.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:unverified" }));
-    expect(result.components.map((component) => component.componentKey)).not.toContain(REVIEWED_COMPONENT_KEY);
+    expectUnverifiedBridge(result);
     expect(result.reasons.map((reason) => reason.code)).toContain("runtime-bridge-materiality-unavailable");
   });
 
@@ -148,8 +151,7 @@ describe("Safety Score v9 control bridge sections", () => {
     // partition ran and found no bridge route. It must not be read as a zero.
     const result = boundedReviewResult(null, { selectSupplyRow: false });
 
-    expect(result.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:unverified" }));
-    expect(result.components.map((component) => component.componentKey)).not.toContain(REVIEWED_COMPONENT_KEY);
+    expectUnverifiedBridge(result);
   });
 
   it("keeps a missing bridge observation on the unverified fallback", () => {
