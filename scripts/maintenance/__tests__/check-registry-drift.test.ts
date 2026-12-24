@@ -73,7 +73,7 @@ describe("registry drift", () => {
     const [token, admin, safe, impl, owners] = [addr("a"), addr("b"), addr("c"), addr("d"), [addr("1"), addr("2")]];
     const coins: ControlledCoin[] = [{ id: "x", contracts: [{ chain: "ethereum", address: token }, { chain: "base", address: token }], mintAuthority: {
       controls: [{ chain: "ethereum", address: safe, deploymentRefs: [`ethereum:${token}`], authorityType: "safe", threshold: 2, signerCount: 2, safe: { owners } }],
-      upgradeability: { deploymentRefs: [`ethereum:${token}`], proxyAddresses: [token, addr("e")], implementationAddresses: [impl], adminAddresses: [admin] },
+      upgradeability: { deploymentRefs: [`ethereum:${token}`], proxyAddresses: [token, addr("e")], implementationAddresses: [impl], adminAddresses: [admin, "0x77777777...77"] },
     } }];
     const recorded: ContractState = { safe: { threshold: 2, owners }, implementation: impl, admin, adminOwner: safe, owner: safe };
     let earlier: { key: string; text: string }[] = [];
@@ -81,6 +81,7 @@ describe("registry drift", () => {
       const result = await compareControls(coins, earlier, async (url) => { const state = operators[Number(url)]; if (!state) throw new Error("down"); return { ...recorded, ...state }; },
         async () => operators.map((_, index) => String(index)));
       expect(result.findings.every(({ key }) => /^x:ethereum:0x\w{40}:[a-z-]+#[0-9a-f]{8}$/.test(key) && !result.unread!(key))).toBe(true);
+      expect(result.note).toContain("1 contracts have no recorded owner on their chain");
       return [result.compared, ...result.findings.map(({ text }) => text), result.unread!(earlier[0]?.key ?? `x:ethereum:${token}:implementation#0`), result.mostlyUnread];
     };
     const [same, moved] = [{}, { implementation: addr("9") }];
@@ -94,14 +95,18 @@ describe("registry drift", () => {
     expect(await check({ ...none, safe: null, admin: null, adminOwner: null, owner: addr("0") }, moved)).toEqual([0, true, true]);
     const swapped = { safe: { threshold: 2, owners: [owners[0], addr("3")] }, owner: addr("4") };
     expect(await check(swapped, swapped)).toEqual([5, `owner() is ${addr("4")}, not named in the record`, `Safe is 2 of 2, recorded 2 of 2; new signers ${addr("3")}; gone ${owners[1]}`, false, false]);
+    // Neither owner is in the record; it names two addresses with the same start.
+    for (const start of ["0x22222222", "0x77777777"]) {
+      const owner = start.padEnd(42, "5");
+      expect(await check({ owner })).toEqual([5, `owner() is ${owner}, not named in the record (one operator)`, true, false]);
+    }
     expect(await check(null)).toEqual([0, true, true]);
     // A value the open issue lists needs two equal answers before its finding goes.
     earlier = [{ key: `x:ethereum:${token}:implementation#0`, text: "" }];
     expect([await check(same), await check(same, moved), await check(same, same)]).toEqual([[5, true, false], [4, true, false], [5, false, false]]);
-    // An owner that the record names elsewhere was read and settles its finding.
+    // An owner that the record names elsewhere, in full or shortened, was read and settles its finding.
     earlier = [{ key: `x:ethereum:${token}:owner#0`, text: "" }];
-    const elsewhere = { owner: owners[1] };
-    expect(await check(elsewhere, elsewhere)).toEqual([4, false, false]);
+    for (const owner of [owners[1], addr("7")]) expect(await check({ owner }, { owner })).toEqual([4, false, false]);
   });
 
   it("reads old proxy slots and never takes a failed call for an empty one", async () => {

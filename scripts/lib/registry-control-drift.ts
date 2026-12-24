@@ -76,9 +76,10 @@ type ControlReader = (url: string, address: string, facts: ReadonlySet<ControlFa
 const evmAddresses = (values: readonly string[] | undefined) => (values ?? []).filter(isEvmAddress).map((value) => value.toLowerCase());
 const listed = (values: readonly string[]) => `${values.slice(0, 3).join(", ")}${values.length > 3 ? ` and ${values.length - 3} more` : ""}`;
 
-function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; withoutChain: number } {
+function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; withoutChain: number; withoutOwner: number } {
   const claims = new Map<string, Claim>();
   let withoutChain = 0;
+  let withoutOwner = 0;
   for (const coin of coins) {
     const claim = (contract: string, fact: ControlFact, judge: Claim["judge"]) => {
       const [chain, address] = contract.split(":") as [string, string];
@@ -132,23 +133,25 @@ function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; wit
       }
     }
 
-    const mentioned = JSON.stringify([coin.mintAuthority, coin.bridgeRouteRisk]).toLowerCase();
+    const record = JSON.stringify([coin.mintAuthority, coin.bridgeRouteRisk]).toLowerCase();
+    const shortened = [...record.matchAll(/(0x[0-9a-f]+)(?:\.{2,}|…)([0-9a-f]*)/g)].filter(([, head, tail]) => `${head}${tail}`.length >= 10);
+    const mentioned = (owner: string) => record.includes(owner) || shortened.some(([, head, tail]) => owner.startsWith(head!) && owner.endsWith(tail!));
     for (const contract of contracts) {
       const chain = contract.split(":")[0]!;
       const named: string[] = controls.filter(({ on, refs }) => on.includes(chain) && refs.includes(contract)).map(({ address }) => address);
-      if (!named.length) continue;
+      if (!named.length) { withoutOwner += 1; continue; }
       const judgeOwner = (label: string, owner: string | null | undefined) => {
         if (!owner) return null;
         if (named.includes(owner) || admins.includes(owner)) return true;
         if (owner === ZERO_ADDRESS) return "";
-        // An address that only another control or the prose names, often shortened, is neither a recorded owner nor a new one.
-        return !mentioned.includes(owner.slice(0, 10)) && `${label} is ${owner}, not named in the record`;
+        // An address that only another control or the prose names, sometimes shortened, is neither a recorded owner nor a new one.
+        return !mentioned(owner) && `${label} is ${owner}, not named in the record`;
       };
       claim(contract, "owner", ({ owner }) => judgeOwner("owner()", owner));
       claim(contract, "admin-owner", ({ adminOwner }) => judgeOwner("proxy admin owner()", adminOwner));
     }
   }
-  return { claims: [...claims.values()], withoutChain };
+  return { claims: [...claims.values()], withoutChain, withoutOwner };
 }
 
 /** Keyless endpoints of different operators, in registry order. */
@@ -217,7 +220,7 @@ export async function compareControls(
   coins: readonly ControlledCoin[], earlier: readonly Finding[] = [], read: ControlReader = createControlReader(),
   operatorsOf: (chain: string) => Promise<string[]> = publicOperators,
 ): Promise<Comparison> {
-  const { claims, withoutChain } = controlClaims(coins);
+  const { claims, withoutChain, withoutOwner } = controlClaims(coins);
   const inIssue = new Set(earlier.map(({ key }) => claimOf(key)));
   const findings: Finding[] = [];
   const unread = new Map<string, string>();
@@ -258,6 +261,7 @@ export async function compareControls(
     unread.size ? `${unread.size} recorded values were not read (${[...new Set(unread.values())].sort().join(", ")})` : "",
     nothing ? `${nothing} have nothing to compare on chain, for example no owner() or proxy admin` : "",
     elsewhere ? `${elsewhere} owners are named only elsewhere in the record` : "",
+    withoutOwner ? `${withoutOwner} contracts have no recorded owner on their chain` : "",
     withoutChain ? `${withoutChain} proxies are recorded without a chain` : "",
   ].filter(Boolean);
   return {
