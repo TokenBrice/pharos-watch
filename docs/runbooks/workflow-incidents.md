@@ -20,7 +20,7 @@ GitHub starts this repository's `schedule` runs hours after their cron time, con
 
 ## Registry drift
 
-`registry-drift.yml` runs weekly (Wed 05:41 UTC) and keeps one issue, "Registry differs from outside sources". It compares contracts and on-chain supply with CoinGecko, yield-source size with the coin's own supply, and DefiLlama's list of $5M or more with tracked coins and the cemetery. It also checks coin links and notice sources.
+`registry-drift.yml` runs weekly (Wed 05:41 UTC) and keeps one issue, "Registry differs from outside sources". It compares contracts and on-chain supply with CoinGecko, the size of a coin's own yield source with its supply, and DefiLlama's list of $5M or more with tracked coins and the cemetery. It also checks coin links and notice sources.
 
 - A finding is a lead. Confirm it at the primary source, then correct the registry or add a dated row to `scripts/lib/registry-drift-accepted.ts` with the reason. The weekly digest lists rows that are about to expire. Whether to list an untracked token is the owner's decision.
 - Only HTTP 404, HTTP 410 or a name that does not resolve counts as a dead link. A refusal such as 403 or 429 proves nothing.
