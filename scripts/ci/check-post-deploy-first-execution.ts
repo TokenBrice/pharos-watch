@@ -71,7 +71,8 @@ function trackedWorkers(extra: readonly string[]) {
 // GitHub delivers scheduled runs hours late, so a six-hour window let deployments age out unobserved.
 const LOOKBACK_SEC = 36 * 3600;
 const GRACE_SEC = 15 * 60;
-const ROW_LIMIT = 100;
+// The five-minute jobs log 432 runs in the lookback, so one page holds every graded window.
+const ROW_LIMIT = 500;
 const minimumLookbackSec = Math.max(...scopedJobs.filter(entry => entry.required && !QUEUES.has(entry.job))
   .map(({ job }) => CRON_INTERVALS[job])) + GRACE_SEC;
 
@@ -80,7 +81,12 @@ type ServingWindow = { deployment: Deployment; until: number; active: boolean };
 // first: activation within the lookback; recover: an older active version with an open issue;
 // unconfirmed: an older active version, graded only until it records a confirmed attempt.
 type Mode = "first" | "recover" | "unconfirmed";
-type ExecutionVerdict = { outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "recovered"; reason: string; degradedReason?: string };
+// superseded: a replaced version's failure or missing evidence, shown for information only.
+// passedAfter: a later execution in the same serving window passed.
+type ExecutionVerdict = {
+  outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "superseded";
+  reason: string; degradedReason?: string; passedAfter?: boolean;
+};
 type JobVerdict = ExecutionVerdict & { worker: Worker; job: Job; deployment: Deployment | null; active: boolean };
 type Issue = { recurring?: string[]; jobs: Job[]; due: string | null };
 type Verdict = {
@@ -176,10 +182,15 @@ function readCronRuns(input: unknown, job: Job, since: number) {
     const fields = isRecord(metadata) ? metadata : {};
     const workerVersion = row.worker_version ?? fields.workerVersion;
     if (workerVersion != null && typeof workerVersion !== "string") return null;
+    // Queue receipts keep the reason in metadata: on the unsuccessful child job, or at the top level.
+    const child: unknown = Array.isArray(fields.jobs) ? fields.jobs.find((entry: unknown) => isRecord(entry) &&
+      ["degraded", "error"].includes(String(entry.outcome)) && typeof entry.reason === "string") : null;
+    const reason = [row.degraded_reason, ...(QUEUES.has(job) && row.status !== "ok"
+      ? [isRecord(child) ? child.reason : null, fields.reason] : [])].find((value) => typeof value === "string" && value.trim());
     runs.push({
       id: typeof row.id === "number" ? row.id : null,
       job, startedAt: row.started_at, durationMs: row.duration_ms, status: row.status,
-      degradedReason: typeof row.degraded_reason === "string" ? row.degraded_reason.trim() : "",
+      degradedReason: typeof reason === "string" ? reason.trim() : "",
       metadata: {
         workerVersion, reason: fields.reason, syncStartSec: fields.syncStartSec,
         cacheWriteMode: fields.cacheWriteMode, cacheWriteSucceeded: fields.cacheWriteSucceeded,
@@ -255,9 +266,12 @@ function evaluateJob(
       return { outcome: "pending", reason: "queue-completion-outside-window" };
     }
     if (delivery.status === "running") return { outcome: "pending", reason: "queue-delivery-running" };
-    if (delivery.status !== "ok") return { outcome: "failed", reason: "queue-delivery-failed", degradedReason: delivery.degradedReason };
+    // A finished delivery whose child job degraded was still delivered; the child is graded as its own job.
+    const degradedReason = delivery.degradedReason ? { degradedReason: delivery.degradedReason } : {};
+    const delivered = (run: CronRun) => run.status === "ok" || run.status === "degraded";
+    if (!delivered(delivery)) return { outcome: "failed", reason: "queue-delivery-failed", ...degradedReason, passedAfter: delivered(served.at(-1)!) };
     if (!delivery.metadata.workerVersion) return { outcome: "unavailable", reason: "queue-version-missing" };
-    return mode === "unconfirmed" ? null : { outcome: "passed", reason: "queue-delivery-confirmed" };
+    return mode === "unconfirmed" ? null : { outcome: "passed", reason: "queue-delivery-confirmed", ...degradedReason };
   }
   const attempts = served.filter((run) => run.startedAt >= from);
   const evaluate = (run: CronRun | undefined, requirePublication = false) => evaluateFirstExecutionAcceptance({
@@ -306,7 +320,9 @@ function evaluateJob(
   for (const candidate of candidates) {
     const failure = inspect(candidate);
     if (failure.outcome === "failed") {
-      return candidate.degradedReason ? { ...failure, degradedReason: candidate.degradedReason } : failure;
+      const last = candidates.findLast(attributed);
+      return { ...failure, ...(candidate.degradedReason ? { degradedReason: candidate.degradedReason } : {}),
+        passedAfter: last !== undefined && inspect(last).outcome === "passed" };
     }
   }
   const first = candidates.find(attributed);
@@ -393,6 +409,16 @@ function recurringReasons({ runs, gap }: CronEvidence, window: ServingWindow) {
   return reasons;
 }
 
+// Verdicts are newest window first. Windows without a graded execution neither extend nor break the run.
+function repeatedFailures(verdicts: readonly ExecutionVerdict[]): Set<ExecutionVerdict> {
+  const executed = verdicts.filter(({ outcome, reason }) => outcome === "failed" || outcome === "passed" ||
+    reason === "superseded-publication-advanced");
+  const end = executed.findIndex((entry) => entry.outcome !== "failed" || entry.passedAfter ||
+    entry.reason !== executed[0].reason || entry.degradedReason !== executed[0].degradedReason);
+  const streak = end < 0 ? executed : executed.slice(0, end);
+  return new Set(streak.length >= 3 ? streak : []);
+}
+
 export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict {
   const jobs: JobVerdict[] = [];
   if (!isRecord(input.deployments)) return { status: "unavailable", reason: "deployment-input-unavailable", jobs, canCloseIssue: false };
@@ -416,9 +442,9 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
       continue;
     }
     const workerHasIssue = trackedJobs.some((job) => issue.jobs.includes(job));
-    const workerJobs: JobVerdict[] = [];
     for (const job of trackedJobs) {
       const runs = readCronRuns(input.cronRuns, job, since);
+      const graded: Array<{ window: ServingWindow; verdict: ExecutionVerdict }> = [];
       for (const window of windows) {
         const sha = window.deployment.deploySha;
         if (!window.active && !scopedJobs.some(entry => entry.job === job && entry.required) && !issue.jobs.includes(job) &&
@@ -429,25 +455,21 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
         if (!mode) continue;
         const verdict = runs ? evaluateJob(input, job, window, runs, since, mode)
           : { outcome: "unavailable" as const, reason: "cron-runs-input-unavailable" };
-        if (verdict?.outcome === "failed" && runs) {
+        if (verdict) graded.push({ window, verdict });
+      }
+      const repeated = repeatedFailures(graded.map(({ verdict }) => verdict));
+      for (const { window, verdict } of graded) {
+        // Only the active version turns the check red, unless replacing it did not stop the failure.
+        const outcome = !window.active && (verdict.outcome === "unavailable" || (verdict.outcome === "failed" && !repeated.has(verdict)))
+          ? "superseded" : verdict.outcome;
+        if (outcome === "failed" && runs) {
           for (const reason of recurringReasons(runs, window)) {
             (issue.recurring ??= []).push(`${worker}:${job}:${reason}`);
           }
         }
-        if (verdict) workerJobs.push({ worker, job, deployment: window.deployment, active: window.active, ...verdict });
+        jobs.push({ worker, job, deployment: window.deployment, active: window.active, ...verdict, outcome });
       }
     }
-    // Windows are newest first. One fully passing window settles older failures
-    // even if a subsequent deployment has yet to run. Never mix deployments.
-    const failed = new Set(workerJobs.filter(entry => entry.outcome === "failed").map(entry => entry.job));
-    const recovery = windows.find(({ deployment }) => {
-      const evidence = workerJobs.filter(entry => entry.deployment === deployment);
-      return [...failed].every(job => evidence.some(entry => entry.job === job && entry.outcome === "passed")) &&
-        evidence.every(entry => entry.outcome === "passed" || (entry.reason === "no-queue-delivery" && !issue.jobs.includes(entry.job)));
-    });
-    jobs.push(...workerJobs.map((job): JobVerdict => recovery && job.deployment &&
-      job.deployment.activationAtSec < recovery.deployment.activationAtSec && job.outcome === "failed"
-      ? { ...job, outcome: "recovered" } : job));
   }
   const reason = publicationUnavailable ? "publication-input-unavailable"
     : input.diffUnavailable ? "deployment-diff-unavailable" : undefined;
