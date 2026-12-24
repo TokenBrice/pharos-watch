@@ -9,6 +9,7 @@ import { PROFILE as brla } from "../lib/independent-assurance-profiles/brla";
 import { PROFILE as fdusd } from "../lib/independent-assurance-profiles/fdusd";
 import { PROFILE as gusd } from "../lib/independent-assurance-profiles/gusd";
 import { PROFILE as myrc } from "../lib/independent-assurance-profiles/myrc";
+import { PROFILE as usdg } from "../lib/independent-assurance-profiles/usdg";
 import { PROFILE as rlusd } from "../lib/independent-assurance-profiles/rlusd";
 import { assertProfileText, MODIFIED_OPINION_PATTERN, prepareAssuranceExtractionText } from "../lib/independent-assurance-profiles/shared";
 import { straitsxProfile } from "../lib/independent-assurance-profiles/straitsx";
@@ -212,6 +213,15 @@ describe.each([rlusd, ausd])("$product reviewed visual extraction", (profile) =>
     const changed = { ...artifact, [key]: typeof artifact[key] === "number" ? artifact[key] + 1 : "changed" };
     expect(() => prepareAssuranceExtractionText(profile, changed)).toThrow(/re-review the report/);
   });
+});
+
+it("takes USDG's unreadable signature digit only from the reviewed report", () => {
+  const { extraction: { normalizedTextSha256, pageCount }, ...manifest } = getIndependentAssuranceManifest("USDG");
+  const prepare = (reportSha256 = manifest.reportSha256) =>
+    prepareAssuranceExtractionText(usdg, { ...manifest, reportSha256, normalizedTextSha256, pageCount, text: "Singapore\n 2\x16 December 2026" });
+  const signed = (text: string) => [usdg.requiredText.find(({ label }) => label === "signature date")!.pattern.test(text), usdg.rejectedText.some(({ pattern }) => pattern.test(text))];
+  expect([signed(prepare()), signed("Singapore\n 29 December 2026")]).toEqual([[true, false], [false, true]]);
+  expect(() => prepare("changed")).toThrow(/re-review the report/);
 });
 
 it("extracts AUDD November amounts above chain labels", () => {
