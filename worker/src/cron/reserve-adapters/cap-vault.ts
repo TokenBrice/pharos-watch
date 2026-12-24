@@ -170,14 +170,14 @@ function deploymentRows(asset: CapVaultAssetState, deployment: CapVaultDeploymen
       throw new Error(`cap-vault: strategy "${strategy.name}" holds less than its recorded debt`);
     }
   }
-  // The tolerance decides rejection and severity, never where units sit. Under a cent is rounding.
-  const unmappedUnits = unmapped >= 10_000 ? unmapped / 1e6 : 0;
+  // The tolerance decides rejection and severity, never where units sit.
+  const unmappedUnits = Math.max(0, unmapped) / 1e6;
   const key = `cap-vault:${asset.address.toLowerCase()}`;
   return {
     unmappedUnits,
     material: unmapped > tolerance,
     rows: [
-      { sourceKey: key, name: `Idle ${asset.name}`, units: Math.max(0, asset.available - placed / 1e6 - unmappedUnits), exposure: asset },
+      { sourceKey: key, name: `Idle ${asset.name}`, units: Math.max(0, micro(asset.available) - placed - Math.max(0, unmapped)) / 1e6, exposure: asset },
       { sourceKey: `${key}:loans`, name: deployment.loans.name, units: asset.totalBorrowed, exposure: deployment.loans },
       ...deployment.strategies.map((strategy) => ({
         sourceKey: `${key}:${strategy.address.toLowerCase()}`, name: strategy.name, units: strategy.debt, exposure: strategy,
@@ -350,7 +350,7 @@ export function adaptCapVaultState(args: {
       unmappedStrategyUsd += split.unmappedUnits * priceForCapAsset(asset);
       warnings.push((split.material ? reserveDegradedWarning : reserveInfoWarning)(
         "cap-vault-unmapped-strategy",
-        `Cap placed ${split.unmappedUnits.toFixed(2)} ${asset.name} in strategies outside the reviewed list`,
+        `Cap placed ${split.unmappedUnits} ${asset.name} in strategies outside the reviewed list`,
       ));
     }
     return split.rows.map((row) => ({ ...row, asset }));

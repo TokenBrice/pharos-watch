@@ -184,7 +184,7 @@ describe("adaptCapVaultState", () => {
     expect(unmapped.metadata).toMatchObject({ unknownExposurePct: expect.closeTo(58) });
     expectAdapterWarning(unmapped, "cap-vault-unmapped-strategy");
     // A residual inside the 0.5% tolerance is still unknown, never idle cash.
-    for (const residual of [0.4, 0.01]) {
+    for (const residual of [0.4, 0.009, 0.000001]) {
       const debt = 60 - residual;
       const result = split({ invested: 60, strategies: [{ address: WTGXX, holding: USDC, name: "Aave", risk: "medium", debt, held: debt }] });
       expect(result.slices.map(({ pct }) => pct)).toEqual([debt, 40, residual].map((pct) => expect.closeTo(pct)));
