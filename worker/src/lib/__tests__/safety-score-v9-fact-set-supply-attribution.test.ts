@@ -86,7 +86,7 @@ const XAUT_NON_BRIDGE_CONTROL_CASES = [
 
 const XAUT_COMMON_MODE_SIGNAL_CASES = [
   { failureDomainKey: "bridge-route:contract:ethereum:0xb9c2321bb7d0db468f570d10a424d1cc8efd696c" },
-  { failureDomainKey: "bridge-route:protocol:xaut0-omnichain" },
+  { failureDomainKey: "bridge-route:protocol:layerzero-v2" },
 ] as const;
 
 const xautBaseline = (fixed: ReportCardsFixedInput) =>

@@ -6,6 +6,7 @@ import { resolveChainId } from "@shared/types/chain-identity";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC, V9_SCOPED_QUESTION_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
+import { compileBridgeReach } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { providerRowExclusionShares } from "@shared/lib/safety-score-v9/control-bridge-join";
 import { compileReviewedControlScope, effectiveAuthoritySignatureRequirement, partialControlScopeSemantics, reviewedControlScopeSemantics, weightedReviewIsCurrent } from "@shared/lib/safety-score-v9/control-scope";
@@ -324,6 +325,7 @@ function structuredBridgeRouteControl(
   entries: readonly StructuredBridgeOverlayEntry[],
   materialSupplyShare: number | null,
   routeObservationCurrent = true,
+  bridgeReach: NonNullable<ControlOverlay["bridgeReach"]> = [],
 ): ControlOverlay {
   if (entries.length === 0) throw new Error(`Missing structured bridge overlays for ${route.id}`);
   const capabilities = [...new Set(entries.flatMap((entry) => entry.overlay.capabilities))].sort(compareText);
@@ -371,6 +373,8 @@ function structuredBridgeRouteControl(
     authority: mergedBridgeAuthority(entries, deploymentId),
     delaySec: Math.min(...delays),
     materialSupplyShare,
+    // A representation without a record counts in full anyway.
+    ...(bridgeReach.length > 0 && (nativeRoute || entries.some((entry) => entry.sourceControl.outsiderReach)) ? { bridgeReach } : {}),
     keyCustody: mergedBridgeKeyCustody(entries),
     ...(entries.some(entry => entry.overlay.keyCustodyReviewUnavailable === true)
       ? { keyCustodyReviewUnavailable: true } : {}),
@@ -1044,6 +1048,8 @@ export function adaptBridgeReview(
    */
   censusDiagnostics: readonly V9DeploymentSupplyCensusDiagnosticV1[] = [],
   reviewedIncidents: readonly V9ReviewedIncident[] = [],
+  /** Share of this asset's supply that a token amount is worth. Null counts the whole deployment. */
+  tokenShare: (tokens: number) => number | null = () => null,
 ): {
   review: NonNullable<ExtensionAsset["economicControlReview"]>["bridge"];
   controls: ControlOverlay[];
@@ -1194,6 +1200,16 @@ export function adaptBridgeReview(
         entries,
         safetyScoreV9RouteSupplyShare(supplyReview ?? null, routeId),
         bridgeRouteObservationState(route, clockSec) === "current",
+        compileBridgeReach({
+          assetId: meta.id,
+          deploymentId: routeId,
+          // An expired sibling control still can mint, so it stays in the sum.
+          controls: (profile.controls ?? [])
+            .filter((control) => control.routeRefs.some((ref) => normalizedBridgeDeploymentId(ref) === routeId))
+            .map((control) => ({ control, failureDomainKeys: bridgeFailureDomains(route, control).map((domain) => domain.key) })),
+          clockSec,
+          tokenShare,
+        }),
       ),
     );
   }

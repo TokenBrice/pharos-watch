@@ -174,7 +174,7 @@ function currentTrackedOutputPriceValuation(
   };
 }
 
-function expectedTrackedStablecoinUnitValueUsd(
+export function expectedTrackedStablecoinUnitValueUsd(
   fixedInput: Readonly<SafetyScoreV9CompilerInput>,
   trackedAssetId: string,
 ): number | null {

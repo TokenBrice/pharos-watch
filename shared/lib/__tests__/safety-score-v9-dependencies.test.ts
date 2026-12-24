@@ -16,6 +16,8 @@ import {
   type V9CommonModeContext,
   resolveV9WrapperFormDiscount,
 } from "../safety-score-v9/evaluate-set";
+import { BRIDGE_OUTSIDER_REACH_MAX_AGE_SEC, compileBridgeReach, countedBridgeShare } from "../safety-score-v9/bridge-outsider-reach";
+import type { BridgeRouteControl } from "../../types/stablecoin-meta-control-schemas";
 import { resolveUnavailabilityRoots } from "../safety-score-v9/unavailability-roots";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
@@ -497,6 +499,37 @@ describe("commonModeSignalSeverity proportional materiality", () => {
     expect(sev("bridge-route", "protocol:chainlink-ccip", bridgeCtx(0.01, 0.0499, ["external-validated-network"], false))).toBe("high");
     expect(sev("bridge-route", "protocol:chainlink-ccip", bridgeCtx(0, 1, ["external-validated-network"]))).toBe("high");
     expect(sev("bridge-route", "protocol:chainlink-ccip")).toBe("high");
+  });
+
+  it("compiles what outsiders can mint or release per bridge network", () => {
+    const deploymentId = "ethereum:0xabc", observedAt = "2026-10-01", start = Date.parse(observedAt) / 1000;
+    const limit = { kind: "mint-limit", capacityTokens: 10, refillTokensPerSec: 0 };
+    const compile = (records: readonly (Record<string, unknown> | null)[], { assetId = "usdg-paxos", age = 0, unit = 1 as number | null } = {}) => {
+      const controls = records.map((record, index) => ({
+        failureDomainKeys: [["protocol:layerzero-oft", "bridge:layerzero"][index % 2]!],
+        control: {
+          capabilities: [record?.kind === "escrow" ? "escrow" : "bridge-mint"], routeRefs: [deploymentId],
+          ...(record && { outsiderReach: [{ routeRef: deploymentId, observedAt, ...record }] }),
+        } as unknown as BridgeRouteControl,
+      }));
+      const run = (rows: typeof controls) => compileBridgeReach({ assetId, deploymentId, controls: rows, clockSec: start + age,
+        tokenShare: (tokens) => unit === null ? null : tokens * unit / 100 });
+      expect(run([...controls].reverse())).toEqual(run(controls));
+      return run(controls).map(({ key, mintShare, releaseShare }) => [key, mintShare, releaseShare]);
+    };
+    const row = (mintShare: number | null, releaseShare = 0) => [["protocol:layerzero-v2", mintShare, releaseShare]];
+    const signed = { kind: "issuer-signature", signer: "paxos" }, maxAge = BRIDGE_OUTSIDER_REACH_MAX_AGE_SEC;
+    expect(compile([signed])).toEqual(row(0));
+    expect(compile([signed], { assetId: "ausd-agora" })).toEqual(row(null));
+    expect(compile([limit, { ...limit, refillTokensPerSec: 10 / 86_400 }])).toEqual(row(expect.closeTo(0.3, 9) as never));
+    expect(compile([limit, null])).toEqual(row(null));
+    expect(compile([limit, { kind: "escrow", heldTokens: 5 }])).toEqual(row(0.1, 0.05));
+    expect(compile([limit], { age: maxAge })).toEqual(row(0.1));
+    for (const options of [{ age: maxAge + 1 }, { age: -1 }, { unit: null }]) expect(compile([limit], options)).toEqual(row(null));
+    const counted = (mintShare: number | null, releaseShare: number, backing = 0) =>
+      countedBridgeShare({ key: "k", mintShare, releaseShare }, 0.4, backing);
+    expect([counted(null, 0), counted(0.1, 0), counted(0.9, 0), counted(0, 0.3, 0.2), counted(0, 0.2, 0.3)])
+      .toEqual([0.4, 0.1, 0.4, expect.closeTo(0.1, 9), 0]);
   });
 
   it("keeps reserve-issuer diagnostic and serial control domains high", () => {
