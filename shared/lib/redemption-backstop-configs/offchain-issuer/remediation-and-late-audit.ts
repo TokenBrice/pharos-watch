@@ -152,7 +152,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     physicalCommodityDelivery: {
       commodity: "XAU", deliverableOuncesPerToken: 1 / 31.1034768, minimumDeliveryTokens: 1000,
       deliveryTermsUnbounded: true,
-      feeModel: { bps: 0, flatUsd: 0, deliveryUsd: 0 }, sameNotionalEligible: false,
+      feeModel: { bps: 50, flatUsd: 0, deliveryUsd: 0 }, sameNotionalEligible: false,
     },
     physicalToUsd: {
       metal: "XAU", fineTroyOuncesPerToken: 0.03211859582205935,
@@ -179,11 +179,11 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
         { url: "https://cgold.ae/assets/pdf/ComTech_Gold_FAQ_Final.pdf", quote: "ComTech Gold provides a sell price quote on their ComTech Gold app during international market hours You can choose to sell any amount to a maximum of the amount of gold that you own. Retail Customers are required to provide us with the requisite KYC documents and enter the basic personal information" },
       ],
     },
-    costModel: documentedVariableFee("Contractual 1,000 CGO minimum is used conservatively over the FAQ's 10 CGO; making, delivery and applicable storage remain unpriced", "documented-variable"),
+    costModel: documentedVariableFee("The issuer's fee table lists a 0.50% physical redemption fee and a 0.50% transfer fee. Contractual 1,000 CGO minimum is used conservatively over the FAQ's 10 CGO; making, delivery and applicable storage remain unpriced", "documented-variable"),
     docs: [
       sourceRef("CGO FAQ: 10 CGO minimum", "https://cgold.ae/assets/pdf/ComTech_Gold_FAQ_Final.pdf", ["route", "access", "fees"]),
       sourceRef("CGO contractual terms: 1,000 CGO minimum", "https://cgold.ae/assets/pdf/Terms_and_Conditions.pdf", ["route", "capacity", "access", "fees"]),
-      sourceRefRouteCapacityFees("ComTech Gold digital gold", "https://cgold.ae/Digitalgold"),
+      sourceRefRouteCapacityFees("ComTech Gold digital gold (reviewed 2026-12-24)", "https://cgold.ae/Digitalgold"),
     ],
   },
   "dgld-gold-token-sa": {

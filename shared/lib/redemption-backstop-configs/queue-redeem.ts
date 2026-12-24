@@ -1016,7 +1016,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     settlementModel: "queued",
     capacityModel: { kind: "unquantified" },
     costModel: undisclosedReviewedFee(
-      "Saturn displays the USDat-to-USDC output and route cost before confirmation and rejects quotes above the greater of $3 or 10 bps. This interface acceptance guard excludes wallet gas and does not prove a completed same-notional all-in cost or funded solver capacity.",
+      "Saturn displays the USDat-to-USDC output and route cost before confirmation and rejects quotes costing more than the larger of 3 USDC or 0.05% of the USDat input. This interface acceptance guard excludes wallet gas and does not prove a completed same-notional all-in cost or funded solver capacity.",
     ),
     reviewedAt: "2026-10-09",
     v9RouteReviewTerms: {
@@ -1030,6 +1030,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     },
     docs: [
       sourceRef("Saturn USDat mint and redeem (reviewed 2026-10-09)", "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem.md", ["route", "access", "fees", "settlement"]),
+      sourceRef("Saturn FAQ on mint and redeem costs (reviewed 2026-12-24)", "https://saturncredit.gitbook.io/saturn-docs/get-started/saturn-faqs", ["fees"]),
     ],
     notes: [
       "Primary minting and direct PYUSDx wrapping remain whitelisted flows. The separate Ethereum USDat-to-USDC holder route explicitly permits requests without Saturn address whitelisting; supported-wallet and jurisdiction eligibility are not an any-holder guarantee.",
