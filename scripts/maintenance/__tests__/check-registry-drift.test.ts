@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkLinks, compareDeployments, compareSupply, compareYieldSources, driftStatus, findUntrackedSupply, parseDriftFindings, probeLink,
-  readPublishedCoins, renderDriftReport, runSection, type RegistryCoin,
+  readPublishedCoins, renderDriftReport, runSection, type Finding, type RegistryCoin,
 } from "../check-registry-drift";
 import { compareControls, createControlReader, type ContractState, type ControlledCoin } from "../../lib/registry-control-drift";
 
@@ -148,6 +148,18 @@ describe("registry drift", () => {
     expect([hidden.findings, hidden.accepted, failed.unavailable, partial.unavailable]).toEqual([[], 1, "nothing-compared", "too-much-unread"]);
     expect(expired.findings[0].text).toBe("differs; accepted until 2026-12-24: reviewed");
     expect([[hidden], [hidden, failed], [expired, failed]].map(driftStatus)).toEqual(["clean", "unavailable", "findings"]);
+  });
+
+  it("hides only the reviewed supply gap", async () => {
+    const id = "gldt-gold-dao";
+    const gldt = (other: number, supplySource?: string, earlier?: Finding[]) => runSection("supply", async () => compareSupply([coin(id), coin("a")],
+      published([{ id, circulatingNative: 494_000, ...(supplySource && { supplySource }) }, { id: "a", circulatingNative: 1 }]),
+      [{ id, circulating_supply: other }, { id: "a", circulating_supply: 1 }]), NOW, undefined, earlier);
+    const [reviewed, reversed, larger] = await Promise.all([593_999, 240_000, 900_000].map((other) => gldt(other)));
+    expect([reviewed, reversed, larger].map(({ findings }) => findings.length)).toEqual([0, 1, 1]);
+    // A week without an on-chain read cannot clear it.
+    const { supply } = parseDriftFindings(renderDriftReport([reversed], ""));
+    expect((await gldt(240_000, "coingecko-fallback", supply)).findings).toEqual([{ ...supply[0], kept: true }]);
   });
 
   it("keeps a finding until it is judged and renders outside text inert", async () => {

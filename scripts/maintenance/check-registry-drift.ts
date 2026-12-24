@@ -26,7 +26,7 @@ const COINGECKO_API = "https://api.coingecko.com/api/v3";
 const DEFILLAMA_LIST = "https://stablecoins.llama.fi/stablecoins?includePrices=true";
 const REQUEST_HEADERS = { Accept: "application/json", "User-Agent": "registry-drift-check/1" };
 
-export interface Finding { key: string; text: string; /** Carried over from the open issue, not confirmed by this run. */ kept?: true }
+export interface Finding { key: string; text: string; /** CoinGecko's supply divided by ours. */ ratio?: number; /** Carried over from the open issue, not confirmed by this run. */ kept?: true }
 export interface Comparison {
   compared: number;
   note?: string;
@@ -149,7 +149,7 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
   let missing = 0;
   for (const coin of coins) {
     const native = nativeById.has(coin.id) ? nativeById.get(coin.id) : null;
-    if (!isActive(coin) || !coin.geckoId || native === undefined) continue;
+    if (!isActive(coin) || !coin.geckoId) continue;
     const other = reported.get(coin.geckoId);
     if (!native || !other) {
       unread.add(coin.id);
@@ -158,7 +158,7 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
     }
     compared += 1;
     if (Math.abs(other / native - 1) > SUPPLY_BAND) {
-      findings.push({ key: coin.id, text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}` });
+      findings.push({ key: coin.id, ratio: other / native, text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}` });
     }
   }
   return { compared, note: missing ? `${missing} coins have no CoinGecko supply` : undefined, findings, unread: (id) => unread.has(id) };
@@ -264,17 +264,23 @@ export async function runSection(
   earlier: readonly Finding[] = [],
 ): Promise<Section> {
   const rows = new Map(accepted.filter((row) => row.check === check).map((row) => [inert(row.key), row]));
-  const hidden = (key: string) => now < Date.parse(rows.get(key)?.expiresAt ?? "");
+  // A reviewed supply gap hides that gap only: a gap of another size or direction is a new finding.
+  const hidden = ({ key, ratio }: Finding) => {
+    const row = rows.get(key);
+    return row !== undefined && now < Date.parse(row.expiresAt)
+      && (row.ratio === undefined || (ratio !== undefined && Math.abs(ratio / row.ratio - 1) <= SUPPLY_BAND));
+  };
   const kept = (unread: (subject: string) => boolean) => earlier
-    .filter(({ key }) => !hidden(key) && (unread(key) || unread(key.split(":")[0]!)))
+    .filter((finding) => !hidden(finding) && (unread(finding.key) || unread(finding.key.split(":")[0]!)))
     .map((finding) => ({ ...finding, kept: true as const }));
   try {
     const { compared, note, findings: found, unread = () => false, mostlyUnread } = await read();
     if (!compared) throw new Error("nothing-compared");
-    const findings = found.map((finding) => ({ key: inert(finding.key), text: inert(finding.text) })).flatMap((finding) => {
+    const findings = found.map((finding) => ({ ...finding, key: inert(finding.key), text: inert(finding.text) })).flatMap((finding) => {
       const row = rows.get(finding.key);
       if (!row) return [finding];
-      return hidden(finding.key) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}: ${inert(row.reason)}` }];
+      const bound = row.ratio === undefined ? "" : ` at ${row.ratio} times ours`;
+      return hidden(finding) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}${bound}: ${inert(row.reason)}` }];
     });
     if (mostlyUnread && !findings.length) throw new Error("too-much-unread");
     return { check, compared, note, findings: [...findings, ...kept(unread)], accepted: found.length - findings.length };

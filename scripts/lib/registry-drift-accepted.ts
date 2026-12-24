@@ -8,6 +8,8 @@ export interface RegistryDriftAcceptance {
   reviewedAt: string;
   /** First day on which the finding is reported again. */
   expiresAt: string;
+  /** Supply rows only: CoinGecko's supply divided by ours at the review. The row hides no other gap. */
+  ratio?: number;
 }
 
 /** Listing decisions stay with the owner. These rows only keep a known, open question out of the weekly report for a while. */
@@ -20,8 +22,10 @@ const sameCoin = (llamaId: string, reason: string): RegistryDriftAcceptance => (
 });
 
 /** The registry was checked at the issuer or on chain and stays as it is. */
-const registryRight = (check: "deployments" | "supply", expiresAt: string, rows: Readonly<Record<string, string>>): RegistryDriftAcceptance[] =>
+const registryRight = (check: "deployments", expiresAt: string, rows: Readonly<Record<string, string>>): RegistryDriftAcceptance[] =>
   Object.entries(rows).map(([key, reason]) => ({ check, key, reason, reviewedAt: "2026-12-24", expiresAt }));
+const supplyRight = (rows: Readonly<Record<string, readonly [ratio: number, reason: string]>>): RegistryDriftAcceptance[] =>
+  Object.entries(rows).map(([key, [ratio, reason]]) => ({ check: "supply", key, reason, ratio, reviewedAt: "2026-12-24", expiresAt: "2027-06-24" }));
 
 export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
   {
@@ -77,27 +81,28 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     "usdcv-societe-generale-forge:canton-network#4df9afbd": "The white paper confirms USDCV on Canton but gives only half of the issuer's party ID, and CoinGecko's differs. The missing supply is tracked in #2813.",
     "usdp-parallel:tac#91ac783d": "Parallel's 0.58 USDp on TAC cannot be read: the chain has produced no block since its bridge exploit of 2026-12-21.",
   }),
-  ...registryRight("supply", "2027-06-24", {
-    "cadc-cad-coin": "CoinGecko counts only the reissued tokens. Paytrie still redeems the 2,066,370 legacy ones (owner ruling D10, #2393).",
-    "cetes-etherfuse": "CoinGecko leaves out the 35.0M on Stellar. Etherfuse's own feed agrees with ours.",
-    "gldt-gold-dao": "The ICP ledger holds 494,000. CoinGecko's 593,999 has not changed since 2026-12-03.",
-    "hbd-hive": "CoinGecko shows the old gross total. Ours leaves out the 23.2M in the Hive treasury.",
-    "idrt-rupiah-token": "Ethereum, BNB Chain and Polygon hold 85.8B. CoinGecko's 173.9B has not changed since September and matches no chain.",
-    "jtrsy-anemoy": "CoinGecko's figure is the Ethereum supply alone. Ours counts eleven chains.",
-    "krwq-iq": "CoinGecko adds Base's 447.2M, which is backed by KRWQ locked on Ethereum.",
-    "mxne-real-mxn": "Five Brale deployments hold 10.3M. CoinGecko's figure matches none of them.",
-    "myrc-blox": "CoinGecko counts 3.3M of the 4.1M MYRC in the wallet that ours leaves out as Blox's own (DEC-20261224-4), and leaves out Ethereum.",
-    "oned-gennius": "Base holds 10.7M, as in Coinbase's proof of reserves. CoinGecko shows 556.",
-    "strusd-tori": "CoinGecko adds Monad, whose strUSD is locked on Ethereum.",
-    "susdc-spark-v1": "CoinGecko's figure is about the Ethereum vault alone. Ours adds four separate vaults.",
-    "susdc-spark": "CoinGecko still shows the Ethereum supply of 2026-06-08.",
-    "susdt-spark": "CoinGecko shows an old Ethereum supply. The chain holds 621M there now.",
-    "tbill-openeden": "CoinGecko's figure is the Ethereum supply alone.",
-    "thbill-theo": "CoinGecko still shows the Ethereum supply of 2026-06-30.",
-    "thusd-theo": "CoinGecko shows a round trillion, which is on no chain.",
-    "usdhl-felix": "CoinGecko counts 8.9B created in advance on HyperCore. The 289,136 on HyperEVM are the whole issue.",
-    "usg-tangent": "Ours leaves out the 3.0M in two Peg Keepers, which no debt backs. CoinGecko leaves out about half of it.",
-    "yousd-yield-optimizer": "CoinGecko's figure is the Base supply alone. Ours adds Ethereum and Arbitrum.",
+  // The number is CoinGecko's supply divided by ours on the review date.
+  ...supplyRight({
+    "cadc-cad-coin": [0.2583, "CoinGecko counts only the reissued tokens. Paytrie still redeems the 2,066,370 legacy ones (owner ruling D10, #2393)."],
+    "cetes-etherfuse": [0.2589, "CoinGecko leaves out the 35.0M on Stellar. Etherfuse's own feed agrees with ours."],
+    "gldt-gold-dao": [1.202, "The ICP ledger holds 494,000. CoinGecko's 593,999 has not changed since 2026-12-03."],
+    "hbd-hive": [3.933, "CoinGecko shows the old gross total. Ours leaves out the 23.2M in the Hive treasury."],
+    "idrt-rupiah-token": [2.026, "Ethereum, BNB Chain and Polygon hold 85.8B. CoinGecko's 173.9B has not changed since September and matches no chain."],
+    "jtrsy-anemoy": [0.5502, "CoinGecko's figure is the Ethereum supply alone. Ours counts eleven chains."],
+    "krwq-iq": [1.573, "CoinGecko adds Base's 447.2M, which is backed by KRWQ locked on Ethereum."],
+    "mxne-real-mxn": [0.1386, "Five Brale deployments hold 10.3M. CoinGecko's figure matches none of them."],
+    "myrc-blox": [0.8343, "CoinGecko counts 3.3M of the 4.1M MYRC in the wallet that ours leaves out as Blox's own (DEC-20261224-4), and leaves out Ethereum."],
+    "oned-gennius": [0.00005188, "Base holds 10.7M, as in Coinbase's proof of reserves. CoinGecko shows 556."],
+    "strusd-tori": [1.359, "CoinGecko adds Monad, whose strUSD is locked on Ethereum."],
+    "susdc-spark-v1": [0.2071, "CoinGecko's figure is about the Ethereum vault alone. Ours adds four separate vaults."],
+    "susdc-spark": [1.417, "CoinGecko still shows the Ethereum supply of 2026-06-08."],
+    "susdt-spark": [1.751, "CoinGecko shows an old Ethereum supply. The chain holds 621M there now."],
+    "tbill-openeden": [0.06689, "CoinGecko's figure is the Ethereum supply alone."],
+    "thbill-theo": [2.714, "CoinGecko still shows the Ethereum supply of 2026-06-30."],
+    "thusd-theo": [7957, "CoinGecko shows a round trillion, which is on no chain."],
+    "usdhl-felix": [30740, "CoinGecko counts 8.9B created in advance on HyperCore. The 289,136 on HyperEVM are the whole issue."],
+    "usg-tangent": [1.692, "Ours leaves out the 3.0M in two Peg Keepers, which no debt backs. CoinGecko leaves out about half of it."],
+    "yousd-yield-optimizer": [0.2055, "CoinGecko's figure is the Base supply alone. Ours adds Ethereum and Arbitrum."],
   }),
   {
     check: "links", key: "https://www.silvertimes.io/terms", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
