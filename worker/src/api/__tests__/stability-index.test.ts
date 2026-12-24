@@ -21,6 +21,12 @@ afterEach(() => {
 const getStabilityIndex = (db: D1Database, query = "") =>
   handleStabilityIndex(db, new URL(`https://x/api/stability-index${query}`));
 
+async function readIndex(db: D1Database) {
+  const res = await getStabilityIndex(db);
+
+  return readJsonResponse<StabilityIndexResponse>(res, 200);
+}
+
 describe("handleStabilityIndex contract tests", () => {
   const nowSec = unixNowSec();
   const yesterdayMidnight = nowSec - 86400 - (nowSec % 86400);
@@ -98,9 +104,7 @@ describe("handleStabilityIndex contract tests", () => {
       queryRows("stability_index ORDER BY computed_at DESC", [historyRow]),
     ]);
 
-    const res = await getStabilityIndex(db);
-
-    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
+    const body = await readIndex(db);
     expect(body.current!.computedAt).toBe(historyRow.computed_at);
     expect(body.current!.totalMcapUsd).toBe(fallbackSnapshot.totalMcapUsd);
     expect(body.current!.contributors).toEqual(fallbackSnapshot.contributors);
@@ -149,8 +153,7 @@ describe("handleStabilityIndex contract tests", () => {
 
     const db = sampleDb(legacySample, legacyHistory);
 
-    const res = await getStabilityIndex(db);
-    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
+    const body = await readIndex(db);
 
     expect(body.current!.methodologyVersion).toBe("1.3");
     expect(body.history[0]?.methodologyVersion).toBe("1.3");
@@ -180,9 +183,7 @@ describe("handleStabilityIndex contract tests", () => {
       ]),
     ]);
 
-    const res = await getStabilityIndex(db);
-
-    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
+    const body = await readIndex(db);
 
     expect(body.history.filter((point) => point.date === todayMidnight)).toEqual([
       { date: todayMidnight, score: 80.6, band: "STEADY", methodologyVersion: "3.0" },
@@ -255,9 +256,7 @@ describe("handleStabilityIndex contract tests", () => {
     };
     const db = sampleDb(degradedSample);
 
-    const res = await getStabilityIndex(db);
-
-    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
+    const body = await readIndex(db);
 
     expect(body.current!.inputDegradation).toEqual({
       dewsUnavailable: true,
@@ -282,9 +281,7 @@ describe("handleStabilityIndex contract tests", () => {
     };
     const db = sampleDb(unpricedSample);
 
-    const res = await getStabilityIndex(db);
-
-    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
+    const body = await readIndex(db);
 
     expect(body.current!.inputDegradation).toMatchObject({
       dewsUnavailable: false,

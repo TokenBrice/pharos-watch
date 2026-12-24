@@ -615,6 +615,8 @@ function seedPreset(sqlite: DatabaseSync, dews: number, depeg: number, safety: n
 const hasBurstKey = (db: ReturnType<typeof makeMiniAppDb>, prefix = "telegram:mini-app-mutation-burst:") =>
   db.getHistory().some((e) => e.binds.some((v) => typeof v === "string" && v.startsWith(prefix)));
 
+const followTop10 = (dews: boolean) => ({ kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews } });
+
 describe("handleTelegramMiniAppMutation", () => {
   afterEach(() => {
     for (const { sqlite } of sqliteFixtures.splice(0)) sqlite.close();
@@ -624,7 +626,7 @@ describe("handleTelegramMiniAppMutation", () => {
     { kind: "set-global", alertType: "depeg", enabled: true },
     { kind: "set-global-depeg-step", depegStepBps: 250 },
     { kind: "set-coin", stablecoinId: "usdc-circle", patch: { dewsMinBand: null } },
-    { kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews: true } },
+    followTop10(true),
   ])("records one attributed first follow for $kind", async (operation) => {
     const { db, sqlite } = persistedDb();
     sqlite.prepare("DELETE FROM telegram_preset_subscriptions").run();
@@ -702,7 +704,7 @@ describe("handleTelegramMiniAppMutation", () => {
       }
       return batch(statements);
     });
-    const res = await postMutate(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews: false } }, { initData, versioned: true });
+    const res = await postMutate(db, followTop10(false), { initData, versioned: true });
     expect(interleaved).toBe(true);
     expect(res.status).toBe(depeg ? 200 : 400);
     expect(sqlite.prepare("SELECT alert_dews, alert_depeg, alert_safety, depeg_worsening_bps_step FROM telegram_preset_subscriptions WHERE chat_id = '42' AND preset_id = 'usd-top10'").get()).toEqual({
@@ -714,7 +716,7 @@ describe("handleTelegramMiniAppMutation", () => {
     const { db, sqlite } = persistedDb();
     seedPreset(sqlite, 1, 0, 0, null);
     const before = sqlite.prepare("SELECT * FROM telegram_preset_subscriptions").all();
-    const res = await postMutate(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews: false } }, { versioned: true });
+    const res = await postMutate(db, followTop10(false), { versioned: true });
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ code: "invalid-alert-types" });
     expect(sqlite.prepare("SELECT * FROM telegram_preset_subscriptions").all()).toEqual(before);
@@ -1130,7 +1132,7 @@ describe("handleTelegramMiniAppMutation", () => {
     const initData = await privateInitData();
     vi.setSystemTime((NOW_SEC + 17) * 1000);
     for (let i = 0; i < 6; i += 1) {
-      expect((await postMutate(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews: true } }, { initData })).status).toBe(200);
+      expect((await postMutate(db, followTop10(true), { initData })).status).toBe(200);
       expect((await postMutate(db, { kind: "forget-me" }, { initData })).status).toBe(200);
       for (const table of ["telegram_subscribers", "telegram_subscriptions", "telegram_preset_subscriptions"]) {
         expect(sqlite.prepare(`SELECT count(*) AS count FROM ${table} WHERE chat_id = '42'`).get()).toEqual({ count: 0 });
@@ -1146,7 +1148,7 @@ describe("handleTelegramMiniAppMutation", () => {
       key: expect.stringMatching(/^telegram:mini-app-mutation-burst:anon:[a-f0-9]{64}$/), value: "12", updated_at: NOW_SEC + 17,
     }]);
     vi.setSystemTime((NOW_SEC + 47) * 1000);
-    expect((await postMutate(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews: true } }, { initData })).status).toBe(200);
+    expect((await postMutate(db, followTop10(true), { initData })).status).toBe(200);
     expect(sqlite.prepare("SELECT chat_id, preset_id FROM telegram_preset_subscriptions").all()).toEqual([{ chat_id: "42", preset_id: "usd-top10" }]);
   });
 
@@ -1174,7 +1176,7 @@ describe("handleTelegramMiniAppMutation", () => {
     const { db, sqlite } = persistedDb();
     const prepareSpy = vi.spyOn(db, "prepare");
     const { ctx: execCtx, waits: waitUntilPromises } = makeExecutionContext();
-    const res = await postMutate(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews: true } }, { versioned: true, execCtx });
+    const res = await postMutate(db, followTop10(true), { versioned: true, execCtx });
     const snapshot = TelegramMiniAppSnapshotSchema.parse(await readJsonResponse(res, 200));
     const stablecoinsReads = prepareSpy.mock.calls.filter(
       ([sql]) => sql.includes("SELECT") && sql.includes("value") && sql.includes("cache") && !sql.includes("INSERT INTO cache"),

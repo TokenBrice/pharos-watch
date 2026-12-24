@@ -127,6 +127,16 @@ afterEach(() => {
   sqliteFixtures.closeAll();
 });
 
+async function expectNoBatches(db: D1Database, dryRun: boolean, status: number) {
+  const batchSizes: number[] = [];
+  const originalBatch = db.batch.bind(db);
+  db.batch = async (statements: D1PreparedStatement[]) => { batchSizes.push(statements.length); return originalBatch(statements); };
+
+  const response = await postRemediate(db, { adminKey: "secret-key", body: { dryRun, limit: D1_BATCH_SIZE + 1 } });
+  expect(response.status).toBe(status);
+  expect(batchSizes).toEqual([]);
+}
+
 describe("handleRemediateBlacklistAmountGaps", () => {
   it.each([
     [10, "resolved"], [null, "resolved"], [10, "suppressed"], [null, "suppressed"],
@@ -284,25 +294,13 @@ describe("handleRemediateBlacklistAmountGaps", () => {
     // EXECUTION_UNKNOWN and answers same-key retries from it. The write set must therefore
     // fit a single transaction, and an oversized request is refused before any write.
     const db = makeNoopD1();
-    const batchSizes: number[] = [];
-    const originalBatch = db.batch.bind(db);
-    db.batch = async (statements: D1PreparedStatement[]) => { batchSizes.push(statements.length); return originalBatch(statements); };
-
-    const response = await postRemediate(db, { adminKey: "secret-key", body: { dryRun: false, limit: D1_BATCH_SIZE + 1 } });
-    expect(response.status).toBe(400);
-    expect(batchSizes).toEqual([]);
+    await expectNoBatches(db, false, 400);
   });
 
   it("still surveys the full window in dry-run mode", async () => {
     const rows = Array.from({ length: D1_BATCH_SIZE + 1 }, (_v, i) => mockGapRow({ id: `gap-${i}`, tx_hash: `0x${i}`, block_number: i, timestamp: i }));
     const db = mockD1([{ match: "FROM blacklist_events", rows }, queryRows("UPDATE blacklist_events"), queryRows("DELETE FROM cache")]);
-    const batchSizes: number[] = [];
-    const originalBatch = db.batch.bind(db);
-    db.batch = async (statements: D1PreparedStatement[]) => { batchSizes.push(statements.length); return originalBatch(statements); };
-
-    const response = await postRemediate(db, { adminKey: "secret-key", body: { dryRun: true, limit: D1_BATCH_SIZE + 1 } });
-    expect(response.status).toBe(200);
-    expect(batchSizes).toEqual([]);
+    await expectNoBatches(db, true, 200);
   });
 
   it.each([

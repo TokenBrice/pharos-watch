@@ -214,6 +214,8 @@ describe("loadDispatchSourceData", () => {
   });
 });
 
+const dewsRecord = (id: string, score: number, band: string) => ({ stablecoin_id: id, score, band, signals_json: signalsJson, computed_at: completedDewsAt });
+
 describe("buildDispatchSnapshotState", () => {
   it("cold-seeds the first fresh reserve generation after a gap", () => {
     const envelope = buildAlertReserveSourceEnvelope(
@@ -372,7 +374,7 @@ describe("buildDispatchSnapshotState", () => {
   });
 
   it("adopts current DEWS bands on a reseed so an existing condition never alerts afterwards", () => {
-    const warning = { stablecoin_id: "usdc-circle", score: 60, band: "WARNING", signals_json: signalsJson, computed_at: completedDewsAt };
+    const warning = dewsRecord("usdc-circle", 60, "WARNING");
     const seeded = buildDispatchSnapshotState(sourceData({
       dewsRows: [warning],
       dewsCache: null,
@@ -397,9 +399,9 @@ describe("buildDispatchSnapshotState", () => {
   it("stays silent on the first run after deploy, before the DEWS candidate key exists", () => {
     // Production state before PR B: raw observed and alertable snapshots, no candidate key.
     const rows = [
-      { stablecoin_id: "usdc-circle", score: 60, band: "WARNING", signals_json: signalsJson, computed_at: completedDewsAt },
-      { stablecoin_id: "usdt-tether", score: 80, band: "DANGER", signals_json: signalsJson, computed_at: completedDewsAt },
-      { stablecoin_id: "dai-makerdao", score: 40, band: "ALERT", signals_json: signalsJson, computed_at: completedDewsAt },
+      dewsRecord("usdc-circle", 60, "WARNING"),
+      dewsRecord("usdt-tether", 80, "DANGER"),
+      dewsRecord("dai-makerdao", 40, "ALERT"),
     ];
     const state = buildDispatchSnapshotState(sourceData({
       dewsRows: rows,
@@ -479,7 +481,7 @@ describe("buildDispatchSnapshotState", () => {
     };
     const state = buildDispatchSnapshotState(sourceData({
       // A DEWS cache older than 24 h forces a global seed run.
-      dewsRows: [{ stablecoin_id: "usdc-circle", score: 10, band: "CALM", signals_json: signalsJson, computed_at: completedDewsAt }],
+      dewsRows: [dewsRecord("usdc-circle", 10, "CALM")],
       dewsCache: cache({}, staleAt),
       dewsAlertableCache: cache({}, staleAt),
       activeDepegRows: [depegRow],
@@ -494,7 +496,7 @@ describe("buildDispatchSnapshotState", () => {
 
     // The next normal run still sees both changes.
     const next = buildDispatchSnapshotState(sourceData({
-      dewsRows: [{ stablecoin_id: "usdc-circle", score: 10, band: "CALM", signals_json: signalsJson, computed_at: completedDewsAt }],
+      dewsRows: [dewsRecord("usdc-circle", 10, "CALM")],
       dewsCache: cache(state.currentSnapshots.dews),
       dewsAlertableCache: cache(state.currentSnapshots.dewsAlertable),
       activeDepegRows: [depegRow],

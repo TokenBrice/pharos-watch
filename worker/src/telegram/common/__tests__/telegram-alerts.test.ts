@@ -629,6 +629,11 @@ describe("splitMessage HTML safety", () => {
   });
 });
 
+const dewsAlerts = (newBand: string) => emptyConsolidatedAlerts({ dews: [
+  { stablecoinId: "usdc-circle", symbol: "USDC", oldBand: "CALM", newBand, score: 42, topSignals: [] },
+  USDT_DEWS_ALERT,
+] });
+
 describe("buildAlertReplyMarkup callback_data 64-byte boundary", () => {
   const TELEGRAM_CALLBACK_DATA_MAX_BYTES = 64;
 
@@ -667,10 +672,7 @@ describe("buildAlertReplyMarkup callback_data 64-byte boundary", () => {
   });
 
   it("offers Snooze top coin 24h, Pause all 4h, and Manage Alerts (no step-down) on a multi-coin first chunk", () => {
-    const multiCoin: ConsolidatedAlerts = emptyConsolidatedAlerts({ dews: [
-      { stablecoinId: "usdc-circle", symbol: "USDC", oldBand: "CALM", newBand: "WARNING", score: 42, topSignals: [] },
-      USDT_DEWS_ALERT,
-    ] });
+    const multiCoin: ConsolidatedAlerts = dewsAlerts("WARNING");
     const markup = buildAlertReplyMarkup(multiCoin, 0, { privateChat: true });
     expect(markup.inline_keyboard.length).toBe(2);
     // Top coin (USDC, WARNING) ranks above USDT (ALERT). Multi-coin omits step-down.
@@ -741,10 +743,7 @@ describe("buildAlertReplyMarkup callback_data 64-byte boundary", () => {
   });
 
   it("keeps only the chat-wide pause on overflow chunks", () => {
-    const multiCoin: ConsolidatedAlerts = emptyConsolidatedAlerts({ dews: [
-      { stablecoinId: "usdc-circle", symbol: "USDC", oldBand: "CALM", newBand: "WARNING", score: 42, topSignals: [] },
-      USDT_DEWS_ALERT,
-    ] });
+    const multiCoin: ConsolidatedAlerts = dewsAlerts("WARNING");
     expect(collectCallbackData(buildAlertReplyMarkup(multiCoin, 1))).toEqual(["snooze:4h"]);
     expect(collectCallbackData(buildAlertReplyMarkup(singleCoinAlerts("usdc-circle"), 1))).toEqual(["snooze:4h"]);
   });
@@ -775,10 +774,7 @@ describe("buildAlertReplyMarkup callback_data 64-byte boundary", () => {
 describe("resolveAlertLinkPreviewOptions", () => {
 
   function multiCoinAlerts(): ConsolidatedAlerts {
-    return emptyConsolidatedAlerts({ dews: [
-      { stablecoinId: "usdc-circle", symbol: "USDC", oldBand: "CALM", newBand: "ALERT", score: 42, topSignals: [] },
-      USDT_DEWS_ALERT,
-    ] });
+    return dewsAlerts("ALERT");
   }
 
   it("enables a small preview on the first chunk of a single-coin alert", () => {

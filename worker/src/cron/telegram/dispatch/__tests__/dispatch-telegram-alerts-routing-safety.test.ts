@@ -132,6 +132,12 @@ async function baselineAfterSilentDGrade(harness: DispatchHarness) {
   return JSON.parse(readCacheValue(harness.sqlite, "alert:safety-snapshot") ?? "{}");
 }
 
+function harnessAtBand(band: string) {
+  const harness = createDispatchHarness();
+  seedDispatchSnapshots(harness, { dews: { [USDC]: band } });
+  return harness;
+}
+
 describe("dispatchTelegramAlerts", () => {
   beforeEach(resetDispatchTelegramAlertsTest);
   afterEach(cleanupDispatchTelegramAlertsTest);
@@ -245,8 +251,7 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("keeps global (all-stablecoin) DEWS follows roll-up only: no live send", async () => {
-    const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
+    const harness = harnessAtBand("CALM");
     harness.seed({
       dews: [{ stablecoinId: USDC, signals: { supply: { value: 45, available: true } } }],
       ...global("777", { dews: true }),
@@ -500,8 +505,7 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("holds a first-sighting DEWS escalation until a second computation", async () => {
-    const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
+    const harness = harnessAtBand("CALM");
     harness.seed({ dews: [{ stablecoinId: USDC, firstComputation: true }], ...direct("12345", { dews: true }) });
     const metadata = await dispatchMetadata(harness);
 
@@ -548,8 +552,7 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("lets a per-coin DEWS threshold override a global all-stablecoin follow", async () => {
-    const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
+    const harness = harnessAtBand("CALM");
     harness.seed({
       dews: [{ stablecoinId: USDC, band: "ALERT" }],
       subscribers: [{ chatId: "777", global: { dews: true } }],
@@ -616,8 +619,7 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("ignores DEWS transitions to CALM/WATCH", async () => {
-    const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { [USDC]: "ALERT" } });
+    const harness = harnessAtBand("ALERT");
     harness.seed({ dews: [{ stablecoinId: USDC, score: 20, band: "WATCH" }] });
     const metadata = await dispatchMetadata(harness);
 
@@ -977,8 +979,7 @@ describe("dispatchTelegramAlerts", () => {
 // Keep acceptance local to this suite so unavailable-source fixtures stay explicit.
 function seedLaunchSubscriber() {
   const now = nowS();
-  const harness = createDispatchHarness();
-  seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
+  const harness = harnessAtBand("CALM");
   harness.seed({
     dews: [{ stablecoinId: USDC }],
     subscribers: [{ chatId: "99999", direct: { launch: true }, global: { launch: true }, consecutiveBlockCount: 1, consecutiveBlockFirstAt: now - 60 }],
@@ -997,8 +998,7 @@ describe("dispatchTelegramAlerts", () => {
   afterEach(cleanupDispatchTelegramAlertsTest);
 
   it("records a fresh-send chat_not_found first strike without deactivating the subscriber", async () => {
-    const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
+    const harness = harnessAtBand("CALM");
     harness.seed({
       dews: [{ stablecoinId: USDC }],
       subscribers: [{ chatId: "99999" }],
