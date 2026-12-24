@@ -867,6 +867,7 @@ describe("CI workflow scope", () => {
     const install = namedStep(steps, "Install route Markdown parser dependencies");
     expect(install?.run).toContain("timeout --kill-after=5s 90s npm ci --omit=dev --ignore-scripts");
     expect(install?.["continue-on-error"]).toBe(true);
+    expect(JSON.parse(readRepoFile("package.json")).dependencies).toMatchObject({ "@babel/parser": expect.any(String), tsx: expect.any(String) });
     expect(render?.env?.ROUTE_PARSER_INSTALL_OUTCOME).toBe(`\${{ steps.${install?.id}.outcome }}`);
     expect(steps.some((step) => step.uses === workspaceAction)).toBe(false);
     expect(stepById(steps, "publish")).toMatchObject({

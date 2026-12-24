@@ -155,7 +155,7 @@ describe("syncLiveReserves adapter latency telemetry", () => {
     const collector = createAdapterLatencyCollector();
     for (let index = ADAPTER_LATENCY_MAX_GROUPS + 40; index >= 0; index--) {
       collector.recordAttempt({
-        adapterKey: `adapter-${String(index).padStart(3, "0")}`,
+        adapterKey: `adapter-${String(index).padStart(3, "0")}-${"x".repeat(60)}`,
         chain: "ethereum",
         stage: index % 2 === 0 ? "primary" : "fallback",
         cacheHit: index % 3 === 0,
@@ -171,6 +171,7 @@ describe("syncLiveReserves adapter latency telemetry", () => {
 
     expect(summary.total.attemptCount).toBe(ADAPTER_LATENCY_MAX_GROUPS + 41);
     expect(summary.groups.length).toBeLessThanOrEqual(ADAPTER_LATENCY_MAX_GROUPS);
+    expect(summary.groups.length).toBeLessThan(ADAPTER_LATENCY_MAX_GROUPS);
     expect(serializedBytes).toBeLessThanOrEqual(ADAPTER_LATENCY_MAX_BYTES);
     expect(summary.overflow).toBe(true);
     expect(summary.omittedGroups).toBeGreaterThan(0);

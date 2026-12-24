@@ -8,7 +8,7 @@ import { evaluateV9Exit, projectV9ExitAssetFacts } from "@shared/lib/safety-scor
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { transferMaterialScope } from "../safety-score-v9/extension-access-lookthrough";
-import { buildSafetyScoreV9SupplyAdmission } from "../safety-score-v9/extension-supply";
+import { buildSafetyScoreV9SupplyAdmission, economicProviderProjectionGap } from "../safety-score-v9/extension-supply";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import {
   V9_CANDIDATE_POLICY_V1,
@@ -17,7 +17,7 @@ import {
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
 import { hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "../safety-score-v9/supply-attribution-contract";
-import { SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID } from "../safety-score-v9/supply-attribution";
+import { SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID, safetyScoreV9ChainSupplyObservedAtSec } from "../safety-score-v9/supply-attribution";
 import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID } from "@shared/types/safety-score-v9";
 import type { V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
 import {
@@ -912,6 +912,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(audit().find(syrup)?.clockGap).toBe("unbound-split-provenance");
     delete fixedInput.chainSplitProvenanceById![syrupId];
     expect(audit().find(syrup)?.clockGap).toBe("missing-split-clock");
+    expect(() => safetyScoreV9ChainSupplyObservedAtSec(fixedInput, syrupId, fixedInput.clockSec)).toThrow("missing-split-clock");
     fixedInput.chainSplitProvenanceById![syrupId] = split;
     const signals = evaluatedSet.assets.find(syrup)!.scoreInput.dependencyStructuralSignals;
     const domain = "protocol:chainlink-ccip";
@@ -942,5 +943,13 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     };
     expect(() => auditEconomicProviderPartitions({ fixedInput, compiledFacts: facts, evaluatedSet: incomplete }))
       .toThrow("bridge membership mismatch");
+    expect(() => auditEconomicProviderPartitions({ fixedInput, compiledFacts: facts, evaluatedSet: { ...evaluatedSet, asOfSec: 0 } }))
+      .toThrow("replay identity mismatch");
+    const syrupMeta = ACTIVE_META_BY_ID.get(syrupId)!;
+    expect(() => buildSafetyScoreV9SupplyAdmission(fixedInput, syrupId, syrupMeta.bridgeRouteRisk,
+      { meta: { ...syrupMeta, contracts: syrupMeta.contracts!.slice(1) } })).toThrow("economic-partition-missing: inventory-mismatch");
+    // At a clock before the route review, the provider rows cannot stand in for it.
+    fixedInput.clockSec = fixedInput.aggregateCirculatingById[syrupId]!.observedAtSec = 1_700_000_000;
+    expect(economicProviderProjectionGap(fixedInput, facts.assets.find(syrup)!, syrupMeta)).toBe(`route:${syrupMeta.bridgeRouteRisk!.routes![0]!.id}`);
   });
 });
