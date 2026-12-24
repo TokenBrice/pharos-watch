@@ -7,11 +7,11 @@
   "jsonUrl": "https://pharos.watch/datasets/stablecoin-cemetery.json",
   "csvUrl": "https://pharos.watch/datasets/stablecoin-cemetery.csv",
   "sourceDataPath": "shared/lib/cemetery-merged.ts",
-  "sourceChecksum": "sha256:524b61277b5e2b911b54f2532f90b0c4adc73ebe47f41c5ebc0f1fdf080eddc9",
+  "sourceChecksum": "sha256:d97d982484dc694aca2ad7eed05103108769258f71b0e04508765602bdeffedc",
   "sourceData": [
     {
       "path": "shared/data/dead-stablecoins.json",
-      "checksum": "sha256:bb82964ac25aa9df52f26a369af2093982fc46c39cf1347ecc2ca20552ff8c87",
+      "checksum": "sha256:d8a9021511a8e632c2a4399f7d6add0b39e4853f62b1487b1dc2887621a8c18e",
       "role": "Curated dead-stablecoin metadata."
     },
     {
@@ -1870,7 +1870,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": null,
       "epitaph": "$2.8B promised. Little released",
-      "obituary": "Palm USD promised to bridge Islamic finance and crypto with a Shariah-compliant, un-freezeable stablecoin backed by Gulf currencies. Despite announcing a $2.8B purchase agreement, the $26M reported as circulating in November 2025 sat in wallets run by the minting signer. The billions sit perpetually 'unreleased.'",
+      "obituary": "Palm USD promised to bridge Islamic finance and crypto with a Shariah-compliant, un-freezeable stablecoin backed by Gulf currencies. Despite announcing a $2.8B purchase agreement, the $26M reported as circulating in November 2025 sat in wallets run by the minting signer. The billions sit perpetually 'unreleased.' On December 24, 2026, 2,895,000 PUSD was still outstanding on Solana, with no live price found.",
       "sourceUrl": "https://www.theblock.co/press-releases/378989/palm-usd-launches-pusd-a-global-free-stablecoin-backed-by-aed-and-sar",
       "sourceLabel": "The Block",
       "archivedDataAvailable": false,
@@ -4081,7 +4081,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": 52000000,
       "epitaph": "Infinite mint, instant death",
-      "obituary": "Missing validation code on Solana allowed an attacker to mint 2 billion CASH using a fake worthless token as collateral, draining $52M. CASH crashed from $1 to $0.00005 in minutes. The unaudited contract was a sitting duck. The hacker, Shakeeb Ahmed, was later caught and sentenced by the DOJ.",
+      "obituary": "Missing validation code on Solana allowed an attacker to mint 2 billion CASH using a fake worthless token as collateral, draining $52M. CASH crashed from $1 to $0.00005 in minutes. The unaudited contract was a sitting duck.",
       "sourceUrl": "https://www.coindesk.com/tech/2022/03/23/stablecoin-cashio-suffers-infinite-glitch-exploit-tvl-drops-by-28m",
       "sourceLabel": "CoinDesk",
       "archivedDataAvailable": false,
