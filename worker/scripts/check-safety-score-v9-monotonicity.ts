@@ -982,7 +982,8 @@ async function runSweeps(
   // Sweep 1c: each kind of backing review lapses for age alone (#2785).
   if (distribution === "skewed") {
     const { baseInputGenerationId: _generationId, ...capturedInput } = captureInput.fixedInput;
-    const input = captureInput.transferMaterialityGeneration !== null ? captureInput.fixedInput
+    const enriched = captureInput.transferMaterialityGeneration !== null;
+    const input = enriched ? captureInput.fixedInput
       : normalizeSafetyScoreV9CompilerInput({ ...capturedInput, liveReserveMap: {}, liveReserveProvenanceMap: {} });
     const daysAgo = (days: number) => new Date((sweepClockSec - days * 86_400) * 1_000).toISOString().slice(0, 10);
     const dateComposition = (meta: StablecoinMeta, age: number): StablecoinMeta | null => {
@@ -1036,16 +1037,15 @@ async function runSweeps(
     const archetypeLapse = cloneMetaMap((_id, meta) => meta.mechanismArchetypeReview
       ? { ...meta, mechanismArchetypeReview: { ...meta.mechanismArchetypeReview, reviewedAt: daysAgo(366) } } : null, inOrder);
     await lapse("archetype-review-lapse", mechanismLapsed, archetypeLapse, { mechanismOverlays });
-    // A reserve classification applies to live rows only, so each reviewed book without them is served as bare live rows.
+    // A reserve classification applies to live rows only, so offline each reviewed book is served as bare live rows.
+    // An enriched capture keeps its own: its supply attribution is bound to the captured input.
     const bareRows = Object.fromEntries([...ACTIVE_META_BY_ID].flatMap(([assetId, { reserves, reserveReview }]) => reserves?.length && reserveReview
       ? [[assetId, reserves.map(({ name, pct, risk, sourceKey }) => ({ name, pct, risk, ...(sourceKey && { sourceKey }) }))]] : []));
-    const liveInput = normalizeSafetyScoreV9CompilerInput({
+    const liveInput = enriched ? input : normalizeSafetyScoreV9CompilerInput({
       ...capturedInput,
-      liveReserveMap: { ...bareRows, ...input.liveReserveMap },
-      liveReserveProvenanceMap: {
-        ...Object.fromEntries(Object.keys(bareRows).map((assetId) => [assetId, { source: "sweep-fixture", fetchedAt: sweepClockSec - 3_600 }])),
-        ...input.liveReserveProvenanceMap,
-      },
+      liveReserveMap: bareRows,
+      liveReserveProvenanceMap: Object.fromEntries(Object.keys(bareRows)
+        .map((assetId) => [assetId, { source: "sweep-fixture", fetchedAt: sweepClockSec - 3_600 }])),
     });
     const classified = await runCandidateOnInput(liveInput, archetypeLapse.metaById, true, { mechanismOverlays });
     const unclassified = await runCandidateOnInput(liveInput, cloneMetaMap((_id, meta) => meta.reserveReview
