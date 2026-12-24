@@ -167,7 +167,9 @@ a measurement whose ratio is at most 0.005 above it, or a `ratioBelowOneReason` 
 source, a rationale and `downToRatio`, the lowest ratio the reason explains.
 `npm run check:safety-score-v9-data` enforces this for recorded ratios. The weekly
 [curation sweep](./safety-score-curation-expiry-sweep.md) applies the same rule to live
-reserve ratios through `--live-ratios` and lists the coins that fail. MUSD (Mezo) is
+reserve ratios through `--live-ratios` and lists the coins that fail. There an expired
+overlay or measurement no longer counts, as in Backing, and unreadable ratios fail the
+sweep. MUSD (Mezo) is
 exempt until the owner decides whether the protocol's own MUSD counts as a liability (#2785).
 
 ## Process requirements

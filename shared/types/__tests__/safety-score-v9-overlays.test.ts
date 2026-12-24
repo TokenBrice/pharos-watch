@@ -161,18 +161,15 @@ describe("shared Safety Score V9 overlay boundaries", () => {
   });
 
   it.each([
-    { name: "a missing haircut", ratio: 0.9, overlay: {}, uncovered: true },
-    { name: "a haircut that covers it", ratio: 0.9, overlay: { collateralizationMeasurement: { ratio: 0.904 } }, uncovered: false },
-    { name: "a haircut that has grown too small", ratio: 0.9, overlay: { collateralizationMeasurement: { ratio: 0.93 } }, uncovered: true },
-    { name: "a recorded reason", ratio: 0.9, overlay: { ratioBelowOneReason: { downToRatio: 0.9 } }, uncovered: false },
-    { name: "a reason that no longer covers it", ratio: 0.9, overlay: { ratioBelowOneReason: { downToRatio: 0.95 } }, uncovered: true },
-    { name: "rounding", ratio: 0.9951, overlay: {}, uncovered: false },
-  ])("treats a ratio below 1 with $name as uncovered=$uncovered", ({ ratio, overlay, uncovered }) => {
-    const row = (metrics: object) => ({ assetId: "alpha", metrics, ...overlay }) as SafetyScoreV9MechanismReviewOverlay;
-    expect(uncoveredCollateralizationRatios([row({ collateralizationRatio: ratio })]).map((gap) => gap.source))
-      .toEqual(uncovered ? ["recorded"] : []);
-    expect(uncoveredCollateralizationRatios([row({})], new Map([["alpha", ratio]])).map((gap) => gap.source))
-      .toEqual(uncovered ? ["live"] : []);
+    ["no haircut", {}, true], ["a haircut that covers it", { collateralizationMeasurement: { ratio: 0.904 } }, false],
+    ["a haircut that is now too small", { collateralizationMeasurement: { ratio: 0.93 } }, true],
+    ["a reason", { ratioBelowOneReason: { downToRatio: 0.9 } }, false], ["an outgrown reason", { ratioBelowOneReason: { downToRatio: 0.95 } }, true],
+  ])("reviews a recorded or live ratio of 0.9 with %s", (_name, overlay, uncovered) => {
+    const gaps = (recorded?: number, live = new Map<string, number>()) => uncoveredCollateralizationRatios(
+      [{ assetId: "alpha", metrics: { collateralizationRatio: recorded }, ...overlay } as unknown as SafetyScoreV9MechanismReviewOverlay], live).map((gap) => gap.source);
+    expect(gaps(0.9)).toEqual(uncovered ? ["recorded"] : []);
+    expect(gaps(undefined, new Map([["alpha", 0.9]]))).toEqual(uncovered ? ["live"] : []);
+    expect(gaps(0.9951)).toEqual([]); // rounding
   });
 
   it("never shadows a complete canonical assurance report with unavailable curation", () => {

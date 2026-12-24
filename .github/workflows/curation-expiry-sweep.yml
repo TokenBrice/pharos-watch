@@ -66,10 +66,19 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
+          set +e
           (cd worker && npx --no-install wrangler d1 execute stablecoin-db --remote --json \
-            --command "SELECT stablecoin_id, json_extract(metadata, '$.collateralizationRatio') AS ratio FROM reserve_composition WHERE json_extract(metadata, '$.collateralizationRatio') IS NOT NULL") \
-            > agents/sweep/live-ratios.json
+            --command "SELECT stablecoin_id, json_extract(metadata, '$.collateralizationRatio') AS ratio, json_type(metadata, '$.collateralizationRatio') AS ratio_type FROM reserve_composition WHERE json_extract(metadata, '$.collateralizationRatio') IS NOT NULL") \
+            > agents/sweep/live-ratios.json || exit 1
           npm run -s check:safety-score-v9-data -- --live-ratios agents/sweep/live-ratios.json 2>&1 | tee agents/sweep/live-ratios.md
+          codes=("${PIPESTATUS[@]}")
+          status=${codes[0]}
+          # Exit 3 lists coins to review, so the check itself worked. Any other failure, or a report that
+          # was not written, leaves the sweep incomplete.
+          if [ "$status" = 3 ]; then status=0; fi
+          if [ "${codes[1]}" != 0 ]; then status=1; fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit "$status"
       - name: Replay the frozen production input
         id: replay
         continue-on-error: true
@@ -211,6 +220,7 @@ jobs:
           renewals_status: ${{ steps.renewals.outputs.status || '1' }}
           calendar_status: ${{ steps.calendar.outputs.status || '1' }}
           sentinels_status: ${{ steps.sentinels.outputs.status || '1' }}
+          ratios_status: ${{ steps.ratios.outputs.status || '1' }}
         shell: bash
         run: |
           set +e
@@ -222,6 +232,7 @@ jobs:
           echo "renewals_status=$renewals_status" >> "$GITHUB_OUTPUT"
           echo "calendar_status=$calendar_status" >> "$GITHUB_OUTPUT"
           echo "sentinels_status=$sentinels_status" >> "$GITHUB_OUTPUT"
+          echo "ratios_status=$ratios_status" >> "$GITHUB_OUTPUT"
       - name: Build compact review queues
         id: compact
         if: always()
@@ -306,6 +317,7 @@ jobs:
           RENEWALS_STATUS: ${{ steps.generate.outputs.renewals_status }}
           CALENDAR_STATUS: ${{ steps.generate.outputs.calendar_status }}
           SENTINELS_STATUS: ${{ steps.generate.outputs.sentinels_status }}
+          RATIOS_STATUS: ${{ steps.generate.outputs.ratios_status }}
         shell: bash
         run: |
           set -euo pipefail
@@ -326,7 +338,7 @@ jobs:
             fi
             echo
             echo "Command status: replay=${REPLAY_STATUS}, worklist=${WORKLIST_STATUS}, expiry queue=${QUEUE_STATUS}, live-withheld=${LIVE_WITHHELD_STATUS}, missing-data registry=${REGISTRY_STATUS}."
-            echo "Process status: renewals (next 14 days)=${RENEWALS_STATUS}, renewal calendar=${CALENDAR_STATUS}, ledger sentinels=${SENTINELS_STATUS}."
+            echo "Process status: renewals (next 14 days)=${RENEWALS_STATUS}, renewal calendar=${CALENDAR_STATUS}, ledger sentinels=${SENTINELS_STATUS}, reserve ratios=${RATIOS_STATUS}."
             echo
             echo "- Compact queues and summaries (30 days, ${SNAPSHOT_STATUS}) — ${SNAPSHOT_URL:-artifact upload unavailable}"
             echo "- Full downloadable reports, registry, capture, replay and logs (7 days, ${RAW_STATUS:-unavailable}) — ${RAW_URL:-artifact upload unavailable}"
@@ -428,7 +440,7 @@ jobs:
             fi
             echo '```'
             echo
-            if [ "$REPLAY_STATUS" != 0 ] || [ "$WORKLIST_STATUS" != 0 ] || [ "$QUEUE_STATUS" != 0 ] || [ "$LIVE_WITHHELD_STATUS" != 0 ] || [ "$REGISTRY_STATUS" != 0 ] || [ "$RENEWALS_STATUS" != 0 ] || [ "$CALENDAR_STATUS" != 0 ] || [ "$SENTINELS_STATUS" != 0 ]; then
+            if [ "$REPLAY_STATUS" != 0 ] || [ "$WORKLIST_STATUS" != 0 ] || [ "$QUEUE_STATUS" != 0 ] || [ "$LIVE_WITHHELD_STATUS" != 0 ] || [ "$REGISTRY_STATUS" != 0 ] || [ "$RENEWALS_STATUS" != 0 ] || [ "$CALENDAR_STATUS" != 0 ] || [ "$SENTINELS_STATUS" != 0 ] || [ "$RATIOS_STATUS" != 0 ]; then
               echo "## Generation failures"
               for spec in \
                 "replay:$REPLAY_STATUS:agents/sweep/replay-command.log" \
@@ -438,7 +450,8 @@ jobs:
                 "missing-data registry:$REGISTRY_STATUS:agents/sweep/missing-data-registry-command.log" \
                 "renewals:$RENEWALS_STATUS:agents/sweep/renewals-command.log" \
                 "renewal calendar:$CALENDAR_STATUS:agents/sweep/calendar-command.log" \
-                "ledger sentinels:$SENTINELS_STATUS:agents/sweep/sentinel-resolutions-command.log"; do
+                "ledger sentinels:$SENTINELS_STATUS:agents/sweep/sentinel-resolutions-command.log" \
+                "reserve ratios:$RATIOS_STATUS:agents/sweep/live-ratios.md"; do
                 IFS=: read -r label status log_file <<< "$spec"
                 if [ "$status" != 0 ]; then
                   echo "### $label (status $status)"
@@ -478,7 +491,7 @@ jobs:
           # Fail the run, not just the issue body, when any generator broke —
           # same rationale as agent-maintenance-candidates: a green run must
           # mean the queues are trustworthy.
-          if [ "$REPLAY_STATUS" != 0 ] || [ "$WORKLIST_STATUS" != 0 ] || [ "$QUEUE_STATUS" != 0 ] || [ "$LIVE_WITHHELD_STATUS" != 0 ] || [ "$REGISTRY_STATUS" != 0 ] || [ "$RENEWALS_STATUS" != 0 ] || [ "$CALENDAR_STATUS" != 0 ] || [ "$SENTINELS_STATUS" != 0 ]; then
+          if [ "$REPLAY_STATUS" != 0 ] || [ "$WORKLIST_STATUS" != 0 ] || [ "$QUEUE_STATUS" != 0 ] || [ "$LIVE_WITHHELD_STATUS" != 0 ] || [ "$REGISTRY_STATUS" != 0 ] || [ "$RENEWALS_STATUS" != 0 ] || [ "$CALENDAR_STATUS" != 0 ] || [ "$SENTINELS_STATUS" != 0 ] || [ "$RATIOS_STATUS" != 0 ]; then
             echo "::error title=Curation sweep incomplete::See the sweep issue for command status and available output."
             exit 1
           fi

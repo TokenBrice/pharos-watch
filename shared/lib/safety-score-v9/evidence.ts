@@ -8,6 +8,7 @@ import {
   type V9ObservationState,
   type V9AssetFactsV3,
 } from "../../types/safety-score-v9-facts";
+import { parseIsoDateOrUtcInstantSec, reviewAdmissionSec } from "../../types/date-primitives";
 import { V9_CANDIDATE_POLICY_V1 } from "./policy";
 import {
   V9EvidenceCauseProofSchema, V9EvidenceGapClassificationSchema, V9RuntimeProducerVerdictSchema,
@@ -30,6 +31,20 @@ import { stableJsonStringifyV1 } from "../stable-json";
  */
 export const V9_REVIEW_EVIDENCE_MAX_AGE_SEC =
   V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec;
+
+/** Reviewed mechanism claims expire from their original evidence pin. */
+export const MECHANISM_OVERLAY_MAX_AGE_SEC =
+  V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
+
+/**
+ * Date-only reviews wait until their UTC day has elapsed; exact UTC instants admit immediately.
+ * Invalid or expired reviews retain the conservative compiler path (VER2-004).
+ */
+export function isMechanismOverlayCurrent(overlay: { reviewedAt: string }, clockSec: number): boolean {
+  const reviewedAtSec = parseIsoDateOrUtcInstantSec(overlay.reviewedAt);
+  return clockSec >= reviewAdmissionSec(overlay.reviewedAt)
+    && reviewedAtSec + MECHANISM_OVERLAY_MAX_AGE_SEC > clockSec;
+}
 
 /** Freshness of a scoped research question is independent of its bounded cause treatment. */
 export const V9_SCOPED_QUESTION_MAX_AGE_SEC = 90 * 24 * 60 * 60;

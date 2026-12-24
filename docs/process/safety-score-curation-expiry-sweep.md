@@ -16,7 +16,7 @@ procedure every Tuesday at 05:45 UTC and on manual dispatch from `main` with the
 deploy pipeline's Cloudflare credentials. The `sweep` job requires
 `refs/heads/main` before checkout or credential use, so a feature-branch dispatch
 skips it. It updates or creates the "Safety Score curation expiry sweep" issue
-with registry counts, both artifact links and all eight generator statuses on its
+with registry counts, both artifact links and all nine check statuses on its
 `Command status` and `Process status` lines. The issue groups open tasks by asset
 and owner domain, then summarizes 14-day renewals by UTC week, asset and family
 with the earliest deadlines. It also excerpts sentinel verdicts, live-withheld
