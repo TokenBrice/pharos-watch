@@ -84,7 +84,7 @@ type ServingWindow = { deployment: Deployment; until: number; active: boolean };
 type Mode = "first" | "recover" | "unconfirmed";
 // superseded: a replaced version's failure or missing evidence, shown for information only.
 // passedAfter: a later execution in the same serving window passed.
-// childJobs: the jobs that a degraded queue delivery hands its verdict to.
+// childJobs: the jobs whose run of the same delivery is graded in place of a degraded queue delivery.
 type ExecutionVerdict = {
   outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "superseded";
   reason: string; degradedReason?: string; passedAfter?: boolean; childJobs?: Job[];
@@ -195,6 +195,8 @@ function readCronRuns(input: unknown, job: Job, since: number) {
       job, startedAt: row.started_at, durationMs: row.duration_ms, status: row.status,
       degradedReason: typeof reason === "string" ? reason.trim() : "",
       childJobs: queue?.child ? [queue.child] : children.map((child) => String(child.job)),
+      // On the queue's receipt, or on the run that its delivery recorded for a child job.
+      deliveryId: row.delivery_id ?? fields.deliveryId ?? (isRecord(fields.reserveQueue) ? fields.reserveQueue.deliveryId : undefined),
       metadata: {
         workerVersion, reason: fields.reason, syncStartSec: fields.syncStartSec,
         cacheWriteMode: fields.cacheWriteMode, cacheWriteSucceeded: fields.cacheWriteSucceeded,
@@ -266,14 +268,21 @@ function evaluateJob(
     if (gap && !recovering && gap.from < delivery.startedAt && gap.to >= activationAtSec) {
       return { outcome: "unavailable", reason: "queue-evidence-truncated" };
     }
+    // A replaced version cannot finish this delivery inside its window, so waiting for it proves nothing.
+    const unfinished = window.active ? "pending" : "superseded";
     if (delivery.startedAt + Math.floor(delivery.durationMs / 1_000) >= window.until) {
-      return { outcome: "pending", reason: "queue-completion-outside-window" };
+      return { outcome: unfinished, reason: "queue-completion-outside-window" };
     }
-    if (delivery.status === "running") return { outcome: "pending", reason: "queue-delivery-running" };
-    // A finished delivery whose child job degraded was still delivered. It passes only when that job can be graded in its place.
+    if (delivery.status === "running") return { outcome: unfinished, reason: "queue-delivery-running" };
+    // A finished delivery whose child job degraded was still delivered. It passes only when that job's run of the same
+    // delivery is on record to be graded in its place: another run's success says nothing about an aborted stage.
     const degradedReason = delivery.degradedReason ? { degradedReason: delivery.degradedReason } : {};
-    const delivered = (run: CronRun) => run.status === "ok" ||
-      (run.status === "degraded" && run.childJobs.length > 0 && run.childJobs.every(getCronJobMeta));
+    const childRuns = (job: Job) => readCronRuns(input.cronRuns, job, since)?.runs;
+    const delivered = (run: CronRun) => run.status === "ok" || (run.status === "degraded" && run.childJobs.length > 0 &&
+      run.childJobs.every((child) => childRuns(child)?.some(({ deliveryId }) => deliveryId != null && deliveryId === run.deliveryId)));
+    if (delivery.status === "degraded" && delivery.childJobs.some((child) => getCronJobMeta(child) && !childRuns(child))) {
+      return { outcome: "unavailable", reason: "queue-child-evidence-unavailable", ...degradedReason };
+    }
     if (!delivered(delivery)) return { outcome: "failed", reason: "queue-delivery-failed", ...degradedReason, passedAfter: delivered(served.at(-1)!) };
     if (!delivery.metadata.workerVersion) return { outcome: "unavailable", reason: "queue-version-missing" };
     if (delivery.status === "degraded") {
@@ -587,12 +596,12 @@ export async function collectPostDeployCloudflareEvidence(directory: string, dep
         const asc = order === "ASC";
         const sql = job === "pharos-reserve-continuation"
           ? (asc
-            ? "SELECT rowid AS id, ? AS job, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
-            : "SELECT rowid AS id, ? AS job, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
+            ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
+            : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
           : job === "pharos-v9-continuation"
             ? (asc
-              ? "SELECT rowid AS id, ? AS job, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
-              : "SELECT rowid AS id, ? AS job, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
+              ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
+              : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
             : job === "compute-safety-score-v9"
               ? (asc
                 ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ASC, c.id ASC LIMIT ?"

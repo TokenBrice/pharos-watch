@@ -121,7 +121,10 @@ describe("post-deploy first-execution monitor", () => {
       expect.objectContaining({ job: "pharos-reserve-continuation", outcome: "skip" }),
     ]));
     const queue = "pharos-v9-continuation";
-    expect(check({ cronRuns: { ...cronRuns, [queue]: [{ ...v9, job: queue, status: "error" }] } }).status).toBe("failed");
+    // The unrelated V9 success in `cronRuns` does not cover an aborted stage.
+    for (const status of ["error", "degraded"]) expect(check({ cronRuns: { ...cronRuns, [queue]: [{ ...v9, job: queue, delivery_id: "d", status }] } }).status).toBe("failed");
+    expect(rollout(() => [], { cronRuns: { ...cronRuns, [queue]: [{ ...v9, job: queue, worker_version: heavy.replace("bbbb", "0002"), started_at: notBefore + 10_795, duration_ms: 9_000 }] } }).jobs)
+      .toContainEqual(expect.objectContaining({ job: queue, outcome: "superseded", reason: "queue-completion-outside-window" }));
     expect(check({ deploySha: "b".repeat(40) }).status).toBe("unavailable");
   });
 
@@ -254,16 +257,17 @@ describe("post-deploy first-execution monitor", () => {
   });
 
   it("grades a queue on delivery and its degraded child on the child's own runs", () => {
-    const queue = { ...coins, job: "pharos-reserve-continuation" };
+    const queue = { ...coins, job: "pharos-reserve-continuation", delivery_id: "d" };
     const child = "sync-live-reserves", degraded_reason = "reserve-persist-failed";
     const jobs = (status: string, metadata: object, evidence = {}) => check({ cronRuns: { ...cronRuns, ...evidence, [queue.job]: [{ ...queue, status, metadata }] } }).jobs
       .filter((entry) => entry.job === queue.job || entry.job === child).map((entry) => [entry.outcome, entry.reason, entry.degradedReason]);
     const degraded = { jobs: [{ job: child, outcome: "degraded", reason: degraded_reason }, { job: "cron-sentinel", outcome: "skipped" }] };
     const delivered = ["passed", "queue-delivery-confirmed", degraded_reason];
     // The child is not tracked otherwise, so the degraded delivery brings its own verdict in.
-    expect(jobs("degraded", degraded, { [child]: [{ ...coins, job: child, metadata: null, status: "degraded", degraded_reason }] }))
-      .toEqual([delivered, ["failed", "run-degraded", degraded_reason]]);
-    expect(jobs("degraded", degraded)).toEqual([delivered, ["unavailable", "cron-runs-input-unavailable", undefined]]);
+    const childRun = (deliveryId: string) => ({ [child]: [{ ...coins, job: child, metadata: { reserveQueue: { deliveryId } }, status: "degraded", degraded_reason }] });
+    expect(jobs("degraded", degraded, childRun("d"))).toEqual([delivered, ["failed", "run-degraded", degraded_reason]]);
+    expect(jobs("degraded", degraded, childRun("other"))).toEqual([["failed", "queue-delivery-failed", degraded_reason]]);
+    expect(jobs("degraded", degraded)).toEqual([["unavailable", "queue-child-evidence-unavailable", degraded_reason]]);
     expect(jobs("degraded", { jobs: [{ job: "unknown", outcome: "degraded" }] })).toEqual([["failed", "queue-delivery-failed", undefined]]);
     expect(jobs("error", { reason: "reserve-queue-consumer-failed" })).toEqual([["failed", "queue-delivery-failed", "reserve-queue-consumer-failed"]]);
   });
