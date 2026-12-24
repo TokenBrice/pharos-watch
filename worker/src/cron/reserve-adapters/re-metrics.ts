@@ -2,6 +2,7 @@ import { parseAbi } from "viem/utils";
 import type { Abi } from "abitype";
 import type { ReserveSlice } from "@shared/types/reserves";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { abiObservation, executeEvmObservationPlan, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import type { AdapterContext, AdapterFn } from "./types";
@@ -94,6 +95,8 @@ const PAYOUT_REGISTRY = "0xf788624278dc0d5b4e494f834932e6938aa2bdc3";
 const GATEWAY_INSTANT_MODE = 1;
 /** The verified redemption contract accepts at most $1,000,000 of reUSD per transaction (reviewed 2026-12-24). */
 const MAX_TRANSACTION_USD = 1_000_000;
+/** Wallet balances are current state: an RPC head this far behind cannot sit beside today's off-chain report. */
+const MAX_BLOCK_AGE_SEC = 10 * 60;
 
 const ABI: Abi = parseAbi([
   "function balanceOf(address) view returns (uint256)",
@@ -188,7 +191,7 @@ function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>
 export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const now = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
-  const [books, feedResults, { prices, warnings }] = await Promise.all([
+  const [books, feedResults, { prices, warnings, observations }] = await Promise.all([
     mapWithConcurrency(BOOKS, 4, (book) => readBook(book, signal, ctx)),
     fetchOnchainMulticall3({ calls: chainlinkFeedCalls(OFFCHAIN_FEED.address), chain: OFFCHAIN_FEED.chain, signal, ctx: { ...ctx, observedBlock: undefined } }),
     fetchDefiLlamaPrices(
@@ -201,6 +204,12 @@ export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, c
     return value;
   };
   const feed = parseChainlinkFeed(feedResults, "chainlink-por", now, DASHBOARD_SOURCE_MAX_AGE_SEC);
+  const blockTimes = books.map(({ block }) => block.timestamp);
+  if (blockTimes.some((time) => !(time >= now - MAX_BLOCK_AGE_SEC && time <= now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC))) {
+    throw new Error(`${ADAPTER_KEY}: block clock outside the ${MAX_BLOCK_AGE_SEC}s budget`);
+  }
+  // A quote without an admissible clock already carries a degraded warning.
+  const quoteTimes = [...observations.values()].flatMap(({ quoteTimestamp }) => quoteTimestamp ?? []);
   const offchainCapitalUsd = decimalNumberFromBigInt(feed.answer, feed.decimals);
   const tokenUsd = Object.fromEntries((Object.keys(TOKENS) as TokenKey[]).map((key) => [key, price(key) * books
     .flatMap(({ amounts }) => amounts).reduce((sum, [token, amount]) => sum + (token === key ? amount : 0), 0)])) as Record<TokenKey, number>;
@@ -236,7 +245,7 @@ export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, c
       offchainCapitalUsd,
       totalReserveUsd: offchainCapitalUsd + lpUsd + Object.values(tokenUsd).reduce((sum, value) => sum + value, 0),
       stableAssetUsd: tokenUsd.usdc + tokenUsd.usdt,
-      ...verifiedFreshnessMetadata(feed.updatedAt),
+      ...verifiedFreshnessMetadata(Math.min(feed.updatedAt, ...blockTimes, ...quoteTimes)),
       ...(redemption ? { redemption } : {}),
       details: {
         observedBlocks: books.map(({ block }) => block),

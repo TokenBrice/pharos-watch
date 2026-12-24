@@ -65,7 +65,8 @@ describe("fetchReMetricsReserves", () => {
     [`ethereum:${SUSDE}`]: quote(2),
     "ethereum:0x4c9edd5852cd905f086c759e8383e09bff1e68b3": quote(1),
     "ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": quote(1),
-    "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": quote(1),
+    // Older than the off-chain feed, so it dates the whole book.
+    "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": { ...quote(1), timestamp: nowSec - 50_000 },
   } };
   const fixture = adapterFixture("re-metrics", "reusd-re-protocol", nowSec);
   const runReusd = (overrides?: Record<string, AdapterRpcValue>, options?: Parameters<typeof fixture>[1]) => fixture({
@@ -82,7 +83,7 @@ describe("fetchReMetricsReserves", () => {
       expectedSlice("re-metrics:token:reusd/susde", "reUSD / sUSDe LP position", 2, "high"),
     ]);
     expect(result.metadata).toMatchObject({
-      totalReserveUsd: 200, offchainCapitalUsd: 90, sourceTimestamp: nowSec - 40_000, freshnessMode: "verified",
+      totalReserveUsd: 200, offchainCapitalUsd: 90, sourceTimestamp: nowSec - 50_000, freshnessMode: "verified",
       redemption: { capacityUsd: 20, routeStatus: "open", feeBps: 25, holderEligibility: "verified-customer", outputAssetKeys: ["susde-ethena"] },
     });
     expectWarnings(result, ["re-metrics-token-attribution-withheld"]);
@@ -117,6 +118,8 @@ describe("fetchReMetricsReserves", () => {
     ["an off-chain feed older than three days", {
       [`${FEED}:latestRoundData()`]: encodeLatestRoundData({ answer: 90n * 10n ** 8n, updatedAt: nowSec - 260_000 }),
     }],
+    ["a stale Base head", { "base:eth_getBlockByNumber:latest": { timestamp: nowSec - 601 } }],
+    ["a Base head from the future", { "base:eth_getBlockByNumber:latest": { timestamp: nowSec + 601 } }],
   ])("publishes no book after %s", async (_label, overrides) => {
     await expect(runReusd(overrides, { validate: false })).rejects.toThrow();
   });
