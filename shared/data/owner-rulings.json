@@ -95,7 +95,7 @@
       "date": "2026-12-24",
       "domain": "pricing-and-coverage",
       "question": "How are the smaller open price, evidence, coverage and listing questions of the 2026-12-24 issue pass settled?",
-      "decision": "USDN (SMARDEX) keeps the CoinMarketCap price and shows no price when that is more than 5% from $1. SoFiUSD stays hand-reviewed, because SoFi's attestation index refuses automated readers. ONED keeps its weak-evidence label until Coinbase publishes a signed statement on the allocation and on other claims. XAUH, GDLR, SDLR, tMXN, tBRL, invUSD and bnbUSD stay without mint/burn data until a new look in late February 2027. Token copies that the issuer does not publish, or that nobody can identify yet, are not listed: USDx and sUSDx on X Layer, PGOLD on Berachain, strUSD and trUSD on Canton. The other answers given under this id are recorded on their issues.",
+      "decision": "USDN (SMARDEX) keeps the CoinMarketCap price and shows no price when that is more than 5% from $1. SoFiUSD stays hand-reviewed, because SoFi's attestation index refuses automated readers. ONED keeps its weak-evidence label until Coinbase publishes a signed statement on the allocation and on other claims. XAUH, GDLR, SDLR, tMXN, tBRL, invUSD and bnbUSD stay without mint/burn data until a new look in late February 2027. Token copies that the issuer does not publish, or that nobody can identify yet, are not listed: USDx and sUSDx on X Layer, PGOLD on Berachain, strUSD and trUSD on Canton. This id also covers other answers of the same day. This row records only those that bind these files.",
       "bindsTo": [
         "docs/process/pricing-pipeline-appendix.md",
         "docs/mint-burn-flows.md",
@@ -112,7 +112,21 @@
       "bindsTo": [
         "data/failure-scenarios.json"
       ],
-      "origin": "#2815. The other answers given under this id are recorded on their issues."
+      "origin": "#2815. This id also covers other answers of the same day; this row records the scenario approval only."
+    },
+    {
+      "id": "DEC-20261224-3",
+      "date": "2026-12-24",
+      "domain": "scores-and-supply",
+      "question": "Which score moves and supply counts of the 2026-12-24 issue pass does the owner accept in the third round?",
+      "decision": "Accept PAXG 80 A- to 78 B+, USDG 81 to 80, USDP 75 to 76, ftUSD 62 to 61, UTY 53 to 51, infiniFi iUSD 56 to 57 and siUSD 46 to 47. Release MONEY 59 C to 54 C-. Count only the collateral that backs USDV, 55 C to 54 C-. Rate GBPm's safety pool weak like JPYm's; it stays 61 C+. WEUSD keeps its price until a missing price can no longer raise a score, and stays 37 F. GGBR's supply leaves out the issuer treasury and the loss reserve, about 18.0 million remain. IDRX lists and counts its retired Solana token, which the issuer still redeems. apxUSD mints into and burns from Apyx's own Safe stop counting in Mint/Burn flows.",
+      "bindsTo": [
+        "docs/process/supply-snapshot-appendix.md",
+        "docs/mint-burn-flows.md",
+        "shared/data/safety-score-v9/mechanism-review-overlays/gbpm-mento.json",
+        "shared/data/stablecoins/domains/reserves/usdv-delpho.json"
+      ],
+      "origin": "#2813, #2814, #2816"
     }
   ]
 }
