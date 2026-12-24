@@ -173,21 +173,20 @@ describe("verifyAccessJwt", () => {
       await expectRejected(token);
     });
 
-    it("normalizes a full URL teamDomain before issuer comparison", async () => {
-      const { token, jwk } = await makeSignedJwt(validHeader(), validClaims());
+    it.each([
+      ["normalizes a full URL teamDomain before issuer comparison", () => validClaims(), ISSUER],
+      ["accepts token with audience as array containing correct aud", () => validClaims({ aud: ["other-aud", AUD] }), TEAM_DOMAIN],
+    ] as const)("%s", async (_title, claims, teamDomain) => {
+      const { token, jwk } = await makeSignedJwt(validHeader(), claims());
       mockFetch([{ match: () => true, body: { keys: [jwk] } }]);
-      expect(await verifyAccessJwt({ token, aud: AUD, teamDomain: ISSUER })).toBe(true);
+      expect(await verifyAccessJwt({ token, aud: AUD, teamDomain })).toBe(true);
     });
 
-    it("rejects a token whose Access type does not match the expected type", async () => {
-      const { token, jwk } = await makeSignedJwt(validHeader(), validClaims({ type: "org" }));
-      mockFetch([{ match: () => true, body: { keys: [jwk] } }]);
-
-      expect(await verifyAccessJwt({ token, aud: AUD, teamDomain: TEAM_DOMAIN, expectedType: "app" })).toBe(false);
-    });
-
-    it("rejects a token with missing Access type when an expected type is configured", async () => {
-      const { token, jwk } = await makeSignedJwt(validHeader(), validClaims());
+    it.each([
+      ["rejects a token whose Access type does not match the expected type", () => validClaims({ type: "org" })],
+      ["rejects a token with missing Access type when an expected type is configured", () => validClaims()],
+    ] as const)("%s", async (_title, claims) => {
+      const { token, jwk } = await makeSignedJwt(validHeader(), claims());
       mockFetch([{ match: () => true, body: { keys: [jwk] } }]);
 
       expect(await verifyAccessJwt({ token, aud: AUD, teamDomain: TEAM_DOMAIN, expectedType: "app" })).toBe(false);
@@ -213,12 +212,6 @@ describe("verifyAccessJwt", () => {
           expectedSubject: "user",
         }),
       ).toBe(false);
-    });
-
-    it("accepts token with audience as array containing correct aud", async () => {
-      const { token, jwk } = await makeSignedJwt(validHeader(), validClaims({ aud: ["other-aud", AUD] }));
-      mockFetch([{ match: () => true, body: { keys: [jwk] } }]);
-      expect(await verifyAccessJwt({ token, aud: AUD, teamDomain: TEAM_DOMAIN })).toBe(true);
     });
 
 

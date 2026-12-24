@@ -15,6 +15,10 @@ const mockLoadActiveSafetyScoreSource = vi.fn();
 
 const { computeSafetyScoresSnapshot } = await import("../safety-scores");
 
+const unavailableScores = (expectedModel: "v8" | "v9", reason: string) => ({
+  status: "unavailable", expectedModel, identity: null, publishedAt: null, reason,
+} as const);
+
 describe("canonical published safety scores", () => {
   beforeEach(() => mockLoadActiveSafetyScoreSource.mockReset());
 
@@ -208,9 +212,7 @@ describe("digest Safety Score delivery context", () => {
       status: "available", identity, publishedAt: 110, reason: null,
     });
     for (const nowSec of [boundary + 1, 109, Number.NaN]) {
-      expect(digestSafetyContextFromSource(activeV9(), nowSec)).toEqual({
-        status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null, reason: "v9-snapshot-stale",
-      });
+      expect(digestSafetyContextFromSource(activeV9(), nowSec)).toEqual(unavailableScores("v9", "v9-snapshot-stale"));
     }
     const held = activeV9();
     expect(digestSafetyContextFromSource({
@@ -233,22 +235,10 @@ describe("digest Safety Score delivery context", () => {
 
   it("allows a safety-free degraded digest but rejects a legacy unbound edition", async () => {
     await expect(
-      checkDigestSafetyContextForDelivery({} as D1Database, {
-        status: "unavailable",
-        expectedModel: "v9",
-        identity: null,
-        publishedAt: null,
-        reason: "v9-snapshot-unavailable",
-      }),
+      checkDigestSafetyContextForDelivery({} as D1Database, unavailableScores("v9", "v9-snapshot-unavailable")),
     ).resolves.toEqual({ kind: "ok" });
     await expect(
-      checkDigestSafetyContextForDelivery({} as D1Database, {
-        status: "unavailable",
-        expectedModel: "v8",
-        identity: null,
-        publishedAt: null,
-        reason: "legacy-unbound",
-      }),
+      checkDigestSafetyContextForDelivery({} as D1Database, unavailableScores("v8", "legacy-unbound")),
     ).resolves.toEqual({ kind: "stale", reason: "legacy-unbound" });
     expect(mockLoadActiveSafetyScoreSource).not.toHaveBeenCalled();
   });
@@ -260,13 +250,7 @@ describe("digest Safety Score delivery context", () => {
       extended: "USDT's report card still has a binding cap.",
     };
 
-    expect(findUnboundDigestSafetyClaimMarkers({
-      status: "unavailable",
-      expectedModel: "v9",
-      identity: null,
-      publishedAt: null,
-      reason: "v9-snapshot-unavailable",
-    }, copy)).toEqual([
+    expect(findUnboundDigestSafetyClaimMarkers(unavailableScores("v9", "v9-snapshot-unavailable"), copy)).toEqual([
       "safety-score",
       "report-card",
       "grade-language",
@@ -288,10 +272,7 @@ describe("digest Safety Score delivery context", () => {
     expect(findDigestSafetyClaimMarkers({ text: "USDC slipped to B+." })).toContain("symbol-grade");
     expect(findDigestSafetyClaimMarkers({ text: "USDC\u00a0is\u00a0at\u00a0A-." })).toContain("symbol-grade");
     expect(findDigestSafetyClaimMarkers({ text: "USDT fell from A to B." })).toContain("symbol-grade");
-    expect(findUnboundDigestSafetyClaimMarkers({
-      status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null,
-      reason: "v9-snapshot-unavailable",
-    }, { title: "Tier check", text: "USDT remains at A- while USDC holds an A+" }))
+    expect(findUnboundDigestSafetyClaimMarkers(unavailableScores("v9", "v9-snapshot-unavailable"), { title: "Tier check", text: "USDT remains at A- while USDC holds an A+" }))
       .toContain("symbol-grade");
   });
 

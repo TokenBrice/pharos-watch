@@ -133,24 +133,17 @@ describe("buildMarkdownWithPreamble", () => {
     );
   });
 
-  it("escapes pipe characters and flattens newlines in cell values", () => {
+  it.each([
+    ["escapes pipe characters and flattens newlines in cell values", "| a\\|b c |", "a|b\nc"],
+    ["escapes backslashes before table pipes", "| a\\\\\\|b c |", "a\\|b\r\nc"],
+  ] as const)("%s", (_title, expected, note) => {
     const md = buildMarkdownWithPreamble(
-      [{ note: "a|b\nc" }],
+      [{ note }],
       [{ header: "Note", accessor: (row) => row.note }],
       PREAMBLE,
     );
     const lines = md.split("\n");
-    expect(lines.at(-1)).toBe("| a\\|b c |");
-  });
-
-  it("escapes backslashes before table pipes", () => {
-    const md = buildMarkdownWithPreamble(
-      [{ note: "a\\|b\r\nc" }],
-      [{ header: "Note", accessor: (row) => row.note }],
-      PREAMBLE,
-    );
-    const lines = md.split("\n");
-    expect(lines.at(-1)).toBe("| a\\\\\\|b c |");
+    expect(lines.at(-1)).toBe(expected);
   });
 });
 

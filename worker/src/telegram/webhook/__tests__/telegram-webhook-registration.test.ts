@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { mockD1, type MockTableConfig, type MockD1Database } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { buildTelegramMiniAppUrl, TELEGRAM_MINI_APP_URL } from "../../common/mini-app-url";
 import { COMMAND_HANDLERS } from "../../commands";
@@ -96,6 +96,23 @@ function expectedMenuCacheValue(url = TELEGRAM_MINI_APP_URL): string {
   });
 }
 
+async function expectRegistered(db: MockD1Database) {
+  fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+  const result = await reconcileTelegramWebhookRegistration(db, {
+    botToken: "bot-token",
+    webhookSecret: "secret-token",
+    selfUrl: "https://api.pharos.watch",
+  });
+
+  expect(result).toMatchObject({
+    attempted: true,
+    skipped: false,
+    expectedUrl: "https://api.pharos.watch/api/telegram-webhook",
+  });
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
+}
+
 describe("command set", () => {
   it("dispatches every registered command and keeps retired ones out of menus and help", () => {
     for (const command of TELEGRAM_COMMAND_NAMES) expect(COMMAND_HANDLERS[`/${command}`]).toBeDefined();
@@ -181,20 +198,7 @@ describe("reconcileTelegramWebhookRegistration", () => {
       cacheSelectEntry("telegram:reconcile:429:setWebhook"),
       cacheWriteEntry(),
     ]);
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-
-    const result = await reconcileTelegramWebhookRegistration(db, {
-      botToken: "bot-token",
-      webhookSecret: "secret-token",
-      selfUrl: "https://api.pharos.watch",
-    });
-
-    expect(result).toMatchObject({
-      attempted: true,
-      skipped: false,
-      expectedUrl: "https://api.pharos.watch/api/telegram-webhook",
-    });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await expectRegistered(db);
     expect(fetchSpy.mock.calls[0]?.[0]).toBe("https://api.telegram.org/botbot-token/setWebhook");
     const body = JSON.parse(fetchSpy.mock.calls[0]?.[1]?.body as string);
     expect(body).toEqual({
@@ -229,18 +233,7 @@ describe("reconcileTelegramWebhookRegistration", () => {
         cacheSelectEntry("telegram:reconcile:429:setWebhook"),
         cacheWriteEntry(),
       ]);
-      fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-
-      const result = await reconcileTelegramWebhookRegistration(db, {
-        botToken: "bot-token",
-        webhookSecret: "secret-token",
-        selfUrl: "https://api.pharos.watch",
-      });
-
-      expect(result).toMatchObject({
-        attempted: true, skipped: false, expectedUrl: "https://api.pharos.watch/api/telegram-webhook",
-      });
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      await expectRegistered(db);
       expect(JSON.parse(fetchSpy.mock.calls[0]?.[1]?.body as string)).toEqual({
         url: "https://api.pharos.watch/api/telegram-webhook",
         secret_token: "secret-token",

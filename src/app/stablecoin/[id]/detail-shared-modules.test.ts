@@ -63,21 +63,13 @@ describe("detail shared modules evidence index", () => {
 });
 
 describe("detail shared modules regulatory slot", () => {
-  it("omits the slot for a reviewed out-of-scope GENIUS profile instead of claiming not reviewed", () => {
-    const modules = sharedModulesFor("kau-kinesis");
+  it.each([
+    ["omits the slot for a reviewed out-of-scope GENIUS profile instead of claiming not reviewed", false, "kau-kinesis"],
+    ["suppresses the not-reviewed placeholder for a frozen archive profile", false, "usda-avalon"],
+    ["keeps the not-reviewed placeholder when the coin has no curated regime profile", true, "btcusd-btcfi"],
+  ] as const)("%s", (_title, notReviewed, id) => {
+    const modules = sharedModulesFor(id);
     expect(modules.regulatoryStanding).toBeNull();
-    expect(modules.regulatoryNotReviewed).toBe(false);
-  });
-
-  it("keeps the not-reviewed placeholder when the coin has no curated regime profile", () => {
-    const modules = sharedModulesFor("btcusd-btcfi");
-    expect(modules.regulatoryStanding).toBeNull();
-    expect(modules.regulatoryNotReviewed).toBe(true);
-  });
-
-  it("suppresses the not-reviewed placeholder for a frozen archive profile", () => {
-    const modules = sharedModulesFor("usda-avalon");
-    expect(modules.regulatoryStanding).toBeNull();
-    expect(modules.regulatoryNotReviewed).toBe(false);
+    expect(modules.regulatoryNotReviewed).toBe(notReviewed);
   });
 });

@@ -341,65 +341,28 @@ describe("fetchTronTransferWindow", () => {
 });
 
 describe("readTronJson status classification", () => {
-  it("classifies a retry-exhausted 429 as an HTTP error rather than a timeout", async () => {
-    vi.useFakeTimers();
-    try {
-      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ Error: "rate limited" }, 429)));
-      const pending = expect(fetchTronTransactionInfo(providerContext(), "a".repeat(64))).rejects.toMatchObject({
-        errorClass: "provider_http_error",
-      });
-      await vi.advanceTimersByTimeAsync(30_000);
-      await pending;
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("classifies a retry-exhausted 5xx as an HTTP error", async () => {
-    vi.useFakeTimers();
-    try {
-      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ Error: "bad gateway" }, 502)));
-      const pending = expect(fetchTronHeadBlock(providerContext())).rejects.toMatchObject({
-        errorClass: "provider_http_error",
-      });
-      await vi.advanceTimersByTimeAsync(30_000);
-      await pending;
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("classifies a retry-exhausted unparseable success body as a transport timeout", async () => {
-    vi.useFakeTimers();
-    try {
-      vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>nope</html>", { status: 200 })));
-      const pending = expect(fetchTronHeadBlock(providerContext())).rejects.toMatchObject({
-        errorClass: "provider_timeout",
-      });
-      await vi.advanceTimersByTimeAsync(30_000);
-      await pending;
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("times out a stalled 200 response body inside the per-request deadline", async () => {
-    vi.useFakeTimers();
-    try {
-      // Headers arrive immediately; the body never yields a byte, so only the
-      // per-request timeout can end the read.
-      vi.stubGlobal("fetch", vi.fn(async () => new Response(
+  it.each([
+    ["classifies a retry-exhausted 429 as an HTTP error rather than a timeout", 30_000, () => jsonResponse({ Error: "rate limited" }, 429), "provider_http_error", () => fetchTronTransactionInfo(providerContext(), "a".repeat(64))],
+    ["classifies a retry-exhausted 5xx as an HTTP error", 30_000, () => jsonResponse({ Error: "bad gateway" }, 502), "provider_http_error", () => fetchTronHeadBlock(providerContext())],
+    ["classifies a retry-exhausted unparseable success body as a transport timeout", 30_000, () => new Response("<html>nope</html>", { status: 200 }), "provider_timeout", () => fetchTronHeadBlock(providerContext())],
+    // Headers arrive immediately; the body never yields a byte, so only the
+    // per-request timeout can end the read.
+    ["times out a stalled 200 response body inside the per-request deadline", 50_000, () => new Response(
         new ReadableStream<Uint8Array>({
           start() {
             /* never enqueue, never close */
           },
         }),
         { status: 200, headers: { "content-type": "application/json" } },
-      )));
-      const pending = expect(fetchTronHeadBlock(providerContext())).rejects.toMatchObject({
-        errorClass: "provider_timeout",
+      ), "provider_timeout", () => fetchTronHeadBlock(providerContext())],
+  ] as const)("%s", async (_title, advanceMs, response, errorClass, request) => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", vi.fn(async () => response()));
+      const pending = expect(request()).rejects.toMatchObject({
+        errorClass,
       });
-      await vi.advanceTimersByTimeAsync(50_000);
+      await vi.advanceTimersByTimeAsync(advanceMs);
       await pending;
     } finally {
       vi.useRealTimers();

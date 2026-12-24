@@ -15,6 +15,8 @@ import { getSupplementalCandidateFamily, loadSupplementalSourceFamilies } from "
 import { DIRECT_PROTOCOL_API_STRATEGIES } from "../../../lib/yield-config/yield-config-rate-sources";
 import { resolveEvidenceClass } from "../candidate-assessment";
 
+const sourceRow = (sourceKey: string, venueProtocol: string) => ({ sourceKey, venueProtocol, family: null, chain: null });
+
 /**
  * Audit R-080: the prefix-routing consumers (the venue resolver,
  * `inferVenueChain`, `getSupplementalCandidateFamily`) derive from one table.
@@ -86,19 +88,19 @@ describe("yield source-key routing table", () => {
     { sourceKey: "aave-v3-onchain:base:0x666", venueProtocol: "aave-v3", family: "aaveV3", chain: "base" },
     { sourceKey: "royco-dawn:ethereum:tranche-1", venueProtocol: "royco-dawn", family: "roycoDawn", chain: "ethereum" },
     // B29: standalone first-party readers — no chain segment, no supplemental family.
-    { sourceKey: "protocol-api:yearn:ybold", venueProtocol: "yearn", family: null, chain: null },
-    { sourceKey: "protocol-api:bima-susbd", venueProtocol: "bima", family: null, chain: null },
-    { sourceKey: "protocol-api:etherfuse-cetes-current-issuance", venueProtocol: "etherfuse", family: null, chain: null },
-    { sourceKey: "protocol-api:hashnote-usyc", venueProtocol: "hashnote", family: null, chain: null },
-    { sourceKey: "protocol-api:ondo-usdy-oracle", venueProtocol: "ondo-yield-assets", family: null, chain: null },
-    { sourceKey: "protocol-api:ondo-usdy-continuous-oracle", venueProtocol: "ondo-yield-assets", family: null, chain: null },
-    { sourceKey: "protocol-api:midas-mmev-nav-oracle", venueProtocol: "midas-rwa", family: null, chain: null },
-    { sourceKey: "protocol-api:re-protocol-reusd", venueProtocol: "re-protocol", family: null, chain: null },
-    { sourceKey: "protocol-api:zys-zephyr-protocol", venueProtocol: "zephyr-protocol", family: null, chain: null },
-    { sourceKey: "onchain:scrvusd-curve:scrvusd-current-rate", venueProtocol: "curve-llamalend", family: null, chain: null },
-    { sourceKey: "onchain:lusd-liquity", venueProtocol: "liquity-v1", family: null, chain: null },
-    { sourceKey: "onchain:bold-liquity", venueProtocol: "liquity-v2", family: null, chain: null },
-    { sourceKey: "onchain:bd-basedollar", venueProtocol: "base-dollar", family: null, chain: null },
+    sourceRow("protocol-api:yearn:ybold", "yearn"),
+    sourceRow("protocol-api:bima-susbd", "bima"),
+    sourceRow("protocol-api:etherfuse-cetes-current-issuance", "etherfuse"),
+    sourceRow("protocol-api:hashnote-usyc", "hashnote"),
+    sourceRow("protocol-api:ondo-usdy-oracle", "ondo-yield-assets"),
+    sourceRow("protocol-api:ondo-usdy-continuous-oracle", "ondo-yield-assets"),
+    sourceRow("protocol-api:midas-mmev-nav-oracle", "midas-rwa"),
+    sourceRow("protocol-api:re-protocol-reusd", "re-protocol"),
+    sourceRow("protocol-api:zys-zephyr-protocol", "zephyr-protocol"),
+    sourceRow("onchain:scrvusd-curve:scrvusd-current-rate", "curve-llamalend"),
+    sourceRow("onchain:lusd-liquity", "liquity-v1"),
+    sourceRow("onchain:bold-liquity", "liquity-v2"),
+    sourceRow("onchain:bd-basedollar", "base-dollar"),
   ];
 
   it.each(cases)(

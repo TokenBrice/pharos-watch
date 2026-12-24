@@ -23,12 +23,15 @@ describe("unwrapStressSignalsEnvelope", () => {
     expect(result!.amplifiers).toEqual({ psi: 1, contagion: 1 });
   });
 
-  it("falls back to default amplifiers when wrapped shape has malformed amplifiers", () => {
+  it.each([
+    ["falls back to default amplifiers when wrapped shape has malformed amplifiers", 1, "bad"],
+    ["uses default for any missing amplifier field while preserving the present one", 1.2, { psi: 1.2 }],
+  ] as const)("%s", (_title, psi, amplifiers) => {
     const result = unwrapStressSignalsEnvelope({
       signals: { supply: { value: 5, available: true } },
-      amplifiers: "bad",
+      amplifiers,
     });
-    expect(result!.amplifiers).toEqual({ psi: 1, contagion: 1 });
+    expect(result!.amplifiers).toEqual({ psi, contagion: 1 });
   });
 
   it("omits the diagnostic ratio for historical zero-mint rows", () => {
@@ -36,14 +39,6 @@ describe("unwrapStressSignalsEnvelope", () => {
     expect(unwrapStressSignalsEnvelope({ signals: { flow } })?.signals.flow).toEqual({
       value: 50, mintVolume24hUsd: 0, burnToMintRatioUnavailableReason: "zero-mint-volume",
     });
-  });
-
-  it("uses default for any missing amplifier field while preserving the present one", () => {
-    const result = unwrapStressSignalsEnvelope({
-      signals: { supply: { value: 5, available: true } },
-      amplifiers: { psi: 1.2 },
-    });
-    expect(result!.amplifiers).toEqual({ psi: 1.2, contagion: 1 });
   });
 
   it("unwraps persisted explainability metadata while preserving legacy compatibility", () => {

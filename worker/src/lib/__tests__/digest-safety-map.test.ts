@@ -102,19 +102,11 @@ describe("digest Safety Score map resolution", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
-  it("rejects a manifest beyond the carry-forward window without probing its image", async () => {
-    const fetchSpy = vi.fn(async () => jsonResponse(manifest({ date: "2026-04-22" })));
-    vi.stubGlobal("fetch", fetchSpy);
-
-    await expect(resolveDigestSafetyMap(DATE, NOW_SEC)).resolves.toEqual({
-      kind: "unavailable",
-      reason: "manifest-too-old",
-    });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it("rejects a future-dated manifest rather than carrying it backward", async () => {
-    const fetchSpy = vi.fn(async () => jsonResponse(manifest({ date: "2026-04-26" })));
+  it.each([
+    ["rejects a manifest beyond the carry-forward window without probing its image", "2026-04-22"],
+    ["rejects a future-dated manifest rather than carrying it backward", "2026-04-26"],
+  ] as const)("%s", async (_title, date) => {
+    const fetchSpy = vi.fn(async () => jsonResponse(manifest({ date })));
     vi.stubGlobal("fetch", fetchSpy);
 
     await expect(resolveDigestSafetyMap(DATE, NOW_SEC)).resolves.toEqual({
@@ -283,24 +275,17 @@ function modeTable(kind: "daily" | "weekly", value: string | null) {
 }
 
 describe("digest style gate mode resolution", () => {
-  it("fails an invalid daily value to shadow without changing valid weekly enforce", async () => {
+  it.each([
+    ["fails an invalid daily value to shadow without changing valid weekly enforce", "shadow", "enforce", "blocking", "enforce"],
+    ["fails a missing weekly value to shadow without changing valid daily enforce", "enforce", "shadow", "enforce", null],
+  ] as const)("%s", async (_title, daily, weekly, dailyValue, weeklyValue) => {
     const db = mockD1([
-      modeTable("daily", "blocking"),
-      modeTable("weekly", "enforce"),
+      modeTable("daily", dailyValue),
+      modeTable("weekly", weeklyValue),
     ]);
 
-    await expect(resolveDigestStyleGateMode(db, "daily")).resolves.toBe("shadow");
-    await expect(resolveDigestStyleGateMode(db, "weekly")).resolves.toBe("enforce");
-  });
-
-  it("fails a missing weekly value to shadow without changing valid daily enforce", async () => {
-    const db = mockD1([
-      modeTable("daily", "enforce"),
-      modeTable("weekly", null),
-    ]);
-
-    await expect(resolveDigestStyleGateMode(db, "daily")).resolves.toBe("enforce");
-    await expect(resolveDigestStyleGateMode(db, "weekly")).resolves.toBe("shadow");
+    await expect(resolveDigestStyleGateMode(db, "daily")).resolves.toBe(daily);
+    await expect(resolveDigestStyleGateMode(db, "weekly")).resolves.toBe(weekly);
   });
 
   it.each(["daily", "weekly"] as const)("propagates a %s D1 read failure rather than defaulting to shadow", async (kind) => {

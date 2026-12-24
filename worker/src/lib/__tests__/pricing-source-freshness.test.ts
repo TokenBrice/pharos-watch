@@ -26,6 +26,12 @@ import {
 } from "../pricing-provider-runtime-state";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
+const expectFreshness = (source: string, observedAt: number | null) => expect(validatePricingSourceFreshness({
+  source,
+  observedAt,
+  nowSec: 1_800_000_000,
+}));
+
 describe("pricing source freshness", () => {
   it("accepts the trusted-age boundary but rejects the next second", () => {
     const input = { source: "bitstamp", nowSec: 1_800_000_000 };
@@ -71,21 +77,13 @@ describe("pricing source freshness", () => {
   });
 
   it("rejects stale and future-skewed timestamps using registry source windows", () => {
-    expect(validatePricingSourceFreshness({
-      source: "bitstamp",
-      observedAt: 1_799_999_000,
-      nowSec: 1_800_000_000,
-    })).toMatchObject({
+    expectFreshness("bitstamp", 1_799_999_000).toMatchObject({
       accepted: false,
       reason: "stale_observed_at",
       maxAgeSec: 600,
     });
 
-    expect(validatePricingSourceFreshness({
-      source: "pyth",
-      observedAt: 1_800_001_000,
-      nowSec: 1_800_000_000,
-    })).toMatchObject({
+    expectFreshness("pyth", 1_800_001_000).toMatchObject({
       accepted: false,
       reason: "future_observed_at",
       maxFutureSkewSec: 600,
@@ -93,33 +91,21 @@ describe("pricing source freshness", () => {
   });
 
   it("requires observed-at metadata for sources whose registry default is upstream", () => {
-    expect(validatePricingSourceFreshness({
-      source: "coinbase",
-      observedAt: null,
-      nowSec: 1_800_000_000,
-    })).toMatchObject({
+    expectFreshness("coinbase", null).toMatchObject({
       accepted: false,
       reason: "missing_observed_at",
     });
   });
 
   it("rejects unknown and invalid source observations before freshness checks", () => {
-    expect(validatePricingSourceFreshness({
-      source: "made-up-source",
-      observedAt: 1_800_000_000,
-      nowSec: 1_800_000_000,
-    })).toEqual({
+    expectFreshness("made-up-source", 1_800_000_000).toEqual({
       accepted: false,
       reason: "unknown_source",
       source: "made-up-source",
       observedAt: 1_800_000_000,
     });
 
-    expect(validatePricingSourceFreshness({
-      source: "coingecko",
-      observedAt: -1,
-      nowSec: 1_800_000_000,
-    })).toEqual({
+    expectFreshness("coingecko", -1).toEqual({
       accepted: false,
       reason: "invalid_observed_at",
       source: "coingecko",
@@ -128,11 +114,7 @@ describe("pricing source freshness", () => {
   });
 
   it("accepts optional local-fetch sources without observed-at metadata", () => {
-    expect(validatePricingSourceFreshness({
-      source: "coingecko",
-      observedAt: null,
-      nowSec: 1_800_000_000,
-    })).toEqual({
+    expectFreshness("coingecko", null).toEqual({
       accepted: true,
       observedAt: null,
       observedAtMode: "local_fetch",

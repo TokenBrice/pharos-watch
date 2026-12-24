@@ -25,6 +25,10 @@ afterEach(() => {
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
 });
 
+function clickButton(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
 async function issueKey() {
   window.history.replaceState(null, "", "/api/");
   const wallet = vi.fn(async ({ method }: { method: string }) => method === "personal_sign" ? "0xsignature" : [account]);
@@ -33,7 +37,7 @@ async function issueKey() {
     status: "issued", token,
     key: { keyPrefix: "prefix-test", maskedToken: "prefix-test...", tier: "donor", rateLimitPerMinute: 10, expiresAt: null },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Claim supporter key" }));
+  clickButton("Claim supporter key");
   // React commits the revealed token one task before it runs the guard's
   // passive effect, and RTL's waitFor can resolve in that gap (its post-check
   // setTimeout(0) races the scheduler task that flushes effects). Both guard
@@ -60,7 +64,7 @@ describe("DonorKeyClaim one-time reveal", () => {
     fireEvent.click(screen.getByText("Funding"), { ctrlKey: true });
     expect(confirm).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "I saved this key" }));
+    clickButton("I saved this key");
     fireEvent.click(screen.getByText("Funding"));
     expect(confirm).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledTimes(2);
@@ -77,7 +81,7 @@ describe("DonorKeyClaim one-time reveal", () => {
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(true);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
-    fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
+    clickButton("Copy API key");
     await waitFor(() => expectNoRole("region", { name: "Unsaved API keys" }));
     const afterSave = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(afterSave);
@@ -89,15 +93,15 @@ describe("DonorKeyClaim one-time reveal", () => {
     await issueKey();
     view.rerender(<PendingApiKeyRecovery />);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error("blocked")) } });
-    fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
+    clickButton("Copy API key");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Copy failed"));
     expectText(token);
     let rejectCopy!: (error: Error) => void;
     if (lateRetry) {
       navigator.clipboard.writeText = vi.fn(() => new Promise<void>((_, reject) => { rejectCopy = reject; }));
-      fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
+      clickButton("Copy API key");
     }
-    fireEvent.click(screen.getByRole("button", { name: "I saved this key" }));
+    clickButton("I saved this key");
     expectNoRole("region", { name: "Unsaved API keys" });
     const second = `${token}_second`;
     try {
@@ -115,7 +119,7 @@ describe("DonorKeyClaim one-time reveal", () => {
     let resolveClaim!: (result: Awaited<ReturnType<typeof claimDonorKey>>) => void;
     vi.mocked(claimDonorKey).mockReturnValue(new Promise((resolve) => { resolveClaim = resolve; }));
     const view = render(<><DonorKeyClaim /><PendingApiKeyRecovery /></>);
-    fireEvent.click(screen.getByRole("button", { name: "Claim supporter key" }));
+    clickButton("Claim supporter key");
     await waitFor(() => expectText("Issuing the key"));
     view.rerender(<PendingApiKeyRecovery />);
     const pendingUnload = new Event("beforeunload", { cancelable: true });
@@ -126,7 +130,7 @@ describe("DonorKeyClaim one-time reveal", () => {
       key: { keyPrefix: "prefix-test", maskedToken: "prefix-test...", tier: "donor", rateLimitPerMinute: 10, expiresAt: null },
     }));
     expectText(token);
-    fireEvent.click(screen.getByRole("button", { name: "I saved this key" }));
+    clickButton("I saved this key");
     expectNoRole("region", { name: "Unsaved API keys" });
     const savedUnload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(savedUnload);
@@ -137,7 +141,7 @@ describe("DonorKeyClaim one-time reveal", () => {
     stubWallet();
     vi.mocked(claimDonorKey).mockResolvedValue({ status: "extended", key: { keyPrefix: "prefix-test", maskedToken: "p...", tier: "donor", rateLimitPerMinute: 10, expiresAt: 1_800_000_000 } });
     render(<DonorKeyClaim />);
-    fireEvent.click(screen.getByRole("button", { name: "Claim supporter key" }));
+    clickButton("Claim supporter key");
     expect((await screen.findByRole("status")).textContent).toMatch(/prefix-test.*2027-01-15/);
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
@@ -151,7 +155,7 @@ describe("DonorKeyClaim failure details", () => {
     stubWallet();
     vi.mocked(claimDonorKey).mockRejectedValue(new DonorKeyClaimError(403, "opaque", 1788681300, "ineligible", 4.25, ["USDC"]));
     render(<DonorKeyClaim />);
-    fireEvent.click(screen.getByRole("button", { name: "Claim supporter key" }));
+    clickButton("Claim supporter key");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("$4.25");
     expect(alert.textContent).toContain("$10");
@@ -169,7 +173,7 @@ describe("DonorKeyClaim failure details", () => {
     stubWallet();
     vi.mocked(claimDonorKey).mockRejectedValue(new DonorKeyClaimError(503, "Supporter key claims are temporarily unavailable", null, reason));
     render(<DonorKeyClaim />);
-    fireEvent.click(screen.getByRole("button", { name: "Claim supporter key" }));
+    clickButton("Claim supporter key");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).not.toContain("Safety Score publication");
     expect(alert.textContent).toContain("unavailable right now");
@@ -179,7 +183,7 @@ describe("DonorKeyClaim failure details", () => {
     stubWallet();
     vi.mocked(claimDonorKey).mockRejectedValue(new DonorKeyClaimError(503, "Supporter key claims are temporarily unavailable", null, "safety_scores_unavailable"));
     render(<DonorKeyClaim />);
-    fireEvent.click(screen.getByRole("button", { name: "Claim supporter key" }));
+    clickButton("Claim supporter key");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Safety Score publication");
   });
@@ -187,7 +191,7 @@ describe("DonorKeyClaim failure details", () => {
   it("shows the wallet hand-off after a claim attempt without a wallet and drops it once one injects", async () => {
     render(<DonorKeyClaim />);
     expectNoText("Open in MetaMask");
-    fireEvent.click(screen.getByRole("button", { name: "Claim supporter key" }));
+    clickButton("Claim supporter key");
     expectText("Open in MetaMask");
     vi.stubGlobal("ethereum", { request: vi.fn() });
     act(() => { window.dispatchEvent(new Event("ethereum#initialized")); });

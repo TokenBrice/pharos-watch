@@ -233,20 +233,29 @@ describe("fetchWithRetry", () => {
     }
   });
 
-  it("retries 429 responses before succeeding", async () => {
+  it.each([
+    ["retries 429 responses before succeeding", 1000, () => fetchWithRetry("https://example.com/token", undefined, 1), 429, "1", "slow down"],
+    ["caps provider-controlled retry delays when configured", 5000, () => fetchWithRetry(
+      "https://example.com/token",
+      undefined,
+      1,
+      { maxRetryDelayMs: 5000 },
+    ), 429, "120", "slow down"],
+    ["honors Retry-After on 503 responses before succeeding", 3000, () => fetchWithRetry("https://example.com/token", undefined, 1), 503, "3", "unavailable"],
+  ] as const)("%s", async (_title, delayMs, request, status, retryAfter, error) => {
     const fetchMock = mockFetch([{
       match: () => true,
       outcomes: [
-        { body: { error: "slow down" }, status: 429, headers: { "Retry-After": "1" } },
+        { body: { error }, status, headers: { "Retry-After": retryAfter } },
         { body: { ok: true } },
       ],
     }]);
 
-    const res = await fetchWithRetry("https://example.com/token", undefined, 1);
+    const res = await request();
 
     expect(res?.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(sleepWithSignalMock).toHaveBeenCalledWith(1000, undefined);
+    expect(sleepWithSignalMock).toHaveBeenCalledWith(delayMs, undefined);
   });
 
   it("clamps an HTTP retry wait to the deadline budget", async () => {
@@ -266,22 +275,6 @@ describe("fetchWithRetry", () => {
     expect(sleepWithSignalMock).toHaveBeenCalledTimes(1);
     const [delay] = sleepWithSignalMock.mock.calls[0];
     expect(delay).toBeLessThanOrEqual(5_000);
-  });
-
-  it("honors Retry-After on 503 responses before succeeding", async () => {
-    const fetchMock = mockFetch([{
-      match: () => true,
-      outcomes: [
-        { body: { error: "unavailable" }, status: 503, headers: { "Retry-After": "3" } },
-        { body: { ok: true } },
-      ],
-    }]);
-
-    const res = await fetchWithRetry("https://example.com/token", undefined, 1);
-
-    expect(res?.ok).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(sleepWithSignalMock).toHaveBeenCalledWith(3000, undefined);
   });
 
   it("handles a Response-like 429 without headers", async () => {
@@ -311,28 +304,6 @@ describe("fetchWithRetry", () => {
 
     await fetchWithRetry("https://example.com/token", undefined, 1);
 
-    expect(sleepWithSignalMock).toHaveBeenCalledWith(5000, undefined);
-  });
-
-
-  it("caps provider-controlled retry delays when configured", async () => {
-    const fetchMock = mockFetch([{
-      match: () => true,
-      outcomes: [
-        { body: { error: "slow down" }, status: 429, headers: { "Retry-After": "120" } },
-        { body: { ok: true } },
-      ],
-    }]);
-
-    const res = await fetchWithRetry(
-      "https://example.com/token",
-      undefined,
-      1,
-      { maxRetryDelayMs: 5000 },
-    );
-
-    expect(res?.ok).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(sleepWithSignalMock).toHaveBeenCalledWith(5000, undefined);
   });
 

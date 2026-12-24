@@ -84,6 +84,12 @@ function card(assetId: string, facts: readonly V9OpenQuestionFact[]): V9OpenEvid
   return { assetId, trace: { unresolvedFacts: facts } };
 }
 
+const oracleTarget = () => ({ componentKey: "economic-control:oracle", requiredDatum: "economic-control:oracle" });
+
+const reserveScope = () => scope({ pillar: "backing", componentKey: "reserve-composition", requiredDatum: "reserve-composition" });
+
+const maturityScope = (exposureId: string | null) => scope({ pillar: "backing", componentKey: "reserve-exposure", factorKey: "maturity", exposureId, requiredDatum: "maturityDaysMax" });
+
 describe("question identity", () => {
   it("keeps one route question across producer generations", () => {
     const first = questionKeyForScope("usdc-circle", scope({
@@ -153,7 +159,7 @@ function count(input: {
 describe("createV9OpenEvidenceCounter", () => {
   it("partitions the questions and reconciles the same obligations as the card summaries", () => {
     const openGap = gap({ gapId: "alpha:gap:economic-control:mint", causeScope: scope() });
-    const issuerGap = gap({ gapId: "beta:gap:reserve-composition", causeScope: scope({ pillar: "backing", componentKey: "reserve-composition", requiredDatum: "reserve-composition" }), cause: "C" });
+    const issuerGap = gap({ gapId: "beta:gap:reserve-composition", causeScope: reserveScope(), cause: "C" });
     const factsByCard = new Map<string, V9OpenQuestionFact[]>([
       ["alpha", [fact({ code: "unresolved-control-identity", sourceGapId: openGap.gapId })]],
       ["beta", [fact({ code: "missing-reserve-composition", sourceGapId: issuerGap.gapId, responsibility: "issuer-undisclosed", cause: "C" })]],
@@ -178,7 +184,7 @@ describe("createV9OpenEvidenceCounter", () => {
   });
 
   it("counts an inherited obligation once at the parent root", () => {
-    const parentGap = gap({ gapId: "parent:gap:reserve-composition", causeScope: scope({ pillar: "backing", componentKey: "reserve-composition", requiredDatum: "reserve-composition" }) });
+    const parentGap = gap({ gapId: "parent:gap:reserve-composition", causeScope: reserveScope() });
     const inherited = fact({ code: "missing-reserve-composition", sourceGapId: parentGap.gapId, responsibility: "issuer-undisclosed", cause: "C" });
     const assets = [asset("parent", [parentGap]), asset("child", [])];
     const parentOnly = count({ assets, evaluated: [card("parent", [inherited])] }).block;
@@ -199,7 +205,7 @@ describe("createV9OpenEvidenceCounter", () => {
   });
 
   it("flags the child that carries a parent's open question", () => {
-    const parentGap = gap({ gapId: "parent:gap:economic-control:oracle", causeScope: scope({ componentKey: "economic-control:oracle", requiredDatum: "economic-control:oracle" }) });
+    const parentGap = gap({ gapId: "parent:gap:economic-control:oracle", causeScope: scope(oracleTarget()) });
     const carried = fact({ code: "missing-oracle-profile", sourceGapId: parentGap.gapId });
     const block = count({
       assets: [asset("parent", [parentGap])],
@@ -212,7 +218,7 @@ describe("createV9OpenEvidenceCounter", () => {
   });
 
   it("drops a source-less view only when its own root is already a source under that owner", () => {
-    const oracleGap = gap({ gapId: "alpha:gap:economic-control:oracle", causeScope: scope({ componentKey: "economic-control:oracle", requiredDatum: "economic-control:oracle" }) });
+    const oracleGap = gap({ gapId: "alpha:gap:economic-control:oracle", causeScope: scope(oracleTarget()) });
     const block = count({
       assets: [asset("alpha", [oracleGap])],
       evaluated: [card("alpha", [
@@ -231,7 +237,7 @@ describe("createV9OpenEvidenceCounter", () => {
   });
 
   it("excludes measured-adverse facts from questions and from the obligation total", () => {
-    const oracleGap = gap({ gapId: "alpha:gap:economic-control:oracle", causeScope: scope({ componentKey: "economic-control:oracle", requiredDatum: "economic-control:oracle" }) });
+    const oracleGap = gap({ gapId: "alpha:gap:economic-control:oracle", causeScope: scope(oracleTarget()) });
     const block = count({
       assets: [asset("alpha", [oracleGap])],
       evaluated: [card("alpha", [
@@ -263,9 +269,9 @@ describe("createV9OpenEvidenceCounter", () => {
   });
 
   it("merges reserve-dust documentation into one residual question per root", () => {
-    const dustA = gap({ gapId: "frax-frax:gap:reserve:reserve:aaaaaaaa:maturity", causeScope: scope({ pillar: "backing", componentKey: "reserve-exposure", factorKey: "maturity", exposureId: "reserve:aaaaaaaa", requiredDatum: "maturityDaysMax" }) });
-    const dustB = gap({ gapId: "frax-frax:gap:reserve:reserve:bbbbbbbb:maturity", causeScope: scope({ pillar: "backing", componentKey: "reserve-exposure", factorKey: "maturity", exposureId: "reserve:bbbbbbbb", requiredDatum: "maturityDaysMax" }) });
-    const meaningful = gap({ gapId: "frax-frax:gap:reserve:reserve:cccccccc:maturity", causeScope: scope({ pillar: "backing", componentKey: "reserve-exposure", factorKey: "maturity", exposureId: "reserve:cccccccc", requiredDatum: "maturityDaysMax" }) });
+    const dustA = gap({ gapId: "frax-frax:gap:reserve:reserve:aaaaaaaa:maturity", causeScope: maturityScope("reserve:aaaaaaaa") });
+    const dustB = gap({ gapId: "frax-frax:gap:reserve:reserve:bbbbbbbb:maturity", causeScope: maturityScope("reserve:bbbbbbbb") });
+    const meaningful = gap({ gapId: "frax-frax:gap:reserve:reserve:cccccccc:maturity", causeScope: maturityScope("reserve:cccccccc") });
     const documentation: V9DocumentationGapClassifier = (value) =>
       value.gapId === dustA.gapId || value.gapId === dustB.gapId ? "reserve-dust" : null;
     const { block } = count({
@@ -284,8 +290,8 @@ describe("createV9OpenEvidenceCounter", () => {
 
   it("dates the issuer copy only from recorded review proofs", () => {
     const newer = gap({ gapId: "alpha:gap:one", causeScope: scope() , cause: "C", reviewedAt: "2026-10-01" });
-    const older = gap({ gapId: "beta:gap:two", causeScope: scope({ componentKey: "economic-control:oracle", requiredDatum: "economic-control:oracle" }), cause: "C", reviewedAt: "2026-09-01" });
-    const undated = gap({ gapId: "gamma:gap:three", causeScope: scope({ pillar: "backing", componentKey: "reserve-composition", requiredDatum: "reserve-composition" }) });
+    const older = gap({ gapId: "beta:gap:two", causeScope: scope(oracleTarget()), cause: "C", reviewedAt: "2026-09-01" });
+    const undated = gap({ gapId: "gamma:gap:three", causeScope: reserveScope() });
     const { block } = count({
       assets: [asset("alpha", [newer]), asset("beta", [older]), asset("gamma", [undated])],
       evaluated: [
@@ -308,8 +314,8 @@ describe("createV9OpenEvidenceCounter", () => {
 
   it("partitions the open bucket across owners and reports the mixed remainder", () => {
     const gapA = gap({ gapId: "alpha:gap:one", causeScope: scope() });
-    const gapB = gap({ gapId: "alpha:gap:two", causeScope: scope({ componentKey: "economic-control:oracle", requiredDatum: "economic-control:oracle" }) });
-    const gapC = gap({ gapId: "alpha:gap:three", causeScope: scope({ pillar: "backing", componentKey: "reserve-composition", requiredDatum: "reserve-composition" }) });
+    const gapB = gap({ gapId: "alpha:gap:two", causeScope: scope(oracleTarget()) });
+    const gapC = gap({ gapId: "alpha:gap:three", causeScope: reserveScope() });
     const { block } = count({
       assets: [asset("alpha", [gapA, gapB, gapC])],
       evaluated: [card("alpha", [
@@ -342,7 +348,7 @@ describe("createV9OpenEvidenceCounter", () => {
 
   it("is identical when fed per asset instead of in one batch", () => {
     const one = gap({ gapId: "alpha:gap:one", causeScope: scope() });
-    const two = gap({ gapId: "beta:gap:two", causeScope: scope({ componentKey: "economic-control:oracle", requiredDatum: "economic-control:oracle" }), cause: "C" });
+    const two = gap({ gapId: "beta:gap:two", causeScope: scope(oracleTarget()), cause: "C" });
     const assets = [asset("alpha", [one]), asset("beta", [two])];
     const evaluated = [
       card("alpha", [fact({ code: "unresolved-control-identity", sourceGapId: one.gapId })]),
@@ -384,19 +390,19 @@ describe("projectV9CardOpenEvidence", () => {
   it("reconciles per-card rows and question trails with createV9OpenEvidenceCounter, including mixed-documentation codes", () => {
     const parentGap = gap({
       gapId: "parent:gap:economic-control:oracle",
-      causeScope: scope({ componentKey: "economic-control:oracle", requiredDatum: "economic-control:oracle" }),
+      causeScope: scope(oracleTarget()),
     });
     const mintCounted = gap({ gapId: "child:gap:economic-control:mint:authority", causeScope: scope({ factorKey: "authority" }) });
     const mintDoc = gap({ gapId: "child:gap:economic-control:mint:supervision", causeScope: scope({ factorKey: "supervision" }) });
     const issuerGap = gap({
       gapId: "child:gap:reserve-composition",
-      causeScope: scope({ pillar: "backing", componentKey: "reserve-composition", requiredDatum: "reserve-composition" }),
+      causeScope: reserveScope(),
       cause: "C",
       reviewedAt: "2026-10-01",
     });
     const dustGap = gap({
       gapId: "child:gap:reserve:reserve:aaaa:maturity",
-      causeScope: scope({ pillar: "backing", componentKey: "reserve-exposure", factorKey: "maturity", exposureId: "reserve:aaaa", requiredDatum: "maturityDaysMax" }),
+      causeScope: maturityScope("reserve:aaaa"),
     });
     const isDocumentationGap: V9DocumentationGapClassifier = (value) =>
       value.gapId === mintDoc.gapId ? "unknown-scores-as-no-credit"

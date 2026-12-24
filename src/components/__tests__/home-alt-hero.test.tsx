@@ -46,6 +46,11 @@ const NOW = Date.parse("2026-10-10T12:00:00Z");
 const data = { peggedAssets: [makeStablecoin({ id: "usdt-tether", circulating: { peggedUSD: 100 } })] };
 const fallback = buildLiveHomepageHeroSnapshot(data, NOW / 1000);
 
+const mockFreshStablecoins = () => useStablecoinsMock.mockReturnValue({
+  data, dataUpdatedAt: NOW, error: null, refetch: vi.fn(),
+  meta: { updatedAt: NOW / 1000, ageSeconds: 0, status: "fresh" },
+});
+
 describe("HomeAltHero producer freshness", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -77,10 +82,7 @@ describe("HomeAltHero producer freshness", () => {
   // Homepage rule (docs/homepage.md): producer health never renders as a
   // warning; figures carry a neutral producer-generation stamp only.
   it("stamps a fresh producer generation without state words", () => {
-    useStablecoinsMock.mockReturnValue({
-      data, dataUpdatedAt: NOW, error: null, refetch: vi.fn(),
-      meta: { updatedAt: NOW / 1000, ageSeconds: 0, status: "fresh" },
-    });
+    mockFreshStablecoins();
     render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
     expectText(/^As of October 10, 2026/);
     const headline = screen.getByText(/^Core market cap/);
@@ -140,10 +142,7 @@ describe("HomeAltHero producer freshness", () => {
   });
 
   it("ages a healthy producer generation during a long-lived page session without a warning", () => {
-    useStablecoinsMock.mockReturnValue({
-      data, dataUpdatedAt: NOW, error: null, refetch: vi.fn(),
-      meta: { updatedAt: NOW / 1000, ageSeconds: 0, status: "fresh" },
-    });
+    mockFreshStablecoins();
     render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
     act(() => { vi.advanceTimersByTime(DATA_HEALTH_PRESETS.stablecoins.staleTime * (FRESHNESS_RATIOS.DEGRADED + 1)); });
     expectNoText(/^Stale ·/);
@@ -173,10 +172,7 @@ describe("HomeAltHero producer freshness", () => {
         ],
       },
     };
-    useStablecoinsMock.mockReturnValue({
-      data, dataUpdatedAt: NOW, error: null, refetch: vi.fn(),
-      meta: { updatedAt: NOW / 1000, ageSeconds: 0, status: "fresh" },
-    });
+    mockFreshStablecoins();
     const view = render(<HomeAltHero snapshot={snapshotWithHistory} fallbackSelectedAtMs={NOW} />);
     expect(view.container.textContent).toMatch(/Independent safety grades, peg stress, freeze risk, and liquidity across \d+ active stablecoins\./);
     expectText("+4.8%");

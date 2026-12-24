@@ -679,24 +679,15 @@ describe("computeDuration", () => {
     },
   );
 
-  it("emits candidate strata in most-dependable-first order", () => {
-    expect(candidateStrata({ ...key, depth: "severe" })).toEqual([
-      belowPegStratum(["severe"], "robust", "USD"),
-      belowPegStratum(["severe"], "robust", "__any__"),
-      belowPegStratum(["severe", "catastrophic"], "robust", "__any__"),
-      belowPegStratum(["moderate", "severe", "catastrophic"], "robust", "__any__"),
-      belowPegStratum(["severe"], "__any__", "__any__"),
-      belowPegStratum(["severe", "catastrophic"], "__any__", "__any__"),
-      belowPegStratum(["moderate", "severe", "catastrophic"], "__any__", "__any__"),
-    ]);
-  });
-
-  it("keeps non-USD history before pooling currencies", () => {
-    expect(candidateStrata({ ...key, depth: "severe", currency: "non-USD" })).toEqual([
-      belowPegStratum(["severe"], "robust", "non-USD"),
-      belowPegStratum(["severe"], "__any__", "non-USD"),
-      belowPegStratum(["severe", "catastrophic"], "__any__", "non-USD"),
-      belowPegStratum(["moderate", "severe", "catastrophic"], "__any__", "non-USD"),
+  it.each([
+    ["emits candidate strata in most-dependable-first order", "USD", "robust", "__any__", () => ({ ...key, depth: "severe" as const })],
+    ["keeps non-USD history before pooling currencies", "non-USD", "__any__", "non-USD", () => ({ ...key, depth: "severe" as const, currency: "non-USD" as const })],
+  ] as const)("%s", (_title, currency, quality, pooledCurrency, strataKey) => {
+    expect(candidateStrata(strataKey())).toEqual([
+      belowPegStratum(["severe"], "robust", currency),
+      belowPegStratum(["severe"], quality, pooledCurrency),
+      belowPegStratum(["severe", "catastrophic"], quality, pooledCurrency),
+      belowPegStratum(["moderate", "severe", "catastrophic"], quality, pooledCurrency),
       belowPegStratum(["severe"], "__any__", "__any__"),
       belowPegStratum(["severe", "catastrophic"], "__any__", "__any__"),
       belowPegStratum(["moderate", "severe", "catastrophic"], "__any__", "__any__"),

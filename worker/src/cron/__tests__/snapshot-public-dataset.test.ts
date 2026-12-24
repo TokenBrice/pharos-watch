@@ -577,31 +577,20 @@ describe("snapshotPublicDataset", () => {
     expect(activeSafetyScoreSource.loadActiveSafetyScoreSource).toHaveBeenCalledTimes(1);
   });
 
-  it("degrades instead of writing when the PSI daily snapshot is missing", async () => {
+  it.each([
+    ["degrades instead of writing when the PSI daily snapshot is missing", "psi_snapshot_missing", null],
+    ["degrades instead of writing when the PSI daily snapshot is stale", "psi_snapshot_stale", { ...PSI_ROW, computed_at: EXPECTED_PSI_COMPUTED_AT - 86400 }],
+  ] as const)("%s", async (_title, reason, first) => {
     const db = mockD1([
       snapshotCacheRows([
         ...BASE_CACHE_ROWS,
       ]),
-      { match: "FROM stability_index", rows: [], first: null },
+      { match: "FROM stability_index", rows: [], first },
     ]);
 
     const result = await snapshotPublicDataset(db);
     expect(result.status).toBe("degraded");
-    expect(result.metadata).toContain("psi_snapshot_missing");
-    expect(getInsertBinds(db)).toBeUndefined();
-  });
-
-  it("degrades instead of writing when the PSI daily snapshot is stale", async () => {
-    const db = mockD1([
-      snapshotCacheRows([
-        ...BASE_CACHE_ROWS,
-      ]),
-      { match: "FROM stability_index", rows: [], first: { ...PSI_ROW, computed_at: EXPECTED_PSI_COMPUTED_AT - 86400 } },
-    ]);
-
-    const result = await snapshotPublicDataset(db);
-    expect(result.status).toBe("degraded");
-    expect(result.metadata).toContain("psi_snapshot_stale");
+    expect(result.metadata).toContain(reason);
     expect(getInsertBinds(db)).toBeUndefined();
   });
 
@@ -657,15 +646,18 @@ describe("snapshotPublicDataset", () => {
     expect(getInsertBinds(db)).toBeUndefined();
   });
 
-  it("degrades instead of writing when the DEWS section read fails", async () => {
+  it.each([
+    ["degrades instead of writing when the DEWS section read fails", { match: "FROM stress_signal_publication_rows", rows: [], throwError: new Error("D1 read failed") }, { match: "SELECT stablecoin_id, total_tvl_usd", rows: DEX_ROWS }, "dews", "generation-read-failed:D1 read failed"],
+    ["degrades instead of writing when the DEX liquidity section read fails", { match: "FROM stress_signal_publication_rows", rows: STRESS_ROWS }, { match: "SELECT stablecoin_id, total_tvl_usd", rows: [], throwError: new Error("D1 liquidity read failed") }, "liquidity", "D1 liquidity read failed"],
+  ])("%s", async (_title, stressRows, liquidityRows, section, error) => {
     const db = mockD1([
       publishedDewsPointer(),
       snapshotCacheRows([
         ...BASE_CACHE_ROWS,
       ]),
       { match: "FROM stability_index", rows: [], first: PSI_ROW },
-      { match: "FROM stress_signal_publication_rows", rows: [], throwError: new Error("D1 read failed") },
-      { match: "SELECT stablecoin_id, total_tvl_usd", rows: DEX_ROWS },
+      stressRows,
+      liquidityRows,
     ]);
 
     const result = await snapshotPublicDataset(db);
@@ -673,30 +665,8 @@ describe("snapshotPublicDataset", () => {
     expect(result.status).toBe("degraded");
     expect(JSON.parse(String(result.metadata))).toMatchObject({
       reason: "public_snapshot_section_read_failed",
-      missingSections: ["dews"],
-      failedSections: [{ section: "dews", error: "generation-read-failed:D1 read failed" }],
-    });
-    expect(getInsertBinds(db)).toBeUndefined();
-  });
-
-  it("degrades instead of writing when the DEX liquidity section read fails", async () => {
-    const db = mockD1([
-      publishedDewsPointer(),
-      snapshotCacheRows([
-        ...BASE_CACHE_ROWS,
-      ]),
-      { match: "FROM stability_index", rows: [], first: PSI_ROW },
-      { match: "FROM stress_signal_publication_rows", rows: STRESS_ROWS },
-      { match: "SELECT stablecoin_id, total_tvl_usd", rows: [], throwError: new Error("D1 liquidity read failed") },
-    ]);
-
-    const result = await snapshotPublicDataset(db);
-
-    expect(result.status).toBe("degraded");
-    expect(JSON.parse(String(result.metadata))).toMatchObject({
-      reason: "public_snapshot_section_read_failed",
-      missingSections: ["liquidity"],
-      failedSections: [{ section: "liquidity", error: "D1 liquidity read failed" }],
+      missingSections: [section],
+      failedSections: [{ section, error }],
     });
     expect(getInsertBinds(db)).toBeUndefined();
   });

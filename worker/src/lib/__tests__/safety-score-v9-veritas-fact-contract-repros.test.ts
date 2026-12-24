@@ -68,17 +68,19 @@ const septemberUsdy = readGzipJsonFixture<V9ExtensionRegistryMeta>(
  */
 
 
+const cashSlice = (name: string, pct: number, issuer: string): ReserveSlice => ({
+  name,
+  pct,
+  risk: "very-low",
+  assetClass: "cash",
+  issuerOrObligor: issuer,
+  riskFactors: ["custody", "counterparty"],
+  liquidityHorizon: "immediate",
+  maturityDaysMax: 0,
+});
+
 const DEFAULT_RESERVES: readonly ReserveSlice[] = [
-  {
-    name: "Custodied cash",
-    pct: 100,
-    risk: "very-low",
-    assetClass: "cash",
-    issuerOrObligor: "issuer:alpha",
-    riskFactors: ["custody", "counterparty"],
-    liquidityHorizon: "immediate",
-    maturityDaysMax: 0,
-  },
+  cashSlice("Custodied cash", 100, "issuer:alpha"),
 ];
 
 function requiredStatus(observationState: "known" | "missing", rule: string): V9FactStatusV2 {
@@ -287,26 +289,8 @@ describe("VERITAS finding VER-007: nonconserving supply review is accepted as kn
 describe("VERITAS finding VER-008: aggregate reserve weights above 100%", () => {
   it("accepts 100% and rejects distinct exposures totaling 120%", () => {
     const reserves: ReserveSlice[] = [
-      {
-        name: "Custodied cash A",
-        pct: 60,
-        risk: "very-low",
-        assetClass: "cash",
-        issuerOrObligor: "issuer:a",
-        riskFactors: ["custody", "counterparty"],
-        liquidityHorizon: "immediate",
-        maturityDaysMax: 0,
-      },
-      {
-        name: "Custodied cash B",
-        pct: 60,
-        risk: "very-low",
-        assetClass: "cash",
-        issuerOrObligor: "issuer:b",
-        riskFactors: ["custody", "counterparty"],
-        liquidityHorizon: "immediate",
-        maturityDaysMax: 0,
-      },
+      cashSlice("Custodied cash A", 60, "issuer:a"),
+      cashSlice("Custodied cash B", 60, "issuer:b"),
     ];
     const row = {
       stablecoin_id: "iusd-infinifi",

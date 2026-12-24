@@ -43,6 +43,10 @@ function mockSample(data: { head: unknown; book: unknown; ticker: unknown; trade
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW * 1000); });
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
+async function expectHiveRejection(reason: string) {
+  expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe(reason);
+}
+
 describe("Hive native market admission", () => {
   it("inverts HBD/HIVE, preserves parent time, and reports executable reversed bounds", async () => {
     mockSample(sample());
@@ -105,15 +109,15 @@ describe("Hive native market admission", () => {
   it.each(["NaN", "Infinity", "-1", "5e-2", "", " 0.0499", ".0499", "0.", "0.0499.0"])("rejects non-decimal price %j", async (price) => {
     const data = sample(); data.book.bids[0].real_price = price;
     mockSample(data);
-    expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("invalid_response");
+    await expectHiveRejection("invalid_response");
   });
   it.each([-1, Infinity, Number.MAX_SAFE_INTEGER + 1, 1.5])("rejects unsafe inventory %s", async (amount) => {
     const data = sample(); data.book.asks[0].hbd = amount; mockSample(data);
-    expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("invalid_response");
+    await expectHiveRejection("invalid_response");
   });
   it.each(["HIVE", "SBD", "USDT"])("enforces order symbol direction %s", async (symbol) => {
     const data = sample(); data.book.bids[0].order_price.base = `49.900 ${symbol}`; mockSample(data);
-    expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("invalid_response");
+    await expectHiveRejection("invalid_response");
   });
   it.each(["empty", "crossed", "unsorted", "wide"])("rejects %s book", async (kind) => {
     const data = sample();
@@ -139,11 +143,11 @@ describe("trade and parent clocks", () => {
   it("filters self-trades and duplicate tuples, but retains distinct fills at the same timestamp", async () => {
     const data = sample(); data.trades[0].current_pays = "500.000 HBD"; data.trades[0].open_pays = "10000.000 HIVE";
     data.trades.push({ ...data.trades[0] }); mockSample(data);
-    expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("volume_unproven");
+    await expectHiveRejection("volume_unproven");
     data.trades.push({ ...data.trades[0], maker: "carol" }); mockSample(data);
     expect((await fetchHiveNativeHbdPrice(parent())).quote?.price).toBe(1);
     data.trades.forEach((trade) => { trade.taker = trade.maker; }); mockSample(data);
-    expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("trade_stale");
+    await expectHiveRejection("trade_stale");
   });
   it.each([86400, 86401])("includes exact daily window boundary %i", async (age) => {
     const data = sample(); data.trades[0].current_pays = "1.000 HBD"; data.trades[0].open_pays = "20.000 HIVE";
@@ -156,7 +160,7 @@ describe("trade and parent clocks", () => {
   });
   it("rejects an untraded book dislocation", async () => {
     const data = sample(); data.trades[0].open_pays = "25000.000 HIVE"; mockSample(data);
-    expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("trade_book_divergence");
+    await expectHiveRejection("trade_book_divergence");
   });
   it.each([300, 301, -60, -61])("enforces signed parent age %i", async (age) => {
     mockSample(sample()); const result = await fetchHiveNativeHbdPrice({ ...parent(), observedAt: NOW - age });
@@ -264,7 +268,7 @@ describe("bounded serial transport", () => {
   });
   it("rejects stale and regressing heads without accepting fresh order creation as freshness", async () => {
     const data = sample(); data.head.time = date(NOW - 61); mockSample(data);
-    expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("head_stale");
+    await expectHiveRejection("head_stale");
     data.trades[0].date = date(NOW - 901);
     data.head.time = date(NOW); mockSample(data, { ...data.head, head_block_number: 122 });
     expect(await fetchHiveNativeHbdPrice(parent())).toMatchObject({ diagnostic: { rejectionReason: "head_stale" }, vetoMid: null, transportHealthy: false });

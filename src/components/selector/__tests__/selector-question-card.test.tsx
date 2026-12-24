@@ -44,7 +44,10 @@ describe("SelectorQuestionCard", () => {
     expect(onChange).toHaveBeenCalledWith("1to7d");
   });
 
-  it("accumulates and removes checkbox answers without touching other selections", () => {
+  it.each([
+    ["accumulates and removes checkbox answers without touching other selections", ["payments", "yield"], "yield", "Yield", ["payments"]],
+    ["makes 'all' exclusive in both directions", ["all"], "payments", "All of the above", ["payments", "yield"]],
+  ] as const)("%s", (_title, afterFirst, afterSecond, name, initial) => {
     const onChange = vi.fn();
     const props = {
       questionId: "q3",
@@ -56,40 +59,16 @@ describe("SelectorQuestionCard", () => {
       onChange,
     } as const;
 
-    const { rerender } = render(<SelectorQuestionCard {...props} value={["payments"]} />);
+    const { rerender } = render(<SelectorQuestionCard {...props} value={initial} />);
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Yield" }));
-    expect(onChange).toHaveBeenLastCalledWith(["payments", "yield"]);
-
-    onChange.mockClear();
-    rerender(<SelectorQuestionCard {...props} value={["payments", "yield"]} />);
-
-    fireEvent.click(screen.getByRole("checkbox", { name: "Payments" }));
-    expect(onChange).toHaveBeenLastCalledWith(["yield"]);
-  });
-
-  it("makes 'all' exclusive in both directions", () => {
-    const onChange = vi.fn();
-    const props = {
-      questionId: "q3",
-      step: 3,
-      totalSteps: 5,
-      legend: "What will you use it for?",
-      options: USES,
-      multi: true,
-      onChange,
-    } as const;
-
-    const { rerender } = render(<SelectorQuestionCard {...props} value={["payments", "yield"]} />);
-
-    fireEvent.click(screen.getByRole("checkbox", { name: "All of the above" }));
-    expect(onChange).toHaveBeenLastCalledWith(["all"]);
+    fireEvent.click(screen.getByRole("checkbox", { name }));
+    expect(onChange).toHaveBeenLastCalledWith(afterFirst);
 
     onChange.mockClear();
-    rerender(<SelectorQuestionCard {...props} value={["all"]} />);
+    rerender(<SelectorQuestionCard {...props} value={afterFirst} />);
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Payments" }));
-    expect(onChange).toHaveBeenLastCalledWith(["payments"]);
+    expect(onChange).toHaveBeenLastCalledWith([afterSecond]);
   });
 
   it("gates progression until the answer is non-empty", () => {

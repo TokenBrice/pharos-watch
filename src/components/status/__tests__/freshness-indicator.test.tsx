@@ -19,6 +19,8 @@ afterEach(() => {
   Reflect.deleteProperty(document, "visibilityState");
 });
 
+const expectTimeAttr = (attr: string, value: string) => expect(screen.getByRole("time").getAttribute(attr)).toBe(value);
+
 describe("FreshnessIndicator", () => {
   it("makes exact timestamp help keyboard focusable", () => {
     vi.setSystemTime(new Date(1_700_000_000_000));
@@ -64,7 +66,7 @@ describe("FreshnessIndicator", () => {
     act(() => {
       vi.advanceTimersByTime(30_000);
     });
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("true");
+    expectTimeAttr("data-stale", "true");
     expect(screen.getByRole("status").textContent).toBe("Dashboard fetch is stale.");
     act(() => {
       vi.advanceTimersByTime(60_000);
@@ -77,7 +79,7 @@ describe("FreshnessIndicator", () => {
     render(<FreshnessIndicator updatedAtMs={0} staleAfterMs={120_000} labelPrefix="Dashboard fetch" />);
 
     expect(screen.getByText("Dashboard fetch: not loaded")).toBeDefined();
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("unavailable");
+    expectTimeAttr("data-state", "unavailable");
     expect(screen.getByRole("time").querySelector(".sr-only")?.textContent).toBe("Dashboard fetch has not loaded");
   });
 
@@ -92,21 +94,21 @@ describe("FreshnessIndicator", () => {
     vi.setSystemTime(new Date(1_700_000_000_000));
     const updatedAtMs = 1_700_000_000_000 - 90_000;
     const { rerender } = render(<FreshnessIndicator updatedAtMs={updatedAtMs} staleAfterMs={60_000} compact />);
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("false");
-    expect(screen.getByRole("time").getAttribute("datetime")).toBe("2023-11-14T22:11:50.000Z");
-    expect(screen.getByRole("time").getAttribute("data-stale-after-ms")).toBe("720000");
+    expectTimeAttr("data-stale", "false");
+    expectTimeAttr("datetime", "2023-11-14T22:11:50.000Z");
+    expectTimeAttr("data-stale-after-ms", "720000");
     expect(screen.getByRole("time").querySelector(".sr-only")?.textContent).toContain("more than 12m old");
 
     rerender(<FreshnessIndicator updatedAtMs={updatedAtMs} staleAfterMs={60_000} />);
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("true");
-    expect(screen.getByRole("time").getAttribute("datetime")).toBe("2023-11-14T22:11:50.000Z");
-    expect(screen.getByRole("time").getAttribute("data-stale-after-ms")).toBe("60000");
+    expectTimeAttr("data-stale", "true");
+    expectTimeAttr("datetime", "2023-11-14T22:11:50.000Z");
+    expectTimeAttr("data-stale-after-ms", "60000");
     expect(screen.getByRole("time").querySelector(".sr-only")?.textContent).toContain("more than 1m old");
 
     rerender(<FreshnessIndicator updatedAtMs={updatedAtMs} staleAfterMs={60_000} compact />);
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("false");
+    expectTimeAttr("data-stale", "false");
     rerender(<FreshnessIndicator updatedAtMs={updatedAtMs - 700_000} staleAfterMs={60_000} compact />);
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("true");
+    expectTimeAttr("data-stale", "true");
   });
 
   it("gives a supplied public verdict the redemption 4d band instead of a local 16h threshold", () => {
@@ -116,23 +118,23 @@ describe("FreshnessIndicator", () => {
     const health = (atMs: number) => deriveDataHealth({ ...DATA_HEALTH_PRESETS.redemptionBackstops, dataUpdatedAt: updatedAtMs, hasData: true }, atMs);
     const sixteenHours = deriveDataHealth({ ...DATA_HEALTH_PRESETS.redemptionBackstops, dataUpdatedAt: nowMs - 16 * 3_600_000, hasData: true }, nowMs);
     const { rerender } = render(<FreshnessIndicator updatedAtMs={0} staleAfterMs={1} health={sixteenHours} labelPrefix="Updated" />);
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("false");
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("current");
+    expectTimeAttr("data-stale", "false");
+    expectTimeAttr("data-state", "current");
 
     rerender(<FreshnessIndicator updatedAtMs={0} staleAfterMs={1} health={health(nowMs)} labelPrefix="Updated" />);
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("retained");
+    expectTimeAttr("data-state", "retained");
     expect(screen.getByRole("time").getAttribute("datetime")).toBe(new Date(updatedAtMs).toISOString());
-    expect(screen.getByRole("time").getAttribute("data-stale-after-ms")).toBe("345600000");
+    expectTimeAttr("data-stale-after-ms", "345600000");
     expect(screen.getByRole("time").querySelector(".sr-only")?.textContent).toMatch(/^Updated at .+\. Stale when more than 4d old$/);
     expect(screen.getByRole("status").textContent).toBe("");
 
     rerender(<FreshnessIndicator updatedAtMs={0} staleAfterMs={1} health={health(nowMs + 1)} labelPrefix="Updated" />);
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("stale");
+    expectTimeAttr("data-state", "stale");
     expect(screen.getByRole("status").textContent).toBe("Updated is stale.");
 
     const recovered = deriveDataHealth({ ...DATA_HEALTH_PRESETS.redemptionBackstops, dataUpdatedAt: nowMs, hasData: true }, nowMs);
     rerender(<FreshnessIndicator updatedAtMs={0} staleAfterMs={1} health={recovered} labelPrefix="Updated" />);
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("current");
+    expectTimeAttr("data-state", "current");
     expect(screen.getByRole("status").textContent).toBe("Updated is current again.");
   });
 
@@ -144,7 +146,7 @@ describe("FreshnessIndicator", () => {
     act(() => {
       vi.advanceTimersByTime(2 * 3_600_000);
     });
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("false");
+    expectTimeAttr("data-stale", "false");
     expect(screen.getByRole("status").textContent).toBe("");
   });
 
@@ -157,21 +159,21 @@ describe("FreshnessIndicator", () => {
       meta: { updatedAt: (nowMs - 5 * 86_400_000) / 1000, ageSeconds: 432_000, status: "degraded", freshBudgetSec: 86_400, degradedBudgetSec: 6 * 86_400 },
     }, nowMs);
     const { rerender } = render(<FreshnessIndicator updatedAtMs={nowMs} staleAfterMs={1} health={budgeted} labelPrefix="Updated" />);
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("retained");
+    expectTimeAttr("data-state", "retained");
     expect(screen.getByRole("time").querySelector(".sr-only")?.textContent).toContain("more than 6d old");
 
     const floor = deriveDataHealth({ ...base, meta: { updatedAt: nowMs / 1000, ageSeconds: 0, status: "stale" } }, nowMs);
     rerender(<FreshnessIndicator updatedAtMs={nowMs} staleAfterMs={1} health={floor} labelPrefix="Updated" />);
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("stale");
+    expectTimeAttr("data-state", "stale");
 
     const retainedFailure = deriveDataHealth({ ...base, error: new Error("refetch failed") }, nowMs);
     rerender(<FreshnessIndicator updatedAtMs={nowMs} staleAfterMs={1} health={retainedFailure} labelPrefix="Updated" />);
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("retained");
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("false");
+    expectTimeAttr("data-state", "retained");
+    expectTimeAttr("data-stale", "false");
 
     const unknown = deriveDataHealth({ ...base, meta: { updatedAt: null, ageSeconds: null, status: "unknown", reason: "producer-timestamp-unavailable" } }, nowMs);
     rerender(<FreshnessIndicator updatedAtMs={nowMs} staleAfterMs={1} health={unknown} labelPrefix="Updated" />);
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("unavailable");
+    expectTimeAttr("data-state", "unavailable");
     expect(screen.getByRole("time").getAttribute("datetime")).toBeNull();
   });
 
@@ -180,11 +182,11 @@ describe("FreshnessIndicator", () => {
     const { rerender } = render(
       <FreshnessIndicator updatedAtMs={1_700_000_000_000 - 180_000} staleAfterMs={120_000} />,
     );
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("true");
+    expectTimeAttr("data-stale", "true");
     expect(screen.getByRole("status").textContent).toBe("");
 
     rerender(<FreshnessIndicator updatedAtMs={1_700_000_000_000} staleAfterMs={120_000} />);
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("false");
+    expectTimeAttr("data-stale", "false");
     expect(screen.getByRole("status").textContent).toBe("Data is current again.");
   });
 
@@ -192,11 +194,11 @@ describe("FreshnessIndicator", () => {
     vi.setSystemTime(new Date(1_700_000_000_000));
     const { rerender } = render(<FreshnessIndicator updatedAtMs={0} staleAfterMs={120_000} />);
     expect(screen.getByText("not loaded")).toBeTruthy();
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("unavailable");
+    expectTimeAttr("data-state", "unavailable");
 
     rerender(<FreshnessIndicator updatedAtMs={1_700_000_000_000 - 30_000} staleAfterMs={120_000} />);
     expect(screen.getByText("30s ago")).toBeTruthy();
-    expect(screen.getByRole("time").getAttribute("data-state")).toBe("current");
+    expectTimeAttr("data-state", "current");
     // A first load is not a recovery: nothing is announced.
     expect(screen.getByRole("status").textContent).toBe("");
   });
@@ -231,13 +233,13 @@ describe("FreshnessIndicator", () => {
     vi.setSystemTime(new Date(baseMs));
     render(<FreshnessIndicator updatedAtMs={baseMs + 65_000} staleAfterMs={120_000} labelPrefix="Updated" />);
     expect(screen.getByText("Updated: clock skewed")).toBeTruthy();
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("true");
+    expectTimeAttr("data-stale", "true");
     expect(screen.getByRole("time").textContent).toContain("ahead of the browser clock");
 
     act(() => {
       vi.advanceTimersByTime(6_000);
     });
     expect(screen.getByText("Updated: just now")).toBeTruthy();
-    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("false");
+    expectTimeAttr("data-stale", "false");
   });
 });

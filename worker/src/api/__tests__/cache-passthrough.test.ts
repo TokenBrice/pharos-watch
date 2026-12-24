@@ -49,6 +49,23 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const usdcCacheRow = (nowSec: number) => ({
+  key: "stablecoins",
+  value: JSON.stringify({
+    peggedAssets: [
+      {
+        id: "usdc-circle",
+        symbol: "USDC",
+        name: "USD Coin",
+        pegType: "peggedUSD",
+        price: 1,
+        circulating: { peggedUSD: 120 },
+      },
+    ],
+  }),
+  updated_at: nowSec,
+});
+
 describe("cache-passthrough: handleStablecoins", () => {
   registerCachedEndpointContract({
     name: "stablecoins",
@@ -245,38 +262,8 @@ describe("cache-passthrough: handleStablecoinCharts", () => {
       {
         match: "cache",
         matchBinds: ["stablecoins"],
-        rows: [{
-          key: "stablecoins",
-          value: JSON.stringify({
-            peggedAssets: [
-              {
-                id: "usdc-circle",
-                symbol: "USDC",
-                name: "USD Coin",
-                pegType: "peggedUSD",
-                price: 1,
-                circulating: { peggedUSD: 120 },
-              },
-            ],
-          }),
-          updated_at: nowSec,
-        }],
-        first: {
-          key: "stablecoins",
-          value: JSON.stringify({
-            peggedAssets: [
-              {
-                id: "usdc-circle",
-                symbol: "USDC",
-                name: "USD Coin",
-                pegType: "peggedUSD",
-                price: 1,
-                circulating: { peggedUSD: 120 },
-              },
-            ],
-          }),
-          updated_at: nowSec,
-        },
+        rows: [usdcCacheRow(nowSec)],
+        first: usdcCacheRow(nowSec),
       },
     ]);
     const res = await handleStablecoinCharts(db);

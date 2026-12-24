@@ -39,6 +39,17 @@ function createState(prevRates: Record<string, number> = {}): FxSyncRunState {
   });
 }
 
+function expectSilverAccepted(state: FxSyncRunState, price: number) {
+  const chainlinkUpdatedAt = syncStartSec - 600;
+  const accepted = state.applyChainlinkQuotes(new Map([
+    ["peggedSILVER", { pegKey: "peggedSILVER", price, updatedAt: chainlinkUpdatedAt, chainId: "ethereum", proxyAddress: "0xfeed" }],
+  ]));
+
+  expect(accepted).toBe(1);
+  expect(state.usableRates.peggedSILVER).toBe(price);
+  expect(state.sourceUpdatedAtByPeg.peggedSILVER).toBe(chainlinkUpdatedAt);
+}
+
 describe("FxSyncRunState realtime overlays", () => {
   it("leaves an unanchored realtime rate provisional when there is no current or previous reference", () => {
     const state = createState();
@@ -159,14 +170,7 @@ describe("FxSyncRunState metal references", () => {
     const state = createMetalState(prevState);
     applyCachedSilver(state);
 
-    const chainlinkUpdatedAt = syncStartSec - 600;
-    const accepted = state.applyChainlinkQuotes(new Map([
-      ["peggedSILVER", { pegKey: "peggedSILVER", price: 45, updatedAt: chainlinkUpdatedAt, chainId: "ethereum", proxyAddress: "0xfeed" }],
-    ]));
-
-    expect(accepted).toBe(1);
-    expect(state.usableRates.peggedSILVER).toBe(45);
-    expect(state.sourceUpdatedAtByPeg.peggedSILVER).toBe(chainlinkUpdatedAt);
+    expectSilverAccepted(state, 45);
   });
 
   it("keeps a stale incumbent when a fresh Chainlink round jumps it by more than 20% without corroboration", () => {
@@ -207,14 +211,7 @@ describe("FxSyncRunState metal references", () => {
     const state = createMetalState(prevState);
     applyCachedSilver(state, 50);
 
-    const chainlinkUpdatedAt = syncStartSec - 600;
-    const accepted = state.applyChainlinkQuotes(new Map([
-      ["peggedSILVER", { pegKey: "peggedSILVER", price: 53, updatedAt: chainlinkUpdatedAt, chainId: "ethereum", proxyAddress: "0xfeed" }],
-    ]));
-
-    expect(accepted).toBe(1);
-    expect(state.usableRates.peggedSILVER).toBe(53);
-    expect(state.sourceUpdatedAtByPeg.peggedSILVER).toBe(chainlinkUpdatedAt);
+    expectSilverAccepted(state, 53);
   });
 
   it("still rejects a Chainlink metal round that diverges from a fresh spot", () => {

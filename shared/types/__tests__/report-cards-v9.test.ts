@@ -24,26 +24,28 @@ import {
 } from "../report-cards-v9-accepted";
 import { SAFETY_GRADE_VALUES, ReportCardGradeSchema } from "../report-card-grade";
 
-const preset = {
+const publicationIdentity = (methodologyVersion: string, generationId: string, updatedAt: number, candidateId: string) => ({
   safetyScoreIdentity: {
     model: "v9",
     schemaVersion: 1,
-    methodologyVersion: "10.36",
+    methodologyVersion,
     policyId: "safety-score-v9",
     policyDigest: "a".repeat(64),
     evaluationBuildDigest: "b".repeat(64),
     baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`,
-    publicationGenerationId: "report-cards:v9:fixture",
+    publicationGenerationId: generationId,
   },
-  defaultUpdatedAt: 1_000,
-  asOfSec: 1_000,
+  defaultUpdatedAt: updatedAt,
+  asOfSec: updatedAt,
   source: {
-    candidateId: "safety-score-v9:fixture",
+    candidateId,
     factSetDigest: "c".repeat(64),
     resultDigest: "d".repeat(64),
     sourceGenerations: { reportCards: "source-1" },
   },
-} satisfies {
+} as const);
+
+const preset = publicationIdentity("10.36", "report-cards:v9:fixture", 1_000, "safety-score-v9:fixture") satisfies {
   safetyScoreIdentity: ReportCardsV9Response["safetyScoreIdentity"];
   defaultUpdatedAt: number;
   asOfSec: number;
@@ -128,19 +130,7 @@ describe("report-cards v9 open-evidence envelope", () => {
   });
 });
 
-const PRESET = {
-  safetyScoreIdentity: {
-    model: "v9", schemaVersion: 1, methodologyVersion: "9.0", policyId: "safety-score-v9",
-    policyDigest: "a".repeat(64), evaluationBuildDigest: "b".repeat(64),
-    baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`,
-    publicationGenerationId: "v9-publication-1",
-  },
-  defaultUpdatedAt: 1, asOfSec: 1,
-  source: {
-    candidateId: "safety-score-v9:v1:2026-07-15", factSetDigest: "c".repeat(64),
-    resultDigest: "d".repeat(64), sourceGenerations: { reportCards: "source-1" },
-  },
-} satisfies ReportCardsV9ResponseFixturePreset;
+const PRESET = publicationIdentity("9.0", "v9-publication-1", 1, "safety-score-v9:v1:2026-07-15") satisfies ReportCardsV9ResponseFixturePreset;
 
 const report9 = makeReportCardsV9Response(PRESET, makeReportCardsV9Card, { cards: [] });
 const report8 = makeReportCardsV9ArchivedResponse(PRESET, makeReportCardsV9Card, { cards: [] });

@@ -98,6 +98,14 @@ function expectFocusSearch(expected: { view?: string | null; chart?: string | nu
   expect(params.get("range")).toBe(expected.range ?? null);
 }
 
+async function clickAndExpectFocus(button: string, chart: string | null, range: string | null) {
+  fireEvent.click(screen.getByRole("button", { name: button }));
+
+  await waitFor(() => {
+    expectFocusSearch({ view: "focused", chart, range });
+  });
+}
+
 describe("AltPegsClient", () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -511,27 +519,15 @@ describe("AltPegsClient", () => {
   it("opens and updates a focused share chart through URL state", async () => {
     render(<AltPegsClient />);
 
-    fireEvent.click(screen.getByRole("button", { name: "open-share" }));
+    await clickAndExpectFocus("open-share", "share", "90d");
 
-    await waitFor(() => {
-      expectFocusSearch({ view: "focused", chart: "share", range: "90d" });
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "range-share" }));
-
-    await waitFor(() => {
-      expectFocusSearch({ view: "focused", chart: "share", range: "30d" });
-    });
+    await clickAndExpectFocus("range-share", "share", "30d");
   });
 
   it("keeps an explicit all-range focused share URL", async () => {
     render(<AltPegsClient />);
 
-    fireEvent.click(screen.getByRole("button", { name: "open-share-all" }));
-
-    await waitFor(() => {
-      expectFocusSearch({ view: "focused", chart: "share", range: "all" });
-    });
+    await clickAndExpectFocus("open-share-all", "share", "all");
   });
 
   it("closes the focused share chart and clears focus params", async () => {
@@ -548,17 +544,9 @@ describe("AltPegsClient", () => {
   it("opens, updates, and closes a focused cohort chart through URL state", async () => {
     render(<AltPegsClient />);
 
-    fireEvent.click(screen.getByRole("button", { name: "open-cohorts" }));
+    await clickAndExpectFocus("open-cohorts", "cohorts", "90d");
 
-    await waitFor(() => {
-      expectFocusSearch({ view: "focused", chart: "cohorts", range: "90d" });
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "range-cohorts" }));
-
-    await waitFor(() => {
-      expectFocusSearch({ view: "focused", chart: "cohorts", range: "all" });
-    });
+    await clickAndExpectFocus("range-cohorts", "cohorts", "all");
 
     fireEvent.click(screen.getByRole("button", { name: "close-cohorts" }));
 

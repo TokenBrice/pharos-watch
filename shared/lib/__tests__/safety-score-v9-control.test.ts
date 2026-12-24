@@ -68,6 +68,8 @@ const cdpOracleBranches = (controlKey: string): V9OracleControlReview["branches"
     branch, status: requiredKnown(`oracle.${branch}`), controlKey, mechanismKey: "mechanism:cdp-core", inheritedFromAssetId: null,
   }));
 
+const mintFlags = (noMint: boolean, noMintChain: boolean, fragile: boolean, unbounded: boolean) => ({ noPrivilegedMint: noMint, noPrivilegedMintChain: noMintChain, fragile, unbounded });
+
 describe("Safety Score v9 economic control", () => {
   it("caps the whole pillar at immutable quality even with only higher-scoring non-authority components", () => {
     const deploymentMint = control("mint:deployment", "mint", { scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.01 });
@@ -726,29 +728,29 @@ describe("mint posture predicates", () => {
     (typeof MINT_AUTHORITY_POSTURE_VALUES)[number],
     { noPrivilegedMint: boolean; noPrivilegedMintChain: boolean; fragile: boolean; unbounded: boolean }
   > = {
-    "none-resolved": { noPrivilegedMint: true, noPrivilegedMintChain: true, fragile: false, unbounded: false },
-    "none-resolved-mint": { noPrivilegedMint: true, noPrivilegedMintChain: false, fragile: false, unbounded: false },
-    "bounded-admin": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: false, unbounded: false },
+    "none-resolved": mintFlags(true, true, false, false),
+    "none-resolved-mint": mintFlags(true, false, false, false),
+    "bounded-admin": mintFlags(false, false, false, false),
     "partially-bounded-admin": {
       noPrivilegedMint: false,
       noPrivilegedMintChain: false,
       fragile: false,
       unbounded: false,
     },
-    "unbounded-reconciled": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    "unbounded-governed": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    "unbounded-veto-guarded": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    "unbounded-operationally-governed": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    "concentrated-admin": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: false },
-    "collateral-gated": { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: false },
+    "unbounded-reconciled": mintFlags(false, false, true, true),
+    "unbounded-governed": mintFlags(false, false, true, true),
+    "unbounded-veto-guarded": mintFlags(false, false, true, true),
+    "unbounded-operationally-governed": mintFlags(false, false, true, true),
+    "concentrated-admin": mintFlags(false, false, true, false),
+    "collateral-gated": mintFlags(false, false, true, false),
     "unbounded-adverse": {
       noPrivilegedMint: false,
       noPrivilegedMintChain: false,
       fragile: true,
       unbounded: true,
     },
-    compromised: { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: true, unbounded: true },
-    unknown: { noPrivilegedMint: false, noPrivilegedMintChain: false, fragile: false, unbounded: false },
+    compromised: mintFlags(false, false, true, true),
+    unknown: mintFlags(false, false, false, false),
   };
 
   it("classifies every posture in the curated vocabulary", () => {

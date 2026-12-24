@@ -75,6 +75,20 @@ function mockDbWithPrevRows(
   });
 }
 
+const legacySourceRisk = () => ({
+  sourceRiskPenalty: 1.5,
+  rewardShare: 0.9,
+  sourceAgeSeconds: 30_000,
+  venueRiskTier: "unknown",
+  venueRiskScores: {
+    audits: 1,
+    centralization: 2,
+    fundsManagement: 3,
+    liquidity: 4,
+    operational: 5,
+  },
+});
+
 describe("loadDewsSourceState legacy signals_json hydration", () => {
   const nowSec = 1_700_000_000;
 
@@ -198,19 +212,7 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
         rankings: [
           {
             id: "usdt-tether",
-            sourceRisk: {
-              sourceRiskPenalty: 1.5,
-              rewardShare: 0.9,
-              sourceAgeSeconds: 30_000,
-              venueRiskTier: "unknown",
-              venueRiskScores: {
-                audits: 1,
-                centralization: 2,
-                fundsManagement: 3,
-                liquidity: 4,
-                operational: 5,
-              },
-            },
+            sourceRisk: legacySourceRisk(),
             rankChangeAttribution: {
               rankDelta: -5,
               primaryDriver: "source-risk",
@@ -228,19 +230,7 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
       registerMalformedPersistedInput: () => {},
     });
 
-    expect(sourceState.yieldRankings.yieldSourceRisk.get("usdt-tether")).toMatchObject({
-      sourceRiskPenalty: 1.5,
-      rewardShare: 0.9,
-      sourceAgeSeconds: 30_000,
-      venueRiskTier: "unknown",
-      venueRiskScores: {
-        audits: 1,
-        centralization: 2,
-        fundsManagement: 3,
-        liquidity: 4,
-        operational: 5,
-      },
-    });
+    expect(sourceState.yieldRankings.yieldSourceRisk.get("usdt-tether")).toMatchObject(legacySourceRisk());
     expect(sourceState.yieldRankings.yieldRankChangeAttribution.get("usdt-tether")).toMatchObject({
       rankDelta: -5,
       primaryDriver: "source-risk",

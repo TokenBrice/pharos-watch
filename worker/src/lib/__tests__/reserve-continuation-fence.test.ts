@@ -35,6 +35,16 @@ async function setup() {
 beforeEach(() => { vi.spyOn(Date, "now").mockReturnValue(NOW * 1000); });
 afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); });
 
+async function setupClaimedChild() {
+  const { db, sqlite, message, options } = await setup();
+  const claim = (await claimReserveContinuation(db, message, options))!;
+  const identity: ScheduledChildIdentity = { scheduleKey: message.scheduleKey, slotStartedAt: ROOT,
+    job: "sync-live-reserves", producerPath: message.scheduleKey, producerKind: "queue-recovery", invocationId: options.owner,
+    workerVersion: "test", attemptNo: 1, executionFence: claim.fence };
+  await markScheduledChildStarted(db, identity, NOW, "child-lease");
+  return { db, claim, sqlite, identity };
+}
+
 describe("reserve Queue exact checkpoint and execution authority", () => {
   it("admits an exhausted tail only with its full accepted generation, never a replaced seal", async () => {
     const f = await setup();
@@ -140,12 +150,7 @@ describe("reserve Queue exact checkpoint and execution authority", () => {
   });
 
   it("fences child terminal writes and reconciles dead Queue events without cron delivery rows", async () => {
-    const { db, sqlite, message, options } = await setup();
-    const claim = (await claimReserveContinuation(db, message, options))!;
-    const identity: ScheduledChildIdentity = { scheduleKey: message.scheduleKey, slotStartedAt: ROOT,
-      job: "sync-live-reserves", producerPath: message.scheduleKey, producerKind: "queue-recovery", invocationId: options.owner,
-      workerVersion: "test", attemptNo: 1, executionFence: claim.fence };
-    await markScheduledChildStarted(db, identity, NOW, "child-lease");
+    const { db, claim, sqlite, identity } = await setupClaimedChild();
     expect(await finishReserveContinuation(db, claim.fence, "ok", {})).toBe(false);
     sqlite.exec(`UPDATE reserve_continuation_executions SET updated_at=${NOW - 200}, deadline_ms=${(NOW - 100) * 1000}`);
     await acquireCronLease(db, "sync-live-reserves", "child-lease", 900);
@@ -161,12 +166,7 @@ describe("reserve Queue exact checkpoint and execution authority", () => {
   });
 
   it("dates a synthetic abandoned child from its last durable activity", async () => {
-    const { db, sqlite, message, options } = await setup();
-    const claim = (await claimReserveContinuation(db, message, options))!;
-    const identity: ScheduledChildIdentity = { scheduleKey: message.scheduleKey, slotStartedAt: ROOT,
-      job: "sync-live-reserves", producerPath: message.scheduleKey, producerKind: "queue-recovery", invocationId: options.owner,
-      workerVersion: "test", attemptNo: 1, executionFence: claim.fence };
-    await markScheduledChildStarted(db, identity, NOW, "child-lease");
+    const { db, sqlite } = await setupClaimedChild();
     sqlite.prepare("UPDATE reserve_continuation_child_attempts SET started_at = ?").run(NOW - 1000);
     sqlite.prepare(`INSERT INTO cron_run_progress (job, started_at, updated_at, lease_owner, slot_started_at)
       VALUES ('sync-live-reserves', ?, ?, 'child-lease', ?)`).run(NOW - 1000, NOW - 300, ROOT);

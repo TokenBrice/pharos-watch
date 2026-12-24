@@ -363,30 +363,20 @@ describe("public status helpers", () => {
     expect(presentation.detail).toContain(detail);
   });
 
-  it("renders active-price warnings with impacted assets without a public surface incident", () => {
+  it.each([
+    ["renders active-price warnings with impacted assets without a public surface incident", "unavailable for 2 active assets, including 1 persistent gap: NXUSD.", "TUSD", "healthy", "active-price-coverage-incomplete:nxusd-nereus,test-dollar", () => makeMissingActiveAsset(), 2],
+    ["renders long-running price gaps as catalog reviews, never as the raw slug", "NXUSD", "USDaf", "degraded", "active-price-coverage-critical-duration:nxusd-nereus", () => makeMissingActiveAsset({ stablecoinId: "usdaf-asymmetry", symbol: "USDaf", consecutiveMissingGenerations: 1, alertEligible: false }), 700],
+  ] as const)("%s", (_title, included, excluded, status, warning, otherAsset, consecutiveMissingGenerations) => {
     const health = healthWith({
-      status: "healthy", warnings: ["active-price-coverage-incomplete:nxusd-nereus,test-dollar"],
+      status, warnings: [warning],
       activePriceCoverage: makeActivePriceCoverage([
-        makeMissingActiveAsset({ stablecoinId: "nxusd-nereus", symbol: "NXUSD", marketCapUsd: 1_500_000, consecutiveMissingGenerations: 2, alertEligible: true }),
-        makeMissingActiveAsset(),
+        makeMissingActiveAsset({ stablecoinId: "nxusd-nereus", symbol: "NXUSD", marketCapUsd: 1_500_000, consecutiveMissingGenerations, alertEligible: true }),
+        otherAsset(),
       ]),
     });
     const presentation = getPublicHealthWarningPresentation(health.warnings[0]!, health);
-    expect(presentation.detail).toContain("unavailable for 2 active assets, including 1 persistent gap: NXUSD.");
-    expect(presentation.detail).not.toContain("TUSD");
-  });
-
-  it("renders long-running price gaps as catalog reviews, never as the raw slug", () => {
-    const health = healthWith({
-      status: "degraded", warnings: ["active-price-coverage-critical-duration:nxusd-nereus"],
-      activePriceCoverage: makeActivePriceCoverage([
-        makeMissingActiveAsset({ stablecoinId: "nxusd-nereus", symbol: "NXUSD", marketCapUsd: 1_500_000, consecutiveMissingGenerations: 700, alertEligible: true }),
-        makeMissingActiveAsset({ stablecoinId: "usdaf-asymmetry", symbol: "USDaf", consecutiveMissingGenerations: 1, alertEligible: false }),
-      ]),
-    });
-    const presentation = getPublicHealthWarningPresentation(health.warnings[0]!, health);
-    expect(presentation.detail).toContain("NXUSD");
-    expect(presentation.detail).not.toContain("USDaf");
+    expect(presentation.detail).toContain(included);
+    expect(presentation.detail).not.toContain(excluded);
   });
 
   it("keeps acknowledged assets out of warnings and exposes their review as informational evidence", () => {

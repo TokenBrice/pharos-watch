@@ -103,6 +103,15 @@ function runtime(mode: string | undefined): ScheduledRuntimeContext {
 
 const leasedMetadata = () => JSON.parse((latestLeasedResult as CronResult).metadata ?? "{}");
 
+const recoverySlot = () => ({
+  scheduleKey: "fourHourlyReserveSync",
+  slotStartedAt: 800,
+  attemptNo: 2,
+  executionGeneration: 2,
+  sourceAttemptNo: 1,
+  childDispositions: {},
+});
+
 describe("reserve recovery mode", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -301,14 +310,7 @@ describe("reserve recovery mode", () => {
   });
 
   it("claims and replays only in recover mode", async () => {
-    const checkpoint = {
-      scheduleKey: "fourHourlyReserveSync",
-      slotStartedAt: 800,
-      attemptNo: 2,
-      executionGeneration: 2,
-      sourceAttemptNo: 1,
-      childDispositions: {},
-    };
+    const checkpoint = recoverySlot();
     mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint });
 
     const value = runtime("recover");
@@ -468,10 +470,7 @@ describe("reserve recovery mode", () => {
 
   it("prioritizes checkpoint continuation over targeted config repair", async () => {
     mocks.configRecovery.mockResolvedValue({ disposition: "config-recovery-checked", attempted: ["usdt-tether"], healed: [], failed: ["usdt-tether"], deferredCount: 0 });
-    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: {
-      scheduleKey: "fourHourlyReserveSync", slotStartedAt: 800,
-      attemptNo: 2, executionGeneration: 2, sourceAttemptNo: 1, childDispositions: {},
-    } });
+    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: recoverySlot() });
     const result = await runFiveMinuteReserveRecoverySlot(runtime("recover"));
     expect(result.jobsDegraded).toBe(0);
     expect(mocks.runReserveSlot).toHaveBeenCalledTimes(1);
@@ -502,10 +501,7 @@ describe("reserve recovery mode", () => {
       attempted: ["covered"], healed: ["covered"], failed: [], deferredCount: 0, warnings,
     });
     if (hasCheckpoint) {
-      mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: {
-        scheduleKey: "fourHourlyReserveSync", slotStartedAt: 800,
-        attemptNo: 2, executionGeneration: 2, sourceAttemptNo: 1, childDispositions: {},
-      } });
+      mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: recoverySlot() });
     }
     expect((await runFiveMinuteReserveRecoverySlot(runtime("recover"))).jobsDegraded).toBe(hasCheckpoint ? 0 : 1);
     expect(leasedMetadata()).toMatchObject({
@@ -520,10 +516,7 @@ describe("reserve recovery mode", () => {
     [0, 1, 1, "reserve-replay-child-degraded", "degraded"],
     [0, 0, 1, "reserve-replay-deferred", "degraded"],
   ])("names the primary reason with child precedence (%s/%s/%s)", async (errors, degraded, skipped, reason, status) => {
-    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: {
-      scheduleKey: "fourHourlyReserveSync", slotStartedAt: 800, attemptNo: 2,
-      executionGeneration: 2, sourceAttemptNo: 1, childDispositions: {},
-    } });
+    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: recoverySlot() });
     mocks.configRecovery.mockResolvedValue({
       attempted: ["coin"], healed: [], failed: ["coin"], missingFetcherCount: 1, deferredCount: 1,
     });

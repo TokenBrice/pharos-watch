@@ -466,12 +466,15 @@ describe("fetchCurveOracleEma", () => {
     vi.mocked(fetchEvmUint256AtBlock).mockReset();
   });
 
-  it("returns price + block metadata when all calls succeed", async () => {
+  it.each([
+    ["returns price + block metadata when all calls succeed", BigInt(1) * BigInt(1e18), 1],
+    ["accepts an EMA price just below the upper bound", 9_999_000_000_000_000_000n, 9.999],
+  ] as const)("%s", async (_title, raw, price) => {
     vi.mocked(fetchEvmBlockNumber).mockResolvedValue(200);
     vi.mocked(fetchEvmBlockTimestamp).mockResolvedValue(1_700_000_000);
-    vi.mocked(fetchEvmUint256AtBlock).mockResolvedValue(BigInt(1) * BigInt(1e18));
+    vi.mocked(fetchEvmUint256AtBlock).mockResolvedValue(raw);
     const result = await fetchCurveOracleEma("ethereum", "0xaa", "0xbb", new Map());
-    expect(result).toEqual({ price: 1, blockNumber: 200, blockTimestamp: 1_700_000_000 });
+    expect(result).toEqual({ price, blockNumber: 200, blockTimestamp: 1_700_000_000 });
   });
 
   it("rejects the exact EMA bounds and missing RPC values", async () => {
@@ -486,14 +489,6 @@ describe("fetchCurveOracleEma", () => {
       vi.mocked(fetchEvmBlockTimestamp).mockResolvedValue(timestamp);
       expect(await fetchCurveOracleEma("ethereum", "0xaa", "0xbb", new Map())).toBeNull();
     }
-  });
-
-  it("accepts an EMA price just below the upper bound", async () => {
-    vi.mocked(fetchEvmBlockNumber).mockResolvedValue(200);
-    vi.mocked(fetchEvmBlockTimestamp).mockResolvedValue(1_700_000_000);
-    vi.mocked(fetchEvmUint256AtBlock).mockResolvedValue(9_999_000_000_000_000_000n);
-    const result = await fetchCurveOracleEma("ethereum", "0xaa", "0xbb", new Map());
-    expect(result).toEqual({ price: 9.999, blockNumber: 200, blockTimestamp: 1_700_000_000 });
   });
 
   it("returns null when block number unavailable", async () => {

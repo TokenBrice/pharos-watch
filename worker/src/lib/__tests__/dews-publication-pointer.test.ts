@@ -171,25 +171,17 @@ describe("DEWS publication pointer reader", () => {
     expect(db.getHistory()).toHaveLength(1);
   });
 
-  it("rejects future pointers", async () => {
+  it.each([
+    ["rejects future pointers", "payload updatedAt is in the future", nowSec + 60, nowSec + 60],
+    ["rejects pointers whose payload timestamp differs from cache updated_at", "payload updatedAt does not match cache updated_at", nowSec - 30, nowSec - 60],
+  ] as const)("%s", async (_title, reason, updatedAt, payloadUpdatedAt) => {
     const db = mockD1([
-      pointerMatch(pointerPayload(nowSec + 60), nowSec + 60),
+      pointerMatch(pointerPayload(payloadUpdatedAt), updatedAt),
     ]);
 
     await expect(readDewsPublishedGenerationResult(db, nowSec)).resolves.toMatchObject({
       status: "invalid-pointer",
-      reason: "payload updatedAt is in the future",
-    });
-  });
-
-  it("rejects pointers whose payload timestamp differs from cache updated_at", async () => {
-    const db = mockD1([
-      pointerMatch(pointerPayload(nowSec - 60), nowSec - 30),
-    ]);
-
-    await expect(readDewsPublishedGenerationResult(db, nowSec)).resolves.toMatchObject({
-      status: "invalid-pointer",
-      reason: "payload updatedAt does not match cache updated_at",
+      reason,
     });
   });
 

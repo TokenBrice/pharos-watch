@@ -136,6 +136,20 @@ function makeRecoveryClaimFaultDb(
   return { faultDb, wasInjected: () => injected };
 }
 
+async function supersedeStartedItem(db: D1Database, sqlite: DatabaseSync, domainAttemptId: string | null, pendingAttemptId: string) {
+  const old = await seedCheckpointFrontier(db, { slotStartedAt: 1000, invocationId: "old", queueHash: "obsolete", nowSec: 1000 });
+  await markItemStarted(db, old, {
+    itemKey: "coin-a", domainAttemptId, itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
+  });
+  seedPendingAttempt(sqlite, pendingAttemptId);
+  await seedCheckpointFrontier(db, { slotStartedAt: 2000, invocationId: "superseder", nowSec: 2000 });
+  completeCohort(sqlite, 2000, 2100);
+}
+
+async function expectRetired(db: D1Database, nowSec: number, retired: number) {
+  expect(await retireSupersededLiveReserveCheckpoints(db, nowSec)).toBe(retired);
+}
+
 describe("scheduled recovery checkpoint", () => {
   const openDatabases: DatabaseSync[] = [];
 
@@ -392,22 +406,22 @@ describe("scheduled recovery checkpoint", () => {
       itemKey: "coin-a", domainAttemptId: "old-attempt", itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
     });
     seedPendingAttempt(sqlite, "old-attempt");
-    expect(await retireSupersededLiveReserveCheckpoints(db, 3000)).toBe(0);
+    await expectRetired(db, 3000, 0);
     await seedCheckpointFrontier(db, { slotStartedAt: 2000, invocationId: "new", nowSec: 2000 });
     sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET state = 'completed', completed_at = 2100,
       next_item_key = NULL WHERE slot_started_at = 2000`).run();
     seedFinishedSlot(sqlite, 2000, "new", "ok", 2100);
-    expect(await retireSupersededLiveReserveCheckpoints(db, 3000)).toBe(0);
+    await expectRetired(db, 3000, 0);
     sqlite.prepare("UPDATE worker_scheduled_checkpoints SET items_done = items_total WHERE slot_started_at = 2000").run();
     sqlite.prepare(`INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at)
       VALUES ('sync-live-reserves', 'active', 3100, 3000, 3000)`).run();
-    expect(await retireSupersededLiveReserveCheckpoints(db, 3000)).toBe(0);
+    await expectRetired(db, 3000, 0);
     sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET state = 'recovering', recovery_owner = 'claimant',
       recovery_lease_until = 3300 WHERE slot_started_at = 1000`).run();
-    expect(await retireSupersededLiveReserveCheckpoints(db, 3200)).toBe(0);
+    await expectRetired(db, 3200, 0);
     expect(sqlite.prepare("SELECT pending_attempt_id FROM reserve_sync_state").get()).toEqual({ pending_attempt_id: "old-attempt" });
-    expect(await retireSupersededLiveReserveCheckpoints(db, 3400)).toBe(1);
-    expect(await retireSupersededLiveReserveCheckpoints(db, 3400)).toBe(0);
+    await expectRetired(db, 3400, 1);
+    await expectRetired(db, 3400, 0);
     expect(sqlite.prepare("SELECT pending_attempt_id, last_status FROM reserve_sync_state").get()).toEqual({
       pending_attempt_id: null, last_status: "error",
     });
@@ -438,10 +452,10 @@ describe("scheduled recovery checkpoint", () => {
     sqlite.prepare(`INSERT INTO cron_slot_executions
       (slot_key, slot_started_at, state, result_status, execution_owner, execution_generation, started_at, updated_at)
       VALUES ('fourHourlyReserveSync', 2000, 'running', NULL, 'new', 1, 2000, 2100)`).run();
-    expect(await retireSupersededLiveReserveCheckpoints(db, 3000)).toBe(0);
+    await expectRetired(db, 3000, 0);
     sqlite.prepare(`UPDATE cron_slot_executions SET state = 'finished', result_status = 'degraded',
       finished_at = 2100 WHERE slot_started_at = 2000`).run();
-    expect(await retireSupersededLiveReserveCheckpoints(db, 3000)).toBe(3);
+    await expectRetired(db, 3000, 3);
     expect(sqlite.prepare("SELECT state, error FROM worker_scheduled_checkpoints WHERE queue_hash = 'obsolete' ORDER BY slot_started_at").all()).toEqual(
       Array.from({ length: 3 }, () => ({ state: "failed", error: "checkpoint-superseded-by-newer-full-cohort" })),
     );
@@ -449,7 +463,7 @@ describe("scheduled recovery checkpoint", () => {
     expect(preparation.inspection).toMatchObject({
       incompatibleCheckpointCount: 0, eligibleCheckpointCount: 0, readyCheckpointCount: 0,
     });
-    expect(await retireSupersededLiveReserveCheckpoints(db, 3000)).toBe(0);
+    await expectRetired(db, 3000, 0);
   });
 
   it("retires five active incompatible frontiers before more than 25 older abandoned rows and records the deterministic superseder", async () => {
@@ -471,7 +485,7 @@ describe("scheduled recovery checkpoint", () => {
       SELECT schedule_key, slot_started_at, job, 3, 3, 'newest-attempt', queue_hash,
         'completed', items_done, items_total, created_at, updated_at, completed_at
       FROM worker_scheduled_checkpoints WHERE slot_started_at = 4000`).run();
-    expect(await retireSupersededLiveReserveCheckpoints(db, 5000)).toBe(25);
+    await expectRetired(db, 5000, 25);
     const active = sqlite.prepare("SELECT state, superseded_by_json FROM worker_scheduled_checkpoints WHERE queue_hash = 'obsolete' AND slot_started_at >= 2000").all();
     expect(active).toHaveLength(5);
     for (const row of active) {
@@ -481,19 +495,13 @@ describe("scheduled recovery checkpoint", () => {
         attemptNo: 3, executionGeneration: 3, invocationId: "newest-attempt", queueHash: LIVE_RESERVE_QUEUE_HASH,
       });
     }
-    expect(await retireSupersededLiveReserveCheckpoints(db, 5000)).toBe(10);
-    expect(await retireSupersededLiveReserveCheckpoints(db, 5000)).toBe(0);
+    await expectRetired(db, 5000, 10);
+    await expectRetired(db, 5000, 0);
   });
 
   it("does not supersede against a changed identity between selection and the atomic retirement batch", async () => {
     const { sqlite, db } = harness();
-    const old = await seedCheckpointFrontier(db, { slotStartedAt: 1000, invocationId: "old", queueHash: "obsolete", nowSec: 1000 });
-    await markItemStarted(db, old, {
-      itemKey: "coin-a", domainAttemptId: "pending", itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
-    });
-    seedPendingAttempt(sqlite, "pending");
-    await seedCheckpointFrontier(db, { slotStartedAt: 2000, invocationId: "superseder", nowSec: 2000 });
-    completeCohort(sqlite, 2000, 2100);
+    await supersedeStartedItem(db, sqlite, "pending", "pending");
     seedFinishedSlot(sqlite, 2000, "producer", null, 2100);
     const racingDb = createSqliteD1(sqlite, { onRun: (sql) => {
       if (sql.includes("superseded_by_json = ?")) sqlite.prepare(
@@ -510,13 +518,7 @@ describe("scheduled recovery checkpoint", () => {
   it.each(["operator-without-slot", "wrong-hash", "incomplete", "active-heartbeat", "different-pending-attempt"])(
     "preserves supersession and domain authority at the %s boundary", async (boundary) => {
       const { sqlite, db } = harness();
-      const old = await seedCheckpointFrontier(db, { slotStartedAt: 1000, invocationId: "old", queueHash: "obsolete", nowSec: 1000 });
-      await markItemStarted(db, old, {
-        itemKey: "coin-a", domainAttemptId: "old-attempt", itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
-      });
-      seedPendingAttempt(sqlite, "new-attempt");
-      await seedCheckpointFrontier(db, { slotStartedAt: 2000, invocationId: "superseder", nowSec: 2000 });
-      completeCohort(sqlite, 2000, 2100);
+      await supersedeStartedItem(db, sqlite, "old-attempt", "new-attempt");
       if (boundary !== "operator-without-slot") seedFinishedSlot(sqlite, 2000, "producer", null, 2100);
       if (boundary === "wrong-hash") sqlite.prepare("UPDATE worker_scheduled_checkpoints SET queue_hash = 'other-obsolete' WHERE slot_started_at = 2000").run();
       if (boundary === "incomplete") sqlite.prepare("UPDATE worker_scheduled_checkpoints SET items_done = items_total - 1 WHERE slot_started_at = 2000").run();

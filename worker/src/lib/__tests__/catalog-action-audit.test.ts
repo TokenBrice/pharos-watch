@@ -80,24 +80,17 @@ describe("catalog action canonical audit", () => {
     expect(await response.json()).toMatchObject({ dryRun });
   });
 
-  it("audits a POST dry run with the handler's resolved mode", async () => {
+  it.each([
+    ["audits a POST dry run with the handler's resolved mode", () => request("/api/backfill-dews?repair=prune-history&dry-run=true", "dews-prune-dry-run"), "POST", "dry-run"],
+    ["keeps the GET preview inspect verdict when the handler returns a resolved dryRun flag", () => request("/api/backfill-dews?repair=prune-history&dry-run=true", "dews-prune-preview", { method: "GET" }), "GET", "inspect"],
+  ] as const)("%s", async (_title, makeRequest, method, mode) => {
     const { sqlite, audit } = openAudit();
     await audit(
-      request("/api/backfill-dews?repair=prune-history&dry-run=true", "dews-prune-dry-run"),
+      makeRequest(),
       Response.json({ repair: "prune-history", dryRun: true }),
       endpoint("backfill-dews"),
     );
-    expect(JSON.parse(rows(sqlite)[0]!.details_json!)).toMatchObject({ method: "POST", mode: "dry-run" });
-  });
-
-  it("keeps the GET preview inspect verdict when the handler returns a resolved dryRun flag", async () => {
-    const { sqlite, audit } = openAudit();
-    await audit(
-      request("/api/backfill-dews?repair=prune-history&dry-run=true", "dews-prune-preview", { method: "GET" }),
-      Response.json({ repair: "prune-history", dryRun: true }),
-      endpoint("backfill-dews"),
-    );
-    expect(JSON.parse(rows(sqlite)[0]!.details_json!)).toMatchObject({ method: "GET", mode: "inspect" });
+    expect(JSON.parse(rows(sqlite)[0]!.details_json!)).toMatchObject({ method, mode });
   });
 
   it("persists a later same-key success over an earlier headerless failure", async () => {

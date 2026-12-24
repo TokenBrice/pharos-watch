@@ -11,6 +11,8 @@ import {
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { scoreToGrade } from "@shared/types/safety-score-v9-grade";
 
+const buildPreview = (rows: PreviewTestRow[]) => buildSafetyScoresPreview(makePreviewDataset(rows), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC);
+
 describe("toSnapshotSafetyAssessment", () => {
   it("maps rated grades to the shared risk buckets", () => {
     expect(toSnapshotSafetyAssessment("A+", 95)).toEqual({ grade: "A+", score: 95, bucket: "safe" });
@@ -269,7 +271,7 @@ describe("buildSafetyScoresPreview", () => {
       ratedRow("asset-a", 80, "A-"),
       ratedRow("asset-c", 70, "B"),
     ];
-    const preview = buildSafetyScoresPreview(makePreviewDataset(rows), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC)!;
+    const preview = buildPreview(rows)!;
     expect(preview.rows.map((row) => row.id)).toEqual(["asset-a", "asset-b", "asset-c"]);
   });
 
@@ -279,7 +281,7 @@ describe("buildSafetyScoresPreview", () => {
       { stablecoinId: "asset-b", safetyScore: null, safetyGrade: "NR", ratingStatus: "not-rated" as const },
       { stablecoinId: "asset-c", safetyScore: null, safetyGrade: null, ratingStatus: "pipeline-gap" as const },
     ];
-    const preview = buildSafetyScoresPreview(makePreviewDataset(rows), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC)!;
+    const preview = buildPreview(rows)!;
     expect(preview.rows).toEqual([expect.objectContaining({ id: "asset-a", score: 0, grade: "F" })]);
     expect(preview.eligibleRatedCount).toBe(1);
     expect(preview.publicationCompleteness).toMatchObject({ ratedCount: 1, notRatedCount: 1, pipelineGapCount: 1 });
@@ -292,7 +294,7 @@ describe("buildSafetyScoresPreview", () => {
       ratedRow("asset-b", 83, "B+"),
       ratedRow("asset-c", 82, "A-"),
     ];
-    const preview = buildSafetyScoresPreview(makePreviewDataset(rows), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC)!;
+    const preview = buildPreview(rows)!;
     expect(preview.rows.map((row) => row.id)).toEqual(["asset-a", "asset-c"]);
     expect(preview.eligibleRatedCount).toBe(2);
     expect(preview.publicationCompleteness.ratedCount).toBe(4);
@@ -317,7 +319,7 @@ describe("buildSafetyScoresPreview", () => {
         },
       }),
     ];
-    const preview = buildSafetyScoresPreview(makePreviewDataset(rows), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC)!;
+    const preview = buildPreview(rows)!;
     expect(preview.rows).toHaveLength(1);
     expect(preview.rows[0]).toMatchObject({ id: "asset-a", grade: "A-", gradeHoldRawGrade: "A" });
     expect(preview.eligibleRatedCount).toBe(1);
@@ -404,7 +406,7 @@ describe("buildSafetyScoresPreview", () => {
 
   it("returns null when no rated row belongs to the active registry", () => {
     const rows = [ratedRow("delisted-coin", 85, "A")];
-    expect(buildSafetyScoresPreview(makePreviewDataset(rows), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC)).toBeNull();
+    expect(buildPreview(rows)).toBeNull();
   });
 
   it("indexes the committed scores-latest mirror without requiring a display projection", () => {
@@ -422,7 +424,7 @@ describe("buildSafetyScoresPreview", () => {
     const score = 85;
     const rows = [ratedRow("asset-a", score, scoreToGrade(score))];
 
-    expect(buildSafetyScoresPreview(makePreviewDataset(rows), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC))
+    expect(buildPreview(rows))
       .toMatchObject({ eligibleRatedCount: 1, rows: [{ id: "asset-a" }] });
 
     // v2 adds the open-question counts; the Safety block this preview reads is

@@ -97,11 +97,11 @@ describe("self-describing freshness bands", () => {
 });
 
 describe("getLatestSuccessfulCronTimestampResult", () => {
-  it("returns ok when a successful cron run exists", async () => {
-    await expect(latestCron(mockD1([{ match: "as started_at FROM cron_runs", rows: [], first: { started_at: 1_700_000_000 } }]), "sync-yield-data")).resolves.toEqual({ timestamp: 1_700_000_000, status: "ok" });
-  });
-  it("returns missing when no successful cron run exists", async () => {
-    await expect(latestCron(mockD1([{ match: "as started_at FROM cron_runs", rows: [], first: { started_at: null } }]), "sync-yield-data")).resolves.toEqual({ timestamp: null, status: "missing" });
+  it.each([
+    ["returns ok when a successful cron run exists", 1_700_000_000, "ok"],
+    ["returns missing when no successful cron run exists", null, "missing"],
+  ] as const)("%s", async (_title, timestamp, status) => {
+    await expect(latestCron(mockD1([{ match: "as started_at FROM cron_runs", rows: [], first: { started_at: timestamp } }]), "sync-yield-data")).resolves.toEqual({ timestamp, status });
   });
   it("returns lookup_failed when the cron query throws", async () => {
     await expect(latestCron(mockD1([{ match: "as started_at FROM cron_runs", rows: [], throwError: new Error("boom") }]), "sync-yield-data")).resolves.toEqual({ timestamp: null, status: "lookup_failed" });
@@ -278,16 +278,14 @@ describe("buildCacheStatuses sentinel validation", () => {
     expect(db.getHistory().some((e) => e.sql.includes("FROM stress_signals"))).toBe(false);
   });
 
-  it("keeps yield-data healthy through one missed hourly publish (<= 2x availability budget)", async () => {
-    const db = mockD1([{ match: "cache WHERE key IN", rows: stdCaches(N, { yld: sentinelRow("yield-data", N - 1_800) }) }, { match: "GROUP BY job", rows: [{ job: "sync-yield-data", started_at: N - 1_800, degraded_runs_since_ok: 0 }] }]);
+  it.each([
+    ["keeps yield-data healthy through one missed hourly publish (<= 2x availability budget)", "healthy", 1_800, true, [{ job: "sync-yield-data", started_at: N - 1_800, degraded_runs_since_ok: 0 }]],
+    ["degrades yield-data past 3x its hourly budget while other caches stay fresh", "degraded", 22_000, false, []],
+    ["escalates the global floor to stale when yield-data blows past its override ceiling", "stale", 50_000, false, []],
+  ])("%s", async (_title, floor, ageSeconds, healthy, rows) => {
+    const db = mockD1([{ match: "cache WHERE key IN", rows: stdCaches(N, { yld: sentinelRow("yield-data", N - ageSeconds) }) }, { match: "GROUP BY job", rows }]);
     const { caches, statusFloor } = await buildStatuses(db, N);
-    expect(caches["yield-data"]).toMatchObject({ ageSeconds: 1_800, healthy: true }); expect(statusFloor).toBe("healthy");
-  });
-
-  it("degrades yield-data past 3x its hourly budget while other caches stay fresh", async () => {
-    const db = mockD1([{ match: "cache WHERE key IN", rows: stdCaches(N, { yld: sentinelRow("yield-data", N - 22_000) }) }, { match: "GROUP BY job", rows: [] }]);
-    const { caches, statusFloor } = await buildStatuses(db, N);
-    expect(caches["yield-data"]).toMatchObject({ ageSeconds: 22_000, healthy: false }); expect(statusFloor).toBe("degraded");
+    expect(caches["yield-data"]).toMatchObject({ ageSeconds, healthy }); expect(statusFloor).toBe(floor);
   });
 
   it("fails closed when DEWS publication evidence is missing even if cron history is fresh", async () => {
@@ -305,12 +303,6 @@ describe("buildCacheStatuses sentinel validation", () => {
     expect(caches["dex-liquidity"]).toMatchObject({ ageSeconds: 300, freshnessSource: "cron-fallback", warning: w });
     expect(diagnostics).toContainEqual({ key: "dex-liquidity", freshnessSource: "cron-fallback", warning: w, failureSource: "table-freshness" });
     expect(warnings).toContain(w);
-  });
-
-  it("escalates the global floor to stale when yield-data blows past its override ceiling", async () => {
-    const db = mockD1([{ match: "cache WHERE key IN", rows: stdCaches(N, { yld: sentinelRow("yield-data", N - 50_000) }) }, { match: "GROUP BY job", rows: [] }]);
-    const { caches, statusFloor } = await buildStatuses(db, N);
-    expect(caches["yield-data"]).toMatchObject({ ageSeconds: 50_000, healthy: false }); expect(statusFloor).toBe("stale");
   });
 
   it("publishes a degraded quality verdict when a sentinel-backed cache has no sentinel at all", async () => {

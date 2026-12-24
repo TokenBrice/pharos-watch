@@ -337,13 +337,16 @@ describe("Cloudflare account-state drift comparison", () => {
       .rejects.toThrow("Cloudflare Workflow lookup");
   });
 
-  it("propagates Workflow network failures instead of observing absence", async () => {
+  it.each([
+    ["propagates Workflow network failures instead of observing absence", "Workflow connection failed", workflowPath],
+    ["propagates lifecycle connection failures without observing no expiry", "Lifecycle connection failed", "/r2/buckets/pharos-social-previews/lifecycle"],
+  ] as const)("%s", async (_title, error, failingPath) => {
     const fetchMock = healthyFetch((path) => {
-      if (path.endsWith(workflowPath)) throw new Error("Workflow connection failed");
+      if (path.endsWith(failingPath)) throw new Error(error);
       return undefined;
     });
     await expect(fetchState(fetchMock))
-      .rejects.toThrow("Workflow connection failed");
+      .rejects.toThrow(error);
   });
 
   it("fetches live state with GET only and removes account IDs and secret values before comparison", async () => {
@@ -471,15 +474,6 @@ describe("Cloudflare account-state drift comparison", () => {
     const fetchMock = r2Lifecycle(() => new Response(body, { status }));
     await expect(fetchState(fetchMock))
       .rejects.toThrow("Cloudflare R2 bucket pharos-social-previews lifecycle lookup");
-  });
-
-  it("propagates lifecycle connection failures without observing no expiry", async () => {
-    const fetchMock = healthyFetch((path) => {
-      if (path.endsWith("/r2/buckets/pharos-social-previews/lifecycle")) throw new Error("Lifecycle connection failed");
-      return undefined;
-    });
-    await expect(fetchState(fetchMock))
-      .rejects.toThrow("Lifecycle connection failed");
   });
 
   it.each([

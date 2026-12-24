@@ -158,6 +158,10 @@ interface MockReserveProtocolOnchainOptions {
   abort?: { controller: AbortController; reason: Error };
 }
 
+const oneOneWords = () => encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [ONE, ONE]);
+
+const fetchDtf = () => fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal);
+
 function mockReserveProtocolOnchain(options: MockReserveProtocolOnchainOptions = {}): void {
   const {
     statusByAsset = new Map<string, bigint>(),
@@ -194,10 +198,10 @@ function mockReserveProtocolOnchain(options: MockReserveProtocolOnchainOptions =
       [`${ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(WCUSDCV3)}`]: encodeAddressResult(WCUSDCV3_ASSET),
       [`${ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(STATIC_AAVE_USDC)}`]: encodeAddressResult(STATIC_AAVE_USDC_ASSET),
       [`${ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(STEAK_USDC)}`]: encodeAddressResult(STEAK_USDC_ASSET),
-      [`${SUSDS_ASSET}:${PRICE_SELECTOR}`]: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [ONE, ONE]),
-      [`${WCUSDCV3_ASSET}:${PRICE_SELECTOR}`]: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [ONE, ONE]),
-      [`${STATIC_AAVE_USDC_ASSET}:${PRICE_SELECTOR}`]: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [ONE, ONE]),
-      [`${STEAK_USDC_ASSET}:${PRICE_SELECTOR}`]: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [ONE, ONE]),
+      [`${SUSDS_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
+      [`${WCUSDCV3_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
+      [`${STATIC_AAVE_USDC_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
+      [`${STEAK_USDC_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
       [`${SUSDS}:${ERC4626_ASSET_SELECTOR}`]: options.pluginPricesOnly ? null : encodeAddressResult(USDS),
       [`${STATIC_AAVE_USDC}:${ERC4626_ASSET_SELECTOR}`]: options.pluginPricesOnly ? null : encodeAddressResult(USDC),
       [`${STEAK_USDC}:${ERC4626_ASSET_SELECTOR}`]: options.pluginPricesOnly ? null : encodeAddressResult(USDC),
@@ -289,7 +293,7 @@ describe("reserve-protocol-dtf adapter", () => {
         ...Object.fromEntries(components.flatMap(([address, plugin]) => [
           [`${EUSD_ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(address)}`, encodeAddressResult(plugin)],
           [`${address}:${DECIMALS_SELECTOR}`, 18n],
-          [`${plugin}:${PRICE_SELECTOR}`, encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [ONE, ONE])],
+          [`${plugin}:${PRICE_SELECTOR}`, oneOneWords()],
           [`${plugin}:${COLLATERAL_STATUS_SELECTOR}`, 0n],
         ])),
       },
@@ -345,7 +349,7 @@ describe("reserve-protocol-dtf adapter", () => {
   it("caps the throttle by total supply at par share value", async () => {
     mockReserveProtocolOnchain({ redemptionAvailable: 120n * ONE, totalSupply: 80n * ONE });
 
-    const result = await fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal);
+    const result = await fetchDtf();
     expect(result.metadata?.observedBlock).toEqual({ chain: "ethereum", number: 12345, timestamp: 1776154391 });
     expect(activeNetwork.rpcCalls.filter((call) => call.method === "eth_call").every((call) => call.block === "0x3039")).toBe(true);
 
@@ -499,9 +503,9 @@ describe("reserve-protocol-dtf adapter", () => {
         [`${EUSD_ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(WCUSDCV3)}`]: encodeAddressResult(WCUSDCV3_ASSET),
         [`${EUSD_ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(WCUSDT_V3)}`]: encodeAddressResult(WCUSDT_V3_ASSET),
         [`${EUSD_ASSET_REGISTRY}:${TO_ASSET_SELECTOR}${encodeAddress(STATIC_AAVE_USDC)}`]: encodeAddressResult(STATIC_AAVE_USDC_ASSET),
-        [`${WCUSDCV3_ASSET}:${PRICE_SELECTOR}`]: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [ONE, ONE]),
-        [`${WCUSDT_V3_ASSET}:${PRICE_SELECTOR}`]: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [ONE, ONE]),
-        [`${STATIC_AAVE_USDC_ASSET}:${PRICE_SELECTOR}`]: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [ONE, ONE]),
+        [`${WCUSDCV3_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
+        [`${WCUSDT_V3_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
+        [`${STATIC_AAVE_USDC_ASSET}:${PRICE_SELECTOR}`]: oneOneWords(),
         [`${STATIC_AAVE_USDC}:${ERC4626_ASSET_SELECTOR}`]: encodeAddressResult(USDC),
         [`${WCUSDCV3}:${UNDERLYING_COMET_SELECTOR}`]: encodeAddressResult(COMET_USDC),
         [`${WCUSDT_V3}:${UNDERLYING_COMET_SELECTOR}`]: encodeAddressResult(COMET_USDT),
@@ -576,7 +580,7 @@ describe("reserve-protocol-dtf adapter", () => {
   it("publishes degraded route evidence when the redemption throttle is exhausted", async () => {
     mockReserveProtocolOnchain({ redemptionAvailable: 0n });
 
-    const result = await fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal);
+    const result = await fetchDtf();
 
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 0,
@@ -591,7 +595,7 @@ describe("reserve-protocol-dtf adapter", () => {
   it("degrades redemption telemetry when the basket is not sound", async () => {
     mockReserveProtocolOnchain({ fullyCollateralized: false, basketStatus: 1n });
 
-    const result = await fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal);
+    const result = await fetchDtf();
 
     expect(result.metadata?.redemption).toMatchObject({
       capacityRatioOfSupply: 0.4,
@@ -610,7 +614,7 @@ describe("reserve-protocol-dtf adapter", () => {
   ])("withholds redemption telemetry when %s fails", async (_label, options) => {
     mockReserveProtocolOnchain(options);
 
-    const result = await fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal);
+    const result = await fetchDtf();
 
     expect(result.slices).toHaveLength(4);
     expect(result.metadata?.redemption).toBeUndefined();
@@ -619,7 +623,7 @@ describe("reserve-protocol-dtf adapter", () => {
 
   it.each([null, `0x${"ab".repeat(33)}`])("degrades an unavailable or malformed plugin status (%s)", async (unavailableStatus) => {
     mockReserveProtocolOnchain({ unavailableStatus });
-    const result = await fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal);
+    const result = await fetchDtf();
     expect(result.slices).toHaveLength(4);
     expectAdapterWarning(result, "reserve-protocol-dtf-collateral-status-unavailable", "degraded");
     const now = 1776154391;
@@ -642,7 +646,7 @@ describe("reserve-protocol-dtf adapter", () => {
   it("keeps IFFY collateral published with a degraded status warning", async () => {
     mockReserveProtocolOnchain({ statusByAsset: new Map([[SUSDS_ASSET, 1n]]) });
 
-    const result = await fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal);
+    const result = await fetchDtf();
 
     expect(result.slices).toEqual([
       expectedSlice(`reserve-protocol-dtf:${SUSDS.toLowerCase()}`, "Savings USDS", 25, "low", "susds-sky", "collateral"),
@@ -671,7 +675,7 @@ describe("reserve-protocol-dtf adapter", () => {
   it("rejects DISABLED collateral status instead of publishing a stale basket", async () => {
     mockReserveProtocolOnchain({ statusByAsset: new Map([[SUSDS_ASSET, 2n]]) });
 
-    await expect(fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal)).rejects.toThrow(
+    await expect(fetchDtf()).rejects.toThrow(
       /collateral status is DISABLED \(2\)/,
     );
   });

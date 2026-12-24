@@ -93,6 +93,8 @@ const DEPENDENCY_EDGES: ReportCardsV9DependencyEdge[] = [
 beforeAll(installSvgCoordinateShim);
 
 
+const graphElement = () => <ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />;
+
 describe("ContagionGraph", () => {
   it("resolves SVG logos by their rendered diameter instead of loading every original", () => {
     const src = "/logos/cg-onyc.png";
@@ -120,7 +122,7 @@ describe("ContagionGraph", () => {
       settle = complete;
       return () => {};
     });
-    const { container } = render(<ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />);
+    const { container } = render(graphElement());
     const node = container.querySelector('[data-node-id="usde-ethena"]')!;
     const circle = node.querySelector("circle")!;
     const svg = node.closest("svg")!;
@@ -153,7 +155,7 @@ describe("ContagionGraph", () => {
   });
 
   it("keeps layout and pins through filters and a market-cap rank refresh", () => {
-    const { container, rerender } = render(<ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />);
+    const { container, rerender } = render(graphElement());
     const initialRuns = vi.mocked(runSimulationInChunks).mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Wrapper" }));
     fireEvent.click(screen.getByRole("button", { name: "Selected neighborhood" }));
@@ -248,7 +250,7 @@ describe("ContagionGraph", () => {
   });
 
   it("mounts one live graph in fullscreen and restores the opener on close", async () => {
-    render(<ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />);
+    render(graphElement());
     fireEvent.click(screen.getByRole("button", { name: "Fullscreen graph" }));
     expect(document.querySelectorAll('[role="figure"]')).toHaveLength(1);
     expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(2);
@@ -262,7 +264,7 @@ describe("ContagionGraph", () => {
   });
 
   it("closes fullscreen when the viewport enters desktop", async () => {
-    render(<ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />);
+    render(graphElement());
     fireEvent.click(screen.getByRole("button", { name: "Fullscreen graph" }));
     desktop = true;
     act(() => mediaListener?.());
@@ -349,7 +351,7 @@ describe("ContagionGraph", () => {
   });
 
   it("supports keyboard neighborhood focus and directional node navigation", () => {
-    render(<ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />);
+    render(graphElement());
 
     fireEvent.click(screen.getByRole("button", { name: "Selected neighborhood" }));
 
@@ -366,7 +368,7 @@ describe("ContagionGraph", () => {
 
   it("does not retarget the selected neighborhood on the click emitted after a drag", () => {
     const { container } = render(
-      <ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />,
+      graphElement(),
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Selected neighborhood" }));
@@ -388,7 +390,7 @@ describe("ContagionGraph", () => {
   });
 
   it("uses the trace picker to open a selected neighborhood", () => {
-    render(<ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />);
+    render(graphElement());
 
     const nodePicker = getTraceCoinPicker();
     fireEvent.change(nodePicker, { target: { value: "usdc-circle" } });
@@ -398,7 +400,7 @@ describe("ContagionGraph", () => {
   });
 
   it("filters visible edges by relationship", () => {
-    render(<ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />);
+    render(graphElement());
 
     fireEvent.click(screen.getByRole("button", { name: "Wrapper" }));
 
@@ -407,7 +409,7 @@ describe("ContagionGraph", () => {
 
   it("double-clicking a pinned node unpins it", () => {
     const { container } = render(
-      <ContagionGraph cards={CARDS} dependencyEdges={DEPENDENCY_EDGES} mcapMap={MCAP_MAP} />,
+      graphElement(),
     );
 
     const usdeNode = within(screen.getByRole("figure")).getByRole("button", { name: /USDe/i });

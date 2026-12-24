@@ -391,24 +391,9 @@ describe("handleSnapshotDay", () => {
     await expect(response.text()).resolves.toBe(JSON.stringify(envelope));
   });
 
-  it("rejects a malformed versioned envelope through the corrupt-payload path", async () => {
-    const row = await buildSnapshotRow({
-      ...SAMPLE_ENVELOPE,
-      version: 2,
-      generatedAt: "not-a-timestamp",
-    } as unknown as SnapshotEnvelope);
-    const db = snapshotRowDb(row);
-
-    const response = await handleSnapshotDay(db, ISO_DATE);
-
-    expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "Snapshot payload corrupted",
-    });
-  });
-
-  it("rejects an identified snapshot whose completeness does not match its cards", async () => {
-    const row = await buildSnapshotRow({
+  it.each([
+    ["rejects a malformed versioned envelope through the corrupt-payload path", { ...SAMPLE_ENVELOPE, version: 2, generatedAt: "not-a-timestamp" } as unknown as SnapshotEnvelope, "Snapshot payload corrupted"],
+    ["rejects an identified snapshot whose completeness does not match its cards", {
       ...SAMPLE_ENVELOPE,
       reportCards: {
         ...SAMPLE_ENVELOPE.reportCards,
@@ -419,13 +404,16 @@ describe("handleSnapshotDay", () => {
           notRatedIds: [],
         },
       },
-    });
+    }, "Snapshot safety identity corrupted"],
+  ] as const)("%s", async (_title, envelope, error) => {
+    const row = await buildSnapshotRow(envelope);
     const db = snapshotRowDb(row);
 
     const response = await handleSnapshotDay(db, ISO_DATE);
+
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toMatchObject({
-      error: "Snapshot safety identity corrupted",
+      error,
     });
   });
 

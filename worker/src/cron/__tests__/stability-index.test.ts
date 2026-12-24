@@ -243,6 +243,12 @@ function persistedSampleCount(db: TestDb): number {
   return Number(row.count);
 }
 
+async function computeStatus(db: TestDb, status: string) {
+  const result = await computeAndStoreStabilityIndex(db);
+  expect(result.status).toBe(status);
+  return result;
+}
+
 describe("computeAndStoreStabilityIndex", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -321,8 +327,7 @@ describe("computeAndStoreStabilityIndex", () => {
       value: 0.98, observedAt: now - 60, source: "coingecko", derivation: { kind: "traded-pair" },
     });
     expect(retained.updated_at).toBe(now - 60);
-    const result = await computeAndStoreStabilityIndex(db);
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     expect(result.itemCount).toBe(1);
     expect(metadataOf(result).reason).toBe("psi-sample-published");
     expect(readInsertedInputSnapshot(db).contributors).toEqual([expect.objectContaining({ id: CNGN_ID, bps: -200 })]);
@@ -358,8 +363,7 @@ describe("computeAndStoreStabilityIndex", () => {
           observedAt,
         );
       }
-      const result = await computeAndStoreStabilityIndex(db);
-      expect(result.status).toBe("ok");
+      const result = await computeStatus(db, "ok");
       const snapshot = readInsertedInputSnapshot(db);
       if (kind === "legacy") {
         expect(snapshot.contributors).toEqual([expect.objectContaining({ id: CNGN_ID, bps: -200 })]);
@@ -439,9 +443,7 @@ describe("computeAndStoreStabilityIndex", () => {
     const db = makeDb();
     db.sqlite.exec("DELETE FROM stress_signal_publication_rows");
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     expect(result.itemCount).toBe(0);
     const metadata = metadataOf(result);
     expect(metadata.fallbackMode).toBe("dews-unavailable");
@@ -459,9 +461,7 @@ describe("computeAndStoreStabilityIndex", () => {
       dewsRows: [{ stablecoin_id: "usdt-tether", score: 72, band: "WARNING", computed_at: staleComputedAt }],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     const metadata = metadataOf(result);
     expect(metadata.fallbackMode).toBe("dews-unavailable");
     expect(metadata.dewsUnavailable).toBe(true);
@@ -491,9 +491,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     expect(result.itemCount).toBe(0);
     const metadata = metadataOf(result);
     expect(metadata.fallbackMode).toBe("dews-unavailable");
@@ -537,9 +535,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     const metadata = metadataOf(result);
     expect(metadata.dewsRowsRead).toBe(1);
     expect(metadata.dewsLatestComputedAt).toBe(publishedAt);
@@ -558,9 +554,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     const metadata = metadataOf(result);
     expect(metadata.dewsRowsRead).toBe(1);
     expect(metadata.dewsLatestComputedAt).toBe(publishedAt);
@@ -576,9 +570,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     const metadata = metadataOf(result);
     expect(metadata.dewsRowsRead).toBe(1);
     expect(metadata.dewsStressBreadth).toBe(0);
@@ -693,9 +685,7 @@ describe("computeAndStoreStabilityIndex", () => {
   it("fails closed when the active depeg query is unavailable", async () => {
     const db = makeDb({ depegQueryFails: true });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     const metadata = metadataOf(result);
     expect(metadata.fallbackMode).toBe("depeg-events-unavailable");
     expect(metadata.depegEventsUnavailable).toBe(true);
@@ -706,9 +696,7 @@ describe("computeAndStoreStabilityIndex", () => {
   it("excludes active depegs from an accepted DEWS generation", async () => {
     const db = makeDb({ dewsUnavailable: false });
 
-    const result = await computeAndStoreStabilityIndex(db);
-
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     const metadata = metadataOf(result);
     expect(metadata.dewsUnavailable).toBe(false);
     expect(metadata.dewsStressBreadth).toBe(0);
@@ -923,8 +911,7 @@ describe("computeAndStoreStabilityIndex", () => {
       { supplyObservedAt: undefined }, { valuationObservedAtSec: now - 86400 },
       { valuationPriceUsd: null, valuationObservedAtSec: null }]) {
       vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([{ ...asset, ...overrides }], now));
-      const result = await computeAndStoreStabilityIndex(db);
-      expect(result.status).toBe("degraded");
+      const result = await computeStatus(db, "degraded");
       expect(metadataOf(result)).toMatchObject({ reason: "trend-inputs-unavailable", trendUnavailableIds: ["eurc-circle"] });
     }
     vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([{ ...asset, supplyChangeBaselines: { day: week } }], now));
@@ -1218,8 +1205,7 @@ describe("computeAndStoreStabilityIndex", () => {
         stablecoin_id, score: 72, band: "WARNING", computed_at: now - 300,
       })),
     });
-    const result = await computeAndStoreStabilityIndex(db);
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     expect(readInsertedInputSnapshot(db)).toMatchObject({
       totalMcapUsd: 100_000_000,
       dewsStressBreadth: 0,
@@ -1245,8 +1231,7 @@ describe("computeAndStoreStabilityIndex", () => {
         id: "usdc-circle", circulating: { peggedUSD: 900_000_000 }, circulatingPrevWeek,
       })]));
       const db = makeDb();
-      const result = await computeAndStoreStabilityIndex(db);
-      expect(result.status).toBe("ok");
+      await computeStatus(db, "ok");
       expect(readInsertedInputSnapshot(db)).toMatchObject({
         totalMcapUsd: 1_000_000_000,
         mcap7dChangePct: ((100_000_000 - 98_000_000) / 98_000_000) * 100,
@@ -1262,8 +1247,7 @@ describe("computeAndStoreStabilityIndex", () => {
       const priorSnapshot = readInsertedInputSnapshot(db);
       vi.advanceTimersByTime(1_800_000);
       vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset({ circulatingPrevWeek })]));
-      const result = await computeAndStoreStabilityIndex(db);
-      expect(result.status).toBe("degraded");
+      const result = await computeStatus(db, "degraded");
       expect(result.itemCount).toBe(0);
       expect(metadataOf(result)).toMatchObject({
         reason: "trend-inputs-unavailable", mcap7dChangePct: null, preservedCurrentSample: true,
@@ -1279,8 +1263,7 @@ describe("computeAndStoreStabilityIndex", () => {
       makeStabilityAsset({ id: "usdc-circle", circulating: { peggedUSD: amount } }),
     ]));
     const db = makeDb();
-    const result = await computeAndStoreStabilityIndex(db);
-    expect(result.status).toBe("degraded");
+    const result = await computeStatus(db, "degraded");
     expect(metadataOf(result).reason).toBe("insufficient-market-cap");
     expect(persistedSampleCount(db)).toBe(0);
   });
@@ -1298,8 +1281,7 @@ describe("computeAndStoreStabilityIndex", () => {
       }),
     ], now));
     const db = makeDb({ depegRows: [] });
-    const result = await computeAndStoreStabilityIndex(db);
-    expect(result.status).toBe("ok");
+    const result = await computeStatus(db, "ok");
     expect(metadataOf(result).trendUnavailableIds).toEqual([]);
   });
 

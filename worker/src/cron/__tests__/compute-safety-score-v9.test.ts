@@ -199,8 +199,13 @@ describe("computeSafetyScoreV9", () => {
     expect(mocks.loadEvidenceJournalById).not.toHaveBeenCalled();
   });
 
-  it("publishes a capture newer than accepted health", async () => {
-    mocks.loadPublicationHealth.mockResolvedValue(health("current", "prior-generation", fixedInput.clockSec - 1));
+  it.each([
+    ["publishes a capture newer than accepted health", () => health("current", "prior-generation", fixedInput.clockSec - 1)],
+    ["does not treat a held attempt clock as capture acceptance", () => health("held", "prior-generation", fixedInput.clockSec - 3_600, fixedInput.clockSec + 1, {
+      heldSinceSec: fixedInput.clockSec + 1, reasons: [{ code: "dex-stale" }],
+    })],
+  ] as const)("%s", async (_title, publicationHealth) => {
+    mocks.loadPublicationHealth.mockResolvedValue(publicationHealth());
     mockPublishedPreparation();
     const result = await runCompute();
     expect(result.status).toBe("ok");
@@ -214,16 +219,6 @@ describe("computeSafetyScoreV9", () => {
     expect(mocks.runPublication).toHaveBeenCalledOnce();
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "v9-publication-failed:fixture" });
-  });
-
-  it("does not treat a held attempt clock as capture acceptance", async () => {
-    mocks.loadPublicationHealth.mockResolvedValue(health("held", "prior-generation", fixedInput.clockSec - 3_600, fixedInput.clockSec + 1, {
-      heldSinceSec: fixedInput.clockSec + 1, reasons: [{ code: "dex-stale" }],
-    }));
-    mockPublishedPreparation();
-    const result = await runCompute();
-    expect(result.status).toBe("ok");
-    expect(mocks.runPublication).toHaveBeenCalledOnce();
   });
 
   it.each([22, 52])("never retries materialization before ordinary :%s compute", async minute => {

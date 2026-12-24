@@ -129,14 +129,19 @@ describe("runDataInvariantCanary", () => {
     }
   });
 
-  it("accepts a complete clean cohort", async () => {
-    runAndPersistCanaryChecks.mockResolvedValueOnce({
-      ...cleanSummary,
-      results: ACTIVE_CANARY_CHECK_IDS.map(completedCheck),
-    });
-    const result = await runDataInvariantCanary(mockD1(), { mode: "status" });
-    expect(result.status).toBe("ok");
-    expect(JSON.parse(result.metadata!)).toMatchObject({ observedStatus: "ok", missingCheckIds: [] });
+  it.each([
+    ["accepts a complete clean cohort", () => ({ ...cleanSummary, results: ACTIVE_CANARY_CHECK_IDS.map(completedCheck) }), () => ({ observedStatus: "ok", missingCheckIds: [] }), "ok", "status"],
+    ["publishes completed severe findings as quality without claiming observer failure", () => completedErrorSummary(), () => ({
+      outputPublishedAt: 1_775_900_000, failedCount: 0,
+      quality: { reason: "canary-error", errorCount: 1 },
+      checks: [expect.objectContaining({ status: "error", severity: "error", executionStatus: "completed" }), ...ACTIVE_CANARY_CHECK_IDS.slice(1).map(() => expect.anything())],
+    }), "ok", "status"],
+    ["names the completed finding when alert mode escalates it to error", () => completedErrorSummary(), () => ({ reason: "canary-error", failedCount: 0 }), "error", "alert"],
+  ] as const)("%s", async (_title, summary, expected, status, mode) => {
+    runAndPersistCanaryChecks.mockResolvedValueOnce(summary());
+    const result = await runDataInvariantCanary(mockD1(), { mode });
+    expect(result.status).toBe(status);
+    expect(JSON.parse(result.metadata!)).toMatchObject(expected());
   });
 
   it.each(["shadow", "status", "alert"])("keeps completed informational skips neutral in %s mode", async (mode) => {
@@ -201,24 +206,6 @@ describe("runDataInvariantCanary", () => {
       })),
     });
     expect((await runDataInvariantCanary(mockD1(), { mode: "alert" })).status).toBe("error");
-  });
-
-  it("publishes completed severe findings as quality without claiming observer failure", async () => {
-    runAndPersistCanaryChecks.mockResolvedValueOnce(completedErrorSummary());
-    const result = await runDataInvariantCanary(mockD1(), { mode: "status" });
-    expect(result.status).toBe("ok");
-    expect(JSON.parse(result.metadata!)).toMatchObject({
-      outputPublishedAt: 1_775_900_000, failedCount: 0,
-      quality: { reason: "canary-error", errorCount: 1 },
-      checks: [expect.objectContaining({ status: "error", severity: "error", executionStatus: "completed" }), ...ACTIVE_CANARY_CHECK_IDS.slice(1).map(() => expect.anything())],
-    });
-  });
-
-  it("names the completed finding when alert mode escalates it to error", async () => {
-    runAndPersistCanaryChecks.mockResolvedValueOnce(completedErrorSummary());
-    const result = await runDataInvariantCanary(mockD1(), { mode: "alert" });
-    expect(result.status).toBe("error");
-    expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "canary-error", failedCount: 0 });
   });
 
   it("reports persistence rejection according to operational mode", async () => {

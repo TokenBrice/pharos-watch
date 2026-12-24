@@ -7,22 +7,12 @@ describe("isSuccessfulOutcome", () => {
     expect(isSuccessfulOutcome(outcome)).toBe(true);
   });
 
-  it("returns true for no-data outcomes (transport ok, zero matches)", () => {
-    const outcome: FetcherOutcome<number> = { kind: "no-data", value: 0 };
-    expect(isSuccessfulOutcome(outcome)).toBe(true);
-  });
-
-  it("returns true for blocked outcomes (provider block, no contribution)", () => {
-    const outcome: FetcherOutcome<number> = { kind: "blocked", value: 0 };
-    expect(isSuccessfulOutcome(outcome)).toBe(true);
-  });
-
-  it("returns false for upstream-error outcomes", () => {
-    const outcome: FetcherOutcome<number> = {
-      kind: "upstream-error",
-      value: 0,
-      reason: "connection refused",
-    };
-    expect(isSuccessfulOutcome(outcome)).toBe(false);
+  it.each([
+    ["returns true for no-data outcomes (transport ok, zero matches)", true, { kind: "no-data", value: 0 }],
+    ["returns true for blocked outcomes (provider block, no contribution)", true, { kind: "blocked", value: 0 }],
+    ["returns false for upstream-error outcomes", false, { kind: "upstream-error", value: 0, reason: "connection refused" }],
+  ] as const)("%s", (_title, expected, result) => {
+    const outcome: FetcherOutcome<number> = result;
+    expect(isSuccessfulOutcome(outcome)).toBe(expected);
   });
 });

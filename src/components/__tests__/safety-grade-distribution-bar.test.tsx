@@ -154,19 +154,14 @@ describe("CoverageLensSummary", () => {
     expect(summary).not.toContain("known market cap");
   });
 
-  it("never rounds a nonzero share down to 0%", () => {
-    const rows = [row("big", 60_000_000_000), row("tiny", 1_000_000)];
-    render(<CoverageLensSummary rows={rows} filteredRows={[rows[1]]} search="tiny" filter="all" />);
+  it.each([
+    ["never rounds a nonzero share down to 0%", "<1%", "0%", 60_000_000_000, "tiny", 1],
+    ["never rounds a partial universe up to 100%", ">99%", "100%", 299_999_000_000, "big", 0],
+  ] as const)("%s", (_title, shown, hidden, bigSupply, search, rowIndex) => {
+    const rows = [row("big", bigSupply), row("tiny", 1_000_000)];
+    render(<CoverageLensSummary rows={rows} filteredRows={[rows[rowIndex]]} search={search} filter="all" />);
     const share = screen.getByText(/of active market cap/).textContent ?? "";
-    expect(share).toContain("<1%");
-    expect(share).not.toContain("0%");
-  });
-
-  it("never rounds a partial universe up to 100%", () => {
-    const rows = [row("big", 299_999_000_000), row("tiny", 1_000_000)];
-    render(<CoverageLensSummary rows={rows} filteredRows={[rows[0]]} search="big" filter="all" />);
-    const share = screen.getByText(/of active market cap/).textContent ?? "";
-    expect(share).toContain(">99%");
-    expect(share).not.toContain("100%");
+    expect(share).toContain(shown);
+    expect(share).not.toContain(hidden);
   });
 });

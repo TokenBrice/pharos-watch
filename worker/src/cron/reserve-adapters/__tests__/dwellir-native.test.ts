@@ -442,18 +442,12 @@ describe("createKoiosReader tip pinning", () => {
     });
   });
 
-  it("rejects a tip older than the twenty-minute freshness window", async () => {
+  it.each([
+    ["rejects a tip older than the twenty-minute freshness window", TIP.block_time - 1_300],
+    ["rejects a tip beyond the two-minute future skew", TIP.block_time + 200],
+  ] as const)("%s", async (_title, block_time) => {
     const network = installAdapterNetwork({
-      json: { [`${BASE}/tip`]: [{ ...TIP, block_time: TIP.block_time - 1_300 }] },
-    });
-    await expect(koiosReader(network)).rejects.toThrow(
-      /stale or future-dated/,
-    );
-  });
-
-  it("rejects a tip beyond the two-minute future skew", async () => {
-    const network = installAdapterNetwork({
-      json: { [`${BASE}/tip`]: [{ ...TIP, block_time: TIP.block_time + 200 }] },
+      json: { [`${BASE}/tip`]: [{ ...TIP, block_time }] },
     });
     await expect(koiosReader(network)).rejects.toThrow(
       /stale or future-dated/,
@@ -548,37 +542,18 @@ describe("createKoiosReader echo validation", () => {
     await expect(reader.addressInfo([KOIOS_ADDRESS, other])).rejects.toThrow(/returned 1 of 2 requested addresses/);
   });
 
-  it("rejects an asset row for a unit that was not requested", async () => {
+  it.each([
+    ["rejects an asset row for a unit that was not requested", /unrequested unit/, [[POLICY_ID, ASSET_NAME]], () => [assetRow({ asset_name: "deadbeef" })]],
+    ["rejects duplicate asset rows", /duplicate rows/, [[POLICY_ID, ASSET_NAME]], () => [assetRow(), assetRow()]],
+    ["rejects an asset response that omits a requested unit", /returned 1 of 2 requested units/, [[POLICY_ID, ASSET_NAME], [POLICY_ID, "5368656e4d6963726f555344"]], () => [assetRow()]],
+  ])("%s", async (_title, error, units, rows) => {
     const network = installAdapterNetwork({
       json: {
         [`${BASE}/tip`]: [TIP],
-        [`${BASE}/asset_info`]: [assetRow({ asset_name: "deadbeef" })],
+        [`${BASE}/asset_info`]: rows(),
       },
     });
     const reader = await koiosReader(network);
-    await expect(reader.assetInfo([[POLICY_ID, ASSET_NAME]])).rejects.toThrow(/unrequested unit/);
-  });
-
-  it("rejects duplicate asset rows", async () => {
-    const network = installAdapterNetwork({
-      json: {
-        [`${BASE}/tip`]: [TIP],
-        [`${BASE}/asset_info`]: [assetRow(), assetRow()],
-      },
-    });
-    const reader = await koiosReader(network);
-    await expect(reader.assetInfo([[POLICY_ID, ASSET_NAME]])).rejects.toThrow(/duplicate rows/);
-  });
-
-  it("rejects an asset response that omits a requested unit", async () => {
-    const network = installAdapterNetwork({
-      json: {
-        [`${BASE}/tip`]: [TIP],
-        [`${BASE}/asset_info`]: [assetRow()],
-      },
-    });
-    const reader = await koiosReader(network);
-    await expect(reader.assetInfo([[POLICY_ID, ASSET_NAME], [POLICY_ID, "5368656e4d6963726f555344"]]))
-      .rejects.toThrow(/returned 1 of 2 requested units/);
+    await expect(reader.assetInfo(units as Array<[string, string]>)).rejects.toThrow(error);
   });
 });

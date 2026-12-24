@@ -92,6 +92,8 @@ function runWorkflow(name: string, runnerTemp: string, env: Record<string, strin
   } finally { fds.forEach(closeSync); }
 }
 
+const expectHeadroom = (root: string, event: string, stdout: string) => expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: event })).toMatchObject({ status: 0, stdout });
+
 describe("sampled Worker memory correlation", () => {
   it.each(["internalError", "clientDisconnected"])("uses Adaptive kill authority despite Scheduled %s", async (status) => {
     const report = await capture([adaptive()], [{ ...scheduled, status }]);
@@ -450,16 +452,16 @@ describe("capacity headroom against platform limits", () => {
     report.window = { ...report.window, mode: "default" };
     await withReport(report, async (root) => {
       expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: action });
-      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "workflow_dispatch" })).toMatchObject({ status: 0, stdout: "report-only" });
+      expectHeadroom(root, "workflow_dispatch", "report-only");
       if (action === "no-mutation") {
         const malformed = JSON.parse(await readFile(join(root, "worker-memory/report.json"), "utf8"));
         delete malformed.capacity.warningCleared;
         await writeFile(join(root, "worker-memory/report.json"), JSON.stringify(malformed));
-        expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "unknown" });
+        expectHeadroom(root, "schedule", "unknown");
       }
       report.window = { ...report.window, mode: "explicit" };
       await writeWorkerMemoryReport(report, join(root, "worker-memory"));
-      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "report-only" });
+      expectHeadroom(root, "schedule", "report-only");
     });
   });
   it("closes a complete fresh sparse-sampled window with zero warn rows", async () => {
@@ -468,7 +470,7 @@ describe("capacity headroom against platform limits", () => {
     expect(report.capacity.reasons).toEqual(expect.arrayContaining(["insufficient-samples", "trigger-logs-absent"]));
     expect([...report.capacity.triggers, ...report.capacity.memory].some((row) => row.status === "warn")).toBe(false);
     for (const evidence of [{ collectionIncomplete: true, freshnessFailed: false }, { collectionIncomplete: false, freshnessFailed: true }]) expect(resolveCapacityIssueAction(report.capacity, evidence).issueAction).toBe("no-mutation");
-    await withReport(report, async (root) => expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "close" }));
+    await withReport(report, async (root) => expectHeadroom(root, "schedule", "close"));
   });
   it("keeps genuine telemetry errors and incomplete sources non-mutating", async () => {
     const failures = [
@@ -489,13 +491,13 @@ describe("capacity headroom against platform limits", () => {
     expect(partialDay.capacity).toMatchObject({ status: "unavailable", warningCleared: false, issueAction: "no-mutation" });
     expect(partialDay.capacity.memory.find((row) => row.workerRole === "heavy")).toMatchObject({ p99Bytes: 64 * 1048576, status: "unavailable", reason: "memory-p99-unavailable" });
     await withReport(await collect({ from: undefined, to: undefined, fetchImpl: failures[0]! }), async (root) => {
-      expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "no-mutation" });
+      expectHeadroom(root, "schedule", "no-mutation");
     });
   });
   it("keeps warn rows on the open-or-update path", async () => {
     const report = await capture([adaptive()]); report.window = { ...report.window, mode: "default" };
     expect(report.capacity).toMatchObject({ status: "warn", warningCleared: false, issueAction: "open-or-update" });
-    await withReport(report, async (root) => expect(runWorkflow("Capacity headroom", root, { EVENT_NAME: "schedule" })).toMatchObject({ status: 0, stdout: "open-or-update" }));
+    await withReport(report, async (root) => expectHeadroom(root, "schedule", "open-or-update"));
   });
 });
 

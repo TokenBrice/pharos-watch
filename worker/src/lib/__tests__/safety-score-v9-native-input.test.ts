@@ -55,6 +55,11 @@ function dexFixture(updatedAt = DEX_UPDATED_AT, dexLiqMap: NativeSafetyScoreV9In
   };
 }
 
+const dexInputFreshness = (redemptionStale: boolean) => ({
+  dexLiquidity: { updatedAt: DEX_UPDATED_AT, ageSeconds: CLOCK_SEC - DEX_UPDATED_AT, stale: false },
+  redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: redemptionStale },
+});
+
 function nativeDraft(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     schemaVersion: 4,
@@ -67,10 +72,7 @@ function nativeDraft(overrides: Record<string, unknown> = {}): Record<string, un
     updatedAt: CLOCK_SEC,
     liquidityStale: false,
     redemptionStale: true,
-    inputFreshness: {
-      dexLiquidity: { updatedAt: DEX_UPDATED_AT, ageSeconds: CLOCK_SEC - DEX_UPDATED_AT, stale: false },
-      redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true },
-    },
+    inputFreshness: dexInputFreshness(true),
     v9PublicationInputHealth: {
       dex: { state: "current", generationId: `dex-liquidity-${DEX_UPDATED_AT}`, updatedAtSec: DEX_UPDATED_AT },
       redemption: { state: "not-applicable", generationId: null, updatedAtSec: null },
@@ -450,10 +452,7 @@ describe("native Safety Score V9 input", () => {
       updatedAt: CLOCK_SEC,
       liquidityStale: false,
       redemptionStale: true,
-      inputFreshness: {
-        dexLiquidity: { updatedAt: DEX_UPDATED_AT, ageSeconds: CLOCK_SEC - DEX_UPDATED_AT, stale: false },
-        redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true },
-      },
+      inputFreshness: dexInputFreshness(true),
       pegDataById: {},
       activeDepegPeakBpsById: {},
       dexLiqMap: Object.fromEntries(
@@ -550,10 +549,7 @@ describe("native Safety Score V9 input", () => {
         normalizeNativeV9Input(
           nativeDraft({
             redemptionStale: false,
-            inputFreshness: {
-              dexLiquidity: { updatedAt: DEX_UPDATED_AT, ageSeconds: CLOCK_SEC - DEX_UPDATED_AT, stale: false },
-              redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: false },
-            },
+            inputFreshness: dexInputFreshness(false),
           }),
         ),
       ).toThrow(/no redemption rows but marks redemption freshness as current/);

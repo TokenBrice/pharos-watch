@@ -10,6 +10,7 @@ import {
   resolveV9ExitCapacityAtRequest,
   selectV9ExitStressRequest,
   type V9ExitEvaluationRoute,
+  type V9ExitEvaluationResult,
 } from "../safety-score-v9/exit";
 import {
   makeExitRoute,
@@ -108,6 +109,11 @@ function certificateRoute(options: {
       ...(options.physicalResourceKeys ? { physicalResourceKeys: options.physicalResourceKeys } : {}),
     }),
   };
+}
+
+function expectMissingRoute(result: V9ExitEvaluationResult) {
+  expect(result.reasons).toContain("missing-same-notional-route");
+  expect(result.reasons).not.toContain("no-viable-exit-path");
 }
 
 describe("typed Exit route identity", () => {
@@ -726,8 +732,7 @@ describe("reliable non-atomic redemption credit", () => {
       expect(result.score).toBe(50);
       expect(result.primaryRouteKey).toBeNull();
       expect(result.routes[0]).toMatchObject({ routeFamily, included: false, score: null, exclusionReason: "missing-same-notional-route" });
-      expect(result.reasons).toContain("missing-same-notional-route");
-      expect(result.reasons).not.toContain("no-viable-exit-path");
+      expectMissingRoute(result);
     },
   );
 
@@ -1060,8 +1065,7 @@ describe("cause-aware Exit and max-feasible portfolios", () => {
           limitedEvidenceCauses: baseline.limitedEvidenceCauses, primaryRouteKey: null, supportedComponentKeys: [],
         });
         expect(result.causeGapIds).toContain(missing.gap.gapId);
-        expect(result.reasons).toContain("missing-same-notional-route");
-        expect(result.reasons).not.toContain("no-viable-exit-path");
+        expectMissingRoute(result);
         expect(result.routes.find((t) => t.routeKey === tiny.routeKey)).toMatchObject({ score: 0, included: false, capacityPoint: { executableUsd } });
       }
       const exhausted = evalRoutes([tiny, route({ capacityCurve: tiny.capacityCurve })], { portfolioStatus: "reviewed-complete" });
@@ -1162,8 +1166,7 @@ describe("Exit exhaustion requires an exhaustive measurement", () => {
   it.each([0, 667.62])("does not infer exhaustion from a $%s exact lower bound", (executableUsd) => {
     const result = evaluateInventory([makeExitRoute({ coverageClass: "exact-lower-bound", capacityCurve: [point(executableUsd)] })]);
     expect(result.score).toBe(50);
-    expect(result.reasons).toContain("missing-same-notional-route");
-    expect(result.reasons).not.toContain("no-viable-exit-path");
+    expectMissingRoute(result);
     expect(result.routes[0]!.capsApplied).not.toContain("zero-executable-capacity");
   });
 
@@ -1171,8 +1174,7 @@ describe("Exit exhaustion requires an exhaustive measurement", () => {
     const result = evaluateInventory([makeExitRoute({ scoreEligible: false, evidenceKind: "documented-terms",
         observationConfidence: "low", modelConfidence: "low", capacityCurve: [point(0)] })]);
     expect(result.score).toBe(50);
-    expect(result.reasons).toContain("missing-same-notional-route");
-    expect(result.reasons).not.toContain("no-viable-exit-path");
+    expectMissingRoute(result);
   });
 
   it.each([0, 667.62])("keeps a $%s exact-complete measurement adverse", (executableUsd) => {
@@ -1239,8 +1241,7 @@ describe("Exit exhaustion requires an exhaustive measurement", () => {
   it("does not treat an unavailable execution certificate as measured absence", () => {
     const result = evaluateInventory([makeExitRoute({ executionModelId: "unreviewed-model" })]);
     expect(result.score).toBe(50);
-    expect(result.reasons).toContain("missing-same-notional-route");
-    expect(result.reasons).not.toContain("no-viable-exit-path");
+    expectMissingRoute(result);
   });
 
   it.each(["reviewed-complete", "incomplete"] as const)("distinguishes a proven-empty %s inventory from unavailable coverage", (portfolioStatus) => {

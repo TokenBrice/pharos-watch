@@ -34,6 +34,11 @@ function namedOverlay(assetId: string) {
   return MechanismReviewOverlaySchema.parse(raw);
 }
 
+const knownQuality = (quality: string) => ({
+  status: { observationState: "known" },
+  quality,
+});
+
 describe("Safety Score v9 production-shaped archetype fixtures", () => {
   it("admits the dated Chronicle BUIDL and STAC reviews as complete mechanism evidence", () => {
     const buidl = buildSafetyScoreV9MechanismReview(
@@ -103,22 +108,10 @@ describe("Safety Score v9 production-shaped archetype fixtures", () => {
     // redemption retain their previously reviewed qualities.
     expect(review).toMatchObject({
       archetype: "commodity-claim",
-      titleAndAllocation: {
-        status: { observationState: "known" },
-        quality: "limited",
-      },
-      custodyContinuity: {
-        status: { observationState: "known" },
-        quality: "weak",
-      },
-      assuranceAndReconciliation: {
-        status: { observationState: "known" },
-        quality: "adequate",
-      },
-      physicalRedemption: {
-        status: { observationState: "known" },
-        quality: "limited",
-      },
+      titleAndAllocation: knownQuality("limited"),
+      custodyContinuity: knownQuality("weak"),
+      assuranceAndReconciliation: knownQuality("adequate"),
+      physicalRedemption: knownQuality("limited"),
     });
   });
 
@@ -156,22 +149,10 @@ describe("Safety Score v9 production-shaped archetype fixtures", () => {
       exogenousBackingShare: 0.871,
       reflexiveBackingShare: 0.0,
       contractionCapacityRatio: 0.871,
-      contractionCapacity: {
-        status: { observationState: "known" },
-        quality: "adequate",
-      },
-      confidenceAndIncentives: {
-        status: { observationState: "known" },
-        quality: "limited",
-      },
-      oracleAndControlAssumptions: {
-        status: { observationState: "known" },
-        quality: "adequate",
-      },
-      emergencyRecovery: {
-        status: { observationState: "known" },
-        quality: "limited",
-      },
+      contractionCapacity: knownQuality("adequate"),
+      confidenceAndIncentives: knownQuality("limited"),
+      oracleAndControlAssumptions: knownQuality("adequate"),
+      emergencyRecovery: knownQuality("limited"),
       lossRecovery: {
         status: { observationState: "bounded-unknown" },
         quality: null,

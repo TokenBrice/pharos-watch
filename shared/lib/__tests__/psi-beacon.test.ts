@@ -432,24 +432,17 @@ describe("psi-view-model", () => {
   });
 
   describe("getPsiBandStreak", () => {
-    it("starts at today and counts consecutive completed days in the same band", () => {
+    it.each([
+      ["starts at today and counts consecutive completed days in the same band", 3, 77, "STEADY", 76],
+      ["stops when the first completed day changes band", 1, 74, "TREMOR", 73],
+    ] as const)("%s", (_title, expected, score, band, olderScore) => {
       const history = [
         { date: todayMidnight, score: 78, band: "STEADY" },
-        { date: yesterday, score: 77, band: "STEADY" },
-        { date: twoDaysAgo, score: 76, band: "STEADY" },
+        { date: yesterday, score, band },
+        { date: twoDaysAgo, score: olderScore, band },
       ];
 
-      expect(getPsiBandStreak(history, computedAt, "STEADY")).toBe(3);
-    });
-
-    it("stops when the first completed day changes band", () => {
-      const history = [
-        { date: todayMidnight, score: 78, band: "STEADY" },
-        { date: yesterday, score: 74, band: "TREMOR" },
-        { date: twoDaysAgo, score: 73, band: "TREMOR" },
-      ];
-
-      expect(getPsiBandStreak(history, computedAt, "STEADY")).toBe(1);
+      expect(getPsiBandStreak(history, computedAt, "STEADY")).toBe(expected);
     });
   });
 

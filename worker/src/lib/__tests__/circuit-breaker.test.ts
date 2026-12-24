@@ -246,22 +246,16 @@ describe("circuit-breaker", () => {
       expect(await shouldAttemptFetch(db, "unknown")).toBe(true);
     });
 
-    it("blocks fetch when circuit is open and probe interval not elapsed", async () => {
+    it.each([
+      ["blocks fetch when circuit is open and probe interval not elapsed", false, 100],
+      ["allows probe after 30 min (transitions open → half-open)", true, 1801],
+    ] as const)("%s", async (_title, allowed, ageSec) => {
       const now = Math.floor(Date.now() / 1000);
       const db = mockDbWithCircuit("src", makeRecord({
         state: "open",
-        openedAt: now - 100,
+        openedAt: now - ageSec,
       }));
-      expect(await shouldAttemptFetch(db, "src")).toBe(false);
-    });
-
-    it("allows probe after 30 min (transitions open → half-open)", async () => {
-      const now = Math.floor(Date.now() / 1000);
-      const db = mockDbWithCircuit("src", makeRecord({
-        state: "open",
-        openedAt: now - 1801,
-      }));
-      expect(await shouldAttemptFetch(db, "src")).toBe(true);
+      expect(await shouldAttemptFetch(db, "src")).toBe(allowed);
     });
 
     it("invalidates cached state after an open to half-open transition", async () => {

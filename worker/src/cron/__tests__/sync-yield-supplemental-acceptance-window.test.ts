@@ -19,6 +19,7 @@ import { loadYieldSyncState } from "../yield-sync/state";
 import { getSupplementalFamilyStaleThresholdSec } from "../yield-sync/family-registry";
 import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS, type SupplementalSourceFamilyKey } from "../yield-sync/family-registry";
 import type { ResolvedYieldCandidate } from "../yield-sync/types";
+import type { MockD1Database } from "@shared/test-utils/mock-d1";
 
 const HOUR_SEC = 3600;
 
@@ -54,6 +55,17 @@ function freshRequiredFamilyRows(nowSec: number): Record<string, YieldCacheFixtu
 }
 
 const loadState = (db: D1Database, nowSec: number) => loadYieldSyncState({ db, startSec: nowSec, chainRpcs: new Map() });
+
+async function expectNoSupplemental(db: MockD1Database, nowSec: number, mode: string, fallbackMode: string) {
+  const state = await loadState(db, nowSec);
+
+  expect(state.supplementalCandidates).toEqual([]);
+  expect(state.supplementalMeta).toMatchObject({
+    mode,
+    fallbackMode,
+    sourceCount: 0,
+  });
+}
 
 describe("supplemental family cache acceptance window", () => {
   beforeEach(() => {
@@ -98,14 +110,7 @@ describe("supplemental family cache acceptance window", () => {
       [morphoKey]: supplementalFamilyCacheRow([morphoCandidate(nowSec - familyAgeSec)], nowSec - familyAgeSec),
     });
 
-    const state = await loadState(db, nowSec);
-
-    expect(state.supplementalCandidates).toEqual([]);
-    expect(state.supplementalMeta).toMatchObject({
-      mode: "cache",
-      fallbackMode: "partial-family-cache",
-      sourceCount: 0,
-    });
+    await expectNoSupplemental(db, nowSec, "cache", "partial-family-cache");
   });
 
   it("excludes a required family whose stored rows all fail read validation", async () => {
@@ -200,14 +205,7 @@ describe("supplemental family cache acceptance window", () => {
 
     installYieldCacheReader(vi.mocked(getCache), staleRows);
 
-    const state = await loadState(db, nowSec);
-
-    expect(state.supplementalCandidates).toEqual([]);
-    expect(state.supplementalMeta).toMatchObject({
-      mode: "stale-cache",
-      fallbackMode: "stale-cache",
-      sourceCount: 0,
-    });
+    await expectNoSupplemental(db, nowSec, "stale-cache", "stale-cache");
   });
 
   it("invalidates a version-mismatched family row instead of loading its candidates", async () => {
@@ -229,14 +227,7 @@ describe("supplemental family cache acceptance window", () => {
       ),
     });
 
-    const state = await loadState(db, nowSec);
-
-    expect(state.supplementalCandidates).toEqual([]);
-    expect(state.supplementalMeta).toMatchObject({
-      mode: "cache",
-      fallbackMode: "partial-family-cache",
-      sourceCount: 0,
-    });
+    await expectNoSupplemental(db, nowSec, "cache", "partial-family-cache");
   });
 
   it("surfaces the producer's retained families as supplementalMeta.degradedFamilies", async () => {
@@ -340,14 +331,7 @@ describe("supplemental family cache acceptance window", () => {
         supplementalFamilyCacheRow([pendleCandidate(nowSec - pendleAgeSec)], nowSec - pendleAgeSec),
     });
 
-    const state = await loadState(db, nowSec);
-
-    expect(state.supplementalCandidates).toEqual([]);
-    expect(state.supplementalMeta).toMatchObject({
-      mode: "cache",
-      fallbackMode: "partial-family-cache",
-      sourceCount: 0,
-    });
+    await expectNoSupplemental(db, nowSec, "cache", "partial-family-cache");
   });
 
   it.each([

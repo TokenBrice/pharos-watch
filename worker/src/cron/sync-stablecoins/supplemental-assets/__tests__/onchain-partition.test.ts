@@ -163,6 +163,11 @@ async function previousPartitions() {
   return new Map([previousFt, previousAa, previousSusde].map((asset) => [asset.id, asset]));
 }
 
+function expectNoPartition(asset: PeggedAsset) {
+  expect(asset.chainCirculating).toEqual({});
+  expect(asset.chainPartition).toBeUndefined();
+}
+
 describe("CoinGecko on-chain share partitions", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -323,8 +328,7 @@ describe("CoinGecko on-chain share partitions", () => {
   it("never publishes partial rows when one deployment is unreadable", async () => {
     mocks.read.mockImplementation(async (chain) => chain === "bsc" ? null : 50_000_000n);
     const asset = await readFt();
-    expect(asset.chainCirculating).toEqual({});
-    expect(asset.chainPartition).toBeUndefined();
+    expectNoPartition(asset);
     expect(asset.circulating).toEqual({ peggedUSD: 100 });
   });
 
@@ -333,8 +337,7 @@ describe("CoinGecko on-chain share partitions", () => {
     mocks.read.mockImplementation(async (chain) => chain === zeroChain ? 0n : 60_000_000n);
     const asset = await readFt(120, previous);
     expect(asset.circulating).toEqual({ peggedUSD: 120 });
-    expect(asset.chainCirculating).toEqual({});
-    expect(asset.chainPartition).toBeUndefined();
+    expectNoPartition(asset);
     expect(warningLogs())
       .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({ stablecoinId: ftMeta.id, reason: "partition-invalid" }))));
   });
@@ -393,8 +396,7 @@ describe("CoinGecko on-chain share partitions", () => {
     mocks.read.mockImplementation(async (chain) => fault !== "obsolete-chain-set" && chain === "ethereum" ? 70n * 10n ** 6n : null);
     const asset = await readFt(120, previous);
     expect(asset.circulating).toEqual({ peggedUSD: 120 });
-    expect(asset.chainCirculating).toEqual({});
-    expect(asset.chainPartition).toBeUndefined();
+    expectNoPartition(asset);
   });
 
   it("labels whole-row supply restoration as carried without changing the original shares or clock", async () => {
@@ -481,8 +483,7 @@ describe("CoinGecko on-chain share partitions", () => {
     const [asset] = await fetchFiatCoinGeckoTokens(cgData(1_050, 1, susdeMeta), undefined, undefined, undefined,
       undefined, new Map([[previous.id, previous]]));
     expect(asset.circulating).toEqual({ peggedUSD: 1_050 });
-    expect(asset.chainCirculating).toEqual({});
-    expect(asset.chainPartition).toBeUndefined();
+    expectNoPartition(asset);
     expect(warningLogs())
       .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({ stablecoinId: susdeMeta.id, reason: "partition-invalid" }))));
   });
@@ -504,8 +505,7 @@ describe("CoinGecko on-chain share partitions", () => {
   it("leaves independently admitted CG supply alone without a NAV price, and keeps no-cap NAV withheld", async () => {
     setMetas(aaMeta);
     const [asset] = await fetchFiatCoinGeckoTokens(cgData(100, null, aaMeta));
-    expect(asset.chainCirculating).toEqual({});
-    expect(asset.chainPartition).toBeUndefined();
+    expectNoPartition(asset);
     expect(asset.circulating).toEqual({ peggedUSD: 100 });
     expect(mocks.read).not.toHaveBeenCalled();
     expect(await fetchFiatCoinGeckoTokens({})).toEqual([]);
@@ -524,8 +524,7 @@ describe("CoinGecko on-chain share partitions", () => {
     const [asset] = await fetchFiatCoinGeckoTokens(cgData(120, null, aaMeta), undefined, undefined, undefined,
       undefined, new Map([[previous.id, previous]]));
     expect(asset.circulating).toEqual({ peggedUSD: 120 });
-    expect(asset.chainCirculating).toEqual({});
-    expect(asset.chainPartition).toBeUndefined();
+    expectNoPartition(asset);
     expect(mocks.read).not.toHaveBeenCalled();
   });
 
@@ -565,8 +564,7 @@ describe("CoinGecko on-chain share partitions", () => {
     for (const asset of assets) {
       expect(asset.circulating).toEqual({ peggedUSD: 100 });
       expect(asset.supplySource).toBe("coingecko-fallback");
-      expect(asset.chainCirculating).toEqual({});
-      expect(asset.chainPartition).toBeUndefined();
+      expectNoPartition(asset);
     }
     expect(warningLogs())
       .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({

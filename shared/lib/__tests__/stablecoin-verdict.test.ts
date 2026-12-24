@@ -37,16 +37,38 @@ describe("deriveStablecoinVerdict — rule precedence", () => {
     expect(verdict.label).toBe(label);
   });
 
-  it("pre-launch beats every other rule", () => {
+  it.each([
     // Centralized fiat-cash A+ would otherwise be institutional-default; here pre-launch wins.
-    const archetype = archetypeOf({
+    ["pre-launch beats every other rule", "pre-launch", {
       status: "pre-launch",
       reportCardGrade: "A+",
       mechanismArchetype: "fiat-cash",
       governance: "centralized",
       activeDepeg: true,
-    });
-    expect(archetype).toBe("pre-launch");
+    }],
+    // Regression: a D/F grade alone used to render the red "Distressed" pill on
+    // 147 of 337 rated coins with a healthy peg and a CALM DEWS band.
+    ["does not return distressed for a low grade with no measured distress signal", "low-safety-score", {
+      reportCardGrade: "F",
+      dewsBand: "CALM",
+      activeDepeg: false,
+      yieldBearing: true,
+      navToken: false,
+      mechanismArchetype: "tbill",
+    }],
+    ["prefers distressed over low-safety-score when a low grade coincides with an active depeg", "distressed", { reportCardGrade: "F", activeDepeg: true }],
+    ["returns yield-bearing-hybrid for NAV tokens before the low-grade rule", "yield-bearing-hybrid", {
+      navToken: true,
+      yieldBearing: true,
+      mechanismArchetype: undefined,
+      reportCardGrade: "F",
+      pegScore: null,
+      activeDepeg: false,
+    }],
+    ["still returns distressed for NAV tokens with an explicit active depeg signal", "distressed", { navToken: true, yieldBearing: true, reportCardGrade: "F", pegScore: null, activeDepeg: true }],
+  ] as const)("%s", (_title, expected, coin) => {
+    const archetype = archetypeOf(coin);
+    expect(archetype).toBe(expected);
   });
 
   it("frozen-archive beats distressed even when an active depeg is set", () => {
@@ -83,25 +105,6 @@ describe("deriveStablecoinVerdict — rule precedence", () => {
     },
   );
 
-  it("does not return distressed for a low grade with no measured distress signal", () => {
-    // Regression: a D/F grade alone used to render the red "Distressed" pill on
-    // 147 of 337 rated coins with a healthy peg and a CALM DEWS band.
-    const archetype = archetypeOf({
-      reportCardGrade: "F",
-      dewsBand: "CALM",
-      activeDepeg: false,
-      yieldBearing: true,
-      navToken: false,
-      mechanismArchetype: "tbill",
-    });
-    expect(archetype).toBe("low-safety-score");
-  });
-
-  it("prefers distressed over low-safety-score when a low grade coincides with an active depeg", () => {
-    const archetype = archetypeOf({ reportCardGrade: "F", activeDepeg: true });
-    expect(archetype).toBe("distressed");
-  });
-
   it.each([["WARNING"] as const, ["DANGER"] as const])(
     "prefers distressed over low-safety-score when a low grade coincides with DEWS %s",
     (band) => {
@@ -121,18 +124,6 @@ describe("deriveStablecoinVerdict — rule precedence", () => {
     ).toBe("low-safety-score");
   });
 
-  it("returns yield-bearing-hybrid for NAV tokens before the low-grade rule", () => {
-    const archetype = archetypeOf({
-      navToken: true,
-      yieldBearing: true,
-      mechanismArchetype: undefined,
-      reportCardGrade: "F",
-      pegScore: null,
-      activeDepeg: false,
-    });
-    expect(archetype).toBe("yield-bearing-hybrid");
-  });
-
   it("does not let non-yielding NAV tokens bypass the low-grade rule", () => {
     expect(archetypeOf({
       navToken: true,
@@ -148,17 +139,6 @@ describe("deriveStablecoinVerdict — rule precedence", () => {
       expect(archetypeOf({ mechanismArchetype, yieldBearing: false })).toBe("uncategorized");
     },
   );
-
-  it("still returns distressed for NAV tokens with an explicit active depeg signal", () => {
-    const archetype = archetypeOf({
-      navToken: true,
-      yieldBearing: true,
-      reportCardGrade: "F",
-      pegScore: null,
-      activeDepeg: true,
-    });
-    expect(archetype).toBe("distressed");
-  });
 
   it.each<[string, StablecoinVerdictArchetype, Partial<VerdictInputs>]>([
     ["yield-bearing synthetic-delta-neutral", "yield-bearing-hybrid",

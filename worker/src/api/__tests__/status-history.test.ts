@@ -35,6 +35,19 @@ function statusHistory(db: D1Database, query = "") {
   return handleStatusHistoryRoute({ db, trustedAdmin: true, request });
 }
 
+const healthyStateRow = (now: number) => queryFirst("FROM status_state", {
+  scope: "global",
+  current_status: "healthy",
+  raw_status: "healthy",
+  last_evaluated_at: now - 10,
+  last_changed_at: now - 100,
+  consecutive_healthy: 3,
+  consecutive_degraded: 0,
+  consecutive_stale: 0,
+  confidence: 0.99,
+  causes_json: "[]",
+});
+
 describe("handleStatusHistoryRoute", () => {
   registerUnauthorizedEndpointContract({
     name: "status history",
@@ -48,18 +61,7 @@ describe("handleStatusHistoryRoute", () => {
   it("returns machine-readable history payload when authorized", async () => {
     const now = Math.floor(Date.now() / 1000);
     const db = mockD1([
-      queryFirst("FROM status_state", {
-        scope: "global",
-        current_status: "healthy",
-        raw_status: "healthy",
-        last_evaluated_at: now - 10,
-        last_changed_at: now - 100,
-        consecutive_healthy: 3,
-        consecutive_degraded: 0,
-        consecutive_stale: 0,
-        confidence: 0.99,
-        causes_json: "[]",
-      }),
+      healthyStateRow(now),
       queryFirst("FROM status_probe_runs", {
         created_at: now - 20,
         status: "healthy",
@@ -132,12 +134,7 @@ describe("handleStatusHistoryRoute", () => {
   it("does not publish a failed probe read as probe-missing with a zero delta", async () => {
     const now = Math.floor(Date.now() / 1000);
     const db = mockD1([
-      queryFirst("FROM status_state", {
-        scope: "global", current_status: "healthy", raw_status: "healthy",
-        last_evaluated_at: now - 10, last_changed_at: now - 100,
-        consecutive_healthy: 3, consecutive_degraded: 0, consecutive_stale: 0,
-        confidence: 0.99, causes_json: "[]",
-      }),
+      healthyStateRow(now),
       // The probe authority is unreadable while the status authority reads fine.
       { match: "FROM status_probe_runs", rows: [], first: null, throwError: new Error("probe unavailable") },
       queryFirst("FROM status_discrepancy_state", { consecutive_divergent: 0 }),
