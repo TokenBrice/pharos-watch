@@ -413,6 +413,7 @@ interface ReviewedOnchainSupplyPlan {
   /**
    * Every leg is a separate ERC-4626 vault with its own share price, and the asset price quotes the
    * first leg's vault. Each leg is valued by its own convertToAssets rate, read at its pinned block.
+   * The legs' underlying tokens must have the same decimals: rates are compared without rescaling.
    */
   shareRates?: "erc4626";
 }

@@ -30,6 +30,7 @@ import {
   CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS,
   CURATED_AGGREGATE_ESCROW_RESIDUALS,
   NAV_SUPPLY_LEDGER_FRESHNESS,
+  REVIEWED_ONCHAIN_SUPPLY_PLANS,
   SFRAX_STOCK_PERIMETER,
   hasPerLegShareRates,
   reviewedOnchainSupplyReader,
@@ -803,6 +804,29 @@ export async function fetchOnChainMcap(
         chainCirculating: { [result.chainLabel]: { current: result.mcap, chainId: result.chain } },
       }
     : null;
+}
+
+/**
+ * USD supply of every contract the catalog lists for one coin on one chain, an empty contract included. Null unless
+ * each of them is read, and on a chain whose reviewed plan names a contract that cannot be read. Evidence for the
+ * dropout guard, never a published number: raw supply can include bridge or issuer stock.
+ */
+export async function fetchListedChainSupplyUsd(
+  meta: WorkerStablecoinMetaView,
+  chainId: string,
+  priceUsd: number,
+  chainRpcs: Map<string, ChainRpcConfig>,
+  signal: AbortSignal,
+): Promise<number | null> {
+  if (REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.unreadableDeployments?.some(({ chain }) => chain === chainId)) return null;
+  const contracts = meta.contracts?.filter(({ chain }) => chain === chainId) ?? [];
+  let totalUsd: number | null = null;
+  for (const supplyContract of contracts) {
+    const read = await fetchOnChainSupplyForContract({ meta, supplyContract, priceUsd, chainRpcs, signal, curated: { allowZeroSupply: true } });
+    if (!read) return null;
+    totalUsd = (totalUsd ?? 0) + read.mcap;
+  }
+  return totalUsd;
 }
 
 export async function fetchCuratedAggregateOnChainMcap(

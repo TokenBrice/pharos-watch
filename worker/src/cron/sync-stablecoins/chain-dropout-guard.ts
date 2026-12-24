@@ -22,7 +22,7 @@ import { getPegReferencePriceUsd } from "./supply-gap-reconciliation";
 import { supplyObservationClock } from "./shared";
 import { pendingCarriedSupplyBaselines, type PeggedAsset } from "../../lib/pegged-asset";
 import { REVIEWED_CHAIN_SUPPLY_COLLAPSES } from "./chain-dropout-seed";
-import { fetchCuratedAggregateOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
+import { fetchCuratedAggregateOnChainMcap, fetchListedChainSupplyUsd, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
 
 const CHAIN_DROPOUT_STATE_KEY = "sync-stablecoins:chain-dropout-state";
 export const CHAIN_DROPOUT_POLICY = {
@@ -36,6 +36,10 @@ export const CHAIN_DROPOUT_POLICY = {
   chartRefetchSec: 3600,
   maxHistoryFetches: 8,
   solanaReadTimeoutMs: 20_000,
+  // A chain read confirms the provider's lower value when the two agree within this share of it.
+  confirmToleranceRatio: 0.05,
+  maxConfirmPairs: 4,
+  confirmTimeoutMs: 15_000,
 } as const;
 
 export const CHAIN_DROPOUT_ONCHAIN_ROSTER = Object.entries(REVIEWED_ONCHAIN_SUPPLY_PLANS)
@@ -597,6 +601,65 @@ function collectDropoutCandidates(
   return { candidates, fillDefaultAssets, conservation };
 }
 
+/**
+ * Accepts the provider's lower value when the chain itself shows it (#2791). The read is evidence only: it can end
+ * a hold but never sets a number. A coin is accepted only when each of its flagged chains confirms: a baseline still
+ * carried for one chain could count supply that moved to a chain accepted here. Everything else stays held as before.
+ */
+async function acceptChainConfirmedCollapses(
+  candidates: Candidate[],
+  nativeRecovered: ReadonlySet<PeggedAsset>,
+  chainRpcs: Map<string, ChainRpcConfig>,
+  fxFallbackRates: Record<string, number> | undefined,
+  now: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  const { maxConfirmPairs, confirmTimeoutMs, confirmToleranceRatio, collapseRatio } = CHAIN_DROPOUT_POLICY;
+  const pairsByAsset = new Map<PeggedAsset, Candidate[]>();
+  for (const candidate of candidates) {
+    if (candidate.evidence.reviewedExclusion || candidate.asset.priceListFillDefault || nativeRecovered.has(candidate.asset)) continue;
+    pairsByAsset.set(candidate.asset, [...(pairsByAsset.get(candidate.asset) ?? []), candidate]);
+  }
+  const eligible = [...pairsByAsset.values()].filter((pairs) => pairs.length <= maxConfirmPairs
+    && pairs.every((pair) => !pair.resolved && pair.state.chainId && pair.evidence.listCurrentUsd));
+  if (eligible.length === 0) return;
+  const deadline = AbortSignal.timeout(confirmTimeoutMs);
+  const readSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  // Each run starts at the next coin, so one that never confirms cannot keep the others from being read.
+  const start = Math.floor(now / CRON_INTERVALS["sync-stablecoins"]) % eligible.length;
+  let reads = 0;
+  for (const pairs of [...eligible.slice(start), ...eligible.slice(0, start)]) {
+    if (reads + pairs.length > maxConfirmPairs) continue;
+    const { assetId } = pairs[0].state;
+    const meta = WORKER_ACTIVE_META_BY_ID.get(assetId)!;
+    const priceUsd = getPegReferencePriceUsd(assetId, pairs[0].pegKey, fxFallbackRates);
+    if (priceUsd == null) continue;
+    let confirmed = true;
+    for (const { state, evidence } of pairs) {
+      reads++;
+      let chainUsd: number | null = null;
+      try {
+        chainUsd = await fetchListedChainSupplyUsd(meta, state.chainId!, priceUsd, chainRpcs, readSignal);
+      } catch (error) {
+        throwIfAborted(signal);
+        warn("supply-chain-guard-confirm-failed", "Chain supply read failed; keeping the hold", { assetId, chainId: state.chainId }, error);
+      }
+      const listUsd = evidence.listCurrentUsd!;
+      confirmed = chainUsd != null && Math.abs(chainUsd - listUsd) <= confirmToleranceRatio * listUsd && chainUsd <= collapseRatio * state.baselineUsd;
+      if (!confirmed) break;
+    }
+    if (deadline.aborted) return;
+    if (!confirmed) continue;
+    for (const pair of pairs) {
+      warn("supply-chain-guard-collapse-confirmed", "The chain confirms the provider's lower supply; accepting the provider value", {
+        assetId, chainId: pair.state.chainId, listCurrentUsd: pair.evidence.listCurrentUsd, baselineUsd: pair.state.baselineUsd,
+      });
+      resetPairIncident(pair.state, { baselineUsd: pair.evidence.listCurrentUsd!, observedAt: now, baselineSource: "state", releasedAt: now });
+      pair.resolved = true;
+    }
+  }
+}
+
 async function applyNativeAndHistoryRepairs(
   candidates: Candidate[],
   state: ChainDropoutState,
@@ -683,6 +746,7 @@ async function applyNativeAndHistoryRepairs(
       candidate.state.releasedAt = now;
     }
   }
+  await acceptChainConfirmedCollapses(candidates, nativeRecovered, chainRpcs, fxFallbackRates, now, signal);
   candidates.sort((a, b) => (b.evidence.baselineUsd - (b.evidence.listCurrentUsd ?? 0)) - (a.evidence.baselineUsd - (a.evidence.listCurrentUsd ?? 0)));
   for (const candidate of candidates) {
     if (candidate.resolved) continue;
