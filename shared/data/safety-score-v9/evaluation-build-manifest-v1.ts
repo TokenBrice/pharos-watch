@@ -1266,7 +1266,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-mechanism.ts",
-      "sha256": "e36941471b012a610fd5bbbf2f3dccd34d6f2744bcfc3c7d7c9ff18870a07656"
+      "sha256": "4abc1e040629402b5a5dac1ac68c5f0cccec4246fc2fda72fb38467b5a284a0a"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-mint.ts",
@@ -1431,7 +1431,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-24-block-26699684-shock-coverage.json.gz"
     }
   ],
-  "digest": "de02a96909a4f80b270a94ffcac97a6b955a3bb9472e01fc49323836d988f7a4"
+  "digest": "2fcbe8e7344d0defdbd2ae93a68cf09b0d3e023eb98073129e12baab3f80429f"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
