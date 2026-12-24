@@ -104,6 +104,7 @@ describe("runHourlyYieldSlot", () => {
     );
     expect(mocks.fetchTbillRate).toHaveBeenCalledWith(runtime.db, signal, runtime.env, {
       minRegistryAgeSec: HOURLY_TBILL_MIN_REGISTRY_AGE_SEC,
+      deferUnlessUrgent: false,
     });
     expect(mocks.syncYieldData).toHaveBeenCalledWith(
       runtime.db,
@@ -115,20 +116,16 @@ describe("runHourlyYieldSlot", () => {
     );
   });
 
-  it("defers the benchmark retry when the catch-up actually ran in this slot", async () => {
-    // YBH-3: both degraded-mode legs are due; only the catch-up may run before
-    // the publication, so the benchmark retry waits for the next hour.
-    const { runtime } = buildRuntime();
+  it("lets the benchmark retry judge its own urgency after a catch-up that ran", async () => {
+    // YBH-3 / #2808: a rate-limited provider makes the catch-up run in every slot.
+    const { runtime, signal } = buildRuntime();
 
-    const summary = await runHourlyYieldSlot(runtime);
+    await runHourlyYieldSlot(runtime);
 
-    expect(mocks.fetchTbillRate).not.toHaveBeenCalled();
-    expect(summary.jobs.map(({ job, outcome, neutral, reason }) => [job, outcome, neutral, reason])).toEqual([
-      ["sync-yield-supplemental", "ok", undefined, undefined],
-      ["fetch-tbill-rate", "skipped", true, "deferred-after-supplemental-catch-up"],
-      ["sync-yield-data", "ok", undefined, undefined],
-      ["observe-rpc-provider-parity", "skipped", true, "not-configured"],
-    ]);
+    expect(mocks.fetchTbillRate).toHaveBeenCalledWith(runtime.db, signal, runtime.env, {
+      minRegistryAgeSec: HOURLY_TBILL_MIN_REGISTRY_AGE_SEC,
+      deferUnlessUrgent: true,
+    });
     expect(mocks.syncYieldData).toHaveBeenCalledTimes(1);
   });
 

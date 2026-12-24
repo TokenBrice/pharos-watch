@@ -55,7 +55,7 @@ Unlike the active registry, historical reviews have no invalid/expired ID diagno
 
 ### Depeg census reviews for unavailable parity quotes
 
-For Solayer sUSD, re-read [the stablecoin publication](https://api.pharos.watch/api/stablecoins) and inspect the latest completed depeg census. Renew `DEPEG_NO_PARITY_QUOTE_REVIEWS` in `worker/src/lib/canary-checks-depeg.ts` only while the selected `protocol-redeem` mark is an upstream-clocked accrued USD valuation per raw token and the census records `observedNonParityProtocolRedeem: true` for the exact `susd-solayer` ID. Record the owner, reason, HTTPS evidence, nonfuture review time, and an expiry at most seven days later.
+For Solayer sUSD, re-read [the stablecoin publication](https://api.pharos.watch/api/stablecoins) and inspect the latest completed depeg census. Renew `DEPEG_NO_PARITY_QUOTE_REVIEWS` in `worker/src/lib/canary-checks-depeg.ts` only while the selected `protocol-redeem` mark is an upstream-clocked USD valuation per raw token (the fixed sunset payout) and the census records `observedNonParityProtocolRedeem: true` for the exact `susd-solayer` ID. Record the owner, reason, HTTPS evidence, nonfuture review time, and an expiry at most seven days later.
 
 Inspect `acknowledgedUnavailableIds.noParityQuoteByDesign` and the raw and actionable counts in the two depeg completeness canaries. Schedule the review explicitly before expiry. If a comparable market quote is admitted, retire the review. If the valuation or census evidence is missing, the gap stays actionable. At expiry, any continuing gap becomes actionable on the next evaluation.
 
