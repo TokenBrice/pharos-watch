@@ -22,7 +22,7 @@ const sameCoin = (llamaId: string, reason: string): RegistryDriftAcceptance => (
 export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
   {
     check: "deployments", key: "cngn-compliant-naira:base", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
-    reason: "CoinGecko lists the AdminOperations contract, not the token (see the coin's risk-review sidecar).",
+    reason: "CoinGecko lists an older cNGN contract on Base, paused with about 1.0M supply on 2026-12-24. The registry token has the same deployer and is the only Base mainnet address on the issuer's page (docs.cngn.co).",
   },
   {
     check: "deployments", key: "tusd-trueusd:binancecoin", reviewedAt: "2026-12-24", expiresAt: "2027-12-24",
