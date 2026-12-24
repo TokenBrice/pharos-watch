@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "none-resolved-mint",
     "confidence": "verified",
-    "summary": "Canonical sUSDx shares are issued against deposited USDx; pending-request cancellation restores burned shares only when cancellations are unpaused. Native USDx issuance is inherited from usdx-axis. Proxy upgrades pass a separate two-day timelock, while the governance Safe directly controls reward and redemption parameters.",
+    "summary": "Canonical sUSDx shares are issued against deposited USDx; cancelling a pending redemption, open since December 2026, mints new shares worth the reserved USDx at the current rate. The vault code replaced on December 24, 2026 has no published source. Native USDx issuance is inherited from usdx-axis. Proxy upgrades pass a separate two-day timelock, while the governance Safe directly controls reward and redemption parameters.",
     "headline": "Deposit-backed shares inherit USDx issuance risk; a governance Safe controls parameters and a separate two-day timelock controls upgrades.",
     "inheritedFrom": "usdx-axis",
     "controls": [
@@ -18,13 +18,15 @@
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197360,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701700,
         "sources": [
           { "label": "Axis synchronous deposits and async redemption accounting", "url": "https://docs.axis.to/reference/staking-contracts.md" },
-          { "label": "Pinned Ethereum underlying and vault-state reads, 2026-10-15T10:37:11Z", "url": "https://etherscan.io/block/26197360" }
+          { "label": "Pinned Ethereum block 26701700 (2026-12-24T17:23:35Z) vault state and runtime code", "url": "https://etherscan.io/block/26701700" },
+          { "label": "New vault implementation, no published source", "url": "https://etherscan.io/address/0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43#code" },
+          { "label": "Previous verified vault implementation", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2" }
         ],
-        "evidence": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), asset() returned canonical USDx and getVaultState() reported solvent=true, assetBalance=requiredAssets=45534526553486274453968047 wei. Deposits mint pro-rata shares against USDx; requestRedeem burns shares and reserves assets; cancellation re-mints previously burned shares but cancelPaused was true. Deposit, request, servicing and claim pauses were false. Reward funding transfers USDx before vesting. The exact verified implementation has no unrestricted local share-minter role. This is mint-scoped resolution, not immutable code or absence of inherited parent issuance."
+        "evidence": "At Ethereum block 26701700 (2026-12-24T17:23:35Z), asset() returned canonical USDx, getVaultState() reported solvent=true, and deposits, redemption requests, cancellations, servicing and claims were all unpaused. The implementation 0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43, active since block 26699098, has no published source on Etherscan or Sourcify, so its runtime was compared with the previous verified implementation. Of 82 external functions, 76 have identical reachable code, including deposit, mint, pause, restriction, role and transfer functions. No share-minter role was added and neither version charges a fee. Cancelling a redemption used to re-mint the shares originally burned; it now mints shares worth the reserved USDx at the current rate and reverts if that value falls short by more than 1e12 wei. Servicing gained a second scan position with a new unnamed view function (0x2a9d80c7), claims no longer skip requests that are still pending, and redistribution resets the receiver's claim position. This is a bytecode reading, not a source review."
       },
       {
         "chain": "ethereum",
@@ -69,14 +71,15 @@
         "directMintAbility": "upgrade-only",
         "timelockDelaySec": 172800,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197360,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701700,
         "sources": [
+          { "label": "Vault upgrade execution, 2026-12-24T08:39:23Z", "url": "https://etherscan.io/tx/0xdc952c91335a9a1ae6becfa4d3893126fbda776589acd38550150125b3c36fbe" },
           { "label": "Axis proxy-upgrade authority", "url": "https://docs.axis.to/reference/access-control.md" },
           { "label": "Vault ProxyAdmin", "url": "https://etherscan.io/address/0x50606ecc0c9dc5c6b3bf25ffbdd8433730fc46ea#code" },
           { "label": "Complete timelock-role census through block 26197360, 2026-10-15T10:37:11Z", "url": "https://etherscan.io/block/26197360" }
         ],
-        "evidence": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), the vault's EIP-1967 admin is ProxyAdmin 0x50606ecc0c9dc5c6b3bf25ffbdd8433730fc46ea, whose owner is this TimelockController with getMinDelay=172800. Complete RoleGranted/RoleRevoked history from timelock deployment block 25597982 through the pin contains four grants: self-only DEFAULT_ADMIN_ROLE and the governance Safe as sole proposer, executor and canceller; each active membership was corroborated by hasRole. The vault implementation remains 0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2, activated at initial July 23 deployment; its pinned runtime equals the verified Blockscout implementation. This delay does not constrain direct Safe parameter actions."
+        "evidence": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), the vault's EIP-1967 admin is ProxyAdmin 0x50606ecc0c9dc5c6b3bf25ffbdd8433730fc46ea, whose owner is this TimelockController with getMinDelay=172800. Complete RoleGranted/RoleRevoked history from timelock deployment block 25597982 through the pin contains four grants: self-only DEFAULT_ADMIN_ROLE and the governance Safe as sole proposer, executor and canceller; each active membership was corroborated by hasRole. On 2026-12-24 at block 26699098 (transaction 0xdc952c91335a9a1ae6becfa4d3893126fbda776589acd38550150125b3c36fbe) this timelock moved the vault from implementation 0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2 to 0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43. The Safe had scheduled the upgrade at block 26684755 on 2026-12-22 (transaction 0x9d56157f8282b2025ee85368fea9605427f3747267c31c40ecbcf4506a6666f6), so the two-day delay was respected. At block 26701700 the ProxyAdmin, its owner and getMinDelay() were unchanged, and no role event followed block 26197360. This delay does not constrain direct Safe parameter actions."
       }
     ],
     "economicCapSemantics": "bounded",
@@ -86,17 +89,17 @@
       "model": "transparent-proxy",
       "deploymentRefs": ["ethereum:0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4"],
       "proxyAddresses": ["0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4"],
-      "implementationAddresses": ["0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2"],
+      "implementationAddresses": ["0x3b2d3e5ba6c90c5ec4c5002b6a131dbcef578b43"],
       "adminAddresses": ["0x50606ecc0c9dc5c6b3bf25ffbdd8433730fc46ea"],
       "canChangeMintLogic": true,
       "delaySec": 172800,
       "controlRef": "Axis StakedUSDx proxy-upgrade timelock",
-      "observedAt": "2026-10-15",
-      "observedBlock": 26197360,
+      "observedAt": "2026-12-24",
+      "observedBlock": 26701700,
       "sources": [
         { "label": "Axis V2 upgradeable vault", "url": "https://docs.axis.to/reference/staking-contracts.md" },
         { "label": "Axis separate upgrade timelock", "url": "https://docs.axis.to/reference/access-control.md" },
-        { "label": "Pinned Ethereum proxy observation, 2026-10-15T10:37:11Z", "url": "https://etherscan.io/block/26197360" }
+        { "label": "Pinned Ethereum block 26701700 (2026-12-24T17:23:35Z) proxy reads", "url": "https://etherscan.io/block/26701700" }
       ]
     },
     "review": {
@@ -105,11 +108,11 @@
         { "label": "Axis privileged roles", "url": "https://docs.axis.to/reference/access-control.md" },
         { "label": "Axis canonical contract roster", "url": "https://docs.axis.to/reference/contract-addresses.md" },
         { "label": "Ethereum complete vault and timelock role census through block 26197360, 2026-10-15T10:37:11Z", "url": "https://etherscan.io/block/26197360" },
-        { "label": "Exact StakedUSDx implementation source", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2" },
+        { "label": "StakedUSDx implementation source before the 2026-12-24 upgrade", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1d8191c20c06c5628f1a977bc6d6afe7dd541cf2" },
         { "label": "Exact standard Safe CompatibilityFallbackHandler deployed source", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfd0732dc9e303f09fcef3a7388ad10a83459ec99" },
         { "label": "Keyless Dwellir pinned Ethereum state and role histories at block 26197360", "url": "https://api-ethereum-mainnet.n.dwellir.com" }
       ],
-      "evidence": "Fresh fixed-block reads at Ethereum 26197360 (2026-10-15T10:37:11Z), complete deployment-to-pin vault and timelock role histories and current hasRole calls resolve service, reward, restriction, admin and upgrade memberships. Local shares mint through asset-backed deposit accounting or restoration of a cancelled request; cancellation was paused at the pin. No unrestricted share-minter role exists in the exact verified implementation, whose runtime matches pinned deployed code. The same 3-of-5 Safe is timelock proposer/executor/canceller and directly controls vault parameters. Its nonzero fallback handler is the standard Safe CompatibilityFallbackHandler reviewed for the same Safe in the parent USDx listing, where no persistent unquorummed execution path was identified. Parent USDx retains direct Safe mint and offchain reserve-reconciliation risk. Seven-day cooldown eligibility is not guaranteed servicing completion. No independent signer or key-custody certificate is asserted. These unresolved custody questions do not erase the complete local role census.",
+      "evidence": "Fresh fixed-block reads at Ethereum 26197360 (2026-10-15T10:37:11Z), complete deployment-to-pin vault and timelock role histories and current hasRole calls resolve service, reward, restriction, admin and upgrade memberships. Local shares mint through asset-backed deposit accounting or restoration of a cancelled request; cancellation was paused at the pin. No unrestricted share-minter role exists in the exact verified implementation, whose runtime matches pinned deployed code. The same 3-of-5 Safe is timelock proposer/executor/canceller and directly controls vault parameters. Its nonzero fallback handler is the standard Safe CompatibilityFallbackHandler reviewed for the same Safe in the parent USDx listing, where no persistent unquorummed execution path was identified. Parent USDx retains direct Safe mint and offchain reserve-reconciliation risk. Seven-day cooldown eligibility is not guaranteed servicing completion. No independent signer or key-custody certificate is asserted. These unresolved custody questions do not erase the complete local role census. Update 2026-12-24: the vault implementation changed at block 26699098 through the two-day timelock and its new source is not published. The runtime comparison in the share-accounting control found no new mint, pause, restriction or fee power; the role census has no later event through block 26701700.",
       "reviewer": "Batch-64 review 2026-10-15 (Rev_SusdxAxis)",
       "reviewedAt": "2026-10-15",
       "disposition": "scoreable",
