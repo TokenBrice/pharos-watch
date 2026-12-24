@@ -7,7 +7,7 @@ Use this procedure to consolidate the post-baseline tail in `worker/migrations/`
 The July 30, 2026 squash (S-03 / P4-01) consolidated 0001–0227. Review another squash when either condition is met:
 
 - about 12 months have passed since the previous baseline; or
-- more than 30 active migrations have accumulated after the baseline. `npm run check:migrations` fails above `MAX_ACTIVE_MIGRATION_TAIL` (40).
+- more than 30 active migrations have accumulated after the baseline. `npm run check:migrations` fails above `MAX_ACTIVE_MIGRATION_TAIL` (70). The gap leaves room for about one busy month (37 files in October 2026, 32 in November) to rehearse and release the squash.
 
 Run `npm run check:migrations` for the current active/retired inventory. Crossing a threshold starts scheduling and rehearsal; it does not authorize an unsupervised production change. Retiring a feature's tables or Time Travel expiry does not itself satisfy either condition; the [completed Telegram cleanup inventory](../../worker/migrations/MANIFEST.md) records the operated drop.
 

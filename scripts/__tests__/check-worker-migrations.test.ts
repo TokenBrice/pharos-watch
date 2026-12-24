@@ -162,6 +162,7 @@ describe("parseDataMigrationManifestRows", () => {
     try {
       for (let i = 0; i <= MAX_ACTIVE_MIGRATION_TAIL; i++) writeFileSync(join(dir, i + ".sql"), "");
       await expect(validateWorkerMigrations({ migrationsDir: dir })).rejects.toThrow(/baseline squash/);
+      expect(readFileSync("docs/process/d1-baseline-squash-plan.md", "utf8")).toContain(`\`MAX_ACTIVE_MIGRATION_TAIL\` (${MAX_ACTIVE_MIGRATION_TAIL})`);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
   it.each(["predicate", "oldWorkerCompatibility", "rollbackBookmark", "expectedRowBounds"] as const)(
