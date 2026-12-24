@@ -258,6 +258,18 @@ describe("buildBackingMetricsView", () => {
     expect(build({ collateralization: reviewed })?.coverage?.tone).toBe("over");
   });
 
+  it("gives no shortfall verdict on a ratio that counts the protocol's own coins", () => {
+    const own = { ...reviewed, ratio: 0.817364, countsOwnHoldings: true as const };
+    const view = build({ collateralization: own })!;
+    expect(view).toMatchObject({ coverage: null, headline: { value: "81.7%", basis: "vs total supply, as reviewed", hint: expect.stringContaining("holds itself") } });
+    const { container } = render(<BackingMetricsCard view={view} anchorTwin />);
+    expect(container.innerHTML).not.toMatch(/Undercollateralized|rose-/);
+    // A live ratio keeps its own verdict and folds the explained one.
+    const live = build({ liveRatio: 0.84, collateralization: own })!;
+    expect(live.coverage?.tone).toBe("under");
+    expect(live.details.find((row) => row.key === "reviewed-ratio")?.note).toContain("holds itself");
+  });
+
   it("keeps a full band green only for a live ratio on a calm coin", () => {
     expect(build({ liveRatio: 1.24 })?.coverage?.neutral).toBe(false);
     // "As reviewed" is not live; distress outranks a calm badge.

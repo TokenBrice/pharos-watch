@@ -1088,6 +1088,10 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
     expectWarnings(open, []);
     // A pause on one chain removes that chain's M only.
     expect((await run({ [`fluent:${SWAP_FACILITY}:0x5c975abb`]: 1n })).metadata?.redemption).toMatchObject({ capacityUsd: 75, routeStatus: "open" });
+    // Ethereum denies holders and Fluent is paused: neither deployment can execute the swap.
+    const split = { [`fluent:${SWAP_FACILITY}:0x5c975abb`]: 1n, [`ethereum:${SWAP_FACILITY}:${canSwapViaPath(SWAPPER, WRAPPER, EXIT)}`]: 0n };
+    expect((await run(split)).metadata).toMatchObject({ swapperCanRedeem: false, redemption: { capacityUsd: 0, routeStatus: "cohort-limited" } });
+    expectWarnings(await run({ ...split, [`ethereum:${SWAP_FACILITY}:0x5c975abb`]: null }), ["m0-extension-route-unverified"]);
     expectWarnings(await run({ [`fluent:${SWAP_FACILITY}:0x5c975abb`]: null }), ["m0-extension-route-unverified"]);
     expectWarnings(await run({ "fluent:totalAssets()": 5_000000n }), ["m0-extension-unreviewed-backing"]);
   });

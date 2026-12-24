@@ -1046,9 +1046,14 @@ describe("OnRe ONyc offer on Ethereum", () => {
   const quote = (size: number, out: bigint) => words(1_179_246_125n, BigInt(size) * 10n ** 9n, 0, 0, out, 0, 0);
   it("publishes the largest sale inside the cost limit instead of the 7.08M USDG vault balance", async () => {
     expect(await observe(ONYC_OBSERVER, onyc)).toMatchObject({
-      capacityRaw: 1_161_907_798_570n, capacityState: "measured", routeStatus: "open", feeBps: 148, allInFeeBps: 149, settlementDelaySec: 0,
+      capacityRaw: 1_161_907_798_570n, capacityState: "measured", routeStatus: "open", feeBps: 147.03, allInFeeBps: 148.03, settlementDelaySec: 0,
       diagnostics: { vaultUsdgRaw: "7077478094652", saleOnyc: 1_000_000 },
     });
+  });
+  it("keeps part basis points up to the 200 bps limit, gas included", async () => {
+    const at = (haircutBps: number) => ({ "preview-10000": quote(10_000, BigInt(Math.floor(11_792_461_250 * (1 - haircutBps / 10_000)))), "preview-25000": null });
+    expect(await observe(ONYC_OBSERVER, onyc, { state: at(198.4) })).toMatchObject({ routeStatus: "open", feeBps: 198.41, allInFeeBps: 199.41 });
+    expect(await observe(ONYC_OBSERVER, onyc, { state: at(199.1) })).toMatchObject({ routeStatus: "degraded", capacityRaw: 0n, feeBps: 199.11 });
   });
   it("stops at the first rejected or too costly size", async () => {
     expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-100000": null } })).toMatchObject({ diagnostics: { saleOnyc: 50_000 } });
@@ -1066,8 +1071,9 @@ describe("OnRe ONyc offer on Ethereum", () => {
 describe("Hermetica USDh reserve on Stacks", () => {
   const hash = `0x${"ab".repeat(32)}` as const;
   const uint = (value: number) => `01${value.toString(16).padStart(32, "0")}`;
+  // The live answer for one approved wallet at Stacks tip on 2026-12-24.
   const wallet = (adjustment: number, approved = true) =>
-    `0x0c000000050e70726963652d736c697070616765${uint(adjustment)}0872656465656d6572${approved ? "03" : "04"}`;
+    `0x0c000000050b626c6f636b2d64656c6179${uint(2)}0f637573746f64792d616464726573730a06162a554e032dff998a8882a98229fd214c54e2516f1672656465656d696e672d726573657276652d76312d32066d696e746572030e70726963652d736c697070616765${uint(adjustment)}0872656465656d6572${approved ? "03" : "04"}`;
   const read = (overrides: Record<string, string | null> = {}) => {
     const values: Record<string, string | null> = {
       "get-balance": `0x07${uint(8_547_877_507)}`, "check-is-enabled": "0x0703", "get-redeem-enabled": "0x03",
@@ -1087,7 +1093,7 @@ describe("Hermetica USDh reserve on Stacks", () => {
     expect(await read({ "get-redeem-fee": `0x${uint(500)}` })).toMatchObject({ feeBps: 0, allInFeeBps: 1 });
   });
   it("records a switched-off route as closed and an empty reserve as a measured zero", async () => {
-    for (const off of [{ "check-is-enabled": "0x08010000" }, { "get-redeem-enabled": "0x04" }, { "check-is-supported-asset": "0x04" }] as Record<string, string>[]) {
+    for (const off of [{ "check-is-enabled": `0x08${uint(1004)}` }, { "get-redeem-enabled": "0x04" }, { "check-is-supported-asset": "0x04" }] as Record<string, string>[]) {
       expect(await read(off)).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
     }
     expect(await read({ "get-balance": `0x07${uint(0)}` })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
@@ -1097,6 +1103,8 @@ describe("Hermetica USDh reserve on Stacks", () => {
       await expect(read({ [name]: null }), name).rejects.toThrow("unavailable");
       await expect(read({ [name]: "0x09" }), name).rejects.toThrow("malformed");
     }
+    for (const bad of ["0x08", `0x08${uint(1006)}`, `0x08${uint(1004)}00`]) await expect(read({ "check-is-enabled": bad })).rejects.toThrow("malformed protocol state");
+    for (const bad of [`0x08${wallet(0).slice(2)}`, wallet(0).replace("0a0616", "0a0716"), wallet(0).replace("1672", "1772"), wallet(0).replace("1672", "16ff")]) await expect(read({ "get-whitelist": bad })).rejects.toThrow("malformed redeemer");
     await expect(read({ "get-contract-active": "0x04" })).rejects.toThrow("inactive");
     await expect(read({ "get-whitelist": wallet(0, false) })).rejects.toThrow("approved");
   });

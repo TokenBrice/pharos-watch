@@ -1257,12 +1257,12 @@ describe("GHO parent-local exposure", () => {
 describe("USDXL facilitators", () => {
   const { tokenAddress: token, stabilityModule, loans, otherFacilitators } =
     parseLiveReserveAdapterParams("usdxl-facilitators", TRACKED_META_BY_ID.get("usdxl-last")!.liveReservesConfig!.params);
-  const run = ({ liquidity = 60_000_000n, roster = [loans.facilitatorAddress, ...otherFacilitators, stabilityModule.address], underlying = stabilityModule.underlyingAddress } = {}) =>
+  const run = ({ liquidity = 60_000_000n, lent = 40n, bridged = 0n, roster = [loans.facilitatorAddress, ...otherFacilitators, stabilityModule.address], underlying = stabilityModule.underlyingAddress } = {}) =>
     runAdapter("usdxl-facilitators", "usdxl-last", { network: { rpc: {
       [`${token}:totalSupply()`]: 100n * WAD,
       [`${token}:0x1ec90f2e`]: `0x${[32n, BigInt(roster.length)].map(encodeUint256).join("")}${roster.map(encodeAddress).join("")}`,
       [`${token}:0xaa02f94a`]: ({ data }: AdapterRpcCall) => `0x${encodeUint256(1_000n * WAD)}${encodeUint256(
-        data.endsWith(encodeAddress(stabilityModule.address)) ? 60n * WAD : data.endsWith(encodeAddress(loans.facilitatorAddress)) ? 40n * WAD : 0n)}`,
+        data.endsWith(encodeAddress(stabilityModule.address)) ? 60n * WAD : data.endsWith(encodeAddress(loans.facilitatorAddress)) ? lent * WAD : bridged)}`,
       [`${stabilityModule.address}:0xe6025393`]: underlying,
       [`${stabilityModule.address}:0x9b745aec`]: liquidity,
     } } });
@@ -1279,6 +1279,10 @@ describe("USDXL facilitators", () => {
     const { result } = await run({ roster: [loans.facilitatorAddress, stabilityModule.address] });
     expectAdapterWarning(result, "facilitator-roster-changed", "degraded");
     await expect(run({ underlying: token })).rejects.toThrow("underlying mismatch");
+  });
+
+  it.each([{ lent: 90n }, { bridged: 1n }, { lent: 90n, liquidity: 10_000_000n }])("rejects buckets that add up to more than supply (%o)", async (excess) => {
+    await expect(run(excess)).rejects.toThrow("exceed the token supply");
   });
 });
 
@@ -1484,11 +1488,13 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
     });
   });
 
-  it("moves an Enclave collateral shortfall into the uncollateralized share", async () => {
+  it("keeps an Enclave collateral shortfall apart from the bootstrap loan", async () => {
     const { result } = await fetchPool(networkFor(undefined, undefined, {
       [`mezo:${mezoParams.issuance.enclaveDebtManagerAddress}:getPositionCollateral(bytes32)`]: 20n * WAD,
     }));
-    expect(result.slices[2].pct).toBeCloseTo((8_500_000 - 3_500_000 - 1_300_000) / 8_500_000 * 100, 9);
+    expect(result.slices.slice(2)).toMatchObject([["bootstrap-loan", 1_000_000], ["loan-shortfall", 2_700_000]].map(([key, value]) => (
+      { sourceKey: `liquity-native-active-pool:${key}`, pct: expect.closeTo(Number(value) / 8_500_000 * 100, 9), risk: "very-high" })));
+    expect(result.metadata).toMatchObject({ collateralizationRatio: 4_800_000 / 8_500_000, details: { uncollateralizedTokens: 3_700_000 } });
   });
 
   it.each([

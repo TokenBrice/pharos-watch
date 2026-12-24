@@ -30,6 +30,8 @@ export const ConsumedReserveInputSchema = z.object({
     blockNumber: z.number().int().positive(),
     outputAssetKeys: z.array(z.string().trim().min(1)).min(1),
   }).strict().optional(),
+  /** An undated amount that lowered the configured fallback. It supports no claim of its own and expires with the fetch. */
+  undatedCapacityCapUsd: z.number().finite().nonnegative().optional(),
 }).strict();
 export type ConsumedReserveInput = z.output<typeof ConsumedReserveInputSchema>;
 export const RedemptionReserveRunMetadataSchema = z.object({

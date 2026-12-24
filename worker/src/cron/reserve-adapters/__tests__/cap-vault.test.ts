@@ -164,10 +164,10 @@ describe("adaptCapVaultState", () => {
     expect(result.warnings?.some((warning) => warning.code === "cap-asset-paused")).toBe(true);
   });
 
-  const split = (overrides: Partial<NonNullable<CapState["assets"][number]["deployment"]>>, available = 60) =>
+  const split = (overrides: Partial<NonNullable<CapState["assets"][number]["deployment"]>>, available = 60, totalSupplied = 100) =>
     adaptCap({
       assets: [makeCapAsset({
-        coinId: "usdc-circle", depType: "collateral", totalBorrowed: 40, available,
+        coinId: "usdc-circle", depType: "collateral", totalSupplied, totalBorrowed: 40, available,
         deployment: {
           loans: { name: "Loans", risk: "high" }, invested: 58, uninvested: 0,
           strategies: [
@@ -183,6 +183,17 @@ describe("adaptCapVaultState", () => {
     const unmapped = split({ strategies: [] });
     expect(unmapped.metadata).toMatchObject({ unknownExposurePct: expect.closeTo(58) });
     expectAdapterWarning(unmapped, "cap-vault-unmapped-strategy");
+    // A residual inside the 0.5% tolerance is still unknown, never idle cash.
+    for (const residual of [0.4, 0.01]) {
+      const debt = 60 - residual;
+      const result = split({ invested: 60, strategies: [{ address: WTGXX, holding: USDC, name: "Aave", risk: "medium", debt, held: debt }] });
+      expect(result.slices.map(({ pct }) => pct)).toEqual([debt, 40, residual].map((pct) => expect.closeTo(pct)));
+      expect(result.metadata).toMatchObject({ unknownExposurePct: expect.closeTo(residual) });
+      expectAdapterWarning(result, "cap-vault-unmapped-strategy", "info");
+    }
+    // Exactly 0.5% of 100.13, which float arithmetic puts above the tolerance.
+    const edge = { address: WTGXX, holding: USDC, name: "Aave", risk: "medium" as const, debt: 57.49935, held: 57.49935 };
+    expectAdapterWarning(split({ strategies: [edge] }, 60.13, 100.13), "cap-vault-unmapped-strategy", "info");
     expect(() => split({ invested: 50 })).toThrow("exceed the balance the vault invested");
     expect(() => split({}, 50)).toThrow("do not add up to totalSupplies()");
     const short = { address: WTGXX, holding: USDC, name: "Aave", risk: "medium" as const, debt: 58, held: 50 };

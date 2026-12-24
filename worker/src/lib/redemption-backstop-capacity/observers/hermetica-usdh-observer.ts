@@ -21,6 +21,14 @@ const REVIEWED_REDEEMER_ARGS = [
 const GAS_ALLOWANCE_BPS = 1;
 const TRUE = "0x03";
 const FALSE = "0x04";
+/** ERR_CONTRACTS_DISABLED, the only answer besides `(ok true)` that check-is-enabled gives. */
+const PROTOCOL_DISABLED = `0x0801${1004n.toString(16).padStart(32, "0")}`;
+/**
+ * The whole `get-whitelist` tuple, its five fields in name order, each behind a length byte and its ASCII name:
+ * block-delay uint, custody-address (optional principal), minter bool, price-slippage uint, redeemer bool.
+ */
+const WHITELIST_ENTRY = /^0x0c000000050b626c6f636b2d64656c617901[0-9a-f]{32}0f637573746f64792d61646472657373(?:09|0a05[0-9a-f]{42}|0a06[0-9a-f]{42}([0-9a-f]{2})([0-9a-f]+))066d696e7465720[34]0e70726963652d736c69707061676501([0-9a-f]{32})0872656465656d65720([34])$/;
+const CONTRACT_NAME = /^[a-z][\w-]{0,127}$/i;
 
 /** USDCx that approved wallets can take out of Hermetica's redemption reserve in one Stacks transaction. */
 export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["observe"] = async (blockNumber, blockTimestamp, rpcOptions, client, ctx, signal) => {
@@ -53,11 +61,11 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
   const redeemFeeBps = uint(redeemFee!, "01", "redeem fee");
   // A newer redeem contract would not be read here, so a retired pair is unknown, not closed.
   if (![flag(activeV12!, "contract state"), flag(activeV13!, "contract state")].includes(true)) fail(COIN_ID, "reviewed redeem contracts are inactive");
-  // Clarity tuples list their fields by name: "price-slippage" uint, then "redeemer" bool.
   const adjustments = redeemers.flatMap((value) => {
-    const match = value.match(/0e70726963652d736c69707061676501([0-9a-f]{32})0872656465656d65720([34])$/);
-    if (!match) return fail(COIN_ID, "malformed redeemer record");
-    return match[2] === "3" ? [BigInt(`0x${match[1]}`)] : [];
+    const [, nameLength, name, adjustment, approved] = value.match(WHITELIST_ENTRY) ?? [];
+    const custody = name?.replace(/../g, (byte) => String.fromCharCode(parseInt(byte, 16)));
+    if (!adjustment || (custody !== undefined && (parseInt(nameLength!, 16) * 2 !== name!.length || !CONTRACT_NAME.test(custody)))) return fail(COIN_ID, "malformed redeemer record");
+    return approved === "3" ? [BigInt(`0x${adjustment}`)] : [];
   });
   if (adjustments.length === 0) fail(COIN_ID, "no reviewed redeemer is still approved");
   const adjustmentBps = adjustments.reduce((max, value) => (value > max ? value : max), 0n);
@@ -65,7 +73,7 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
   // The contract takes its fee from the price adjustment, not from the redeemed amount.
   const feeBps = Number(adjustmentBps + (adjustmentBps * redeemFeeBps + 9_999n) / 10_000n);
   const hqOpen = hqEnabled === "0x0703";
-  if (!hqOpen && !hqEnabled!.startsWith("0x08")) fail(COIN_ID, "malformed protocol state");
+  if (!hqOpen && hqEnabled !== PROTOCOL_DISABLED) fail(COIN_ID, "malformed protocol state");
   const enabled = [hqOpen, flag(redeemEnabled!, "redeem state"), flag(supported!, "asset state")].every(Boolean);
 
   return {
