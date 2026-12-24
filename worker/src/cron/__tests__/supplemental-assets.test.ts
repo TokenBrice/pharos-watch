@@ -155,6 +155,10 @@ describe("resolveSupplementalPrice", () => {
     expect(getSupplementalDefiLlamaContractPriceKey(WORKER_ACTIVE_META_BY_ID.get("svzchf-frankencoin")!)).toBe(
       "ethereum:0xe5f130253ff137f9917c0107659a4c5262abf6b0",
     );
+    // CoinGecko removed sAID, but its id stays recorded (#2792).
+    expect(getSupplementalDefiLlamaContractPriceKey(WORKER_ACTIVE_META_BY_ID.get("said-gaib")!)).toBe(
+      "ethereum:0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8",
+    );
     expect(resolveSupplementalContractPrice(
       {
         coins: {
