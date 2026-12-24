@@ -537,7 +537,9 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     symbol: "USDe",
     reviewedAt: REVIEWED_WRAPPER_WAVE_AT,
     // One transaction while cooldownDuration() is zero (block 26699724,
-    // 2026-12-24). A positive live value moves settlement to its delay.
+    // 2026-12-24). A positive live value moves settlement to its delay and
+    // restores the queue score cap.
+    cooldownQueue: true,
     feeDescription:
       "Ethena staking docs and StakedUSDeV2 contract describe unstaking as burning sUSDe for proportionate USDe, after any cooldown in force (zero since 26 November 2026), with no protocol redemption fee",
     docs: [
@@ -963,7 +965,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Immediate capacity is the USDC held in the JupUSD program vault, read live from Jupiter's dated reserve book; the vault is refilled from custodial reserves, and the rest of the reserve is not reachable in the redemption transaction. A 4% supply ratio stands in while the live figure is unavailable or undated (the vault held about 4.8% of supply on 2026-12-24).",
+      "Immediate capacity is the USDC held in the JupUSD program vault, read live from Jupiter's dated reserve book; the vault is refilled from custodial reserves, and the rest of the reserve is not reachable in the redemption transaction. While that book is undated, capacity is the lower of its vault balance and 4% of supply; while it is unavailable, 4% of supply stands in (the vault held about 4.8% of supply on 2026-12-24).",
     ],
   }),
   "bbqusdc-steakhouse": erc4626InstantConfig({

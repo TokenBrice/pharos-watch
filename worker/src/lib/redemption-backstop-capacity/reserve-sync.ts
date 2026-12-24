@@ -92,7 +92,7 @@ export async function resolveReserveSyncCapacity(
     options.reserveSnapshotMetadata !== undefined
       ? options.reserveSnapshotMetadata
       : await getLatestSuccessfulReserveSnapshotMetadata(db, stablecoinId, now);
-  const { live, admission } = resolveRedemptionReserveEvidence(stablecoinId, retainedSnapshot, now, options.reserveEvidence);
+  const { live, admission, telemetry } = resolveRedemptionReserveEvidence(stablecoinId, retainedSnapshot, now, options.reserveEvidence);
   // Apply this consumer's exact payout check independently. A stale snapshot
   // keeps its rejection cause even when the payout terms must also be masked.
   let liveMetadata = live;
@@ -268,14 +268,21 @@ export async function resolveReserveSyncCapacity(
     liveMetadata.capacityRejectionReason !== "route-output-identity-unobserved" &&
     !liveMetadata.routeOutputContradicted &&
     (liveMetadata.routeStatus == null || liveMetadata.routeStatus === "open");
+  // An undated amount cannot support a claim of its own, but a fallback never
+  // exceeds what the same run saw.
+  const undatedCapacityUsd = live.isFresh && telemetry?.freshnessKind === "unverified" ? telemetry.capacityUsd : null;
+  const fallbackRatioUsd = model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0
+    ? supplyUsd * model.fallbackRatio : null;
   const fallback = !canUseConfiguredFallback
     ? null
-    : model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0
+    : fallbackRatioUsd != null
       ? {
-          rawCapacityUsd: supplyUsd * model.fallbackRatio,
+          rawCapacityUsd: Math.min(fallbackRatioUsd, undatedCapacityUsd ?? fallbackRatioUsd),
           applyDailyLimit: true,
           includeScoreMode: false,
-          label: "configured fallback ratio",
+          label: undatedCapacityUsd != null && undatedCapacityUsd < fallbackRatioUsd
+            ? "the undated live amount, which is below the configured fallback ratio"
+            : "configured fallback ratio",
         }
       : model.fallbackUsd != null
         ? {

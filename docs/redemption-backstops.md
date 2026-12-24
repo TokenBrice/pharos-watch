@@ -84,9 +84,9 @@ If `capacityScore` is unavailable, `computeRedemptionBackstopScore()` returns `n
 
 ### Route-Family Caps
 
-Some route families are intentionally capped even when their component mix scores higher: `queue-redeem` and `offchain-issuer`. The [generated constants](#component-weights) state the current caps.
+Two route families are capped whatever their component mix: `queue-redeem` (and `cooldownQueue` routes without an observed zero cooldown) and `offchain-issuer`. The [generated constants](#component-weights) state the caps.
 
-An optional per-config `totalScoreCap` can apply an additional `config-cap`.
+`totalScoreCap` adds a per-config `config-cap`.
 
 Route-family classification and score caps do not establish execution. A native unwrap pays its exact output, not guaranteed downstream dollars or access to the parent's issuer rail. Holder/cohort restrictions, collateral valuation and queued request/claim gates survive classification; documented fast paths cannot make an ordinary queued route atomic.
 
@@ -227,7 +227,7 @@ The complete payout set is mandatory: untracked members cannot be dropped to cre
 
 For the EURm, CHFm and JPYm Celo pools, the [reviewed FPMM implementation](https://celo.blockscout.com/address/0x8cB0518a0510Ab62450F79f3cD9EE0cbdDB77F30?tab=contract) caps the sum of LP and protocol fees at 200 bps. A delayed inventory bound can use that maximum while the review is current. Open-market quotes use the fee observed in the same block. The ceiling supplies no evidence of availability, settlement time or USDm payout value.
 
-Ordinary USDC and EURC bank redemptions use multi-day settlement. USDC has no immediate 7% buffer. Place supported delayed capacity in `capacityProfile.eventualUsd` and leave immediate fields unavailable absent affirmative immediate evidence. JupUSD uses the USDC in the holding typed `program` when Jupiter's reserve book is dated, and its documented 4% ratio otherwise; custodian balances are never immediate capacity. A reviewed Mento closure can preserve a delayed reserve-sync bound from the original packet. The redemption producer rechecks market phase at publication. The API, DDR and Safety capture recheck it at their respective read clocks. Dated Mento open entries and measured pauses live in the immutable generation's details. Older readers see an unknown route with unavailable capacity and score. Bulk and coin HTTP cache lifetimes respect the dated evidence expiry, including for a measured pause with zero immediate capacity. Stored delays retain the original assessment clock. After reopening, immediate capacity requires a fresh in-session observation.
+Ordinary USDC and EURC bank redemptions use multi-day settlement. USDC has no immediate 7% buffer. Place supported delayed capacity in `capacityProfile.eventualUsd` and leave immediate fields unavailable absent affirmative immediate evidence. JupUSD uses its `program`-typed USDC when Jupiter's reserve book is dated, the lower of that and its 4% ratio when undated, else the ratio; custodian balances never count. A reviewed Mento closure can preserve a delayed reserve-sync bound from the original packet. The redemption producer rechecks market phase at publication. The API, DDR and Safety capture recheck it at their respective read clocks. Dated Mento open entries and measured pauses live in the immutable generation's details. Older readers see an unknown route with unavailable capacity and score. Bulk and coin HTTP cache lifetimes respect the dated evidence expiry, including for a measured pause with zero immediate capacity. Stored delays retain the original assessment clock. After reopening, immediate capacity requires a fresh in-session observation.
 
 When a Mento FPMM payout warning impairs the route, the phase check uses the on-chain pool status and source timestamp. An admitted pool receipt can still establish capacity, including a measured zero. The warning and score hold follow the payout assessment, while capacity follows the pool receipt's freshness and market-phase checks.
 

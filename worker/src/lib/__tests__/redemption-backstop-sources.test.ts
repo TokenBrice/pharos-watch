@@ -101,11 +101,14 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(await runCfg(id, 2e7, { reserveSnapshotMetadata })).toMatchObject({ routeStatus, resolutionState, immediateCapacityUsd: execUsd, immediateCapacityRatio: execUsd / 2e7, capacityProfile: { immediateUsd: execUsd, scoringUsd: execUsd } });
   });
 
-  it.each([[0, "atomic", 1e7], [7 * 86_400, "days", null]] as const)("follows sUSDe's live cooldown of %s seconds", async (settlementDelaySec, settlementModel, immediateCapacityUsd) => {
+  it.each([
+    [0, { settlementModel: "atomic", immediateCapacityUsd: 1e7, queueEnabled: false, capsApplied: [] }],
+    [7 * 86_400, { settlementModel: "days", immediateCapacityUsd: null, queueEnabled: true, score: 70, capsApplied: expect.arrayContaining(["queue-route-cap"]) }],
+  ])("follows sUSDe's live cooldown of %s seconds", async (settlementDelaySec, expected) => {
     const id = "susde-ethena";
     const reserveSnapshotMetadata = snapNA(id, { capacityUsd: 1e7, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
       settlementDelaySec, routeStatus: "open", routeStatusSource: "onchain" }, { fetchedAt: now, source: "erc4626-single-asset" });
-    expect(await runCfg(id, 1e7, { reserveSnapshotMetadata })).toMatchObject({ settlementModel, settlementDelaySec, immediateCapacityUsd });
+    expect(await runCfg(id, 1e7, { reserveSnapshotMetadata })).toMatchObject({ settlementDelaySec, ...expected });
   });
 
   const mentoEntry = (id: string, at: number, delay: number, now = at, paused = false) =>
@@ -823,12 +826,14 @@ describe("buildRedemptionBackstopEntry", () => {
       ? { immediateCapacityUsd: 7.7e6, settlementDelaySec: 0 } : { immediateCapacityUsd: null, capacityRejectionReason: "degraded-snapshot" } });
   });
 
-  it.each([[true, 1.9e6, "live-direct"], [false, 4e6, "documented-bound"]] as const)("reads JupUSD's program vault only from a dated book (%s)", async (dated, capacityUsd, confidence) => {
+  it.each([
+    [true, 5e6, 5e6, "live-direct"], [false, 5e6, 4e6, "documented-bound"], [false, 2e5, 2e5, "documented-bound"],
+  ] as const)("lets an undated JupUSD book (dated: %s, vault %s) lower the 4%% fallback, never raise it", async (dated, vaultUsd, capacityUsd, confidence) => {
     const clock = dated ? { sourceTimestamp: now } : {};
     const reserveSnapshotMetadata = liveSnap("jupusd-jupiter", { freshnessMode: dated ? "verified" : "unverified", ...clock,
-      redemption: { capacityUsd: 1.9e6, capacityKind: "live-direct-bounded", freshnessKind: dated ? "verified-source-timestamp" : "unverified", ...clock,
+      redemption: { capacityUsd: vaultUsd, capacityKind: "live-direct-bounded", freshnessKind: dated ? "verified-source-timestamp" : "unverified", ...clock,
         routeStatus: "open", routeStatusSource: "protocol-api", outputAssetKeys: [USDC] },
-    }, { fetchedAt: now, source: "jupusd" });
+    }, { fetchedAt: now, source: "jupusd", ...(dated ? {} : { admission: { eligible: false, reasons: ["invalid-freshness"], freshness: null } }) });
     expect(await runCfg("jupusd-jupiter", 1e8, { reserveSnapshotMetadata })).toMatchObject({ immediateCapacityUsd: capacityUsd, capacityConfidence: confidence });
   });
 

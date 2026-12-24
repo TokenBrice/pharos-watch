@@ -303,8 +303,10 @@ export async function buildRedemptionBackstopEntry(
     settlementModel = resolveMoreConservativeRedemptionSettlement(settlementModel, observedModel);
   }
   const staticFields = resolveStaticFields(stablecoinId, config, settlementModel, reserveSnapshotMetadata, now, liveMetadata, fiatReferences);
+  const cooldownQueue = config.cooldownQueue === true && settlementDelaySec !== 0;
+  const scoringFamily = cooldownQueue ? "queue-redeem" : config.routeFamily;
   const scored = computeRedemptionBackstopScore({
-    routeFamily: config.routeFamily,
+    routeFamily: scoringFamily,
     accessScore: staticFields.accessScore,
     settlementScore: staticFields.settlementScore,
     executionCertaintyScore: staticFields.executionCertaintyScore,
@@ -323,7 +325,7 @@ export async function buildRedemptionBackstopEntry(
     eventualCapacityScoring.score == null
       ? null
       : computeRedemptionBackstopScore({
-          routeFamily: config.routeFamily,
+          routeFamily: scoringFamily,
           accessScore: staticFields.accessScore,
           settlementScore: staticFields.settlementScore,
           executionCertaintyScore: staticFields.executionCertaintyScore,
@@ -547,7 +549,7 @@ export async function buildRedemptionBackstopEntry(
     feeDescription: staticFields.feeDescription,
     ...(staticFields.costScenarioScores ? { costScenarioScores: staticFields.costScenarioScores } : {}),
     routeExitCorrelation,
-    queueEnabled: staticFields.queueEnabled,
+    queueEnabled: staticFields.queueEnabled || cooldownQueue,
     methodologyVersion: REDEMPTION_BACKSTOP_METHODOLOGY_VERSION,
     updatedAt: now,
     ...(directObservation && outputBound ? {
