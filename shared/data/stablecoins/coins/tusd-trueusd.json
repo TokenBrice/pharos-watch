@@ -249,8 +249,8 @@
       "asOf": "2026-12-24",
       "sources": [
         {
-          "label": "Moore CPA: TUSD reserve report",
-          "url": "https://widget.verinumus.io/api/v1/tusd/report"
+          "label": "TrueUSD: Moore CPA reserve reports",
+          "url": "https://tusd.io/transparency"
         }
       ]
     }
