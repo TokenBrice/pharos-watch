@@ -383,10 +383,10 @@ export function prefersReviewedNativeFiatSupply(
 
 export { isKinesisWrapperSupplyId };
 
-/** Provider supply backfills must not overwrite or fill on/after a preferred native-stock cutover day. */
+/** Provider supply backfills must not overwrite or fill on/after a preferred native-stock or missing-chain cutover day. */
 export function isProviderBackfillFencedByNativeCutover(stablecoinId: string, snapshotDateSec: number): boolean {
   const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoinId];
-  if (!plan || (plan.preferMcap !== true && plan.nativeWorkflow == null)) return false;
+  if (!plan || (plan.preferMcap !== true && plan.nativeWorkflow == null && plan.missingLegs == null)) return false;
   return SUPPLY_PERIMETER_CHANGES.some((change) =>
     change.stablecoinId === stablecoinId && snapshotDateSec >= Math.floor(change.changedAt / 86_400) * 86_400);
 }
@@ -406,7 +406,19 @@ interface ReviewedOnchainSupplyDeployment extends CuratedOnchainSupplyContractCo
   reader?: "buidl-aptos";
 }
 
+/**
+ * A natively issued chain that the list provider leaves out (ADR-8(e)). It is read at a pinned block and added to the
+ * provider's total only while the provider has no row for it.
+ */
+interface ReviewedMissingLeg
+  extends Pick<CuratedOnchainSupplyContractConfig, "chain" | "rpcUrl" | "fallbackRpcUrl" | "excludedHolders"> {
+  /** Our chain id for the row the provider would file this deployment under, when it differs from `chain`. */
+  providerChain?: string;
+}
+
 interface ReviewedOnchainSupplyPlan {
+  /** Added to a provider total, unlike every other field here, which replaces or repairs one. */
+  missingLegs?: readonly ReviewedMissingLeg[];
   aggregateContracts?: readonly ReviewedOnchainSupplyDeployment[];
   repairContracts?: readonly ReviewedOnchainSupplyDeployment[];
   preferMcap?: boolean;
@@ -429,6 +441,9 @@ interface ReviewedOnchainSupplyPlan {
    */
   shareRates?: "erc4626";
 }
+
+/** Ripio's minting and distribution wallets, which DefiLlama reports as unreleased. */
+const RIPIO_UNRELEASED_WALLETS = ["0xb6c9e6451a4b4f65249f60de4fd12da1088a2807", "0x7e3022272b9d6386eb36569c8e5b7a2457d48d5c"];
 
 /** Reviewed deployment stock, accounting and supply preference, owned together per asset. */
 export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnchainSupplyPlan>> = {
@@ -2137,7 +2152,31 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "solana", address: "52spLAAFjKMwhNJ3TL2PUAUGYGgXsbvipP4whRtBp82S" },
     ],
   },
+  // Missing legs, reviewed 2026-12-24 (#2813) at pinned blocks on two operators each.
+  // wARS: Ripio mints on every chain and its bridge burns at the source (deposit contract
+  // 0x465e...5d47 holds 0 on Ethereum, Base, Arc and HyperEVM). DefiLlama lists seven chains.
+  // HyperEVM 901,538,890.93 (54769146); Arc 128,849,892.84 (38070799) less 120,353,474.26 in the
+  // distribution wallet. The two wallets are the ones DefiLlama leaves out on every chain (PR #996).
+  "wars-argentine-peso": {
+    missingLegs: [
+      { ...supplyProbeChain("hyperevm", { excludedHolders: RIPIO_UNRELEASED_WALLETS }), providerChain: "hyperliquid" },
+      supplyProbeChain("arc", { excludedHolders: RIPIO_UNRELEASED_WALLETS }),
+    ],
+  },
+  // frxUSD: burn-and-mint. The Fraxtal and Ethereum adapters hold 0 frxUSD. 3,207,965.63 (499716080);
+  // 99.99% is in USDso's custodian (0xEBc8...66D9). USDso is a wrapper outside the market total, so it is counted once.
+  "frxusd-frax": { missingLegs: [supplyProbeChain("somnia", { fallbackRpcUrl: "https://somnia.publicnode.com" })] },
+  // USDm: burn-and-mint (the NTT manager holds 0 USDm on Celo) plus a local reserve minter. 142,269.25 (99615362).
+  "cusd-celo": { missingLegs: [{ chain: "polygon" }] },
 };
+
+export function reviewedMissingLegs(stablecoinId: string): readonly ReviewedMissingLeg[] {
+  return REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoinId]?.missingLegs ?? [];
+}
+
+export function reviewedMissingLeg(stablecoinId: string, chainId: string | undefined): ReviewedMissingLeg | undefined {
+  return reviewedMissingLegs(stablecoinId).find(({ chain }) => chain === chainId);
+}
 
 // These canonical-chain totalSupply values already include tokens escrowed for
 // the listed lock/mint representations. Reallocate that supply across chains

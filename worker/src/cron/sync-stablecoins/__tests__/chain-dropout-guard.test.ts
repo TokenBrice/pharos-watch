@@ -2,6 +2,7 @@ import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest"
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { isProviderBackfillFencedByNativeCutover } from "@shared/lib/onchain-supply-probe";
 import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { aggregateChains } from "@shared/lib/chains/aggregator";
 import { chainCirculatingForDisplay } from "@shared/lib/chains/circulating";
@@ -22,14 +23,14 @@ import { normalizeStablecoinsPayload } from "../shared";
 import { overlayCanonicalDetail } from "../../../api/stablecoin-detail/price";
 import type { PeggedAsset as Asset } from "../enrich-prices-shared";
 
-const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), getCache: vi.fn(), setCache: vi.fn() }));
+const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), contractSupply: vi.fn(), getCache: vi.fn(), setCache: vi.fn() }));
 vi.mock(import("../../../lib/fetch-retry"), async (importOriginal) => ({ ...(await importOriginal()), fetchTextWithRetry: mocks.chart }));
 vi.mock(import("../../reserve-adapters/onchain"), async (importOriginal) => ({ ...(await importOriginal()), fetchErc20TotalSupply: mocks.onchain }));
 vi.mock(import("../../../lib/chain-observation"), async (importOriginal) => ({ ...(await importOriginal()), fetchSolanaTokenSupply: mocks.solana }));
 vi.mock(import("../supplemental-assets/stellar-supply"), async (importOriginal) => ({ ...(await importOriginal()), fetchStellarSupply: mocks.stellar }));
 vi.mock(import("../../../lib/db-cache"), async (importOriginal) => ({ ...(await importOriginal()), getCache: mocks.getCache, setCacheIfNewer: mocks.setCache }));
 vi.mock(import("../supplemental-assets/onchain-supply"), async (importOriginal) => ({
-  ...(await importOriginal()), fetchCuratedAggregateOnChainMcap: mocks.nativeAggregate,
+  ...(await importOriginal()), fetchCuratedAggregateOnChainMcap: mocks.nativeAggregate, fetchOnChainSupplyForContract: mocks.contractSupply,
 }));
 
 import {
@@ -37,12 +38,14 @@ import {
   CHAIN_DROPOUT_POLICY,
   ChainDropoutStateSchema,
   guardChainDropouts,
+  hasChainDropoutBaseline,
   loadChainDropoutState,
   persistChainDropoutState,
   type ChainDropoutState as GuardState,
   type SupplyChainGuardResult as GuardResult,
 } from "../chain-dropout-guard";
 import { REVIEWED_CHAIN_SUPPLY_COLLAPSES } from "../chain-dropout-seed";
+import { addReviewedMissingLegs, settleMissingLegProvenance } from "../missing-legs";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { fillMissingSupplyHistory } from "../phase-helpers";
 
@@ -1126,6 +1129,7 @@ describe("chain dropout guard", () => {
     ["usdglo-glo", "base", 1_018_000, 91_319.484821, "2026-11-04T09:03:51Z"],
     ["xusd-straitsx", "ethereum", 12_144_969.806298984, 2_148_027.40, "2026-12-04T10:45:00Z"],
     ["m-m0", "ethereum", 248_092_006.84381402, 113_885_228.02, "2026-12-04T10:45:00Z"],
+    ["dola-inverse-finance", "ethereum", 130_460_982.06, 54_651_778.13, "2026-11-30T12:00:00Z"],
     ["fusd-finchain", "ethereum", 3_680_000, 502_758.15, "2026-12-05T16:01:00Z"],
     ["pathusd-bridge", "tempo", 30_117_926.12, 2_114_434.24, "2026-12-05T16:01:00Z"],
     ["hyusd-hylo", "solana", 12_227_702.244400585, 4_298_896.6088402625, "2026-12-12T17:56:59Z"],
@@ -1268,48 +1272,25 @@ describe("chain dropout guard", () => {
     }
   });
 
-  it("retains DOLA's baseline until a clean reviewed observation at or after cutover", async () => {
-    const cut = 1796040000, id = "dola-inverse-finance", key = pairKey(id, "ethereum");
-    const rev = 54_651_778.12742587, bUsd = 130_460_982.0642948, oUsd = 2_420_145.87257413;
+  it("keeps DOLA's baseline through a fill-default row, then adopts the reviewed publication", async () => {
+    const cut = 1796040000, id = "dola-inverse-finance", bUsd = 130_460_982.0642948, oUsd = 2_420_145.87257413, reviewed = 54_651_778.12742587;
     const base = baseline("ethereum", bUsd, 1795892429, 1795893335);
     const cp = () => savedState(id, base);
     const dola = (cur: number) => usdAsset(cur + oUsd, { Ethereum: leg(cur, bUsd), Base: { current: oUsd } }, id);
-    const expectBaseline = ({ state }: GuardResult) => {
-      const pair = state.pairs[key];
-      expect(pair).toMatchObject(base);
-      expect(pair.releasedAt).toBeUndefined();
-    };
-    const held = (a: Asset, r: GuardResult) => {
-      expect(r).toMatchObject({ flagged: 1, quarantinedAssetIds: [id] });
-      expectBaseline(r);
-      expectMissingLeg(a, "Ethereum");
-      expect(currentSupply(a)).toBeCloseTo(bUsd + oUsd);
-    };
-    for (const [cur, now] of [[rev, cut - 1], [0, cut], [64e6, cut]]) { const a = dola(cur); held(a, await guardAt(a, now, cp())); }
-    for (const [fillUsd, fillPx, nextUsd] of [[rev, 0.42, 30e6], [65.4e6, 0.49, 35e6]]) {
+    for (const [fillUsd, fillPx, nextUsd] of [[reviewed, 0.42, 30e6], [65.4e6, 0.49, 35e6]]) {
       const bad = filled(dola(fillUsd), fillPx);
       const r1 = await guardAt(bad, cut, cp());
       expectFillWithheld(bad, r1);
-      if (fillUsd === rev) expect(r1).toMatchObject({ flagged: 1, quarantinedAssetIds: [id] });
-      expectBaseline(r1);
-      const next = dola(nextUsd); held(next, await guardAt(next, cut + 900, r1.state));
+      const next = dola(nextUsd);
+      expectPair(await guardAt(next, cut + 900, r1.state), pairKey(id, "ethereum"), base);
+      expect(currentSupply(next)).toBeCloseTo(bUsd + oUsd);
     }
-    for (const now of [cut, cut + 900]) {
-      const a = { ...dola(rev), supplyObservedAt: now };
-      const r = await guardAt(a, now, cp());
-      expectQuarantine(r, []);
-      expectPair(r, key, released(rev, now));
-      expect(currentSupply(a)).toBeCloseTo(rev + oUsd);
-      expect(prevDaySupply(a)).toBeNull();
-      expect(a.chainCirculating!.Ethereum).toMatchObject({ current: rev, circulatingPrevDay: null });
-      expectNoGuard(a);
-      if (now === cut) {
-        const next = dola(46e6);
-        const retry = await runGuard(next, { now: cut + 900, state: cp(), ...fromPublication(normalize(a).peggedAssets[0]) });
-        expect(retry).toMatchObject({ flagged: 0, quarantinedAssetIds: [] });
-        expect(currentSupply(next)).toBeCloseTo(46e6 + oUsd);
-      }
-    }
+    const accepted = { ...dola(reviewed), supplyObservedAt: cut };
+    await guardAt(accepted, cut, cp());
+    const next = dola(46e6);
+    const retry = await runGuard(next, { now: cut + 900, state: cp(), ...fromPublication(normalize(accepted).peggedAssets[0]) });
+    expect(retry).toMatchObject({ flagged: 0, quarantinedAssetIds: [] });
+    expect(currentSupply(next)).toBeCloseTo(46e6 + oUsd);
   });
 
   it.each([[null], [null, "empty"], [null, "failed-write"], [{ current: 1e6 }], [{ current: 999_999 }], [leg(1e6, 4e6)]] as const)("withholds fill-default SOFID retries, then accepts clean supply (%#)", async (retry, mode?) => {
@@ -1526,5 +1507,76 @@ describe("chain dropout guard", () => {
     const result = await runGuard(asset, { state: savedState("gho-aave", baseline("ethereum", 20e6, NOW - DAY), baseline("base", 10e6, NOW - DAY, NOW - DAY), baseline("avalanche", 4e6, NOW - DAY)) });
     expectSupply(asset, all ? 25e6 : 34e6);
     expectQuarantine(result, all ? [] : ["gho-aave"]);
+  });
+
+  describe("reviewed missing legs", () => {
+    const USDM = "cusd-celo", START = SUPPLY_PERIMETER_CHANGES.find((change) => change.stablecoinId === USDM)!.changedAt;
+    const usdm = (rows: Asset["chainCirculating"] = {}, total = 5e6) => usdAsset(total, { Celo: leg(5e6), ...rows }, USDM);
+    const mockLeg = (mcap: number | null) =>
+      mocks.contractSupply.mockResolvedValue(mcap && { mcap, observedAt: START - 9, stateClocked: true });
+
+    async function run(asset: Asset, now: number, state = emptyState(), price: number | null = 1, publication = fromPublication()) {
+      mocks.contractSupply.mockClear();
+      const unreconciledAssets = await addReviewedMissingLegs({ assets: [asset], listObservations: new Map([[asset, { usd: null, price }]]),
+        ...publication, hasGuardBaseline: (id, chain) => hasChainDropoutBaseline(state, id, chain), now });
+      const result = await runGuard(asset, { now, state, unreconciledAssets, ...publication });
+      settleMissingLegProvenance([asset]);
+      return { state: result.state, seen: [mocks.contractSupply.mock.calls.length, currentSupply(asset), asset.supplyRestored] };
+    }
+
+    it("counts Polygon USDm once through every provider and read state", async () => {
+      mockLeg(1.5e6);
+      // A provider zero leaves a zero baseline: it neither starts the coin nor makes the first read a pending rise.
+      const zeroed = () => savedState(USDM, baseline("polygon", 0, START - DAY));
+      expect((await run(usdm(), START - 1, zeroed())).seen).toEqual([0, 5e6, undefined]);
+      const first = usdm();
+      const { state, seen } = await run(first, START, zeroed());
+      expect(seen).toEqual([1, 6.5e6, undefined]);
+      expect(state.pairs[pairKey(USDM, "polygon")]).toMatchObject({ baselineUsd: 1.5e6, baselineObservedAt: START - 9 });
+      expect(publish(first)).toMatchObject({ chainCirculating: { Polygon: { chainId: "polygon", current: 1.5e6 } }, supplyMissingLegs: {
+        providerCurrentUsd: 5e6, legs: [{ chainId: "polygon", currentUsd: 1.5e6, source: NATIVE, observedAt: START - 9 }] } });
+      expect(buildSupplyObservationProvenance(first)?.supplyMissingLegs).toEqual(first.supplyMissingLegs);
+      expectNoHistory(first);
+      expect([START - DAY, START].map((day) => isProviderBackfillFencedByNativeCutover(USDM, day))).toEqual([false, true]);
+      // The first state write failed, so the zero baseline is back; the publication still holds the chain.
+      mocks.contractSupply.mockRejectedValue(new Error("rpc down"));
+      expect((await run(usdm(), START + 900, zeroed(), 1, fromPublication(publish(first) as Asset))).seen).toEqual([1, 6.5e6, true]);
+      for (const [asset, read, price, ...expected] of [
+        [usdm(), 1.6e6, 1, 1, 6.6e6, undefined],
+        [usdm(), null, 1, 1, 6.5e6, true], // a failed read is held, never published as a fall
+        [usdm(), 1e5, 1, 1, 6.5e6, true], // nor is a collapsed one
+        [usdm(), 9e6, null, 0, 6.5e6, true],
+        [usdm({}, 7e6), 9e6, 1, 0, 6.5e6, true], // $7M may already hold the chain, so nothing is added to it
+        [usdm({ Polygon: leg(1.7e6) }, 6.7e6), 9e6, 1, 0, 6.7e6, undefined],
+        [usdm({ Polygon: leg(0) }), 9e6, 1, 0, 6.5e6, true],
+      ] as const) {
+        if (read) mockLeg(read);
+        else mocks.contractSupply.mockRejectedValue(new Error("rpc down"));
+        expect((await run(asset, START + DAY, structuredClone(state), price)).seen).toEqual(expected);
+        expect(asset.supplyMissingLegs?.legs.length).toBe(read === 1.6e6 ? 1 : undefined);
+        // With the guard state lost, the held publication still proves the coin started.
+        if (read) continue;
+        mockLeg(1.6e6);
+        expect((await run(usdm(), START + 2 * DAY, emptyState(), 1, fromPublication(publish(asset) as Asset))).seen).toEqual([1, 6.6e6, undefined]);
+      }
+    });
+
+    it("starts wARS only with both chains and adopts the provider's Hyperliquid L1 row", async () => {
+      const wars = (rows: Asset["chainCirculating"], total: number): Asset => ({ ...usdAsset(total, { Ethereum: leg(8e6), ...rows }, "wars-argentine-peso"),
+        pegType: "peggedARS", circulating: { peggedARS: total } });
+      mockLeg(5e5);
+      mocks.contractSupply.mockResolvedValueOnce(null);
+      expect((await run(wars({}, 8e6), START)).seen).toEqual([2, 8e6, undefined]);
+      expect((await run(wars({ Other: { ...leg(5e5), chainId: "hyperliquid" }, HyperEVM: leg(5e5) }, 9e6), START)).seen).toEqual([0, 9e6, undefined]);
+      expect((await run(wars({ HyperEVM: { ...leg(5e5), chainId: "base" } }, 8.5e6), START)).seen).toEqual([0, 8.5e6, undefined]);
+      // A provider zero on Arc does not stop HyperEVM after the first day.
+      const zeroArc = await run(wars({ Arc: leg(0) }, 8e6), START);
+      expect((await run(wars({ Arc: leg(0) }, 8e6), START + DAY, zeroArc.state)).seen).toEqual([1, 8.5e6, undefined]);
+      const listed = wars({ [HYPER_L1]: leg(5e5) }, 8.5e6);
+      expect((await run(listed, START)).seen).toEqual([1, 9e6, undefined]);
+      expect(mocks.contractSupply.mock.lastCall![0]).toMatchObject({ supplyContract: { chain: "arc" }, curated: { excludedHolders: { length: 2 } } });
+      expect(Object.keys(listed.chainCirculating!)).toEqual(["Ethereum", "HyperEVM", "Arc"]);
+      expect(listed.supplyMissingLegs?.legs).toMatchObject([{ chainId: "arc", source: "onchain-circulating-supply" }]);
+    });
   });
 });

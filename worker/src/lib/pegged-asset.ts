@@ -5,7 +5,7 @@ import { chainSupplyReconciles } from "@shared/lib/chains/circulating";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { chainSplitRowsSha256 } from "@shared/lib/safety-score-v9/economic-partition";
 import { matchesNativePartitionLineage, NativeChainPartitionProvenanceSchema } from "@shared/types/supply";
-import type { StablecoinData, SupplyChainGuardProvenance, SupplyGapFillProvenance, SupplyRestoreMode, SupplyUnavailableReason } from "@shared/types/supply";
+import type { StablecoinData, SupplyChainGuardProvenance, SupplyGapFillProvenance, SupplyMissingLegsProvenance, SupplyRestoreMode, SupplyUnavailableReason } from "@shared/types/supply";
 import type { SupplyChangeBaselines } from "@shared/lib/supply";
 import type { DefiLlamaListFillDefaultQuote } from "@shared/lib/pricing-source-policy";
 import type { SfraxStockPerimeterObservation } from "@shared/types/sfrax-supply";
@@ -56,6 +56,7 @@ export interface PeggedAsset extends Pick<StablecoinData, "chainPartition" | "na
   /** DEC-01 provenance when the aggregate was raised by the bounded CoinGecko gap-fill. */
   supplyGapFill?: SupplyGapFillProvenance;
   supplyChainGuard?: SupplyChainGuardProvenance;
+  supplyMissingLegs?: SupplyMissingLegsProvenance;
   pegType?: string;
   pegMechanism?: string;
   listingClass?: ListingClass | null;

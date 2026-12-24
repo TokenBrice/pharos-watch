@@ -511,7 +511,7 @@ interface ContractOnChainMcapResult {
   observedBlock?: EvmBlockHeader;
 }
 
-async function fetchOnChainSupplyForContract(input: {
+export async function fetchOnChainSupplyForContract(input: {
   meta: WorkerStablecoinMetaView;
   supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
   priceUsd: number;

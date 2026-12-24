@@ -20,7 +20,7 @@ The 2026-12-21 review retained both liabilities after Blast halted on 2026-11-04
 
 Ethereum block 26292757 (`2026-10-28T17:34:35Z`, transaction `0xabd3e821283bfa466e2b8ff04ebaeead35442a80d6ef97d921b4cb7a7484e476`) disconnected Blast via `PeerSet(30243, 0x0)`. Base had no matching OFT logs from October 21 through November 10. The frozen remainder of `862314578000000000000` raw reconciled to Ethereum adapter custody with a zero-wei difference on December 21. Revisit on resumption, burn or settlement.
 
-For sUSDe, Ethereum `totalSupply()` remains canonical. The entire stranded Blast representation stays within adapter `0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2` under `sUSDe unattributed OFT escrow`. Blast, TON and Aptos receive no separate live allocation.
+For sUSDe, Ethereum `totalSupply()` stays canonical. The entire stranded Blast representation stays within adapter `0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2` under `sUSDe unattributed OFT escrow`. Blast, TON and Aptos receive no separate live allocation.
 
 ### Zero-list repair
 
@@ -154,6 +154,20 @@ The eligible USDSC/Ethereum pair had 227,897.55 USDSC at Ethereum block 26408200
 **GHO on Avalanche and BtcUSD on Base (2026-12-24).** DefiLlama [PR #1064](https://github.com/DefiLlama/peggedassets-server/pull/1064) leaves out the GHO held by Aave's Avalanche GhoReserve `0x15f22f39FD7b3612840cF0De49b6f9C4879Aa642`. Avalanche block 103966976 reads 65,076,764.46 GHO in total and 45,000,000 in the reserve, so 20,076,764.46 circulate. [PR #1061](https://github.com/DefiLlama/peggedassets-server/pull/1061) counts BtcUSD on Base by the 848,505.45 BtcUSD locked in the Bifrost vault `0xD85EB87caB9041ad00764b95796702b1104F42D7`. Base still reports 3,734,259.07 (block 74583477) because the vault paid out about 2.89M on December 14 without a matching burn there. The whole supply is the 2,351,056.03 BtcUSD issued on Bifrost. Neither change is a dropout. The guard accepts Avalanche GHO between $15M and $26M and Base BtcUSD between $0.7M and $1.0M from the `changedAt` of their entries, which is the first publication of the lower totals.
 
 `marketWide` marks a redefinition large enough to break whole-market comparisons (GHO, about $429M); an entry without it (Quantoz USDQ and EURQ, about $1M each; Falcon USDf, about $163.6M, Ripio wPEN, about $9.4K, and Apyx apxUSD, about $18.8M, whose v6.80 reviewed gap-fill refusals take effect at their `changedAt`, 2026-11-13 23:00 UTC) withholds only its own asset's comparisons. GHO adoption is 2026-11-13 10:30 UTC (1794565800), matching v6.77 activation; the 08:03 UTC on-chain reads are earlier evidence, not adoption.
+
+### Reviewed missing chains
+
+On 2026-12-24 between 16:08 and 16:21 UTC, two RPC operators agreed on every read below ([#2813](https://github.com/TokenBrice/pharos-watch/issues/2813)). DefiLlama's list and detail had no row for these chains.
+
+| Coin | Chain | Block | Tokens counted | Why it is not already in the provider's total |
+| --- | --- | ---: | ---: | --- |
+| wARS | HyperEVM | 54769146 | 901,538,890.93 | Ripio mints on each chain. Its bridge deposit contract `0x465e642387d3d73a57cdc1368ffa53a800ba5d47` held 0 on Ethereum, Base, Arc and HyperEVM, so bridged tokens are burned at the source. |
+| wARS | Arc | 38070799 | 8,496,418.58 | As above. Supply was 128,849,892.84; one wallet held 120,353,474.26 and is left out. |
+| frxUSD | Somnia | 499716080 | 3,207,965.63 | The Ethereum and Fraxtal adapters held 0 frxUSD. |
+| USDm | Polygon | 99615362 | 142,269.25 | The transfer manager held 0 USDm on Celo, so transfers burn and mint. |
+
+The two wARS wallets left out are `0xB6C9e6451A4B4F65249f60dE4fD12Da1088A2807` and `0x7e3022272b9d6386Eb36569c8E5b7a2457D48d5C`. DefiLlama leaves out both everywhere. Ripio has not confirmed them publicly. USDso's custodian `0xEBc80dC35A23A76A6D43fDD99578d3bbD60766D9` held 99.99% of Somnia frxUSD. USDso is a wrapper outside the market total, so the frxUSD is counted once.
+Not added: wBRL on Arc, which DefiLlama now lists; alUSD on Fantom, where the provider's zero deliberately leaves out tokens of a failed bridge; DAI on Base, already counted on Ethereum; and USDT on Kusama and Liquid, where the provider has rows.
 
 ## Coverage reviews
 

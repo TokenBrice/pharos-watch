@@ -3,7 +3,7 @@ import { StablecoinLiveSummarySchema, type StablecoinLiveSummary } from "../type
 import { isObservedPrice } from "./pricing-source-policy";
 import { normalizeStablecoinLiveSummary } from "./stablecoin-live-summary-normalize";
 import { chainSupplyReconciles } from "./chains/circulating";
-import { getStrictCanonicalNativePegBucket, hasValidOriginalSupplyObservedAt, isAdmittedCanonicalNativeSupplySource, isPinnedNativeSharesWorkflow, requiresCanonicalNativeSupply, requiresOriginalSupplyObservedAt } from "./onchain-supply-probe";
+import { getStrictCanonicalNativePegBucket, hasValidOriginalSupplyObservedAt, isAdmittedCanonicalNativeSupplySource, isPinnedNativeSharesWorkflow, requiresCanonicalNativeSupply, requiresOriginalSupplyObservedAt, reviewedMissingLegs } from "./onchain-supply-probe";
 import { admitSupplyBuckets, projectUsdMarketCapBaselineBuckets, sumPegBucketsOrNull } from "./supply";
 import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter, isSameSupplyPerimeter } from "./supply-perimeter-changes";
 
@@ -139,9 +139,9 @@ export function projectStablecoinLiveSummary(
   // Native on-chain/scanner supplies must compare against same-producer D1 baselines rather than provider history.
   const currentUsd = sumPegBucketsOrNull(circulating);
   const matchedPerimeter = hasCurrentSupply && detail.currentSupplyComparisonExcludedChains !== undefined;
-  const usesNativeSupplyBaselines = hasCurrentSupply
-    && typeof detail.currentSupplySource === "string"
-    && NATIVE_SUPPLY_BASELINE_SOURCES.has(detail.currentSupplySource);
+  // Provider token history never held reviewed missing legs, so those coins read recorded baselines too.
+  const usesNativeSupplyBaselines = hasCurrentSupply && (reviewedMissingLegs(stablecoinId).length > 0
+    || (typeof detail.currentSupplySource === "string" && NATIVE_SUPPLY_BASELINE_SOURCES.has(detail.currentSupplySource)));
   // CoinGecko can count issuer wallets (JPYC) or miss chains (EURQ), so a change against it needs a matching newest row.
   const latestNative = sumPegBucketsOrNull(latest?.totalCirculating);
   const historyIsMarketCap = detail.tokensSource === undefined ? detailProvider === "coingecko" : detail.tokensSource === "coingecko-market-cap";
