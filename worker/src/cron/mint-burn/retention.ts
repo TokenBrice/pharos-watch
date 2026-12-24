@@ -552,7 +552,10 @@ export async function pruneMintBurnRetention(
 ): Promise<MintBurnRetentionResult> {
   throwIfAborted(signal);
   const startedAtMs = Date.now();
-  const retry: OverloadRetryOptions = { waitOutResourceWindow: true, deadlineMs: options.deadlineMs };
+  let retryWaitMs = 0;
+  const retry: OverloadRetryOptions = {
+    waitOutResourceWindow: true, deadlineMs: options.deadlineMs, onRetryWait: (delayMs) => { retryWaitMs += delayMs; },
+  };
   const repairCandidateEventLimit = options.repairCandidateEventLimit ?? DEFAULT_REPAIR_CANDIDATE_EVENT_LIMIT;
   const repairRunLimit = options.repairRunLimit ?? DEFAULT_HOURLY_REPAIR_RUN_LIMIT;
   const eventBatchLimit = options.eventBatchLimit ?? DEFAULT_DELETE_BATCH_LIMIT;
@@ -587,10 +590,13 @@ export async function pruneMintBurnRetention(
        )
   )` : "";
 
-  // Reuse the shared D1 idle-window convention between independent families.
+  // Reuse the shared D1 idle-window convention between independent families. Time a family spent backing off
+  // was already idle, and an idle wait never outlasts the run's deadline.
   const pace = async (family: { durationMs: number; error: string | null }) => {
-    await sleepWithSignal(isD1ResourceWindowError(family.error) ? D1_RESOURCE_WINDOW_MS
-      : family.durationMs * D1_HEAVY_STATEMENT_IDLE_RATIO, signal);
+    const idleMs = isD1ResourceWindowError(family.error) ? D1_RESOURCE_WINDOW_MS
+      : (family.durationMs - retryWaitMs) * D1_HEAVY_STATEMENT_IDLE_RATIO;
+    retryWaitMs = 0;
+    await sleepWithSignal(Math.max(0, Math.min(idleMs, (options.deadlineMs ?? Infinity) - Date.now())), signal);
   };
   const aggregationRepair = await repairMissingHourlyRows(
     db,
