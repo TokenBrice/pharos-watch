@@ -8,6 +8,7 @@ import { compareControls, createControlReader, type ContractState, type Controll
 const NOW = Date.parse("2026-12-24");
 const keys = (result: { findings: { key: string }[] }) => result.findings.map((finding) => finding.key);
 const coin = (id: string, extra: Partial<RegistryCoin> = {}): RegistryCoin => ({ id, symbol: id.toUpperCase(), geckoId: id, ...extra });
+const addr = (digit: string) => `0x${digit.repeat(40)}`;
 const published = (rows: object[], status = "fresh") => readPublishedCoins({ _meta: { status },
   peggedAssets: rows.map((row) => ({ circulating: { peggedUSD: 0 }, supplySource: "onchain-total-supply", ...row })) });
 
@@ -23,7 +24,14 @@ describe("registry drift", () => {
       { id: "onyc", platforms: { ethereum: "0xad6cbfc79da040713bffb939f16927c15badc837" } }, { id: "gone", platforms: { ethereum: eth } },
     ], [["ethereum", 1], ["ink", 57073], ["xdc-network", 50], ["xrp", null, "XRP Ledger"], ["stellar", null]]
       .map(([id, chain_identifier, name = id]) => ({ id, chain_identifier, name })));
-    expect(keys(result)).toEqual(["eurc:ink", "onyc:ethereum"]);
+    expect(keys(result).map((key) => key.split("#")[0])).toEqual(["eurc:ink", "onyc:ethereum"]);
+  });
+
+  it("accepts the reviewed contract only, not another one on the same chain", async () => {
+    const brz = (avalanche: string) => runSection("deployments", async () => compareDeployments([coin("brz-transfero")],
+      [{ id: "brz-transfero", platforms: { avalanche } }], [{ id: "avalanche", chain_identifier: 43114 }]), NOW);
+    const [reviewed, other] = [await brz("0x491A4EB4f1fc3bff8e1d2fc856a6a46663ad556f"), await brz(addr("a"))];
+    expect([reviewed.accepted, reviewed.findings, other.accepted, other.findings.length]).toEqual([1, [], 0, 1]);
   });
 
   it("compares current on-chain supply and never reads CoinGecko's zero as a supply", () => {
@@ -69,8 +77,6 @@ describe("registry drift", () => {
     expect(keys(await checkLinks([coin("a", { links })], probe, 0))).toEqual(["https://dead.test/"]);
     await expect(checkLinks([coin("a", { links })], async () => "dead", 0)).rejects.toThrow("no-link-answered");
   });
-
-  const addr = (digit: string) => `0x${digit.repeat(40)}`;
 
   it("reports a changed Safe, proxy or owner only after a real comparison", async () => {
     const [token, admin, safe, impl, impl2, owners] = [addr("a"), addr("b"), addr("c"), addr("d"), addr("6"), [addr("1"), addr("2")]];

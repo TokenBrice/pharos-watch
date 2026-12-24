@@ -216,6 +216,8 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
   };
 }
 
+/** The digest binds an accepted row to this one difference, so a later change is reported again. */
+export const differenceKey = (subject: string, difference: string) => `${subject}#${createHash("sha256").update(difference).digest("hex").slice(0, 8)}`;
 const claimOf = (findingKey: string) => findingKey.split("#")[0]!;
 
 /** What the operator showed. Two values may both be in the record, so verdicts alone cannot confirm each other. */
@@ -257,8 +259,7 @@ export async function compareControls(
       else if (first === false) elsewhere += 1;
       else {
         compared += 1;
-        // The digest binds an accepted row to this one difference, so a later change is reported again.
-        if (first !== true) findings.push({ key: `${row.key}#${createHash("sha256").update(first).digest("hex").slice(0, 8)}`, text: second === undefined ? `${first} (one operator)` : first });
+        if (first !== true) findings.push({ key: differenceKey(row.key, first), text: second === undefined ? `${first} (one operator)` : first });
       }
     }
   };

@@ -11,7 +11,7 @@ import { StablecoinDataOutputSchema } from "@shared/types/supply";
 import { YieldRankingsResponseSchema } from "@shared/types/yield";
 import { z } from "zod";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
-import { compareControls, type ControlledCoin } from "../lib/registry-control-drift";
+import { compareControls, differenceKey, type ControlledCoin } from "../lib/registry-control-drift";
 import { REGISTRY_DRIFT_ACCEPTED, type RegistryDriftAcceptance } from "../lib/registry-drift-accepted";
 
 const CHECKS = ["deployments", "supply", "yield", "untracked-supply", "controls", "links"] as const;
@@ -108,10 +108,9 @@ export function compareDeployments(coins: readonly RegistryCoin[], list: unknown
     for (const [platform, address] of Object.entries(rows)) {
       if (typeof address !== "string" || !address) continue;
       const chain = chainByPlatform.get(platform) ?? null;
-      const known = chain === null
-        ? contracts.some((row) => row.address.toLowerCase() === address.toLowerCase())
-        : contracts.some((row) => row.chain === chain && addressKey(chain, row.address, coin.symbol) === addressKey(chain, address, coin.symbol));
-      if (!known) findings.push({ key: `${coin.id}:${platform}`, text: `CoinGecko lists ${address}` });
+      const normalized = (value: string) => chain === null ? value.toLowerCase() : addressKey(chain, value, coin.symbol);
+      const known = contracts.some((row) => (chain === null || row.chain === chain) && normalized(row.address) === normalized(address));
+      if (!known) findings.push({ key: differenceKey(`${coin.id}:${platform}`, normalized(address)), text: `CoinGecko lists ${address}` });
     }
   }
   return {

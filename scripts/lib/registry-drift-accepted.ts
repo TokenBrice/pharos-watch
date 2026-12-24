@@ -2,7 +2,7 @@ import type { RegistryDriftCheck } from "../maintenance/check-registry-drift";
 
 export interface RegistryDriftAcceptance {
   check: RegistryDriftCheck;
-  /** The finding's key, as printed in the weekly report. */
+  /** The finding's key, as printed in the weekly report. After `#` it names one contract address or one control difference. */
   key: string;
   reason: string;
   reviewedAt: string;
@@ -25,11 +25,11 @@ const registryRight = (check: "deployments" | "supply", expiresAt: string, rows:
 
 export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
   {
-    check: "deployments", key: "cngn-compliant-naira:base", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
+    check: "deployments", key: "cngn-compliant-naira:base#424483bc", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
     reason: "CoinGecko lists an older cNGN contract on Base, paused with about 1.0M supply on 2026-12-24. The registry token has the same deployer and is the only Base mainnet address on the issuer's page (docs.cngn.co).",
   },
   {
-    check: "deployments", key: "tusd-trueusd:binancecoin", reviewedAt: "2026-12-24", expiresAt: "2027-12-24",
+    check: "deployments", key: "tusd-trueusd:binancecoin#0f7b4658", reviewedAt: "2026-12-24", expiresAt: "2027-12-24",
     reason: "BNB Beacon Chain had its final sunset fork on 2024-11-19 (bnbchain.org/en/bnb-chain-fusion).",
   },
   {
@@ -49,34 +49,33 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
   openListingQuestion("468", "Decibel Dollar", "DefiLlama and CoinGecko have no price."),
   openListingQuestion("440", "Deel USD", "DefiLlama and CoinGecko have no price."),
   ...registryRight("deployments", "2027-06-24", {
-    "brz-transfero:avalanche": "CoinGecko lists an old 4-decimal BRZ with 100M issued. The registry has the 18-decimal contract on Transfero's page (transfero.com/brz-stablecoin).",
-    "brz-transfero:binance-smart-chain": "CoinGecko lists an old 4-decimal BRZ with 100M issued. The registry has the 18-decimal contract on Transfero's page (transfero.com/brz-stablecoin).",
-    "brz-transfero:rootstock": "Not among the contracts on Transfero's page (transfero.com/brz-stablecoin). It holds 1M tokens for 19 holders.",
-    "cngn-compliant-naira:lisk": "Lisk was shut down on 2026-10-31 and is not on the issuer's page (docs.cngn.co).",
-    "eure-monerium:terra-2": "An IBC copy of Noble's EURe. Monerium does not name Terra.",
-    "frax-frax:evmos": "Evmos was shut down in May 2026 and no endpoint answers.",
-    "fusd-freedom-dollar:zano": "A Zano asset has no contract. The owner ruling of 2026-08-10 accepts such coins without one.",
-    "mai-qidao:syscoin": "Supply 0, and not in QiDao's contract list.",
-    "mai-qidao:boba": "Supply 0, and not in QiDao's contract list.",
-    "mai-qidao:klay-token": "Supply 0, and not in QiDao's contract list.",
-    "mai-qidao:aurora": "Not in QiDao's contract list. Of 1,500,000 tokens, 1,499,108.70 sit in one bridge operations wallet.",
-    "mai-qidao:harmony-shard-0": "Harmony's endpoints stop at a block of 2026-09-10, and QiDao's supply feed leaves the chain out.",
-    "mai-qidao:moonriver": "Moonriver ended on 2026-08-10. CoinGecko also lists a different token than QiDao did.",
-    "usdhl-felix:hyperliquid": "The HyperCore side of the listed HyperEVM token, already in its supply. A second row would switch off the on-chain read and fall back to CoinGecko's 8.9B.",
-    "usdo-openeden:solana": "The address is cUSDO, listed under cusdo-openeden. OpenEden lists no USDO on Solana.",
-    "usdq-quantoz:xrp": "The issuer rDk1XiAd... is a lookalike of Quantoz's rDk1xiAr..., the only one on its page. Never add it.",
-    "xaum-matrixdock:hashkey-chain": "Retired by Matrixdock on 2026-08-07 (docs.matrixdock.com). Supply 0.",
-    "xaum-matrixdock:polygon-pos": "Retired by Matrixdock on 2026-08-07 (docs.matrixdock.com). Supply 0.",
-    "xaum-matrixdock:tron": "Retired by Matrixdock on 2026-08-07 (docs.matrixdock.com). Supply 0.",
-    "xaum-matrixdock:hyperliquid": "The HyperCore side of the listed HyperEVM token, already in its supply.",
-    "xsgd-straitsx:zilliqa": "CoinGecko lists the logic contract. The registry has the token contract that holds the balances.",
+    "brz-transfero:avalanche#8a9db419": "CoinGecko lists an old 4-decimal BRZ with 100M issued. The registry has the 18-decimal contract on Transfero's page (transfero.com/brz-stablecoin).",
+    "brz-transfero:binance-smart-chain#d306bccf": "CoinGecko lists an old 4-decimal BRZ with 100M issued. The registry has the 18-decimal contract on Transfero's page (transfero.com/brz-stablecoin).",
+    "brz-transfero:rootstock#62d193c4": "Not among the contracts on Transfero's page (transfero.com/brz-stablecoin). It holds 1M tokens for 19 holders.",
+    "cngn-compliant-naira:lisk#c31a1aa4": "Lisk was shut down on 2026-10-31 and is not on the issuer's page (docs.cngn.co).",
+    "eure-monerium:terra-2#03227dec": "An IBC copy of Noble's EURe. Monerium does not name Terra.",
+    "frax-frax:evmos#b92eba04": "Evmos was shut down in May 2026 and no endpoint answers.",
+    "fusd-freedom-dollar:zano#b6569c88": "A Zano asset has no contract. The owner ruling of 2026-08-10 accepts such coins without one.",
+    "mai-qidao:syscoin#3948c0d1": "Supply 0, and not in QiDao's contract list.",
+    "mai-qidao:boba#ebca9b56": "Supply 0, and not in QiDao's contract list.",
+    "mai-qidao:klay-token#ebca9b56": "Supply 0, and not in QiDao's contract list.",
+    "mai-qidao:aurora#ded5c539": "Not in QiDao's contract list. Of 1,500,000 tokens, 1,499,108.70 sit in one bridge operations wallet.",
+    "mai-qidao:harmony-shard-0#ebca9b56": "Harmony's endpoints stop at a block of 2026-09-10, and QiDao's supply feed leaves the chain out.",
+    "mai-qidao:moonriver#62eb0fc8": "Moonriver ended on 2026-08-10. CoinGecko also lists a different token than QiDao did.",
+    "usdhl-felix:hyperliquid#6fa31d3f": "The HyperCore side of the listed HyperEVM token, already in its supply. A second row would switch off the on-chain read and fall back to CoinGecko's 8.9B.",
+    "usdo-openeden:solana#fb580da0": "The address is cUSDO, listed under cusdo-openeden. OpenEden lists no USDO on Solana.",
+    "usdq-quantoz:xrp#8fca522a": "The issuer rDk1XiAd... is a lookalike of Quantoz's rDk1xiAr..., the only one on its page. Never add it.",
+    "xaum-matrixdock:hashkey-chain#410744a9": "Retired by Matrixdock on 2026-08-07 (docs.matrixdock.com). Supply 0.",
+    "xaum-matrixdock:polygon-pos#e8debc29": "Retired by Matrixdock on 2026-08-07 (docs.matrixdock.com). Supply 0.",
+    "xaum-matrixdock:tron#23d2905c": "Retired by Matrixdock on 2026-08-07 (docs.matrixdock.com). Supply 0.",
+    "xaum-matrixdock:hyperliquid#d2e63ca9": "The HyperCore side of the listed HyperEVM token, already in its supply.",
+    "xsgd-straitsx:zilliqa#2bf381ff": "CoinGecko lists the logic contract. The registry has the token contract that holds the balances.",
   }),
   // Open questions, so they come back sooner.
   ...registryRight("deployments", "2027-02-01", {
-    "eurcv-societe-generale-forge:canton-network": "The white paper confirms EURCV on Canton but gives only half of the issuer's party ID. Not listed until the whole ID is public.",
-    "usdcv-societe-generale-forge:canton-network": "The white paper confirms USDCV on Canton but gives only half of the issuer's party ID, and CoinGecko's differs. The missing supply is tracked in #2813.",
-    "usdp-parallel:tac": "Parallel's 0.58 USDp on TAC cannot be read: the chain has produced no block since its bridge exploit of 2026-12-21.",
-    "xmd-metal-dollar:ethereum": "Genuine, with 328 XMD. Added alone it would be published as the whole supply, so it waits for the supply plan in #2813.",
+    "eurcv-societe-generale-forge:canton-network#3b2e89fd": "The white paper confirms EURCV on Canton but gives only half of the issuer's party ID. Not listed until the whole ID is public.",
+    "usdcv-societe-generale-forge:canton-network#4df9afbd": "The white paper confirms USDCV on Canton but gives only half of the issuer's party ID, and CoinGecko's differs. The missing supply is tracked in #2813.",
+    "usdp-parallel:tac#91ac783d": "Parallel's 0.58 USDp on TAC cannot be read: the chain has produced no block since its bridge exploit of 2026-12-21.",
   }),
   ...registryRight("supply", "2027-06-24", {
     "cadc-cad-coin": "CoinGecko counts only the reissued tokens. Paytrie still redeems the 2,066,370 legacy ones (owner ruling D10, #2393).",
