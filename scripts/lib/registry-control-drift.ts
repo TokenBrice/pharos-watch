@@ -8,9 +8,11 @@ import type { Comparison, Finding } from "../maintenance/check-registry-drift";
 import { resolvePinnedProvider } from "./pinned-rpc-providers.mjs";
 
 const TIME_LIMIT_MS = 10 * 60_000;
-/** About three times what a full run needs (5,100 requests on 2026-12-24). */
+/** About three times what a full run needs (5,200 requests on 2026-12-24). */
 const REQUEST_LIMIT = 15_000;
 const WORKERS_PER_CHAIN = 4;
+/** An operator whose latest block is older shows past controls. Working chains were at most two minutes behind on 2026-12-24. */
+const MAX_BLOCK_AGE_MS = 60 * 60_000;
 /** A run that could not read this share of the recorded values may not end clean. */
 const UNREAD_LIMIT = 0.25;
 
@@ -30,6 +32,7 @@ const EXTRA_OPERATORS: Readonly<Record<string, string>> = {
 const IMPLEMENTATION_SLOTS = ["0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc", "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3"];
 const ADMIN_SLOTS = ["0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103", "0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b"];
 const BEACON_SLOT = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
+const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
 const SELECTORS = { getOwners: "0xa0e67e2b", getThreshold: "0xe75235b8", implementation: "0x5c60da1b", owner: "0x8da5cb5b" } as const;
 
 interface RecordedControl {
@@ -62,8 +65,11 @@ export interface ContractState {
   adminOwner?: string | null;
   owner?: string | null;
 }
-/** Compares one recorded value: true when it holds, a text when it differs, null when the contract has nothing to compare. */
-interface Claim { key: string; chain: string; address: string; fact: ControlFact; judge: (state: ContractState) => true | string | null }
+/**
+ * Compares one recorded value: true when it holds, a text when it differs, false when the record names it only elsewhere,
+ * null when the contract has none, and an empty text when a value that should exist reads as empty or zero.
+ */
+interface Claim { key: string; chain: string; address: string; fact: ControlFact; judge: (state: ContractState) => boolean | string | null }
 /** Throws when the operator gave no answer. */
 type ControlReader = (url: string, address: string, facts: ReadonlySet<ControlFact>) => Promise<ContractState>;
 
@@ -101,7 +107,7 @@ function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; wit
       // A Safe recorded under a timelock is the timelock's proposer, not the contract at this address.
       if (!threshold || !signers || control.authorityType === "timelock" || (control.authorityType !== "safe" && !control.safe)) continue;
       for (const chain of on) claim(`${chain}:${address}`, "safe", ({ safe }) => {
-        if (!safe) return null;
+        if (!safe) return "";
         const added = safe.owners.filter((owner) => recordedOwners.length && !recordedOwners.includes(owner));
         if (safe.threshold === threshold && safe.owners.length === signers && !added.length) return true;
         const gone = recordedOwners.filter((owner) => !safe.owners.includes(owner));
@@ -117,7 +123,7 @@ function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; wit
       if (!at.length && chains.length === 1) at.push(`${chains[0]}:${proxy}`);
       if (!at.length) withoutChain += 1;
       for (const contract of at) {
-        if (implementations.length) claim(contract, "implementation", ({ implementation }) => !implementation ? null
+        if (implementations.length) claim(contract, "implementation", ({ implementation }) => !implementation ? ""
           : implementations.includes(implementation) || `implementation is ${implementation}, recorded ${listed(implementations)}`);
         // Records name the ProxyAdmin contract or the account that owns it.
         if (admins.length) claim(contract, "admin", ({ admin, adminOwner }) => !admin ? null
@@ -134,8 +140,9 @@ function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; wit
       const judgeOwner = (label: string, owner: string | null | undefined) => {
         if (!owner) return null;
         if (named.includes(owner) || admins.includes(owner)) return true;
+        if (owner === ZERO_ADDRESS) return "";
         // An address that only another control or the prose names, often shortened, is neither a recorded owner nor a new one.
-        return mentioned.includes(owner.slice(0, 10)) ? null : `${label} is ${owner}, not named in the record`;
+        return !mentioned.includes(owner.slice(0, 10)) && `${label} is ${owner}, not named in the record`;
       };
       claim(contract, "owner", ({ owner }) => judgeOwner("owner()", owner));
       claim(contract, "admin-owner", ({ adminOwner }) => judgeOwner("proxy admin owner()", adminOwner));
@@ -165,14 +172,19 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
         method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "registry-drift-check/1" }, redirect: "error",
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.any([limit, AbortSignal.timeout(15_000)]),
       }).then((response) => response.json()).catch(() => null);
-      if (isRecord(body) && typeof body.result === "string") return body.result;
+      // A block is read only for its time.
+      const result = isRecord(body) && isRecord(body.result) ? body.result.timestamp : isRecord(body) && body.result;
+      if (typeof result === "string") return result;
       if (isRecord(body) && isRecord(body.error) && /revert|execution error|opcode/i.test(String(body.error.message))) return null;
       if (attempt === 3) throw new Error("control-read-failed");
       await delay(attempt * retryDelayMs);
     }
   };
-  const asAddress = (word: string | null) => word && /^0x0{24}[0-9a-f]{40}$/i.test(word) ? canonicalEvmAddress(`0x${word.slice(-40)}`, { allowZero: false }) : null;
+  const asAddress = (word: string | null, allowZero = false) => word && /^0x0{24}[0-9a-f]{40}$/i.test(word) ? canonicalEvmAddress(`0x${word.slice(-40)}`, { allowZero }) : null;
+  const blockTimes = new Map<string, ReturnType<typeof rpc>>();
   return async (url, address, facts) => {
+    if (!blockTimes.has(url)) blockTimes.set(url, rpc(url, "eth_getBlockByNumber", ["latest", false]));
+    if (!(Math.abs(Date.now() - Number(await blockTimes.get(url)) * 1000) < MAX_BLOCK_AGE_MS)) throw new Error("control-read-stale");
     const call = (to: string, selector: keyof typeof SELECTORS) => rpc(url, "eth_call", [{ to, data: SELECTORS[selector] }, "latest"]);
     const slot = async (position: string) => asAddress(await rpc(url, "eth_getStorageAt", [address, position, "latest"]));
     const state: ContractState = {};
@@ -188,22 +200,30 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
     }
     if (facts.has("admin") || facts.has("owner")) {
       state.admin = await slot(ADMIN_SLOTS[0]!) ?? await slot(ADMIN_SLOTS[1]!);
-      state.adminOwner = state.admin && asAddress(await call(state.admin, "owner"));
+      state.adminOwner = state.admin && asAddress(await call(state.admin, "owner"), true);
     }
-    if (facts.has("owner")) state.owner = asAddress(await call(address, "owner"));
+    if (facts.has("owner")) state.owner = asAddress(await call(address, "owner"), true);
     return state;
   };
 }
 
-/** A match needs one operator. A difference is read again from a second one, and two different answers count as not read. */
+const claimOf = (findingKey: string) => findingKey.split("#")[0]!;
+
+/**
+ * A match needs one operator, or two when the open issue lists the value. A difference or an unexpected empty value is
+ * read again from a second one. Two different answers, or an empty value that no second operator confirms, count as not read.
+ */
 export async function compareControls(
-  coins: readonly ControlledCoin[], read: ControlReader = createControlReader(), operatorsOf: (chain: string) => Promise<string[]> = publicOperators,
+  coins: readonly ControlledCoin[], earlier: readonly Finding[] = [], read: ControlReader = createControlReader(),
+  operatorsOf: (chain: string) => Promise<string[]> = publicOperators,
 ): Promise<Comparison> {
   const { claims, withoutChain } = controlClaims(coins);
+  const inIssue = new Set(earlier.map(({ key }) => claimOf(key)));
   const findings: Finding[] = [];
   const unread = new Map<string, string>();
-  const nothing = new Set<string>();
-  let compared = 0;
+  /** Without two equal answers that show a value, a finding in the open issue stays. */
+  const unsettled = new Set<string>();
+  let [compared, nothing, elsewhere] = [0, 0, 0];
   const judge = async (rows: readonly Claim[], operators: readonly string[]) => {
     const answers = new Map(rows.map((row) => [row, [] as ReturnType<Claim["judge"]>[]]));
     const facts = new Set(rows.map((row) => row.fact));
@@ -212,11 +232,14 @@ export async function compareControls(
       const state = await read(url, rows[0]!.address, facts).catch(() => null);
       if (!state) continue;
       for (const [row, seen] of answers) seen.push(row.judge(state));
-      if (++answered === 2 || ![...answers.values()].some(([first]) => typeof first === "string")) break;
+      if (++answered === 2 || ![...answers].some(([{ key }, [first]]) => typeof first === "string" || inIssue.has(key))) break;
     }
     for (const [row, [first, second]] of answers) {
-      if (first === undefined || (second !== undefined && second !== first)) unread.set(row.key, row.chain);
-      else if (first === null) nothing.add(row.key);
+      const empty = !first && first !== false;
+      if (empty || second !== first) unsettled.add(row.key);
+      if (first === undefined || (second === undefined ? first === "" : second !== first)) unread.set(row.key, row.chain);
+      else if (empty) nothing += 1;
+      else if (first === false) elsewhere += 1;
       else {
         compared += 1;
         // The digest binds an accepted row to this one difference, so a later change is reported again.
@@ -233,12 +256,13 @@ export async function compareControls(
   }));
   const notes = [
     unread.size ? `${unread.size} recorded values were not read (${[...new Set(unread.values())].sort().join(", ")})` : "",
-    nothing.size ? `${nothing.size} have nothing to compare on chain, for example no owner() or proxy admin` : "",
+    nothing ? `${nothing} have nothing to compare on chain, for example no owner() or proxy admin` : "",
+    elsewhere ? `${elsewhere} owners are named only elsewhere in the record` : "",
     withoutChain ? `${withoutChain} proxies are recorded without a chain` : "",
   ].filter(Boolean);
   return {
     compared, note: notes.join("; ") || undefined, findings: findings.sort((a, b) => a.key.localeCompare(b.key)),
-    unread: (key) => unread.has(key.split("#")[0]!) || nothing.has(key.split("#")[0]!),
+    unread: (key) => unsettled.has(claimOf(key)) && !findings.some((finding) => finding.key === key),
     mostlyUnread: unread.size > claims.length * UNREAD_LIMIT,
   };
 }

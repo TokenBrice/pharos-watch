@@ -334,6 +334,7 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
     if (!apiKey) throw new Error("PHAROS_API_KEY-missing");
     return fetchJson(`${API_ORIGIN}${path}`, { "X-API-Key": apiKey });
   };
+  const earlier = parseDriftFindings(openIssue);
   let publishedRead: Promise<PublishedCoin[]> | undefined;
   const published = () => publishedRead ??= Promise.resolve().then(() => api("/api/stablecoins")).then(readPublishedCoins);
   const readers: Record<RegistryDriftCheck, () => Promise<Comparison>> = {
@@ -348,10 +349,9 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
     },
     yield: async () => compareYieldSources(await api("/api/yield-rankings"), await published()),
     "untracked-supply": async () => findUntrackedSupply(coins, cemetery, await fetchJson(DEFILLAMA_LIST)),
-    controls: () => compareControls(coins.filter(isActive)),
+    controls: () => compareControls(coins.filter(isActive), earlier.controls),
     links: () => checkLinks(coins),
   };
-  const earlier = parseDriftFindings(openIssue);
   const sections: Section[] = [];
   for (const check of checks) sections.push(await runSection(check, readers[check], Date.now(), REGISTRY_DRIFT_ACCEPTED, earlier[check]));
   return sections;

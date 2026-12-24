@@ -76,33 +76,46 @@ describe("registry drift", () => {
       upgradeability: { deploymentRefs: [`ethereum:${token}`], proxyAddresses: [token, addr("e")], implementationAddresses: [impl], adminAddresses: [admin] },
     } }];
     const recorded: ContractState = { safe: { threshold: 2, owners }, implementation: impl, admin, adminOwner: safe, owner: safe };
+    let earlier: { key: string; text: string }[] = [];
     const check = async (...operators: (ContractState | null)[]) => {
-      const result = await compareControls(coins, async (url) => { const state = operators[Number(url)]; if (!state) throw new Error("down"); return { ...recorded, ...state }; },
+      const result = await compareControls(coins, earlier, async (url) => { const state = operators[Number(url)]; if (!state) throw new Error("down"); return { ...recorded, ...state }; },
         async () => operators.map((_, index) => String(index)));
       expect(result.findings.every(({ key }) => /^x:ethereum:0x\w{40}:[a-z-]+#[0-9a-f]{8}$/.test(key) && !result.unread!(key))).toBe(true);
-      return [result.compared, ...result.findings.map(({ text }) => text), result.unread!(`x:ethereum:${token}:implementation#0`), result.mostlyUnread];
+      return [result.compared, ...result.findings.map(({ text }) => text), result.unread!(earlier[0]?.key ?? `x:ethereum:${token}:implementation#0`), result.mostlyUnread];
     };
     const [same, moved] = [{}, { implementation: addr("9") }];
-    expect(await check(same)).toEqual([5, false, false]);
+    expect(await check(same, moved)).toEqual([5, true, false]);
     expect(await check(moved, moved)).toEqual([5, `implementation is ${addr("9")}, recorded ${impl}`, false, false]);
-    expect(await check(moved, null)).toEqual([5, expect.stringMatching(/ \(one operator\)$/), false, false]);
+    expect(await check(moved, null)).toEqual([5, expect.stringMatching(/ \(one operator\)$/), true, false]);
     // Two answers that disagree, or a proxy form the check cannot read, settle nothing.
-    for (const answers of [[moved, same], [moved, { implementation: addr("8") }], [{ implementation: null }]]) expect(await check(...answers)).toEqual([4, true, false]);
+    const none = { implementation: null };
+    for (const answers of [[moved, same], [moved, { implementation: addr("8") }], [none], [none, none], [none, moved]]) expect(await check(...answers)).toEqual([4, true, false]);
+    // One operator that answers zero everywhere leaves too much unread for a clean result.
+    expect(await check({ ...none, safe: null, admin: null, adminOwner: null, owner: addr("0") }, moved)).toEqual([0, true, true]);
     const swapped = { safe: { threshold: 2, owners: [owners[0], addr("3")] }, owner: addr("4") };
     expect(await check(swapped, swapped)).toEqual([5, `owner() is ${addr("4")}, not named in the record`, `Safe is 2 of 2, recorded 2 of 2; new signers ${addr("3")}; gone ${owners[1]}`, false, false]);
     expect(await check(null)).toEqual([0, true, true]);
+    // A value the open issue lists needs two equal answers before its finding goes.
+    earlier = [{ key: `x:ethereum:${token}:implementation#0`, text: "" }];
+    expect([await check(same), await check(same, moved), await check(same, same)]).toEqual([[5, true, false], [4, true, false], [5, false, false]]);
+    // An owner that the record names elsewhere was read and settles its finding.
+    earlier = [{ key: `x:ethereum:${token}:owner#0`, text: "" }];
+    const elsewhere = { owner: owners[1] };
+    expect(await check(elsewhere, elsewhere)).toEqual([4, false, false]);
   });
 
   it("reads old proxy slots and never takes a failed call for an empty one", async () => {
     const word = (address: string) => `0x${address.slice(2).padStart(64, "0")}`;
-    const read = (answer: (method: string, target: string) => object) => createControlReader(async (_, init) => {
+    const read = (answer: (method: string, target: string) => object, blockAgeHours = 0) => createControlReader(async (_, init) => {
       const { method, params } = JSON.parse(String(init!.body));
+      if (method === "eth_getBlockByNumber") return Response.json({ result: { timestamp: `0x${Math.floor(Date.now() / 1000 - blockAgeHours * 3600).toString(16)}` } });
       return Response.json(answer(method, method === "eth_call" ? params[0].data : params[1].slice(0, 6)));
     }, 60_000, 0)("https://rpc.test", addr("a"), new Set(["implementation", "owner"]));
     const old: Record<string, string> = { "0x7050": addr("d"), "0x10d6": addr("b") };
     expect(await read((method, target) => method === "eth_call" ? { error: { code: 3, message: "execution reverted" } } : { result: word(old[target] ?? "0x0") }))
       .toEqual({ implementation: addr("d"), admin: addr("b"), adminOwner: null, owner: null });
     await expect(read(() => ({ error: { message: "rate limit" } }))).rejects.toThrow("control-read-failed");
+    for (const hours of [2, -2]) await expect(read(() => ({ result: word("0x0") }), hours)).rejects.toThrow("control-read-stale");
   });
 
   it("hides an accepted row until it expires and lets a failed read neither open nor close the issue", async () => {

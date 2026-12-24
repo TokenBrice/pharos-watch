@@ -29,7 +29,7 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     reason: "BNB Beacon Chain had its final sunset fork on 2024-11-19 (bnbchain.org/en/bnb-chain-fusion).",
   },
   {
-    check: "controls", key: "ctusd-citrea:citrea:0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d:admin#ccc85b03", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
+    check: "controls", key: "ctusd-citrea:citrea:0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d:admin#1000b54f", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
     reason: "The admin slot still names the old ProxyAdmin, whose owner() is zero, so it can no longer upgrade ctUSD. The record names the IssuerGateway that can.",
   },
   sameCoin("153", "Binance-Peg copy of BUSD, which is in the cemetery."),
