@@ -392,6 +392,7 @@ describe("stablecoin-charts reconciliation", () => {
     for (const id of ["brlv-crown", "idrt-rupiah-token", "zarp-zarp", "usg-tangent", "zaru-blocktower", "cngn-compliant-naira", "audx-aussie-dollar-token", "myrc-blox"]) {
       expect(STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.find((c) => c.id === id)?.inactiveFrom, id).toBe(dlCutoff);
     }
+    expect(STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.find((c) => c.id === "swanusd-swan")?.inactiveFrom).toBe(Date.UTC(2026, 11, 3) / 1000);
   });
 
   it("merges structural supplemental history into the base chart series", () => {
