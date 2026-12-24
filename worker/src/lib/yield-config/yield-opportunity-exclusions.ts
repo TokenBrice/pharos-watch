@@ -71,7 +71,7 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
       ],
     },
     since: "2026-11-18", reviewedAt: "2026-12-24", nextReviewAt: "2027-01-07", owner: "ops",
-    reason: "On 2026-12-24 at Ethereum block 26700019, the sBOLD vault remained paused with 1.000000 BOLD (4.779790 on 2026-12-19) against 4.372e19 shares and convertToAssets(1e18) returned zero. https://yields.llama.fi/pools listed no k3 rows. Keep the hold until verified vault reopening, backing reconciliation and an exact-vault holder rate. The owner awaits K3's recovery outcome under #2106 without a fixed lifecycle deadline. https://etherscan.io/block/26700019 https://x.com/i/article/2123376353923764224",
+    reason: "On 2026-12-24 at Ethereum block 26700019, the sBOLD vault remained paused with totalAssets() of 4.785067 BOLD (4.779790 on 2026-12-19) against 4.372e19 shares and convertToAssets(1e18) returned zero. https://yields.llama.fi/pools listed no k3 rows. Keep the hold until verified vault reopening, backing reconciliation and an exact-vault holder rate. The owner awaits K3's recovery outcome under #2106 without a fixed lifecycle deadline. https://etherscan.io/block/26700019 https://x.com/i/article/2123376353923764224",
   },
   {
     projects: ["yearn-finance"],
