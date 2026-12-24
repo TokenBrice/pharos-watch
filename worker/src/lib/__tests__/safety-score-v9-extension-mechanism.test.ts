@@ -254,7 +254,7 @@ describe("buildMechanismReview", () => {
     ).toBeNull();
   });
 
-  it("prices the dated LVUSD census while current and withdraws the expired measurement", () => {
+  it("prices the dated LVUSD census and keeps its haircut past the review budget (#2785)", () => {
     const overlay = MechanismReviewOverlaySchema.parse(
       mechanismReviewOverlaysAsset.overlays.find((row) => row.assetId === "lvusd-leverup"),
     );
@@ -293,8 +293,7 @@ describe("buildMechanismReview", () => {
     expect(measured.score).toBeCloseTo(baseline.score! * 0.638707, 8);
     const expiredClockSec = reviewedAtSec
       + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
-    expect(evaluateV9Backing({ ...input, asOfSec: expiredClockSec }, review, V9_CANDIDATE_POLICY_V1))
-      .toEqual(baseline);
+    expect(evaluateV9Backing({ ...input, asOfSec: expiredClockSec }, review, V9_CANDIDATE_POLICY_V1).score).toBe(measured.score);
     expect(buildMechanismReview(
       fixedInputStub({}, expiredClockSec),
       { id: overlay.assetId } as MechanismMeta,

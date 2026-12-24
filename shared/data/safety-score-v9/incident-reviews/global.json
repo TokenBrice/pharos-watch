@@ -6455,6 +6455,39 @@
         "location": "Executive summary",
         "excerpt": "“No other OApps, channels or transactions were compromised.”"
       }
+    },
+    {
+      "_order": 5002,
+      "id": "source:538b99088a4c28751ec632c0",
+      "value": {
+        "label": "DefiLlama hacks feed, full-text search (1,441 rows through 2026-12-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-24T16:26:45Z",
+        "location": "Complete JSON array searched for maple, syrup, chainlink and ccip",
+        "excerpt": "No row names Maple, a syrup token or Chainlink CCIP. Six oracle-price incidents of 2022 to 2025 match the word chainlink; none concerns CCIP or Maple."
+      }
+    },
+    {
+      "_order": 5003,
+      "id": "source:049c7bd76e23f4c9f2509831",
+      "value": {
+        "label": "Maple crosschain token and pool addresses",
+        "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md",
+        "observedAt": "2026-12-24T16:26:46Z",
+        "location": "Crosschain address tables",
+        "excerpt": "Lists the syrupUSD crosschain deployments. The page reports no incident, pause or exploit."
+      }
+    },
+    {
+      "_order": 5004,
+      "id": "source:1141394760d9326b82a76313",
+      "value": {
+        "label": "Maple notice on the CCIP 2.0 pool upgrade",
+        "url": "https://maple.finance/insights/syrupusd-assets-are-upgrading-to-chainlink-ccip-2-0",
+        "observedAt": "2026-12-24T16:26:46Z",
+        "location": "Full page text",
+        "excerpt": "Describes a planned replacement of token pools. Token addresses and holder balances do not change. The page reports no incident."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -8319,6 +8352,60 @@
         "kind": "incident-tracker",
         "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
         "finding": "The report limits the April 2026 verifier compromise to the rsETH bridge, which relied on one verifier."
+      }
+    },
+    {
+      "_order": 2690,
+      "id": "surface:9e34ad89ed32b48d4376211a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.maple.finance/technical-resources/security/security.md",
+        "finding": "Maple security documentation, crosschain address page, CCIP 2.0 notice and insights index read on 2026-12-24. No compromise, unbacked mint or pause of a syrup token bridge is reported. This is a bounded public search."
+      }
+    },
+    {
+      "_order": 2691,
+      "id": "surface:98b35820bacf3c34ffb91b09",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,441 rows through 2026-12-22) searched for Maple, syrup, Chainlink and CCIP. No matching bridge or issuer incident."
+      }
+    },
+    {
+      "_order": 2692,
+      "id": "surface:1199002813f4007e6e98f478",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard data searched on 2026-12-24 for Maple, syrup, Chainlink and CCIP. No matching entry."
+      }
+    },
+    {
+      "_order": 2715,
+      "id": "surface:c7b3043dcc3fa1502aa7ab16",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security/advisories",
+        "finding": "GitHub security-advisories API queried on 2026-12-24 at 18:13 UTC for chainlink-ccip and maple-core-v2. Both lists are empty."
+      }
+    },
+    {
+      "_order": 2716,
+      "id": "surface:aad072cd78bbf1010fc000cb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://docs.chain.link/changelog/deactivating-ccip-support-for-select-chains-27e89",
+        "finding": "Chainlink announced on 17 November 2026 that CCIP would stop serving Corn, Core, Metal, Zora, Abstract, Edge, Lisk, Lens, Merlin, Superseed and B2 from 30 November 2026. It cites usage and economic viability, not a security event. Pharos records no syrup token on any of them."
+      }
+    },
+    {
+      "_order": 2717,
+      "id": "surface:cad548f117670a08cf241cec",
+      "value": {
+        "kind": "governance",
+        "url": "https://research.lido.fi/t/misconfiguration-disclosure-ccip-direct-staking-paused-after-a-ccip-fee-change-user-funds-are-safe/12305",
+        "finding": "Lido disclosed on 14 December 2026 that it had paused Direct Staking on Arbitrum, Base, Linea and Optimism. After a CCIP fee change, a WETH transfer from Base arrived short on 11 December 2026 and Lido's receiver stopped it. About 8.84 WETH was held and is recoverable, and Lido says its wstETH bridges were not affected. The page names no syrup token."
       }
     }
   ]

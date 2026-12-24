@@ -8,7 +8,7 @@ import type { V9FailureDomainRef } from "@shared/types/safety-score-v9-facts";
 import { type ReserveSlice } from "@shared/types/reserves";
 import type { SafetyScoreV9FactSetExtensionV2 } from "./fact-set-schema";
 import { type SafetyScoreV9CompilerInput } from "./native-input";
-import { dependencyReserveSlices, resolveReviewedReserveAdmission } from "./extension-reserves";
+import { dependencyReserveSlices, resolveReserveAdmissionInDate, resolveReviewedReserveAdmission } from "./extension-reserves";
 import { collateralExposureMappingIssues } from "./fact-set-context";
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import { confidenceForResearch, type V9ExtensionRegistryMeta } from "./extension-shared";
@@ -42,6 +42,7 @@ export function prepareDependency(
   activeIds: ReadonlySet<string>,
   clockSec: number,
   fixedInput: Readonly<SafetyScoreV9CompilerInput>,
+  readsReservesInDate = false,
 ): PreparedDependency {
   const liveDependencyMapping = liveReserveSlices
     ? dependencyReserveSlices(liveReserveSlices, meta, clockSec)
@@ -60,7 +61,8 @@ export function prepareDependency(
     derived.dependencies.some(
       (dependency) => (dependency.type ?? "collateral") === "collateral",
     ) &&
-    resolveReviewedReserveAdmission({ meta, clockSec, fixedInput, liveReserveRows: [] }).projected === null;
+    (readsReservesInDate ? resolveReserveAdmissionInDate : resolveReviewedReserveAdmission)(
+      { meta, clockSec, fixedInput, liveReserveRows: [] }).projected === null;
   const issueCodes: string[] = [];
   issueCodes.push(...derived.rejectionReasons
     .filter((rejection) => rejection.reason === "coinId-without-depType" || rejection.reason === "reviewed-dependency-type-conflict" || rejection.reason === "reviewed-dependency-identity-conflict" || rejection.reason === "manual-collateral-not-in-reserves")

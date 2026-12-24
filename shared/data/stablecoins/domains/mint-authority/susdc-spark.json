@@ -162,10 +162,11 @@
         "authorityType": "contract",
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
+        "timelockDelaySec": 259200,
         "modulesOrGuardsStatus": "not-applicable",
         "capDescription": "SPARK_EXECUTOR holds the Avalanche vault's DEFAULT_ADMIN_ROLE and receives authorized governance actions through Spark's LayerZero receiver.",
-        "observedAt": "2026-12-23",
-        "observedBlock": 103874413,
+        "observedAt": "2026-12-24",
+        "observedBlock": 103992127,
         "sources": [
           {
             "label": "Spark address registry",
@@ -180,7 +181,7 @@
             "url": "https://snowscan.xyz/address/0xd905be48983D405C6fD7f5a983D2351fb61C691F"
           }
         ],
-        "evidence": "At Avalanche block 90859314, hasRole(DEFAULT_ADMIN_ROLE, 0x7566DEbC906C17338524A414343fA61BcA26A843) on the spUSDC vault returned true. The Spark registry identifies that contract as SPARK_EXECUTOR and 0xd905be48983D405C6fD7f5a983D2351fb61C691F as its LayerZero governance receiver. At Avalanche block 103874413 the Executor's delay() was 259200 seconds and it was the only DEFAULT_ADMIN_ROLE member."
+        "evidence": "At Avalanche block 90859314, hasRole(DEFAULT_ADMIN_ROLE, 0x7566DEbC906C17338524A414343fA61BcA26A843) on the spUSDC vault returned true. The Spark registry identifies that contract as SPARK_EXECUTOR and 0xd905be48983D405C6fD7f5a983D2351fb61C691F as its LayerZero governance receiver. At Avalanche block 103992127 (2026-12-24T16:55:01Z) the Executor's delay() was 259200 seconds, it was the only DEFAULT_ADMIN_ROLE member, and the LayerZero receiver held its SUBMISSION_ROLE."
       },
       {
         "chain": "ethereum",

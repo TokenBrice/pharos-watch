@@ -5,11 +5,11 @@ import { ExitRouteObservationSchema } from "@shared/types/exit-route";
 import type { V9ValidatedPolicyEnvelope } from "@shared/types/safety-score-v9";
 import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
 import { selectV9ExitStressRequest } from "@shared/lib/safety-score-v9/exit";
-import { CHF_INTRADAY_REFERENCE_SUFFIX, admitExitExecutionCertificate, exitExecutionEurVaultReviewDigest, exitExecutionInKindReviewDigest, exitExecutionInputGenerationId, exitExecutionReviewDigest, resolveExitExecutionPriceLegBudget, validateExitExecutionModelReviews } from "@shared/lib/safety-score-v9/exit-execution";
+import { CHF_INTRADAY_REFERENCE_SUFFIX, admitExitExecutionCertificate, exitExecutionEurVaultReviewDigest, exitExecutionInKindReviewDigest, exitExecutionInputGenerationId, exitExecutionReviewDigest, exitExecutionReviewDigests, resolveExitExecutionBoundPoint, resolveExitExecutionPriceLegBudget, validateExitExecutionModelReviews } from "@shared/lib/safety-score-v9/exit-execution";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import reviewedModels from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { observeSecuritizeOffRampExit } from "./securitize-offramp";
-import { Erc4626CanonicalAttemptError, observeErc4626InstantExit, type ExitProviderFailure } from "./erc4626-instant";
+import { Erc4626CanonicalAttemptError, Erc4626ProviderReadError, observeErc4626InstantExit, type ExitProviderFailure } from "./erc4626-instant";
 import type { EvmRpcOptions } from "../evm-rpc";
 import { loadStablecoinsCache, type StablecoinsCacheLoadResult } from "../stablecoins-cache";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
@@ -38,6 +38,35 @@ export async function withExitExecutionTiming<T>(run: () => Promise<T>) {
   return { value, elapsedMs };
 }
 
+/**
+ * The coin's last good reading of this vault, re-published with its own clocks and
+ * prices when no provider answers (#2814). Only the source budget changes, so the
+ * limit runs from the original reading however often it is held. A last run
+ * without an admitted reading of the vault holds nothing, and neither does a payout
+ * token that has since lost more than the request's cost budget.
+ */
+function holdLastVaultReading(
+  previous: readonly ExitRouteObservation[] | null,
+  review: ExitExecutionModelReview,
+  args: Pick<Parameters<typeof admitExitExecutionCertificate>[0], "assetId" | "clockSec" | "envelope" | "request">,
+  payoutUnitValueUsd: number,
+): ExitRouteObservation | null {
+  const sourceMaxAgeSec = args.envelope.policy.semantic.exit.executionModels[review.modelId]?.heldReadingMaxAgeSec;
+  const digests = exitExecutionReviewDigests(review);
+  const retained = 1 - args.request.maxCostBps / 10_000;
+  for (const observation of previous ?? []) {
+    const last = observation.executionCertificate;
+    if (sourceMaxAgeSec === undefined || !last || !observation.scoreEligible || !digests.includes(last.reviewDigest)) continue;
+    const certificate = { ...last, sourceMaxAgeSec };
+    const point = resolveExitExecutionBoundPoint(certificate, args.request);
+    if (point?.outputs.every((leg) => payoutUnitValueUsd >= leg.unitValueUsd * retained) && admitExitExecutionCertificate({
+      ...args, certificate, request: point, reviews: [review], inputGenerationId: certificate.inputGenerationId,
+      observationGenerationId: certificate.observationGenerationId,
+    }).state !== "unavailable") return { ...observation, executionCertificate: certificate };
+  }
+  return null;
+}
+
 export async function observeReviewedExitExecutionRoutes(args: {
   assetId: string;
   circulatingUsd: number | null;
@@ -55,6 +84,8 @@ export async function observeReviewedExitExecutionRoutes(args: {
   signal?: AbortSignal;
   rpcOptions?: EvmRpcOptions;
   onProviderFailure?: (failure: ExitProviderFailure) => void;
+  /** The coin's exit routes in the last admitted run, null when unreadable. Read only when a vault gave no answer. */
+  loadPreviousRoutes?: () => Promise<readonly ExitRouteObservation[] | null>;
   blockNumber?: number;
 }) {
   if (!args.reviews && reviewedModels.reviews.length === 0) return {
@@ -82,11 +113,11 @@ export async function observeReviewedExitExecutionRoutes(args: {
   for (const review of reviews) {
     if (args.signal?.aborted) throw args.signal.reason;
     const finishTiming = reviewTiming.getStore()?.();
+    let outputReference = args.outputReference;
     try {
       const policy = envelope.policy.semantic.exit.executionModels[review.modelId];
       if (!policy || policy.admission !== "enabled") { failures.push({ modelId: review.modelId, reason: "execution-model-unreviewed", responsibility: "method-unsupported" }); continue; }
       let inputReference = args.inputReference;
-      let outputReference = args.outputReference;
       let inputPrice = null;
       let outputPrice = null;
       let outputFxObservedAtSec: number | null = null;
@@ -325,6 +356,11 @@ export async function observeReviewedExitExecutionRoutes(args: {
       if (args.signal?.aborted) throw error;
       failures.push({ modelId: review.modelId, reason: error instanceof Error && error.message ? error.message : "execution-producer-failed", responsibility: "producer-failed",
         ...(error instanceof Erc4626CanonicalAttemptError ? { canonicalAttempt: error.canonicalAttempt } : {}) });
+      if (error instanceof Erc4626ProviderReadError && args.loadPreviousRoutes && outputReference) {
+        const held = holdLastVaultReading(await args.loadPreviousRoutes(), review,
+          { assetId: args.assetId, clockSec: args.clockSec, envelope, request }, outputReference.unitValueUsd);
+        if (held) observations.push(held);
+      }
     } finally {
       finishTiming?.();
     }

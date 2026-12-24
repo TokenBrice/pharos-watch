@@ -22,6 +22,7 @@ import {
   buildV9DependencyEvaluationPlan,
   createV9DependencyResolutionContext,
   resolveV9DependencyInput,
+  resolveV9InDateDependencyInputs,
   type V9DependencyEvaluationPlan,
   type V9UpstreamResult,
 } from "@shared/lib/safety-score-v9/dependencies";
@@ -38,6 +39,7 @@ import {
   sourceGenerations,
   computeV9EvaluatedSetDigest,
   evaluatedAssetDigestPayload,
+  planningUpstreamAssetIds,
   projectPlanningFacts,
   V9AssetEvaluationError,
   type V9AssetDigestPayload,
@@ -405,6 +407,7 @@ export function evaluateV9Chunk(input: {
       const evaluated = evaluateV9Asset({
         asset,
         resolved,
+        inDateResolved: resolveV9InDateDependencyInputs(dependencyResolutionContext, asset, upstreamResultsById),
         dependencyPlan: input.dependencyPlan,
         envelope: input.envelope,
         evaluatedById,
@@ -825,10 +828,7 @@ export function planV9ChunkedEvaluation(input: V9ChunkCompilerInput & {
       // Partitioning deduplicates and sorts the cross-chunk sets. A single
       // chunk needs no lookup-only upstream references.
       if (input.fixedInput.activeAssetIds.length <= input.maxChunkAssets) return;
-      const ids = facts.dependencies.edges.map((edge) => edge.upstreamAssetId);
-      for (const exposure of facts.reserveExposures) {
-        if (exposure.trackedAssetId !== null) ids.push(exposure.trackedAssetId);
-      }
+      const ids = planningUpstreamAssetIds(facts);
       if (ids.length > 0) upstreams.set(asset.assetId, ids);
     },
   );

@@ -51,7 +51,7 @@ export function auditEconomicProviderPartitions(
 ) {
   const { fixedInput, compiledFacts, evaluatedSet } = replay;
   const ledgerDigest = sha256Hex(stableJsonStringifyV1(ECONOMIC_PARTITION_V1));
-  if (ledgerDigest !== "99fd6f8c950ea73e3bdfe9799e29deb170a037eb8090c9065dc7eadf0c8134a9") {
+  if (ledgerDigest !== "708417801ea6e4b2f457e6264a1d92600683da9d2eaddfcbf12813cd2754283c") {
     throw new Error("Economic partition genesis ledger changed");
   }
   if (registry.fingerprint !== fixedInput.registryFingerprint ||

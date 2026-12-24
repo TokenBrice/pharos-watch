@@ -369,34 +369,20 @@ describe("Safety Score v9 archetype backing adapters", () => {
       .toEqual(evalBacking(reviews.algorithmic));
   });
 
-  it("admits a dated shortfall only after its UTC day and before the policy expiry boundary", () => {
-    const measuredAtSec = Date.parse(`${measurementPin.measuredAt}T00:00:00Z`) / 1_000;
-    const maxAgeSec = P.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
-    const review = { ...reviews.algorithmic, collateralizationMeasurement: measuredRatio(0.64) };
-    for (const asOfSec of [measuredAtSec + 86_400 - 1, measuredAtSec + maxAgeSec]) {
-      const input = { ...asset(), asOfSec };
-      expect(evalBacking(review, input)).toEqual(evalBacking(reviews.algorithmic, input));
-    }
-    for (const asOfSec of [measuredAtSec + 86_400, measuredAtSec + maxAgeSec - 1]) {
-      const input = { ...asset(), asOfSec };
-      expect(evalBacking(review, input).score).toBeCloseTo(evalBacking(reviews.algorithmic, input).score! * 0.64, 8);
-    }
-  });
-
-  it("admits an exact-timestamp shortfall immediately and expires from the original instant", () => {
-    const measuredAt = "2026-10-18T12:30:01.125Z";
-    const pinSec = Date.parse(measuredAt) / 1_000;
-    const maxAgeSec = P.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
-    const review = { ...reviews.algorithmic, collateralizationMeasurement: measuredRatio(0.64, { measuredAt }) };
-    for (const asOfSec of [pinSec - 0.001, pinSec + maxAgeSec]) {
-      const input = { ...asset(), asOfSec };
-      expect(evalBacking(review, input)).toEqual(evalBacking(reviews.algorithmic, input));
-    }
-    for (const asOfSec of [pinSec, pinSec + maxAgeSec - 0.001]) {
-      const input = { ...asset(), asOfSec };
-      expect(evalBacking(review, input).score).toBeCloseTo(evalBacking(reviews.algorithmic, input).score! * 0.64, 8);
-    }
-  });
+  it.each([["a date", "2026-07-20", 86_400], ["an exact instant", "2026-10-18T12:30:01.125Z", 0]])(
+    "admits a shortfall pinned to %s only once observed and keeps it past the review budget",
+    (_pin, measuredAt, admittedAfterSec) => {
+      const admittedSec = Date.parse(measuredAt) / 1_000 + admittedAfterSec;
+      const review = { ...reviews.algorithmic, collateralizationMeasurement: measuredRatio(0.64, { measuredAt }) };
+      for (const [asOfSec, factor] of [
+        [admittedSec - 0.001, 1], [admittedSec, 0.64],
+        [admittedSec + P.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec, 0.64],
+      ] as const) {
+        const input = { ...asset(), asOfSec };
+        expect(evalBacking(review, input).score).toBeCloseTo(evalBacking(reviews.algorithmic, input).score! * factor, 8);
+      }
+    },
+  );
 
   it("treats undated or unevidenced ratios as unknown rather than perpetual adverse measurements", () => {
     const baseline = evalBacking(reviews.algorithmic);

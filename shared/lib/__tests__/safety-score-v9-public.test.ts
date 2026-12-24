@@ -361,7 +361,7 @@ describe("Safety Score v9 public projection", () => {
 
   it.each([null, 0.64])("ignores retired local Backing stamps for public and compact identity (ratio %s)", (ratio) => {
     const ord = evalBack({ archetype: "fiat-cash", asset: backAsset([exposure({ key: "cash", weight: 1, issuer: "issuer:cash" })]), components: Object.keys(POL.policy.semantic.backing.archetypes["fiat-cash"].componentWeights).map((componentKey) => ({ componentKey, fact: { status: knownStatus(`evidence:${componentKey}`), quality: "strong" as const, failureDomains: [] } })) }, POL);
-    const back = applyCollat(ord, ratio === null ? null : { measurementId: "measurement:coverage", measuredAt: "2026-10-01", ratio, sourceUrl: "https://example.com/coverage", status: knownStatus("evidence:coverage", "mechanism.required") }, POL, Date.parse("2026-10-03T00:00:00Z") / 1e3);
+    const back = applyCollat(ord, ratio === null ? null : { measurementId: "measurement:coverage", measuredAt: "2026-10-01", ratio, sourceUrl: "https://example.com/coverage", status: knownStatus("evidence:coverage", "mechanism.required") }, Date.parse("2026-10-03T00:00:00Z") / 1e3);
     expect(back.score).toBe(ord.score! * (ratio ?? 1));
     const pr = (r: typeof back) => {
       const i = fx("asset", { score: 70, grade: "B", pillars: { backing: r.score, exit: 90, control: 94 } });

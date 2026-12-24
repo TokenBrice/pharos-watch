@@ -11,7 +11,7 @@ export const ECONOMIC_PARTITION_V1 = Object.freeze({
   predecessor: null,
   scope: "exhaustive-economic-deployments",
   inventoryByAsset: Object.freeze({
-    "syrupusdt-maple": "b330b20a86cae7187fecc4813fe40881d70a7245cabbfff70a29aecb9f811786",
+    "syrupusdt-maple": "0a459032fcd9cedd88a5210b0d49d288ada84905958c3b38a099261ee9c9bf9f",
     "susdat-saturn": "45be614ec22e39b26e2d489677183a3164170326ab1c1d275e265895e0876b5d",
     "sdola-inverse-finance": "05e3450c98887886ba2ad9bd6cffacb9b156b7d8e2a8e3d054da8e86a309e065",
     "xgld-unitas": "4676a2bb3c993ba2bf285d76d86b0f3b09f90450a523efc16d12eea961c24048",

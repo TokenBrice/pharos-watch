@@ -22,15 +22,13 @@
         "0x47feaa096efe5d44ed9378a29705c47c60ffc3b5"
       ],
       "adminAddresses": [
-        "0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b",
-        "0x6b1a78c1943b03086f7ee53360f9b0672bd60818",
-        "0x54e28bb2d530ee10386dbca6e7e84efac809292c"
+        "0x6b1a78c1943b03086f7ee53360f9b0672bd60818"
       ],
       "delaySec": 0,
       "canChangeMintLogic": true,
       "controlRef": "Maple syrupUSDG PoolManager",
-      "observedAt": "2026-12-23",
-      "observedBlock": 26692377,
+      "observedAt": "2026-12-24",
+      "observedBlock": 26701383,
       "sources": [
         {
           "label": "Verified deployed contract 0x6c48cd22086f3db3f23e7ceedd5c429d93ff3327",
@@ -38,14 +36,14 @@
         },
         {
           "label": "Verified PoolManager implementation 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5 (upgrades by the security admin only)",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5"
+          "url": "https://sourcify.dev/server/v2/contract/1/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5?fields=sources"
         },
         {
           "label": "Maple syrupUSDG legal claim and risk disclosures",
           "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"
         },
         {
-          "label": "Ethereum block 26692377, 2026-12-23T10:04:23Z: PoolManager implementation, factory, delegate, governor and security admin",
+          "label": "Ethereum block 26701383, 2026-12-24T16:19:23Z, two RPC operators: PoolManager implementation, factory, delegate, governor and security admin",
           "url": "https://api-ethereum-mainnet.n.dwellir.com"
         }
       ]
@@ -85,23 +83,23 @@
         "authorityType": "contract",
         "directMintAbility": "upgrade-only",
         "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197300,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701383,
         "sources": [
           {
-            "label": "Verified deployed contract 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
+            "label": "Verified deployed contract 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5?fields=sources"
           },
           {
             "label": "Verified deployed contract 0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a"
           },
           {
-            "label": "Ethereum block 26197300, 2026-10-15T10:25:11Z: current manager and scheduling bindings",
-            "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            "label": "Ethereum block 26701383, 2026-12-24T16:19:23Z, two RPC operators: current manager bindings and upgrade rule",
+            "url": "https://etherscan.io/block/26701383"
           }
         ],
-        "evidence": "At Ethereum block 26197300 (2026-10-15T10:25:11Z), current bindings remain implementation 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8, factory 0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339, delegate 0x54e28bb2d530ee10386dbca6e7e84efac809292c (empty code), Globals 0x804a6f5f667170f545bf14e5ddb48c70b788390c, WithdrawalManager 0xaf63c06970086d535f338565d77c5fa3bdc5fd79 and PoolPermissionManager 0xbe10adce8b6e3e02db384e7fada5395dd113d8b3. Verified upgrade() admits the delegate only after a valid Globals PM:UPGRADE scheduled call (current override 0/0 falls back to 604800-second delay and 172800-second execution window), or Globals securityAdmin without that delay. The factory requires an enabled version path, registered and enabled by the governor. There is no universal seven-day upgrade floor. liquidityCap() was 500000000 USDG, a mutable deposit ceiling rather than a bound on administrative claim impairment. These powers govern local share accounting, not base USDG issuance. At Ethereum block 26692377 (2026-12-23), the implementation is 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5, whose upgrade() accepts only the security admin; the factory, delegate and security admin are unchanged.",
+        "evidence": "At Ethereum block 26701383 (2026-12-24T16:19:23Z), current bindings are implementation 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5, factory 0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339, delegate 0x54e28bb2d530ee10386dbca6e7e84efac809292c (empty code), Globals 0x804a6f5f667170f545bf14e5ddb48c70b788390c, WithdrawalManager 0xaf63c06970086d535f338565d77c5fa3bdc5fd79 and PoolPermissionManager 0xbe10adce8b6e3e02db384e7fada5395dd113d8b3. Verified upgrade() requires msg.sender to be the Globals securityAdmin; it has no pool-delegate or scheduled-call path and no delay. The factory still requires an enabled version path, registered and enabled by the governor. liquidityCap() was 500000000 USDG, a mutable deposit ceiling rather than a bound on administrative claim impairment. These powers govern local share accounting, not base USDG issuance.",
         "deploymentRefs": [
           "ethereum:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a"
         ],
@@ -140,8 +138,8 @@
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "source": "onchain",
-          "observedAt": "2026-12-23",
-          "observedBlock": 26691915,
+          "observedAt": "2026-12-24",
+          "observedBlock": 26701383,
           "enabledModules": [],
           "guard": null,
           "threshold": 3,
@@ -154,14 +152,14 @@
             "0xefb5b834c1e06937731ec01e524704c3ddb4f897"
           ]
         },
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197300,
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701383,
         "deploymentRefs": ["ethereum:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a"],
-        "evidence": "At Ethereum block 26197300 (2026-10-15T10:25:11Z), Globals securityAdmin remains this 3-of-6 Safe. getOwners/getThreshold, complete module pagination (empty sentinel) and guard storage (zero) confirm the stored six-owner census. Manager upgrade accepts this actor without the delegate schedule delay, but factory version paths must still be enabled. No independent-human or custody credit is asserted. At Ethereum block 26691915 (2026-12-23) the Safe is still 3-of-6; two owners were replaced since October and the stored owner list is current.",
+        "evidence": "At Ethereum block 26701383 (2026-12-24T16:19:23Z), Globals securityAdmin remains this 3-of-6 Safe, with the six owners recorded here, no modules and no guard. Manager upgrade accepts only this actor, without delay, but factory version paths must still be enabled. No independent-human or custody credit is asserted.",
         "sources": [
           {"label": "Security Safe verified deployment", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6b1a78c1943b03086f7ee53360f9b0672bd60818"},
-          {"label": "Manager security-admin exception", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"},
-          {"label": "Ethereum block 26197300, 2026-10-15T10:25:11Z: security-admin Safe census", "url": "https://api-ethereum-mainnet.n.dwellir.com"}
+          {"label": "Manager security-admin exception", "url": "https://sourcify.dev/server/v2/contract/1/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5?fields=sources"},
+          {"label": "Ethereum block 26701383, 2026-12-24T16:19:23Z, two RPC operators: security-admin Safe census", "url": "https://etherscan.io/block/26701383"}
         ]
       },
       {
@@ -170,22 +168,19 @@
         "label": "Maple syrupUSDG pool delegate",
         "role": "governor",
         "authorityType": "eoa",
-        "directMintAbility": "upgrade-only",
-        "timelockDelaySec": 604800,
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197300,
+        "directMintAbility": "none",
+        "observedAt": "2026-12-24",
+        "observedBlock": 26701383,
         "deploymentRefs": ["ethereum:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a"],
-        "evidence": "At Ethereum block 26197300 (2026-10-15T10:25:11Z), poolDelegate() still resolves to this address and eth_getCode is empty. Its PM:UPGRADE branch checks calldata-bound Globals scheduling and the current seven-day fallback delay, then uses an enabled factory path. Other delegate parameters are not covered by a universal seven-day delay. EOA concentration is retained; no multisig or human-independence inference. At Ethereum block 26692377 (2026-12-23), this address is still poolDelegate(), but the PoolManager implementation is now 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5, whose upgrade() accepts only the security admin. The upgrade branch and seven-day delay above describe the previous implementation; the delegate still administers pool parameters.",
+        "evidence": "At Ethereum block 26701383 (2026-12-24T16:19:23Z), poolDelegate() still resolves to this address and eth_getCode is empty. The current PoolManager implementation gives it no upgrade path; it still administers pool parameters such as liquidity and strategy caps and the permission manager. EOA concentration is retained; no multisig or human-independence inference.",
         "sources": [
-          {"label": "Delegate upgrade branch in the previous implementation", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"},
-          {"label": "Current PoolManager implementation and delegate powers", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5"},
-          {"label": "Globals fallback delay implementation", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9beabb1b6f3ad1ddb87b65148ba5eb6102334956"},
-          {"label": "Ethereum block 26197300, 2026-10-15T10:25:11Z: delegate code and scheduling parameters", "url": "https://api-ethereum-mainnet.n.dwellir.com"}
+          {"label": "Current PoolManager implementation and delegate powers", "url": "https://sourcify.dev/server/v2/contract/1/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5?fields=sources"},
+          {"label": "Ethereum block 26701383, 2026-12-24T16:19:23Z, two RPC operators: delegate binding and empty code", "url": "https://etherscan.io/block/26701383"}
         ]
       }
     ],
     "review": {
-      "evidence": "Native liability, current manager/factory/Globals bindings, complete indexed governor role-history census and all three Safe configurations were refreshed through Ethereum block 26197300 (2026-10-15T10:25:11Z). Six indexed RoleUpdated events resolve exactly to the six pinned live role memberships. Proposer 4-of-7, security 3-of-6 and operational 3-of-5 Safes retain their stored owners, empty module pages and zero guards. Operational owners are 0x57d1b1d5271390e161155a4594657facf05ccc7c, 0x8be3eb3c4f748f0ec660b996ef7e1d44f5d89736, 0x4024b08d3ffef9f7bced48c820e53edbc983307b, 0xf5703815842e06ce68940fa64eaa5bf36817d827 and 0x7371da5ac817c05547da65a84eacd72d653027af. Security-admin bypass makes the local upgrade-delay floor zero despite governor/delegate delays. This technical inventory does not establish execution-complete/key-custody certification, borrower quality or financial reconciliation. The Network Firm collateral dashboard names syrupUSDC and syrupUSDT, not syrupUSDG; Maple's own USDG analytics and protocol accounting do not establish independent whole-supply reconciliation. Supervision and reconciliation remain unknown. At Ethereum block 26691915 (2026-12-23), the operational Safe is still 3-of-5; 0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65 and 0x83bf7dfe279902aa28f9d31114c58faa40b5d365 have replaced 0x57d1b1d5271390e161155a4594657facf05ccc7c and 0x7371da5ac817c05547da65a84eacd72d653027af. The PoolManager now uses implementation 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5, whose upgrade function accepts only the security admin.",
+      "evidence": "Native liability, current manager/factory/Globals bindings, complete indexed governor role-history census and all three Safe configurations were read through Ethereum block 26197300 (2026-10-15T10:25:11Z). Six indexed RoleUpdated events resolve exactly to the six pinned live role memberships. The proposer Safe is 4-of-7, the security Safe 3-of-6 and the operational Safe 3-of-5; that read found no modules or guards. At Ethereum block 26702034 (2026-12-24T18:31:23Z) the operational owners are 0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65, 0x8be3eb3c4f748f0ec660b996ef7e1d44f5d89736, 0x4024b08d3ffef9f7bced48c820e53edbc983307b, 0xf5703815842e06ce68940fa64eaa5bf36817d827 and 0x83bf7dfe279902aa28f9d31114c58faa40b5d365. The first and last of these joined between 15 October and 23 December 2026. The PoolManager implementation changed on 27 October 2026 to 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5, which lets only the security admin upgrade it, without a delay (read again at block 26701383 on 2026-12-24). This technical inventory does not establish execution-complete/key-custody certification, borrower quality or financial reconciliation. The Network Firm collateral dashboard names syrupUSDC and syrupUSDT, not syrupUSDG; Maple's own USDG analytics and protocol accounting do not establish independent whole-supply reconciliation. Supervision and reconciliation remain unknown.",
       "reviewer": "Rev_SyrupusdgMaple",
       "reviewedAt": "2026-10-15",
       "sources": [
@@ -218,8 +213,8 @@
           "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a"
         },
         {
-          "label": "Verified deployed contract 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
+          "label": "Verified deployed contract 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5",
+          "url": "https://sourcify.dev/server/v2/contract/1/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5?fields=sources"
         },
         {
           "label": "Ethereum block 26197300, 2026-10-15T10:25:11Z: native state, role membership, Safes and upgrade delays",
@@ -256,7 +251,7 @@
           "reviewedAt": "2026-12-24",
           "reviewer": "Pharos #945 control review 2026-12-24",
           "sources": [
-            {"label": "Current PoolManager implementation and delegate powers", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5"},
+            {"label": "Current PoolManager implementation and delegate powers", "url": "https://sourcify.dev/server/v2/contract/1/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5?fields=sources"},
             {"label": "Ethereum block 26699621, 2026-12-24T10:24:23Z, two RPC operators: poolDelegate() is still this account, which has no code.", "url": "https://etherscan.io/block/26699621"}
           ]
         }

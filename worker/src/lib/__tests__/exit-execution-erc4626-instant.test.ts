@@ -19,13 +19,18 @@ import { makeV9FixedInput, makeV9Extension } from "../../test-helpers/v9-fixed-i
 import { compileSafetyScoreV9FactSet, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
+import { publicDisplayMetadata } from "../safety-score-v9/candidate";
+import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
+import { upsertRedemptionBackstopSnapshots } from "../redemption-backstops-store";
+import { buildEntryFixture, route as redemptionRoute } from "./redemption-backstop-sources.test-support";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 
 const CLOCK = 1_791_184_659;
 const VAULT = "0x0000000000000000000000000000000000000001";
 const TOKEN = "0x0000000000000000000000000000000000000002";
 const HASH = `0x${"1".repeat(64)}`;
 const MULTICALL = parseAbi(["function aggregate3((address target,bool allowFailure,bytes callData)[] calls) payable returns ((bool success,bytes returnData)[] returnData)"]);
-const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidity: null as bigint | null, rejectPartial: false, feeBps: 0n, grossPreview: false, grossReturn: false, escrowOnly: false, maxBps: 10_000n, paused: false, override: "supported", identity: false, code: false, realizedMismatch: false, redeemFails: false, nonBinding: false, reorg: false, headers: 0,
+const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidity: null as bigint | null, rejectPartial: false, feeBps: 0n, grossPreview: false, grossReturn: false, escrowOnly: false, maxBps: 10_000n, paused: false, override: "supported", identity: false, code: false, realizedMismatch: false, redeemFails: false, nonBinding: false, reorg: false, unconfirmed: false, headers: 0,
   feeShares: 0n, unexplainedSupplyDelta: 0n, feeRecipientDelta: null as bigint | null,
   deferIlliquid: false, escrow: false, optimisticMax: false, corruptOnlyFunded: false, zeroPreviewAt: 0n, preview: "ok",
   totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false,
@@ -41,7 +46,7 @@ vi.mock("../evm-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof EvmRpcModule>()),
   MULTICALL3_ADDRESS: "0xca11bde05977b3631167028862be2a173976ca11",
   fetchEvmBlockNumber: async (_chain: string, options?: EvmRpcModule.EvmRpcOptions) => { state.urls.push(options?.onlyRpcUrl); return 100; },
-  fetchEvmBlockHeader: async () => ({ number: 100, hash: state.reorg && state.headers++ > 0 ? `0x${"2".repeat(64)}` : HASH, timestamp: state.blockTimestamp ?? CLOCK }),
+  fetchEvmBlockHeader: async () => state.unconfirmed && state.headers++ > 0 ? null : ({ number: 100, hash: state.reorg && state.headers++ > 0 ? `0x${"2".repeat(64)}` : HASH, timestamp: state.blockTimestamp ?? CLOCK }),
   fetchEvmCodeAtBlock: async () => state.code ? "0x6001" : "0x6000",
   fetchEvmStorageAtBlock: async () => word(0n),
   fetchEvmRpcBatchDetailed: async (_chain: string, calls: { method: string; params: unknown[] }[], options?: EvmRpcModule.EvmRpcOptions) => {
@@ -371,6 +376,51 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
         outcome: "erc4626-read-unavailable:0x38d52e0f", failures: [{ exhausted: false }, { exhausted: false }, { exhausted: true }], providers: [a, b, c],
       });
       expect(await observe(faults, Date.now())).toMatchObject({ failures: [{ exhausted: true }], providers: [a] });
+    });
+    describe("the last good reading", () => {
+      const LIMIT = 46_800, down = { faults: { [a]: missing, [b]: missing, [c]: missing } }, rpcOptions = { extraRpcUrls: [a, b, c] };
+      const at = (clockSec: number, change: Partial<typeof state> = down) => {
+        vi.setSystemTime(clockSec * 1000);
+        Object.assign(state, initialState, { blockTimestamp: clockSec }, change);
+      };
+      const rerun = async (previous: NonNullable<Parameters<typeof compileObservedRoute>[0]>[], clockSec: number, change?: Partial<typeof state>, unitValueUsd = 1) => {
+        at(clockSec, change);
+        return (await observeRoutes({ clockSec, rpcOptions, loadPreviousRoutes: async () => previous, inputReference: { ...inputReference, observedAtSec: clockSec },
+          outputReference: { ...outputReference, unitValueUsd, observedAtSec: clockSec } })).observations;
+      };
+      it("stands in for 13 hours from its own clock when no provider answers, marked with its age", async () => {
+        const good = (await observeRoutes()).observations[0]!;
+        const held = { ...good, executionCertificate: { ...good.executionCertificate!, sourceMaxAgeSec: LIMIT } };
+        expect(await rerun([good], CLOCK + 14_400)).toEqual([held]);
+        expect(await rerun([held], CLOCK + LIMIT)).toEqual([held]);
+        const { asset, evaluated } = compileObservedRoute(held, { clockSec: CLOCK + LIMIT });
+        expect(evaluated.score).toBe(compileObservedRoute(good).evaluated.score);
+        expect(Object.values(publicDisplayMetadata(asset, new Map(), CLOCK + LIMIT).labels)).toContain("Protocol redemption (last good reading, 13 hours old)");
+        expect(await rerun([held], CLOCK + LIMIT + 1)).toEqual([]);
+        expect(compileObservedRoute(held, { clockSec: CLOCK + LIMIT + 1 }).route.scoreEligible).toBe(false);
+      });
+      it.each<[string, Partial<typeof state>, number?]>([
+        ["a paused vault", { paused: true }], ["a revert", { redeemFails: true }], ["too little cash", { liquidity: 1_000_000n }], ["changed code", { code: true }],
+        ["a pause seen before the providers failed", { paused: true, override: "unsupported" }],
+        ["too little cash seen before they failed", { liquidity: 1_000_000n, preview: "unavailable" }], ["a revert seen before they failed", { redeemFails: true, unconfirmed: true }],
+        ["an unpaid redeem seen before they failed", { deferIlliquid: true, optimisticMax: true, liquidity: 5_000_000_000_000n, unconfirmed: true }],
+        ["a payout token that lost 3%", down, 0.97],
+      ])("never covers %s, then or in a later outage", async (_, change, payoutUsd) => {
+        const bad = await rerun((await observeRoutes()).observations, CLOCK + 14_400, change, payoutUsd);
+        expect([...bad, ...await rerun(bad, CLOCK + 28_800)].filter((row) => row.scoreEligible && row.executableUsd > 1)).toEqual([]);
+      });
+      it("comes from the last admitted run", async () => {
+        const { sqlite, db } = createLatestSchemaSqlite();
+        const build = (nowSec: number) => buildEntryFixture(buildRedemptionBackstopEntry, { db, stablecoinId: "fixture-vault", route: redemptionRoute(), supplyUsd: 210_000_000, dexScore: null, nowSec,
+          options: { rpcOptions, exitExecutionReviews: [review], stablecoinsCache: { kind: "ok", updatedAt: nowSec, payload: { peggedAssets: ["fixture-vault", "fixture-underlying"].map((id) =>
+            makeAsset({ id, price: 1, priceSource: "coingecko", priceObservedAt: nowSec })) } } } });
+        await upsertRedemptionBackstopSnapshots(db, [await build(CLOCK)], { runId: "redemption:good" });
+        at(CLOCK + 14_400);
+        expect((await build(CLOCK + 14_400)).capacityProfile?.exitRouteObservations?.at(-1)?.executionCertificate?.sourceMaxAgeSec).toBe(LIMIT);
+        sqlite.exec("DROP TABLE redemption_backstop_run_rows");
+        expect((await build(CLOCK + 14_401)).executionRouteFailures).toHaveLength(1);
+        sqlite.close();
+      });
     });
   });
   it("quantifies a 50bps withdrawal fee in output units exactly once", async () => {
@@ -802,6 +852,8 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       expect(asset.gaps).toContainEqual(expect.objectContaining({ reasonCode: "unresolved-exit-output" }));
     }
     expect(evaluated.routes[0]?.included).toBe(hasBasis);
+    const held = { ...observation, executionCertificate: { ...certificate, sourceMaxAgeSec: 46_800 } };
+    expect(compileObservedRoute(held, { clockSec: CLOCK + 46_800 }).evaluated.routes[0]?.included).toBe(hasBasis);
   });
 
   it("applies FX-closure freshness across capture, compile, output valuation and exit evaluation for EUR FX legs", async () => {

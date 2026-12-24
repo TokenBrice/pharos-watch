@@ -270,25 +270,25 @@
       "assetId": "usdp-paxos",
       "scope": {
         "pillar": "control",
-        "componentKey": "control:bridge-meta:usdp-paxos:f27ca089d9841990ad6b",
+        "componentKey": "control:bridge-meta:usdp-paxos:48f2ea59a233453e0424",
         "factorKey": null,
         "routeKey": null,
         "exposureId": null,
-        "requiredDatum": "control:bridge-meta:usdp-paxos:f27ca089d9841990ad6b"
+        "requiredDatum": "control:bridge-meta:usdp-paxos:48f2ea59a233453e0424"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:02:57Z",
-      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "reviewedAt": "2026-12-24T18:34:00Z",
+      "reviewer": "Pharos USDP BNB Chain incident check 2026-12-24",
+      "rationale": "The BNB Chain USDP token bsc:0xb3c11196a4f3b1da7c23d9fb0a3dde9c6340934f has an EOA owner (0xa6ca52ee6bc23329860c8943631d767b001ad2aa) that can mint and burn, and an EOA proxy admin (0xd2f93484f2d319194cba95c5171b18c1d8cfd6c4) that can upgrade it. Paxos names only Ethereum and Solana, and neither Paxos nor Binance publishes who holds these keys, a cap or a loss rule for the token. This records non-disclosure only and leaves the control gap open.",
       "sourcesRefs": [
-        "source:5721ddbd0d1650e15435c4fe",
-        "source:58a6b7ea6c51bd6b6ad88822"
+        "source:2ebdae3955ce50abb12f5326",
+        "source:65a90ee3a31b3d5e0227a0da"
       ],
       "searchedSurfacesRefs": [
         "surface:17c647110c7e16ca79bd08eb",
-        "surface:54da60b3797adb9d52e07816"
-      ],
-      "rationale": "The BSC USDP route bsc:0xb7f8cd00c5a06c0537e2abff0b58033d02e5e094 is identified in Pharos with an EOA authority (bsc:0xd2f93484f2d319194cba95c5171b18c1d8cfd6c4) holding bridge-mint, burn, parameter-change and upgrade, and a 1.85% material supply share. Paxos's current product page names only Ethereum and Solana, so the BSC deployment is not even listed, and no Paxos surface publishes a deployment inventory, role or admin-key identity, conservation rule, cap or economic-loss scope for it. This records issuer non-disclosure of the BSC control semantics only; it asserts no incident-free finding and no safe-authority conclusion, and leaves the compiled control gap open."
+        "surface:09c5e5f5000b2dac977d5220"
+      ]
     },
     {
       "_order": 1705,
@@ -296,25 +296,29 @@
       "assetId": "usdp-paxos",
       "scope": {
         "pillar": "control",
-        "componentKey": "control:bridge-meta:usdp-paxos:f27ca089d9841990ad6b",
+        "componentKey": "control:bridge-meta:usdp-paxos:48f2ea59a233453e0424",
         "factorKey": "incidentState",
         "routeKey": null,
-        "exposureId": "bsc:0xb7f8cd00c5a06c0537e2abff0b58033d02e5e094",
+        "exposureId": "bsc:0xb3c11196a4f3b1da7c23d9fb0a3dde9c6340934f",
         "requiredDatum": "incidentState"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:02:57Z",
-      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "reviewedAt": "2026-12-24T18:34:00Z",
+      "reviewer": "Pharos USDP BNB Chain incident check 2026-12-24",
+      "rationale": "The history of the BNB Chain USDP token bsc:0xb3c11196a4f3b1da7c23d9fb0a3dde9c6340934f was checked on 2026-12-24. No sign of a compromise or an unbacked mint was found: supply only fell in the sampled history, the owner and code did not change, and the DefiLlama hacks list (1,441 rows) names no USDP or Paxos incident. The state is still not clear. Binance lists this contract as USDP on BNB Smart Chain and Paxos does not list it, so redemption appears to run through Binance. Binance stopped crediting USDP deposits on 2026-09-25 and lists withdrawals as closed on BNB Smart Chain and on Ethereum. Neither Binance nor Paxos says how holders of the remaining 416,108 tokens can redeem them. The incident state therefore stays open.",
       "sourcesRefs": [
-        "source:5721ddbd0d1650e15435c4fe",
-        "source:58a6b7ea6c51bd6b6ad88822"
+        "source:9efcfe8e72947552337b2f65",
+        "source:d8e9671f873879d0409965b8",
+        "source:65a90ee3a31b3d5e0227a0da",
+        "source:2ebdae3955ce50abb12f5326"
       ],
       "searchedSurfacesRefs": [
         "surface:17c647110c7e16ca79bd08eb",
-        "surface:54da60b3797adb9d52e07816"
-      ],
-      "rationale": "The deployment-scoped incident state of the BSC USDP route is not published: Paxos's product, transparency and attestation surfaces contain no incident register, pause/compromise notice or post-mortem for any USDP deployment, and the page that would carry it states that proactive monthly reporting has stopped. Absence of a disclosed incident is recorded as non-disclosure of the datum, never as incident absence."
+        "surface:09c5e5f5000b2dac977d5220",
+        "surface:dfd011f5188d071a3fcf332c",
+        "surface:b67841e7f57ccb3aeffc06ac"
+      ]
     }
   ],
   "sourceObservations": [
@@ -403,27 +407,51 @@
       }
     },
     {
-      "_order": 2385,
-      "id": "source:5721ddbd0d1650e15435c4fe",
+      "_order": 3297,
+      "id": "source:2ebdae3955ce50abb12f5326",
       "value": {
         "url": "https://www.paxos.com/usdp",
-        "observedAt": "2026-10-30T10:58:00Z",
+        "observedAt": "2026-12-24T18:32:40Z",
         "datumAsOf": null,
-        "location": "Pax Dollar (USDP) > availability",
-        "excerpt": "USDP is available on Ethereum and Solana",
-        "assertion": "The issuer's current product page names Ethereum and Solana only. The BSC deployment Pharos tracks at bsc:0xb7f8cd00c5a06c0537e2abff0b58033d02e5e094 is not listed, and the page publishes no deployment inventory, authority, role, incident or economic-loss semantics for any deployment."
+        "location": "Pax Dollar (USDP) product page",
+        "excerpt": "Available on Ethereum and Solana.",
+        "assertion": "The issuer names Ethereum and Solana only. It does not list the BNB Chain token and publishes no authority, incident or redemption terms for it."
       }
     },
     {
-      "_order": 2386,
-      "id": "source:58a6b7ea6c51bd6b6ad88822",
+      "_order": 3298,
+      "id": "source:65a90ee3a31b3d5e0227a0da",
       "value": {
-        "url": "https://www.paxos.com/usdp-transparency",
-        "observedAt": "2026-10-30T10:58:00Z",
+        "url": "https://www.binance.com/bapi/capital/v1/public/capital/getNetworkCoinAll",
+        "observedAt": "2026-12-24T18:21:58Z",
         "datumAsOf": null,
-        "location": "Pax Dollar Attestations > report notes",
-        "excerpt": "Paxos no longer proactively provides monthly reserve reports for USDP.",
-        "assertion": "Reserve reporting for USDP is no longer proactively published, and the page carries no control, authority, incident or deployment-scoped materiality disclosure."
+        "location": "Coin USDP, network list",
+        "excerpt": "BNB Smart Chain, contract 0xb3c11196a4f3b1da7c23d9fb0a3dde9c6340934f: deposits open, withdrawals closed. Ethereum: deposits and withdrawals closed.",
+        "assertion": "Binance's own list names this contract as USDP on BNB Smart Chain and offers no withdrawal on either network."
+      }
+    },
+    {
+      "_order": 3299,
+      "id": "source:9efcfe8e72947552337b2f65",
+      "value": {
+        "url": "https://bscscan.com/address/0xb3c11196a4f3b1da7c23d9fb0a3dde9c6340934f",
+        "observedAt": "2026-12-24T18:21:58Z",
+        "datumAsOf": "2026-12-24T16:55:00Z",
+        "location": "BNB Chain blocks 10672266 to 141252179, keyless archive reads through bsc.api.pocket.network and 56.rpc.thirdweb.com",
+        "excerpt": "First code at block 10672266 (2021-09-06T07:11:26Z) with 8,000,000 USDP. About 240 evenly spaced reads show one owner, one implementation and one proxy admin, and a supply that only falls: burns of 5,571,935.797329 on 2022-06-06, 1,000,000 on 2023-07-01 and 1,011,955.816534 on 2026-09-16 leave 416,108.386136. The token emitted no event in blocks 141202180 to 141252179.",
+        "assertion": "Sampled history of the exact token shows no unexplained mint, upgrade or owner change. Events between the samples were not all read."
+      }
+    },
+    {
+      "_order": 3301,
+      "id": "source:d8e9671f873879d0409965b8",
+      "value": {
+        "url": "https://www.binance.com/en/support/announcement/detail/8e6fd91b79a34bddbd7643ef002db47e",
+        "observedAt": "2026-12-24T18:21:30Z",
+        "datumAsOf": "2026-09-10",
+        "location": "Accounts section",
+        "excerpt": "USDP deposits are not credited after 2026-09-25 03:00 UTC. Withdrawals are not supported after 2026-11-24 03:00 UTC, unless a conversion of the remaining balances is not feasible.",
+        "assertion": "Binance ended USDP support. The notice does not mention the BNB Chain token or its holders outside Binance."
       }
     }
   ],
@@ -442,6 +470,16 @@
       "_order": 2360,
       "id": "surface:17c647110c7e16ca79bd08eb",
       "value": "https://www.paxos.com/usdp"
+    },
+    {
+      "_order": 3907,
+      "id": "surface:09c5e5f5000b2dac977d5220",
+      "value": "https://www.binance.com/en/support/announcement/detail/8e6fd91b79a34bddbd7643ef002db47e"
+    },
+    {
+      "_order": 3908,
+      "id": "surface:b67841e7f57ccb3aeffc06ac",
+      "value": "https://bscscan.com/address/0xb3c11196a4f3b1da7c23d9fb0a3dde9c6340934f"
     }
   ]
 }
