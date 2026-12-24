@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "cNGN's issuer mints the token directly on seven networks. On the six EVM networks a two-signature Safe approves each mint and its exact amount, with no maximum. One separate wallet can replace the token code there at once. On Solana one key can replace the mint program. Monthly examinations compare reserves with circulating cNGN, but their signatures are undated and they exclude some frozen and test tokens, so no full reconciliation is recorded.",
+    "summary": "cNGN's issuer mints the token directly on the seven networks Pharos tracks for this coin. On the six tracked EVM networks a two-signature Safe approves each mint and its exact amount, with no maximum. One separate wallet can replace the token code there at once. On Solana one key can replace the mint program. The issuer also lists Bantu, Stellar, Arc, Monad and ADI. Together they held about 0.03% of all cNGN on 2026-12-24, and who can mint there is not scored. Monthly examinations compare reserves with circulating cNGN, but their signatures are undated and they exclude some frozen and test tokens, so no full reconciliation is recorded.",
     "controls": [
       {
         "label": "cNGN Ethereum owner Safe",
@@ -325,7 +325,7 @@
             "url": "https://scan.assetchain.org/address/0xd461a6d3cbca4372eb3f82e66a4587cfee700852"
           }
         ],
-        "evidence": "On all six EVM networks, the token proxy's admin slot names a ProxyAdmin contract whose owner() is this wallet. It has no code on any of them, so it is a single key. It can replace the token code at once, including the mint rules, without the two-signature Safe. Read at Ethereum block 26700095, Base block 74616374, BNB Chain block 141212980, Polygon block 99605411, Celo block 86212887, Asset Chain block 2240584. Asset Chain was read from one RPC operator, the others from two."
+        "evidence": "On all six tracked EVM networks, the token proxy's admin slot names a ProxyAdmin contract whose owner() is this wallet. It has no code on any of them, so it is a single key. It can replace the token code at once, including the mint rules, without the two-signature Safe. Read at Ethereum block 26700095, Base block 74616374, BNB Chain block 141212980, Polygon block 99605411, Celo block 86212887, Asset Chain block 2240584. Asset Chain was read from one RPC operator, the others from two."
       },
       {
         "label": "cNGN Solana mint program",
@@ -398,7 +398,7 @@
     "reconciliation": "unknown",
     "supervision": "unknown",
     "review": {
-      "evidence": "cNGN's networks guide says the token is issued on multiple networks. On 2026-12-24 the six EVM tokens and the Solana mint had a combined supply of about 3.90 billion cNGN. Bantu, which older material calls the native ledger, had 144,420 cNGN plus 1,166.7 claimable at ledger 36071074 (17bfbb19c700c58cdde0f87c1c7896b3d4989cd78866b2b41f5c1b213d4a92de, 2026-12-24T12:01:47Z, one explorer). The supply elsewhere therefore cannot be a copy of locked Bantu tokens, and the earlier finding that cNGN has no local issuance is withdrawn. Bantu issuance stays outside the scored controls because Bantu is not a tracked network. Its issuer account GD6G2NT7CQHPIYHA52KZHWB6ONNWTSGZOOLTRLRASENM2VWSF6CHYFRX can mint with its master key alone. Correction researched 2026-10-20: the issuer's archive links August and September 2026 ISAE 3000 examinations. September Table 1 compares NGN4,209,411,443.67 reserve assets with NGN3,953,275,819.97 circulating cNGN; Table 3 names Bantu plus seven destination chains but omits catalogued Lisk, and note 10 excludes freeze/test tokens without establishing their owedness. Practitioner and management signatures on pages 5 and 7 are undated; no public-release date is established. A recurring all-liability reconciliation has not been admitted, but its absence has not been positively proved: reconciliation is unknown, not none. No cNGN or Bantu entry appears in the DefiLlama hacks list (1,441 records) or on the Rekt leaderboard, read 2026-12-24.",
+      "evidence": "cNGN's networks guide says the token is issued on multiple networks. On 2026-12-24 the six tracked EVM tokens and the Solana mint had a combined supply of about 3.90 billion cNGN. The issuer's contract address page also lists Stellar, Arc, Monad and ADI. They held 1,129,102.03 cNGN on Stellar (ledger 66165422, 2026-12-24T13:22:16Z), 3,041.46 on Arc (block 38050749, 13:22:21Z), 10 on Monad (block 133597674, 13:22:22Z) and 1 on ADI (block 2326878, 13:21:23Z), read from two operators each. That is about 0.03% of the combined supply. Stellar supply can change quickly: the issuer sent out 25,000,000 cNGN there at 10:58:59Z that day and received it back at 11:12:34Z. Who can mint on these four networks was not reviewed. Bantu, which older material calls the native ledger, had 144,420 cNGN plus 1,166.7 claimable at ledger 36071074 (17bfbb19c700c58cdde0f87c1c7896b3d4989cd78866b2b41f5c1b213d4a92de, 2026-12-24T12:01:47Z, one explorer). The supply elsewhere therefore cannot be a copy of locked Bantu tokens, and the earlier finding that cNGN has no local issuance is withdrawn. Bantu issuance stays outside the scored controls because Bantu is not a tracked network. Its issuer account GD6G2NT7CQHPIYHA52KZHWB6ONNWTSGZOOLTRLRASENM2VWSF6CHYFRX can mint with its master key alone. Correction researched 2026-10-20: the issuer's archive links August and September 2026 ISAE 3000 examinations. September Table 1 compares NGN4,209,411,443.67 reserve assets with NGN3,953,275,819.97 circulating cNGN; Table 3 names Bantu plus seven destination chains but omits catalogued Lisk, and note 10 excludes freeze/test tokens without establishing their owedness. Practitioner and management signatures on pages 5 and 7 are undated; no public-release date is established. A recurring all-liability reconciliation has not been admitted, but its absence has not been positively proved: reconciliation is unknown, not none. No cNGN or Bantu entry appears in the DefiLlama hacks list (1,441 records) or on the Rekt leaderboard, read 2026-12-24.",
       "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
       "reviewedAt": "2026-12-24",
       "sources": [
@@ -478,6 +478,6 @@
         }
       ]
     },
-    "headline": "Two signers approve each cNGN mint on six EVM networks, but one wallet can replace the token code there without a delay."
+    "headline": "Two signers approve each cNGN mint on the six tracked EVM networks, but one wallet can replace the token code there without a delay."
   }
 }
