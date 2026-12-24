@@ -273,10 +273,10 @@ export async function fetchFiatCoinGeckoTokens(
             : "single-source"
           : null;
         const priceQuote = { priceResolution, priceConfidence };
-        // A quote that publication would reject never values native stock, and without the price cache that is unknown:
-        // pricing reads it again and may then refuse the quote. Solayer sUSD is valued at its payout instead.
+        // A quote that publication would reject never values native stock. Without the price cache that is unknown, since
+        // pricing reads it again and may then refuse, so nothing is valued, not even at par. Solayer sUSD uses its payout.
         const isBuidl = meta.id === "buidl-blackrock";
-        if (isBuidl || (priceResolution && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
+        if (isBuidl || ((priceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
           const candidate = buildSupplementalAsset({
             meta, ...priceQuote, nowSec, mcap: null, supplySource: "onchain-supply-withheld",
           });

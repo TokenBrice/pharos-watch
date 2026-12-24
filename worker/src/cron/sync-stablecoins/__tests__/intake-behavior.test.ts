@@ -215,7 +215,7 @@ describe("stablecoin intake admission", () => {
     },
   );
 
-  it.each([[0.998, new Map(), { peggedUSD: 9_980_000 }], [9, new Map(), {}], [0.72, null, {}]])("values lisUSD's native stock at $%s only if that quote can publish", async (usd, replay, circulating) => {
+  it.each([[0.998, new Map(), { peggedUSD: 9_980_000 }], [9, new Map(), {}], [0.72, null, {}], [undefined, null, {}]])("values lisUSD's native stock at $%s only if that quote can publish", async (usd, replay, circulating) => {
     vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
     vi.spyOn(supplementalPrices, "fetchSupplementalPriceData").mockResolvedValue({ coins: {} });
     vi.spyOn(onchainSupply, "fetchCuratedAggregateOnChainMcap").mockImplementation(async (_meta, price) => (
