@@ -198,7 +198,7 @@ export class MintBurnRun {
 
     if (enabledConfigs.length === 0) {
       const retention = lane === "critical"
-        ? await pruneMintBurnRetention(db, runTimestamp, signal, { enabledConfigs: retentionConfigs, pendingAdmissionKeys: pendingRetentionKeys })
+        ? await pruneMintBurnRetention(db, runTimestamp, signal, { enabledConfigs: retentionConfigs, pendingAdmissionKeys: pendingRetentionKeys, deadlineMs })
         : null;
       const metadata = JSON.stringify({
         publication: mintBurnPublicationMetadata(publicationContext.publication),
@@ -461,7 +461,7 @@ export class MintBurnRun {
     if (recalcError) completion.metadata.recalcError = recalcError;
     if (lane === "critical") {
       const retention = await pruneMintBurnRetention(db, runTimestamp, signal, {
-        enabledConfigs: retentionConfigs, pendingAdmissionKeys: pendingRetentionKeys,
+        enabledConfigs: retentionConfigs, pendingAdmissionKeys: pendingRetentionKeys, deadlineMs,
       });
       completion.metadata.retention = retention;
       if (retention.error && status === "ok") {

@@ -67,6 +67,21 @@ describe("capped batch lifecycle", () => {
     }
   });
 
+  it.each([[undefined, 0], [30_000, 1], [5_000, 0]])("waits out a spent resource window only inside deadline %s", async (deadlineMs, pruned) => {
+    vi.useFakeTimers({ now: 0 });
+    try {
+      const { db } = makeScriptedD1({ run: () => Date.now() < 10_000
+        ? new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window.") : 1 });
+      const pass = runCappedPruneFamily({
+        db, statements: { alpha }, ...(deadlineMs ? { retry: { waitOutResourceWindow: true, deadlineMs } } : {}),
+      });
+      await vi.runAllTimersAsync();
+      expect(await pass).toMatchObject({ changedRows: pruned, error: pruned ? null : expect.stringContaining("10 second window") });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does not admit another batch after cancellation", async () => {
     const controller = new AbortController();
     const { db, calls } = makeScriptedD1({ run: () => { controller.abort(new Error("cancelled")); return 2; } });

@@ -10,7 +10,7 @@ import { MINT_BURN_CONFIGS, type MintBurnContractConfig } from "../../lib/mint-b
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
 import { includeActiveTrackedIds } from "../shared/exclude-frozen";
-import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError, runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError, runWithOverloadRetry, type OverloadRetryOptions } from "../../lib/d1-overload-retry";
 import {
   mintBurnSupplyProofAcceptedSql,
   mintBurnSupplyProofExplicitAcceptedSql,
@@ -251,6 +251,8 @@ export interface MintBurnFrontierProtectionResult {
  * override scale limits to exercise bounded repair and deletion loops.
  */
 interface MintBurnRetentionOptions {
+  /** The run's deadline: a statement refused by a spent D1 resource window waits it out only before then. */
+  deadlineMs?: number;
   enabledConfigs?: readonly MintBurnContractConfig[];
   pendingAdmissionKeys?: ReadonlySet<string>;
   repairCandidateEventLimit?: number;
@@ -270,12 +272,14 @@ async function repairMissingHourlyRows(
   pendingProtectionSql: string,
   candidateEventLimit: number,
   runLimit: number,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  retry: OverloadRetryOptions,
 ): Promise<MintBurnAggregationRepairResult> {
   const cutoff = nowSec - MINT_BURN_EVENT_RETENTION_SEC;
   const family = await runCappedPruneFamily({
     db,
     signal,
+    retry,
     statements: {
       repair: {
         sql: `/* pharos:mint-burn:aggregation-evidence-repair */
@@ -338,12 +342,14 @@ async function pruneEventRows(
   pendingProtectionSql: string,
   batchLimit: number,
   runLimit: number,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  retry: OverloadRetryOptions,
 ): Promise<MintBurnRetentionFamilyResult> {
   const cutoff = nowSec - MINT_BURN_EVENT_RETENTION_SEC;
   const family = await runCappedPruneFamily({
     db,
     signal,
+    retry,
     statements: {
       events: {
         sql: `/* pharos:mint-burn:event-retention-delete */
@@ -385,12 +391,14 @@ async function pruneHourlyRows(
   nowSec: number,
   batchLimit: number,
   runLimit: number,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  retry: OverloadRetryOptions,
 ): Promise<MintBurnRetentionFamilyResult> {
   const cutoff = nowSec - MINT_BURN_HOURLY_RETENTION_SEC;
   const family = await runCappedPruneFamily({
     db,
     signal,
+    retry,
     statements: {
       hourly: {
         sql: `/* pharos:mint-burn:hourly-retention-delete */
@@ -432,14 +440,14 @@ async function pruneHourlyRows(
 
 /** Raw references own proof lifetime; pruned financial hours depend on scan coverage. */
 async function pruneProofRows(db: D1Database, nowSec: number, signal: AbortSignal | undefined,
-  batchLimit: number, runLimit: number): Promise<MintBurnRetentionFamilyResult> {
+  batchLimit: number, runLimit: number, retry: OverloadRetryOptions): Promise<MintBurnRetentionFamilyResult> {
   const cutoff = nowSec - MINT_BURN_EVENT_RETENTION_SEC;
   const rangeEnd = `COALESCE(json_extract(CASE WHEN json_valid(proof.evidence_json)
     THEN proof.evidence_json ELSE '{}' END, '$.closingTimestamp'), proof.checked_at)`;
   const eligible = `${rangeEnd} < ? AND NOT EXISTS (
     SELECT 1 FROM mint_burn_events event WHERE event.supply_proof_id = proof.proof_id)`;
   const family = await runCappedPruneFamily({
-    db, signal,
+    db, signal, retry,
     statements: { proofs: {
       sql: `/* pharos:mint-burn:proof-retention-delete */ DELETE FROM mint_burn_supply_proofs WHERE proof_id IN (
         SELECT proof.proof_id FROM mint_burn_supply_proofs proof WHERE ${eligible}
@@ -459,10 +467,10 @@ async function pruneProofRows(db: D1Database, nowSec: number, signal: AbortSigna
 
 /** WITHOUT ROWID table: the composite primary key identifies each batch row. */
 async function pruneEpochHourRows(db: D1Database, nowSec: number, signal: AbortSignal | undefined,
-  batchLimit: number, runLimit: number): Promise<MintBurnRetentionFamilyResult> {
+  batchLimit: number, runLimit: number, retry: OverloadRetryOptions): Promise<MintBurnRetentionFamilyResult> {
   const cutoff = nowSec - MINT_BURN_HOURLY_RETENTION_SEC;
   const family = await runCappedPruneFamily({
-    db, signal,
+    db, signal, retry,
     statements: { epochHours: {
       sql: `/* pharos:mint-burn:epoch-hour-retention-delete */ DELETE FROM mint_burn_writer_epoch_hours
         WHERE (stablecoin_id, chain_id, hour_ts) IN (
@@ -489,7 +497,8 @@ async function loadFrontierProtection(
   db: D1Database,
   nowSec: number,
   frontiersSql: string,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  retry: OverloadRetryOptions,
 ): Promise<MintBurnFrontierProtectionResult> {
   const cutoff = nowSec - MINT_BURN_EVENT_RETENTION_SEC;
   try {
@@ -525,6 +534,7 @@ async function loadFrontierProtection(
         .all<NonNullable<MintBurnFrontierProtectionResult["configs"]>[number]>(),
       3,
       signal,
+      retry,
     );
     return { configs: result.results, error: null };
   } catch (caught) {
@@ -542,6 +552,7 @@ export async function pruneMintBurnRetention(
 ): Promise<MintBurnRetentionResult> {
   throwIfAborted(signal);
   const startedAtMs = Date.now();
+  const retry: OverloadRetryOptions = { waitOutResourceWindow: true, deadlineMs: options.deadlineMs };
   const repairCandidateEventLimit = options.repairCandidateEventLimit ?? DEFAULT_REPAIR_CANDIDATE_EVENT_LIMIT;
   const repairRunLimit = options.repairRunLimit ?? DEFAULT_HOURLY_REPAIR_RUN_LIMIT;
   const eventBatchLimit = options.eventBatchLimit ?? DEFAULT_DELETE_BATCH_LIMIT;
@@ -589,6 +600,7 @@ export async function pruneMintBurnRetention(
     repairCandidateEventLimit,
     repairRunLimit,
     signal,
+    retry,
   );
   throwIfAborted(signal);
   await pace(aggregationRepair);
@@ -600,6 +612,7 @@ export async function pruneMintBurnRetention(
     Math.min(eventBatchLimit, eventRunLimit),
     eventRunLimit,
     signal,
+    retry,
   );
   throwIfAborted(signal);
   await pace(eventRows);
@@ -609,20 +622,21 @@ export async function pruneMintBurnRetention(
     Math.min(hourlyBatchLimit, hourlyRunLimit),
     hourlyRunLimit,
     signal,
+    retry,
   );
   throwIfAborted(signal);
   await pace(hourlyRows);
   const proofRunLimit = options.proofRunLimit ?? PROOF_DELETE_RUN_LIMIT;
   const proofRows = await pruneProofRows(db, nowSec, signal,
-    Math.min(options.proofBatchLimit ?? PROOF_DELETE_BATCH_LIMIT, proofRunLimit), proofRunLimit);
+    Math.min(options.proofBatchLimit ?? PROOF_DELETE_BATCH_LIMIT, proofRunLimit), proofRunLimit, retry);
   throwIfAborted(signal);
   await pace(proofRows);
   // Runs after the hourly drain so this pass also clears the receipts its deletes re-inserted.
   const epochHourRows = await pruneEpochHourRows(db, nowSec, signal,
-    Math.min(hourlyBatchLimit, hourlyRunLimit), hourlyRunLimit);
+    Math.min(hourlyBatchLimit, hourlyRunLimit), hourlyRunLimit, retry);
   throwIfAborted(signal);
   await pace(epochHourRows);
-  const frontierProtection = await loadFrontierProtection(db, nowSec, frontiersSql, signal);
+  const frontierProtection = await loadFrontierProtection(db, nowSec, frontiersSql, signal, retry);
 
   const errors = [
     aggregationRepair.error ? `aggregationRepair: ${aggregationRepair.error}` : null,
