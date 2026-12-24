@@ -155,7 +155,7 @@ describe("production deployment baseline gate", () => {
     expect(steps[preflight].run?.trim().split("\n").at(-1)).toBe('exit "${failed}"');
     // Only a proven zero skips the apply; a pending file or a missing count still runs it.
     expect(steps[preflight].id).toBe("worker-preflight");
-    expect(steps[apply].if).toBe("${{ steps.worker-preflight.outputs.pending_migrations != '0' }}");
+    expect(steps[apply].if).toBe("${{ (steps.worker-preflight.outputs.pending_migrations || 'unknown') != '0' }}");
     // Only the non-D1 Heavy catalog upload may sit between preflight and apply, and it must fail closed.
     expect(apply).toBe(preflight + 2);
     expect(steps[preflight + 1]?.run).toContain("generate-worker-stablecoin-catalog.ts --upload");
