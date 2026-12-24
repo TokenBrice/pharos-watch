@@ -120,8 +120,6 @@ export async function resolveReserveSyncCapacity(
       routeStatusReviewedAt: null,
     };
   }
-  // Older packets for this adapter used the wrong payout book.
-  const capacityBasisUnverified = liveMetadata.canUseCapacity && stablecoinId === "jupusd-jupiter";
 
   // A validated async marker invalidates immediate/scoring cash even on an
   // unknown route or a configured fallback. A measured pause remains zero.
@@ -177,7 +175,6 @@ export async function resolveReserveSyncCapacity(
     (liveMetadata.immediateRedeemableRatio != null && supplyUsd != null
       ? supplyUsd * liveMetadata.immediateRedeemableRatio : null);
   if (
-    !capacityBasisUnverified &&
     liveMetadata.canUseCapacity &&
     liveMetadata.capacityRejectionReason == null &&
     liveMetadata.capacityConfidence != null &&
@@ -333,9 +330,6 @@ export async function resolveReserveSyncCapacity(
     capacityBasis: resolveCapacityBasis(null, model, unquantifiedConfidence),
     capacitySemantics,
     ...pickRouteStatusFields(liveMetadata),
-    ...(capacityBasisUnverified ? { capacityRejectionReason: "redeemable-capacity-unobserved" as const } : {}),
-    notes: [...liveMetadata.capacityNotes, capacityBasisUnverified
-      ? "Live capacity lacks an admitted payout or valuation basis"
-      : liveMetadata.capacityReason ?? "Live reserve metadata unavailable"],
+    notes: [...liveMetadata.capacityNotes, liveMetadata.capacityReason ?? "Live reserve metadata unavailable"],
   };
 }

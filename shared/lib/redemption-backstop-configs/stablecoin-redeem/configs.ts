@@ -932,7 +932,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Immediate capacity is the USDC held in the JupUSD program vault, which is refilled from custodial reserves and was about 4.5% of supply on 2026-12-22; the rest of the reserve is not reachable in the redemption transaction.",
+      "Immediate capacity is the USDC held in the JupUSD program vault, read live from Jupiter's dated reserve book; the vault is refilled from custodial reserves, and the rest of the reserve is not reachable in the redemption transaction. A 4% supply ratio stands in while the live figure is unavailable or undated (the vault held about 4.8% of supply on 2026-12-24).",
     ],
   }),
   "bbqusdc-steakhouse": erc4626InstantConfig({

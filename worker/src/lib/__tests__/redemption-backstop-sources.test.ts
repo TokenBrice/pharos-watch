@@ -814,13 +814,22 @@ describe("buildRedemptionBackstopEntry", () => {
     const codes = ["unknown-position", "material-unknown-exposure"];
     if (scenario === "blocking") codes.push("stale-source-data");
     const reserveSnapshotMetadata = liveSnap(id, {
-      ...infinifiQueue(7.7e6, "open", 0), ...(scenario === "unproven" ? {} : { unmappedLiquidUsd: 0 }),
+      ...infinifiQueue(7.7e6, "open", 0), ...(scenario === "unproven" ? {} : { hookFarmLiquidityUsd: 7.7e6 }),
     }, {
       fetchedAt: now, source: "infinifi", syncStatus: "degraded", warningCount: codes.length,
       warnings: codes.map((code) => ({ code, message: code, severity: "warning", effect: "degraded" })),
     });
     expect(await runCfg(id, 6.4e7, { reserveSnapshotMetadata })).toMatchObject({ provider: "reserve-sync-metadata", ...scenario === "composition-only"
       ? { immediateCapacityUsd: 7.7e6, settlementDelaySec: 0 } : { immediateCapacityUsd: null, capacityRejectionReason: "degraded-snapshot" } });
+  });
+
+  it.each([[true, 1.9e6, "live-direct"], [false, 4e6, "documented-bound"]] as const)("reads JupUSD's program vault only from a dated book (%s)", async (dated, capacityUsd, confidence) => {
+    const clock = dated ? { sourceTimestamp: now } : {};
+    const reserveSnapshotMetadata = liveSnap("jupusd-jupiter", { freshnessMode: dated ? "verified" : "unverified", ...clock,
+      redemption: { capacityUsd: 1.9e6, capacityKind: "live-direct-bounded", freshnessKind: dated ? "verified-source-timestamp" : "unverified", ...clock,
+        routeStatus: "open", routeStatusSource: "protocol-api", outputAssetKeys: [USDC] },
+    }, { fetchedAt: now, source: "jupusd" });
+    expect(await runCfg("jupusd-jupiter", 1e8, { reserveSnapshotMetadata })).toMatchObject({ immediateCapacityUsd: capacityUsd, capacityConfidence: confidence });
   });
 
   it("uses fresh live redemption fee telemetry for fixed-fee routes", async () => {
