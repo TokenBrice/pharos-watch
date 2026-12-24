@@ -61,7 +61,7 @@ function needsIndependentValue(publishedUsd: number, legs: readonly PoolValueLeg
 /** Tokens to price before `capPoolValueUsd` can judge the pool; empty when its tracked side already does. */
 export function independentPriceKeys(publishedUsd: number, legs: readonly PoolValueLeg[]): string[] {
   return needsIndependentValue(publishedUsd, legs)
-    ? legs.filter((leg) => leg.trackedPriceUsd == null).map(independentPriceKey)
+    ? legs.filter((leg) => leg.trackedPriceUsd == null && leg.amount > 0).map(independentPriceKey)
     : [];
 }
 
@@ -99,6 +99,7 @@ async function fetchIndependentTokenPrices(
   keys: ReadonlySet<string>,
   hadPrice: (key: string) => boolean,
   signal?: AbortSignal,
+  deadlineMs?: number,
 ): Promise<IndependentTokenPrices | null> {
   const requested = [...keys];
   const prices = new Map<string, number | null>();
@@ -108,7 +109,7 @@ async function fetchIndependentTokenPrices(
     const ids = batch.map((key) => encodeURIComponent(key).replaceAll("%3A", ":")).join(",");
     const result = await fetchJsonWithSchema(
       `${DEFILLAMA_COINS}/prices/current/${ids}`, DLPriceResponseSchema, signal ? { signal } : undefined, 1,
-      { timeoutMs: INDEPENDENT_PRICE_TIMEOUT_MS, maxResponseBytes: INDEPENDENT_PRICE_MAX_RESPONSE_BYTES },
+      { timeoutMs: INDEPENDENT_PRICE_TIMEOUT_MS, deadlineMs, maxResponseBytes: INDEPENDENT_PRICE_MAX_RESPONSE_BYTES },
     ).catch(() => null);
     throwIfAborted(signal);
     if (!result?.success || !result.response.ok) return null;
@@ -133,6 +134,7 @@ export async function loadIndependentTokenPrices(
   db: D1Database,
   keys: ReadonlySet<string>,
   signal?: AbortSignal,
+  deadlineMs?: number,
 ): Promise<IndependentTokenPrices> {
   if (keys.size === 0) return new Map();
   const nowSec = Math.floor(Date.now() / 1000);
@@ -145,7 +147,7 @@ export async function loadIndependentTokenPrices(
     const entry = lastGood.get(key);
     return entry && nowSec - entry[1] <= LAST_GOOD_PRICES_MAX_AGE_SEC ? entry : null;
   };
-  const current = await fetchIndependentTokenPrices(keys, (key) => lastGood.get(key)?.[0] != null, signal);
+  const current = await fetchIndependentTokenPrices(keys, (key) => lastGood.get(key)?.[0] != null, signal, deadlineMs);
   if (current) {
     for (const key of keys) {
       const priceUsd = current.get(key);

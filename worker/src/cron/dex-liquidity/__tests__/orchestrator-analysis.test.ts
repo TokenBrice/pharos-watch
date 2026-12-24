@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { makeCompleteVolumeAvailability, onCurrentTvlBasis } from "../../__tests__/dex-liquidity-persistence.test-support";
 import { matchFirst, matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
@@ -673,18 +674,19 @@ describe("analyzeDexLiquidityPostScoring", () => {
   });
 
   const OLD = Array<string | undefined>(6).fill(undefined);
-  // Published by the last v7.67 run, and the same inputs under v7.68: global TVL, then the top ten.
+  const CURRENT = LIQUIDITY_METHODOLOGY_VERSION;
+  // Published by the last v7.67 run, and the same inputs under the v7.68 rules: global TVL, then the top ten.
   it.each<[string, Array<string | undefined>, number, boolean, string[]]>([
     ["", OLD, 1, false, []],
     ["", OLD, 0.5, true, []],
-    ["7.68", ["7.68", ...OLD.slice(1)], 1, false, []],
-    ["7.68", OLD.map(() => "7.6"), 0.5, true, ["major-tvl-cliff:usdt-tether"]],
-    ["7.68", OLD.map(() => "7.68"), 1, false, ["chain-tvl-drop:ethereum", "source-family-drop:cg_onchain"]],
+    [CURRENT, [CURRENT, ...OLD.slice(1)], 1, false, []],
+    [CURRENT, OLD.map(() => "7.6"), 0.5, true, ["major-tvl-cliff:usdt-tether"]],
+    [CURRENT, OLD.map(() => CURRENT), 1, false, ["chain-tvl-drop:ethereum", "source-family-drop:cg_onchain"]],
   ])("compares only on one TVL basis: published %s, runs %j, %d of the corrected value", async (published, runs, share, tripped, drift) => {
-    const values = (version?: string) => version === "7.68" ? [3_768_778_235, 4_421_177_000] : [version ? 5e9 : 7_620_332_554, 8_183_276_000];
+    const values = (version?: string) => version === CURRENT ? [3_768_778_235, 4_421_177_000] : [version ? 5e9 : 7_620_332_554, 8_183_276_000];
     const analysis = await analyzeDexLiquidityPostScoring({ ...makeAnalysisInput({
-      globalAgg: { ...BASE_GLOBAL_AGG, totalTvl: values("7.68")[0]! * share, chainTvl: { ethereum: 1e9 } },
-      scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: values("7.68")[1]! * share, effectiveTvl: values("7.68")[1]! * share }]]),
+      globalAgg: { ...BASE_GLOBAL_AGG, totalTvl: values(CURRENT)[0]! * share, chainTvl: { ethereum: 1e9 } },
+      scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: values(CURRENT)[1]! * share, effectiveTvl: values(CURRENT)[1]! * share }]]),
     }), db: mockAnalysisDb([
       matchFirst("SELECT total_tvl_usd, updated_at", { total_tvl_usd: values(published)[0], methodology_version: published, chain_tvl_json: '{"ethereum":2e9}' }),
       { match: "ORDER BY total_tvl_usd DESC", rows: [{ stablecoin_id: "usdt-tether", total_tvl_usd: values(published)[1], effective_tvl_usd: values(published)[1] }] },

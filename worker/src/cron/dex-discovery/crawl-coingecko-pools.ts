@@ -259,7 +259,7 @@ async function readLargePoolValues({ chain, cgNetwork, pools, apiKey, context, v
     );
     if (!read.transportOk) continue;
     for (const pool of read.pools) values.delete(parseCgPool(pool, chain)?.poolAddress ?? "");
-    for (const [address, value] of await valuePools(chain, read.pools, context.signal)) values.set(address, value);
+    for (const [address, value] of await valuePools(chain, read.pools, context.signal, context.deadlineMs)) values.set(address, value);
   }
   return values;
 }
