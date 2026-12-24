@@ -999,6 +999,165 @@
           }
         ],
         "evidence": "2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (v1.4.1, zero modules, zero guard) was read at Optimism block 161188889 and Monad block 133127026, and held DEFAULT_ADMIN_ROLE on MidasAccessControl at Optimism block 161189091 and Monad block 133128365."
+      },
+      {
+        "id": "mglo-xlayer-proxy-admin-timelock",
+        "label": "mGLO X Layer ProxyAdmin owner (7-day timelock, 2/3 Safe)",
+        "routeRefs": [
+          "xlayer:0x45ec1a004142e1874ceb8f022ee4bb14edf37b4a"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0xa2f07f6ced862337011c648b375c61234318e7b1",
+        "failureDomainKeys": [
+          "timelock:xlayer:0xa2f07f6ced862337011c648b375c61234318e7b1",
+          "safe:xlayer:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
+          "contract:xlayer:0xc17d1b3bb426035b7d2be3879c08f6f3d1844ab9"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 604800,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
+            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
+            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 79367208,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At X Layer block 79367208 (2026-12-24T18:17:24Z), the token's EIP-1967 admin slot held ProxyAdmin 0xc17d1b3bb426035b7d2be3879c08f6f3d1844ab9, owned by TimelockController 0xa2f07f6ced862337011c648b375c61234318e7b1 with getMinDelay() = 604800 seconds."
+        },
+        "capDescription": "Can replace the X Layer token code after a 7-day delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 79367208,
+        "sources": [
+          {
+            "label": "Pinned X Layer RPC reads",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ],
+        "evidence": "At X Layer block 79367208 (2026-12-24T18:17:24Z), ProxyAdmin 0xc17d1b3bb426035b7d2be3879c08f6f3d1844ab9 returned owner 0xa2f07f6ced862337011c648b375c61234318e7b1, a TimelockController with a 604800-second minimum delay. The 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (v1.4.1, no modules, zero guard) holds its proposer, executor and canceller roles, and the timelock administers itself. The mint operator key, the default-admin key and the open-executor address hold none of these roles; role events were not enumerated. The token implementation was 0xe8194b507a01b3b1bcc53418e58ed6830fa9bd24."
+      },
+      {
+        "id": "mglo-optimism-proxy-admin-timelock",
+        "label": "mGLO Optimism ProxyAdmin owner (48-hour timelock, 2/3 Safe)",
+        "routeRefs": [
+          "optimism:0x1eaf7cceaa5dc6d605760718722fbcc58579b3ff"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "optimism",
+        "controllerAddress": "0x50382fe9dab9feacabe1b93ab310131ced8a9b68",
+        "failureDomainKeys": [
+          "timelock:optimism:0x50382fe9dab9feacabe1b93ab310131ced8a9b68",
+          "safe:optimism:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
+          "contract:optimism:0x2f8d0aa6810453b55c1077bdd8944dd037aff2dc"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 172800,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
+            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
+            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 161268718,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At Optimism block 161268718 (2026-12-24T18:16:53Z), the token's EIP-1967 admin slot held ProxyAdmin 0x2f8d0aa6810453b55c1077bdd8944dd037aff2dc, owned by TimelockController 0x50382fe9dab9feacabe1b93ab310131ced8a9b68 with getMinDelay() = 172800 seconds."
+        },
+        "capDescription": "Can replace the Optimism token code after a 48-hour delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 161268718,
+        "sources": [
+          {
+            "label": "Pinned Optimism RPC reads",
+            "url": "https://mainnet.optimism.io"
+          }
+        ],
+        "evidence": "At Optimism block 161268718 (2026-12-24T18:16:53Z), ProxyAdmin 0x2f8d0aa6810453b55c1077bdd8944dd037aff2dc returned owner 0x50382fe9dab9feacabe1b93ab310131ced8a9b68, a TimelockController with a 172800-second minimum delay. The 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (v1.4.1, no modules, zero guard) holds its proposer, executor and canceller roles, and the timelock administers itself. The mint operator key, the default-admin key and the open-executor address hold none of these roles; role events were not enumerated. The token implementation was 0x6a2a00b07fef2beeca67c454b093963789d9d194."
+      },
+      {
+        "id": "mglo-monad-proxy-admin-timelock",
+        "label": "mGLO Monad ProxyAdmin owner (48-hour timelock, 2/3 Safe)",
+        "routeRefs": [
+          "monad:0x785175a1ae5a8bcd3230e01178ba375f5f2125fe"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xfc8ac00c85cced29304c37727f525860039b852c",
+        "failureDomainKeys": [
+          "timelock:monad:0xfc8ac00c85cced29304c37727f525860039b852c",
+          "safe:monad:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
+          "contract:monad:0x6782b34aa276ae2212c937d800dc62bab6f03756"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 172800,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
+            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
+            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 133656427,
+          "observedAt": "2026-12-24",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At Monad block 133656427 (2026-12-24T18:17:45Z), the token's EIP-1967 admin slot held ProxyAdmin 0x6782b34aa276ae2212c937d800dc62bab6f03756, owned by TimelockController 0xfc8ac00c85cced29304c37727f525860039b852c with getMinDelay() = 172800 seconds."
+        },
+        "capDescription": "Can replace the Monad token code after a 48-hour delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-24",
+        "observedBlock": 133656427,
+        "sources": [
+          {
+            "label": "Pinned Monad RPC reads",
+            "url": "https://monad-mainnet.drpc.org"
+          }
+        ],
+        "evidence": "At Monad block 133656427 (2026-12-24T18:17:45Z), ProxyAdmin 0x6782b34aa276ae2212c937d800dc62bab6f03756 returned owner 0xfc8ac00c85cced29304c37727f525860039b852c, a TimelockController with a 172800-second minimum delay. The 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (v1.4.1, no modules, zero guard) holds its proposer, executor and canceller roles, and the timelock administers itself. The mint operator key, the default-admin key and the open-executor address hold none of these roles; role events were not enumerated. The token implementation was 0xba1b16609d75d8494602d639e7a3fd0a35f93c96."
       }
     ]
   }
