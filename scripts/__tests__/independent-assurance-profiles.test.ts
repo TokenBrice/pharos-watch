@@ -215,6 +215,15 @@ describe.each([rlusd, ausd])("$product reviewed visual extraction", (profile) =>
   });
 });
 
+it("extracts USDG's four November totals, never the comparison column", () => {
+  const exhibits = `USDG tokens as of November 30, 2026
+Total USDG redeemable tokens  d.  1 1 1 1 1 1 1 2,582,046,813
+Total Redemption Assets  $1  $2,587,539,431
+Total Redemption assets  $1  $2,587,539,431
+Less: Amount of USDG redeemable tokens outstandingi  1  2,582,046,813`;
+  expect(usdg.reportedTotals.map((row) => amount(row.pattern, exhibits))).toEqual(["2582046813", "2587539431", "2587539431", "2582046813"]);
+});
+
 it("takes USDG's unreadable signature digit only from the reviewed report", () => {
   const { extraction: { normalizedTextSha256, pageCount }, ...manifest } = getIndependentAssuranceManifest("USDG");
   const prepare = (reportSha256 = manifest.reportSha256) =>
